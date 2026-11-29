@@ -54,17 +54,17 @@ export class BillFlowMixin {
         const postSaveBox = document.getElementById('postSaveShareContainer');
         const exportGrid = document.getElementById('billExportActionsGrid');
 
-        // 1. Drilling Depth + Compact Rate / Slab Rate Dropdown bar opens after Customer is selected
+        // 1. Keep Drilling & Casing sections always visible in the simple 2x2 New Bill layout
         if (drillSection) {
-            drillSection.style.display = (hasCustomer || hasServiceSite || isEditingSaved) ? 'block' : 'none';
+            drillSection.style.display = 'block';
         }
         if (rateBataWrap) {
-            rateBataWrap.style.display = (hasCustomer || hasServiceSite || isEditingSaved) ? 'flex' : 'none';
+            rateBataWrap.style.display = 'flex';
         }
 
-        // 2. PVC Casing Pipes & "Preview & Save Bill" CTA open once Drilling Depth (ft) is entered
+        // 2. PVC Casing Pipes always visible alongside Drilling Depth
         if (casingSection) {
-            casingSection.style.display = (hasDrillingDepth || isEditingSaved) ? 'block' : 'none';
+            casingSection.style.display = 'block';
         }
         if (previewBtnTxt) {
             if (this.loadedHistoryBillId && !this.isBillSavedAndReadyToShare) {

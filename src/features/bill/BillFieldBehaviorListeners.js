@@ -25,6 +25,21 @@ export class BillFieldBehaviorListeners {
             });
         });
 
+        // Instant Rate-Edit Icon Toggles (7" PVC / 10" PVC inline rate editor)
+        document.querySelectorAll('[data-rate-toggle]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const popId = btn.dataset.rateToggle;
+                const pop = document.getElementById(popId);
+                if (!pop) return;
+                const isOpen = pop.style.display !== 'none';
+                pop.style.display = isOpen ? 'none' : 'flex';
+                if (!isOpen) {
+                    const inp = pop.querySelector('input');
+                    if (inp) { inp.focus(); inp.select(); }
+                }
+            });
+        });
+
         // Universal Select-All on Focus/Tap & Instant Overwrite on First Keypress for PVC Pipe Rates & All Number Inputs
         const isAutoSelectNumInput = (el) => {
             if (!el || el.tagName !== 'INPUT') return false;
@@ -265,6 +280,21 @@ export class BillFieldBehaviorListeners {
                     this.saveToStorage(STORAGE_KEYS.rates, this.rates);
                 }
                 this.calculateAndRender();
+            });
+        });
+
+        // Instant Rate-Edit Icon Toggles (7" PVC / 10" PVC inline rate editor)
+        document.querySelectorAll('[data-rate-toggle]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const popId = btn.dataset.rateToggle;
+                const pop = document.getElementById(popId);
+                if (!pop) return;
+                const isOpen = pop.style.display !== 'none';
+                pop.style.display = isOpen ? 'none' : 'flex';
+                if (!isOpen) {
+                    const inp = pop.querySelector('input');
+                    if (inp) { inp.focus(); inp.select(); }
+                }
             });
         });
 
