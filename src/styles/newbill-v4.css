@@ -591,44 +591,42 @@ html.ui-v3 #tab-bill .btn-preview-save-cta #previewBtnLiveTotal { font-size: 16p
 .nb-simple-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 10px;
-}
-
-@media (max-width: 480px) {
-    .nb-simple-grid {
-        grid-template-columns: 1fr;
-    }
+    gap: 8px;
+    margin-bottom: 8px;
 }
 
 .nb-stepper-card {
     background: #fff;
     border: 1px solid #d8e1eb;
-    border-radius: 12px;
-    padding: 10px 12px 12px;
+    border-radius: 10px;
+    padding: 8px 9px 9px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 .nb-stepper-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
+    min-height: 20px;
 }
 
 .nb-stepper-head label {
-    font-size: 13px;
+    font-size: 11.5px;
     font-weight: 600;
     color: #243447;
     margin: 0;
-    line-height: 1.25;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .nb-rate-edit-btn {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     border: 1px solid #d8e1eb;
     background: #f4f7fa;
@@ -648,20 +646,20 @@ html.ui-v3 #tab-bill .btn-preview-save-cta #previewBtnLiveTotal { font-size: 16p
 
 .nb-stepper-control {
     display: grid;
-    grid-template-columns: 42px 1fr 42px;
+    grid-template-columns: 34px 1fr 34px;
     align-items: stretch;
     border: 1px solid #cbd5e1;
-    border-radius: 10px;
+    border-radius: 8px;
     overflow: hidden;
     background: #fff;
-    height: 44px;
+    height: 36px;
 }
 
 .nb-stepper-control .nb-step-btn {
     border: none;
     background: #f1f5f9;
     color: #0f172a;
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -679,13 +677,14 @@ html.ui-v3 #tab-bill .btn-preview-save-cta #previewBtnLiveTotal { font-size: 16p
     border-left: 1px solid #e2e8f0;
     border-right: 1px solid #e2e8f0;
     text-align: center;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 700;
     color: #0f172a;
     width: 100%;
     min-width: 0;
     background: #fff;
     outline: none;
+    padding: 0 2px;
 }
 
 .nb-inline-rate-pop {

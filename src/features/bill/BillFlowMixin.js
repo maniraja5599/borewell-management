@@ -54,17 +54,18 @@ export class BillFlowMixin {
         const postSaveBox = document.getElementById('postSaveShareContainer');
         const exportGrid = document.getElementById('billExportActionsGrid');
 
-        // 1. Keep Drilling & Casing sections always visible in the simple 2x2 New Bill layout
+        // 1. Show Drilling & Casing sections only after Customer is picked
+        const showDrillAndCasing = hasCustomer || hasServiceSite || isEditingSaved;
         if (drillSection) {
-            drillSection.style.display = 'block';
+            drillSection.style.display = showDrillAndCasing ? 'block' : 'none';
         }
         if (rateBataWrap) {
-            rateBataWrap.style.display = 'flex';
+            rateBataWrap.style.display = showDrillAndCasing ? 'flex' : 'none';
         }
 
-        // 2. PVC Casing Pipes always visible alongside Drilling Depth
+        // 2. PVC Casing Pipes & extras open alongside Drilling once Customer is picked
         if (casingSection) {
-            casingSection.style.display = 'block';
+            casingSection.style.display = showDrillAndCasing ? 'block' : 'none';
         }
         if (previewBtnTxt) {
             if (this.loadedHistoryBillId && !this.isBillSavedAndReadyToShare) {

@@ -461,7 +461,7 @@
                 </div>
 
                 <!-- STAGE 2: SIMPLE BOREWELL DRILLING DEPTH (Opens after Customer + Service Site selected) -->
-                <div class="ui-card prog-reveal-card simple-work-card nb-simple-card" id="progDrillingSection">
+                <div class="ui-card prog-reveal-card simple-work-card nb-simple-card" id="progDrillingSection" style="display: none;">
                     <!-- Hidden legacy elements preserved for JS compatibility -->
                     <span id="activeRateProfileBadge" style="display: none;"></span>
                     <button type="button" id="resetCalcInputsBtn" style="display: none;"></button>
@@ -523,9 +523,9 @@
                                 </button>
                             </div>
                             <div class="nb-stepper-control">
-                                <button type="button" class="nb-step-btn step-btn" data-target="baseDrillingRate" data-step="-5" aria-label="Decrease Base Rate">−</button>
+                                <button type="button" class="nb-step-btn step-btn" data-target="baseDrillingRate" data-step="-1" aria-label="Decrease Base Rate">−</button>
                                 <input type="number" id="baseDrillingRate" value="90" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
-                                <button type="button" class="nb-step-btn step-btn plus" data-target="baseDrillingRate" data-step="5" aria-label="Increase Base Rate">+</button>
+                                <button type="button" class="nb-step-btn step-btn plus" data-target="baseDrillingRate" data-step="1" aria-label="Increase Base Rate">+</button>
                             </div>
                         </div>
 
@@ -637,8 +637,8 @@
                     </div>
                 </div>
 
-                <!-- OTHER ITEMS, EXTRAS & GST (Always visible, no step 3) -->
-                <div class="ui-card prog-reveal-card simple-work-card nb-extras-card" id="progCasingSection">
+                <!-- OTHER ITEMS, EXTRAS & GST (Visible after customer is picked) -->
+                <div class="ui-card prog-reveal-card simple-work-card nb-extras-card" id="progCasingSection" style="display: none;">
                     <div class="simple-card-head">
                         <div class="sc-head-left">
                             <span class="simple-card-title"><span class="step-t">Other items &amp; extras</span></span>
