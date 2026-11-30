@@ -472,10 +472,8 @@
                         <div id="wizLiveSlabPills"></div>
                     </div>
 
-                    <div class="simple-card-head">
-                        <label for="totalDepth" class="simple-card-title">
-                            <span class="step-n" aria-hidden="true">2</span><span class="step-t">Drilling depth</span>
-                        </label>
+                    <div class="simple-card-head nb-simple-head">
+                        <span class="simple-card-title"><span class="step-t">Drilling &amp; Casing</span></span>
                         <strong class="simple-card-amount" id="liveInlineDrillingCostBadge">₹0</strong>
                     </div>
 
@@ -502,38 +500,96 @@
                         </div>
                     </div>
 
-                    <!-- Main Big Drilling Depth Input + Kutty Slab Rate Buffer Pill (±5 ft grace) -->
-                    <div class="drilling-depth-row">
-                        <div class="simple-big-input-wrap hero drilling-hero-input">
-                            <input type="number" id="totalDepth" value="" placeholder="e.g. 500" min="1" max="2500" inputmode="numeric" enterkeyhint="next" autocomplete="off">
-                            <span class="sbi-unit">ft</span>
+                    <!-- Simple 2x2 Stepper Grid (Total Depth, Base Rate, 7" PVC, 10" PVC) -->
+                    <div class="nb-simple-grid">
+                        <!-- 1. Total Depth (ft) -->
+                        <div class="nb-stepper-card">
+                            <div class="nb-stepper-head">
+                                <label for="totalDepth">Total Depth (ft)</label>
+                            </div>
+                            <div class="nb-stepper-control">
+                                <button type="button" class="nb-step-btn step-btn" data-target="totalDepth" data-step="-50" aria-label="Decrease Total Depth">−</button>
+                                <input type="number" id="totalDepth" value="" placeholder="500" min="1" max="2500" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <button type="button" class="nb-step-btn step-btn plus" data-target="totalDepth" data-step="50" aria-label="Increase Total Depth">+</button>
+                            </div>
                         </div>
-                        <div class="drilling-buffer-pill" id="drillingBufferPill" title="Slab Grace Buffer (e.g. 5 ft grace before shifting to next slab rate)">
-                            <span class="dbp-label">Buffer</span>
-                            <div class="dbp-box">
-                                <span class="dbp-sign">±</span>
-                                <input type="number" id="drillingSlabBufferInput" value="5" min="0" max="99" step="1" inputmode="numeric" tabindex="-1" aria-label="Slab Grace Buffer in feet">
-                                <span class="dbp-unit">ft</span>
+
+                        <!-- 2. Base Drilling Rate per ft -->
+                        <div class="nb-stepper-card">
+                            <div class="nb-stepper-head">
+                                <label for="baseDrillingRate">Base Drilling Rate per ft</label>
+                                <button type="button" class="nb-rate-edit-btn" id="smartSlabDropdownBtn" tabindex="-1" title="Slab Rates, Bata &amp; Date" aria-label="Change Slab Rates">
+                                    <i data-lucide="pencil" class="icon-xs"></i>
+                                </button>
+                            </div>
+                            <div class="nb-stepper-control">
+                                <button type="button" class="nb-step-btn step-btn" data-target="baseDrillingRate" data-step="-1" aria-label="Decrease Base Rate">−</button>
+                                <input type="number" id="baseDrillingRate" value="90" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <button type="button" class="nb-step-btn step-btn plus" data-target="baseDrillingRate" data-step="1" aria-label="Increase Base Rate">+</button>
+                            </div>
+                        </div>
+
+                        <!-- 3. 7" PVC Length (ft) -->
+                        <div class="nb-stepper-card">
+                            <div class="nb-stepper-head">
+                                <label for="pvc7Length" id="labelPvc7Name">7" PVC Length (ft)</label>
+                                <span id="hintPvc7Rate" style="display:none;">₹400</span>
+                                <span id="liveInlinePvc7Cost" style="display:none;">₹0</span>
+                                <button type="button" class="nb-rate-edit-btn" data-rate-toggle="pvc7RatePop" title="Change 7&quot; PVC Rate" aria-label="Change 7 inch PVC Rate">
+                                    <i data-lucide="pencil" class="icon-xs"></i>
+                                </button>
+                            </div>
+                            <div class="nb-stepper-control">
+                                <button type="button" class="nb-step-btn step-btn" data-target="pvc7Length" data-step="-10" aria-label="Decrease 7 inch PVC Length">−</button>
+                                <input type="number" id="pvc7Length" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <button type="button" class="nb-step-btn step-btn plus" data-target="pvc7Length" data-step="10" aria-label="Increase 7 inch PVC Length">+</button>
+                            </div>
+                            <div class="nb-inline-rate-pop" id="pvc7RatePop" style="display: none;">
+                                <span>Rate: ₹</span>
+                                <input type="number" id="pvc7RateInput" value="400" min="1" inputmode="numeric" aria-label="7 inch Casing Pipe Rate" autocomplete="off">
+                                <small>/ft</small>
+                            </div>
+                        </div>
+
+                        <!-- 4. 10" PVC Length (ft) -->
+                        <div class="nb-stepper-card">
+                            <div class="nb-stepper-head">
+                                <label for="pvc10Length" id="labelPvc10Name">10" PVC Length (ft)</label>
+                                <span id="hintPvc10Rate" style="display:none;">₹700</span>
+                                <span id="liveInlinePvc10Cost" style="display:none;">₹0</span>
+                                <button type="button" class="nb-rate-edit-btn" data-rate-toggle="pvc10RatePop" title="Change 10&quot; PVC Rate" aria-label="Change 10 inch PVC Rate">
+                                    <i data-lucide="pencil" class="icon-xs"></i>
+                                </button>
+                            </div>
+                            <div class="nb-stepper-control">
+                                <button type="button" class="nb-step-btn step-btn" data-target="pvc10Length" data-step="-10" aria-label="Decrease 10 inch PVC Length">−</button>
+                                <input type="number" id="pvc10Length" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="done" autocomplete="off">
+                                <button type="button" class="nb-step-btn step-btn plus" data-target="pvc10Length" data-step="10" aria-label="Increase 10 inch PVC Length">+</button>
+                            </div>
+                            <div class="nb-inline-rate-pop" id="pvc10RatePop" style="display: none;">
+                                <span>Rate: ₹</span>
+                                <input type="number" id="pvc10RateInput" value="700" min="1" inputmode="numeric" aria-label="10 inch Casing Pipe Rate" autocomplete="off">
+                                <small>/ft</small>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Compact Rate, Fixed ₹2000 Bata, Date & Smart Slab Rate Dropdown Trigger (Right below Drilling Depth box) -->
-                    <div class="simple-rate-bata-bar" id="drillingRateBataWrap">
-                        <div class="srbb-item">
-                            <label for="baseDrillingRate">Rate 1–300 ft</label>
-                            <div class="srbb-input-box">
-                                <span>₹</span>
-                                <input type="number" id="baseDrillingRate" value="90" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
-                                <small>/ft</small>
-                            </div>
-                        </div>
-                        <div class="srbb-divider"></div>
+                    <!-- Compact Bata, Buffer & Date bar -->
+                    <div class="simple-rate-bata-bar nb-compact-meta-bar" id="drillingRateBataWrap">
                         <div class="srbb-item">
                             <label for="billBoreBataInput">Bore bata</label>
                             <div class="srbb-input-box">
                                 <span>₹</span>
                                 <input type="number" id="billBoreBataInput" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="srbb-divider"></div>
+                        <div class="srbb-item">
+                            <label for="drillingSlabBufferInput">Buffer</label>
+                            <div class="srbb-input-box">
+                                <span class="dbp-sign">±</span>
+                                <input type="number" id="drillingSlabBufferInput" value="5" min="0" max="99" step="1" inputmode="numeric" tabindex="-1" aria-label="Slab Grace Buffer in feet">
+                                <small>ft</small>
                             </div>
                         </div>
                         <div class="srbb-divider"></div>
@@ -543,10 +599,6 @@
                                 <input type="date" id="billDateInput" enterkeyhint="next" tabindex="-1" aria-label="Bill Date">
                             </div>
                         </div>
-                        <button type="button" class="smart-slab-dd-trigger" id="smartSlabDropdownBtn" tabindex="-1" title="View or Change Slab Rates">
-                            <span id="smartSlabDropdownBtnText">Slab rates</span>
-                            <span class="ss-dd-arrow" id="smartSlabDropdownArrow">▾</span>
-                        </button>
                     </div>
 
                     <!-- Compact Smart Slab Rate Dropdown Panel (Opens right below Drilling Depth when tapped) -->
@@ -660,62 +712,6 @@
                                 <i data-lucide="check" class="icon-xs"></i>
                                 <span>Save & Apply (Sync with Company)</span>
                             </button>
-                        </div>
-                    </div>
-
-                    <div class="simple-pvc-grid">
-                        <!-- 1st Casing Box (7" Casing Pipe - Focused on Next from Base Rate) -->
-                        <div class="simple-pvc-card casing-box">
-                            <div class="spvc-top">
-                                <label for="pvc7Length" id="labelPvc7Name">7" Casing</label>
-                                <span id="hintPvc7Rate" style="display:none;">₹400</span>
-                                <strong id="liveInlinePvc7Cost" class="spvc-cost">₹0</strong>
-                            </div>
-                            <div class="simple-big-input-wrap pvc">
-                                <input type="number" id="pvc7Length" value="" placeholder="Enter ft" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
-                                <span class="sbi-unit">ft</span>
-                            </div>
-                            <div class="spvc-rate-row">
-                                <span class="spvc-rate-lbl">Rate:</span>
-                                <div class="spvc-rate-input-box">
-                                    <span>₹</span>
-                                    <input type="number" id="pvc7RateInput" value="400" min="1" inputmode="numeric" tabindex="-1" aria-label="7 inch Casing Pipe Rate" autocomplete="off">
-                                    <small>/ft</small>
-                                </div>
-                            </div>
-                            <div class="pvc-quick-stepper-row">
-                                <button type="button" class="pvc-step-chip step-btn" data-target="pvc7Length" data-step="-20">−20</button>
-                                <button type="button" class="pvc-step-chip step-btn plus" data-target="pvc7Length" data-step="20">+20</button>
-                                <button type="button" class="pvc-step-chip step-btn plus" data-target="pvc7Length" data-step="40">+40</button>
-                                <button type="button" class="pvc-step-chip step-btn plus" data-target="pvc7Length" data-step="100">+100</button>
-                            </div>
-                        </div>
-
-                        <!-- 2nd Casing Box (10" Casing Pipe - Focused on Next from 7" Casing) -->
-                        <div class="simple-pvc-card casing-box">
-                            <div class="spvc-top">
-                                <label for="pvc10Length" id="labelPvc10Name">10" Casing</label>
-                                <span id="hintPvc10Rate" style="display:none;">₹700</span>
-                                <strong id="liveInlinePvc10Cost" class="spvc-cost">₹0</strong>
-                            </div>
-                            <div class="simple-big-input-wrap pvc">
-                                <input type="number" id="pvc10Length" value="" placeholder="Enter ft" min="1" inputmode="numeric" enterkeyhint="done" autocomplete="off">
-                                <span class="sbi-unit">ft</span>
-                            </div>
-                            <div class="spvc-rate-row">
-                                <span class="spvc-rate-lbl">Rate:</span>
-                                <div class="spvc-rate-input-box">
-                                    <span>₹</span>
-                                    <input type="number" id="pvc10RateInput" value="700" min="1" inputmode="numeric" tabindex="-1" aria-label="10 inch Casing Pipe Rate" autocomplete="off">
-                                    <small>/ft</small>
-                                </div>
-                            </div>
-                            <div class="pvc-quick-stepper-row">
-                                <button type="button" class="pvc-step-chip step-btn" data-target="pvc10Length" data-step="-20">−20</button>
-                                <button type="button" class="pvc-step-chip step-btn plus" data-target="pvc10Length" data-step="20">+20</button>
-                                <button type="button" class="pvc-step-chip step-btn plus" data-target="pvc10Length" data-step="40">+40</button>
-                                <button type="button" class="pvc-step-chip step-btn plus" data-target="pvc10Length" data-step="100">+100</button>
-                            </div>
                         </div>
                     </div>
 

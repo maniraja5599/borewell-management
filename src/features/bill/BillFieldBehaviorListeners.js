@@ -13,7 +13,7 @@ export class BillFieldBehaviorListeners {
                 const step = parseFloat(btn.dataset.step) || 0;
                 const input = document.getElementById(targetId);
                 if (!input) return;
-                const cur = parseFloat(input.value) || 0;
+                const cur = (targetId === 'totalDepth' && input.value === '') ? 500 : (parseFloat(input.value) || 0);
                 const nextVal = cur + step;
                 if (emptyOnZeroIds.has(targetId)) {
                     input.value = nextVal > 0 ? nextVal : '';
@@ -22,6 +22,21 @@ export class BillFieldBehaviorListeners {
                     input.value = Math.max(min, nextVal);
                 }
                 this.calculateAndRender();
+            });
+        });
+
+        // Instant Rate-Edit Icon Toggles (7" PVC / 10" PVC inline rate editor)
+        document.querySelectorAll('[data-rate-toggle]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const popId = btn.dataset.rateToggle;
+                const pop = document.getElementById(popId);
+                if (!pop) return;
+                const isOpen = pop.style.display !== 'none';
+                pop.style.display = isOpen ? 'none' : 'flex';
+                if (!isOpen) {
+                    const inp = pop.querySelector('input');
+                    if (inp) { inp.focus(); inp.select(); }
+                }
             });
         });
 

@@ -54,17 +54,18 @@ export class BillFlowMixin {
         const postSaveBox = document.getElementById('postSaveShareContainer');
         const exportGrid = document.getElementById('billExportActionsGrid');
 
-        // 1. Drilling Depth + Compact Rate / Slab Rate Dropdown bar opens after Customer is selected
+        // 1. Show Drilling & Casing sections only after Customer is picked
+        const showDrillAndCasing = hasCustomer || hasServiceSite || isEditingSaved;
         if (drillSection) {
-            drillSection.style.display = (hasCustomer || hasServiceSite || isEditingSaved) ? 'block' : 'none';
+            drillSection.style.display = showDrillAndCasing ? 'block' : 'none';
         }
         if (rateBataWrap) {
-            rateBataWrap.style.display = (hasCustomer || hasServiceSite || isEditingSaved) ? 'flex' : 'none';
+            rateBataWrap.style.display = showDrillAndCasing ? 'flex' : 'none';
         }
 
-        // 2. PVC Casing Pipes & "Preview & Save Bill" CTA open once Drilling Depth (ft) is entered
+        // 2. PVC Casing Pipes & extras open alongside Drilling once Customer is picked
         if (casingSection) {
-            casingSection.style.display = (hasDrillingDepth || isEditingSaved) ? 'block' : 'none';
+            casingSection.style.display = showDrillAndCasing ? 'block' : 'none';
         }
         if (previewBtnTxt) {
             if (this.loadedHistoryBillId && !this.isBillSavedAndReadyToShare) {
