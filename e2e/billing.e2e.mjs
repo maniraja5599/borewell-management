@@ -330,7 +330,7 @@ await step('12c other items + payment discount', async () => {
     await app((bid) => window.boreBillApp.openBillDetailModal(bid), id); await wait(400);
     const pop = await app(() => document.getElementById('billDetailModalOverlay')?.innerText.replace(/\s+/g, ' ') || '');
     check('12c bill popup shows the item, "Discount on payment −₹3,000", total ₹30,000 and the payment line',
-        /8" MS pipe/.test(pop) && /Discount on payment −₹3,000/.test(pop) && /₹30,000 \+ ₹3,000 discount/.test(pop) && /Settled|₹0/.test(pop), pop.slice(0, 600));
+        /8" MS pipe/.test(pop) && /Discount on payment − ?₹3,000/.test(pop) && /₹30,000 \+ ₹3,000 discount/.test(pop) && /Settled|₹0/.test(pop), pop.slice(0, 600));
     await app(() => { const o = document.getElementById('billDetailModalOverlay'); if (o) o.style.display = 'none'; window.boreBillApp.activeDetailBillId = null; });
 
     // Open + re-save the bill: the discount and items stay, nothing drifts.

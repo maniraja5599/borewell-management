@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { getAccess } from '../../cloud/access.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
+import { buildSavedBillPaper } from './savedBillPaper.js';
 export class BillDetailMixin {
     openBillDetailModal(billId) {
         const item = (this.history || []).find(h => h.id === billId);
@@ -25,19 +26,67 @@ export class BillDetailMixin {
             avatarEl.classList.toggle('has-due', hasDue);
         }
         if (titleEl) titleEl.textContent = displayCust;
-        if (subEl) subEl.textContent = [`${isInvoice ? 'Bill' : 'Quotation'} #${item.billNo}`, phoneStr].filter(Boolean).join(' · ');
+        const ymd = this.getHistoryItemDateStr(item);
+        const dateTxt = ymd ? new Date(ymd).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+        if (subEl) subEl.textContent = [`${isInvoice ? 'Bill' : 'Quotation'} #${item.billNo}`, dateTxt, item.custLocation || phoneStr].filter(Boolean).join(' · ');
 
-        // Same layout as each bore in the customer popup (BillSheetMixin).
-        bodyEl.innerHTML = this.billSheetHtml(item, { payButtonClass: 'bdm-sheet-pay-btn' });
+        // Design A (owner, 1 Dec 2026): where the money stands today + 4 actions, then the real
+        // bill paper (same as the customer's), then payments.
+        const esc = (v) => this.escapeHtml(String(v ?? ''));
+        const total = Math.round(Number(snap.grandTotal) || 0);
+        const paid = isInvoice ? this.getBillPaidAmount(item) : 0;
+        const due = isInvoice ? this.getBillPendingAmount(item) : 0;
+        const over = isInvoice ? (this.getBillOverpaidAmount?.(item) || 0) : 0;
+        const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((paid / total) * 100))) : 0;
+        const kind = !isInvoice ? 'quote' : over > 0 ? 'over' : due <= 0 ? 'paid' : paid > 0 ? 'part' : 'due';
+        const head = {
+            quote: ['QUOTATION TOTAL', total, 'Quotation'],
+            over: ['EXTRA RECEIVED', over, 'Check payments'],
+            paid: ['PAID IN FULL', total, 'Paid'],
+            part: ['STILL DUE', due, 'Part paid'],
+            due: ['STILL DUE', due, 'Not paid yet']
+        }[kind];
+        const icon = {
+            wa: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+            pdf: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>',
+            edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'
+        };
+        bodyEl.innerHTML = `
+            <div class="sbv-status is-${kind}">
+                <div class="sbv-top">
+                    <div><span class="sbv-lbl">${head[0]}</span><strong class="sbv-amt">${this.formatINR(head[1])}</strong></div>
+                    <span class="sbv-chip">${esc(head[2])}</span>
+                </div>
+                ${isInvoice ? `
+                <div class="sbv-bar" role="img" aria-label="Received ${this.formatINR(paid)} of ${this.formatINR(total)}"><i style="width:${pct}%"></i></div>
+                <div class="sbv-sub"><span>Received <strong class="is-paid">${this.formatINR(paid)}</strong></span><span>Bill total <strong>${this.formatINR(total)}</strong></span></div>` : ''}
+                <div class="sbv-actions${isInvoice ? ' has-four' : ''}">
+                    ${isInvoice ? `<button type="button" class="sbv-act ${due > 0 ? 'is-pri' : ''}" id="bdmFootRecordPayBtn"><span class="sbv-rupee" aria-hidden="true">₹</span>${due > 0 ? 'Payment' : 'Payments'}</button>` : ''}
+                    <button type="button" class="sbv-act is-wa" id="bdmFootWaBtn">${icon.wa}WhatsApp</button>
+                    <button type="button" class="sbv-act" id="bdmFootPdfBtn">${icon.pdf}PDF</button>
+                    <button type="button" class="sbv-act" id="bdmFootEditBtn">${icon.edit}Edit</button>
+                </div>
+            </div>
+            <div class="sbv-paper"></div>`;
+        bodyEl.querySelector('.sbv-paper').appendChild(buildSavedBillPaper(this, item));
+        // Payments: the same list as before (BillSheetMixin), under the bill.
+        if (isInvoice) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = this.billSheetHtml(item, { payButtonClass: 'bdm-sheet-pay-btn' });
+            const paySec = [...tmp.querySelectorAll('.bs-section')].pop();
+            if (paySec) {
+                const wrap = document.createElement('div');
+                wrap.className = 'bill-sheet sbv-pays';
+                wrap.appendChild(paySec);
+                bodyEl.appendChild(wrap);
+            }
+        }
         bodyEl.querySelector('.bdm-sheet-pay-btn')?.setAttribute('id', 'bdmInlineRecordPayBtn');
+        bodyEl.scrollTop = 0;
 
-        footEl.innerHTML = `
-            ${isInvoice ? `<button type="button" class="bdm-act ${hasDue ? 'is-pri' : ''}" id="bdmFootRecordPayBtn"><span aria-hidden="true">₹</span>${hasDue ? 'Add payment' : 'Payments'}</button>` : ''}
-            <button type="button" class="bdm-act is-wa" id="bdmFootWaBtn">WhatsApp</button>
-            <button type="button" class="bdm-act" id="bdmFootEditBtn">Edit</button>
-            <button type="button" class="bdm-act ${hasDue || !isInvoice ? '' : 'is-pri'}" id="bdmFootReceiptBtn">Bill / PDF</button>
-        `;
-        footEl.classList.toggle('has-four', isInvoice);
+        // The actions are in the status card now.
+        footEl.innerHTML = '';
+        footEl.style.display = 'none';
 
         document.getElementById('bdmInlineRecordPayBtn')?.addEventListener('click', () => {
             this.openRecordPaymentModal(item.id);
@@ -52,9 +101,9 @@ export class BillDetailMixin {
             this.closeBillDetailModal();
             this.loadBillFromHistory(item.id, false, true);
         });
-        document.getElementById('bdmFootReceiptBtn')?.addEventListener('click', () => {
-            this.closeBillDetailModal();
-            this.loadBillFromHistory(item.id, true, true);
+        document.getElementById('bdmFootPdfBtn')?.addEventListener('click', () => {
+            const paper = bodyEl.querySelector('.saved-bill-paper');
+            if (paper) this.exportBillAsPDF({ card: paper, billNo: item.billNo, custName: item.custName || '', docType: snap.docType });
         });
 
         overlay.style.display = 'flex';

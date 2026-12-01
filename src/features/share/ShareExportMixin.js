@@ -508,13 +508,14 @@ export class ShareExportMixin {
         if (modal) modal.style.display = 'none';
     }
 
-    async exportBillAsPDF() {
+    /** opts (saved-bill popup): { card, billNo, custName, docType } — export that paper instead of the New Bill one. */
+    async exportBillAsPDF(opts = {}) {
         // 1. Force 100% live sync of all Company Settings & Receipt UI before generating PDF
         this.syncBrandFromInputs(true);
         this.applyBrandToUI();
-        this.calculateAndRender();
+        if (!opts.card) this.calculateAndRender();
 
-        const card = document.getElementById('printableBillCard');
+        const card = opts.card || document.getElementById('printableBillCard');
         if (!card || typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
             this.showToast('⏳ Loading PDF engine, please try again.');
             return;
@@ -553,12 +554,13 @@ export class ShareExportMixin {
                 compress: true
             });
 
-            const billNo = (document.getElementById('billNoInput')?.value || 'Bill').trim();
+            const billNo = String(opts.billNo || document.getElementById('billNoInput')?.value || 'Bill').trim();
             const compName = (this.brand.companyName || 'Borewell Company').trim();
-            const custName = (this.state.custName || '').trim();
+            const custName = String(opts.custName ?? this.state.custName ?? '').trim();
+            const docType = opts.docType || this.lastResult?.docType;
             pdf.setProperties({
                 title: `${compName} - #${billNo}`,
-                subject: `${this.lastResult?.docType === 'INVOICE' ? 'Final Bill' : 'Quotation'} #${billNo}${custName ? ' - ' + custName : ''}`,
+                subject: `${docType === 'INVOICE' ? 'Final Bill' : 'Quotation'} #${billNo}${custName ? ' - ' + custName : ''}`,
                 author: compName,
                 creator: 'BoreBill Pro'
             });

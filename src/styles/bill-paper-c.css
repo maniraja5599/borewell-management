@@ -53,6 +53,18 @@ html.ui-v3 .bill-style-c.has-logo .receipt-logo-box img {
     object-fit: contain !important;   /* whole logo, never cropped */
 }
 html.ui-v3 .bill-style-c .receipt-company-info { text-align: center !important; width: 100%; }
+/* With a logo: logo and company name on one line (owner, 1 Dec 2026), details beside the name. */
+html.ui-v3 .bill-style-c.has-logo .receipt-brand-row {
+    flex-direction: row !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+    text-align: left !important;
+}
+html.ui-v3 .bill-style-c.has-logo .receipt-logo-box { height: 56px !important; max-width: 120px !important; flex: 0 0 auto !important; }
+html.ui-v3 .bill-style-c.has-logo .receipt-logo-box img { max-width: 120px !important; }
+html.ui-v3 .bill-style-c.has-logo .receipt-company-info { text-align: left !important; width: auto; flex: 0 1 auto; min-width: 0; }
+html.ui-v3 .bill-style-c.has-logo .receipt-phones-row { justify-content: flex-start !important; }
 html.ui-v3 .bill-style-c .receipt-company-info h2 {
     color: var(--bc-brand) !important;
     font: 800 19px/1.2 Inter, 'Noto Sans Tamil', sans-serif !important;
@@ -302,3 +314,57 @@ html.bpp-open, html.bpp-open body { overflow: hidden !important; }
     }
     .bpp-head, .bpp-foot { display: none !important; }
 }
+
+/* ---------- Saved bill popup, design A (BillDetailMixin) ---------- */
+.sbv-status {
+    background: #ffffff;
+    border: 1px solid #dfe5e1;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    --sbv-tone: #b45309; --sbv-soft: #fef3c7; --sbv-ink: #92400e;
+}
+.sbv-status.is-paid { --sbv-tone: #15803d; --sbv-soft: #dcfce7; --sbv-ink: #14532d; }
+.sbv-status.is-quote { --sbv-tone: #1d4ed8; --sbv-soft: #dbeafe; --sbv-ink: #1e3a8a; }
+.sbv-status.is-over { --sbv-tone: #b91c1c; --sbv-soft: #fee2e2; --sbv-ink: #7f1d1d; }
+.sbv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.sbv-lbl { display: block; font: 800 11.5px/1.2 Inter, sans-serif; letter-spacing: 0.05em; color: var(--sbv-ink); }
+.sbv-amt { display: block; font: 800 28px/1.1 Inter, sans-serif; color: #101814; font-variant-numeric: tabular-nums; }
+.sbv-chip { flex: none; font: 800 12px/1 Inter, sans-serif; color: var(--sbv-ink); background: var(--sbv-soft); border-radius: 999px; padding: 6px 10px; }
+.sbv-bar { height: 8px; border-radius: 4px; background: var(--sbv-soft); overflow: hidden; }
+.sbv-bar i { display: block; height: 100%; background: #15803d; border-radius: 4px; }
+.sbv-sub { display: flex; justify-content: space-between; gap: 8px; font: 500 12.5px/1.3 Inter, sans-serif; color: #59615c; }
+.sbv-sub strong { color: #101814; font-weight: 700; }
+.sbv-sub strong.is-paid { color: #15803d; }
+.sbv-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sbv-actions.has-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sbv-act {
+    min-height: 56px;
+    border-radius: 12px;
+    border: 1px solid #dfe5e1;
+    background: #ffffff;
+    color: #101814;
+    font: 700 12px/1.1 Inter, 'Noto Sans Tamil', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+}
+.sbv-act.is-pri { background: #15803d; border-color: #15803d; color: #ffffff; }
+.sbv-act.is-wa { background: #f0faf3; border-color: #cfe7d6; color: #14532d; }
+.sbv-rupee { font: 800 17px/1 Inter, sans-serif; }
+.sbv-paper { margin-top: 12px; }
+.sbv-paper .bill-receipt-card { margin: 0 !important; }
+.sbv-pays { margin-top: 12px; }
+/* The saved-bill popup is narrower than the screen: same tight spacing as narrow phones. */
+html.ui-v3 .sbv-paper .bill-receipt-card.bill-style-c { --bc-amt: 86px; --bc-num: 38px; --bc-pad: 5px; }
+html.ui-v3 .sbv-paper .bill-style-c :is(.receipt-header, .receipt-slab-section, .receipt-customer-box, .receipt-charges-list, .receipt-footer) { padding-left: 8px !important; padding-right: 8px !important; }
+html.ui-v3 .sbv-paper .bill-style-c :is(.slab-row, .charge-line) { font-size: 12.5px !important; }
+html.ui-v3 .sbv-paper .bill-style-c .slab-table-header { font-size: 10px !important; letter-spacing: 0.02em !important; }
+html.ui-v3 .sbv-paper .bill-style-c .receipt-meta-strip { flex-wrap: wrap; gap: 6px; }
+/* Logo + name on one line: a slightly smaller name fits more names on one line. */
+html.ui-v3 .bill-style-c.has-logo .receipt-company-info h2 { font-size: 17px !important; }
