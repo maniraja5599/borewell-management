@@ -36,6 +36,11 @@ const ICONS = {
 <circle cx="32" cy="31" r="17" fill="none" stroke="#a16207" stroke-width="2" opacity=".45"/>
 <path d="M24 19h16M24 25.5h16M28 19c8 0 8 13 0 13h-4l12 13" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <ellipse cx="23" cy="18" rx="7" ry="3.4" fill="#fff" opacity=".45"/>`,
+    update: (id) => `<defs>${radial(id, 'B')}</defs>${shadow(18)}
+<circle cx="32" cy="33.5" r="22" fill="#1e3a8a"/><circle cx="32" cy="31" r="22" fill="url(#${id}B)"/>
+<path d="M43 26a12 12 0 1 0 1 9" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+<path d="M45 17v10H35" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="24" cy="19" rx="7" ry="3.4" fill="#fff" opacity=".4"/>`,
     warn: (id) => `<defs>${radial(id, 'A')}</defs>${shadow(22)}
 <path d="M32 10 56 52H8z" fill="#92400e" stroke="#92400e" stroke-width="7" stroke-linejoin="round" transform="translate(0 2.5)"/>
 <path d="M32 10 56 52H8z" fill="url(#${id}A)" stroke="url(#${id}A)" stroke-width="7" stroke-linejoin="round"/>

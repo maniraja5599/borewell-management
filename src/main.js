@@ -13,6 +13,7 @@ import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
 import { initPWAAndZoomLock } from './pwa/initPwa.js';
+import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
 import { initSetupWizard } from './features/onboarding/setupWizard.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
@@ -102,6 +103,7 @@ async function boot() {
         { const v = document.getElementById('appVersionChip'); if (v) { v.textContent = versionLabel(); if (APP_BUILD_DATE) v.title = `DrillRig ${versionLabel()} · built ${APP_BUILD_DATE}`; } }
         initFitText(); // shrink money amounts that would not fit (narrow / zoomed phones)
         initSuperAdmin(); // admins only (checked on the server): Super admin card in Settings
+        initUpdateNotice(window.boreBillApp); // a newer build is live: "Update ready" pill
         // Note: First-run profile onboarding is now handled seamlessly after Google Sign-in by maybeAskProfile (no duplicate banners)
     } catch (err) {
         console.error('DrillRig App Boot Error:', err);
