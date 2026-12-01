@@ -934,7 +934,7 @@
                     </button>
                 </div>
 
-                <div class="bill-receipt-card" id="printableBillCard">
+                <div class="bill-receipt-card bill-style-c" id="printableBillCard">
                     <div class="receipt-header">
                         <div class="receipt-brand-row">
                             <div class="receipt-logo-box" id="receiptLogoBox">
@@ -971,6 +971,7 @@
                             <div id="rcptCustPhoneWrap" style="display: none;"><span class="c-lbl" data-i18n="mobile">Mobile:</span> <strong id="rcptCustPhone"></strong></div>
                             <div id="rcptCustLocWrap" style="display: none;"><span class="c-lbl" data-i18n="site">Site:</span> <strong id="rcptCustLoc"></strong></div>
                             <div id="rcptCustGstWrap" style="display: none;"><span class="c-lbl">Client GSTIN:</span> <strong id="rcptCustGst"></strong></div>
+                            <div id="rcptWorkLineWrap" class="rcpt-work-line"><span class="c-lbl">Work:</span> <strong id="rcptWorkLine"></strong></div>
                         </div>
                     </div>
 
@@ -997,7 +998,7 @@
                     <!-- Slab Table -->
                     <div class="receipt-slab-section">
                         <div class="slab-table-header">
-                            <span data-i18n="depthSlabCol">Depth Slab (ft)</span>
+                            <span>Particulars</span>
                             <span data-i18n="feetCol">Feet</span>
                             <span data-i18n="rateCol">Rate/ft</span>
                             <span data-i18n="amountCol">Amount</span>
@@ -1067,6 +1068,7 @@
                             <span data-i18n="balancePayable">BALANCE PAYABLE</span>
                             <strong id="rcptBalanceAmount">₹0</strong>
                         </div>
+                        <div class="rcpt-amount-words" id="rcptAmountWords"></div>
                     </div>
 
                     <div class="receipt-footer">

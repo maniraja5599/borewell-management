@@ -422,6 +422,11 @@ export class ShareExportMixin {
             cloneHost.style.top = '0';
             cloneHost.style.zIndex = '-1';
             const clonedCard = card.cloneNode(true);
+            // cloneNode copies a <canvas> empty: draw the UPI QR into the copy too.
+            card.querySelectorAll('canvas').forEach((src, i) => {
+                const dst = clonedCard.querySelectorAll('canvas')[i];
+                try { dst?.getContext('2d')?.drawImage(src, 0, 0); } catch { /* leave it blank */ }
+            });
             cloneHost.appendChild(clonedCard);
             document.body.appendChild(cloneHost);
 
@@ -525,6 +530,11 @@ export class ShareExportMixin {
             cloneHost.style.top = '0';
             cloneHost.style.zIndex = '-1';
             const clonedCard = card.cloneNode(true);
+            // cloneNode copies a <canvas> empty: draw the UPI QR into the copy too.
+            card.querySelectorAll('canvas').forEach((src, i) => {
+                const dst = clonedCard.querySelectorAll('canvas')[i];
+                try { dst?.getContext('2d')?.drawImage(src, 0, 0); } catch { /* leave it blank */ }
+            });
             cloneHost.appendChild(clonedCard);
             document.body.appendChild(cloneHost);
 

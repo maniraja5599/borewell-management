@@ -327,6 +327,8 @@ export class BrandMixin {
         }
 
         const hasLogo = Boolean(b.logoDataUrl);
+        // Bill paper: the letterhead keeps the logo's own shape, and is centred when there is none.
+        document.getElementById('printableBillCard')?.classList.toggle('has-logo', hasLogo);
         ['headerLogo', 'receiptLogo', 'brandTabLogo'].forEach(p => {
             const img = document.getElementById(`${p}Img`);
             const fb = document.getElementById(`${p}Fallback`);

@@ -9,6 +9,13 @@ import { startHarness, wait, BASE } from './harness.mjs';
 
 const { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish } = await startHarness('billing');
 const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+// "New bill" the way a person does it: from the bill popup after saving (＋ New Bill),
+// else the New bill button next to Preview.
+const startNewBill = async () => {
+    const inPopup = await app(() => { const pop = document.getElementById('billPreviewPopup'); return !!pop && !pop.hidden; });
+    if (inPopup) await p.click('#postSaveNewBillBtn').catch(() => clickId('postSaveNewBillBtn'));
+    else await p.click('#freshBillCtaBtn').catch(() => clickId('freshBillQuickBtn'));
+};
 
 // ---------- fresh company ----------
 await freshCompany();
@@ -202,7 +209,7 @@ await step('8 quotation then convert', async () => {
 
 // ---------- 9. re-bore + GST ----------
 await step('9 re-bore with GST', async () => {
-    await p.click('#freshBillCtaBtn').catch(() => clickId('freshBillQuickBtn')); await wait(500);
+    await startNewBill(); await wait(500);
     check('9 New bill (next to Preview) clears the depth', (await app(() => document.getElementById('totalDepth').value)) === '', await app(() => document.getElementById('totalDepth').value));
     await app(() => document.querySelector('#drillingTypeToggle [data-type="repair"]')?.click()); await wait(300);
     await typeInto('oldBoreDepth', 200);
@@ -269,7 +276,7 @@ await step('12b coming soon', async () => {
 // ---------- 12c. other items in the casing card + discount while recording a payment ----------
 await step('12c other items + payment discount', async () => {
     await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(400);
-    await p.click('#freshBillCtaBtn').catch(() => clickId('freshBillQuickBtn')); await wait(500);
+    await startNewBill(); await wait(500);
     await app(() => { const a = window.boreBillApp; a.selectCustomerIntoBill(a.customers[0]); }); await wait(400);
     await typeInto('totalDepth', 100); await wait(300);
     await app(() => document.getElementById('addExtraItemBtn').click()); await wait(300);
@@ -338,7 +345,7 @@ await step('12c other items + payment discount', async () => {
     check('12c re-saving keeps ₹30,000 total, ₹3,000 discount, due ₹0', re.total === 30000 && re.due === 0 && re.pd === 3000 && re.items === 1, re);
 
     // A new bill after it starts clean (no items, no payment discount).
-    await p.click('#freshBillCtaBtn').catch(() => clickId('freshBillQuickBtn')); await wait(500);
+    await startNewBill(); await wait(500);
     const clean = await app(() => ({ rows: document.querySelectorAll('#extraItemsList .ei-row').length, pd: window.boreBillApp.state.paymentDiscount, items: (window.boreBillApp.state.extraItems || []).length }));
     check('12c "New bill" starts without items or payment discount', clean.rows === 0 && !clean.pd && clean.items === 0, clean);
 });

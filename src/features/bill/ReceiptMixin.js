@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { rupeesInWords } from '../../core/amountWords.js';
 import { I18N_DICTIONARY } from '../../i18n/dictionary.js';
 
 export class ReceiptMixin {
@@ -403,13 +404,16 @@ export class ReceiptMixin {
         document.getElementById('rcptTotalDepth').textContent = res.totalDepth > 0 ? `${res.totalDepth} ft` : '—';
         document.getElementById('rcptBaseRate').textContent = `₹${res.baseDrillingRate}/ft`;
         document.getElementById('rcptCasingSummary').textContent = `${res.pvc7Length || 0}ft / ${res.pvc10Length || 0}ft`;
+        // Bill-book paper: one "Work" line in the customer box (the four summary boxes are hidden).
+        const workLine = document.getElementById('rcptWorkLine');
+        if (workLine) workLine.textContent = res.totalDepth > 0 ? `${typeStr} · ${res.totalDepth} ft` : typeStr;
 
         const slabContainer = document.getElementById('receiptSlabRows');
         if (res.slabDetails && res.slabDetails.length > 0) {
             slabContainer.innerHTML = res.slabDetails.map(s => `
                 <div class="slab-row">
-                    <span class="s-range">${s.range}</span>
-                    <span class="s-feet">${s.depth} ft</span>
+                    <span class="s-range">${s.slabIndex === -1 ? 'Flushing' : 'Drilling'} ${String(s.range).replace(/\s*\(Flush\)/i, '').replace(/^0+(?=\d)/, '').replace(/\s*ft$/i, '')}</span>
+                    <span class="s-feet">${s.depth}</span>
                     <span class="s-rate">₹${s.rate}</span>
                     <span class="s-cost">${this.formatINR(s.cost)}</span>
                 </div>
@@ -537,6 +541,15 @@ export class ReceiptMixin {
         } else {
             advRow.style.display = 'none';
             balRow.style.display = 'none';
+        }
+
+        // Amount in words under the money: the balance when one is shown, else the total.
+        const wordsEl = document.getElementById('rcptAmountWords');
+        if (wordsEl) {
+            const showsBalance = res.advancePaidAmount > 0 || res.paymentDiscount > 0;
+            const wordsOf = showsBalance ? res.balancePayable : res.grandTotal;
+            wordsEl.textContent = wordsOf > 0 ? rupeesInWords(wordsOf) : '';
+            wordsEl.style.display = wordsOf > 0 ? '' : 'none';
         }
 
         // Custom Optional Note / Remark on Official Receipt (Shown ONLY if entered)
