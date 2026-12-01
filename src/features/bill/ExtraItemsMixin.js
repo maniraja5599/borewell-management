@@ -23,6 +23,14 @@ export class ExtraItemsMixin {
 
     addExtraItemRow(preset = null) {
         const rows = this.getExtraItemRows();
+        // The same saved item twice on one bill is a mistake: go to the row that is already there.
+        const presetName = String(preset?.name || '').trim().toLowerCase();
+        const existing = presetName && rows.find((r) => String(r.name || '').trim().toLowerCase() === presetName);
+        if (existing) {
+            this.showToast(`${preset.name} is already on this bill`);
+            setTimeout(() => document.querySelector(`.ei-row[data-id="${existing.id}"] .ei-qty`)?.focus(), 30);
+            return;
+        }
         if (rows.length >= MAX_ROWS) {
             this.showToast(`⚠️ Up to ${MAX_ROWS} items on one bill`);
             return;
@@ -181,5 +189,14 @@ export class ExtraItemsMixin {
         };
         box.addEventListener('input', onEdit);
         box.addEventListener('change', onEdit);
+        // Typing a name that another row already has: say so (the amounts would be billed twice).
+        box.addEventListener('change', (e) => {
+            if (e.target.dataset?.field !== 'name') return;
+            const id = e.target.closest('.ei-row')?.dataset.id;
+            const name = String(e.target.value || '').trim().toLowerCase();
+            if (name && this.getExtraItemRows().some((r) => r.id !== id && String(r.name || '').trim().toLowerCase() === name)) {
+                this.showToast(`⚠️ "${e.target.value.trim()}" is already on this bill. Change the quantity there, or remove one.`);
+            }
+        });
     }
 }

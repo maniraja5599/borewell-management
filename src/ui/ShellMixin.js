@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { I18N_DICTIONARY } from '../i18n/dictionary.js';
+import { toastIconKind, toastIcon3dSvg } from './toastIcons3d.js';
 
 export class ShellMixin {
     applyLanguage(lang) {
@@ -140,16 +141,15 @@ export class ShellMixin {
         // A leading emoji (✅ ⚠️ 🗑️ ↩️ …) becomes the round icon; the rest is the message.
         const m = text.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
         const kind = this.toastKind(text);
-        const icon = kind === 'is-warn' ? '!' : kind === 'is-del' ? '✕' : '✓';
         const body = m ? text.slice(m[0].length) : text;
 
         const el = document.createElement('div');
         el.className = `toast-msg ${kind}`;
         el.setAttribute('role', kind === 'is-warn' ? 'alert' : 'status');
         const ic = document.createElement('span');
-        ic.className = 'toast-icon';
+        ic.className = 'toast-icon is-3d';
         ic.setAttribute('aria-hidden', 'true');
-        ic.textContent = icon;
+        ic.innerHTML = toastIcon3dSvg(toastIconKind(m ? m[1] : '', body, kind));
         const tx = document.createElement('span');
         tx.className = 'toast-text';
         tx.textContent = body || text;
@@ -318,6 +318,11 @@ export class ShellMixin {
             this.triggerGlobalUndo();
         });
 
+        const ic = document.createElement('span');
+        ic.className = 'toast-icon is-3d';
+        ic.setAttribute('aria-hidden', 'true');
+        ic.innerHTML = toastIcon3dSvg('del');
+        el.appendChild(ic);
         el.appendChild(txt);
         el.appendChild(undoBtn);
         container.appendChild(el);

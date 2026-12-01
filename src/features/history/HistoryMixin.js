@@ -3,9 +3,10 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { ratesForSnapshot } from '../../core/billRates.js';
 import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
+import { findLikelyDuplicateBill, showDuplicateBillSheet } from '../bill/duplicateBill.js';
 
 export class HistoryMixin {
-    saveCurrentBillToHistory() {
+    saveCurrentBillToHistory({ allowDuplicate = false } = {}) {
         if (!can('bills')) { this.showToast?.('🔒 Ask the owner for "Make bills & take payments" to make or edit bills.'); return; }
         // 1. If viewing a Saved Bill in Read-Only Final View mode, clicking Edit unlocks Edit Mode!
         if (this.loadedHistoryBillId && this.isSavedBillReadOnly) {
@@ -42,6 +43,24 @@ export class HistoryMixin {
         const cPhone = phoneVal.valid ? phoneVal.fullPhone : '';
         if (phoneVal.valid && phoneVal.countryCode) {
             this.setDefaultCountryCode(phoneVal.countryCode);
+        }
+
+        // A NEW bill that repeats one already saved (same customer, date, depth): ask first.
+        if (!this.loadedHistoryBillId && !allowDuplicate) {
+            const dup = findLikelyDuplicateBill(this, {
+                name: cName,
+                phone: cPhone,
+                customerId: this.findCustomerIdForBill(cName, cPhone),
+                date: document.getElementById('billDateInput')?.value || this.toLocalYMD(new Date()),
+                res
+            });
+            if (dup) {
+                showDuplicateBillSheet(this, dup, {
+                    onOpen: () => this.loadBillFromHistory(dup.id, true, true),
+                    onSaveNew: () => this.saveCurrentBillToHistory({ allowDuplicate: true })
+                });
+                return;
+            }
         }
 
         // Only save Customer to Customer Book if the user explicitly checked "Save to Customer Book" (Never by default!)

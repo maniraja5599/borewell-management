@@ -290,6 +290,15 @@ export class CustomerListeners {
             const dupCust = (this.customers || []).find(c =>
                 c.id !== editId && this.normalizeMobileNumber(c.phone) === phoneVal.digits
             );
+            if (dupCust && fromBill && !editId) {
+                // Adding from the bill a mobile that is already saved: use that customer, no copy.
+                this.closeCustomerPopupModal();
+                this.selectCustomerIntoBill(dupCust, '');
+                this.showToast(`Already saved as "${dupCust.name}" — picked for this bill`);
+                ['crmCustName', 'crmCustPhone', 'crmCustVillage'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+                this.updateCrmPhoneValidationUI(false);
+                return;
+            }
             if (dupCust) {
                 this.updateCrmPhoneValidationUI(false);
                 document.getElementById('crmCustPhone')?.focus();

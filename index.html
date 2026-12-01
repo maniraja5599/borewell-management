@@ -574,35 +574,34 @@
                         </div>
                     </div>
 
-                    <!-- Compact Bata, Buffer & Date bar -->
-                    <div class="simple-rate-bata-bar nb-compact-meta-bar" id="drillingRateBataWrap">
-                        <div class="srbb-item">
-                            <label for="billBoreBataInput">Bore bata</label>
-                            <div class="srbb-input-box">
-                                <span>₹</span>
-                                <input type="number" id="billBoreBataInput" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
-                            </div>
-                        </div>
-                        <div class="srbb-divider"></div>
-                        <div class="srbb-item">
-                            <label for="drillingSlabBufferInput">Buffer</label>
-                            <div class="srbb-input-box">
-                                <span class="dbp-sign">±</span>
-                                <input type="number" id="drillingSlabBufferInput" value="5" min="0" max="99" step="1" inputmode="numeric" tabindex="-1" aria-label="Slab Grace Buffer in feet">
-                                <small>ft</small>
-                            </div>
-                        </div>
-                        <div class="srbb-divider"></div>
-                        <div class="srbb-item date-item">
-                            <label for="billDateInput">Bill date</label>
-                            <div class="srbb-input-box date-box">
-                                <input type="date" id="billDateInput" enterkeyhint="next" tabindex="-1" aria-label="Bill Date">
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Compact Smart Slab Rate Dropdown Panel (Opens right below Drilling Depth when tapped) -->
                     <div class="smart-slab-dropdown-panel" id="smartSlabDropdownPanel" style="display: none;">
+                        <!-- Bata, Buffer & Date: inside the Rates panel (pencil on Base rate), one place for every rate (1 Dec 2026) -->
+                        <div class="simple-rate-bata-bar nb-compact-meta-bar" id="drillingRateBataWrap">
+                            <div class="srbb-item">
+                                <label for="billBoreBataInput">Bore bata</label>
+                                <div class="srbb-input-box">
+                                    <span>₹</span>
+                                    <input type="number" id="billBoreBataInput" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="srbb-divider"></div>
+                            <div class="srbb-item">
+                                <label for="drillingSlabBufferInput">Buffer</label>
+                                <div class="srbb-input-box">
+                                    <span class="dbp-sign">±</span>
+                                    <input type="number" id="drillingSlabBufferInput" value="5" min="0" max="99" step="1" inputmode="numeric" tabindex="-1" aria-label="Slab Grace Buffer in feet">
+                                    <small>ft</small>
+                                </div>
+                            </div>
+                            <div class="srbb-divider"></div>
+                            <div class="srbb-item date-item">
+                                <label for="billDateInput">Bill date</label>
+                                <div class="srbb-input-box date-box">
+                                    <input type="date" id="billDateInput" enterkeyhint="next" tabindex="-1" aria-label="Bill Date">
+                                </div>
+                            </div>
+                        </div>
                         <div class="ssdp-head">
                             <div class="ssdp-rate-cards" id="inlineSlabRateCardPills">
                                 <!-- Injected by app.js: Saved Rate Cards -->
@@ -803,12 +802,12 @@
                     <!-- Inline Drawer 2: Extra Charges, Discount & Advance (With Saved Reusable Extras) -->
                     <div class="inline-sheet" id="extraChargesDrawer" style="display: none;">
                         <div class="sheet-head">
-                            <h4><i data-lucide="wallet" class="icon-xs"></i> <span data-i18n="extraChargesAndPayment">Extras, Discount & Advance</span></h4>
+                            <h4><i data-lucide="wallet" class="icon-xs"></i> <span>Discount & Advance</span></h4>
                             <button type="button" class="icon-close-btn" id="closeExtraChargesDrawer"><i data-lucide="x" class="icon-xs"></i></button>
                         </div>
 
                         <!-- 1-Tap Saved & Previously Used Extra Charges -->
-                        <div class="saved-extras-box" id="savedExtrasSection" style="display: none;">
+                        <div class="saved-extras-box legacy-extra" id="savedExtrasSection" style="display: none;">
                             <div class="seb-head">
                                 <span>Saved extras · tap to add</span>
                             </div>
@@ -817,8 +816,10 @@
                             </div>
                         </div>
 
+                        <!-- Old extra-charge fields (custom / collar / transport): new bills use "Other items".
+                             They show only when a bill already has an amount in them (has-legacy-extras). -->
                         <!-- Manual Extra Charge (Auto-saves for Next Time!) -->
-                        <div class="manual-extra-highlight-box">
+                        <div class="manual-extra-highlight-box legacy-extra">
                             <div class="meh-top">
                                 <span>Custom extra charge</span>
                                 <button type="button" class="meh-save-chip-btn" id="saveCustomExtraPresetBtn" title="Save this Extra Charge for Next Time">
@@ -839,11 +840,11 @@
                         </div>
 
                         <div class="form-row-2" style="margin-top: 7px;">
-                            <div class="field-group">
+                            <div class="field-group legacy-extra">
                                 <label for="collarCapCost" data-i18n="collarCapWelding">Collar / Cap / Welding (₹)</label>
                                 <input type="number" id="collarCapCost" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
-                            <div class="field-group">
+                            <div class="field-group legacy-extra">
                                 <label for="transportSurveyCost" data-i18n="transportWaterSurvey">Transport / Survey (₹)</label>
                                 <input type="number" id="transportSurveyCost" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>

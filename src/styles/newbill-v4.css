@@ -716,3 +716,28 @@ html.ui-v3 #tab-bill .btn-preview-save-cta #previewBtnLiveTotal { font-size: 16p
     margin-left: auto;
     white-space: nowrap;
 }
+
+/* ---------- 1 Dec 2026: cleaner New Bill, no double entries ----------
+   One total (top strip + Preview button), so the per-card sums go.
+   Casing names live in Settings › Casing; the pencil on each pipe changes this bill's rate. */
+html.ui-v3 #tab-bill #liveInlineDrillingCostBadge,
+html.ui-v3 #tab-bill #liveInlineCasingTotalBadge,
+html.ui-v3 #tab-bill #casingSettingsTriggerBtn { display: none !important; }
+/* Extra charges go in "Other items". The old custom / collar / transport boxes only show on a
+   bill that already has an amount in them (class set in syncProgressiveBillSections). */
+#extraChargesDrawer:not(.has-legacy-extras) .legacy-extra { display: none !important; }
+/* Bata, buffer and date now sit at the top of the Rates panel. */
+#smartSlabDropdownPanel > #drillingRateBataWrap { margin: 0 0 10px; }
+
+/* Duplicate bill sheet */
+.dup-bill-overlay { position: fixed; inset: 0; z-index: 10050; background: rgba(15, 23, 42, .5); display: flex; align-items: flex-end; justify-content: center; }
+.dup-bill-sheet { width: 100%; max-width: 480px; background: #fff; color: #0f172a; border-radius: 20px 20px 0 0; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(15, 23, 42, .2); }
+.dup-bill-sheet h3 { margin: 0; font-size: 17px; }
+.dup-bill-sheet p { margin: 0; font-size: 13px; color: #475569; line-height: 1.5; }
+.dup-bill-facts { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; }
+.dup-bill-facts span { color: #475569; }
+.dup-bill-facts strong { text-align: right; }
+.dup-bill-sheet button { min-height: 48px; border-radius: 12px; font: 700 14px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.dup-bill-open { border: 0; background: var(--v3-pri, #15803d); color: #fff; }
+.dup-bill-row { display: flex; gap: 8px; }
+.dup-bill-row button { flex: 1; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }

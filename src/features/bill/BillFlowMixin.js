@@ -30,6 +30,10 @@ export class BillFlowMixin {
     }
 
     syncProgressiveBillSections(res = this.lastResult) {
+        // Old extra-charge boxes (custom / collar / transport) only show when this bill uses them.
+        const legacyAmt = (id) => parseFloat(document.getElementById(id)?.value) || 0;
+        document.getElementById('extraChargesDrawer')?.classList.toggle('has-legacy-extras',
+            legacyAmt('customExtraAmount') > 0 || legacyAmt('collarCapCost') > 0 || legacyAmt('transportSurveyCost') > 0);
         const cName = (document.getElementById('custName')?.value || this.state.custName || '').trim();
         const cLoc = (document.getElementById('custLocation')?.value || this.state.custLocation || '').trim();
         const hasCustomer = Boolean(cName);
