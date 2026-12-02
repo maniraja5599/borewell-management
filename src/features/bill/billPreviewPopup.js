@@ -76,6 +76,7 @@ export function initBillPreviewPopup(app) {
             body.scrollTop = 0;
             requestAnimationFrame(() => $('bppCloseBtn')?.focus({ preventScroll: true }));
         }
+        if (open !== wasOpen) app.refreshFirstBillCoach?.();
         wasOpen = open;
     };
     new MutationObserver(sync).observe(wrap, { attributes: true, attributeFilter: ['style'] });

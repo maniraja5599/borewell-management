@@ -192,7 +192,8 @@ export class BillFieldBehaviorListeners {
         depthMsg.id = 'depthLimitMsg';
         depthMsg.setAttribute('role', 'alert');
         depthMsg.hidden = true;
-        depthEl?.closest('.drilling-depth-row')?.insertAdjacentElement('afterend', depthMsg);
+        // Under the Drilling & Casing grid (the old .drilling-depth-row went with the New Bill redesign).
+        depthEl?.closest('.nb-simple-grid, .drilling-depth-row')?.insertAdjacentElement('afterend', depthMsg);
         this.showDepthLimitMsg = (typed, max) => {
             depthMsg.replaceChildren();
             const text = document.createElement('span');

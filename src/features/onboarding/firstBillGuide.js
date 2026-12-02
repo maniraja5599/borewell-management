@@ -218,6 +218,9 @@ export function initFirstBillGuide(app) {
             return out;
         };
     }
+    // The preview popup shows a moment after calculateAndRender (billPreviewPopup.js): it calls this
+    // when it opens or closes, so step 5 "Tap Save" appears at once.
+    app.refreshFirstBillCoach = () => { try { coach(); } catch { /* ignore */ } };
     document.querySelectorAll('.b-nav-item[data-tab="tab-rates"]').forEach((b) => b.addEventListener('click', () => set(RATES_SEEN_KEY)));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
