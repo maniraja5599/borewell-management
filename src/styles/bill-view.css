@@ -131,3 +131,50 @@ a.receipt-saas-branding { min-height: 34px; box-sizing: border-box; }
     .sbv-act { font-size: 11px; padding: 0 2px; letter-spacing: -0.1px; }
     #billPreviewPopup #billExportActionsGrid .exp-btn { font-size: 11px !important; padding: 0 2px !important; }
 }
+
+/* ---------- New Bill: selected customer, owner's pick "B" (2 Dec 2026), compact ----------
+   "CUSTOMER" label with Edit · Change on the right, name + bill count, the old due in its own soft
+   box. No avatar, mobile number or place pill (the place is still on the bill). */
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-top {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label actions" "who who";
+    align-items: center; row-gap: 2px; column-gap: 8px;
+}
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-label {
+    grid-area: label; font: 800 11px/1.2 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #59615c;
+}
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-identity { grid-area: who; display: flex !important; min-width: 0; gap: 0 !important; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-avatar,
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-sub-inline,
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar #customerPreviewSub,
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar #selectedSiteCompactBtn,
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar #custStatusTag { display: none !important; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-titles { min-width: 0; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-name-row { display: flex !important; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: nowrap; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-name-row h3 {
+    margin: 0; font: 800 18px/1.25 Inter, 'Noto Sans Tamil', sans-serif !important; color: #101814 !important;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-bills-tag {
+    flex: none; padding: 0 !important; border: 0 !important; background: none !important;
+    font: 600 13px/1.2 Inter, sans-serif !important; color: #59615c !important;
+}
+/* Edit · Change: two small light-green pills */
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions .btn-chip-outline,
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn {
+    height: 34px !important; min-height: 34px !important; min-width: 0 !important; width: auto !important; max-width: none !important; flex: none !important; padding: 0 12px !important;
+    border: 0 !important; background: #ecf7f1 !important; box-shadow: none !important; border-radius: 999px !important;
+    color: #146c43 !important; font: 700 13.5px/1 Inter, sans-serif !important; gap: 5px;
+    display: inline-flex !important; align-items: center;
+}
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions .btn-chip-outline svg { width: 14px; height: 14px; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn:active,
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions .btn-chip-outline:active { background: #d7efe2 !important; }
+/* Old due */
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-due-badge {
+    margin-top: 8px; padding: 8px 12px !important; border-radius: 12px !important; border: 0 !important;
+    background: #fdecec !important; color: #b42318 !important;
+    align-items: center; justify-content: space-between; gap: 8px;
+    font: 600 13px/1.2 Inter, sans-serif !important;
+}
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-due-badge strong { font: 800 15px/1.2 Inter, sans-serif; }

@@ -401,6 +401,7 @@
                     <div class="wiz-selected-cust-card" id="selectedCustomerSummaryBar" style="display: none;">
                         <!-- 1. Compact Customer + Selected Location Row -->
                         <div class="wiz-scc-top">
+                            <span class="wiz-scc-label">Customer</span>
                             <div class="wiz-scc-identity" id="customerHeaderInfoArea">
                                 <div class="wiz-scc-avatar" id="custCardIconBadge">CU</div>
                                 <div class="wiz-scc-titles">
@@ -408,7 +409,6 @@
                                         <h3 id="custCardMainHeading">Customer</h3>
                                         <span class="cust-opt-tag filled" id="custStatusTag" style="display:none;">✓</span>
                                         <span class="wiz-scc-bills-tag" id="selCustBillsBadge" style="display: none;">0 Bills</span>
-                                        <span class="wiz-scc-due-badge" id="selCustDueBadge" style="display: none;">Due: ₹0</span>
                                     </div>
                                     <div class="wiz-scc-sub-inline">
                                         <span class="wiz-scc-meta" id="customerPreviewSub">📞 Mobile</span>
@@ -425,11 +425,11 @@
                                     <span>Edit</span>
                                 </button>
                                 <button type="button" id="openCustomerPickerBtn" style="display: none;"></button>
-                                <button type="button" class="cust-quick-clear-btn" id="quickClearCustomerChip" title="Remove Customer">
-                                    ✕
-                                </button>
+                                <button type="button" class="cust-quick-clear-btn" id="quickClearCustomerChip" title="Change customer">Change</button>
                             </div>
                         </div>
+                        <!-- Old due of this customer (owner's pick "B", 2 Dec 2026) -->
+                        <div class="wiz-scc-due-badge" id="selCustDueBadge" style="display: none;"></div>
 
                         <!-- 2. Smart Service Site Search & Select Box (Auto-hides as soon as Site is selected!) -->
                         <div class="wiz-scc-site-box" id="serviceSiteSection" style="display: none;">

@@ -338,15 +338,18 @@ export class ReceiptMixin {
             if (billsBadge && agg) {
                 if (agg.billsCount > 0) {
                     billsBadge.style.display = 'inline-flex';
-                    billsBadge.textContent = `${agg.billsCount} ${agg.billsCount === 1 ? 'Bill' : 'Bills'}`;
+                    billsBadge.textContent = `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`;
                 } else {
                     billsBadge.style.display = 'none';
                 }
             }
             if (custDueBadge && agg) {
                 if (agg.totalPending > 0) {
-                    custDueBadge.style.display = 'inline-flex';
-                    custDueBadge.textContent = `Due: ${this.formatINR(agg.totalPending)}`;
+                    custDueBadge.style.display = 'flex';
+                    custDueBadge.replaceChildren(
+                        Object.assign(document.createElement('span'), { textContent: 'Old due' }),
+                        Object.assign(document.createElement('strong'), { textContent: this.formatINR(agg.totalPending) })
+                    );
                     custDueBadge.title = `Customer has ${this.formatINR(agg.totalPending)} unpaid balance from earlier bills`;
                 } else {
                     custDueBadge.style.display = 'none';

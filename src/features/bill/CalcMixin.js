@@ -24,8 +24,12 @@ export class CalcMixin {
         if (!el) return;
         const limit = this.getBillDepthLimit();
         if (el.max !== String(limit)) el.max = String(limit);
-        const hint = `Drilling depth (up to ${limit} ft)`;
+        // Short, so it fits the 2×2 grid's box on a phone ("Drilling dep…" was cut); the full words
+        // stay in the title and the screen-reader label.
+        const hint = `up to ${limit}`;
         if (el.placeholder !== hint) el.placeholder = hint;
+        const full = `Drilling depth in feet (up to ${limit} ft)`;
+        if (el.title !== full) { el.title = full; el.setAttribute('aria-label', full); }
         const v = parseInt(el.value, 10) || 0;
         if (v > limit && document.activeElement !== el) {
             el.value = String(limit);
