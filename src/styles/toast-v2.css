@@ -141,3 +141,7 @@
     .toast-msg, .toast-msg.is-leaving, .toast-icon.is-3d { animation-duration: 0.01ms !important; }
 }
 .app-update-pill .aup-later { background: #eef2ef !important; color: #4b5a52 !important; }
+/* A clearer edge (owner, 2 Dec 2026): 1.5 px border tinted by kind (green ok, amber warning, red delete) */
+.toast-msg,
+.toast-msg.toast-undo-bar,
+.app-update-pill { border: 1.5px solid color-mix(in srgb, var(--tone, #16a34a) 45%, #d5ddd8) !important; }
