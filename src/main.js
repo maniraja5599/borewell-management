@@ -101,7 +101,7 @@ async function boot() {
         initTeamUI(window.boreBillApp);
         initRigWork(window.boreBillApp); // Rig work tab (bottom bar)
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
-        initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)
+        if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         initFirstBillGuide(window.boreBillApp); // New Bill: "Make your first bill" checklist until the first bill

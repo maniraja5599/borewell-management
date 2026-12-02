@@ -61,7 +61,7 @@ export function initRigWork(app) {
 
     function warnings() {
         const parts = [];
-        const pending = can('bills') ? workLogPending(app) : 0;
+        const pending = can('bills') && FEATURES.workDetails ? workLogPending(app) : 0;
         if (pending) parts.push(`${pending} bill${pending === 1 ? ' needs' : 's need'} work details`);
         if (can('stock')) {
             const usage = cachedToolUsage(app.history, app._bigListVersion || 0);
@@ -85,7 +85,7 @@ export function initRigWork(app) {
             tiles.push(tile('calendar-check', 'is-att', 'Attendance & wages', `${attendanceLine()}${wages ? ` · ${inr(wages)} to pay` : ''}`, () => openAttendance(app)));
         }
         if (can('expenses')) tiles.push(tile('wallet', 'is-cash', 'Expenses & cash', myCashLine(app), () => openCash(app)));
-        if (can('bills')) {
+        if (can('bills') && FEATURES.workDetails) {
             const pending = workLogPending(app);
             tiles.push(tile('clipboard-list', 'is-tools', 'Work log', pending ? `${pending} to fill` : 'Operator, compressor, bits per bore', () => openWorkLog(app), pending > 0));
         }

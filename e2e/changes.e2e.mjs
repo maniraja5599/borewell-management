@@ -76,7 +76,15 @@ await step('C2 the top bar opens the preview; the tag shows an eye and pulses', 
     check('C2 the top bar opens the preview; the tag shows an eye and pulses', /has-preview/.test(tag) && /is-pulsing/.test(tag) && open.open && open.shown && /^5:.*Save/.test(t5), { tag, open, t5 });
 });
 
-await step('C5 Work details is one row on the bill; the form opens on its own page', async () => {
+// Work details are paused (FEATURES.workDetails = false, 2 Dec 2026): then C5/C4 check they are hidden.
+const workOn = await app(() => !!document.getElementById('workCard'));
+if (!workOn) {
+    await step('C5 Work details paused: no row on the bill, no Work log tile', async () => {
+        const r = await app(() => ({ card: !!document.getElementById('workCard'), open: typeof window.boreBillApp.openWorkDetails }));
+        check('C5 Work details paused: no row on the bill', !r.card && r.open !== 'function', r);
+    });
+}
+if (workOn) await step('C5 Work details is one row on the bill; the form opens on its own page', async () => {
     const row = await app(() => { const c = document.getElementById('workCard'); return { hidden: c?.hidden, text: c?.innerText.replace(/\s+/g, ' '), selects: c?.querySelectorAll('select').length }; });
     await app(() => document.querySelector('#workCard .wk-open')?.click());
     await wait(400);
@@ -85,7 +93,7 @@ await step('C5 Work details is one row on the bill; the form opens on its own pa
     check('C5 Work details is one row on the bill; the form opens on its own page', !row.hidden && /Work details/.test(row.text) && row.selects === 0 && page.title === 'Work details' && page.selects >= 3 && page.done, { row, page });
 });
 
-await step('C4 a worker added on this phone shows at once in Operator (page open)', async () => {
+if (workOn) await step('C4 a worker added on this phone shows at once in Operator (page open)', async () => {
     const before = await app(() => [...document.querySelector('.tt-sheet select')?.options || []].map((o) => o.textContent));
     await app(() => window.boreBillApp.saveToStorage('borebill_workers', [{ id: 'w1', name: 'Kumar', code: 'OP-001', type: 'operator', status: 'active', rigId: null, wages: [] }]));
     await wait(300);

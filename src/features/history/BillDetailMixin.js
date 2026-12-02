@@ -3,6 +3,7 @@ import { getAccess } from '../../cloud/access.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { buildSavedBillPaper } from './savedBillPaper.js';
 import { workSummary } from '../rigwork/workLog.js';
+import { FEATURES } from '../../config/features.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
 export class BillDetailMixin {
@@ -75,7 +76,7 @@ export class BillDetailMixin {
                     <button type="button" class="sbv-act" id="bdmFootEditBtn">${icon.edit}Edit</button>
                 </div>
             </div>
-            ${isInvoice ? `
+            ${isInvoice && FEATURES.workDetails ? `
             <button type="button" class="sbv-work" id="bdmWorkRow">
                 <span class="sbv-work-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M4 18v-3a8 8 0 0 1 16 0v3M10 7V5h4v2"/></svg></span>
                 <span class="sbv-work-txt"><strong>Work details</strong><small>${esc(workText)}</small></span>
