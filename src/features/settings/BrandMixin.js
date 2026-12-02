@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import QRCode from 'qrcode';
+import { openLogoCropper } from './logoCropper.js';
 
 export class BrandMixin {
     getDocFooterTermsNote(docType = 'INVOICE') {
@@ -405,42 +406,31 @@ export class BrandMixin {
             this.showToast("⚠️ Please select a valid image file (PNG, JPG, WebP)");
             return;
         }
-        if (file.size > 5 * 1024 * 1024) {
-            this.showToast("⚠️ Logo file is too large (max 5MB)");
+        if (file.size > 10 * 1024 * 1024) {
+            this.showToast("⚠️ Logo file is too large (max 10MB)");
             return;
         }
         const reader = new FileReader();
         reader.onerror = () => {
             this.showToast("❌ Failed to read image file");
         };
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onerror = () => { this.showToast("❌ Corrupted or invalid image file"); };
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const maxDim = 240;
-                let w = img.width;
-                let h = img.height;
-                if (w > h && w > maxDim) {
-                    h = Math.round((h * maxDim) / w);
-                    w = maxDim;
-                } else if (h > maxDim) {
-                    w = Math.round((w * maxDim) / h);
-                    h = maxDim;
-                }
-                canvas.width = w;
-                canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, w, h);
-                const dataUrl = canvas.toDataURL('image/png', 0.9);
+        // The crop sheet saves a fixed-size image (Square 384×384 or Wide 512×256), so the logo
+        // fits the same way on every screen.
+        reader.onload = (e) => this.openLogoCrop(e.target.result);
+        reader.readAsDataURL(file);
+    }
+
+    /** Crop sheet for a new logo, or to re-fit the current one (tap the logo on the Company card). */
+    openLogoCrop(srcDataUrl = this.brand?.logoDataUrl) {
+        if (!srcDataUrl) return;
+        openLogoCropper(this, srcDataUrl, {
+            onDone: (dataUrl) => {
                 this.brand.logoDataUrl = dataUrl;
                 this.saveToStorage(STORAGE_KEYS.brand, this.brand);
                 this.applyBrandToUI();
                 this.showToast('✅ Company Logo updated!');
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
+            },
+        });
     }
 
     /* ==========================================================================

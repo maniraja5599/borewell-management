@@ -228,7 +228,7 @@ export class BoreBillSaaSApp {
         this.isBillPreviewOpen = Boolean(this.loadedHistoryBillId && this.isSavedBillReadOnly);
         this.isBillSavedAndReadyToShare = Boolean(this.loadedHistoryBillId && this.isSavedBillReadOnly);
         this.currentWizardStep = Math.max(1, Math.min(2, parseInt(this.state.currentWizardStep, 10) || 1));
-        this.wizCustFilter = 'ALL';
+        this.wizCustFilter = 'RECENT'; // New bill opens on Recent customers (owner, 2 Dec 2026)
         this.lastResult = null;
         this.lockedKeyboardDockBottom = null;
         this.init();

@@ -22,59 +22,62 @@ html.ui-v3 .bill-receipt-card.bill-style-c {
     font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Letterhead ---------- */
+/* ---------- Letterhead ----------
+   Owner, 1 Dec 2026: logo on the left (the company's own logo, or the DrillRig app logo when none
+   is uploaded), company name and all details beside it, left-aligned. */
 html.ui-v3 .bill-style-c .receipt-header {
-    padding: 18px 16px 12px !important;
+    padding: 16px 16px 12px !important;
     border-bottom: 2px solid var(--bc-brand) !important;
-    text-align: center !important;
+    text-align: left !important;
 }
 html.ui-v3 .bill-style-c .receipt-brand-row {
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    gap: 8px !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
 }
-html.ui-v3 .bill-style-c .receipt-logo-box { display: none !important; }
-html.ui-v3 .bill-style-c.has-logo .receipt-logo-box {
+html.ui-v3 .bill-style-c .receipt-logo-box {
     display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: auto !important;
-    max-width: 220px !important;
-    height: 60px !important;
+    min-width: 64px !important;
+    max-width: 120px !important;
+    height: 64px !important;
     padding: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
     overflow: visible !important;
 }
-html.ui-v3 .bill-style-c.has-logo .receipt-logo-box img {
+/* Uploaded logo: whole logo, its own shape, never cropped */
+html.ui-v3 .bill-style-c .receipt-logo-box > img {
     width: auto !important;
     height: 100% !important;
-    max-width: 220px !important;
-    object-fit: contain !important;   /* whole logo, never cropped */
+    max-width: 120px !important;
+    object-fit: contain !important;
 }
-html.ui-v3 .bill-style-c .receipt-company-info { text-align: center !important; width: 100%; }
-/* With a logo: logo and company name on one line (owner, 1 Dec 2026), details beside the name. */
-html.ui-v3 .bill-style-c.has-logo .receipt-brand-row {
-    flex-direction: row !important;
-    justify-content: center !important;
-    align-items: center !important;
-    gap: 12px !important;
+/* No logo uploaded: the app logo, same size */
+html.ui-v3 .bill-style-c .receipt-logo-box > span { width: 64px; height: 64px; align-items: center; justify-content: center; }
+html.ui-v3 .bill-style-c .receipt-logo-box > span img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+html.ui-v3 .bill-style-c .receipt-company-info {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
     text-align: left !important;
 }
-html.ui-v3 .bill-style-c.has-logo .receipt-logo-box { height: 56px !important; max-width: 120px !important; flex: 0 0 auto !important; }
-html.ui-v3 .bill-style-c.has-logo .receipt-logo-box img { max-width: 120px !important; }
-html.ui-v3 .bill-style-c.has-logo .receipt-company-info { text-align: left !important; width: auto; flex: 0 1 auto; min-width: 0; }
-html.ui-v3 .bill-style-c.has-logo .receipt-phones-row { justify-content: flex-start !important; }
 html.ui-v3 .bill-style-c .receipt-company-info h2 {
     color: var(--bc-brand) !important;
-    font: 800 19px/1.2 Inter, 'Noto Sans Tamil', sans-serif !important;
-    letter-spacing: 0.02em !important;
+    font: 800 18px/1.2 Inter, 'Noto Sans Tamil', sans-serif !important;
+    letter-spacing: 0.01em !important;
     text-transform: uppercase;
     margin: 0 !important;
+    overflow-wrap: anywhere;
 }
-html.ui-v3 .bill-style-c .receipt-tagline { color: var(--bc-muted) !important; margin: 3px 0 0 !important; }
-html.ui-v3 .bill-style-c .receipt-address { margin: 1px 0 0 !important; }
-html.ui-v3 .bill-style-c .receipt-phones-row { justify-content: center !important; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px !important; }
+html.ui-v3 .bill-style-c .receipt-tagline { color: var(--bc-muted) !important; font: 600 12px/1.35 Inter, 'Noto Sans Tamil', sans-serif !important; margin: 3px 0 0 !important; }
+html.ui-v3 .bill-style-c .receipt-address { color: var(--bc-muted) !important; font: 500 12px/1.35 Inter, 'Noto Sans Tamil', sans-serif !important; margin: 1px 0 0 !important; }
+html.ui-v3 .bill-style-c .receipt-phones-row { justify-content: flex-start !important; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px !important; font: 500 12px/1.35 Inter, sans-serif !important; }
 
 html.ui-v3 .bill-style-c .receipt-meta-strip {
     display: flex !important;
@@ -366,5 +369,3 @@ html.ui-v3 .sbv-paper .bill-style-c :is(.receipt-header, .receipt-slab-section, 
 html.ui-v3 .sbv-paper .bill-style-c :is(.slab-row, .charge-line) { font-size: 12.5px !important; }
 html.ui-v3 .sbv-paper .bill-style-c .slab-table-header { font-size: 10px !important; letter-spacing: 0.02em !important; }
 html.ui-v3 .sbv-paper .bill-style-c .receipt-meta-strip { flex-wrap: wrap; gap: 6px; }
-/* Logo + name on one line: a slightly smaller name fits more names on one line. */
-html.ui-v3 .bill-style-c.has-logo .receipt-company-info h2 { font-size: 17px !important; }

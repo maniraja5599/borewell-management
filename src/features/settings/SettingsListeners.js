@@ -135,6 +135,12 @@ export class SettingsListeners {
             if (e.target.files && e.target.files[0]) {
                 this.handleLogoUpload(e.target.files[0]);
             }
+            e.target.value = ''; // picking the same file again still opens the crop sheet
+        });
+        // Tap the logo on the Company card: re-fit the current logo (or pick one when there is none)
+        document.getElementById('brandTabLogoPreview')?.addEventListener('click', () => {
+            if (this.brand?.logoDataUrl) this.openLogoCrop();
+            else document.getElementById('logoFileInput')?.click();
         });
 
         document.getElementById('removeLogoBtn')?.addEventListener('click', () => {

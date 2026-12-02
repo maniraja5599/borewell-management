@@ -645,6 +645,23 @@ export class CustomerLedgerMixin {
         this.activeDetailCustomerId = null;
     }
 
+    /** Customers by latest activity: newest bill (or when the customer was added / edited). */
+    getRecentCustomers(limit = 10) {
+        const billsIndex = this.buildCustomerBillsIndex();
+        const stamp = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? t : 0; };
+        return (this.customers || [])
+            .map((c, i) => {
+                let last = Math.max(stamp(c.createdAt), stamp(c.updatedAt));
+                this.getCustomerMatchingBills(c, billsIndex).forEach(b => {
+                    last = Math.max(last, stamp(b.createdAt), stamp(b.billDate));
+                });
+                return { c, i, last };
+            })
+            .sort((a, b) => (b.last - a.last) || (a.i - b.i))
+            .slice(0, limit)
+            .map(x => x.c);
+    }
+
     renderQuickCustomerPicker(query = '') {
         const listEl = document.getElementById('quickCustList');
         const countBadge = document.getElementById('wizCustCountBadge');
@@ -697,9 +714,11 @@ export class CustomerLedgerMixin {
         const currentSelectedName = (document.getElementById('custName')?.value || '').trim().toLowerCase();
 
         let baseList = [...this.customers];
-        if (this.wizCustFilter === 'RECENT') {
-            baseList = baseList.slice(0, 6);
-        } else if (this.wizCustFilter !== 'ALL') {
+        // Recent (default, owner 2 Dec 2026): the 10 customers billed or added most recently.
+        // While typing a name / phone, search every customer, not just those 10.
+        if (this.wizCustFilter === 'RECENT' && !q) {
+            baseList = this.getRecentCustomers(10);
+        } else if (this.wizCustFilter !== 'ALL' && this.wizCustFilter !== 'RECENT') {
             baseList = baseList.filter(c => (c.village || '').trim().toLowerCase() === this.wizCustFilter.toLowerCase());
         }
 
