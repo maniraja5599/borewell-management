@@ -65,6 +65,7 @@ export class HeaderMixin {
         if (!next) {
             // Done: hide the notice, back to the company name; rotation resumes on its next tick.
             this._noticeShowing = null;
+            slide.closest?.('.header-dynamic-marquee')?.removeAttribute('data-notice');
             slide.classList.remove('active');
             slide.classList.add('exit-up');
             const home = document.getElementById('marqueeSlide0');
@@ -81,6 +82,21 @@ export class HeaderMixin {
         badge.hidden = !next.badge;
         slide.dataset.tone = next.tone;
         slide.style.display = '';
+        // Light pill in the message colour + one shine across (header-notice.css)
+        const bar = slide.closest?.('.header-dynamic-marquee');
+        if (bar) {
+            bar.dataset.notice = next.tone;
+            let shine = bar.querySelector('.hn-shine');
+            if (!shine) {
+                shine = document.createElement('span');
+                shine.className = 'hn-shine';
+                shine.setAttribute('aria-hidden', 'true');
+                bar.appendChild(shine);
+            }
+            shine.classList.remove('run');
+            void shine.offsetWidth; // restart the animation for back-to-back notices
+            shine.classList.add('run');
+        }
         all().forEach((s) => {
             if (s === slide) return;
             if (s.classList.contains('active')) { s.classList.remove('active'); s.classList.add('exit-up'); }

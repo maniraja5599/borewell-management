@@ -1,0 +1,57 @@
+/* Top-bar notice, style "A · light pill drops in" + the shine from B (picked by the owner, 2 Dec 2026).
+   While a notice shows (HeaderMixin.showHeaderNotice sets data-notice on the bar), the dark bar turns
+   light in the message colour with dark text, the notice drops in from the top with a small bounce,
+   the icon pops, and one shine passes across. Back to the dark bar when the notice ends. */
+.header-dynamic-marquee {
+    transition: background-color .35s ease, border-color .35s ease, transform .2s ease;
+}
+.header-dynamic-marquee[data-notice] { --hn-tone: #16a34a; --hn-soft: #ecfdf3; --hn-ink: #14532d; }
+.header-dynamic-marquee[data-notice="info"] { --hn-tone: #2563eb; --hn-soft: #eff6ff; --hn-ink: #1e3a8a; }
+.header-dynamic-marquee[data-notice="warn"] { --hn-tone: #d97706; --hn-soft: #fffbeb; --hn-ink: #78350f; }
+.header-dynamic-marquee[data-notice="error"] { --hn-tone: #dc2626; --hn-soft: #fef2f2; --hn-ink: #7f1d1d; }
+
+.header-dynamic-marquee[data-notice],
+.header-dynamic-marquee[data-notice]:hover,
+.header-dynamic-marquee[data-notice]:active {
+    background: var(--hn-soft) !important;
+    border-color: var(--hn-tone) !important;
+}
+.header-dynamic-marquee[data-notice] .slide-notify .slide-main-title { color: var(--hn-ink) !important; }
+.header-dynamic-marquee[data-notice] .slide-notify .badge-notify {
+    background: var(--hn-tone) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+}
+
+/* Drop in from the top with a small bounce (the other slides still come up from below) */
+.header-dynamic-marquee .marquee-slide.slide-notify.active { animation: hnDrop .6s cubic-bezier(.2, .9, .3, 1) both; }
+.header-dynamic-marquee .marquee-slide.slide-notify.active .slide-notify-icon { animation: hnPop .5s .15s ease-out both; }
+@keyframes hnDrop {
+    0% { transform: translateY(-120%); opacity: 0; }
+    55% { transform: translateY(8%); opacity: 1; }
+    78% { transform: translateY(-3%); }
+    100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes hnPop {
+    0% { transform: scale(.3); }
+    60% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+}
+
+/* One shine across the bar */
+.header-dynamic-marquee .hn-shine {
+    position: absolute; top: 0; bottom: 0; left: -80px; width: 60px; z-index: 3;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .7), transparent);
+    pointer-events: none; opacity: 0;
+}
+.header-dynamic-marquee .hn-shine.run { animation: hnShine .9s .35s ease-out both; }
+@keyframes hnShine {
+    0% { left: -80px; opacity: 1; }
+    100% { left: 110%; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header-dynamic-marquee .marquee-slide.slide-notify.active,
+    .header-dynamic-marquee .marquee-slide.slide-notify.active .slide-notify-icon,
+    .header-dynamic-marquee .hn-shine.run { animation: none; }
+}

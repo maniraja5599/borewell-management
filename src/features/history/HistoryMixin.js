@@ -342,19 +342,21 @@ export class HistoryMixin {
         return true;
     }
 
+    /** Short label of the active date filter for the result line ('' when all dates). */
     getActiveDateFilterLabel() {
         const preset = this.historyDatePreset || 'all';
-        if (preset === 'today') return '📅 Today';
-        if (preset === 'yesterday') return '📅 Yesterday';
-        if (preset === '7d') return '📅 Last 7 Days';
-        if (preset === 'month') return '📅 This Month';
+        if (preset === 'today') return 'Today';
+        if (preset === 'yesterday') return 'Yesterday';
+        if (preset === '7d') return 'Last 7 days';
+        if (preset === 'month') return 'This month';
         if (preset === 'custom') {
-            const from = (this.historyDateFrom || '').trim();
-            const to = (this.historyDateTo || '').trim();
-            if (from && to) return `📅 ${from} → ${to}`;
-            if (from) return `📅 From ${from}`;
-            if (to) return `📅 Until ${to}`;
-            return '📅 Custom Date';
+            const fmt = (d) => (d ? this.formatPaymentDateDisplay(d) : '');
+            const from = fmt((this.historyDateFrom || '').trim());
+            const to = fmt((this.historyDateTo || '').trim());
+            if (from && to) return `${from} – ${to}`;
+            if (from) return `From ${from}`;
+            if (to) return `Until ${to}`;
+            return 'Custom dates';
         }
         return '';
     }
@@ -362,6 +364,7 @@ export class HistoryMixin {
     resetHistoryFilters(render = true) {
         this.historyPayFilter = 'all';
         this.historyDatePreset = 'all';
+        this.historyPage = 1;
         this.historyDateFrom = '';
         this.historyDateTo = '';
         const fromEl = document.getElementById('historyDateFrom');
@@ -396,7 +399,12 @@ export class HistoryMixin {
             btn.classList.toggle('active', btn.dataset.doctab === docFilter);
         });
 
-        // 3. Search Box Placeholder & Payment Filter Visibility (Payment filter applies to Bills)
+        const allQuickCountEl = document.getElementById('histAllQuickCount');
+        if (allQuickCountEl) allQuickCountEl.textContent = allInvoices.length;
+        const paidQuickCountEl = document.getElementById('histPaidQuickCount');
+        if (paidQuickCountEl) paidQuickCountEl.textContent = allInvoices.length - unpaidInvoices.length;
+
+        // 3. Search placeholder; the payment switch and "Highest due" sort are for Bills only
         const searchInputEl = document.getElementById('historySearchInput');
         if (searchInputEl) {
             searchInputEl.placeholder = docFilter === 'QUOTATION'
@@ -404,58 +412,52 @@ export class HistoryMixin {
                 : 'Search name, phone, bill #';
         }
         const quickPayPills = document.getElementById('historyPaymentQuickPills');
-        if (quickPayPills) {
-            quickPayPills.style.display = docFilter === 'INVOICE' ? 'flex' : 'none';
-        }
-        const popupPaySection = document.getElementById('historyPopupPayPills')?.closest('.bfp-section');
-        if (popupPaySection) {
-            popupPaySection.style.display = docFilter === 'INVOICE' ? 'block' : 'none';
-        }
+        if (quickPayPills) quickPayPills.hidden = docFilter !== 'INVOICE';
 
-        // 4. Sync Payment Filter Pills (Both Quick Bar & Filter Popover)
+        // 4. Payment switch
         const payFilter = this.historyPayFilter || 'all';
-        document.querySelectorAll('#historyPaymentQuickPills .f-chip').forEach(chip => {
-            chip.classList.toggle('active', chip.dataset.payfilter === payFilter);
-        });
-        document.querySelectorAll('#historyPopupPayPills .bfp-pill').forEach(pill => {
-            pill.classList.toggle('active', pill.dataset.payfilter === payFilter);
+        document.querySelectorAll('#historyPaymentQuickPills [data-payfilter]').forEach(btn => {
+            const on = btn.dataset.payfilter === payFilter;
+            btn.classList.toggle('active', on);
+            btn.setAttribute?.('aria-checked', on ? 'true' : 'false');
         });
 
-        // 5. Sync Date Filter Presets & Active Date Chip
+        // 5. Date chips + custom range (shown only for Custom)
         const datePreset = this.historyDatePreset || 'all';
-        document.querySelectorAll('#historyDatePresetPills .bfp-pill').forEach(pill => {
-            pill.classList.toggle('active', pill.dataset.datepreset === datePreset);
+        document.querySelectorAll('#historyDatePresetPills [data-datepreset]').forEach(btn => {
+            const on = btn.dataset.datepreset === datePreset;
+            btn.classList.toggle('active', on);
+            btn.setAttribute?.('aria-checked', on ? 'true' : 'false');
         });
-        const dateChipEl = document.getElementById('historyActiveDateChip');
-        const dateChipTxtEl = document.getElementById('historyActiveDateText');
+        const customRow = document.getElementById('historyCustomDateRow');
+        if (customRow) customRow.hidden = datePreset !== 'custom';
+
+        // 6. Sort: "Highest due" only makes sense for bills
+        const sortSel = document.getElementById('historySortSelect');
+        if (docFilter !== 'INVOICE' && this.historySort === 'due') this.historySort = 'newest';
+        if (sortSel) {
+            sortSel.value = this.historySort || 'newest';
+            const dueOpt = sortSel.querySelector?.('option[value="due"]');
+            if (dueOpt) dueOpt.hidden = docFilter !== 'INVOICE';
+        }
+
+        // 7. Clear shows when a payment or date filter is on
+        const clearBtn = document.getElementById('resetHistoryFiltersBtn');
+        if (clearBtn) clearBtn.hidden = !((docFilter === 'INVOICE' && payFilter !== 'all') || datePreset !== 'all');
+    }
+
+    /** Result line above the list: "3 bills · Unpaid · Last 7 days" */
+    renderHistoryFilterSummary(count, docFilter) {
+        const el = document.getElementById('historyFilterSummary');
+        if (!el) return;
+        const isQuote = docFilter === 'QUOTATION';
+        const noun = isQuote ? (count === 1 ? 'quotation' : 'quotations') : (count === 1 ? 'bill' : 'bills');
+        const parts = [`${count} ${noun}`];
+        const pay = this.historyPayFilter || 'all';
+        if (!isQuote && pay !== 'all') parts.push(pay === 'paid' ? 'Paid' : 'Unpaid');
         const dateLbl = this.getActiveDateFilterLabel();
-        if (dateChipEl && dateChipTxtEl) {
-            if (dateLbl) {
-                dateChipTxtEl.textContent = dateLbl;
-                dateChipEl.style.display = 'inline-flex';
-            } else {
-                dateChipEl.style.display = 'none';
-            }
-        }
-
-        // 6. Sync Inline Search Filter Icon Badge
-        const filterBtn = document.getElementById('historyFilterToggleBtn');
-        const filterBadge = document.getElementById('historyFilterCountBadge');
-        const activeFilterCount =
-            (docFilter === 'INVOICE' && payFilter !== 'all' ? 1 : 0) +
-            (datePreset !== 'all' ? 1 : 0);
-
-        if (filterBadge) {
-            if (activeFilterCount > 0) {
-                filterBadge.textContent = activeFilterCount;
-                filterBadge.style.display = 'inline-flex';
-            } else {
-                filterBadge.style.display = 'none';
-            }
-        }
-        if (filterBtn) {
-            filterBtn.classList.toggle('has-active-filters', activeFilterCount > 0);
-        }
+        if (dateLbl) parts.push(dateLbl);
+        el.textContent = parts.join(' · ');
     }
 
     /** Billed / received / due over every final bill (not quotations), shown above the bill list. */
@@ -515,6 +517,16 @@ export class HistoryMixin {
                 (item.billDate || '').toLowerCase().includes(q)
             );
         });
+
+        // Sort (owner, 2 Dec 2026: "due wise sorting"). Stored order is newest first.
+        const sortMode = this.historySort || 'newest';
+        if (sortMode === 'oldest') {
+            filtered.reverse();
+        } else if (sortMode === 'due' && docFilter === 'INVOICE') {
+            const dueOf = new Map(filtered.map(item => [item, this.getBillPendingAmount(item)]));
+            filtered.sort((a, b) => dueOf.get(b) - dueOf.get(a)); // stable: same due keeps newest first
+        }
+        this.renderHistoryFilterSummary(filtered.length, docFilter);
 
         const clearAllBtn = document.getElementById('clearAllHistoryBtn');
         if (clearAllBtn) clearAllBtn.style.display = (this.history || []).length ? '' : 'none';

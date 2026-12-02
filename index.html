@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- Same layout whatever the phone's font size (owner, 2 Dec 2026): Chrome stops zooming the page for a
+         big system font; our root font-size is fixed at 16px (app.css), so text and buttons stay the same. -->
+    <meta name="text-scale" content="scale">
     <title>DrillRig. — Borewell Billing &amp; Accounts</title>
     <meta name="description" content="Borewell billing app: depth-slab bills and quotations, customer dues, and WhatsApp/PDF receipts. Works offline.">
     <!-- Link preview (WhatsApp, Facebook, etc.) -->
@@ -1349,76 +1352,44 @@
                     </button>
                 </div>
 
-                <!-- Search Box with Embedded Filter Icon Button + Quick Payment/Date Filter Bar -->
-                <div class="ledger-toolbar bills-toolbar-stack">
-                    <div class="search-input-box has-inline-filter">
+                <!-- Bills filter "B" (owner, 2 Dec 2026): search, payment switch with counts, date chips,
+                     result line with Clear + sort (newest / highest due / oldest). HistoryFilterListeners + HistoryMixin.syncHistoryFilterUI -->
+                <div class="ledger-toolbar bills-toolbar-stack hf-bar">
+                    <div class="search-input-box">
                         <i data-lucide="search" class="icon-xs search-ico"></i>
-                        <input type="search" id="historySearchInput" aria-label="Search bills" placeholder="Search customer, site, or bill #...">
-                        <button type="button" class="search-inline-filter-btn" id="historyFilterToggleBtn" title="Filter by Payment & Date">
-                            <i data-lucide="sliders-horizontal" class="icon-xs"></i>
-                            <span class="sif-lbl">Filter</span>
-                            <span class="sif-badge" id="historyFilterCountBadge" style="display: none;">0</span>
-                        </button>
+                        <input type="search" id="historySearchInput" aria-label="Search bills" placeholder="Search name, phone, bill #">
                     </div>
 
-                    <!-- Quick 1-Tap Payment Status Pills (Shown in Bills Tab) & Active Date Filter Chip -->
-                    <div class="bills-quick-filter-row" id="historyQuickFilterBar">
-                        <div class="filter-chip-group" id="historyPaymentQuickPills">
-                            <button type="button" class="f-chip active" data-payfilter="all">All</button>
-                            <button type="button" class="f-chip unpaid-chip" data-payfilter="unpaid">
-                                Unpaid <span class="fc-mini-count" id="histUnpaidQuickCount">0</span>
-                            </button>
-                            <button type="button" class="f-chip" data-payfilter="paid">Paid</button>
-                        </div>
-                        <button type="button" class="active-date-filter-chip" id="historyActiveDateChip" style="display: none;" title="Tap to clear date filter">
-                            <span id="historyActiveDateChipText">📅 Today</span>
-                            <span class="adfc-x">✕</span>
-                        </button>
+                    <div class="hf-seg" id="historyPaymentQuickPills" role="radiogroup" aria-label="Payment">
+                        <button type="button" class="hf-seg-btn active" role="radio" aria-checked="true" data-payfilter="all"><span>All</span><span class="hf-num" id="histAllQuickCount">0</span></button>
+                        <button type="button" class="hf-seg-btn is-unpaid" role="radio" aria-checked="false" data-payfilter="unpaid"><span>Unpaid</span><span class="hf-num" id="histUnpaidQuickCount">0</span></button>
+                        <button type="button" class="hf-seg-btn" role="radio" aria-checked="false" data-payfilter="paid"><span>Paid</span><span class="hf-num" id="histPaidQuickCount">0</span></button>
                     </div>
 
-                    <!-- Expandable Filter Panel (Opens when clicking Filter Icon inside Search Box) -->
-                    <div class="bills-filter-popover" id="historyFilterDropdownPanel" style="display: none;">
-                        <!-- 1. Payment Status Filter (For Bills Tab) -->
-                        <div class="bfp-section" id="historyPayFilterSection">
-                            <div class="bfp-sec-head">
-                                <span>💳 Payment Status</span>
-                            </div>
-                            <div class="bfp-pills-row" id="historyPopupPayPills">
-                                <button type="button" class="bfp-pill active" data-payfilter="all">All Bills</button>
-                                <button type="button" class="bfp-pill unpaid" data-payfilter="unpaid">🔴 Unpaid / Pending</button>
-                                <button type="button" class="bfp-pill paid" data-payfilter="paid">✅ Paid / Settled</button>
-                            </div>
-                        </div>
+                    <div class="hf-dates" id="historyDatePresetPills" role="radiogroup" aria-label="Date">
+                        <button type="button" class="hf-date active" role="radio" aria-checked="true" data-datepreset="all">All time</button>
+                        <button type="button" class="hf-date" role="radio" aria-checked="false" data-datepreset="today">Today</button>
+                        <button type="button" class="hf-date" role="radio" aria-checked="false" data-datepreset="yesterday">Yesterday</button>
+                        <button type="button" class="hf-date" role="radio" aria-checked="false" data-datepreset="7d">7 days</button>
+                        <button type="button" class="hf-date" role="radio" aria-checked="false" data-datepreset="month">This month</button>
+                        <button type="button" class="hf-date" role="radio" aria-checked="false" data-datepreset="custom">Custom</button>
+                    </div>
 
-                        <!-- 2. Date Filter -->
-                        <div class="bfp-section">
-                            <div class="bfp-sec-head">
-                                <span>📅 Date Filter</span>
-                            </div>
-                            <div class="bfp-pills-row" id="historyDatePresetPills">
-                                <button type="button" class="bfp-pill active" data-datepreset="all">All Dates</button>
-                                <button type="button" class="bfp-pill" data-datepreset="today">Today</button>
-                                <button type="button" class="bfp-pill" data-datepreset="yesterday">Yesterday</button>
-                                <button type="button" class="bfp-pill" data-datepreset="7d">Last 7 Days</button>
-                                <button type="button" class="bfp-pill" data-datepreset="month">This Month</button>
-                                <button type="button" class="bfp-pill" data-datepreset="custom">Custom Date</button>
-                            </div>
-                            <div class="bfp-date-range-row" id="historyCustomDateRow">
-                                <div class="bfp-date-field">
-                                    <label for="historyDateFrom">From Date</label>
-                                    <input type="date" id="historyDateFrom">
-                                </div>
-                                <div class="bfp-date-field">
-                                    <label for="historyDateTo">To Date</label>
-                                    <input type="date" id="historyDateTo">
-                                </div>
-                            </div>
-                        </div>
+                    <div class="hf-custom" id="historyCustomDateRow" hidden>
+                        <label class="hf-field">From<input type="date" id="historyDateFrom"></label>
+                        <label class="hf-field">To<input type="date" id="historyDateTo"></label>
+                    </div>
 
-                        <div class="bfp-footer">
-                            <button type="button" class="btn-secondary-sm" id="resetHistoryFiltersBtn">↺ Reset Filters</button>
-                            <button type="button" class="btn-brand-sm" id="closeHistoryFilterPanelBtn">✓ Done</button>
-                        </div>
+                    <div class="hf-meta">
+                        <span class="hf-summary" id="historyFilterSummary" aria-live="polite"></span>
+                        <button type="button" class="hf-clear" id="resetHistoryFiltersBtn" hidden>Clear</button>
+                        <label class="hf-sort">
+                            <select id="historySortSelect" aria-label="Sort bills">
+                                <option value="newest">Newest first</option>
+                                <option value="due">Highest due</option>
+                                <option value="oldest">Oldest first</option>
+                            </select>
+                        </label>
                     </div>
                 </div>
 

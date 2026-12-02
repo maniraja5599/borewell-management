@@ -44,6 +44,7 @@ export class BoreBillSaaSApp {
         this.crmFilter = 'all'; // 'all' | 'due' | 'settled'
         this.historyDocFilter = 'INVOICE'; // 'INVOICE' | 'QUOTATION' (Always default to Bills!)
         this.historyPayFilter = 'all'; // 'all' | 'unpaid' | 'paid'
+        this.historySort = 'newest'; // 'newest' | 'due' | 'oldest'
         this.historyDatePreset = 'all'; // 'all' | 'today' | 'yesterday' | '7d' | 'month' | 'custom'
         this.historyDateFrom = '';
         this.historyDateTo = '';

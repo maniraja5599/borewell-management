@@ -8,30 +8,14 @@ export class HistoryFilterListeners {
             });
         });
 
-        // Inline Filter Icon Button Inside Search Box (#historyFilterToggleBtn) & Filter Popover
-        const toggleHistoryFilterPanel = (forceOpen = null) => {
-            const panel = document.getElementById('historyFilterDropdownPanel');
-            const toggleBtn = document.getElementById('historyFilterToggleBtn');
-            if (!panel) return;
-            const willOpen = forceOpen !== null ? forceOpen : (panel.style.display === 'none');
-            panel.style.display = willOpen ? 'block' : 'none';
-            toggleBtn?.classList.toggle('is-open', willOpen);
-            if (willOpen) {
-                this.refreshIcons();
-            }
+        // Bills filter "B" (2 Dec 2026): payment switch, date chips, custom range, Clear, sort.
+        const rerender = () => {
+            this.historyPage = 1;
+            this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
         };
-
-        document.getElementById('historyFilterToggleBtn')?.addEventListener('click', () => {
-            toggleHistoryFilterPanel();
-        });
-
-        document.getElementById('closeHistoryFilterPanelBtn')?.addEventListener('click', () => {
-            toggleHistoryFilterPanel(false);
-        });
 
         document.getElementById('resetHistoryFiltersBtn')?.addEventListener('click', () => {
             this.resetHistoryFilters(true);
-            this.showToast('↺ Cleared payment & date filters');
         });
 
         const clearDateFilter = () => {
@@ -42,37 +26,21 @@ export class HistoryFilterListeners {
             const toEl = document.getElementById('historyDateTo');
             if (fromEl) fromEl.value = '';
             if (toEl) toEl.value = '';
-            const chip = document.getElementById('historyActiveDateChip');
-            if (chip) chip.style.display = 'none';
-            this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
+            rerender();
         };
-
-        // Support both active chip element and legacy clear button ID
+        // Older markup had a separate "clear date" chip
         document.getElementById('historyActiveDateChip')?.addEventListener('click', clearDateFilter);
-        document.getElementById('clearHistoryDateChipBtn')?.addEventListener('click', clearDateFilter);
 
-        // Payment Status Filter Pills (Quick Bar + Filter Popover)
-        const applyHistoryPayFilter = (payVal) => {
-            this.historyPayFilter = payVal || 'all';
-            this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
-        };
-
-        document.querySelectorAll('#historyPaymentQuickPills .f-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                applyHistoryPayFilter(chip.dataset.payfilter);
+        document.querySelectorAll('#historyPaymentQuickPills [data-payfilter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.historyPayFilter = btn.dataset.payfilter || 'all';
+                rerender();
             });
         });
 
-        document.querySelectorAll('#historyPopupPayPills .bfp-pill').forEach(pill => {
-            pill.addEventListener('click', () => {
-                applyHistoryPayFilter(pill.dataset.payfilter);
-            });
-        });
-
-        // Date Filter Preset Pills & Custom From/To Date Inputs
-        document.querySelectorAll('#historyDatePresetPills .bfp-pill').forEach(pill => {
-            pill.addEventListener('click', () => {
-                const preset = pill.dataset.datepreset || 'all';
+        document.querySelectorAll('#historyDatePresetPills [data-datepreset]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const preset = btn.dataset.datepreset || 'all';
                 this.historyDatePreset = preset;
                 if (preset !== 'custom') {
                     this.historyDateFrom = '';
@@ -82,21 +50,23 @@ export class HistoryFilterListeners {
                     if (fromEl) fromEl.value = '';
                     if (toEl) toEl.value = '';
                 }
-                this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
+                rerender();
             });
         });
 
         const handleCustomHistoryDateChange = () => {
-            const fromVal = (document.getElementById('historyDateFrom')?.value || '').trim();
-            const toVal = (document.getElementById('historyDateTo')?.value || '').trim();
-            this.historyDateFrom = fromVal;
-            this.historyDateTo = toVal;
-            this.historyDatePreset = (fromVal || toVal) ? 'custom' : 'all';
-            this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
+            this.historyDateFrom = (document.getElementById('historyDateFrom')?.value || '').trim();
+            this.historyDateTo = (document.getElementById('historyDateTo')?.value || '').trim();
+            this.historyDatePreset = 'custom';
+            rerender();
         };
-
         document.getElementById('historyDateFrom')?.addEventListener('change', handleCustomHistoryDateChange);
         document.getElementById('historyDateTo')?.addEventListener('change', handleCustomHistoryDateChange);
+
+        document.getElementById('historySortSelect')?.addEventListener('change', (e) => {
+            this.historySort = e.target.value || 'newest';
+            rerender();
+        });
 
         // Steppers (Never leave "0" in depth or pipe length inputs; clear to "" when <= 0)
     }

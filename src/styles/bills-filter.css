@@ -1,0 +1,71 @@
+/* Bills filter "B" (owner, 2 Dec 2026): search, payment switch with counts, date chips, result line
+   with Clear and sort. Mobile first; the same sizes on every phone (controls 44px, chips 34px). */
+.hf-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+
+/* Payment: 3-way switch */
+.hf-seg {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+    padding: 3px; border-radius: 12px; background: #fff; border: 1px solid #e3e8e5;
+}
+.hf-seg[hidden] { display: none; }
+.hf-seg-btn {
+    height: 38px; min-width: 0; border: 0; border-radius: 9px; background: transparent; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; color: #33403a;
+    white-space: nowrap; transition: background-color .15s ease, color .15s ease;
+}
+.hf-seg-btn.active { background: #101814; color: #fff; }
+.hf-num {
+    font-size: 11.5px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px;
+    background: #eef2f0; color: #4b5a52; font-variant-numeric: tabular-nums;
+}
+.hf-seg-btn.is-unpaid .hf-num { background: #fdecec; color: #b42318; }
+.hf-seg-btn.active .hf-num { background: rgba(255, 255, 255, .18); color: #fff; }
+
+/* Date chips: one row, swipe sideways */
+.hf-dates {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin: 0 -2px; padding: 0 2px;
+}
+.hf-dates::-webkit-scrollbar { display: none; }
+.hf-date {
+    flex: 0 0 auto; height: 34px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+    border: 1px solid #d5ddd8; background: #fff; color: #4b5a52;
+    font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+.hf-date.active { border-color: #146c43; background: #ecf7f1; color: #146c43; }
+
+/* Custom range: only while "Custom" is picked */
+.hf-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hf-custom[hidden] { display: none; }
+.hf-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #5b6660; min-width: 0; }
+.hf-field input {
+    height: 44px; width: 100%; min-width: 0; box-sizing: border-box; padding: 0 10px;
+    border: 1px solid #d5ddd8; border-radius: 10px; background: #fff; color: #101814;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+}
+
+/* Result line: "3 bills · Unpaid · Last 7 days"   Clear   [Newest first ▾] */
+.hf-meta { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.hf-summary {
+    flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; color: #5b6660;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hf-clear {
+    flex: 0 0 auto; height: 36px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: #146c43;
+}
+.hf-clear[hidden] { display: none; }
+.hf-sort { flex: 0 0 auto; position: relative; }
+.hf-sort select {
+    height: 36px; padding: 0 30px 0 12px; border-radius: 10px; border: 1px solid #d5ddd8; cursor: pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5a52' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+    -webkit-appearance: none; appearance: none;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: #33403a;
+}
+
+@media (max-width: 359px) {
+    .hf-seg-btn { font-size: 13px; gap: 4px; }
+    .hf-num { padding: 2px 5px; }
+    .hf-sort select { padding-left: 8px; padding-right: 24px; background-position: right 7px center; }
+}

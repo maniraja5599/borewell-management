@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="robots" content="noindex">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="text-scale" content="scale"><!-- same layout whatever the phone font size (2 Dec 2026) -->
     <title>DrillRig — Owner Executive Dashboard</title>
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;850&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous"></script>
     <style>
+        html { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* fixed root with meta text-scale */
         :root {
             --brand-primary: #052e16;
             --brand-gradient: linear-gradient(135deg, #052e16 0%, #0f4c3a 100%);

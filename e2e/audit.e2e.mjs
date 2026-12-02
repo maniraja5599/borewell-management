@@ -88,7 +88,7 @@ const audit = () => app(() => {
     const modal = [...document.querySelectorAll('[id$="ModalOverlay"]')].find((m) => getComputedStyle(m).display !== 'none' && vis(m));
     const scope = document.querySelector('.tt-overlay .tt-sheet') || modal || document.body;
     // Things meant to scroll sideways, or drawn / animated off-screen on purpose.
-    const sideways = '.wiz-cust-filter-pills, .time-pill-group, .cs-tk-viewport, .rc-plot, .table-wrap, .bores-table-wrap, table, .tt-seg, [class*="scroll"], .header-rotator, .toast-container, #toastContainer';
+    const sideways = '.wiz-cust-filter-pills, .time-pill-group, .cs-tk-viewport, .rc-plot, .table-wrap, .bores-table-wrap, table, .tt-seg, [class*="scroll"], .header-rotator, .hf-dates, .toast-container, #toastContainer';
     for (const e of scope.querySelectorAll('*')) {
         if (e.closest('svg') || !vis(e)) continue;
         // Inside a closed <details>: not on screen.
