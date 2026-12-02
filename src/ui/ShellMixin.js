@@ -264,22 +264,41 @@ export class ShellMixin {
         this.pendingDeleteConfirmFn = null;
     }
 
+    /**
+     * What an undo brings back, in words (owner, 2 Dec 2026: "undo pannum pothu ennanu katanum").
+     * "🗑️ Deleted #AB-119" -> { what: '#AB-119', done: 'Brought back #AB-119' }
+     */
+    describeUndo(msg = '') {
+        const clean = String(msg).replace(/^[^\p{L}\p{N}#"₹]+/u, '').trim();
+        let m;
+        if ((m = clean.match(/^Deleted (?:Rate )?(.+)$/i))) return { what: m[1], done: `Brought back ${m[1]}` };
+        if ((m = clean.match(/^Removed (.+)$/i))) return { what: m[1], done: `Brought back ${m[1]}` };
+        if ((m = clean.match(/^Cleared all (\d+) bills$/i))) return { what: `${m[1]} bills`, done: `Brought back all ${m[1]} bills` };
+        if ((m = clean.match(/^(.+) removed$/i))) return { what: m[1], done: `Brought back ${m[1]}` };
+        return { what: clean, done: `Undone: ${clean}` };
+    }
+
     updateGlobalUndoButtons(visible, label = 'Undo') {
+        const what = visible && this.lastUndoState ? this.describeUndo(this.lastUndoState.msg).what : '';
+        const short = what.length > 22 ? `${what.slice(0, 21)}…` : what;
         document.querySelectorAll('.global-undo-trigger-btn').forEach(btn => {
             btn.style.display = visible ? 'inline-flex' : 'none';
             btn.title = label;
+            btn.setAttribute('aria-label', label);
+            const span = btn.querySelector('span') || btn;
+            span.textContent = short ? `↩ Undo ${short}` : '↩ Undo';
         });
     }
 
     triggerGlobalUndo() {
         if (!this.lastUndoState || typeof this.lastUndoState.onUndo !== 'function') return;
-        const { onUndo, timerId, toastEl } = this.lastUndoState;
+        const { onUndo, timerId, toastEl, msg } = this.lastUndoState;
         if (timerId) clearTimeout(timerId);
         if (toastEl) toastEl.remove();
         this.lastUndoState = null;
         this.updateGlobalUndoButtons(false);
         onUndo();
-        this.showToast('↩️ Restored! (Undo successful)');
+        this.showToast(`↩️ ${this.describeUndo(msg).done}`);
     }
 
     showUndoToast(msg, onUndo) {

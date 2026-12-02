@@ -178,3 +178,14 @@ html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-due-badge {
     font: 600 13px/1.2 Inter, sans-serif !important;
 }
 html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-due-badge strong { font: 800 15px/1.2 Inter, sans-serif; }
+
+/* New Bill customer list: the mobile number on its own line, never cut off (2 Dec 2026) */
+html.ui-v3 .wiz-cust-card .wiz-cc-phone {
+    margin-top: 2px; font: 600 13px/1.3 Inter, sans-serif; color: #33403a;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+html.ui-v3 .wiz-cust-card .wiz-cc-meta { margin-top: 1px !important; }
+/* Due chip beside the name (the right side keeps only Pick, so the mobile line has room) */
+html.ui-v3 .wiz-cust-card .wiz-cc-name-row { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 6px; min-width: 0; }
+html.ui-v3 .wiz-cust-card .wiz-cc-name { min-width: 0; flex: 0 1 auto; }
+html.ui-v3 .wiz-cust-card .wiz-cc-name-row .wiz-cust-due-chip { flex: none; font-size: 11.5px !important; padding: 2px 7px !important; }

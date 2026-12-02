@@ -787,7 +787,8 @@ export class CustomerLedgerMixin {
             const { pastSites } = this.getCustomerSiteSuggestions(c, siteIndex);
             const sitesSub = pastSites.length > 0 ? ` · +${pastSites.length} site${pastSites.length === 1 ? '' : 's'}` : '';
             const dueChipHtml = agg.totalPending > 0 ? `<span class="wiz-cust-due-chip">Due ${this.formatINR(agg.totalPending)}</span>` : '';
-            const metaParts = [c.village ? this.escapeHtml(c.village) : '', dispPhone ? this.escapeHtml(dispPhone) : '', `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`].filter(Boolean);
+            // Mobile on its own line so it is never cut off (owner, 2 Dec 2026); place · bills · sites below.
+            const metaParts = [c.village ? this.escapeHtml(c.village) : '', `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`].filter(Boolean);
 
             return `
             <button type="button" class="wiz-cust-card ${isSelected ? 'is-selected' : ''}" data-id="${c.id}">
@@ -796,12 +797,13 @@ export class CustomerLedgerMixin {
                     <div class="wiz-cc-info">
                         <div class="wiz-cc-name-row">
                             <span class="wiz-cc-name">${this.escapeHtml(c.name)}</span>
+                            ${dueChipHtml}
                         </div>
+                        ${dispPhone ? `<div class="wiz-cc-phone">${this.escapeHtml(dispPhone)}</div>` : ''}
                         <div class="wiz-cc-meta">${metaParts.join(' · ')}${sitesSub}</div>
                     </div>
                 </div>
                 <span class="wiz-cc-right">
-                    ${dueChipHtml}
                     <span class="wiz-cc-pick-badge">${isSelected ? '✓ Picked' : 'Pick'}</span>
                 </span>
             </button>
