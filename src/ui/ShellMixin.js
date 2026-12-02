@@ -36,8 +36,9 @@ export class ShellMixin {
         document.querySelectorAll('.tab-panel').forEach(p => {
             p.classList.toggle('active', p.id === tabId);
         });
-        // Rates opens from the Menu, so Menu stays highlighted there.
-        const navTab = tabId === 'tab-rates' ? 'tab-brand' : tabId;
+        // Rates has its own button in the bottom bar now; without one, Menu stays highlighted there.
+        const hasOwnButton = !!document.querySelector(`.b-nav-item[data-tab="${tabId}"]`);
+        const navTab = tabId === 'tab-rates' && !hasOwnButton ? 'tab-brand' : tabId;
         document.querySelectorAll('.b-nav-item').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === navTab);
         });

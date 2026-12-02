@@ -5,6 +5,7 @@
 // After a final bill is saved, a toast warns when that rig's casing is low. Also sets up the
 // "With pipe / Drilling only" choice on the bill (casingMode.js). Maths: stockMath.js.
 // Who: owner everything; managers their rigs; office staff with "stock". Only the owner deletes.
+import { FEATURES } from '../../config/features.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, visibleRigs, getCurrentRig, can } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
@@ -56,7 +57,8 @@ export function initStockUI(app) {
             const saved = isNew ? app.history?.[0] : (app.history || []).find((h) => h.id === app.loadedHistoryBillId);
             const snap = saved?.snapshot;
             const used = { casing1: snap?.pvc7Mode !== 'drill' && Number(snap?.pvc7Length) > 0, casing2: Number(snap?.pvc10Length) > 0 };
-            if (can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2)) {
+            // The stock page sits in Rig work: no "Pipe stock low" message while that tab is hidden.
+            if (FEATURES.rigWork && can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2)) {
                 const rigId = multiRig() ? billRigId(saved) : null;
                 const warn = lowStock(summaryFor(app, rigId), stockSettings(app.brand).low).filter((w) => used[w.key]);
                 if (warn.length) {

@@ -141,7 +141,7 @@ export function initRigWork(app) {
     // Keep the old guard: office staff without "bills" never stay on New Bill.
     onAccessChange(() => {
         if (!can('bills') && document.getElementById('tab-bill')?.classList.contains('active')) {
-            try { app.switchTab(can('reports') ? 'tab-history' : 'tab-rigwork', false, false); } catch { /* ignore */ }
+            try { app.switchTab(can('reports') ? 'tab-history' : (FEATURES.rigWork ? 'tab-rigwork' : 'tab-brand'), false, false); } catch { /* ignore */ }
         }
     });
     render();

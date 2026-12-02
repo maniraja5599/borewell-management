@@ -9,6 +9,11 @@ export const FEATURES = {
     // warning. Paused by the owner on 2 Dec 2026 ("ipo venam, sollum pothu vechukalam"). Off = none of
     // these show and saving never asks for them; work already saved on bills is kept.
     workDetails: false,
+    // Rig work tab (attendance & wages, expenses & cash, casing pipe stock, bits & hammers, workers):
+    // hidden by the owner on 2 Dec 2026; the bottom bar shows Rates (rate card) in its place and the
+    // low pipe-stock message after a save is off. Data is kept. On = the tab comes back (also put
+    // the "Rig work" button back in index.html's bottom bar).
+    rigWork: false,
     // New look (15 Nov 2026): the approved "merged" design: current app colours with the clean
     // preview layout. Off = the previous look. Only CSS (html.ui-v3) depends on it.
     uiV3: true

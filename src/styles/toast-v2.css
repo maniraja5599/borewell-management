@@ -100,3 +100,44 @@
 }
 @keyframes aupIn { from { opacity: 0; transform: translate(-50%, 30px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .app-update-pill { animation: none; } }
+
+/* ---------- White messages with motion (owner, 2 Dec 2026: "bg white la, animation oda") ----------
+   Same place and timing as before; now a white card with dark text, a coloured edge glow by kind,
+   it drops in with a small bounce and the icon pops. Leaves by sliding back up. */
+.toast-msg,
+.toast-msg.toast-undo-bar {
+    background: #ffffff !important;
+    color: #101814 !important;
+    border: 1px solid #e3e8e5 !important;
+    box-shadow: 0 14px 32px rgba(15, 29, 22, 0.16), 0 2px 6px rgba(15, 29, 22, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.6) !important;
+    --tone: #16a34a;
+    animation: toastDropIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both !important;
+}
+.toast-msg.is-warn { --tone: #d97706; }
+.toast-msg.is-del { --tone: #dc2626; }
+.toast-msg.is-leaving { animation: toastLiftOut 0.3s ease-in both !important; }
+.toast-text, .toast-msg.toast-undo-bar .toast-undo-text { color: #101814 !important; }
+.toast-icon.is-3d {
+    background: color-mix(in srgb, var(--tone) 12%, #ffffff) !important;
+    animation: toastIconPop 0.5s 0.12s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.toast-more { background: #eef2ef !important; color: #4b5a52 !important; }
+.toast-timer { background: var(--tone) !important; opacity: 0.55 !important; }
+.toast-undo-btn { background: #fdecec !important; color: #b42318 !important; }
+@keyframes toastDropIn {
+    0% { opacity: 0; transform: translateY(-120%) scale(0.96); }
+    55% { opacity: 1; transform: translateY(8%) scale(1.01); }
+    78% { transform: translateY(-3%) scale(1); }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes toastLiftOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-110%) scale(0.97); } }
+@keyframes toastIconPop { 0% { transform: scale(0.4) rotate(-12deg); } 60% { transform: scale(1.18) rotate(4deg); } 100% { transform: none; } }
+
+/* "Update ready" pill: the same white card */
+.app-update-pill { background: #ffffff !important; color: #101814 !important; border: 1px solid #e3e8e5 !important; box-shadow: 0 14px 32px rgba(15, 29, 22, 0.18), 0 2px 6px rgba(15, 29, 22, 0.06) !important; }
+.app-update-pill .aup-text small { color: #59615c !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-msg, .toast-msg.is-leaving, .toast-icon.is-3d { animation-duration: 0.01ms !important; }
+}
+.app-update-pill .aup-later { background: #eef2ef !important; color: #4b5a52 !important; }
