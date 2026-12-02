@@ -1,0 +1,119 @@
+/* Bill views (owner's picks on the canvas, 2 Dec 2026):
+   1-B  preview after save: title bar turns green "Saved · #AB-101", 4 equal share tiles, then
+        Edit bill / New bill as two equal buttons. Messages never cover the title or ✕.
+   2-A  saved bill (BillDetailMixin): the same tiles + a Work details row.
+   3-A  Work details page (work/workCard.js): numbered cards, green, Save fixed at the bottom. */
+
+/* ---------- 1-B · preview popup ---------- */
+.bpp-check {
+    flex: none; width: 36px; height: 36px; border-radius: 50%;
+    background: #146c43; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.bpp-check[hidden] { display: none; }
+#billPreviewPopup.is-saved .bpp-head { background: #ecf7f1; border-bottom-color: #b7dcc7; }
+#billPreviewPopup.is-saved .bpp-titles strong { color: #0f5132; }
+#billPreviewPopup.is-saved .bpp-titles small { color: #2f6a4c; }
+#billPreviewPopup.is-saved .bpp-close { background: #ffffff; }
+
+/* Messages while the popup is open: just below its title bar, never over the ✕ */
+html.bpp-open .toast-container { top: calc(92px + var(--safe-top, 0px)) !important; }
+
+#billPreviewPopup #postSaveShareContainer:not([style*="display: none"]) {
+    display: flex !important; flex-direction: column; gap: 8px;
+}
+#billPreviewPopup #billExportActionsGrid {
+    order: 1;
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important;
+    margin: 0 !important; padding: 0 !important;
+}
+#billPreviewPopup #billExportActionsGrid .exp-btn {
+    height: 64px !important; min-height: 64px !important; min-width: 0 !important; margin: 0 !important;
+    padding: 0 4px !important; border-radius: 14px !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+    background: #ffffff !important; color: #101814 !important; border: 1px solid #d5ddd8 !important; box-shadow: none !important;
+    font-family: inherit !important; font-size: 12.5px !important; font-weight: 700 !important; line-height: 1.1 !important;
+    white-space: nowrap; transform: none;
+}
+#billPreviewPopup #billExportActionsGrid .exp-btn.wa { background: #146c43 !important; border-color: #146c43 !important; color: #ffffff !important; }
+#billPreviewPopup #billExportActionsGrid .exp-btn svg { width: 20px !important; height: 20px !important; }
+#billPreviewPopup #billExportActionsGrid .exp-btn:active { transform: scale(0.97); }
+
+#billPreviewPopup .pss-saved-banner {
+    order: 2; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+}
+#billPreviewPopup .pss-sb-left { display: none !important; }
+#billPreviewPopup .pss-sb-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+#billPreviewPopup .pss-mini-btn {
+    height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 10px !important; border-radius: 12px !important;
+    background: #ffffff !important; color: #101814 !important; border: 1px solid #d5ddd8 !important; box-shadow: none !important;
+    font-family: inherit !important; font-size: 14px !important; font-weight: 700 !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+#billPreviewPopup .pss-mini-btn.new { background: #101814 !important; color: #ffffff !important; border-color: #101814 !important; }
+
+/* ---------- 2-A · saved bill: same tiles as the preview + Work details row ---------- */
+.sbv-actions, .sbv-actions.has-four { gap: 8px; }
+.sbv-act {
+    min-height: 62px; border-radius: 14px; border-color: #d5ddd8;
+    font: 700 12.5px/1.1 Inter, 'Noto Sans Tamil', sans-serif; gap: 5px;
+}
+.sbv-act svg { width: 20px; height: 20px; }
+.sbv-act.is-pri { background: #146c43; border-color: #146c43; color: #ffffff; }
+.sbv-act.is-wa { background: #ffffff; border-color: #d5ddd8; color: #101814; }
+.sbv-act:active { transform: scale(0.97); }
+
+.sbv-work {
+    width: 100%; margin-top: 10px; min-height: 64px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    background: #ffffff; border: 1px solid #dfe5e1; border-radius: 14px; cursor: pointer; text-align: left;
+    font-family: inherit; color: #59615c;
+}
+.sbv-work-ico {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    background: #ecf7f1; color: #146c43; display: flex; align-items: center; justify-content: center;
+}
+.sbv-work-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sbv-work-txt strong { font: 800 14.5px/1.25 Inter, 'Noto Sans Tamil', sans-serif; color: #101814; }
+.sbv-work-txt small { font: 500 12.5px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: #59615c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbv-work-go { font: 700 12.5px/1 Inter, sans-serif; color: #146c43; }
+
+/* ---------- 3-A · Work details page (work/workCard.js) ---------- */
+.tt-sheet.wk-page .tt-body { background: #eef2ef; }
+.tt-sheet.wk-page .tt-head .tt-tile.is-head { background: #ecf7f1 !important; color: #146c43 !important; }
+.tt-sheet.wk-page .tt-content { display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; }
+.tt-sheet.wk-page .wk-sec {
+    background: #ffffff; border: 1px solid #dfe5e1; border-radius: 14px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+}
+.tt-sheet.wk-page .wk-sec .wk-sh {
+    margin: 0; display: flex; align-items: center; gap: 8px;
+    font: 800 14.5px/1.25 Inter, 'Noto Sans Tamil', sans-serif; letter-spacing: 0; text-transform: none; color: #101814;
+}
+.tt-sheet.wk-page .wk-n {
+    width: 24px; height: 24px; border-radius: 50%; flex: none;
+    background: #ecf7f1; color: #146c43; font: 800 12px/1 Inter, sans-serif;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.tt-sheet.wk-page .wk-chip {
+    margin: 0 0 0 auto; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px;
+    background: #ecf7f1; color: #146c43; font: 800 12px/1 Inter, sans-serif;
+}
+.tt-sheet.wk-page .wk-chip:empty { display: none; }
+.tt-sheet.wk-page .wk-sec select, .tt-sheet.wk-page .wk-sec input.tt-input { min-height: 44px; border-radius: 10px; }
+.tt-sheet.wk-page .wk-link { color: #146c43; }
+.tt-sheet.wk-page .wk-link.is-danger { color: #b42318; }
+.tt-sheet.wk-page .wk-tip {
+    margin: 0; padding: 0 4px; background: none; border: 0;
+    font: 500 12.5px/1.4 Inter, sans-serif; color: #59615c;
+}
+.tt-sheet.wk-page .wk-owner { margin: 0; padding: 10px 12px; background: #ffffff; border: 1px solid #dfe5e1; border-radius: 14px; }
+/* Done: a bar under the scrolling area (workCard.js puts it after .tt-body) */
+.tt-sheet.wk-page { display: flex; flex-direction: column; }
+.tt-sheet.wk-page > .tt-body { flex: 1 1 auto; min-height: 0; padding-bottom: 14px; overflow-x: hidden; }
+.tt-sheet.wk-page > .wk-done-bar {
+    flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: #ffffff; border-top: 1px solid #dfe5e1;
+}
+.tt-sheet.wk-page .wk-done-bar .wk-done { width: 100%; min-height: 50px; border-radius: 14px; font-size: 15.5px; background: #146c43 !important; border-color: #146c43 !important; }
+.tt-sheet.wk-page .wk-step { color: #146c43 !important; border-color: #b7dcc7 !important; background: #ffffff !important; }

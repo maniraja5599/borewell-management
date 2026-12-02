@@ -25,6 +25,9 @@ export function initBillPreviewPopup(app) {
     popup.innerHTML = `
         <div class="bpp-sheet">
             <div class="bpp-head">
+                <span class="bpp-check" id="bppCheck" hidden aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+                </span>
                 <div class="bpp-titles">
                     <strong id="bppTitle">Bill preview</strong>
                     <small id="bppSub">Check the bill, then Save</small>
@@ -54,9 +57,21 @@ export function initBillPreviewPopup(app) {
         const open = wrap.style.display !== 'none';
         popup.hidden = !open;
         document.documentElement.classList.toggle('bpp-open', open);
-        const saved = (app.loadedHistoryBillId && app.isSavedBillReadOnly) || app.isBillSavedAndReadyToShare;
-        $('bppTitle').textContent = saved ? 'Saved bill' : 'Bill preview';
-        $('bppSub').textContent = saved ? 'Share on WhatsApp, Image or PDF' : 'Check the bill, then Save';
+        const saved = !!((app.loadedHistoryBillId && app.isSavedBillReadOnly) || app.isBillSavedAndReadyToShare);
+        // Saved (owner's pick 1-B, 2 Dec 2026): the title bar itself turns green "Saved · #AB-101",
+        // so no floating message has to cover the title or the ✕.
+        popup.classList.toggle('is-saved', saved);
+        $('bppCheck').hidden = !saved;
+        if (saved) {
+            const no = String($('billNoInput')?.value || '').trim();
+            const cust = String(app.state?.custName || '').trim();
+            const total = app.lastResult?.grandTotal;
+            $('bppTitle').textContent = no ? `Saved · #${no}` : 'Saved bill';
+            $('bppSub').textContent = [cust, Number.isFinite(total) ? app.formatINR?.(total) : '', 'in bill book'].filter(Boolean).join(' · ');
+        } else {
+            $('bppTitle').textContent = 'Bill preview';
+            $('bppSub').textContent = 'Check the bill, then Save';
+        }
         if (open && !wasOpen) {
             body.scrollTop = 0;
             requestAnimationFrame(() => $('bppCloseBtn')?.focus({ preventScroll: true }));

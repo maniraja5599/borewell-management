@@ -208,9 +208,9 @@ export class HistoryMixin {
                 this.applyBrandToUI();
                 this.persistCurrentSession();
                 this.updateAdvanceFieldLock(this.history[idx]);
-                this.showToast(overpaid > 0
-                    ? `⚠️ Updated #${currentBillNo}, but ${this.formatINR(overpaid)} more was received than the new total. Check Payments.`
-                    : `✅ Updated Bill #${currentBillNo}${numberNote} (${cName}) — Ready to Share!`);
+                // The preview's title bar already says "Saved · #…" (1-B); a message only when it adds something.
+                if (overpaid > 0) this.showToast(`⚠️ Updated #${currentBillNo}, but ${this.formatINR(overpaid)} more was received than the new total. Check Payments.`);
+                else if (numberNote || !this.isBillPreviewPopupOpen()) this.showToast(`✅ Updated Bill #${currentBillNo}${numberNote} (${cName}) — Ready to Share!`);
                 return;
             }
         }
@@ -284,7 +284,12 @@ export class HistoryMixin {
         this.renderCustomerDirectory();
         this.applyBrandToUI();
         this.persistCurrentSession();
-        this.showToast(`💾 Saved #${currentBillNo}${numberNote} (${cName})! Share options unlocked below.`);
+        if (numberNote || !this.isBillPreviewPopupOpen()) this.showToast(`💾 Saved #${currentBillNo}${numberNote} (${cName})! Share options unlocked below.`);
+    }
+
+    /** The bill preview popup is on screen (its title bar shows the saved state). */
+    isBillPreviewPopupOpen() {
+        return typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('bpp-open');
     }
 
     toLocalYMD(d) {

@@ -2,6 +2,9 @@
 import { getAccess } from '../../cloud/access.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { buildSavedBillPaper } from './savedBillPaper.js';
+import { workSummary } from '../rigwork/workLog.js';
+import { readWorkers } from '../workers/workersUI.js';
+import { readTools } from '../tools/toolsUI.js';
 export class BillDetailMixin {
     openBillDetailModal(billId) {
         const item = (this.history || []).find(h => h.id === billId);
@@ -51,6 +54,11 @@ export class BillDetailMixin {
             pdf: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>',
             edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'
         };
+        // 2-A (owner, 2 Dec 2026): a Work details row under the status card (operator · hours · bit).
+        let workText = 'Not filled yet';
+        if (isInvoice && item.work) {
+            try { workText = workSummary(item.work, readWorkers(), readTools()); } catch { workText = 'Filled'; }
+        }
         bodyEl.innerHTML = `
             <div class="sbv-status is-${kind}">
                 <div class="sbv-top">
@@ -67,6 +75,13 @@ export class BillDetailMixin {
                     <button type="button" class="sbv-act" id="bdmFootEditBtn">${icon.edit}Edit</button>
                 </div>
             </div>
+            ${isInvoice ? `
+            <button type="button" class="sbv-work" id="bdmWorkRow">
+                <span class="sbv-work-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M4 18v-3a8 8 0 0 1 16 0v3M10 7V5h4v2"/></svg></span>
+                <span class="sbv-work-txt"><strong>Work details</strong><small>${esc(workText)}</small></span>
+                <span class="sbv-work-go">${item.work ? 'View' : 'Add'}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>` : ''}
             <div class="sbv-paper"></div>`;
         bodyEl.querySelector('.sbv-paper').appendChild(buildSavedBillPaper(this, item));
         // Payments: the same list as before (BillSheetMixin), under the bill.
@@ -100,6 +115,11 @@ export class BillDetailMixin {
         document.getElementById('bdmFootEditBtn')?.addEventListener('click', () => {
             this.closeBillDetailModal();
             this.loadBillFromHistory(item.id, false, true);
+        });
+        document.getElementById('bdmWorkRow')?.addEventListener('click', () => {
+            this.closeBillDetailModal();
+            this.loadBillFromHistory(item.id, false, true);
+            setTimeout(() => this.openWorkDetails?.(), 250);
         });
         document.getElementById('bdmFootPdfBtn')?.addEventListener('click', () => {
             const paper = bodyEl.querySelector('.saved-bill-paper');

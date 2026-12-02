@@ -12,6 +12,7 @@ import './styles/toast-v2.css'; // messages: dark pill + 3D icons (picked 1 Dec 
 import './styles/logo-cropper.css'; // logo crop sheet + same logo fit everywhere (2 Dec 2026)
 import './styles/header-notice.css'; // top-bar notice: light pill drops in + shine (2 Dec 2026)
 import './styles/bills-filter.css'; // Bills filter B: payment switch, date chips, sort (2 Dec 2026)
+import './styles/bill-view.css'; // preview 1-B, saved bill 2-A, work details 3-A (2 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';

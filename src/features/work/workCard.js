@@ -194,7 +194,7 @@ export function initWorkCard(app) {
         const hours = el('span', { class: 'wk-hours' });
         const showHours = () => {
             const a = Number(cs.value); const b = Number(ce.value);
-            hours.textContent = cs.value !== '' && ce.value !== '' && b >= a ? `= ${(Math.round((b - a) * 10) / 10).toLocaleString('en-IN')} hours` : '';
+            hours.textContent = cs.value !== '' && ce.value !== '' && b >= a ? `${(Math.round((b - a) * 10) / 10).toLocaleString('en-IN')} hrs` : '';
         };
         cs.addEventListener('input', () => { draft.compStart = cs.value; persist(); showHours(); });
         ce.addEventListener('input', () => { draft.compEnd = ce.value; persist(); showHours(); });
@@ -264,28 +264,37 @@ export function initWorkCard(app) {
         if (!ops.length) missing.push(el('button', { type: 'button', class: 'wk-link', text: 'Add workers', onclick: () => openWorkers(app) }));
         if (!bits.length || !hammers.length) missing.push(el('button', { type: 'button', class: 'wk-link', text: 'Add bits & hammers', onclick: () => openTools(app) }));
 
+        // 3-A (owner, 2 Dec 2026): numbered cards, green, hours as a chip, setup tips and the owner's
+        // "Required" switch at the end, Done fixed at the bottom of the page.
+        page.scroller?.closest?.('.tt-sheet')?.classList.add('wk-page');
+        let n = 0;
+        const head = (text, extra) => el('h4', { class: 'wk-sh' }, [el('span', { class: 'wk-n', text: String(++n) }), el('span', { text }), extra || null]);
+        hours.classList.add('wk-chip');
         page.body.replaceChildren(...[
-            req ? el('div', { class: 'wk-head' }, [el('small', { class: 'wk-hint', text: 'Owner: make work details required on every Final Bill?' }), req]) : null,
-            missing.length ? el('p', { class: 'wk-tip' }, [icon('info'), el('span', { text: 'Add your workers and bits & hammers once, then just pick them here.' }), ...missing]) : null,
-            el('div', { class: 'wk-sec' }, [el('h4', { text: 'Operator' }), row('Operator', op1), op2Wrap, addOp2]),
+            el('div', { class: 'wk-sec' }, [head('Operator'), row('Operator', op1), op2Wrap, addOp2]),
             el('div', { class: 'wk-sec' }, [
-                el('h4', { text: 'Compressor hour meter' }),
-                el('div', { class: 'wk-two' }, [row('Start', cs), row('Closing', ce)]), hours,
+                head('Compressor hour meter', hours),
+                el('div', { class: 'wk-two' }, [row('Start', cs), row('Closing', ce)]),
                 draft.compStart === '' || draft.compStart === undefined ? null : el('small', { class: 'wk-hint', text: 'Start = this rig’s last closing reading. Change it if needed.' })
             ]),
             !repair ? el('div', { class: 'wk-sec' }, [
-                el('h4', { text: '9″ OB section' }),
+                head('9″ OB section'),
                 el('p', { class: 'wk-hint', text: obFeet ? `${obFeet} ft — same as the 7″ casing on this bill` : 'Enter the 7″ casing feet on the bill; the OB section uses the same feet.' }),
                 row('Hammer', obHammer), obWarn
             ]) : null,
             el('div', { class: 'wk-sec' }, [
-                el('h4', { text: repair ? 'Re-bore (6.5″)' : '6.5″ bore' }),
+                head(repair ? 'Re-bore (6.5″)' : '6.5″ bore'),
                 row('Hammer', hm), hmWarn, hm2Wrap, addHm2,
                 ...bitRows, addBit
             ]),
-            el('div', { class: 'wk-sec' }, [el('h4', { text: 'Water & note' }), el('div', { class: 'wk-two' }, [row('Water (inches)', water), row('Note', note)])]),
-            btn(ro ? 'Close' : 'Done', { kind: 'pri', ic: 'check', cls: 'tt-wide wk-done', onclick: () => page?.close() })
+            el('div', { class: 'wk-sec' }, [head('Water & note'), el('div', { class: 'wk-two' }, [row('Water (inches)', water), row('Note', note)])]),
+            missing.length ? el('p', { class: 'wk-tip' }, [el('span', { text: 'Lists empty?' }), ...missing]) : null,
+            req ? el('div', { class: 'wk-head wk-owner' }, [el('small', { class: 'wk-hint', text: 'Owner: make work details required on every Final Bill?' }), req]) : null
         ].filter(Boolean));
+        // Done: a bar under the scrolling area, always in reach
+        const sheetEl = page.scroller?.closest?.('.tt-sheet');
+        const doneBar = el('div', { class: 'wk-done-bar' }, [btn(ro ? 'Close' : 'Done', { kind: 'pri', ic: 'check', cls: 'tt-wide wk-done', onclick: () => page?.close() })]);
+        if (sheetEl) { sheetEl.querySelector(':scope > .wk-done-bar')?.remove(); sheetEl.appendChild(doneBar); } else page.body.appendChild(doneBar);
         refreshWarnings();
         paintIcons();
     }
