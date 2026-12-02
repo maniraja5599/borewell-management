@@ -155,6 +155,9 @@ export function paymentEditCard(app) {
 }
 
 export function initTeamUI(app) {
+    // The "Payments by staff" card on its own (the Team page needs the cloud; e2e/payedit checks the
+    // card in the built app through this).
+    app.buildPaymentEditCard = () => paymentEditCard(app);
     const account = document.getElementById('accountCard');
     if (!account) return;
     const card = el('button', { type: 'button', class: 'team-card tt-entry', id: 'teamCard', hidden: true, onclick: () => openSheet(app) });

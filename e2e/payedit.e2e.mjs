@@ -103,12 +103,14 @@ await step('5 owner sets 48 hours: yesterday\'s payment too', async () => {
 
 await step('6 Team page card (owner): turn on/off and pick hours', async () => {
     await app(async () => {
-        const mod = await import('/src/features/team/teamUI.js');
+        // The built app (vite preview) has no /src files: take the card from the app itself.
+        const a = window.boreBillApp;
+        const card = a.buildPaymentEditCard ? a.buildPaymentEditCard() : (await import('/src/features/team/teamUI.js')).paymentEditCard(a);
         const host = document.createElement('div');
         host.id = 'e2ePayEditHost';
         host.className = 'tt-sheet';
         host.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f6f8f7;padding:130px 16px 16px;overflow:auto';
-        host.appendChild(mod.paymentEditCard(window.boreBillApp));
+        host.appendChild(card);
         document.body.appendChild(host);
     });
     await wait(300);
