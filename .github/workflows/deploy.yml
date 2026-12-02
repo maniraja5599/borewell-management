@@ -25,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # ---- live app (main) ----
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -43,7 +43,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           if git ls-remote --exit-code --heads origin beta > /dev/null; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.beta.outputs.exists == 'true'
         with:
           ref: beta
@@ -70,10 +70,13 @@ jobs:
           mkdir -p ../dist/beta
           cp -r dist/. ../dist/beta/
 
-      - uses: actions/upload-pages-artifact@v3
+      # v4+ leaves out dot-folders unless asked: .well-known/assetlinks.json must stay on the site,
+      # the Android app (Play Store) opens full-screen only when drillrig.in serves it.
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: dist
+          include-hidden-files: true
 
   deploy:
     if: github.event_name != 'pull_request'
@@ -84,4 +87,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
