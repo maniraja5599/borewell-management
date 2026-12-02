@@ -117,3 +117,17 @@ html.bpp-open .toast-container { top: calc(92px + var(--safe-top, 0px)) !importa
 }
 .tt-sheet.wk-page .wk-done-bar .wk-done { width: 100%; min-height: 50px; border-radius: 14px; font-size: 15.5px; background: #146c43 !important; border-color: #146c43 !important; }
 .tt-sheet.wk-page .wk-step { color: #146c43 !important; border-color: #b7dcc7 !important; background: #ffffff !important; }
+
+/* ---------- Bill paper: nothing smaller than 11px (owner, 2 Dec 2026; e2e audit "tiny-font") ---------- */
+html.ui-v3 .sbv-paper .bill-style-c .slab-table-header { font-size: 11px !important; letter-spacing: 0 !important; }
+.receipt-note, .receipt-note.is-final-bill, .receipt-note.is-quotation { font-size: 12px; }
+.rcpt-qr-sub { font-size: 11px; letter-spacing: 0; }
+.receipt-saas-branding { font-size: 11px; }
+/* "Made with DrillRig." link: a tap area of at least 32px */
+a.receipt-saas-branding { min-height: 34px; box-sizing: border-box; }
+
+/* Narrow phones (or a big phone font): tile words keep a little room inside their box */
+@media (max-width: 359px) {
+    .sbv-act { font-size: 11px; padding: 0 2px; letter-spacing: -0.1px; }
+    #billPreviewPopup #billExportActionsGrid .exp-btn { font-size: 11px !important; padding: 0 2px !important; }
+}
