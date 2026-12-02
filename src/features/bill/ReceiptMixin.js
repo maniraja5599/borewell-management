@@ -388,6 +388,14 @@ export class ReceiptMixin {
         if (subEl) {
             subEl.textContent = (hasCustomer && cPhone) ? `📞 ${cPhone}` : '';
         }
+        const selSiteBtn = document.getElementById('selSiteBtn');
+        if (selSiteBtn) {
+            const showSiteBtn = hasCustomer && Boolean(cLoc) && !showSiteEditorBox;
+            selSiteBtn.style.display = showSiteBtn ? 'inline-flex' : 'none';
+            const t = cLoc ? `Site: ${cLoc} (tap to change)` : 'Change site';
+            selSiteBtn.title = t;
+            selSiteBtn.setAttribute('aria-label', t);
+        }
         if (siteCompactBtn && siteCompactTxt) {
             if (hasCustomer && cLoc) {
                 siteCompactTxt.textContent = cLoc;

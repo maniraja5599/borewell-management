@@ -159,10 +159,10 @@ html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-bills-tag {
     font: 600 13px/1.2 Inter, sans-serif !important; color: #59615c !important;
 }
 /* Edit · Change: two small light-green pills */
-html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions { grid-area: actions; display: flex; align-items: center; gap: 5px; }
 html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions .btn-chip-outline,
 html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn {
-    height: 34px !important; min-height: 34px !important; min-width: 0 !important; width: auto !important; max-width: none !important; flex: none !important; padding: 0 12px !important;
+    height: 34px !important; min-height: 34px !important; min-width: 0 !important; width: auto !important; max-width: none !important; flex: none !important; padding: 0 10px !important;
     border: 0 !important; background: #ecf7f1 !important; box-shadow: none !important; border-radius: 999px !important;
     color: #146c43 !important; font: 700 13.5px/1 Inter, sans-serif !important; gap: 5px;
     display: inline-flex !important; align-items: center;
@@ -193,3 +193,8 @@ html.ui-v3 .wiz-cust-card .wiz-cc-name-row .wiz-cust-due-chip { flex: none; font
 /* New Bill customer list: scrolls without the grey bar on the right (owner, 2 Dec 2026) */
 .quick-cust-list.wiz-cust-grid, #quickCustList { scrollbar-width: none; -ms-overflow-style: none; }
 .quick-cust-list.wiz-cust-grid::-webkit-scrollbar, #quickCustList::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-label { min-width: 0; overflow: hidden; white-space: nowrap; }
+/* Very narrow phones: Site · Edit · Change need the whole row, the "Customer" label steps aside */
+@media (max-width: 359px) {
+    html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-label { visibility: hidden; }
+}

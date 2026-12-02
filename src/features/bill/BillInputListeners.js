@@ -150,6 +150,11 @@ export class BillInputListeners {
             }
         });
 
+        // "Site" pill beside Edit · Change: same as tapping the old place pill
+        document.getElementById('selSiteBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('selectedSiteCompactBtn')?.click();
+        });
         document.getElementById('selectedSiteCompactBtn')?.addEventListener('click', (e) => {
             e.stopPropagation();
             this.isEditingServiceSite = true;
