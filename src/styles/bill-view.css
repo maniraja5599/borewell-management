@@ -198,3 +198,26 @@ html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-label { min-width: 0; 
 @media (max-width: 359px) {
     html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-label { visibility: hidden; }
 }
+
+/* ---------- Share tiles: smaller, 3D icons, Share in place of Print; WhatsApp sheet on top (2 Dec 2026) ---------- */
+.s3d-wrap { display: inline-flex; width: 24px; height: 24px; flex: none; }
+.s3d-wrap svg { width: 100%; height: 100%; display: block; }
+#billPreviewPopup #billExportActionsGrid .exp-btn { height: 56px !important; min-height: 56px !important; gap: 3px !important; font-size: 12px !important; }
+#billPreviewPopup #billExportActionsGrid .exp-btn.wa { background: #ffffff !important; border-color: #b7dcc7 !important; color: #146c43 !important; }
+#billPreviewPopup #billExportActionsGrid .exp-btn .s3d-wrap { width: 24px; height: 24px; }
+.sbv-act { min-height: 56px; font-size: 12px; gap: 3px; }
+.sbv-act .s3d-wrap { width: 24px; height: 24px; }
+.sbv-act.is-pri { background: #ecf7f1; border-color: #b7dcc7; color: #146c43; }
+
+/* WhatsApp message sheet: above the bill preview popup (it opened behind it) */
+#whatsappPreviewModalOverlay { z-index: 10060 !important; }
+/* Copy · SMS for customers without WhatsApp: [Cancel] [Copy] [SMS] on one row, Send on WhatsApp below */
+.wa-preview-foot { display: grid !important; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px !important; align-items: center; }
+.wa-preview-foot #confirmSendWhatsappBtn { grid-column: 1 / -1; width: 100%; justify-content: center; min-height: 46px; margin: 0 !important; }
+.wa-preview-foot #cancelWaPreviewBtn { height: 40px; margin: 0 !important; }
+.wa-alt-btn {
+    height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #d5ddd8; background: #ffffff; color: #101814;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 700 13px/1 Inter, sans-serif; cursor: pointer; min-width: 0;
+}
+.wa-alt-btn .s3d-wrap { width: 20px; height: 20px; }
+.wa-alt-btn:active { background: #f1f4f2; }

@@ -1,8 +1,19 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { setButtonIcon3d } from '../../ui/shareIcons3d.js';
 export class ShareListeners {
     setupShareListeners() {
         document.getElementById('shareWhatsappBtn')?.addEventListener('click', () => this.shareOnWhatsApp());
-        document.getElementById('downloadImageBtn')?.addEventListener('click', () => this.exportBillAsImage());
+        // Image = save the picture; Share = open the phone's share sheet with it (2 Dec 2026)
+        document.getElementById('downloadImageBtn')?.addEventListener('click', () => this.exportBillAsImage({ share: false }));
+        document.getElementById('shareBillImageBtn')?.addEventListener('click', () => this.exportBillAsImage({ share: true }));
+        // No WhatsApp: copy the message, or send it as an SMS
+        document.getElementById('copyWaFootBtn')?.addEventListener('click', () => document.getElementById('copyWaPreviewTextBtn')?.click());
+        document.getElementById('sendSmsFromWaBtn')?.addEventListener('click', () => this.sendSmsFromWaModal());
+        // Small 3D icons on the share tiles and the message buttons
+        [['shareWhatsappBtn', 'whatsapp'], ['downloadImageBtn', 'image'], ['downloadPdfBtn', 'pdf'], ['shareBillImageBtn', 'share'],
+            ['copyWaFootBtn', 'copy'], ['sendSmsFromWaBtn', 'sms']].forEach(([id, ic]) => {
+            try { setButtonIcon3d(document.getElementById(id), ic); } catch { /* ignore */ }
+        });
         document.getElementById('downloadPdfBtn')?.addEventListener('click', () => this.exportBillAsPDF());
         document.getElementById('printReceiptBtn')?.addEventListener('click', () => this.printReceipt());
         document.getElementById('saveBillHistoryBtn')?.addEventListener('click', () => this.saveCurrentBillToHistory());

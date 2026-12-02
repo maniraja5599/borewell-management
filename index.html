@@ -1195,9 +1195,10 @@
                             <i data-lucide="file-down" class="icon-xs"></i>
                             <span>PDF</span>
                         </button>
-                        <button type="button" class="exp-btn compact print" id="printReceiptBtn">
-                            <i data-lucide="printer" class="icon-xs"></i>
-                            <span>Print</span>
+                        <!-- Share the bill image straight away (owner, 2 Dec 2026: in place of Print) -->
+                        <button type="button" class="exp-btn compact share" id="shareBillImageBtn">
+                            <i data-lucide="share-2" class="icon-xs"></i>
+                            <span>Share</span>
                         </button>
                     </div>
                 </div>
@@ -2805,6 +2806,9 @@
 
             <div class="cust-popup-foot wa-preview-foot">
                 <button type="button" class="btn-secondary-sm" id="cancelWaPreviewBtn">Cancel</button>
+                <!-- No WhatsApp? Copy the text, or send it as an SMS (owner, 2 Dec 2026) -->
+                <button type="button" class="wa-alt-btn" id="copyWaFootBtn"><span>Copy</span></button>
+                <button type="button" class="wa-alt-btn" id="sendSmsFromWaBtn"><span>SMS</span></button>
                 <button type="button" class="btn-wa-send-confirm" id="confirmSendWhatsappBtn">
                     <i data-lucide="send" class="icon-xs"></i>
                     <span>Send on WhatsApp</span>

@@ -279,6 +279,20 @@ export class ShareExportMixin {
         window.open(waUrl, '_blank');
     }
 
+    /** The WhatsApp preview's message as an SMS, for customers without WhatsApp (2 Dec 2026). */
+    sendSmsFromWaModal() {
+        const msg = (document.getElementById('waPreviewMessageInput')?.value || '').trim();
+        if (!msg) { this.showToast('⚠️ Message is empty'); return; }
+        const selectedCode = document.getElementById('waPreviewCountryCode')?.value || this.defaultCountryCode || '+91';
+        const parsed = this.parsePhoneWithCountryCode(document.getElementById('waPreviewPhoneInput')?.value || '', selectedCode);
+        const to = parsed.localDigits.length >= parsed.meta.minLen ? `+${String(parsed.meta.dial).replace(/^\+/, '')}${parsed.localDigits}` : '';
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const url = `sms:${to}${isIOS ? '&' : '?'}body=${encodeURIComponent(msg)}`;
+        this.closeWhatsAppPreviewModal();
+        window.location.href = url;
+    }
+
     shareOnWhatsApp() {
         const msg = this.generateWhatsAppMessage();
         const billNo = document.getElementById('billNoInput')?.value || 'AB-101';
@@ -402,7 +416,11 @@ export class ShareExportMixin {
         });
     }
 
-    async exportBillAsImage() {
+    /**
+     * Bill as a picture. share: true = phone's share sheet (falls back to saving when the phone
+     * can't share files); share: false = just save it; left out = share if possible, else save.
+     */
+    async exportBillAsImage({ share } = {}) {
         this.syncBrandFromInputs(true);
         this.applyBrandToUI();
         this.calculateAndRender();
@@ -445,7 +463,7 @@ export class ShareExportMixin {
             const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
             // If browser supports Web Share API with Files (iOS Safari, modern mobile browsers)
-            if (canvas.toBlob && navigator.canShare) {
+            if (share !== false && canvas.toBlob && navigator.canShare) {
                 try {
                     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                     if (blob) {
@@ -469,6 +487,7 @@ export class ShareExportMixin {
                 }
             }
 
+            if (share === true) this.showToast('ℹ️ Sharing pictures is not available here, so the bill image is saved instead');
             const imgData = canvas.toDataURL('image/png');
 
             // If iOS device or standalone PWA where programmatic <a download> is blocked

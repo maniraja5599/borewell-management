@@ -4,6 +4,7 @@ import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { buildSavedBillPaper } from './savedBillPaper.js';
 import { workSummary } from '../rigwork/workLog.js';
 import { FEATURES } from '../../config/features.js';
+import { setButtonIcon3d } from '../../ui/shareIcons3d.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
 export class BillDetailMixin {
@@ -84,6 +85,9 @@ export class BillDetailMixin {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </button>` : ''}
             <div class="sbv-paper"></div>`;
+        // Same small 3D icons as the preview's share tiles
+        [['bdmFootRecordPayBtn', 'payment'], ['bdmFootWaBtn', 'whatsapp'], ['bdmFootPdfBtn', 'pdf'], ['bdmFootEditBtn', 'edit']]
+            .forEach(([id, ic]) => { try { setButtonIcon3d(bodyEl.querySelector(`#${id}`), ic); } catch { /* ignore */ } });
         bodyEl.querySelector('.sbv-paper').appendChild(buildSavedBillPaper(this, item));
         // Payments: the same list as before (BillSheetMixin), under the bill.
         if (isInvoice) {
