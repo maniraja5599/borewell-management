@@ -184,8 +184,7 @@ export class ShellListeners {
                 // If user taps "New Bill" nav button while viewing a Saved Bill, start a fresh New Bill with clean customer fields!
                 if (btn.dataset.tab === 'tab-bill') {
                     if (this.loadedHistoryBillId) {
-                        this.exitSavedBillMode(true);
-                        this.showToast(`➕ Ready for New Bill (#${document.getElementById('billNoInput')?.value})`);
+                        this.startNewBill();
                     } else if (this.state.docType !== 'INVOICE' && !this.isBillFormInProgress()) {
                         // Only an EMPTY form goes back to Final Bill. A quotation being typed stays a
                         // quotation (it used to turn into a Final Bill and take the next bill number).
@@ -259,16 +258,9 @@ export class ShellListeners {
             this.showToast(this.isSavedBillReadOnly ? '👁️ Switched to Final View Only' : '✏️ Edit Mode unlocked! You can now modify values.');
         });
 
-        document.getElementById('startFreshNewBillBtn')?.addEventListener('click', () => {
-            this.exitSavedBillMode(true);
-            this.showToast(`➕ New Bill started (#${document.getElementById('billNoInput')?.value})`);
-        });
-
-        document.getElementById('freshBillQuickBtn')?.addEventListener('click', () => {
-            this.exitSavedBillMode(true);
-            this.calculateAndRender();
-            this.showToast(`New bill ready (#${document.getElementById('billNoInput')?.value})`);
-        });
+        // Every "New bill" button: one clean bill on the same New Bill page (startNewBill)
+        document.getElementById('startFreshNewBillBtn')?.addEventListener('click', () => this.startNewBill({ fresh: true }));
+        document.getElementById('freshBillQuickBtn')?.addEventListener('click', () => this.startNewBill({ fresh: true }));
 
         // "New bill" next to Preview does the same as the quick button in the top card.
         document.getElementById('freshBillCtaBtn')?.addEventListener('click', () => {

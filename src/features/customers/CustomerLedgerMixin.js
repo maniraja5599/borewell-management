@@ -557,9 +557,7 @@ export class CustomerLedgerMixin {
                 </div>`;
             document.getElementById('cdmEmptyCreateBillBtn')?.addEventListener('click', () => {
                 this.closeCustomerDetailModal();
-                this.exitSavedBillMode(false);
-                this.selectCustomerIntoBill(cust);
-                this.switchTab('tab-bill');
+                this.startNewBill({ customer: cust });
             });
             return;
         }

@@ -565,9 +565,8 @@ export class BillFieldBehaviorListeners {
         });
 
         document.getElementById('postSaveNewBillBtn')?.addEventListener('click', () => {
-            this.exitSavedBillMode(true);
+            this.startNewBill({ fresh: true });
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            this.showToast(`➕ Ready for New Bill (#${document.getElementById('billNoInput')?.value})`);
         });
 
 

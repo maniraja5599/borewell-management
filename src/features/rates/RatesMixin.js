@@ -303,6 +303,8 @@ export class RatesMixin {
 
         document.getElementById('rdmFootApplyBtn')?.addEventListener('click', () => {
             this.closeRateDetailModal();
+            // "In use · New bill": a saved bill open on the form is closed first, so the rate goes to a new bill
+            if (this.loadedHistoryBillId) this.startNewBill({ quiet: true });
             this.applyRateProfileToBill(p.id, true);
             this.switchTab('tab-bill');
         });

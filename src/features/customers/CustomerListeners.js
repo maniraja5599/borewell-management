@@ -33,12 +33,7 @@ export class CustomerListeners {
         document.getElementById('cdmNewBillBtn')?.addEventListener('click', () => {
             const cust = this.customers.find(x => x.id === this.activeDetailCustomerId);
             this.closeCustomerDetailModal();
-            if (cust) {
-                this.exitSavedBillMode(false);
-                this.selectCustomerIntoBill(cust);
-                this.switchTab('tab-bill');
-                this.showToast(`👤 ${cust.name} selected — choose Service Site`);
-            }
+            if (cust) this.startNewBill({ customer: cust });
         });
         document.getElementById('cdmWhatsAppRemindBtn')?.addEventListener('click', () => {
             const cust = this.customers.find(x => x.id === this.activeDetailCustomerId);

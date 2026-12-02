@@ -260,6 +260,48 @@ export class BillFlowMixin {
             || n(s.discountAmount) || n(s.advancePaidAmount);
     }
 
+    /** Bill figures typed on the form (depth, pipes, items, money), not counting the customer. */
+    hasBillFiguresTyped() {
+        const s = this.state || {};
+        const n = (v) => Number(v) > 0;
+        return n(s.totalDepth) || n(s.oldBoreDepth) || n(s.pvc7Length) || n(s.pvc10Length)
+            || n(s.collarCapCost) || n(s.transportSurveyCost) || n(s.customExtraAmount)
+            || (Array.isArray(s.extraItems) && s.extraItems.some((it) => String(it?.name || '').trim() || n(it?.rate)))
+            || n(s.discountAmount) || n(s.advancePaidAmount);
+    }
+
+    /**
+     * The one way into a new bill, from anywhere (owner, 2 Dec 2026: "enga poitu new bill create
+     * pannalum, ipo use pantra new bill page than varanum, duplicate aguthu").
+     * - A saved bill is open on the form: it is closed and a clean bill starts (its figures never
+     *   carry into the new one, which is how copies of old bills were being saved).
+     * - A new bill is being typed: it stays. With a customer: the customer is set when the form has no
+     *   figures yet, or it is the same customer; a bill already typed for someone else is never
+     *   switched to another customer, the owner is told instead.
+     * - fresh: true (the "New bill" buttons): always a clean bill.
+     */
+    startNewBill({ customer = null, fresh = false, quiet = false } = {}) {
+        const billNo = () => document.getElementById('billNoInput')?.value || '';
+        const savedOpen = Boolean(this.loadedHistoryBillId);
+        if (fresh || savedOpen) {
+            this.exitSavedBillMode(true);
+        } else if (customer && this.hasBillFiguresTyped()) {
+            const cur = String(this.state?.custName || '').trim().toLowerCase();
+            const same = (customer.id && customer.id === this.state?.customerId)
+                || (cur && cur === String(customer.name || '').trim().toLowerCase());
+            if (!same) {
+                this.switchTab('tab-bill');
+                this.showToast(`⚠️ Bill #${billNo()} for ${this.state.custName || 'another customer'} is still open. Save it, or tap New bill to start fresh.`);
+                return false;
+            }
+        }
+        if (customer) this.selectCustomerIntoBill(customer);
+        this.switchTab('tab-bill');
+        this.calculateAndRender();
+        if (!quiet) this.showToast(customer ? `New bill #${billNo()} for ${customer.name}` : `New bill ready (#${billNo()})`);
+        return true;
+    }
+
     getNextAutoDocNumber(docType = this.state.docType) {
         // With several rigs (cloud), each rig has its own prefix and counter. The company's
         // first rig keeps the Settings prefix and counters, so old numbering carries on.
