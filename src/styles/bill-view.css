@@ -189,3 +189,7 @@ html.ui-v3 .wiz-cust-card .wiz-cc-meta { margin-top: 1px !important; }
 html.ui-v3 .wiz-cust-card .wiz-cc-name-row { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 6px; min-width: 0; }
 html.ui-v3 .wiz-cust-card .wiz-cc-name { min-width: 0; flex: 0 1 auto; }
 html.ui-v3 .wiz-cust-card .wiz-cc-name-row .wiz-cust-due-chip { flex: none; font-size: 11.5px !important; padding: 2px 7px !important; }
+
+/* New Bill customer list: scrolls without the grey bar on the right (owner, 2 Dec 2026) */
+.quick-cust-list.wiz-cust-grid, #quickCustList { scrollbar-width: none; -ms-overflow-style: none; }
+.quick-cust-list.wiz-cust-grid::-webkit-scrollbar, #quickCustList::-webkit-scrollbar { display: none; width: 0; height: 0; }
