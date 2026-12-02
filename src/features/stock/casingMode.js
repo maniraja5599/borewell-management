@@ -38,7 +38,9 @@ export function initCasingMode(app) {
     };
 
     // ---- the switch on the 7″ casing card
-    const card = document.getElementById('pvc7Length')?.closest('.simple-pvc-card');
+    // The 7″ casing card: the 2×2 stepper grid's card since 30 Nov 2026 (.nb-stepper-card); the
+    // switch sits under its − / + box. The older .simple-pvc-card layout still works.
+    const card = document.getElementById('pvc7Length')?.closest('.nb-stepper-card, .simple-pvc-card');
     const seg = document.createElement('div');
     seg.className = 'spvc-mode';
     seg.setAttribute('role', 'radiogroup');
@@ -54,7 +56,7 @@ export function initCasingMode(app) {
     const pipeBtn = btn('pipe');
     const drillBtn = btn('drill');
     seg.append(pipeBtn, drillBtn);
-    if (card) card.querySelector('.spvc-top')?.insertAdjacentElement('afterend', seg);
+    if (card) card.querySelector('.nb-stepper-control, .spvc-top')?.insertAdjacentElement('afterend', seg);
 
     function sync() {
         const drill = app.state?.pvc7Mode === 'drill';

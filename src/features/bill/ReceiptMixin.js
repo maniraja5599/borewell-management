@@ -135,7 +135,7 @@ export class ReceiptMixin {
         if (liveOldBoreCostEl) {
             liveOldBoreCostEl.textContent = this.formatINR(res.oldBoreCost || 0);
         }
-        document.getElementById('hintPvc7Rate').textContent = this.formatINR(this.rates.pvc7Rate);
+        document.getElementById('hintPvc7Rate').textContent = this.formatINR(Number(res.pvc7Rate) > 0 ? res.pvc7Rate : this.rates.pvc7Rate); // the bill's own 7" rate (drilling-only ₹200, one-bill change)
         const pvc7CostEl = document.getElementById('liveInlinePvc7Cost');
         if (pvc7CostEl) {
             pvc7CostEl.textContent = this.formatINR(res.pvc7Cost || 0);

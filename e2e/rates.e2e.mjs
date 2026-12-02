@@ -176,7 +176,9 @@ await step('R8 quick rates drawer', async () => {
 await step('R9 one-bill rate change', async () => {
     await typeInto('pvc7RateInput', 500); await wait(300);
     const s = await bill();
-    await saveCurrentBill();
+    // Another customer: the same customer, day and depth as #SM-101 would (rightly) open the
+    // "This bill looks already saved" sheet (duplicate check, v2.18.0).
+    await saveCurrentBill('Kumar Pipes');
     const h = await app(() => window.boreBillApp.history.find((x) => x.billNo === 'SM-102'));
     // 52,500 + 10×500 + 2,500 = 60,000
     check('R9 changing 7" pipe to ₹500 on one bill: #SM-102 saved at ₹60,000', s.res.grandTotal === 60000 && h?.snapshot.grandTotal === 60000,

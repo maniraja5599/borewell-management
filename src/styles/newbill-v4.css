@@ -741,3 +741,12 @@ html.ui-v3 #tab-bill #casingSettingsTriggerBtn { display: none !important; }
 .dup-bill-open { border: 0; background: var(--v3-pri, #15803d); color: #fff; }
 .dup-bill-row { display: flex; gap: 8px; }
 .dup-bill-row button { flex: 1; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+
+/* 7″ casing card in the 2×2 grid: "With pipe / Drilling only" under the − / + box (stock/casingMode.js) */
+html.ui-v3 #tab-bill .nb-stepper-card > .spvc-mode { margin: 8px 0 0 !important; }
+html.ui-v3 #tab-bill .nb-stepper-card > .spvc-mode button {
+    height: 34px !important; min-height: 34px !important; padding: 0 4px !important;
+    font-size: 12px !important; white-space: normal; line-height: 1.1 !important;
+}
+html.ui-v3 #tab-bill .nb-stepper-card.is-drill { border-color: #f5c96b !important; background: #fffbeb !important; }
+html.ui-v3 #tab-bill .nb-stepper-card > .spvc-mode button[data-mode="drill"].is-on { color: #b45309 !important; }
