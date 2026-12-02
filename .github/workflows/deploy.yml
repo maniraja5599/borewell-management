@@ -1,9 +1,9 @@
 name: Test & Deploy to GitHub Pages
 
 # drillrig.in/       = the live app, built from main
-# drillrig.in/beta/  = the test copy, built from the beta branch (same bills and cloud as live;
-#                      it shows an orange BETA tag). A push to either branch rebuilds both,
-#                      because GitHub Pages publishes one site at a time.
+# drillrig.in/beta/  = the test copy from the beta branch: PAUSED (BUILD_BETA below). When on, it
+#                      uses the same bills and cloud as live and shows an orange BETA tag; a push
+#                      to either branch rebuilds both, because GitHub Pages publishes one site.
 
 on:
   push:
@@ -15,6 +15,9 @@ permissions:
   contents: read
   pages: write
   id-token: write
+
+env:
+  BUILD_BETA: 'false'
 
 concurrency:
   group: pages
@@ -38,9 +41,11 @@ jobs:
       - run: npm run build
 
       # ---- test copy (beta branch) into dist/beta ----
+      # Beta copy paused by the owner (2 Dec 2026): drillrig.in/beta/ is not built or published.
+      # The beta branch stays as it is; set BUILD_BETA to 'true' to bring the test copy back.
       - name: Is there a beta branch?
         id: beta
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.BUILD_BETA == 'true'
         run: |
           if git ls-remote --exit-code --heads origin beta > /dev/null; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v7
