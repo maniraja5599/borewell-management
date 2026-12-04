@@ -13,6 +13,14 @@ import { openSampleBill } from '../onboarding/sampleBill.js';
 
 export const SEEN_KEY = 'drillrig_whats_new_seen';
 
+/** Help + What's new open as a bottom sheet on phones (help-guide.css: .hg-sheet), not a full-height card. */
+function asBottomSheet(sh) {
+    const sheet = sh.body.closest('.tt-sheet');
+    sheet?.classList.add('hg-sheet');
+    sheet?.parentElement?.classList.add('hg-overlay');
+    return sh;
+}
+
 /** -1 / 0 / 1 for "2.35.1" vs "2.36.0" (pure). */
 export function cmpVersion(a, b) {
     const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
@@ -85,8 +93,8 @@ function newsCard(entry) {
 
 /** Menu → Help guide. opts.query pre-fills the search. */
 export function openHelp(app, opts = {}) {
-    const sh = openSheet({ title: 'Help guide', sub: 'Simple steps for every part of DrillRig', ic: 'book-open' });
-    const search = el('input', { type: 'search', id: 'helpSearch', class: 'tt-input hg-search', placeholder: 'Search: payment, rates, WhatsApp…', 'aria-label': 'Search help', autocomplete: 'off', enterkeyhint: 'search' });
+    const sh = asBottomSheet(openSheet({ title: 'Help guide', sub: 'Simple steps · tap a topic', ic: 'book-open' }));
+    const search = el('input', { type: 'search', id: 'helpSearch', class: 'tt-input hg-search', placeholder: 'Search: payment, rates…', 'aria-label': 'Search help', autocomplete: 'off', enterkeyhint: 'search' });
     search.value = opts.query || '';
     const list = el('div', { class: 'hg-list', 'aria-live': 'polite' });
     const latest = WHATS_NEW.find((e) => cmpVersion(e.version, APP_VERSION) <= 0);
@@ -126,7 +134,7 @@ export function openHelp(app, opts = {}) {
 export function showWhatsNew(app, opts = {}) {
     const items = opts.items || WHATS_NEW.filter((e) => cmpVersion(e.version, APP_VERSION) <= 0).slice(0, 3);
     if (!items.length) return null;
-    const sh = openSheet({ title: "What's new", sub: `DrillRig v${APP_VERSION}`, ic: 'sparkles' });
+    const sh = asBottomSheet(openSheet({ title: "What's new", sub: `DrillRig v${APP_VERSION}`, ic: 'sparkles' }));
     sh.body.replaceChildren(
         ...items.map(newsCard),
         el('div', { class: 'hg-actions' }, [
