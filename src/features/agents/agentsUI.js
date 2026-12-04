@@ -5,6 +5,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { agentLedger, agentsTotals, ruleText, cleanRule, agentStatement } from './agentMath.js';
 import { getAgents, findAgent, saveAgent, removeAgent, addAgentPayment, removeAgentPayment, agentsAllowed } from './agentStore.js';
 import { isOwnerOrLocal, onAccessChange } from '../../cloud/access.js';
+import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
 
 const today = () => {
     const d = new Date();
@@ -31,7 +32,24 @@ export function openAgentForm(app, agent = null, onSaved = null) {
     const sh = openSheet({ title: agent ? `Edit ${a.name}` : 'New agent', sub: 'Agent / broker who brings you bores', ic: 'handshake' });
     const uid = Math.random().toString(36).slice(2, 7);
     const nameIn = input(`agName${uid}`, { value: a.name || '', placeholder: 'e.g. Selvaraj', maxlength: 80, enterkeyhint: 'next' });
-    const phoneIn = input(`agPhone${uid}`, { value: a.phone ? fmtPhone(a.phone) : '', placeholder: 'e.g. 94431 50290', inputmode: 'tel', maxlength: 16 });
+    const phoneIn = input(`agPhone${uid}`, { type: 'tel', value: a.phone ? fmtPhone(a.phone) : '', placeholder: 'e.g. 94431 50290', inputmode: 'numeric', autocomplete: 'off', maxlength: 16 });
+    // Same mobile rule as everywhere: 10 digits starting 6–9 (+91 / 0 in front is fine). Shown as he types.
+    const phoneHint = el('small', { class: 'ag-phone-hint', 'aria-live': 'polite' });
+    const checkPhone = (final = false) => {
+        const raw = phoneIn.value.trim();
+        const d = digits(raw);
+        const ok = !raw || !!indianMobile(raw);
+        // still typing a number that can become right: no red yet (only after leaving the box or Save)
+        const typing = !final && ((/^[6-9]/.test(d) && d.length < 10) || (/^0/.test(d) && d.length < 11) || (/^91/.test(d) && d.length < 12));
+        const bad = !ok && !typing;
+        phoneIn.toggleAttribute('aria-invalid', bad);
+        phoneIn.classList.toggle('is-bad', bad);
+        phoneHint.textContent = bad ? MOBILE_HELP : (ok && raw ? '✓ Mobile number OK' : '');
+        phoneHint.className = `ag-phone-hint${bad ? ' is-bad' : ok && raw ? ' is-ok' : ''}`;
+        return ok;
+    };
+    phoneIn.addEventListener('input', () => checkPhone(false));
+    phoneIn.addEventListener('blur', () => checkPhone(true));
     const placeIn = input(`agPlace${uid}`, { value: a.place || '', placeholder: 'e.g. Dharapuram', maxlength: 80 });
     let type = rule.type;
     const num = (id, v, ph) => input(`${id}${uid}`, { value: v ? String(v) : '', placeholder: ph, inputmode: 'decimal', class: 'tt-input ag-num' });
@@ -68,12 +86,12 @@ export function openAgentForm(app, agent = null, onSaved = null) {
     const save = () => {
         const name = nameIn.value.trim();
         if (!name) { sh.say('Type the agent\'s name.'); nameIn.focus(); return; }
-        const ph = digits(phoneIn.value);
-        if (ph && ph.length !== 10 && !(ph.length === 12 && ph.startsWith('91'))) { sh.say('Mobile number should have 10 digits.'); phoneIn.focus(); return; }
+        if (!checkPhone(true)) { sh.say(MOBILE_HELP); phoneIn.focus(); return; }
+        const ph = indianMobile(phoneIn.value);
         const dup = getAgents().find((x) => x.id !== a.id && x.name.trim().toLowerCase() === name.toLowerCase());
         if (dup) { sh.say(`"${dup.name}" is already in your agents.`); return; }
         const saved = saveAgent({
-            id: a.id, name, phone: ph ? `+91${ph.slice(-10)}` : '', place: placeIn.value, note: noteIn.value,
+            id: a.id, name, phone: ph ? `+91${ph}` : '', place: placeIn.value, note: noteIn.value,
             rule: { type, drill: drillIn.value, casing7: c7In.value, casing10: c10In.value, fixed: fixedIn.value },
             discount: discIn.value, rateProfileId: cardSel.value
         });
@@ -85,7 +103,7 @@ export function openAgentForm(app, agent = null, onSaved = null) {
     sh.body.append(
         el('div', { class: 'tt-card' }, [
             field(`agName${uid}`, 'Name', nameIn),
-            el('div', { class: 'ag-two' }, [field(`agPhone${uid}`, 'Mobile', phoneIn), field(`agPlace${uid}`, 'Place', placeIn)])
+            el('div', { class: 'ag-two' }, [el('div', { class: 'ag-phone-field' }, [field(`agPhone${uid}`, 'Mobile', phoneIn), phoneHint]), field(`agPlace${uid}`, 'Place', placeIn)])
         ]),
         label('Usual commission'),
         el('div', { class: 'tt-card' }, [

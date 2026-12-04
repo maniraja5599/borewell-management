@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { badPhonesInList } from '../../core/phone.js';
 
 const WA_TOGGLES_MAP = {
     waToggleCompanyHeader: 'companyHeader',
@@ -196,6 +197,25 @@ export class SettingsListeners {
             'brandCompanyAddress', 'brandWebsite', 'brandGstNumber', 'brandUpiId', 'brandUpiName',
             'brandTermsNote', 'brandFinalBillTermsNote'
         ];
+        // Company phone numbers: a quiet warning under the box when one is not a real mobile / landline
+        // (saving is not blocked: the box saves as you type, like every company field).
+        const phonesBox = document.getElementById('brandCompanyPhones');
+        if (phonesBox && !document.getElementById('brandPhonesHint')) {
+            const hint = document.createElement('small');
+            hint.id = 'brandPhonesHint';
+            hint.className = 'phone-list-hint';
+            hint.setAttribute('aria-live', 'polite');
+            (phonesBox.closest('.field-group') || phonesBox.parentElement).appendChild(hint);
+            const checkPhones = (final) => {
+                const code = document.getElementById('brandPhoneCountryCode')?.value || '+91';
+                const bad = badPhonesInList(phonesBox.value, code).filter((x) => final || x.replace(/\D/g, '').length >= 10);
+                hint.textContent = bad.length ? `⚠️ Check this number: ${bad.join(', ')}. A mobile has 10 digits starting 6, 7, 8 or 9; a landline starts with 0 (04286 220011).` : '';
+                phonesBox.toggleAttribute('aria-invalid', bad.length > 0);
+            };
+            phonesBox.addEventListener('input', () => checkPhones(false));
+            phonesBox.addEventListener('blur', () => checkPhones(true));
+            this.checkCompanyPhones = () => checkPhones(true);
+        }
         brandInputIds.forEach(bId => {
             document.getElementById(bId)?.addEventListener('input', (e) => {
                 if (bId === 'brandGstNumber') {

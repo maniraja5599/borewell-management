@@ -48,7 +48,10 @@ await step('1 agents tab + add agent', async () => {
     await typeSheet('agName', 'Selvaraj');
     await typeSheet('agPhone', '12345');
     await clickInSheet('Add agent'); await wait(200);
-    check('1e bad mobile is refused', /10 digits/.test(await sheetText()));
+    check('1e bad mobile is refused', /10-digit mobile number starting with 6, 7, 8 or 9/.test(await sheetText()));
+    await typeSheet('agPhone', '12345 67890');
+    await clickInSheet('Add agent'); await wait(200);
+    check('1e2 ten digits that are not a mobile (12345 67890) are refused too', /starting with 6, 7, 8 or 9/.test(await sheetText()) && (await sheetCount()) === 1);
     await typeSheet('agPhone', '9443150290');
     await typeSheet('agPlace', 'Dharapuram');
     await typeSheet('agDrill', 5); await typeSheet('agC7', 20); await typeSheet('agC10', 50);

@@ -257,6 +257,17 @@ export class ShareExportMixin {
         if (overlay) overlay.style.display = 'none';
     }
 
+    /** Empty number = pick the contact in WhatsApp (fine). A typed number must be a real mobile number. */
+    waNumberOk(phoneInput, countryCode) {
+        if (!String(phoneInput?.value || '').replace(/\D/g, '')) return true;
+        const v = this.validateMobileNumber(phoneInput.value, countryCode);
+        if (v.valid) { phoneInput.removeAttribute('aria-invalid'); return true; }
+        phoneInput.setAttribute('aria-invalid', 'true');
+        this.showToast(`⚠️ ${v.message}`);
+        phoneInput.focus();
+        return false;
+    }
+
     confirmAndSendWhatsAppFromModal() {
         const rawArea = document.getElementById('waPreviewMessageInput');
         const countrySelect = document.getElementById('waPreviewCountryCode');
@@ -268,6 +279,7 @@ export class ShareExportMixin {
         }
         const selectedCode = countrySelect?.value || this.defaultCountryCode || '+91';
         const parsed = this.parsePhoneWithCountryCode(phoneInput?.value || '', selectedCode);
+        if (!this.waNumberOk(phoneInput, selectedCode)) return;
         this.setDefaultCountryCode(parsed.countryCode);
 
         let waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -284,6 +296,7 @@ export class ShareExportMixin {
         const msg = (document.getElementById('waPreviewMessageInput')?.value || '').trim();
         if (!msg) { this.showToast('⚠️ Message is empty'); return; }
         const selectedCode = document.getElementById('waPreviewCountryCode')?.value || this.defaultCountryCode || '+91';
+        if (!this.waNumberOk(document.getElementById('waPreviewPhoneInput'), selectedCode)) return;
         const parsed = this.parsePhoneWithCountryCode(document.getElementById('waPreviewPhoneInput')?.value || '', selectedCode);
         const to = parsed.localDigits.length >= parsed.meta.minLen ? `+${String(parsed.meta.dial).replace(/^\+/, '')}${parsed.localDigits}` : '';
         const ua = navigator.userAgent || '';

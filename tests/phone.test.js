@@ -23,3 +23,16 @@ describe('?test=1 sign-in skip is only for local testing', () => {
         for (const no of ['drillrig.in', 'www.drillrig.in', 'maniraja5599.github.io', '192.168.1.50.evil.com', '172.32.0.1', '8.8.8.8', '']) expect(isLocalTestHost(no), no).toBe(false);
     });
 });
+
+import { badPhonesInList } from '../src/core/phone.js';
+describe('company phone numbers (mobile or landline)', () => {
+    it('mobiles and landlines with STD code are fine, junk is listed', () => {
+        expect(badPhonesInList('+91 98427 12345, 04286 220011')).toEqual([]);
+        expect(badPhonesInList('9842712345 / 9443150290')).toEqual([]);
+        expect(badPhonesInList('+91 4286 220011')).toEqual([]);
+        expect(badPhonesInList('')).toEqual([]);
+        expect(badPhonesInList('98427 1234, 9443150290')).toEqual(['98427 1234']);
+        expect(badPhonesInList('12345 67890')).toEqual(['12345 67890']);
+        expect(badPhonesInList('12345', '+971')).toEqual([]); // other countries are not checked
+    });
+});
