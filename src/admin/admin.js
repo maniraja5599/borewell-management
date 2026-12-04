@@ -471,7 +471,9 @@ const SMS_KEY = 'drillrig_admin_sms_text';
 const SMS_SENT_KEY = 'drillrig_admin_sms_sent';
 const DEFAULT_SMS = 'Vanakkam {name}! DrillRig la borewell bill 2 nimishathula podalam, customer ku WhatsApp la anuppalam. 31 Mar 2027 varai FREE. Open: https://drillrig.in - Help venumna indha number ku call pannunga. - Mani, DrillRig';
 const smsTemplate = () => { try { return localStorage.getItem(SMS_KEY) || DEFAULT_SMS; } catch { return DEFAULT_SMS; } };
-const smsFor = (u) => { const first = String(u.name || '').trim().split(/\s+/)[0] || ''; return smsTemplate().replace(/ ?\{name\}/g, first ? ` ${first}` : ''); };
+// First name only when it looks like a real name (Google names can be "7g23mohit"): letters only, 3+ long.
+const smsFirstName = (u) => { const f = String(u.name || '').trim().split(/\s+/)[0] || ''; return /^[A-Za-z]{3,20}$/.test(f) ? f[0].toUpperCase() + f.slice(1).toLowerCase() : ''; };
+const smsFor = (u) => { const first = smsFirstName(u); return smsTemplate().replace(/ ?\{name\}/g, first ? ` ${first}` : ''); };
 const smsLink = (phone, text) => { const d = String(phone || '').replace(/\D/g, ''); if (!d) return null; const to = d.length === 10 ? `+91${d}` : `+${d}`; return `sms:${to}?body=${encodeURIComponent(text)}`; };
 /** A prompt for another AI or SMS tool: the rules, then one line per person (number | message). */
 function smsPrompt(list) {
@@ -941,7 +943,7 @@ async function users() {
             ['idle30', 'Not seen 30+ days', (u) => age(u.last_sign_in) >= 30 * DAY_MS],
             ['nobills', 'Owner, no bills yet', (u) => u.devices !== undefined && ownBiz(u).length > 0 && ownerBills(u) === 0],
             ['quiet14', 'Not used 14+ days', (u) => u.devices !== undefined && Date.now() - lastUsed(u) >= 14 * DAY_MS],
-            ['noapp', 'App not on phone', (u) => u.devices !== undefined && !['play', 'installed'].includes(appOn(u).key)],
+            ['noapp', 'App not seen yet', (u) => u.devices !== undefined && !['play', 'installed'].includes(appOn(u).key)],
             ['hasapp', 'App on phone', (u) => ['play', 'installed'].includes(appOn(u).key)],
             ['owner', 'Owners', (u) => roles(u).includes('owner')],
             ['staff', 'Staff', (u) => roles(u).some((r) => r !== 'owner')],
