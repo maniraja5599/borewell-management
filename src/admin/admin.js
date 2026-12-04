@@ -103,13 +103,13 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview'], ['businesses', 'Businesses'], ['users', 'Users'], ['log', 'Admin log']];
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['users', 'Users', '👥'], ['log', 'Admin log', '📝']];
 let current = 'overview';
 const body = h('div', { style: 'display:flex;flex-direction:column;gap:14px' });
 
 function renderShell() {
-    const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label]) =>
-        h('button', { type: 'button', role: 'tab', 'data-tab': id, class: id === current ? 'on' : '', text: label, onclick: () => go(id) })));
+    const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label, icon]) =>
+        h('button', { type: 'button', role: 'tab', 'data-tab': id, class: id === current ? 'on' : '', onclick: () => go(id) }, [h('span', { class: 'tab-ic', 'aria-hidden': 'true', text: icon }), label])));
     show(tabs, body);
     go(current);
 }
@@ -121,30 +121,82 @@ function go(id) {
     ({ overview, businesses, users, log })[id]().catch((e) => body.replaceChildren(h('div', { class: 'card empty', text: e.message })));
 }
 
+/* ---------- shared look: stat tiles and name avatars ---------- */
+function statTile(label, value, note, icon, tone) {
+    return h('div', { class: `tile${tone ? ' ' + tone : ''}` }, [
+        h('div', { class: 'tile-top' }, [h('span', { text: label }), icon ? h('i', { class: 'tile-ic', 'aria-hidden': 'true', text: icon }) : null]),
+        h('strong', { text: value }), note ? h('small', { text: note }) : null]);
+}
+function avatar(name) {
+    const t = String(name || '?').trim();
+    let hue = 0;
+    for (const ch of t) hue = (hue * 31 + ch.codePointAt(0)) % 360;
+    return h('span', { class: 'av', 'aria-hidden': 'true', style: `--h:${hue}`, text: (t.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase() });
+}
+const whoCell = (name, subs) => h('div', { class: 'who-cell' }, [avatar(name), h('div', {}, [h('strong', { text: name }), ...subs])]);
+
 /* ---------- overview ---------- */
 async function overview() {
     const o = await rpc('drillrig_admin_overview');
-    const tile = (label, value, note) => h('div', { class: 'tile' }, [h('span', { text: label }), h('strong', { text: value }), note ? h('small', { text: note }) : null]);
+    const tile = statTile;
     const rigs = o.rigs || {};
     const dbPct = Math.round((Number(o.database_bytes || 0) / 500e6) * 100);
     body.replaceChildren(
         h('div', { class: 'tiles' }, [
-            tile('Businesses', num(o.businesses), `+${num(o.new_7d)} this week · +${num(o.new_30d)} in 30 days`),
-            tile('Active (7 days)', num(o.active_7d), `${num(o.active_30d)} in 30 days`),
-            tile('Users', num(o.users), `${num(o.staff)} staff`),
-            tile('Bills in cloud', num(o.bills)),
-            tile('Customers in cloud', num(o.customers)),
-            tile('Changes (24 h)', num(o.changes_24h)),
-            tile('Paused businesses', num(o.paused)),
-            tile('Cloud data', mb(o.cloud_bytes), 'DrillRig records'),
-            tile('Database', mb(o.database_bytes), `${dbPct}% of the Free plan's 500 MB`)
+            tile('Businesses', num(o.businesses), `+${num(o.new_7d)} this week · +${num(o.new_30d)} in 30 days`, '🏢', 'green'),
+            tile('Active (7 days)', num(o.active_7d), `${num(o.active_30d)} in 30 days`, '⚡', 'green'),
+            tile('Users', num(o.users), `${num(o.staff)} staff`, '👥', 'blue'),
+            tile('Bills in cloud', num(o.bills), null, '🧾', 'blue'),
+            tile('Customers in cloud', num(o.customers), null, '🙋', 'violet'),
+            tile('Changes (24 h)', num(o.changes_24h), null, '🔄', 'violet'),
+            tile('Paused businesses', num(o.paused), null, '⏸️', Number(o.paused) ? 'red' : 'slate'),
+            tile('Cloud data', mb(o.cloud_bytes), 'DrillRig records', '☁️', 'slate'),
+            tile('Database', mb(o.database_bytes), `${dbPct}% of the Free plan's 500 MB`, '🗄️', dbPct >= 80 ? 'red' : dbPct >= 60 ? 'amber' : 'slate')
         ]),
         h('div', { class: 'card' }, [
             h('h2', { text: 'Rigs' }),
             h('div', {}, ['free', 'paid', 'ended', 'archived'].map((s) => h('span', { style: 'margin-right:14px' }, [chip(s), ' ', h('strong', { text: num(rigs[s]) })])))
         ]),
+        recentUsersCards(),
         newBusinessesCard()
     );
+}
+
+// Who signed in lately and who signed up lately (from the users list, newest 200 sign-ins).
+function recentUsersCards() {
+    const stats = h('div', { class: 'tiles' }, h('div', { class: 'muted', text: 'Loading users…' }));
+    const signIns = h('div', { class: 'scroll' });
+    const signUps = h('div', { class: 'scroll' });
+    const userRow = (u, t) => h('tr', {}, [
+        h('td', {}, whoCell(u.name || u.email, [h('span', { class: 'sub', text: [u.name ? u.email : '', u.phone].filter(Boolean).join(' · ') })])),
+        h('td', {}, userBusinesses(u)),
+        h('td', { title: full(t), text: when(t) })
+    ]);
+    const table = (rows, timeOf, head) => (rows.length ? h('table', {}, [
+        h('thead', {}, h('tr', {}, ['User', 'Businesses', head].map((x) => h('th', { text: x })))),
+        h('tbody', {}, rows.map((u) => userRow(u, timeOf(u))))
+    ]) : h('div', { class: 'empty', text: 'Nobody yet' }));
+    rpc('drillrig_admin_users', { p_search: null, p_limit: 200 }).then((all) => {
+        all = all || [];
+        const tile = statTile;
+        const count = (f) => all.filter(f).length;
+        stats.replaceChildren(
+            tile('Signed in today', num(count((u) => age(u.last_sign_in) < DAY_MS)), null, '🟢', 'green'),
+            tile('Signed in 7 days', num(count((u) => age(u.last_sign_in) < 7 * DAY_MS)), `${num(count((u) => age(u.last_sign_in) < 30 * DAY_MS))} in 30 days`, '📅', 'blue'),
+            tile('New users 7 days', num(count((u) => age(u.created_at) < 7 * DAY_MS)), `${num(count((u) => age(u.created_at) < 30 * DAY_MS))} in 30 days`, '✨', 'violet'),
+            tile('With mobile number', num(count((u) => !!u.phone)), `of ${num(all.length)} users`, '📱', 'amber')
+        );
+        signIns.replaceChildren(table(all.filter((u) => u.last_sign_in).sort(byTime((u) => u.last_sign_in)).slice(0, 10), (u) => u.last_sign_in, 'Signed in'));
+        signUps.replaceChildren(table(all.slice().sort(byTime((u) => u.created_at)).filter((u) => age(u.created_at) < 30 * DAY_MS).slice(0, 10), (u) => u.created_at, 'Joined'));
+    }).catch((e) => stats.replaceChildren(h('div', { class: 'empty', text: e.message })));
+    const allBtn = (label, filter) => h('button', { type: 'button', class: 'btn sm', text: label, onclick: () => { rememberView('users', { ...(viewPrefs.users || {}), filter, sort: filter === 'new30' ? 'joined' : 'signin', rev: false }); go('users'); } });
+    return h('div', { style: 'display:flex;flex-direction:column;gap:14px' }, [
+        stats,
+        h('div', { class: 'two-col' }, [
+            h('div', { class: 'card' }, [h('div', { class: 'card-head' }, [h('h2', { text: 'Recent sign-ins' }), allBtn('See all', 'all')]), signIns]),
+            h('div', { class: 'card' }, [h('div', { class: 'card-head' }, [h('h2', { text: 'New users (last 30 days)' }), allBtn('See all', 'new30')]), signUps])
+        ])
+    ]);
 }
 
 // Who joined in the last 30 days, newest first (0008).
@@ -164,30 +216,139 @@ function newBusinessesCard() {
     return h('div', { class: 'card' }, [h('h2', { text: 'New businesses (last 30 days)' }), box]);
 }
 
+/* ---------- list tools: filter chips, sort, CSV (businesses and users) ---------- */
+const DAY_MS = 864e5;
+const ms = (s) => (s ? Date.parse(s) || 0 : 0);
+const age = (s) => (s ? Date.now() - ms(s) : Infinity); // ms since s; never = Infinity
+const full = (s) => (s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const VIEW_KEY = 'drillrig_admin_view'; // remembers the last filter and sort on this device
+const viewPrefs = (() => { try { return JSON.parse(localStorage.getItem(VIEW_KEY) || '{}'); } catch { return {}; } })();
+function rememberView(k, v) { viewPrefs[k] = v; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewPrefs)); } catch { /* ignore */ } }
+const byText = (f) => (a, b) => String(f(a) || '').localeCompare(String(f(b) || ''), 'en', { sensitivity: 'base' });
+const byNum = (f) => (a, b) => Number(f(b) || 0) - Number(f(a) || 0); // biggest first
+const byTime = (f) => (a, b) => ms(f(b)) - ms(f(a)); // newest first
+
+// A list with filter chips (each with its count), a sort menu with a reverse button, and CSV.
+// cfg: { key, filters: [[id, label, test]], sorts: [[id, label, compare]], columns: [[label, sortId|null, cls]], row(item), csv: { name, head, line(item) } }
+function listView(cfg) {
+    const pref = viewPrefs[cfg.key] || {};
+    const st = { filter: cfg.filters.some((f) => f[0] === pref.filter) ? pref.filter : 'all', sort: cfg.sorts.some((s) => s[0] === pref.sort) ? pref.sort : cfg.sorts[0][0], rev: !!pref.rev };
+    let items = [];
+    const chips = h('div', { class: 'fchips', role: 'group', 'aria-label': 'Filter' });
+    const select = h('select', { 'aria-label': 'Sort by', onchange: () => { st.sort = select.value; st.rev = false; draw(); } },
+        cfg.sorts.map(([id, label]) => h('option', { value: id, text: label })));
+    const revBtn = h('button', { type: 'button', class: 'btn', title: 'Reverse order', 'aria-label': 'Reverse order', onclick: () => { st.rev = !st.rev; draw(); } });
+    const csvBtn = h('button', { type: 'button', class: 'btn', text: '⬇ CSV', title: 'Download what is shown as a spreadsheet', onclick: () => downloadCsv() });
+    const summary = h('p', { class: 'note' });
+    const list = h('div', { class: 'scroll' });
+    const tools = h('div', { class: 'tools' }, [h('label', { class: 'muted', text: 'Sort' }), select, revBtn, h('span', { style: 'flex:1' }), csvBtn]);
+    let shown = [];
+    function draw() {
+        rememberView(cfg.key, st);
+        select.value = st.sort;
+        revBtn.textContent = st.rev ? '↑ Reversed' : '↓';
+        chips.replaceChildren(...cfg.filters.map(([id, label, test]) => {
+            const n = id === 'all' ? items.length : items.filter(test).length;
+            return h('button', { type: 'button', class: `fchip${id === st.filter ? ' on' : ''}${n ? '' : ' zero'}`, 'aria-pressed': String(id === st.filter),
+                onclick: () => { st.filter = id; draw(); } }, [label, h('b', { text: num(n) })]);
+        }));
+        const test = cfg.filters.find((f) => f[0] === st.filter)[2];
+        const cmp = cfg.sorts.find((s) => s[0] === st.sort)[2];
+        shown = items.filter(test).sort((a, b) => (st.rev ? -1 : 1) * cmp(a, b));
+        summary.textContent = cfg.summary ? cfg.summary(shown, items) : `${num(shown.length)} of ${num(items.length)}`;
+        if (!shown.length) { list.replaceChildren(h('div', { class: 'empty', text: items.length ? 'Nothing matches this filter' : 'Nothing found' })); return; }
+        list.replaceChildren(h('table', { class: 'list-table' }, [
+            h('thead', {}, h('tr', {}, cfg.columns.map(([label, sortId, cls]) => h('th', {
+                class: [cls, sortId ? 'sortable' : '', sortId === st.sort ? 'sorted' : ''].filter(Boolean).join(' ') || null,
+                title: sortId ? `Sort by ${label.toLowerCase()}` : null,
+                onclick: sortId ? () => { if (st.sort === sortId) st.rev = !st.rev; else { st.sort = sortId; st.rev = false; } draw(); } : null
+            }, [h('span', { text: label }), sortId === st.sort ? h('span', { class: 'arrow', text: st.rev ? ' ▲' : ' ▼' }) : null])))),
+            h('tbody', {}, shown.map(cfg.row))
+        ]));
+    }
+    function downloadCsv() {
+        const cell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const text = [cfg.csv.head, ...shown.map(cfg.csv.line)].map((r) => r.map(cell).join(',')).join('\n');
+        const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })), download: `drillrig-${cfg.csv.name}-${new Date().toISOString().slice(0, 10)}.csv` });
+        document.body.append(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        toast(`Downloaded ${num(shown.length)} rows`);
+    }
+    return {
+        el: h('div', {}, [chips, tools, summary, list]),
+        set(rows) { items = rows || []; draw(); },
+        loading(msg = 'Loading…') { list.replaceChildren(h('div', { class: 'empty', text: msg })); }
+    };
+}
+const openOnEnter = (fn) => (e) => { if (e.key === 'Enter') fn(); };
+const waLink = (phone) => { const d = String(phone || '').replace(/\D/g, ''); return d ? `https://wa.me/${d.length === 10 ? '91' + d : d}` : null; };
+
 /* ---------- businesses ---------- */
 let bizSearch = '';
+const hasRig = (c, s) => (c.rigs || []).includes(s);
 async function businesses() {
     const input = h('input', { type: 'search', placeholder: 'Search business name, any member email, or business id', value: bizSearch, 'aria-label': 'Search businesses' });
-    const list = h('div', { class: 'scroll' });
+    const view = listView({
+        key: 'businesses',
+        filters: [
+            ['all', 'All', () => true],
+            ['active7', 'Active 7 days', (c) => age(c.last_change) < 7 * DAY_MS],
+            ['new30', 'New 30 days', (c) => age(c.created_at) < 30 * DAY_MS],
+            ['idle30', 'Idle 30+ days', (c) => age(c.last_change) >= 30 * DAY_MS],
+            ['nobills', 'No bills yet', (c) => !Number(c.bills)],
+            ['paid', 'Paid rig', (c) => hasRig(c, 'paid')],
+            ['free', 'Free rig', (c) => hasRig(c, 'free')],
+            ['ended', 'Ended rig', (c) => hasRig(c, 'ended')],
+            ['team', 'Has staff', (c) => Number(c.members) > 1],
+            ['paused', 'Paused', (c) => !!c.suspended_at]
+        ],
+        sorts: [
+            ['active', 'Last active', byTime((c) => c.last_change)],
+            ['joined', 'Newest joined', byTime((c) => c.created_at)],
+            ['bills', 'Most bills', byNum((c) => c.bills)],
+            ['customers', 'Most customers', byNum((c) => c.customers)],
+            ['members', 'Most users', byNum((c) => c.members)],
+            ['data', 'Most cloud data', byNum((c) => c.bytes)],
+            ['name', 'Name A–Z', byText((c) => c.name)]
+        ],
+        columns: [['Business', 'name'], ['Rigs', null], ['Users', 'members', 'num'], ['Bills', 'bills', 'num'], ['Customers', 'customers', 'num'],
+            ['Data', 'data', 'num'], ['Joined', 'joined'], ['Last active', 'active'], ['Status', null]],
+        summary: (rows, all) => `${num(rows.length)} of ${num(all.length)} businesses · ${num(rows.reduce((s, c) => s + Number(c.bills || 0), 0))} bills · ${num(rows.reduce((s, c) => s + Number(c.customers || 0), 0))} customers`,
+        row: (c) => h('tr', { class: 'click', tabindex: 0, onclick: () => openBusiness(c.id), onkeydown: openOnEnter(() => openBusiness(c.id)) }, [
+            h('td', {}, whoCell(c.name, [h('span', { class: 'sub', text: c.owner_email || 'no owner' })])),
+            h('td', {}, (c.rigs || []).length ? c.rigs.map((s) => chip(s)) : h('span', { class: 'muted', text: '—' })),
+            h('td', { class: 'num stat', text: num(c.members) }),
+            h('td', { class: 'num stat', text: num(c.bills) }),
+            h('td', { class: 'num stat', text: num(c.customers) }),
+            h('td', { class: 'num stat', text: mb(c.bytes) }),
+            h('td', { title: full(c.created_at) }, [h('span', { text: day(c.created_at) }), age(c.created_at) < 30 * DAY_MS ? h('span', { class: 'sub', text: when(c.created_at) }) : null]),
+            h('td', { title: full(c.last_change), class: age(c.last_change) >= 30 * DAY_MS ? 'stale' : null, text: c.last_change ? when(c.last_change) : 'Never synced' }),
+            h('td', {}, c.suspended_at ? chip('paused', 'Paused') : chip('free', 'Active'))
+        ]),
+        csv: { name: 'businesses', head: ['Business', 'Owner email', 'Rigs', 'Users', 'Bills', 'Customers', 'Cloud MB', 'Joined', 'Last active', 'Paused', 'Business id'],
+            line: (c) => [c.name, c.owner_email, (c.rigs || []).join(' '), c.members, c.bills, c.customers, (Number(c.bytes || 0) / 1e6).toFixed(2),
+                ymd(c.created_at), ymd(c.last_change), c.suspended_at ? 'yes' : '', c.id] }
+    });
     let timer;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { bizSearch = input.value; load(); }, 250); });
-    body.replaceChildren(h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), list]));
+    let seq = 0;
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { bizSearch = input.value.trim(); load().catch((e) => view.loading(e.message)); }, 300); });
+    const more = h('p', { class: 'note' });
+    body.replaceChildren(h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), view.el, more]));
     async function load() {
-        const r = await rpc('drillrig_admin_companies', { p_search: bizSearch || null, p_limit: 100, p_offset: 0 });
-        if (!r.rows.length) { list.replaceChildren(h('div', { class: 'empty', text: 'No businesses found' })); return; }
-        list.replaceChildren(h('table', {}, [
-            h('thead', {}, h('tr', {}, [h('th', { text: 'Business' }), h('th', { text: 'Rigs' }), h('th', { class: 'num', text: 'Users' }), h('th', { class: 'num', text: 'Bills' }),
-                h('th', { class: 'num hide-sm', text: 'Customers' }), h('th', { class: 'hide-sm', text: 'Last active' }), h('th', { text: 'Status' })])),
-            h('tbody', {}, r.rows.map((c) => h('tr', { class: 'click', tabindex: 0, onclick: () => openBusiness(c.id), onkeydown: (e) => { if (e.key === 'Enter') openBusiness(c.id); } }, [
-                h('td', {}, [h('strong', { text: c.name }), h('span', { class: 'sub', text: `${c.owner_email || 'no owner'} · since ${day(c.created_at)}` })]),
-                h('td', {}, (c.rigs || []).map((s) => chip(s))),
-                h('td', { class: 'num', text: num(c.members) }),
-                h('td', { class: 'num', text: num(c.bills) }),
-                h('td', { class: 'num hide-sm', text: num(c.customers) }),
-                h('td', { class: 'hide-sm', text: when(c.last_change) }),
-                h('td', {}, c.suspended_at ? chip('paused', 'Paused') : chip('free', 'Active'))
-            ])))
-        ]), h('p', { class: 'note', text: `${num(r.total)} business${r.total === 1 ? '' : 'es'}${r.total > r.rows.length ? ` · showing ${r.rows.length}` : ''}` }));
+        const mine = ++seq;
+        view.loading();
+        // Fetch every page (200 at a time, the server's cap) so sort and filters see the whole list.
+        const rows = [];
+        let total = 0;
+        do {
+            const r = await rpc('drillrig_admin_companies', { p_search: bizSearch || null, p_limit: 200, p_offset: rows.length });
+            if (mine !== seq) return;
+            total = r.total;
+            rows.push(...r.rows);
+            if (!r.rows.length) break;
+        } while (rows.length < total && rows.length < 2000);
+        view.set(rows);
+        more.textContent = total > rows.length ? `Showing the ${num(rows.length)} most recently active of ${num(total)}. Search to find others.` : '';
     }
     await load();
 }
@@ -468,26 +629,73 @@ async function exportBusiness(id, name) {
 
 /* ---------- users ---------- */
 let userSearch = '';
+const roles = (u) => (u.businesses || []).map((b) => b.role);
+function phoneLinks(phone) {
+    if (!phone) return h('span', { class: 'muted', text: '—' });
+    const wa = waLink(phone);
+    return h('span', { class: 'phone-links' }, [
+        h('a', { href: `tel:${phone}`, text: phone, onclick: (e) => e.stopPropagation() }),
+        wa ? h('a', { class: 'wa', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp', text: 'WhatsApp', onclick: (e) => e.stopPropagation() }) : null
+    ]);
+}
+function userBusinesses(u) {
+    if (!(u.businesses || []).length) return h('span', { class: 'muted', text: '—' });
+    return h('div', { class: 'biz-btns' }, u.businesses.map((b) => h('button', { type: 'button', class: 'btn sm', onclick: () => openBusiness(b.company_id) },
+        [h('span', { text: b.name }), h('span', { class: `role ${b.role === 'owner' ? 'owner' : ''}`, text: b.role }), b.status !== 'active' ? ` (${b.status})` : '', b.paused ? ' · paused' : ''])));
+}
 async function users() {
     const input = h('input', { type: 'search', placeholder: 'Search email, name or mobile', value: userSearch, 'aria-label': 'Search users' });
-    const list = h('div', { class: 'scroll' });
+    const view = listView({
+        key: 'users',
+        filters: [
+            ['all', 'All', () => true],
+            ['today', 'Signed in today', (u) => age(u.last_sign_in) < DAY_MS],
+            ['week', 'Signed in 7 days', (u) => age(u.last_sign_in) < 7 * DAY_MS],
+            ['new7', 'New 7 days', (u) => age(u.created_at) < 7 * DAY_MS],
+            ['new30', 'New 30 days', (u) => age(u.created_at) < 30 * DAY_MS],
+            ['idle30', 'Not seen 30+ days', (u) => age(u.last_sign_in) >= 30 * DAY_MS],
+            ['owner', 'Owners', (u) => roles(u).includes('owner')],
+            ['staff', 'Staff', (u) => roles(u).some((r) => r !== 'owner')],
+            ['multi', '2+ businesses', (u) => (u.businesses || []).length > 1],
+            ['mobile', 'Has mobile', (u) => !!u.phone],
+            ['nomobile', 'No mobile', (u) => !u.phone]
+        ],
+        sorts: [
+            ['signin', 'Recent sign-in', byTime((u) => u.last_sign_in)],
+            ['joined', 'Newest joined', byTime((u) => u.created_at)],
+            ['name', 'Name A–Z', byText((u) => u.name || u.email)],
+            ['email', 'Email A–Z', byText((u) => u.email)],
+            ['biz', 'Most businesses', byNum((u) => (u.businesses || []).length)]
+        ],
+        columns: [['User', 'name'], ['Mobile', null], ['Businesses', 'biz'], ['Last sign-in', 'signin'], ['Joined', 'joined']],
+        summary: (rows, all) => {
+            const today = all.filter((u) => age(u.last_sign_in) < DAY_MS).length;
+            const fresh = all.filter((u) => age(u.created_at) < 7 * DAY_MS).length;
+            return `${num(rows.length)} of ${num(all.length)} users · ${num(today)} signed in today · ${num(fresh)} new this week`;
+        },
+        row: (u) => h('tr', {}, [
+            h('td', {}, whoCell(u.name || u.email, [u.name ? h('span', { class: 'sub', text: u.email }) : null,
+                age(u.created_at) < 7 * DAY_MS ? h('span', { class: 'chip paid', text: 'New' }) : null])),
+            h('td', {}, phoneLinks(u.phone)),
+            h('td', {}, userBusinesses(u)),
+            h('td', { title: full(u.last_sign_in), class: age(u.last_sign_in) >= 30 * DAY_MS ? 'stale' : null }, [h('span', { text: when(u.last_sign_in) }), u.last_sign_in ? h('span', { class: 'sub', text: full(u.last_sign_in) }) : null]),
+            h('td', { title: full(u.created_at) }, [h('span', { text: day(u.created_at) }), age(u.created_at) < 30 * DAY_MS ? h('span', { class: 'sub', text: when(u.created_at) }) : null])
+        ]),
+        csv: { name: 'users', head: ['Name', 'Email', 'Mobile', 'Businesses', 'Roles', 'Last sign-in', 'Joined'],
+            line: (u) => [u.name, u.email, u.phone, (u.businesses || []).map((b) => b.name).join('; '), roles(u).join('; '), full(u.last_sign_in), ymd(u.created_at)] }
+    });
+    const more = h('p', { class: 'note' });
     let timer;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { userSearch = input.value; load(); }, 250); });
-    body.replaceChildren(h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), list]));
+    let seq = 0;
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { userSearch = input.value.trim(); load().catch((e) => view.loading(e.message)); }, 300); });
+    body.replaceChildren(h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), view.el, more]));
     async function load() {
-        const rows = await rpc('drillrig_admin_users', { p_search: userSearch || null, p_limit: 100 });
-        if (!rows.length) { list.replaceChildren(h('div', { class: 'empty', text: 'No users found' })); return; }
-        list.replaceChildren(h('table', {}, [
-            h('thead', {}, h('tr', {}, ['User', 'Businesses', 'Last sign-in', 'Since'].map((t, i) => h('th', { class: i > 1 ? 'hide-sm' : '', text: t })))),
-            h('tbody', {}, rows.map((u) => h('tr', {}, [
-                h('td', {}, [h('strong', { text: u.email }), u.name ? h('span', { class: 'sub', text: u.name }) : null,
-                    u.phone ? h('a', { class: 'sub', href: `tel:${u.phone}`, text: `📞 ${u.phone}` }) : null]),
-                h('td', {}, (u.businesses || []).map((b) => h('button', { type: 'button', class: 'btn', style: 'margin:2px', onclick: () => openBusiness(b.company_id) },
-                    [`${b.name} · ${b.role}`, b.status !== 'active' ? ` (${b.status})` : '', b.paused ? ' · paused' : '']))),
-                h('td', { class: 'hide-sm', text: when(u.last_sign_in) }),
-                h('td', { class: 'hide-sm', text: day(u.created_at) })
-            ])))
-        ]));
+        const mine = ++seq;
+        view.loading();
+        const rows = await rpc('drillrig_admin_users', { p_search: userSearch || null, p_limit: 200 });
+        if (mine !== seq) return;
+        view.set(rows || []);
+        more.textContent = (rows || []).length >= 200 ? 'Showing the 200 most recent sign-ins (the server’s limit). Search to find others.' : '';
     }
     await load();
 }
@@ -497,13 +705,23 @@ async function log() {
     const rows = await rpc('drillrig_admin_log', { p_limit: 200 });
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers' };
-    body.replaceChildren(h('div', { class: 'card' }, [h('h2', { text: 'Everything done in this console' }), rows.length ? h('div', { class: 'scroll' }, h('table', {}, [
-        h('thead', {}, h('tr', {}, ['When', 'Admin', 'Action', 'Business', 'Details'].map((t) => h('th', { text: t })))),
-        h('tbody', {}, rows.map((l) => h('tr', {}, [
-            h('td', { text: when(l.at) }), h('td', { text: l.admin || '' }), h('td', { text: label[l.action] || l.action }),
+    const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
+    const tbody = h('tbody');
+    const note = h('p', { class: 'note' });
+    const text = (l) => [l.admin, label[l.action] || l.action, l.company || l.target].join(' ').toLowerCase();
+    function draw() {
+        const q = input.value.trim().toLowerCase();
+        const shown = q ? rows.filter((l) => text(l).includes(q)) : rows;
+        note.textContent = `${num(shown.length)} of ${num(rows.length)} entries`;
+        tbody.replaceChildren(...shown.map((l) => h('tr', {}, [
+            h('td', { title: full(l.at), text: when(l.at) }), h('td', { text: l.admin || '' }), h('td', { text: label[l.action] || l.action }),
             h('td', { text: l.company || l.target || '(deleted)' }),
-            h('td', { class: 'muted', text: l.details && Object.keys(l.details).length ? JSON.stringify(l.details) : '' })])))
-    ])) : h('div', { class: 'empty', text: 'Nothing yet' })]));
+            h('td', { class: 'muted', text: l.details && Object.keys(l.details).length ? JSON.stringify(l.details) : '' })])));
+    }
+    input.addEventListener('input', draw);
+    body.replaceChildren(h('div', { class: 'card' }, [h('h2', { text: 'Everything done in this console' }), rows.length ? h('div', {}, [h('div', { class: 'bar' }, [input]), note, h('div', { class: 'scroll' }, h('table', {}, [
+        h('thead', {}, h('tr', {}, ['When', 'Admin', 'Action', 'Business', 'Details'].map((t) => h('th', { text: t })))), tbody]))]) : h('div', { class: 'empty', text: 'Nothing yet' })]));
+    if (rows.length) draw();
 }
 
 start().catch(fail);
