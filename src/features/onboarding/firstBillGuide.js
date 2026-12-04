@@ -9,6 +9,7 @@
 import { storage } from '../../data/storage.js';
 import { getRole } from '../../cloud/access.js';
 import { isPlaceholderCompany, maybeAskProfile } from '../account/profilePrompt.js';
+import { openSampleBill, showWelcome, shouldWelcome, WELCOME_KEY } from './sampleBill.js';
 
 const HIDE_KEY = 'drillrig_first_bill_guide_hidden';
 const RATES_SEEN_KEY = 'drillrig_first_bill_rates_seen';
@@ -140,6 +141,17 @@ export function initFirstBillGuide(app) {
     };
     const steps = () => guideSteps(state());
 
+    // B. the two welcome screens, once per phone, when nothing else is open on New Bill.
+    const welcome = (s) => {
+        const onBill = document.getElementById('tab-bill')?.classList.contains('active');
+        const busy = !onBill || !!window.__drillrigSetupBusy || !!document.querySelector('#appSplashScreen:not(.fade-out)') || document.documentElement.classList.contains('signin-gate-open')
+            || [...document.querySelectorAll('.sw-overlay, .signin-gate, [role="dialog"][aria-modal="true"]')]
+                .some((d) => d.getClientRects().length > 0 && getComputedStyle(d).visibility !== 'hidden'); // only popups actually on screen
+        if (shouldWelcome({ done: get(WELCOME_KEY), bills: s.bills, placeholderName: (!s.role || s.role === 'owner') && isPlaceholderCompany(s.companyName), busy })) {
+            showWelcome(app);
+        }
+    };
+
     const remove = () => {
         if (timer) { clearInterval(timer); timer = null; }
         clearCoach();
@@ -173,6 +185,13 @@ export function initFirstBillGuide(app) {
             }
             return row;
         }));
+        // A. one tap: what the customer gets (a sample with these rates; nothing saved)
+        const sample = el('button', { type: 'button', class: 'fbg-sample', 'aria-label': 'See a sample bill' }, [
+            el('span', { class: 'fbg-sample-ic', 'aria-hidden': 'true', text: '🧾' }),
+            el('span', { class: 'fbg-text' }, [el('strong', { text: 'See a sample bill' }), el('small', { text: 'What your customer gets on WhatsApp · 1 tap' })]),
+            el('span', { class: 'fbg-sample-go', 'aria-hidden': 'true', text: 'Show' })
+        ]);
+        sample.addEventListener('click', () => openSampleBill(app));
         const hide = el('button', { type: 'button', class: 'fbg-hide', text: 'Hide' });
         hide.addEventListener('click', () => { set(HIDE_KEY); remove(); });
 
@@ -185,12 +204,14 @@ export function initFirstBillGuide(app) {
                 hide
             ]),
             el('div', { class: 'fbg-bar', 'aria-hidden': 'true' }, [el('span', { style: `width:${Math.round((done / steps.length) * 100)}%` })]),
+            sample,
             list
         ]);
         if (card) card.replaceWith(fresh); else panel.prepend(fresh);
         card = fresh;
         if (coachTip) coachTip.dataset.step = ''; // card redrawn: write the "Next:" line again
         coach();
+        welcome(s);
         // Customers and bills can also arrive from the cloud or a popup: re-check while shown.
         if (!timer) timer = setInterval(render, 4000);
     };

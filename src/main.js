@@ -14,6 +14,7 @@ import './styles/header-notice.css'; // top-bar notice: light pill drops in + sh
 import './styles/bills-filter.css'; // Bills filter B: payment switch, date chips, sort (2 Dec 2026)
 import './styles/bill-view.css'; // preview 1-B, saved bill 2-A, work details 3-A (2 Dec 2026)
 import './styles/agents.css'; // agents / brokers: booking card on New Bill, agents list & account (4 Dec 2026)
+import './styles/onboarding-demo.css'; // first-time sample bill + welcome screens (4 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';

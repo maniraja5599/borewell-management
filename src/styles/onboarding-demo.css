@@ -1,0 +1,51 @@
+/* First-time demo bill (4 Dec 2026, canvas "DrillRig – First-time demo bill", A + B):
+   the "See a sample bill" row on the checklist, the sample sheet and the two welcome screens.
+   Popups reuse the setup card (sw-*). src/features/onboarding/sampleBill.js */
+
+.fbg-sample {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 4px 0 6px;
+    min-height: 56px; padding: 10px 12px; border-radius: 14px; cursor: pointer;
+    border: 1.5px solid #86efac; background: #f0fdf4; font: inherit; color: inherit;
+}
+.fbg-sample:hover, .fbg-sample:focus-visible { border-color: #16a34a; outline: none; box-shadow: 0 0 0 2px rgba(22, 163, 74, .18); }
+.fbg-sample-ic { font-size: 1.5rem; line-height: 1; flex-shrink: 0; }
+.fbg-sample .fbg-text strong { color: #14532d; }
+.fbg-sample-go { flex-shrink: 0; padding: 7px 12px; border-radius: 10px; background: #15803d; color: #fff; font-size: 0.8rem; font-weight: 800; }
+
+/* sample sheet + welcome: same card, a little wider */
+.ob-overlay .sw-card { max-width: 420px; }
+.ob-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ob-sheet-head .sw-sub { margin: 2px 0 0; }
+.ob-x {
+    width: 40px; height: 40px; border-radius: 50%; border: 0; flex-shrink: 0; cursor: pointer;
+    background: #f1f5f2; color: #0f1a14; font-size: 1rem;
+}
+.ob-paper {
+    position: relative; overflow: hidden; margin: 12px 0 8px; padding: 14px;
+    border: 1px solid #e3e9e5; border-radius: 14px; background: #fbfdfc;
+    display: flex; flex-direction: column; gap: 8px; font-size: 0.84rem; color: #0f1a14;
+}
+.ob-mark {
+    position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg);
+    font-size: 3.2rem; font-weight: 800; letter-spacing: 6px; color: rgba(21, 128, 61, .09); pointer-events: none;
+}
+.ob-paper-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ob-paper-head small { display: block; margin-top: 2px; color: #5b6573; font-size: 0.75rem; }
+.ob-co { font-size: 1rem; color: #14532d; overflow-wrap: anywhere; }
+.ob-no { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; background: #f0fdf4; color: #14532d; padding: 4px 8px; border-radius: 8px; }
+.ob-to { color: #3f4a44; }
+.ob-lines { border-top: 1px dashed #cbd5d0; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ob-line { display: flex; justify-content: space-between; gap: 10px; }
+.ob-muted { color: #5b6573; }
+.ob-total { border-top: 1px solid #e3e9e5; padding-top: 8px; display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+.ob-total strong { font-size: 1.35rem; color: #b42318; }
+.ob-note { margin: 0 0 4px; font-size: 0.8rem; color: #3f4a44; line-height: 1.4; }
+.ob-cta { min-height: 50px; }
+.ob-pill { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: #f0fdf4; color: #14532d; font-size: 0.82rem; font-weight: 600; }
+.ob-steps { list-style: none; margin: 12px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ob-page[hidden] { display: none; }
+.ob-step { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e3e9e5; border-radius: 14px; }
+.ob-step > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.ob-step strong { font-size: 0.92rem; }
+.ob-step small { font-size: 0.8rem; color: #5b6573; }
+.ob-n { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: #15803d; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }

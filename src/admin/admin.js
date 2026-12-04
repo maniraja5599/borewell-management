@@ -2,6 +2,7 @@
 // (supabase/drillrig/0007_admin_console.sql); this page only shows what the server returns.
 // All text from the database goes in with textContent.
 import { getSupabase, getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../cloud/auth.js';
+import { osOf } from '../cloud/seen.js';
 
 const root = document.getElementById('root');
 const who = document.getElementById('who');
@@ -442,11 +443,57 @@ function listView(cfg) {
     return {
         el: h('div', {}, [chips, tools, summary, list]),
         set(rows) { items = rows || []; draw(); },
+        redraw: () => draw(),
+        shown: () => shown,
         loading(msg = 'Loading…') { list.replaceChildren(h('div', { class: 'empty', text: msg })); }
     };
 }
 const openOnEnter = (fn) => (e) => { if (e.key === 'Enter') fn(); };
 const waLink = (phone, text) => { const d = String(phone || '').replace(/\D/g, ''); return d ? `https://wa.me/${d.length === 10 ? '91' + d : d}${text ? `?text=${encodeURIComponent(text)}` : ''}` : null; };
+
+/* ---------- app on the phone + reach-out by SMS (0024) ---------- */
+const OS_LABEL = { android: 'Android phone', ios: 'iPhone', windows: 'computer', mac: 'computer', linux: 'computer', other: 'other device' };
+/** How this user opens DrillRig: Play app > installed > browser; before they open v2.35+, only the sign-in device is known. */
+function appOn(u) {
+    const d = u.devices || [];
+    const has = (k) => d.some((x) => x.opened_as === k);
+    if (has('play')) return { key: 'play', text: 'Play app', cls: 'free' };
+    if (has('installed')) return { key: 'installed', text: 'Installed', cls: 'free' };
+    if (d.length) return { key: 'browser', text: `Browser · ${OS_LABEL[d[0].os] || d[0].os}`, cls: 'soon' };
+    const os = u.signin_agent ? osOf(u.signin_agent) : null;
+    return { key: 'unknown', text: os ? `Not known · ${OS_LABEL[os]}` : 'Not known', cls: 'archived' };
+}
+const ownBiz = (u) => (u.businesses || []).filter((b) => b.role === 'owner');
+const ownerBills = (u) => ownBiz(u).reduce((n, b) => n + (Number(b.bills) || 0), 0);
+/** The last time we know this user did anything: sign-in, a change in their business, or opening the app. */
+const lastUsed = (u) => Math.max(ms(u.last_sign_in), ...(u.businesses || []).map((b) => ms(b.last_change)), ...(u.devices || []).map((d) => ms(d.last_seen)));
+const SMS_KEY = 'drillrig_admin_sms_text';
+const SMS_SENT_KEY = 'drillrig_admin_sms_sent';
+const DEFAULT_SMS = 'Vanakkam {name}! DrillRig la borewell bill 2 nimishathula podalam, customer ku WhatsApp la anuppalam. 31 Mar 2027 varai FREE. Open: https://drillrig.in - Help venumna indha number ku call pannunga. - Mani, DrillRig';
+const smsTemplate = () => { try { return localStorage.getItem(SMS_KEY) || DEFAULT_SMS; } catch { return DEFAULT_SMS; } };
+const smsFor = (u) => { const first = String(u.name || '').trim().split(/\s+/)[0] || ''; return smsTemplate().replace(/ ?\{name\}/g, first ? ` ${first}` : ''); };
+const smsLink = (phone, text) => { const d = String(phone || '').replace(/\D/g, ''); if (!d) return null; const to = d.length === 10 ? `+91${d}` : `+${d}`; return `sms:${to}?body=${encodeURIComponent(text)}`; };
+/** A prompt for another AI or SMS tool: the rules, then one line per person (number | message). */
+function smsPrompt(list) {
+    const to = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? `+91${d}` : `+${d}`; };
+    return [
+        `Send a normal SMS (plain text, not WhatsApp) to each of these ${list.length} mobile numbers, one SMS per number, from my phone.`,
+        'Send each person ONLY the message written on their line, exactly as written. Do not change the text, do not add anything, and do not send anyone more than one SMS.',
+        'If a number fails, skip it and tell me at the end which numbers failed.',
+        '',
+        'Number | Message',
+        ...list.map((u) => `${to(u.phone)} | ${smsFor(u)}`)
+    ].join('\n');
+}
+const smsSent = () => { try { return JSON.parse(localStorage.getItem(SMS_SENT_KEY) || '{}'); } catch { return {}; } };
+function markSms(id) { const m = smsSent(); m[id] = new Date().toISOString(); try { localStorage.setItem(SMS_SENT_KEY, JSON.stringify(m)); } catch { /* ignore */ } }
+function smsButton(u, after) {
+    const href = smsLink(u.phone, smsFor(u));
+    if (!href) return null;
+    const sent = smsSent()[u.user_id];
+    return h('a', { class: `btn sm${sent ? '' : ' wa-btn'}`, href, title: sent ? `SMS opened ${full(sent)}` : 'Opens your Messages app with the text ready; you tap Send',
+        text: sent ? '✓ SMS' : '💬 SMS', onclick: (e) => { e.stopPropagation(); markSms(u.user_id); setTimeout(() => after?.(), 300); } });
+}
 
 /* ---------- validity (per rig: the later of free-until and paid-until) ---------- */
 const validOf = (g) => Math.max(ms(g.trial_ends_at), ms(g.paid_until));
@@ -842,11 +889,14 @@ function phoneLinks(phone) {
     ]);
 }
 /** A user as one row (lists and overview); tap for the full details. */
-function userItem(u, t = u.last_sign_in, label = '') {
+function userItem(u, t = u.last_sign_in, label = '', onSms = null) {
     const biz = u.businesses || [];
     return rowItem({ name: u.name || u.email, title: u.name || u.email || '—', sub: [u.name ? u.email : null, u.phone].filter(Boolean).join(' · ') || 'No mobile',
         meta: biz.length ? biz.map((b) => `${b.name} (${b.role})`).join(', ') : 'No business yet',
-        side: [age(u.created_at) < 7 * DAY_MS ? h('span', { class: 'chip paid', text: 'New' }) : null, timeTag(t, label)],
+        side: [age(u.created_at) < 7 * DAY_MS ? h('span', { class: 'chip paid', text: 'New' }) : null,
+            u.devices !== undefined ? h('span', { class: `chip ${appOn(u).cls}`, text: appOn(u).text }) : null,
+            u.devices !== undefined && u.phone && !ownerBills(u) && ownBiz(u).length ? smsButton(u, onSms) : null,
+            timeTag(t, label)],
         onOpen: () => userSheet(u) });
 }
 function userSheet(u) {
@@ -860,14 +910,19 @@ function userSheet(u) {
             h('div', { class: 'act-row sh-acts' }, [
                 u.phone ? h('a', { class: 'btn sm', href: `tel:${u.phone}`, text: '📞 Call' }) : null,
                 wa ? h('a', { class: 'btn sm wa-btn', href: wa, target: '_blank', rel: 'noopener', text: 'WhatsApp' }) : null,
+                u.devices !== undefined ? smsButton(u) : null,
                 u.email ? h('a', { class: 'btn sm', href: `mailto:${u.email}`, text: '✉️ Email' }) : null,
                 u.email ? copyBtn(u.email, 'Copy email') : null]),
             kv([['Name', u.name || 'Not given'], ['Mobile', u.phone || 'Not given'], ['Email', u.email, true],
                 ['Last sign-in', u.last_sign_in ? `${when(u.last_sign_in)} · ${full(u.last_sign_in)}` : 'Never', true],
                 ['Joined', u.created_at ? `${day(u.created_at)} · ${when(u.created_at)}` : '—'], ['Businesses', num(biz.length)],
+                ...(u.devices !== undefined ? [['App on phone', appOn(u).text],
+                    ['Last used', lastUsed(u) > 0 ? `${when(new Date(lastUsed(u)).toISOString())} · ${full(new Date(lastUsed(u)).toISOString())}` : 'Never', true],
+                    ['Opened from', (u.devices || []).length ? (u.devices || []).map((d) => `${{ play: 'Play app', installed: 'Installed', browser: 'Browser' }[d.opened_as]} on ${OS_LABEL[d.os] || d.os} · ${when(d.last_seen)}${d.version ? ` · v${d.version}` : ''}`).join(' | ') : 'Not seen since this was added (v2.35)', true]] : []),
                 ['User id', h('code', { text: u.user_id || '—' }), true]]),
             sheetSection('Businesses', biz.length ? rowsOf(biz.map((b) => rowItem({ name: b.name, title: b.name,
                 sub: [b.role, b.status !== 'active' ? b.status : null, b.paused ? 'paused' : null].filter(Boolean).join(' · '),
+                meta: b.bills !== undefined ? `${num(b.bills)} bills · ${num(b.customers)} customers${b.last_change ? ` · last change ${when(b.last_change)}` : ''}` : null,
                 side: [companyValid(b.company_id) ? validBadge(companyValid(b.company_id), true) : null], onOpen: () => openBusiness(b.company_id) })))
                 : h('p', { class: 'muted', text: 'Not in any business yet (signed in but did not finish setup).' }))
         ]
@@ -884,6 +939,10 @@ async function users() {
             ['new7', 'New 7 days', (u) => age(u.created_at) < 7 * DAY_MS],
             ['new30', 'New 30 days', (u) => age(u.created_at) < 30 * DAY_MS],
             ['idle30', 'Not seen 30+ days', (u) => age(u.last_sign_in) >= 30 * DAY_MS],
+            ['nobills', 'Owner, no bills yet', (u) => u.devices !== undefined && ownBiz(u).length > 0 && ownerBills(u) === 0],
+            ['quiet14', 'Not used 14+ days', (u) => u.devices !== undefined && Date.now() - lastUsed(u) >= 14 * DAY_MS],
+            ['noapp', 'App not on phone', (u) => u.devices !== undefined && !['play', 'installed'].includes(appOn(u).key)],
+            ['hasapp', 'App on phone', (u) => ['play', 'installed'].includes(appOn(u).key)],
             ['owner', 'Owners', (u) => roles(u).includes('owner')],
             ['staff', 'Staff', (u) => roles(u).some((r) => r !== 'owner')],
             ['multi', '2+ businesses', (u) => (u.businesses || []).length > 1],
@@ -902,15 +961,45 @@ async function users() {
             const fresh = all.filter((u) => age(u.created_at) < 7 * DAY_MS).length;
             return `${num(rows.length)} of ${num(all.length)} users · ${num(today)} signed in today · ${num(fresh)} new this week`;
         },
-        item: (u) => userItem(u),
-        csv: { name: 'users', head: ['Name', 'Email', 'Mobile', 'Businesses', 'Roles', 'Last sign-in', 'Joined'],
-            line: (u) => [u.name, u.email, u.phone, (u.businesses || []).map((b) => b.name).join('; '), roles(u).join('; '), full(u.last_sign_in), ymd(u.created_at)] }
+        item: (u) => userItem(u, u.last_sign_in, '', () => view.redraw()),
+        csv: { name: 'users', head: ['Name', 'Email', 'Mobile', 'Businesses', 'Roles', 'Own bills', 'App on phone', 'Last used', 'Last sign-in', 'Joined'],
+            line: (u) => [u.name, u.email, u.phone, (u.businesses || []).map((b) => b.name).join('; '), roles(u).join('; '),
+                u.devices !== undefined ? ownerBills(u) : '', u.devices !== undefined ? appOn(u).text : '',
+                u.devices !== undefined && lastUsed(u) > 0 ? full(new Date(lastUsed(u)).toISOString()) : '', full(u.last_sign_in), ymd(u.created_at)] }
     });
     const more = h('p', { class: 'note' });
     let timer;
     let seq = 0;
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { userSearch = input.value.trim(); load().catch((e) => view.loading(e.message)); }, 300); });
-    body.replaceChildren(h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), view.el, more]));
+    // Reach-out SMS: the text (kept on this computer/phone), and "Next SMS" = the next person shown with a
+    // mobile who has not had one yet. Each opens the Messages app with the text ready; you tap Send.
+    const smsBox = h('textarea', { rows: 3, class: 'sms-text', 'aria-label': 'SMS text', maxlength: 480 });
+    smsBox.value = smsTemplate();
+    const smsCount = h('small', { class: 'muted' });
+    const countSms = () => { smsCount.textContent = `${smsBox.value.length} letters · {name} = first name`; };
+    smsBox.addEventListener('input', () => { try { localStorage.setItem(SMS_KEY, smsBox.value.trim() ? smsBox.value : ''); } catch { /* ignore */ } countSms(); });
+    countSms();
+    const nextSms = h('button', { type: 'button', class: 'btn sm primary', text: 'Next SMS ›', onclick: () => {
+        const sent = smsSent();
+        const u = view.shown().find((x) => x.phone && !sent[x.user_id]);
+        if (!u) { toast('Everyone shown with a mobile has had an SMS'); return; }
+        markSms(u.user_id);
+        location.href = smsLink(u.phone, smsFor(u));
+        toast(`SMS to ${u.name || u.email}`);
+        setTimeout(() => view.redraw(), 300);
+    } });
+    // For sending through another AI / SMS tool: one prompt with each number and its own message.
+    const copyPrompt = h('button', { type: 'button', class: 'btn sm', text: '📋 Copy prompt', title: 'Copy a prompt with every number shown + its message', onclick: async () => {
+        const list = view.shown().filter((x) => x.phone);
+        if (!list.length) { toast('Nobody shown has a mobile'); return; }
+        const text = smsPrompt(list);
+        try { await navigator.clipboard.writeText(text); toast(`Prompt copied · ${list.length} numbers`); } catch { window.prompt('Copy this prompt', text); }
+    } });
+    const resetSms = h('button', { type: 'button', class: 'btn sm', text: 'Clear ✓ marks', onclick: () => { try { localStorage.removeItem(SMS_SENT_KEY); } catch { /* ignore */ } view.redraw(); toast('SMS marks cleared'); } });
+    const smsCard = h('details', { class: 'sms-card' }, [h('summary', { text: '💬 Reach-out SMS (from your phone)' }),
+        h('p', { class: 'note', text: 'Pick a filter (e.g. "Owner, no bills yet"), then tap Next SMS on your phone: Messages opens with the text and number; you tap Send. ✓ marks who already got one.' }),
+        smsBox, smsCount, h('div', { class: 'act-row' }, [nextSms, copyPrompt, resetSms])]);
+    body.replaceChildren(h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), smsCard, view.el, more]));
     async function load() {
         const mine = ++seq;
         view.loading();
