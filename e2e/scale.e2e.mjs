@@ -32,7 +32,7 @@ await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
 // which the app then moves into IndexedDB, exactly as it does for real users' old data.
 await p.evaluateOnNewDocument((templates, N) => {
     if (sessionStorage.getItem('scaleSeeded')) {
-        localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1');
+        localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1'); localStorage.setItem('drillrig_whats_new_seen', '99.0.0');
         localStorage.setItem('drillrig_pwa_prompt_dismissed_at', String(Date.now()));
         return;
     }
@@ -67,7 +67,7 @@ await p.evaluateOnNewDocument((templates, N) => {
     localStorage.setItem('borebill_history', JSON.stringify(bills));
     localStorage.setItem('borebill_customers', JSON.stringify(customers));
     localStorage.setItem('borebill_brand', JSON.stringify({ companyName: 'Scale Borewells', billPrefix: 'SM', nextBillSeq: 100 + N + 1, nextQuoteSeq: 100 + N + 1, phones: '+91 98427 12345' }));
-    localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1');
+    localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1'); localStorage.setItem('drillrig_whats_new_seen', '99.0.0');
     localStorage.setItem('drillrig_pwa_prompt_dismissed_at', String(now));
 }, demo.history, N);
 

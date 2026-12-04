@@ -28,7 +28,7 @@ const gate = () => app(() => {
 });
 const reset = (extra) => app((extra) => {
     localStorage.clear();
-    localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1');
+    localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1'); localStorage.setItem('drillrig_whats_new_seen', '99.0.0');
     localStorage.setItem('drillrig_pwa_prompt_dismissed_at', String(Date.now()));
     for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, v);
 }, extra);

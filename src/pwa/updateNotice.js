@@ -22,7 +22,7 @@ export function initUpdateNotice(app) {
         const from = sessionStorage.getItem(UPDATED_KEY);
         if (from) {
             sessionStorage.removeItem(UPDATED_KEY);
-            if (from !== APP_BUILD_ID) setTimeout(() => app?.showToast?.(`✅ Updated to v${APP_VERSION}`), 1500);
+            if (from !== APP_BUILD_ID) setTimeout(() => app?.showToast?.(`✅ Updated to v${APP_VERSION}`), 1500); // "What's new" follows (help/helpGuide.js)
         }
     } catch { /* private mode */ }
 
@@ -39,12 +39,12 @@ export function initUpdateNotice(app) {
             const live = await r.json();
             if (live?.build && Number(live.build) > Number(APP_BUILD_ID) && shownFor !== live.build) {
                 shownFor = live.build;
-                show(live.version);
+                show(live.version, live.headline);
             }
         } catch { /* offline or blocked: try again later */ }
     }
 
-    function show(version) {
+    function show(version, headline = '') {
         document.getElementById('appUpdatePill')?.remove();
         const pill = document.createElement('div');
         pill.id = 'appUpdatePill';
@@ -59,7 +59,8 @@ export function initUpdateNotice(app) {
         const strong = document.createElement('strong');
         strong.textContent = 'New update ready';
         const small = document.createElement('small');
-        small.textContent = version && version !== APP_VERSION ? `v${APP_VERSION} → v${version}` : 'Tap Update to get it';
+        // Say what is new when the build says it (version.json headline, from whatsNew.json).
+        small.textContent = headline ? `New: ${String(headline).slice(0, 60)}` : version && version !== APP_VERSION ? `v${APP_VERSION} → v${version}` : 'Tap Update to get it';
         text.append(strong, small);
         const go = document.createElement('button');
         go.type = 'button';

@@ -14,6 +14,7 @@ import './styles/header-notice.css'; // top-bar notice: light pill drops in + sh
 import './styles/bills-filter.css'; // Bills filter B: payment switch, date chips, sort (2 Dec 2026)
 import './styles/bill-view.css'; // preview 1-B, saved bill 2-A, work details 3-A (2 Dec 2026)
 import './styles/agents.css'; // agents / brokers: booking card on New Bill, agents list & account (4 Dec 2026)
+import './styles/help-guide.css'; // Help guide + What's new (4 Dec 2026)
 import './styles/onboarding-demo.css'; // first-time sample bill + welcome screens (4 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import { initFitText } from './ui/fitText.js';
@@ -26,6 +27,7 @@ import { initSetupWizard } from './features/onboarding/setupWizard.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initRigWork } from './features/settings/rigWork.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
+import { initWhatsNew } from './features/help/helpGuide.js';
 import { initWorkCard } from './features/work/workCard.js';
 import { initBillFold } from './features/bill/billFold.js';
 import { initBillPreviewPopup } from './features/bill/billPreviewPopup.js';
@@ -118,6 +120,7 @@ async function boot() {
         initFitText(); // shrink money amounts that would not fit (narrow / zoomed phones)
         initSuperAdmin(); // admins only (checked on the server): Super admin card in Settings
         initUpdateNotice(window.boreBillApp); // a newer build is live: "Update ready" pill
+        initWhatsNew(window.boreBillApp); // after an update: "What's new" once; app.openHelp() = Help guide
         // Note: First-run profile onboarding is now handled seamlessly after Google Sign-in by maybeAskProfile (no duplicate banners)
     } catch (err) {
         console.error('DrillRig App Boot Error:', err);

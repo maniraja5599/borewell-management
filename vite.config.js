@@ -3,6 +3,9 @@ import { resolve } from 'path';
 import { readFileSync } from 'fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
+// The newest "What's new" headline goes into version.json, so the "Update ready" pill can say what is new.
+const news = JSON.parse(readFileSync(new URL('./src/features/help/whatsNew.json', import.meta.url), 'utf-8'));
+const headline = news.find((e) => e.version === pkg.version)?.headline || '';
 // One id per build. The app compares it with dist/version.json to know a newer build is live
 // (src/pwa/updateNotice.js), even when package.json "version" was not bumped.
 const BUILD_ID = String(Date.now());
@@ -10,7 +13,7 @@ const versionJson = () => ({
     name: 'drillrig-version-json',
     apply: 'build',
     generateBundle() {
-        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build: BUILD_ID }) });
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build: BUILD_ID, headline }) });
     }
 });
 

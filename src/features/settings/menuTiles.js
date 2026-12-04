@@ -40,6 +40,7 @@ export function initMenuTiles(app) {
         }
         if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI, bill no.', () => app.switchSettingsView?.('set-view-company')));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));
+        tiles.push(tile('book-open', 'is-green', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
         box.hidden = !tiles.length;
         box.replaceChildren(...tiles);
         // The tiles cover these two rows of the list below.

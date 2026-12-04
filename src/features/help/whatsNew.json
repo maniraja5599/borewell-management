@@ -1,0 +1,27 @@
+[
+  {
+    "version": "2.36.0",
+    "date": "2026-12-04",
+    "headline": "Help guide with search",
+    "items": [
+      { "icon": "book-open", "title": "Help guide", "text": "Every feature in simple steps. Menu → Help guide. Type a word to search." },
+      { "icon": "sparkles", "title": "What's new", "text": "After each update, this screen tells you what changed." }
+    ]
+  },
+  {
+    "version": "2.35.0",
+    "date": "2026-12-04",
+    "headline": "See a sample bill",
+    "items": [
+      { "icon": "receipt-text", "title": "See a sample bill", "text": "New here? Tap \"See a sample bill\" on New Bill to see what your customer gets. Nothing is saved." }
+    ]
+  },
+  {
+    "version": "2.32.0",
+    "date": "2026-12-04",
+    "headline": "Agents & commission",
+    "items": [
+      { "icon": "handshake", "title": "Agents / brokers", "text": "Bores brought by an agent: pick the agent on New Bill. DrillRig keeps his commission account. Customers → Agents." }
+    ]
+  }
+]
