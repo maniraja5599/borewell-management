@@ -1,27 +1,70 @@
 [
-  {
-    "version": "2.36.0",
-    "date": "2026-12-04",
-    "headline": "Help guide with search",
-    "items": [
-      { "icon": "book-open", "title": "Help guide", "text": "Every feature in simple steps. Menu → Help guide. Type a word to search." },
-      { "icon": "sparkles", "title": "What's new", "text": "After each update, this screen tells you what changed." }
-    ]
-  },
-  {
-    "version": "2.35.0",
-    "date": "2026-12-04",
-    "headline": "See a sample bill",
-    "items": [
-      { "icon": "receipt-text", "title": "See a sample bill", "text": "New here? Tap \"See a sample bill\" on New Bill to see what your customer gets. Nothing is saved." }
-    ]
-  },
-  {
-    "version": "2.32.0",
-    "date": "2026-12-04",
-    "headline": "Agents & commission",
-    "items": [
-      { "icon": "handshake", "title": "Agents / brokers", "text": "Bores brought by an agent: pick the agent on New Bill. DrillRig keeps his commission account. Customers → Agents." }
-    ]
-  }
+    {
+        "version": "2.37.0",
+        "date": "2026-12-05",
+        "headline": "Agents: one clear balance",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Agents: one clear balance",
+                "text": "Each agent shows one number: red = he has to give you, green = you have to give him."
+            },
+            {
+                "icon": "arrow-up-down",
+                "title": "You gave ₹ / You got ₹",
+                "text": "Two buttons for agent money. The app splits it for you: commission, advance or a bill's payment."
+            },
+            {
+                "icon": "search",
+                "title": "Link a bill",
+                "text": "Search by name, place, bill number or mobile to put the money on the right bill."
+            },
+            {
+                "icon": "smartphone",
+                "title": "Easier popups",
+                "text": "Every popup now opens from the bottom of the phone. Mobile numbers are checked everywhere."
+            }
+        ]
+    },
+    {
+        "version": "2.36.0",
+        "date": "2026-12-04",
+        "headline": "Help guide with search",
+        "items": [
+            {
+                "icon": "book-open",
+                "title": "Help guide",
+                "text": "Every feature in simple steps. Menu → Help guide. Type a word to search."
+            },
+            {
+                "icon": "sparkles",
+                "title": "What's new",
+                "text": "After each update, this screen tells you what changed."
+            }
+        ]
+    },
+    {
+        "version": "2.35.0",
+        "date": "2026-12-04",
+        "headline": "See a sample bill",
+        "items": [
+            {
+                "icon": "receipt-text",
+                "title": "See a sample bill",
+                "text": "New here? Tap \"See a sample bill\" on New Bill to see what your customer gets. Nothing is saved."
+            }
+        ]
+    },
+    {
+        "version": "2.32.0",
+        "date": "2026-12-04",
+        "headline": "Agents & commission",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Agents / brokers",
+                "text": "Bores brought by an agent: pick the agent on New Bill. DrillRig keeps his commission account. Customers → Agents."
+            }
+        ]
+    }
 ]

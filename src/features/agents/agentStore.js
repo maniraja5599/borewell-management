@@ -63,7 +63,10 @@ export function addAgentPayment(agentId, entry) {
     const pay = {
         id: newId('ap'),
         kind: entry.kind === 'advance' ? 'advance' : 'paid',
-        amount: Math.max(0, Math.round(Number(entry.amount) || 0)),
+        // "He gave back" is kept as a negative amount (agentMath.agentLedger explains why).
+        amount: entry.back ? -Math.abs(Math.round(Number(entry.amount) || 0)) : Math.max(0, Math.round(Number(entry.amount) || 0)),
+        ...(entry.back ? { back: true } : {}),
+        ...(entry.billId ? { billId: String(entry.billId).slice(0, 80), billNo: String(entry.billNo || '').slice(0, 40) } : {}),
         date: String(entry.date || '').slice(0, 10),
         mode: String(entry.mode || 'Cash').slice(0, 20),
         note: String(entry.note || '').trim().slice(0, 200),

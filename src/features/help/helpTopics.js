@@ -119,13 +119,15 @@ export const HELP_TOPICS = [
     },
     {
         id: 'agents', group: 'people', icon: 'handshake', title: 'Agents / brokers',
-        short: 'Bores brought by an agent, with his commission.',
+        short: 'His commission, advance and money: one clear balance.',
         steps: [
-            'Tap Customers, then Agents at the top. Add the agent and his commission.',
+            'Tap Customers, then Agents at the top. Add the agent, his mobile and his commission.',
             'On New Bill, pick the agent for that bore.',
-            'His account shows the commission you owe and what you paid him.'
+            'Open his account: one number shows who has to give whom.',
+            'Money to him? Tap You gave ₹. Commission is paid first; extra becomes advance.',
+            'Money from him? Tap You got ₹ and pick the bill. Search by name, place, bill no. or mobile.'
         ],
-        go: 'agents', words: 'agent broker commission middleman'
+        go: 'agents', words: 'agent broker commission middleman advance gave got kuduthen vaanginen'
     },
     {
         id: 'rates', group: 'setup', icon: 'calculator', title: 'Change your rates',

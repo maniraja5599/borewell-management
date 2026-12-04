@@ -143,3 +143,39 @@
 .phone-list-hint { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.35; color: #b42318; font-weight: 600; }
 .phone-list-hint:empty { display: none; }
 #brandCompanyPhones[aria-invalid] { border-color: #f04438 !important; }
+
+/* ---- Agent account, Option A (owner's pick, 4 Dec 2026): one balance + You gave / You got ---- */
+.is-get { color: var(--pp-due) !important; }
+.is-give { color: var(--pp-pri) !important; }
+.ag-bal { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--pp-line); background: #fff; }
+.ag-bal.is-get { border-color: var(--pp-due-line); background: linear-gradient(180deg, #fff7f7 0%, #fff 70%); }
+.ag-bal.is-give { border-color: #bbf7d0; background: linear-gradient(180deg, #f0fdf4 0%, #fff 70%); }
+.ag-bal-lbl { font: 800 12.5px/1.2 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.ag-bal.is-zero .ag-bal-lbl { color: var(--pp-mut); }
+.ag-bal-amt { font: 800 32px/1.1 Inter, sans-serif; letter-spacing: -.5px; color: inherit; }
+.ag-bal.is-get .ag-bal-amt, .ag-bal.is-get .ag-bal-lbl { color: var(--pp-due); }
+.ag-bal.is-give .ag-bal-amt, .ag-bal.is-give .ag-bal-lbl { color: var(--pp-pri); }
+.ag-bal.is-zero .ag-bal-amt { color: var(--pp-ink); }
+.ag-bal-why { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; font: 500 13.5px/1.35 Inter, sans-serif; color: #3f4a44; }
+.ag-bal-why > div, .ag-split > div { display: flex; justify-content: space-between; gap: 10px; }
+.ag-bal-foot { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--pp-line); font: 500 12.5px/1.35 Inter, sans-serif; color: var(--pp-mut); }
+.ag-money-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ag-money-btns .tt-btn { min-height: 52px; font-size: 15.5px; justify-content: center; border-radius: 14px; }
+.ag-gave.tt-btn { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
+.ag-save-gave.tt-btn { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
+.ag-split { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #f0fdf4; font: 500 13.5px/1.4 Inter, sans-serif; color: #14532d; }
+.ag-split[hidden] { display: none; }
+.ag-split-warn { margin: 0; color: var(--pp-due); font-weight: 700; }
+.ag-fors { display: flex; flex-direction: column; gap: 8px; }
+.ag-for { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--pp-line); border-radius: 12px; background: #fff; cursor: pointer; }
+.ag-for:has(input:checked) { border-color: var(--pp-pri); background: #f0fdf4; box-shadow: 0 0 0 1px var(--pp-pri) inset; }
+.ag-for input { width: 18px; height: 18px; accent-color: var(--pp-pri); flex: none; }
+.ag-pick-wrap { margin-top: 10px; }
+.ag-pick-wrap[hidden] { display: none; }
+.ag-pick { display: flex; flex-direction: column; gap: 6px; }
+.ag-pick .ag-search[hidden], .ag-pick-list[hidden], .ag-pick-chip[hidden] { display: none; }
+.ag-pick-list { display: flex; flex-direction: column; gap: 6px; }
+.ag-pick-row, .ag-pick-chip { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid var(--pp-line); border-radius: 12px; background: #fff; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
+.ag-pick-row svg { width: 16px; height: 16px; color: var(--pp-pri); flex: none; }
+.ag-pick-chip { border-color: var(--pp-pri); background: #f0fdf4; cursor: default; }
+.ag-pick-chip > svg { width: 16px; height: 16px; color: var(--pp-pri); flex: none; }

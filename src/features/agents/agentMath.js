@@ -168,13 +168,24 @@ export function agentLedger(agent, bills) {
     }
     let paid = 0;
     let advance = 0;
+    let back = 0;
     for (const e of Array.isArray(agent?.payments) ? agent.payments : []) {
-        const amt = money(e?.amount);
+        // "He gave money back" (v2.37) is stored as a NEGATIVE amount with back: true, so an older
+        // app (which drops amounts below 0) never counts it the wrong way round.
+        const raw = Math.round(Number(e?.amount) || 0);
+        if (e?.back || raw < 0) {
+            const amt = Math.abs(raw);
+            if (!amt) continue;
+            back += amt;
+            lines.push({ date: String(e.date || '').slice(0, 10), kind: 'back', amount: amt, entry: e });
+            continue;
+        }
+        const amt = money(raw);
         if (!amt) continue;
         if (e.kind === 'advance') advance += amt; else paid += amt;
         lines.push({ date: String(e.date || '').slice(0, 10), kind: e.kind === 'advance' ? 'advance' : 'paid', amount: -amt, entry: e });
     }
-    const given = paid + advance;
+    const given = paid + advance - back;
     lines.sort((a, b) => b.date.localeCompare(a.date) || (a.kind === 'bill' ? -1 : 1));
     rows.sort((a, b) => billDay(b.bill).localeCompare(billDay(a.bill)));
     return {
@@ -186,10 +197,61 @@ export function agentLedger(agent, bills) {
         given,
         weOwe: Math.max(0, earned - given),
         advance: Math.max(0, given - earned),
+        back,
         heOwes,
+        // One number for the owner (Option A, 4 Dec 2026): > 0 = he has to give you, < 0 = you have to give him.
+        net: heOwes + given - earned,
         collectBills: rows.filter((r) => r.mode !== 'customer' && r.due > 0),
         lines
     };
+}
+
+/** "You gave him ₹X": how much clears his commission due and how much is extra (advance). */
+export function gaveSplit(ledger, amount) {
+    const amt = money(amount);
+    const due = Math.max(0, money(ledger?.earned) - Math.round(Number(ledger?.given) || 0));
+    const toCommission = Math.min(amt, due);
+    return { amount: amt, due, toCommission, extra: amt - toCommission };
+}
+
+/**
+ * "You got ₹X from him": which bills it goes on. With a bill picked, only that bill (up to its due).
+ * Without, his unsettled "he collects" bills, oldest first. What is left over is money he gave
+ * back (advance back / extra), kept on his account.
+ * bills: [{ bill, due }]. Returns { parts: [{ bill, amount }], back, overBill }.
+ */
+export function gotSplit(ledger, amount, pick = null) {
+    let left = money(amount);
+    const parts = [];
+    if (pick) {
+        const due = money(pick.due);
+        const put = Math.min(left, due);
+        if (put > 0) parts.push({ bill: pick.bill, amount: put });
+        return { parts, back: 0, overBill: Math.max(0, left - put) };
+    }
+    const oldest = [...(ledger?.collectBills || [])].sort((a, b) => billDay(a.bill).localeCompare(billDay(b.bill)));
+    for (const r of oldest) {
+        if (left <= 0) break;
+        const put = Math.min(left, money(r.due));
+        if (put > 0) { parts.push({ bill: r.bill, amount: put }); left -= put; }
+    }
+    return { parts, back: left, overBill: 0 };
+}
+
+const norm = (v) => String(v ?? '').toLowerCase();
+/** Saved final bills matching name / place / bill number / mobile (every word must match), newest first. */
+export function searchBills(bills, query, limit = 8) {
+    const words = norm(query).trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return (bills || [])
+        .filter((b) => b && isInvoice(b))
+        .filter((b) => {
+            const hay = [b.billNo, `#${b.billNo || ''}`, b.custName, b.custLocation, b.snapshot?.custLocation, b.custPhone, String(b.custPhone || '').replace(/\D/g, '').slice(-10)].map(norm).join(' ');
+            return words.every((w) => hay.includes(w.replace(/^#/, '')) || hay.includes(w));
+        })
+        .sort((a, b) => billDay(b).localeCompare(billDay(a)))
+        .slice(0, limit)
+        .map((b) => ({ bill: b, due: dueOf(b) }));
 }
 
 /** Totals over all agents: { weOwe, heOwes, advance }. */
@@ -221,10 +283,13 @@ export function agentStatement(agent, ledger, fmt, company = '') {
         L.push(`${billDay(b)} · #${b.billNo || ''} · ${who}${ft ? ` · ${ft} ft` : ''} · ${tail}`);
     }
     L.push('');
-    if (ledger.earned) L.push(`Commission: ${fmt(ledger.earned)}`);
-    if (ledger.given) L.push(`Paid to you: ${fmt(ledger.given)}`);
-    if (ledger.weOwe) L.push(`*We owe you: ${fmt(ledger.weOwe)}*`);
-    if (ledger.advance) L.push(`*Advance with you: ${fmt(ledger.advance)}* (cut from next commission)`);
-    if (ledger.heOwes) L.push(`*You owe us: ${fmt(ledger.heOwes)}*`);
+    if (ledger.earned) L.push(`Your commission: ${fmt(ledger.earned)}`);
+    if (ledger.given + (ledger.back || 0)) L.push(`We gave you: ${fmt(ledger.given + (ledger.back || 0))}`);
+    if (ledger.back) L.push(`You gave back: ${fmt(ledger.back)}`);
+    if (ledger.heOwes) L.push(`Bills you collect, still due: ${fmt(ledger.heOwes)}`);
+    const net = Number.isFinite(ledger.net) ? ledger.net : ledger.heOwes + ledger.advance - ledger.weOwe;
+    if (net > 0) L.push(`*You have to give us: ${fmt(net)}*`);
+    else if (net < 0) L.push(`*We have to give you: ${fmt(-net)}*`);
+    else L.push('*All settled*');
     return L.join('\n');
 }

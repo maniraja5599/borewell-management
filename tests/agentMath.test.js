@@ -1,6 +1,6 @@
 // Agents / brokers: commission rules and the money between us and an agent (src/features/agents/agentMath.js).
 import { describe, it, expect } from 'vitest';
-import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, agentLedger, agentsTotals, noNameCustomer, agentStatement } from '../src/features/agents/agentMath.js';
+import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, agentLedger, agentsTotals, noNameCustomer, agentStatement, gaveSplit, gotSplit, searchBills } from '../src/features/agents/agentMath.js';
 
 const rule = { type: 'perft', drill: 5, casing7: 20, casing10: 50 };
 const bill = { totalDepth: 520, pvc7Length: 40, pvc10Length: 20 };
@@ -118,8 +118,57 @@ describe('agent account', () => {
     it('totals over agents and the WhatsApp statement', () => {
         expect(agentsTotals([agent], bills)).toEqual({ weOwe: 1500, heOwes: 98000, advance: 0 });
         const text = agentStatement(agent, agentLedger(agent, bills), fmt, 'Sri Murugan');
-        expect(text).toContain('*We owe you: ₹1500*');
-        expect(text).toContain('*You owe us: ₹98000*');
+        expect(text).toContain('Bills you collect, still due: ₹98000');
+        expect(text).toContain('*You have to give us: ₹96500*');
         expect(text).not.toContain('SM-5');
+    });
+
+    it('one number: net = bills he collects + money given − his commission (Option A)', () => {
+        expect(agentLedger(agent, bills).net).toBe(98000 - 1500);
+        const onlyComm = agentLedger(agent, bills.filter((b) => b.agent.mode === 'customer' || b.id === '5'));
+        expect(onlyComm.net).toBe(-onlyComm.weOwe);
+    });
+
+    it('"he gave back" is a negative amount: lowers what was given; older apps skip it', () => {
+        const a = { ...agent, payments: [{ id: 'ap', kind: 'advance', amount: 5000, date: '2026-12-01' }, { id: 'bk', kind: 'paid', back: true, amount: -1200, date: '2026-12-02' }] };
+        const l = agentLedger(a, bills);
+        expect(l.back).toBe(1200);
+        expect(l.given).toBe(3800);
+        expect(l.advance).toBe(800);
+        expect(l.lines.find((x) => x.kind === 'back').amount).toBe(1200);
+    });
+
+    it('"You gave ₹": clears commission due first, the rest is advance', () => {
+        const l = agentLedger(agent, bills); // 1500 due
+        expect(gaveSplit(l, 1000)).toMatchObject({ toCommission: 1000, extra: 0 });
+        expect(gaveSplit(l, 4000)).toMatchObject({ toCommission: 1500, extra: 2500 });
+        const paidUp = agentLedger({ ...agent, payments: [...(agent.payments || []), { id: 'p', kind: 'paid', amount: 1500, date: '2026-12-01' }] }, bills);
+        expect(gaveSplit(paidUp, 2000)).toMatchObject({ due: 0, toCommission: 0, extra: 2000 });
+    });
+
+    it('"You got ₹": oldest bill he collects first, leftover is money back; a picked bill is capped', () => {
+        const l = agentLedger(agent, bills);
+        const oldestFirst = [...l.collectBills].sort((x, y) => String(x.bill.billDate || x.bill.createdAt).localeCompare(String(y.bill.billDate || y.bill.createdAt)));
+        const first = oldestFirst[0];
+        const s = gotSplit(l, first.due + 100);
+        expect(s.parts[0]).toMatchObject({ bill: first.bill, amount: first.due });
+        expect(s.parts[1].amount).toBe(100);
+        const all = gotSplit(l, l.heOwes + 700);
+        expect(all.back).toBe(700);
+        expect(gotSplit(l, 999999, { bill: first.bill, due: first.due })).toMatchObject({ overBill: 999999 - first.due });
+    });
+
+    it('bill search: name, place, bill number, mobile; every word must match', () => {
+        const list = [
+            { id: 'x1', billNo: 'SM-118', custName: 'Ravi', custLocation: 'Mulanur', custPhone: '+91 94431 50290', billDate: '2026-11-25', snapshot: { docType: 'INVOICE', grandTotal: 1000 } },
+            { id: 'x2', billNo: 'SM-120', custName: 'Kannan', custLocation: 'Kangeyam', custPhone: '9842712345', billDate: '2026-11-28', snapshot: { docType: 'INVOICE', grandTotal: 2000 }, payments: [{ amount: 500 }] },
+            { id: 'q1', billNo: 'SM-Q5', custName: 'Ravi', snapshot: { docType: 'QUOTATION' } }
+        ];
+        expect(searchBills(list, 'ravi').map((r) => r.bill.id)).toEqual(['x1']);
+        expect(searchBills(list, 'kangeyam')[0]).toMatchObject({ due: 1500 });
+        expect(searchBills(list, '#sm-118').map((r) => r.bill.id)).toEqual(['x1']);
+        expect(searchBills(list, '9443150290').map((r) => r.bill.id)).toEqual(['x1']);
+        expect(searchBills(list, 'ravi kangeyam')).toEqual([]);
+        expect(searchBills(list, '')).toEqual([]);
     });
 });

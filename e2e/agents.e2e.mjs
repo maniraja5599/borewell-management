@@ -175,26 +175,46 @@ await step('5 link agent to a saved bill', async () => {
     await app(() => { document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()); window.boreBillApp.closeBillDetailModal?.(); });
 });
 
-// ---------- 6. agent account, pay, advance netting ----------
+// ---------- 6. agent account (Option A): one balance, You gave ₹ / You got ₹, bill link + search ----------
 await step('6 agent account', async () => {
     await closeSheets();
     const id = await app(() => JSON.parse(localStorage.getItem('borebill_agents') || '[]').find?.((a) => a.name === 'Selvaraj')?.id);
     const agId = id || await app(() => window.boreBillApp.history.find((h) => h.agent?.name === 'Selvaraj')?.agent.id);
     await app((i) => window.boreBillApp.openAgentAccount(i), agId); await wait(500);
     let t = await sheetText();
-    // earned: bill A 4450 + linked 500 = 4950; agentNet bill B: he owes total − 2300
-    const owe = billB.total - 2300;
-    check('6a account: we owe ₹4,950 commission; he owes the bill he collects', /4,950/.test(t) && t.includes(owe.toLocaleString('en-IN')), t.slice(0, 600));
-    await clickInSheet('Give advance'); await wait(300);
-    await typeSheet('agAmt', 6000);
-    await clickInSheet('Give advance'); await wait(500);
+    check('6a account: one balance in words + You gave / You got buttons', /(has to give you|You have to give Selvaraj|All settled)/.test(t) && /You gave ₹/.test(t) && /You got ₹/.test(t) && /His commission so far ₹4,950/.test(t), t.slice(0, 600));
+    // You gave ₹6,000: ₹4,950 clears his commission, ₹1,050 is advance
+    await clickInSheet('You gave ₹'); await wait(300);
+    await typeSheet('agAmt', 6000); await wait(150);
     t = await sheetText();
-    check('6b advance ₹6,000 > ₹4,950 earned: shows ₹1,050 advance with him', /Advance with him/.test(t) && /1,050/.test(t), t.slice(0, 400));
-    await clickInSheet('Pay commission'); await wait(300);
-    check('6c Pay commission form opens with e.g. hints', /e\.g\./.test(await app((ts) => [...eval(ts).querySelectorAll('input')].map((i) => i.placeholder).join(' '), topSheet)));
-    await app(() => { const o = [...document.querySelectorAll('.tt-overlay')]; o[o.length - 1]?.remove(); });
+    check('6b "You gave" shows the split: ₹4,950 commission + ₹1,050 advance', /Pays his commission due\s*₹4,950/.test(t) && /advance.*₹1,050/.test(t) && /Save: you gave ₹6,000/.test(t), t.slice(0, 500));
+    await clickInSheet('Save: you gave'); await wait(500);
+    t = await sheetText();
+    check('6c account: advance ₹1,050 more than his commission, line "You gave"', /Advance more than his commission\s*₹1,050/.test(t) && /You gave \(advance\)|You gave/.test(t), t.slice(0, 600));
+    // You got ₹1,000 on bill B, found by searching the customer's name
+    await clickInSheet('You got ₹'); await wait(300);
+    await clickInSheet('A bill'); await wait(200);
+    await typeSheet('agBillQ', 'Kannan'); await wait(250);
+    const found = await app((ts) => [...eval(ts).querySelectorAll('.ag-pick-row strong')].map((x) => x.textContent), topSheet);
+    check('6d bill search by customer name finds his bill', found.some((x) => /Kannan/.test(x)), found);
+    await app((ts) => [...eval(ts).querySelectorAll('.ag-pick-row')].find((x) => /Kannan/.test(x.textContent))?.click(), topSheet); await wait(200);
+    await typeSheet('agAmt', 1000); await wait(150);
+    const before = (await bills()).find((x) => x.id === billB.id).pays.length;
+    await clickInSheet('Save: you got'); await wait(500);
+    const after = await app((id) => window.boreBillApp.history.find((h) => h.id === id).payments.map((x) => ({ a: x.amount, n: x.note || '' })), billB.id);
+    check('6e "You got" on a bill adds a bill payment ₹1,000 "From agent Selvaraj"', after.length === before + 1 && after.some((x) => x.a === 1000 && /From agent Selvaraj/.test(x.n)), after);
+    // Advance back ₹500
+    await clickInSheet('You got ₹'); await wait(300);
+    await clickInSheet('Advance back / other'); await wait(150);
+    await typeSheet('agAmt', 500); await wait(150);
+    await clickInSheet('Save: you got'); await wait(500);
+    t = await sheetText();
+    check('6f "Advance back" ₹500: account shows "He gave back" and advance drops to ₹550', /He gave back/.test(t) && /Advance more than his commission\s*₹550/.test(t), t.slice(0, 700));
     await p.screenshot({ path: `${OUT}/a6_account.png`, fullPage: true });
     await closeSheets();
+    await app(() => window.boreBillApp.openAgentsList()); await wait(400);
+    const row = await app(() => [...document.querySelectorAll('.ag-row')].find((r) => /Selvaraj/.test(r.textContent))?.querySelector('.ag-row-right')?.textContent || '');
+    check('6g agents list: one number per agent', /gives you|you give|Settled/.test(row), row);
 });
 
 // ---------- 7. menu tile, reload, money flow sanity ----------

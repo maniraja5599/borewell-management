@@ -518,6 +518,36 @@ export class PaymentsMixin {
             : `✅ Discount ${this.formatINR(rawDisc)} given (${this.formatPaymentDateDisplay(dateVal)})`);
     }
 
+    /**
+     * Add a payment to a saved bill from another screen (Agents → "You got ₹", 4 Dec 2026).
+     * Same rules as Record Payment: never more than the balance. Returns the entry, or null.
+     */
+    addPaymentToBill(billId, { amount, date, mode = 'Cash', note = '' } = {}) {
+        const item = (this.history || []).find(h => h.id === billId);
+        const amt = Math.max(0, Math.round(Number(amount) || 0));
+        if (!item || !amt) return null;
+        if (amt > this.getRecordPaymentRoom(item)) return null;
+        const entry = {
+            id: 'pay_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            createdAt: new Date().toISOString(),
+            date: date || this.toLocalYMD(new Date()),
+            amount: amt,
+            mode: mode || 'Cash'
+        };
+        if (note) entry.note = String(note).slice(0, 200);
+        const me = currentUser();
+        if (me) entry.by = { id: me.id, name: me.name || '' };
+        this.ensureBillPaymentsArray(item).push(entry);
+        this.syncBillPaymentSnapshot(item);
+        this.saveToStorage(STORAGE_KEYS.history, this.history, [item.id]);
+        try {
+            this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
+            this.renderCustomerDirectory(document.getElementById('crmSearchInput')?.value || '');
+            this.refreshLoadedBillAfterPaymentChange(item);
+        } catch { /* lists refresh on next open */ }
+        return entry;
+    }
+
     /** The bill open in the editor follows its payments (paid amount and payment discount). */
     refreshLoadedBillAfterPaymentChange(item) {
         if (!item || this.loadedHistoryBillId !== item.id) return;

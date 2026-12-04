@@ -2,7 +2,7 @@
 // "Pay commission" / "Give advance". Plain DOM (ui/sheet.js); styles in styles/agents.css.
 import { el, btn, field, input, openSheet, label, avatar } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { agentLedger, agentsTotals, ruleText, cleanRule, agentStatement } from './agentMath.js';
+import { agentLedger, ruleText, cleanRule, agentStatement, gaveSplit, gotSplit, searchBills } from './agentMath.js';
 import { getAgents, findAgent, saveAgent, removeAgent, addAgentPayment, removeAgentPayment, agentsAllowed } from './agentStore.js';
 import { isOwnerOrLocal, onAccessChange } from '../../cloud/access.js';
 import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
@@ -20,7 +20,6 @@ const fmtPhone = (p) => {
     const d = digits(p).replace(/^91(?=\d{10}$)/, '');
     return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : String(p || '');
 };
-const MODE_TEXT = { customer: 'Customer pays us', agentNet: 'Agent pays · bill − commission', agentFull: 'Agent pays · full bill' };
 
 /* ------------------------------------------------------------------ add / edit an agent */
 
@@ -124,49 +123,229 @@ export function openAgentForm(app, agent = null, onSaved = null) {
     return sh;
 }
 
-/* ------------------------------------------------------------------ money to an agent */
+/* ------------------------------------------------------------------ money: "You gave ₹" / "You got ₹" (Option A, 4 Dec 2026) */
 
-function openMoneyForm(app, agentObj, kind, onDone) {
-    const fmt = (n) => app.formatINR(n);
-    const led = agentLedger(agentObj, app.history || []);
-    const isAdv = kind === 'advance';
-    const sh = openSheet({
-        title: isAdv ? `Advance to ${agentObj.name}` : `Pay ${agentObj.name}`,
-        sub: isAdv ? 'Cut from his next commissions' : (led.weOwe > 0 ? `Commission due ${fmt(led.weOwe)}` : 'No commission due now'),
-        ic: isAdv ? 'hand-coins' : 'indian-rupee'
-    });
-    const uid = Math.random().toString(36).slice(2, 7);
-    const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: isAdv ? 'e.g. 5000' : (led.weOwe ? String(led.weOwe) : 'e.g. 3000'), value: !isAdv && led.weOwe ? String(led.weOwe) : '' });
-    const date = input(`agDate${uid}`, { type: 'date', value: today() });
+const modeSeg = (uid, onPick) => {
     let mode = 'Cash';
-    const modes = el('div', { class: 'tt-seg ag-seg3', role: 'radiogroup', 'aria-label': 'Paid by' }, ['Cash', 'UPI', 'Bank'].map((m) => {
+    const seg = el('div', { class: 'tt-seg ag-seg3', role: 'radiogroup', 'aria-label': 'Paid by' }, ['Cash', 'UPI', 'Bank'].map((m) => {
         const r = el('input', { type: 'radio', name: `agMode${uid}`, value: m, checked: m === mode });
-        r.addEventListener('change', () => { mode = m; });
+        r.addEventListener('change', () => { mode = m; onPick?.(m); });
         return el('label', {}, [r, el('span', { text: m })]);
     }));
-    const note = input(`agPayNote${uid}`, { placeholder: isAdv ? 'e.g. Asked for diesel money' : 'e.g. For November bores', maxlength: 200 });
+    return { seg, get: () => mode };
+};
+
+const billLabel = (b, fmt, due) => {
+    const ft = Math.round(Number(b.snapshot?.totalDepth) || 0);
+    return {
+        title: `#${b.billNo || ''} · ${b.custName || ''}`,
+        sub: [b.custLocation || b.snapshot?.custLocation || '', ft ? `${ft} ft` : '', fmtDate(String(b.billDate || b.createdAt || '').slice(0, 10)), due > 0 ? `due ${fmt(due)}` : 'paid'].filter(Boolean).join(' · ')
+    };
+};
+
+/**
+ * "Link a bill": search by name, place, bill number or mobile; or tap one of the suggestions.
+ * onChange({ bill, due } | null).
+ */
+function billPicker(app, { uid, fmt, suggest = [], label: lbl = 'Link a bill (optional)', onChange }) {
+    let picked = null;
+    const box = el('div', { class: 'ag-pick' });
+    const q = input(`agBillQ${uid}`, { type: 'search', placeholder: 'Name, place, bill no. or mobile', 'aria-label': 'Search bills', autocomplete: 'off', enterkeyhint: 'search' });
+    const results = el('div', { class: 'ag-pick-list', role: 'listbox', 'aria-label': 'Bills' });
+    const chip = el('div', { class: 'ag-pick-chip', hidden: true });
+    const row = (r) => {
+        const l = billLabel(r.bill, fmt, r.due);
+        return el('button', { type: 'button', class: 'ag-pick-row', role: 'option', onclick: () => set(r) }, [
+            el('span', { class: 'ag-line-main' }, [el('strong', { text: l.title }), el('small', { text: l.sub })]),
+            icon('plus')
+        ]);
+    };
+    const paint = () => {
+        const text = q.value.trim();
+        const list = text ? searchBills(app.history || [], text) : suggest;
+        results.replaceChildren(...(text && !list.length ? [el('p', { class: 'ag-muted', text: `No bill matches "${text}".` })] : list.slice(0, 6).map(row)));
+        paintIcons();
+    };
+    const set = (r) => {
+        picked = r;
+        const l = r ? billLabel(r.bill, fmt, r.due) : null;
+        chip.hidden = !r;
+        q.parentElement.hidden = !!r;
+        results.hidden = !!r;
+        chip.replaceChildren(...(r ? [
+            icon('link'),
+            el('span', { class: 'ag-line-main' }, [el('strong', { text: l.title }), el('small', { text: l.sub })]),
+            el('button', { type: 'button', class: 'ag-undo', 'aria-label': 'Remove the bill link', onclick: () => { set(null); q.focus(); } }, [icon('x')])
+        ] : []));
+        paintIcons();
+        onChange?.(r);
+    };
+    q.addEventListener('input', paint);
+    box.append(el('span', { class: 'tt-mini', text: lbl }), el('div', { class: 'ag-search' }, [icon('search'), q]), results, chip);
+    paint();
+    return { el: box, get: () => picked, set };
+}
+
+function openGaveForm(app, agentObj, onDone) {
+    const fmt = (n) => app.formatINR(n);
+    const led = agentLedger(agentObj, app.history || []);
+    const due = gaveSplit(led, 0).due;
+    const sh = openSheet({ title: `You gave ${agentObj.name}`, sub: due > 0 ? `His commission due now: ${fmt(due)}` : 'No commission due now', ic: 'arrow-up' });
+    const uid = Math.random().toString(36).slice(2, 7);
+    const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: due > 0 ? `e.g. ${due}` : 'e.g. 5000', value: due > 0 ? String(due) : '' });
+    const date = input(`agDate${uid}`, { type: 'date', value: today() });
+    const { seg, get: mode } = modeSeg(uid);
+    const note = input(`agPayNote${uid}`, { placeholder: 'e.g. For November bores · diesel money', maxlength: 200 });
+    const split = el('div', { class: 'ag-split', 'aria-live': 'polite' });
+    const saveBtn = btn('Save', { kind: 'danger', ic: 'check', cls: 'ag-wide ag-save-gave', onclick: () => save() });
+    const paintSplit = () => {
+        const s = gaveSplit(led, digits(amt.value));
+        const rows = [];
+        if (s.amount && s.toCommission) rows.push(['Pays his commission due', fmt(s.toCommission)]);
+        if (s.amount && s.extra) rows.push([s.toCommission ? 'Extra = advance (cut from his next commission)' : 'All of it is an advance (cut from his next commission)', fmt(s.extra)]);
+        split.hidden = !rows.length;
+        split.replaceChildren(...rows.map(([a, b]) => el('div', {}, [el('span', { text: a }), el('strong', { text: b })])));
+        saveBtn.querySelector('span').textContent = s.amount ? `Save: you gave ${fmt(s.amount)}` : 'Save';
+    };
+    amt.addEventListener('input', paintSplit);
+    const mine = agentLedger(agentObj, app.history || []).bills.map((r) => ({ bill: r.bill, due: r.due }));
+    const picker = billPicker(app, { uid, fmt, suggest: mine, label: 'For a bill? (optional)' });
     const save = () => {
-        const n = Math.round(Number(digits(amt.value)) || 0);
-        if (!n) { sh.say('Type the amount.'); amt.focus(); return; }
-        addAgentPayment(agentObj.id, { kind, amount: n, date: date.value || today(), mode, note: note.value });
+        const s = gaveSplit(led, digits(amt.value));
+        if (!s.amount) { sh.say('Type the amount.'); amt.focus(); return; }
+        const link = picker.get();
+        addAgentPayment(agentObj.id, {
+            kind: s.toCommission ? 'paid' : 'advance', amount: s.amount, date: date.value || today(), mode: mode(), note: note.value,
+            ...(link ? { billId: link.bill.id, billNo: link.bill.billNo } : {})
+        });
         sh.close();
-        app.showToast(isAdv ? `✅ Advance ${fmt(n)} to ${agentObj.name} — cut from his next commissions` : `✅ Paid ${fmt(n)} to ${agentObj.name}`);
+        app.showToast(`✅ You gave ${agentObj.name} ${fmt(s.amount)}${s.extra ? ` (${fmt(s.extra)} advance)` : ''}`);
         onDone?.();
     };
     sh.body.append(
+        el('div', { class: 'tt-card' }, [field(`agAmt${uid}`, 'Amount ₹', amt), split]),
         el('div', { class: 'tt-card' }, [
-            field(`agAmt${uid}`, 'Amount ₹', amt),
+            el('div', { class: 'tt-field' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg]),
             field(`agDate${uid}`, 'Date', date),
-            el('div', { class: 'tt-field' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), modes]),
+            picker.el,
             field(`agPayNote${uid}`, 'Note (optional)', note)
         ]),
-        el('div', { class: 'ag-actions' }, [btn(isAdv ? 'Give advance' : 'Save payment', { kind: 'pri', ic: 'check', onclick: save, cls: 'ag-wide' })])
+        el('div', { class: 'ag-actions' }, [saveBtn])
     );
+    paintSplit();
     setTimeout(() => amt.focus(), 80);
     paintIcons();
 }
 
+function openGotForm(app, agentObj, onDone) {
+    const fmt = (n) => app.formatINR(n);
+    const led = agentLedger(agentObj, app.history || []);
+    const sh = openSheet({ title: `You got from ${agentObj.name}`, sub: 'What is this money for?', ic: 'arrow-down' });
+    const uid = Math.random().toString(36).slice(2, 7);
+    const hasCollect = led.collectBills.length > 0;
+    let forWhat = hasCollect ? 'collect' : led.advance > 0 ? 'back' : 'bill';
+    let pick = null;
+    const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: 'e.g. 10000' });
+    const date = input(`agDate${uid}`, { type: 'date', value: today() });
+    const { seg, get: mode } = modeSeg(uid);
+    const note = input(`agPayNote${uid}`, { placeholder: 'e.g. Cash at site', maxlength: 200 });
+    const split = el('div', { class: 'ag-split', 'aria-live': 'polite' });
+    const saveBtn = btn('Save', { kind: 'pri', ic: 'check', cls: 'ag-wide ag-save-got', onclick: () => save() });
+    const picker = billPicker(app, { uid, fmt, suggest: led.bills.filter((r) => r.due > 0).map((r) => ({ bill: r.bill, due: r.due })), label: 'Which bill?', onChange: (r) => { pick = r; if (r && !digits(amt.value)) amt.value = String(r.due || ''); paintSplit(); } });
+    const pickerWrap = el('div', { class: 'ag-pick-wrap' }, [picker.el]);
+    const choice = (k, title, sub) => {
+        const r = el('input', { type: 'radio', name: `agFor${uid}`, value: k, checked: k === forWhat });
+        r.addEventListener('change', () => { forWhat = k; prefill(); paintSplit(); });
+        return el('label', { class: 'ag-for' }, [r, el('span', { class: 'ag-line-main' }, [el('strong', { text: title }), el('small', { text: sub })])]);
+    };
+    const choices = el('div', { class: 'ag-fors', role: 'radiogroup', 'aria-label': 'What is this money for?' }, [
+        hasCollect ? choice('collect', `Bills he collects · ${fmt(led.heOwes)} due`, `${led.collectBills.length} bill${led.collectBills.length === 1 ? '' : 's'}: fills the oldest first`) : null,
+        choice('bill', 'A bill', 'Search by name, place, bill no. or mobile'),
+        choice('back', 'Advance back / other', led.advance > 0 ? `Extra advance with him: ${fmt(led.advance)}` : 'Kept on his account')
+    ].filter(Boolean));
+    const prefill = () => {
+        pickerWrap.hidden = forWhat !== 'bill';
+        if (forWhat === 'collect') amt.value = String(led.heOwes || '');
+        else if (forWhat === 'back') amt.value = led.advance > 0 ? String(led.advance) : '';
+        else amt.value = pick ? String(pick.due || '') : '';
+    };
+    const plan = () => {
+        const n = Math.round(Number(digits(amt.value)) || 0);
+        if (forWhat === 'back') return { n, parts: [], back: n, overBill: 0 };
+        if (forWhat === 'bill') return { n, ...gotSplit(led, n, pick || { bill: null, due: 0 }) };
+        return { n, ...gotSplit(led, n) };
+    };
+    const paintSplit = () => {
+        const p = plan();
+        const rows = p.parts.map((x) => [`On bill #${x.bill.billNo || ''} · ${x.bill.custName || ''}`, fmt(x.amount)]);
+        if (p.back) rows.push([forWhat === 'back' ? 'Kept on his account (he gave back)' : 'Extra: kept on his account (he gave back)', fmt(p.back)]);
+        split.hidden = !rows.length && !p.overBill;
+        split.replaceChildren(
+            ...rows.map(([a, b]) => el('div', {}, [el('span', { text: a }), el('strong', { text: b })])),
+            ...(p.overBill ? [el('p', { class: 'ag-split-warn', text: `That bill's balance is ${fmt(pick?.due || 0)}. Type that much or less.` })] : [])
+        );
+        saveBtn.querySelector('span').textContent = p.n ? `Save: you got ${fmt(p.n)}` : 'Save';
+    };
+    amt.addEventListener('input', paintSplit);
+    const save = () => {
+        const p = plan();
+        if (!p.n) { sh.say('Type the amount.'); amt.focus(); return; }
+        if (forWhat === 'bill' && !pick) { sh.say('Pick the bill: search by name, place, bill no. or mobile.'); picker.el.querySelector('input')?.focus(); return; }
+        if (p.overBill) { sh.say(`That bill's balance is only ${fmt(pick.due)}.`); amt.focus(); return; }
+        const d = date.value || today();
+        const extra = note.value.trim();
+        for (const x of p.parts) {
+            const ok = app.addPaymentToBill?.(x.bill.id, { amount: x.amount, date: d, mode: mode(), note: `From agent ${agentObj.name}${extra ? ` · ${extra}` : ''}` });
+            if (!ok) { sh.say(`Could not add the payment to bill #${x.bill.billNo || ''}. Open the bill and try there.`); return; }
+        }
+        if (p.back) addAgentPayment(agentObj.id, { back: true, amount: p.back, date: d, mode: mode(), note: extra, ...(pick ? { billId: pick.bill.id, billNo: pick.bill.billNo } : {}) });
+        else window.dispatchEvent(new CustomEvent('drillrig:agents-changed'));
+        sh.close();
+        app.showToast(`✅ You got ${fmt(p.n)} from ${agentObj.name}${p.parts.length ? ` · on ${p.parts.length} bill${p.parts.length === 1 ? '' : 's'}` : ''}`);
+        onDone?.();
+    };
+    sh.body.append(
+        el('div', { class: 'tt-card' }, [choices, pickerWrap]),
+        el('div', { class: 'tt-card' }, [field(`agAmt${uid}`, 'Amount ₹', amt), split]),
+        el('div', { class: 'tt-card' }, [
+            el('div', { class: 'tt-field' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg]),
+            field(`agDate${uid}`, 'Date', date),
+            field(`agPayNote${uid}`, 'Note (optional)', note)
+        ]),
+        el('div', { class: 'ag-actions' }, [saveBtn])
+    );
+    prefill();
+    paintSplit();
+    paintIcons();
+}
+
 /* ------------------------------------------------------------------ one agent's account */
+
+/** The balance in one line: who has to give whom (net > 0 = he gives you). */
+export function netText(name, net, fmt) {
+    if (net > 0) return { cls: 'is-get', lbl: `${name} has to give you`, amt: fmt(net), short: 'gives you' };
+    if (net < 0) return { cls: 'is-give', lbl: `You have to give ${name}`, amt: fmt(-net), short: 'you give' };
+    return { cls: 'is-zero', lbl: 'All settled', amt: fmt(0), short: 'settled' };
+}
+
+/** His account as lines, newest first: + = he has to give you more, − = less. */
+function accountLines(led) {
+    const out = [];
+    for (const r of led.bills) {
+        const b = r.bill;
+        const day = String(b.billDate || b.createdAt || '').slice(0, 10);
+        if (r.mode === 'customer') { out.push({ date: day, kind: 'comm', r }); continue; }
+        const kept = r.mode === 'agentNet' ? r.commission : 0;
+        out.push({ date: day, kind: 'collect', r, amount: Math.max(0, Math.round(Number(b.snapshot?.grandTotal) || 0) - kept) });
+        for (const p of Array.isArray(b.payments) ? b.payments : []) {
+            if (p?.agentCommission) continue;
+            const a = Math.round(Number(p?.amount) || 0);
+            if (a > 0) out.push({ date: String(p.date || day).slice(0, 10), kind: 'billpay', r, p, amount: a });
+        }
+    }
+    for (const ln of led.lines) if (ln.kind !== 'bill') out.push({ date: ln.date, kind: ln.kind, ln });
+    return out.sort((a, b) => b.date.localeCompare(a.date));
+}
 
 export function openAgentAccount(app, agentId) {
     let sh = null;
@@ -179,47 +358,44 @@ export function openAgentAccount(app, agentId) {
         sh.setSub([a.place, a.phone ? fmtPhone(a.phone) : '', ruleText(a.rule, fmt)].filter(Boolean).join(' · '));
         const kids = [];
 
+        // 1. One balance, in words, with why
+        const nt = netText(a.name, led.net, fmt);
+        const why = [];
+        if (led.heOwes > 0) why.push([`Bills he collects, not settled (${led.collectBills.length})`, fmt(led.heOwes)]);
+        if (led.advance > 0) why.push(['Advance more than his commission', fmt(led.advance)]);
+        if (led.weOwe > 0) why.push(['His commission not given yet', `− ${fmt(led.weOwe)}`]);
+        const gaveAll = led.given + led.back;
+        kids.push(el('div', { class: `ag-bal ${nt.cls}` }, [
+            el('span', { class: 'ag-bal-lbl', text: nt.lbl }),
+            el('strong', { class: 'ag-bal-amt', text: nt.amt }),
+            why.length ? el('div', { class: 'ag-bal-why' }, why.map(([x, y]) => el('div', {}, [el('span', { text: x }), el('strong', { text: y })]))) : null,
+            el('small', { class: 'ag-bal-foot', text: `His commission so far ${fmt(led.earned)} · you gave him ${fmt(gaveAll)}${led.back ? ` · he gave back ${fmt(led.back)}` : ''}` })
+        ]));
+
+        // 2. Two buttons: money out, money in
+        kids.push(el('div', { class: 'ag-money-btns' }, [
+            btn('You gave ₹', { kind: 'danger', ic: 'arrow-up', cls: 'ag-gave', onclick: () => openGaveForm(app, a, draw) }),
+            btn('You got ₹', { kind: 'pri', ic: 'arrow-down', cls: 'ag-got', onclick: () => openGotForm(app, a, draw) })
+        ]));
         kids.push(el('div', { class: 'ag-top-actions' }, [
-            btn('New bill from him', { kind: 'pri', ic: 'file-plus-2', cls: 'ag-wide', onclick: () => { sh.close(); app.startAgentBill?.(a.id); } }),
+            btn('New bill from him', { ic: 'file-plus-2', cls: 'ag-wide', onclick: () => { sh.close(); app.startAgentBill?.(a.id); } }),
             a.phone ? el('a', { class: 'tt-btn', href: `tel:${a.phone}`, 'aria-label': `Call ${a.name}` }, [icon('phone'), el('span', { text: 'Call' })]) : null,
             btn('Edit', { ic: 'pencil', onclick: () => openAgentForm(app, a, () => draw()) })
         ]));
 
-        // Commission: what we owe him (or the advance he still has)
-        const owe = el('div', { class: `ag-box ${led.advance > 0 ? 'is-adv' : led.weOwe > 0 ? 'is-owe' : 'is-zero'}` }, [
-            el('div', { class: 'ag-box-main' }, [
-                el('span', { class: 'ag-box-lbl', text: led.advance > 0 ? 'Advance with him' : 'Commission · we owe him' }),
-                el('strong', { class: 'ag-box-amt', text: fmt(led.advance > 0 ? led.advance : led.weOwe) }),
-                el('small', { class: 'ag-box-sub', text: `Earned ${fmt(led.earned)} − paid ${fmt(led.paid)}${led.advanceGiven ? ` − advance ${fmt(led.advanceGiven)}` : ''}${led.advance > 0 ? '. Cut from his next commissions.' : ''}` })
-            ]),
-            el('div', { class: 'ag-box-btns' }, [
-                btn('Pay commission', { kind: 'pri', onclick: () => openMoneyForm(app, a, 'paid', draw) }),
-                btn('Give advance', { onclick: () => openMoneyForm(app, a, 'advance', draw) })
-            ])
-        ]);
-        kids.push(owe);
-
-        // Bills he collects: what he still owes us
-        if (led.bills.some((r) => r.mode !== 'customer')) {
-            kids.push(el('div', { class: `ag-box ${led.heOwes > 0 ? 'is-due' : 'is-zero'}` }, [
-                el('div', { class: 'ag-box-main' }, [
-                    el('span', { class: 'ag-box-lbl', text: 'Bills he collects · he owes us' }),
-                    el('strong', { class: 'ag-box-amt', text: fmt(led.heOwes) }),
-                    el('small', { class: 'ag-box-sub', text: led.collectBills.length ? `${led.collectBills.length} bill${led.collectBills.length === 1 ? '' : 's'} not settled. Tap a bill below to add his payment.` : 'All settled.' })
-                ])
-            ]));
-        }
-
         if (a.note) kids.push(el('div', { class: 'ag-note-box' }, [icon('sticky-note'), el('span', { text: a.note })]));
 
-        kids.push(label('Account', led.lines.length));
-        if (!led.lines.length) {
-            kids.push(el('div', { class: 'tt-card ag-empty' }, [el('p', { text: 'No bills yet. Tap "New bill from him", or open a saved bill and tap "Agent" to link it.' })]));
+        // 3. His account: newest first
+        const lines = accountLines(led);
+        kids.push(label('His account', lines.length));
+        if (!lines.length) {
+            kids.push(el('div', { class: 'tt-card ag-empty' }, [el('p', { text: 'Nothing yet. Tap "New bill from him", or open a saved bill and tap "Agent" to link it.' })]));
         } else {
-            kids.push(el('div', { class: 'tt-card ag-lines' }, led.lines.map((ln) => (ln.kind === 'bill' ? billRow(app, ln, sh, fmt) : moneyRow(app, a, ln, fmt)))));
+            kids.push(el('div', { class: 'tt-card ag-lines' }, lines.map((x) => lineRow(app, a, x, sh, fmt))));
+            kids.push(el('p', { class: 'ag-muted', text: 'Red + = he has to give you more. Green − = less. Tap a bill to open it.' }));
         }
 
-        if (a.phone || led.lines.length) {
+        if (a.phone || lines.length) {
             const text = agentStatement(a, led, fmt, app.brand?.companyName || '');
             const ph = digits(a.phone).slice(-10);
             kids.push(el('div', { class: 'ag-actions' }, [
@@ -227,7 +403,7 @@ export function openAgentAccount(app, agentId) {
             ]));
         }
         if (isOwnerOrLocal()) {
-            kids.push(el('div', { class: 'ag-actions' }, [btn('Remove agent', { kind: 'danger', ic: 'trash-2', cls: 'ag-wide', onclick: (ev) => {
+            kids.push(el('div', { class: 'ag-actions' }, [btn('Remove agent', { kind: 'danger', ic: 'trash-2', cls: 'ag-wide ag-remove', onclick: (ev) => {
                 const b = ev.currentTarget;
                 if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.querySelector('span').textContent = 'Tap again to remove (bills keep his name)'; return; }
                 removeAgent(a.id);
@@ -243,20 +419,30 @@ export function openAgentAccount(app, agentId) {
     draw();
 }
 
-function billRow(app, ln, sh, fmt) {
-    const b = ln.bill;
-    const ft = Math.round(Number(b.snapshot?.totalDepth) || 0);
-    const sub = [fmtDate(ln.date), ft ? `${ft} ft` : '', MODE_TEXT[ln.mode]].filter(Boolean).join(' · ');
-    let right;
-    if (ln.mode === 'customer') right = [el('strong', { class: 'is-owe', text: `+ ${fmt(ln.commission)}` }), el('small', { text: 'commission' })];
-    else right = [el('strong', { class: ln.due > 0 ? 'is-due' : 'is-ok', text: ln.due > 0 ? `owes ${fmt(ln.due)}` : 'settled' }), el('small', { text: ln.mode === 'agentNet' ? `kept ${fmt(ln.commission)}` : 'full bill' })];
-    return el('button', { type: 'button', class: 'ag-line', onclick: () => { sh.close(); app.openBillDetailModal?.(b.id); } }, [
-        el('span', { class: 'ag-line-main' }, [el('strong', { text: `#${b.billNo || ''} · ${b.custName || ''}` }), el('small', { text: sub })]),
-        el('span', { class: 'ag-line-amt' }, right)
-    ]);
-}
-
-function moneyRow(app, a, ln, fmt) {
+function lineRow(app, a, x, sh, fmt) {
+    const amtEl = (sign, n, cls, word) => el('span', { class: 'ag-line-amt' }, [el('strong', { class: cls, text: `${sign} ${fmt(n)}` }), el('small', { text: word })]);
+    if (x.kind === 'comm' || x.kind === 'collect' || x.kind === 'billpay') {
+        const b = x.r.bill;
+        const ft = Math.round(Number(b.snapshot?.totalDepth) || 0);
+        let title, sub, right;
+        if (x.kind === 'comm') {
+            title = `Bill #${b.billNo || ''} · ${b.custName || ''}`;
+            sub = [fmtDate(x.date), ft ? `${ft} ft` : '', 'customer pays you'].filter(Boolean).join(' · ');
+            right = x.r.commission > 0 ? amtEl('−', x.r.commission, 'is-paid', 'his commission') : el('span', { class: 'ag-line-amt' }, [el('small', { text: 'no commission' })]);
+        } else if (x.kind === 'collect') {
+            title = `Bill #${b.billNo || ''} · ${b.custName || ''}`;
+            sub = [fmtDate(x.date), ft ? `${ft} ft` : '', x.r.mode === 'agentNet' ? `he keeps ${fmt(x.r.commission)}` : 'he collects', x.r.due > 0 ? `due ${fmt(x.r.due)}` : 'settled'].filter(Boolean).join(' · ');
+            right = amtEl('+', x.amount, 'is-due', 'he must bring');
+        } else {
+            title = `He paid for #${b.billNo || ''}`;
+            sub = [fmtDate(x.date), x.p.mode, x.p.note].filter(Boolean).join(' · ');
+            right = amtEl('−', x.amount, 'is-paid', 'he paid you');
+        }
+        return el('button', { type: 'button', class: 'ag-line', onclick: () => { sh.close(); app.openBillDetailModal?.(b.id); } }, [
+            el('span', { class: 'ag-line-main' }, [el('strong', { text: title }), el('small', { text: sub })]), right
+        ]);
+    }
+    const ln = x.ln;
     const e = ln.entry;
     const row = el('div', { class: 'ag-line is-money' });
     const undo = isOwnerOrLocal() ? el('button', { type: 'button', class: 'ag-undo', 'aria-label': 'Remove this entry' }, [icon('x')]) : null;
@@ -266,12 +452,16 @@ function moneyRow(app, a, ln, fmt) {
         undo.classList.add('is-sure');
         undo.replaceChildren(el('span', { text: 'Remove?' }));
     });
+    const back = ln.kind === 'back';
+    const title = back ? 'He gave back' : ln.kind === 'advance' ? 'You gave (advance)' : 'You gave';
+    const sub = [fmtDate(ln.date), e.billNo ? `bill #${e.billNo}` : '', e.mode, e.note, e.by?.name ? `by ${e.by.name}` : ''].filter(Boolean).join(' · ');
     row.append(
-        el('span', { class: 'ag-line-main' }, [
-            el('strong', { text: ln.kind === 'advance' ? 'Advance given' : 'Commission paid' }),
-            el('small', { text: [fmtDate(ln.date), e.mode, e.note, e.by?.name ? `by ${e.by.name}` : ''].filter(Boolean).join(' · ') })
-        ]),
-        el('span', { class: 'ag-line-amt' }, [el('strong', { class: ln.kind === 'advance' ? 'is-adv' : 'is-paid', text: `− ${fmt(-ln.amount)}` }), undo])
+        el('span', { class: 'ag-line-main' }, [el('strong', { text: title }), el('small', { text: sub })]),
+        el('span', { class: 'ag-line-amt' }, [
+            el('strong', { class: back ? 'is-paid' : 'is-due', text: `${back ? '−' : '+'} ${fmt(Math.abs(ln.amount))}` }),
+            el('small', { text: back ? 'he gave you' : 'you gave him' }),
+            undo
+        ])
     );
     return row;
 }
@@ -330,15 +520,15 @@ function drawList(app) {
     const fmt = (n) => app.formatINR(n);
     const agents = getAgents();
     const bills = app.history || [];
-    const tot = agentsTotals(agents, bills);
+    const all = agents.map((a) => ({ a, l: agentLedger(a, bills) }));
+    const tot = all.reduce((t, { l }) => { if (l.net > 0) t.get += l.net; else t.give -= l.net; return t; }, { get: 0, give: 0 });
     const search = input('agSearch', { type: 'search', placeholder: 'Search agent name, mobile, place', 'aria-label': 'Search agents' });
     const listBox = el('div', { class: 'ag-list' });
     const paint = () => {
         const q = search.value.trim().toLowerCase();
-        const rows = agents
-            .map((a) => ({ a, l: agentLedger(a, bills) }))
+        const rows = all
             .filter(({ a }) => !q || [a.name, a.phone, a.place].some((v) => String(v || '').toLowerCase().includes(q)))
-            .sort((x, y) => (y.l.weOwe + y.l.heOwes) - (x.l.weOwe + x.l.heOwes) || x.a.name.localeCompare(y.a.name));
+            .sort((x, y) => Math.abs(y.l.net) - Math.abs(x.l.net) || x.a.name.localeCompare(y.a.name));
         if (!agents.length) {
             listBox.replaceChildren(el('div', { class: 'tt-card ag-empty' }, [
                 el('strong', { text: 'No agents yet' }),
@@ -350,11 +540,9 @@ function drawList(app) {
         }
         if (!rows.length) { listBox.replaceChildren(el('p', { class: 'ag-muted', text: 'No agent matches.' })); return; }
         listBox.replaceChildren(...rows.map(({ a, l }) => {
-            const right = [];
-            if (l.weOwe > 0) right.push(el('strong', { class: 'is-owe', text: `We owe ${fmt(l.weOwe)}` }));
-            if (l.advance > 0) right.push(el('strong', { class: 'is-adv', text: `Advance ${fmt(l.advance)}` }));
-            if (l.heOwes > 0) right.push(el('small', { class: 'is-due', text: `He owes ${fmt(l.heOwes)}` }));
-            if (!right.length) right.push(el('small', { class: 'is-ok', text: 'Settled' }));
+            // One number per agent (Option A): red = he has to give you, green = you have to give him.
+            const nt = netText(a.name, l.net, fmt);
+            const right = l.net ? [el('strong', { class: nt.cls, text: nt.amt }), el('small', { class: nt.cls, text: nt.short })] : [el('small', { class: 'is-ok', text: 'Settled' })];
             return el('button', { type: 'button', class: 'ag-row', onclick: () => openAgentAccount(app, a.id) }, [
                 avatar(a.name, 'ag-av'),
                 el('span', { class: 'ag-row-main' }, [
@@ -370,14 +558,13 @@ function drawList(app) {
     listHost.replaceChildren(
         el('div', { class: 'ui-card ag-head' }, [
             el('div', { class: 'ag-head-row' }, [
-                el('div', {}, [el('h2', { class: 'page-title', text: 'Agents' }), el('p', { class: 'page-sub', text: 'Brokers who bring bores · commission & advances' })]),
+                el('div', {}, [el('h2', { class: 'page-title', text: 'Agents' }), el('p', { class: 'page-sub', text: 'Brokers who bring you bores' })]),
                 btn('Add agent', { kind: 'pri', ic: 'user-plus', onclick: () => openAgentForm(app, null, () => drawList(app)) })
             ]),
             el('div', { class: 'ag-kpis' }, [
-                el('div', { class: 'ag-kpi is-owe' }, [el('span', { text: 'Commission we owe' }), el('strong', { text: fmt(tot.weOwe) })]),
-                el('div', { class: 'ag-kpi is-due' }, [el('span', { text: 'Agents owe us' }), el('strong', { text: fmt(tot.heOwes) })])
+                el('div', { class: 'ag-kpi is-due' }, [el('span', { text: 'Agents have to give you' }), el('strong', { text: fmt(tot.get) })]),
+                el('div', { class: 'ag-kpi is-owe' }, [el('span', { text: 'You have to give agents' }), el('strong', { text: fmt(tot.give) })])
             ]),
-            tot.advance > 0 ? el('p', { class: 'ag-muted', text: `Advance with agents: ${fmt(tot.advance)} (cut from their next commissions)` }) : null,
             agents.length > 4 ? el('div', { class: 'ag-search' }, [icon('search'), search]) : null
         ]),
         listBox
