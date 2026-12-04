@@ -1,0 +1,184 @@
+// Subscription ended (v2.33, server 0023): what the app locks and what keeps working, for an owner
+// with two rigs. Access comes from the phone's saved copy (cloud traffic is blocked).
+//   npm run build && npx vite preview --port 4173      (in one terminal)
+//   node e2e/sublock.e2e.mjs                             (in another)
+// A: every rig ended → no new bills, premium features locked, old bills and payments still work.
+// B: only one rig ended → only that rig stops new bills; premium features stay.
+// C: renewed → everything opens again.
+import { startHarness, wait, BASE } from './harness.mjs';
+
+const { p, OUT, check, app, typeInto, clickId, step, freshCompany, finish } = await startHarness('sublock');
+
+const R1 = '00000000-0000-4000-8000-00000000bb01';
+const R2 = '00000000-0000-4000-8000-00000000bb02';
+const past = new Date(Date.now() - 5 * 864e5).toISOString();
+const future = new Date(Date.now() + 60 * 864e5).toISOString();
+const rig = (id, name, prefix, active, isDefault) => ({ id, name, bill_prefix: prefix, is_default: isDefault, active, archived: false, trial_ends_at: active ? future : past, paid_until: null });
+
+async function setAccess(r1Active, r2Active, currentRigId = R1) {
+    await app((a) => {
+        localStorage.setItem('drillrig_access_v1', JSON.stringify({
+            userId: 'u-own', userName: 'Murugan', companyId: 'c1', companyName: 'Sri Murugan Borewells', role: 'owner', perms: {}, accessRev: '1',
+            rigs: a.rigs, companies: [], invites: [], currentRigId: a.current, updatedAt: Date.now()
+        }));
+    }, { rigs: [rig(R1, 'Rig 1', 'SM', r1Active, true), rig(R2, 'Rig 2', 'R2', r2Active, false)], current: currentRigId });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await wait(900);
+    await app(() => {
+        const a = window.boreBillApp;
+        window.__toasts = [];
+        const orig = a.showToast.bind(a);
+        a.showToast = (m) => { window.__toasts.push(String(m)); return orig(m); };
+    });
+}
+async function seedOldBill() {
+    await app((rigId) => {
+        const a = window.boreBillApp;
+        a.history = [{
+            id: 'old1', billNo: 'SM-100', billDate: '2026-11-20', createdAt: '2026-11-20T10:00:00Z', custName: 'Selvam', custPhone: '9876543210', custLocation: 'Rasipuram', rigId,
+            snapshot: { docType: 'INVOICE', grandTotal: 50000, totalBeforePaymentDiscount: 50000, totalDepth: 400 },
+            payments: [{ id: 'p1', date: '2026-11-20', amount: 10000, mode: 'Cash' }]
+        }];
+        a.syncBillPaymentSnapshot(a.history[0]);
+        a.saveToStorage('borebill_history', a.history);
+    }, R1);
+}
+const state = () => app(() => {
+    const html = document.documentElement.classList;
+    const vis = (el) => !!el && el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+    const banner = document.getElementById('rigStatusBanner');
+    return {
+        ended: html.contains('sub-ended'),
+        locked: ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents', 'bills', 'team'].filter((k) => html.contains(`no-${k}`)),
+        banner: banner && !banner.hidden ? banner.innerText.replace(/\s+/g, ' ').trim() : '',
+        renew: !!banner?.querySelector('.rig-renew-btn[href*="wa.me"]'),
+        dashBtn: vis(document.getElementById('headerDashboardBtn'))
+    };
+});
+const tiles = async () => {
+    await app(() => window.boreBillApp.switchTab('tab-brand', false, false));
+    await wait(400);
+    return app(() => [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent));
+};
+async function tryNewBill() {
+    await app(() => window.boreBillApp.switchTab('tab-bill', false, false));
+    await wait(300);
+    await app(() => { window.__toasts = []; });
+    const before = await app(() => window.boreBillApp.history.length);
+    await typeInto('custName', 'Ganesan');
+    await clickId('saveBillHistoryBtn');
+    await wait(900);
+    await app(() => { const pop = document.getElementById('billPreviewPopup'); if (pop && !pop.hidden) window.boreBillApp.closeBillPreviewPopup?.(); });
+    return app((n) => ({ added: window.boreBillApp.history.length - n, toasts: window.__toasts.slice() }), before);
+}
+
+// ---------------------------------------------------------------- A: every rig ended
+await freshCompany();
+await setAccess(false, false);
+await seedOldBill();
+
+await step('A1 locks paid features (reports, P&L, workers, stock, expenses, agents); bills and team stay', async () => {
+    const s = await state();
+    const want = ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents'];
+    check('A1 html sub-ended + no-<premium> classes; bills and team not locked', s.ended && want.every((k) => s.locked.includes(k)) && !s.locked.includes('bills') && !s.locked.includes('team'), s);
+});
+
+await step('A2 bill screen banner says what is locked, with a Renew button (owner)', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(300);
+    const s = await state();
+    check('A2 banner: "Subscription ended", old bills work, entries/reports locked, Renew via WhatsApp',
+        /Subscription ended/.test(s.banner) && /Old bills, dues and payments still work/.test(s.banner) && /reports/.test(s.banner) && s.renew, s.banner);
+    await p.screenshot({ path: `${OUT}/a2_banner.png` });
+});
+
+await step('A3 owner dashboard button is hidden', async () => {
+    const s = await state();
+    check('A3 header dashboard (reports) button hidden', !s.dashBtn, s);
+});
+
+await step('A4 a new bill is refused with a clear message; nothing saved', async () => {
+    const r = await tryNewBill();
+    check('A4 save refused: 0 bills added, toast "subscription ended — renew"', r.added === 0 && r.toasts.some((t) => /subscription ended/i.test(t) && /renew/i.test(t)), r);
+});
+
+await step('A5 old bills still open and take a payment', async () => {
+    await app(() => { window.boreBillApp.switchTab('tab-history'); window.boreBillApp.renderHistoryList?.(''); }); await wait(500);
+    const btn = await app(() => { const b = document.querySelector('.bl-card[data-billid="old1"] .hist-record-pay-btn'); return !!b && b.offsetParent !== null; });
+    await p.screenshot({ path: `${OUT}/a5_history.png` });
+    await app(() => window.boreBillApp.openRecordPaymentModal('old1')); await wait(400);
+    await typeInto('rpmAmountInput', 15000);
+    await clickId('rpmSavePaymentBtn'); await wait(600);
+    const r = await app(() => { const a = window.boreBillApp; const b = a.history.find((x) => x.id === 'old1'); return { paid: a.getBillPaidAmount(b), due: a.getBillPendingAmount(b), bills: a.history.length }; });
+    await app(() => window.boreBillApp.closeRecordPaymentModal?.());
+    check('A5 history shows the old bill with "record payment"; ₹15,000 saved (paid ₹25,000, due ₹25,000)', btn && r.paid === 25000 && r.due === 25000 && r.bills === 1, { btn, ...r });
+});
+
+await step('A6 Settings: Agents tile gone; Team & rigs still there (renew + coupons)', async () => {
+    const t = await tiles();
+    check('A6 menu tiles: no Agents; Backup / Company profile still shown', !t.includes('Agents') && t.includes('Backup') && t.includes('Company profile'), t);
+    await p.screenshot({ path: `${OUT}/a6_settings.png` });
+});
+
+await step('A7 reports page shows "Reports are locked"', async () => {
+    await p.goto(`${BASE}/dashboard.html`, { waitUntil: 'networkidle0' }); await wait(600);
+    const txt = await app(() => document.body.innerText);
+    check('A7 dashboard.html locked with a way back to the app', /Reports are locked/.test(txt) && /bills are safe/i.test(txt), txt.slice(0, 200));
+    await p.screenshot({ path: `${OUT}/a7_reports_locked.png` });
+    await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
+});
+
+await step('A8 a new customer is refused; nothing saved', async () => {
+    await setAccess(false, false);
+    await app(() => window.boreBillApp.openCustomerPopupModal({ fromBill: false })); await wait(400);
+    const before = await app(() => (window.boreBillApp.customers || []).length);
+    await typeInto('crmCustName', 'Palani');
+    await typeInto('crmCustPhone', '9876501234');
+    await typeInto('crmCustVillage', 'Namakkal');
+    await clickId('saveCrmCustomerBtn'); await wait(500);
+    const r = await app((n) => ({ added: (window.boreBillApp.customers || []).length - n, toasts: window.__toasts.slice() }), before);
+    await app(() => window.boreBillApp.closeCustomerPopupModal?.());
+    check('A8 Add customer refused: 0 added, toast "locked — renew"', r.added === 0 && r.toasts.some((t) => /locked/.test(t) && /Renew/.test(t)), r);
+});
+
+// ---------------------------------------------------------------- B: only Rig 1 ended
+await step('B1 one rig ended: paid features stay open', async () => {
+    await setAccess(false, true, R1);
+    const s = await state();
+    check('B1 no sub-ended, no premium locks, dashboard button shown', !s.ended && s.locked.length === 0 && s.dashBtn, s);
+});
+
+await step('B2 on the ended rig: banner for that rig, new bill refused', async () => {
+    const s = await state();
+    const r = await tryNewBill();
+    check('B2 banner names Rig 1; new bill refused', /Rig 1: subscription ended/.test(s.banner) && r.added === 0 && r.toasts.some((t) => /Rig 1: subscription ended/.test(t)), { banner: s.banner, ...r });
+});
+
+await step('B3 on the active rig: no banner, the save is not refused for subscription', async () => {
+    await setAccess(false, true, R2);
+    await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(300);
+    const s = await state();
+    const r = await tryNewBill();
+    check('B3 Rig 2 active: no ended banner, no subscription toast', !/subscription ended/i.test(s.banner) && !r.toasts.some((t) => /subscription ended/i.test(t)), { banner: s.banner, ...r });
+});
+
+// ---------------------------------------------------------------- C: renewed
+await step('C1 renewed: everything opens again', async () => {
+    await setAccess(true, true, R1);
+    await app(() => { window.boreBillApp.openCustomerPopupModal({ fromBill: false }); }); await wait(400);
+    const before = await app(() => (window.boreBillApp.customers || []).length);
+    await typeInto('crmCustName', 'Palani');
+    await typeInto('crmCustPhone', '9876501234');
+    await typeInto('crmCustVillage', 'Namakkal');
+    await clickId('saveCrmCustomerBtn'); await wait(500);
+    const added = await app((n) => (window.boreBillApp.customers || []).length - n, before);
+    await app(() => window.boreBillApp.closeCustomerPopupModal?.());
+    check('C1b after renewal a new customer saves', added === 1, { added });
+    const s = await state();
+    const t = await tiles();
+    check('C1 no locks, no banner, dashboard button and Agents tile back', !s.ended && s.locked.length === 0 && !s.banner && s.dashBtn && t.includes('Agents'), { s, t });
+    await p.goto(`${BASE}/dashboard.html`, { waitUntil: 'networkidle0' }); await wait(600);
+    const txt = await app(() => document.body.innerText);
+    check('C1a reports page opens normally', !/Reports are locked/.test(txt), txt.slice(0, 120));
+});
+
+await finish();
