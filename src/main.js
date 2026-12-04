@@ -31,6 +31,7 @@ import { applyRoleClass } from './cloud/access.js';
 import { initRigBar } from './features/team/rigBar.js';
 import { initTeamUI } from './features/team/teamUI.js';
 import { captureJoinCode } from './features/team/joinLink.js';
+import { captureRefCode, initReferralAutoApply } from './features/team/rewards.js';
 import { initAnalytics, trackScreen } from './analytics.js';
 import { initComingSoon } from './features/settings/comingSoon.js';
 import { applyNavIcons3d } from './ui/navIcons3d.js';
@@ -79,6 +80,7 @@ async function boot() {
         if (FEATURES.pipeStock) initStockUI(window.boreBillApp);
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in
+        captureRefCode(); // ?ref=CODE from a referral link: saved for the new business after sign-in
         initAnalytics(); // live site only; no personal data (see src/analytics.js)
         {
             const app = window.boreBillApp;
@@ -99,6 +101,7 @@ async function boot() {
         initSignInGate(window.boreBillApp); // sign-in is required before using the app
         initTestLogin(window.boreBillApp); // local testing only (?test=1 on localhost / Wi-Fi address)
         initTeamUI(window.boreBillApp);
+        initReferralAutoApply(window.boreBillApp); // owner of a new business that came through ?ref=: save the code once
         initRigWork(window.boreBillApp); // Rig work tab (bottom bar)
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)

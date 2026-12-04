@@ -14,6 +14,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
+import { rewardsCard } from './rewards.js';
 
 const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', office: 'Office staff', driver: 'Manager' };
 /** What the owner can tick for office staff (server: drillrig.clean_perms, migration 0014). */
@@ -268,6 +269,8 @@ function openSheet(app) {
             isOwner ? paymentEditCard(app) : null,
             isOwner ? label('Owners & partners') : null,
             isOwner ? ownersCard() : null,
+            isOwner ? label('Offers & referrals') : null,
+            isOwner ? rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } }) : null,
             noRig.length || noRigInvites.length ? label('Not on a rig yet') : null,
             noRig.length || noRigInvites.length ? el('div', { class: 'tt-card' }, [
                 el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'They cannot make bills until you give them a rig. Tap a name.' })]),
