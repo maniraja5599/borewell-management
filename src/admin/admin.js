@@ -455,7 +455,11 @@ function validBadge(t, short = false) {
     if (!t) return h('span', { class: 'muted', text: '—' });
     const d = daysLeft(t);
     const cls = d <= 7 ? 'bad' : d <= 30 ? 'warn' : 'ok';
-    const text = d < 0 ? `Ended ${-d}d ago` : d === 0 ? 'Ends today' : short ? `${num(d)}d left` : `${num(d)} days left`;
+    // Within an hour of the end (End now, or a phone clock a little off) it reads as ended, not "1 day left".
+    const ago = Math.floor((Date.now() - t) / DAY_MS);
+    const text = t <= Date.now() + 3600e3 ? (ago < 1 ? 'Ended today' : `Ended ${num(ago)}d ago`)
+        : d <= 1 ? (t - Date.now() < 12 * 3600e3 ? 'Ends today' : '1 day left')
+            : short ? `${num(d)}d left` : `${num(d)} days left`;
     return h('span', { class: `days ${cls}`, title: `Valid till ${full(new Date(t).toISOString())}`, text });
 }
 // company id -> { until: soonest end among its active rigs, rigs }. null when 0021 is not installed.
@@ -946,7 +950,7 @@ function subGroups(rigs) {
     }
     for (const b of map.values()) {
         const d = daysLeft(b.until);
-        b.status = b.until <= Date.now() ? 'expired' : d <= 7 ? 'soon7' : d <= 30 ? 'soon30' : 'active';
+        b.status = b.until <= Date.now() + 3600e3 ? 'expired' : d <= 7 ? 'soon7' : d <= 30 ? 'soon30' : 'active';
         b.ended_rigs = b.rigs.filter((g) => validOf(g) <= Date.now()).length;
     }
     return [...map.values()];
