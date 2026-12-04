@@ -87,7 +87,7 @@ function writeLocal(app, local, changed) {
         app.history = local.history;
     }
     // Lists with their own screens: save and tell those screens (drillrig:<list>-changed).
-    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance']) {
+    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents']) {
         if (!changed.has(name)) continue;
         storage.setList(STORAGE_KEYS[name], local[name]);
         try { window.dispatchEvent(new CustomEvent(`drillrig:${name}-changed`)); } catch { /* ignore */ }
@@ -263,10 +263,10 @@ function allowedWipes() {
 
 /**
  * Only rows this person may upload; and not ones the server already refused unchanged.
- * Stock, workers, tools and cash wait on the phone until the server supports them (0005 / 0014 / 0016 / 0017);
+ * Stock, workers, tools, cash and agents wait on the phone until the server supports them (0005 / 0014 / 0016 / 0017 / 0021);
  * drivers (retired role) never upload them.
  */
-const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance' };
+const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents' };
 export function filterPushable(rows, role, rejected = {}, caps = []) {
     return rows.filter((r) => {
         if (KIND_CAP[r.kind] && (!caps.includes(KIND_CAP[r.kind]) || role === 'driver')) return false;

@@ -64,7 +64,8 @@ export class HistoryBackupListeners {
                 workers: storage.getList(STORAGE_KEYS.workers) || [],
                 tools: storage.getList(STORAGE_KEYS.tools) || [],
                 cash: storage.getList(STORAGE_KEYS.cash) || [],
-                attendance: storage.getList(STORAGE_KEYS.attendance) || []
+                attendance: storage.getList(STORAGE_KEYS.attendance) || [],
+                agents: storage.getList(STORAGE_KEYS.agents) || [] // agents / brokers (2.31)
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);

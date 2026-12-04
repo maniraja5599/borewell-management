@@ -16,9 +16,10 @@ export const SETTING_IDS = ['brand', 'rates', 'rateProfiles', 'savedExtras', 'sa
  *   tool   — bits and hammers bought for a rig (migration 0014)
  *   cash   — expenses, diesel, cash in, hand-overs (migration 0016)
  *   attendance — one worker, one day (migration 0017)
+ *   agent  — agents / brokers, with the money given to them in `payments` (migration 0021)
  * A new list kind is added here, in STORAGE_KEYS / BIG_LISTS, and on the server.
  */
-export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance' });
+export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents' });
 export const LIST_NAMES = Object.freeze(Object.values(LIST_KINDS));
 
 /** Fast 53-bit string hash (cyrb53). Plenty for change detection. */
@@ -164,7 +165,8 @@ export function planPull(rows, index, hashes, { firstSync = false, defaults = nu
             // A bill paid on two phones at once (owner + manager): money must never be lost, so the
             // other phone's payments are added to this phone's copy (which is then uploaded).
             const mine = index.get(key)?.data;
-            const merged = row.kind === 'bill' && !row.deleted && mine ? mergeBillPayments(mine, row.data) : null;
+            // An agent's money entries (commission paid, advances) are merged the same way.
+            const merged = (row.kind === 'bill' || row.kind === 'agent') && !row.deleted && mine ? mergeBillPayments(mine, row.data) : null;
             if (merged) apply.push({ kind: row.kind, id: row.id, data: merged, deleted: false, key, hash: hashData(merged), merged: true });
             continue;
         }

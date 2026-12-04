@@ -35,11 +35,11 @@ function emit() {
 
 // 'driver' is retired (0014 made every driver a manager) but kept so an old saved state still loads.
 const ROLES = ['owner', 'manager', 'office', 'driver'];
-/** Office staff permissions the owner can tick (server: drillrig.clean_perms, migration 0014). */
-export const PERMS = ['bills', 'reports', 'pnl', 'team', 'workers', 'stock', 'expenses'];
+/** Office staff permissions the owner can tick (server: drillrig.clean_perms, migrations 0014 / 0021). */
+export const PERMS = ['bills', 'reports', 'pnl', 'team', 'workers', 'stock', 'expenses', 'agents'];
 // What each role may do without ticks. Office staff get only what the owner ticked.
 const ROLE_PERMS = {
-    manager: ['bills', 'reports', 'workers', 'stock', 'expenses'],
+    manager: ['bills', 'reports', 'workers', 'stock', 'expenses', 'agents'],
     driver: ['bills']
 };
 

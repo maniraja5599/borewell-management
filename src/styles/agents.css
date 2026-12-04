@@ -1,0 +1,133 @@
+/* Agents / brokers (4 Dec 2026, preview canvas "New Bill – Agent booking"):
+   New Bill booking card (#agentBookingCard), agent picker, Customers → Agents list, agent account.
+   Builds on the shared sheet look (team-v2.css tt-*) and popup colours (popups-v2.css --pp-*). */
+
+/* ---------- shared bits ---------- */
+.ag-muted { margin: 0; font: 500 12.5px/1.45 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-mut); }
+.ag-av { width: 40px; height: 40px; font-size: 16px; }
+.ag-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.ag-row-main strong { font: 700 15px/1.25 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-row-main small { font: 500 12.5px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.ag-wide { flex: 1 1 200px; }
+.ag-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ag-seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ag-rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.ag-rule-grid .tt-field label { font-size: 12.5px; }
+.ag-rule-grid .tt-hint { font-size: 11.5px; }
+.ag-num { height: 44px; }
+.ag-note { height: auto; min-height: 64px; padding: 10px 12px; line-height: 1.4; resize: vertical; font-size: 15px; }
+.ag-note-box { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; font: 500 13px/1.45 Inter, 'Noto Sans Tamil', sans-serif; }
+.ag-note-box svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.ag-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 46px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
+.ag-search .tt-input { border: 0; box-shadow: none; height: 44px; padding: 0; }
+.ag-search svg { width: 16px; height: 16px; color: var(--pp-mut); }
+.ag-empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ag-empty strong { font: 800 16px/1.2 Inter, sans-serif; }
+.ag-empty p { margin: 0; font: 500 13.5px/1.5 Inter, sans-serif; color: var(--pp-mut); }
+.is-owe { color: #9a4a00 !important; }
+.is-adv { color: #1d4ed8 !important; }
+.is-due { color: var(--pp-due) !important; }
+.is-ok, .is-paid { color: var(--pp-pri) !important; }
+
+/* ---------- New Bill: booking card ---------- */
+.agb-card { display: flex; flex-direction: column; gap: 10px; padding: 14px !important; }
+.agb-card[hidden] { display: none !important; }
+.agb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.agb-title { display: inline-flex; align-items: center; gap: 6px; font: 800 12px/1 Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pp-mut); }
+.agb-title svg { width: 15px; height: 15px; }
+.agb-hint { font: 500 12px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-mut); }
+.agb-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.agb-seg label { height: 42px; font-size: 14.5px; }
+.agb-agent { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid #bbdcc6; background: var(--pp-pri-soft); }
+.agb-link { flex: none; min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--pp-pri); font: 700 14px/1 Inter, sans-serif; cursor: pointer; }
+.agb-soft { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px dashed #cbd5e1; background: #fff; color: #334155; font: 600 13.5px/1.3 Inter, 'Noto Sans Tamil', sans-serif; text-align: left; cursor: pointer; }
+.agb-soft svg { flex: none; width: 16px; height: 16px; color: var(--pp-mut); }
+.agb-info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font: 500 13px/1.45 Inter, 'Noto Sans Tamil', sans-serif; }
+.agb-info .agb-link { padding: 0; min-height: 32px; color: #1d4ed8; }
+.agb-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--pp-line); background: #fff; }
+.agb-parts { display: flex; flex-direction: column; gap: 4px; }
+.agb-part { display: flex; justify-content: space-between; gap: 8px; font: 500 14px/1.35 Inter, sans-serif; color: var(--pp-ink); }
+.agb-part strong { font-weight: 700; }
+.agb-total { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px dashed var(--pp-line); font: 700 14px/1 Inter, sans-serif; }
+.agb-total strong { font: 800 19px/1 var(--pp-head, 'Plus Jakarta Sans'), Inter, sans-serif; }
+.agb-sub { font: 700 12.5px/1 Inter, sans-serif; color: var(--pp-mut); margin-top: 2px; }
+.agb-modes { display: flex; flex-direction: column; gap: 6px; }
+.agb-mode { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--pp-line); background: #fff; cursor: pointer; }
+.agb-mode input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: var(--pp-pri); flex: none; }
+.agb-mode:has(input:checked) { border: 2px solid var(--pp-pri); padding: 9px 11px; background: var(--pp-pri-soft); }
+.agb-mode:has(input:focus-visible) { outline: 2px solid var(--pp-pri); outline-offset: 1px; }
+.agb-mode.is-off { opacity: 0.55; cursor: not-allowed; }
+.agb-mode-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agb-mode-txt strong { font: 700 14px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-ink); }
+.agb-mode-txt small { font: 500 12.5px/1.35 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-mut); }
+
+/* ---------- picker / lists ---------- */
+.ag-pick-list, .ag-list { display: flex; flex-direction: column; gap: 8px; }
+.ag-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--pp-line); background: #fff; cursor: pointer; text-align: left; }
+.ag-row:active { background: var(--pp-bg); }
+.ag-row-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: 700 13px/1.25 Inter, sans-serif; max-width: 45%; text-align: right; }
+.ag-row-right small { font: 600 12px/1.25 Inter, sans-serif; }
+.ag-chev svg { width: 16px; height: 16px; color: var(--pp-mut); }
+
+/* ---------- Customers tab: Customers | Agents ---------- */
+.ag-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; margin: 0 0 12px; border-radius: 14px; background: #e8eeea; border: 1px solid var(--pp-line); }
+.ag-switch[hidden] { display: none; }
+.ag-sw { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: #475569; font: 600 14.5px/1 Inter, sans-serif; cursor: pointer; }
+.ag-sw svg { width: 16px; height: 16px; }
+.ag-sw.is-on { background: #fff; color: var(--pp-pri-d); font-weight: 800; box-shadow: 0 1px 3px rgba(15, 26, 20, 0.12); }
+#tab-customers.show-agents > :not(.ag-switch):not(.ag-panel) { display: none !important; }
+.ag-panel { display: flex; flex-direction: column; gap: 10px; }
+.ag-panel[hidden] { display: none; }
+.ag-head { display: flex; flex-direction: column; gap: 12px; }
+.ag-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ag-head-row .page-title { margin: 0; }
+.ag-head-row .page-sub { margin: 2px 0 0; }
+.ag-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ag-kpi { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--pp-line); background: #fff; }
+.ag-kpi span { font: 600 12px/1.2 Inter, sans-serif; color: var(--pp-mut); }
+.ag-kpi strong { font: 800 18px/1.1 Inter, sans-serif; }
+.ag-kpi.is-owe { background: #fff7ed; border-color: #fed7aa; }
+.ag-kpi.is-owe strong { color: #9a4a00; }
+.ag-kpi.is-due strong { color: var(--pp-due); }
+
+/* ---------- agent account ---------- */
+.ag-top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ag-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--pp-line); background: #fff; }
+.ag-box.is-owe { background: #fff7ed; border-color: #fed7aa; }
+.ag-box.is-adv { background: #eff6ff; border-color: #bfdbfe; }
+.ag-box.is-due { background: var(--pp-due-bg); border-color: var(--pp-due-line); }
+.ag-box-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 180px; }
+.ag-box-lbl { font: 700 12.5px/1.2 Inter, sans-serif; color: #475569; }
+.ag-box-amt { font: 800 24px/1.1 Inter, sans-serif; color: var(--pp-ink); }
+.ag-box.is-owe .ag-box-amt { color: #9a4a00; }
+.ag-box.is-adv .ag-box-amt { color: #1d4ed8; }
+.ag-box.is-due .ag-box-amt { color: var(--pp-due); }
+.ag-box-sub { font: 500 12.5px/1.4 Inter, sans-serif; color: #475569; }
+.ag-box-btns { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+.ag-lines { padding: 4px 0 !important; }
+.ag-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--pp-hair); background: none; text-align: left; cursor: pointer; }
+.ag-line:last-child { border-bottom: 0; }
+.ag-line.is-money { cursor: default; }
+.ag-line-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ag-line-main strong { font: 600 14px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-line-main small { font: 500 12px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-line-amt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: 700 14px/1.2 Inter, sans-serif; }
+.ag-line-amt small { font: 500 11.5px/1.2 Inter, sans-serif; color: var(--pp-mut); }
+.ag-undo { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 0 6px; border: 1px solid var(--pp-line); border-radius: 8px; background: #fff; color: var(--pp-mut); cursor: pointer; font: 700 12px/1 Inter, sans-serif; }
+.ag-undo svg { width: 14px; height: 14px; }
+.ag-undo.is-sure { color: var(--pp-due); border-color: var(--pp-due-line); }
+
+/* saved bill pop-up: Agent row (same look as Work details) */
+.ag-sbv { margin-top: 10px; }
+
+/* Menu: Agents tile; an odd last tile takes the full row */
+.menu-tile-ic.is-teal { background: #ccfbf1; color: #0f766e; }
+.menu-tiles > .menu-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+@media (max-width: 360px) {
+    .ag-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ag-two { grid-template-columns: minmax(0, 1fr); }
+    .ag-box-btns { flex-direction: row; flex-wrap: wrap; width: 100%; }
+    .ag-box-btns .tt-btn { flex: 1 1 120px; }
+}

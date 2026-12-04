@@ -4,6 +4,7 @@ import { ratesForSnapshot } from '../../core/billRates.js';
 import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
 import { findLikelyDuplicateBill, showDuplicateBillSheet } from '../bill/duplicateBill.js';
+import { applyAgentBooking } from '../agents/agentBill.js';
 
 export class HistoryMixin {
     saveCurrentBillToHistory({ allowDuplicate = false } = {}) {
@@ -190,6 +191,7 @@ export class HistoryMixin {
                 };
                 if (removedPaymentIds.length) this.history[idx].removedPaymentIds = [...new Set(removedPaymentIds)];
                 else delete this.history[idx].removedPaymentIds;
+                applyAgentBooking(this, this.history[idx]); // agent + his commission payment (features/agents)
                 this.syncBillPaymentSnapshot(this.history[idx]);
                 const overpaid = this.getBillOverpaidAmount(this.history[idx]);
                 this.saveToStorage(STORAGE_KEYS.history, this.history, []); // replaced, not edited in place
@@ -257,6 +259,7 @@ export class HistoryMixin {
         // ...and shows who made it (owner, partner, manager or driver).
         const me = currentUser();
         if (me) record.createdBy = { id: me.id, name: me.name, role: me.role };
+        applyAgentBooking(this, record); // booked through an agent (features/agents)
         this.syncBillPaymentSnapshot(record);
 
         this.history.unshift(record);

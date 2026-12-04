@@ -16,5 +16,10 @@ export const FEATURES = {
     rigWork: false,
     // New look (15 Nov 2026): the approved "merged" design: current app colours with the clean
     // preview layout. Off = the previous look. Only CSS (html.ui-v3) depends on it.
-    uiV3: true
+    uiV3: true,
+    // Agents / brokers (4 Dec 2026): "Through agent" on New Bill (commission per ft for drilling
+    // and each casing size, or fixed; who pays us), Agents next to Customers, agent account
+    // (commission, advances, what he owes). Seen only with the "agents" permission. Off = all of
+    // it hidden; agent details already saved on bills stay on them.
+    agents: true
 };

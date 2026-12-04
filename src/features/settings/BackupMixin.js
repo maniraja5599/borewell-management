@@ -49,7 +49,8 @@ export class BackupMixin {
                         [STORAGE_KEYS.workers, parsed.workers, 'wkr', 'workers'],
                         [STORAGE_KEYS.tools, parsed.tools, 'tool', 'tools'],
                         [STORAGE_KEYS.cash, parsed.cash, 'cash', 'cash'],
-                        [STORAGE_KEYS.attendance, parsed.attendance, 'att', 'attendance']
+                        [STORAGE_KEYS.attendance, parsed.attendance, 'att', 'attendance'],
+                        [STORAGE_KEYS.agents, parsed.agents, 'agt', 'agents']
                     ]) {
                         if (!Array.isArray(list)) continue;
                         this.saveToStorage(key, sanitizeList(list, prefix), []);

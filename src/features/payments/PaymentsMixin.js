@@ -6,6 +6,9 @@ import { paymentEditCheck, paymentEditSettings } from './paymentEditRules.js';
 export class PaymentsMixin {
     /** May the person on this phone change this saved payment now? (paymentEditRules.js) */
     paymentEditCheckFor(p) {
+        // The agent's commission on "agent pays bill − commission" bills follows the bill's agent
+        // settings (Agent row on the saved bill), never edited as a payment.
+        if (p?.agentCommission) return { ok: false, reason: 'agent' };
         return paymentEditCheck(p, { owner: isOwnerOrLocal(), bills: can('bills') }, this.brand);
     }
 
@@ -295,7 +298,7 @@ export class PaymentsMixin {
                 <div class="rpm-hi-right">
                     <span class="rpm-hi-amt">${Math.round(Number(p.amount) || 0) > 0 ? this.formatINR(p.amount) : 'Discount'}${Number(p.discount) > 0 ? `<small class="rpm-hi-disc">${Math.round(Number(p.amount) || 0) > 0 ? '+ ' : ''}${this.formatINR(p.discount)}${Math.round(Number(p.amount) || 0) > 0 ? ' discount' : ''}</small>` : ''}</span>
                     <span class="rpm-hi-acts">${ed.ok ? `<button type="button" class="rpm-hi-edit-btn" data-payid="${this.escapeHtml(String(p.id))}" title="${till ? `Edit (till ${this.escapeHtml(till)})` : 'Edit'}" aria-label="Edit payment ${idx + 1}">✏️</button>` : ''}
-                    <button type="button" class="rpm-hi-del-btn" data-payid="${this.escapeHtml(String(p.id))}" title="Remove" aria-label="Remove payment ${idx + 1}">✕</button></span>
+                    ${p.agentCommission ? '<small class="rpm-hi-till">set by agent</small>' : `<button type="button" class="rpm-hi-del-btn" data-payid="${this.escapeHtml(String(p.id))}" title="Remove" aria-label="Remove payment ${idx + 1}">✕</button>`}</span>
                 </div>
             </div>
         `;
@@ -592,6 +595,7 @@ export class PaymentsMixin {
         const entries = this.ensureBillPaymentsArray(item);
         const idx = entries.findIndex(p => p.id === payId);
         if (idx === -1) return;
+        if (entries[idx].agentCommission) { this.showToast("This is the agent's commission. Change it from the bill's Agent row."); return; }
 
         const removed = entries[idx];
         entries.splice(idx, 1);

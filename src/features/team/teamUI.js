@@ -24,6 +24,7 @@ const PERM_INFO = [
     ['workers', 'Workers & attendance', 'Operators, helpers, drivers'],
     ['stock', 'Stock & purchases', 'Bits, hammers, casing pipes'],
     ['expenses', 'Expenses & cash', 'Expenses, diesel, cash; tick hand-overs received'],
+    ['agents', 'Agents & commission', 'Agents list, commission, money given to agents'],
     ['team', 'Add managers', 'Invite managers and change their rigs'],
     ['pnl', 'Profit & loss', 'Coming soon']
 ];

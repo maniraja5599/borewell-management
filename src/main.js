@@ -13,6 +13,7 @@ import './styles/logo-cropper.css'; // logo crop sheet + same logo fit everywher
 import './styles/header-notice.css'; // top-bar notice: light pill drops in + shine (2 Dec 2026)
 import './styles/bills-filter.css'; // Bills filter B: payment switch, date chips, sort (2 Dec 2026)
 import './styles/bill-view.css'; // preview 1-B, saved bill 2-A, work details 3-A (2 Dec 2026)
+import './styles/agents.css'; // agents / brokers: booking card on New Bill, agents list & account (4 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
@@ -37,6 +38,7 @@ import { initComingSoon } from './features/settings/comingSoon.js';
 import { applyNavIcons3d } from './ui/navIcons3d.js';
 import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
+import { initAgents } from './features/agents/agentBill.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -78,6 +80,7 @@ async function boot() {
         if (footerNum) footerNum.textContent = supportWhatsAppDisplay();
         initRigBar(window.boreBillApp);
         if (FEATURES.pipeStock) initStockUI(window.boreBillApp);
+        if (FEATURES.agents) initAgents(window.boreBillApp); // agents / brokers: New Bill booking, Customers → Agents
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in
         captureRefCode(); // ?ref=CODE from a referral link: saved for the new business after sign-in

@@ -5,6 +5,8 @@ import { isOwnerOrLocal, getAccess, visibleRigs, can } from '../../cloud/access.
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
 import { slabLadderEnd } from '../../core/slabEngine.js';
+import { agentsAllowed, getAgents } from '../agents/agentStore.js';
+import { agentsTotals } from '../agents/agentMath.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -23,6 +25,12 @@ export function initMenuTiles(app) {
             const p = app.getActiveRateProfile?.();
             const end = slabLadderEnd(app.rates) || 0;
             tiles.push(tile('calculator', 'is-green', 'Rates & slabs', `${p?.name || 'Standard'}${end ? ` · to ${end.toLocaleString('en-IN')} ft` : ''}`, () => app.switchTab('tab-rates')));
+        }
+        if (agentsAllowed() && app.openAgentsList) {
+            const agents = getAgents();
+            const t = agents.length ? agentsTotals(agents, app.history || []) : null;
+            const sub = !agents.length ? 'Brokers who bring bores' : t.weOwe > 0 ? `${agents.length} · we owe ${app.formatINR(t.weOwe)}` : `${agents.length} agent${agents.length === 1 ? '' : 's'} · commission`;
+            tiles.push(tile('handshake', 'is-teal', 'Agents', sub, () => app.openAgentsList()));
         }
         const team = document.getElementById('teamCard');
         if (team && !team.hidden) {
