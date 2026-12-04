@@ -1148,36 +1148,63 @@ function couponState(c) {
     return ['free', 'Live'];
 }
 const randomCode = (prefix = 'DRILL') => prefix + Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[b % 31]).join('');
-const field = (label, input, hint) => h('label', { class: 'fld' }, [h('span', { text: label }), input, hint ? h('small', { text: hint }) : null]);
+const field = (label, input, hint) => h('label', { class: 'fld' }, [h('span', { text: label }), input, hint ? (typeof hint === 'string' ? h('small', { text: hint }) : hint) : null]);
 const dateIn = (v) => h('input', { type: 'date', value: v ? ymd(v) : '' });
 
 function couponForm(existing, onSaved, onCancel) {
     const c = existing || { kind: 'days', value: 30, per_business: 1, min_rigs: 1, active: true };
     let kind = c.kind;
-    const code = h('input', { type: 'text', value: c.code || '', placeholder: 'e.g. FREE30', maxlength: 20, style: 'text-transform:uppercase', required: true });
-    const value = h('input', { type: 'number', min: 1, value: c.value ?? '', required: true });
-    const unit = h('span', { class: 'unit' });
-    const maxUses = h('input', { type: 'number', min: 1, value: c.max_uses ?? '', placeholder: 'No limit' });
-    const perBiz = h('input', { type: 'number', min: 1, max: 100, value: c.per_business ?? 1 });
-    const newOnly = h('input', { type: 'number', min: 1, max: 3650, value: c.new_only_days ?? '', placeholder: 'Everyone' });
-    const minRigs = h('input', { type: 'number', min: 1, max: 100, value: c.min_rigs ?? 1 });
+    const numIn = (attrs) => h('input', { type: 'number', inputmode: 'numeric', ...attrs });
+    const code = h('input', { type: 'text', value: c.code || '', placeholder: 'e.g. FREE30', maxlength: 20, class: 'code-in', autocapitalize: 'characters', spellcheck: 'false', required: true });
+    const value = numIn({ min: 1, value: c.value ?? '', required: true, 'aria-label': 'Amount' });
+    const pre = h('span', { class: 'affix pre' });
+    const suf = h('span', { class: 'affix suf' });
+    const maxUses = numIn({ min: 1, value: c.max_uses ?? '', placeholder: 'No limit' });
+    const perBiz = numIn({ min: 1, max: 100, value: c.per_business ?? 1 });
+    const newOnly = numIn({ min: 1, max: 3650, value: c.new_only_days ?? '', placeholder: 'Everyone' });
+    const minRigs = numIn({ min: 1, max: 100, value: c.min_rigs ?? 1 });
     const starts = dateIn(c.starts_at);
     // Every coupon needs an end date (0023). New ones start at 30 days from today.
     const ends = dateIn(c.ends_at || new Date(Date.now() + 30 * DAY_MS).toISOString());
     ends.required = true;
     ends.min = ymd(new Date().toISOString());
-    const note = h('input', { type: 'text', value: c.note || '', maxlength: 200, placeholder: 'Who is it for? (only you see this)' });
+    const note = h('input', { type: 'text', value: c.note || '', maxlength: 200, placeholder: 'Who is it for? Only you see this' });
     const active = h('input', { type: 'checkbox', checked: c.active !== false });
     const err = h('p', { class: 'form-err', hidden: true });
-    const hint = h('span', { class: 'note' });
+    const kindHint = h('small');
+    const summary = h('div', { class: 'cf-summary', role: 'status' });
+    const group = (input, before, after) => h('div', { class: 'in-group' }, [before, input, after]);
+
     const paint = () => {
-        unit.textContent = kind === 'days' ? 'days added to every rig' : kind === 'percent' ? '% off the next renewal' : '₹ off the next renewal';
+        pre.textContent = kind === 'flat' ? '₹' : '';
+        pre.hidden = kind !== 'flat';
+        suf.textContent = kind === 'days' ? 'days' : kind === 'percent' ? '%' : 'off';
         value.max = kind === 'percent' ? 100 : kind === 'days' ? 3650 : 1000000;
-        hint.textContent = kind === 'days' ? 'Free days work at once in the app.' : 'Discounts are saved on the business; give them at the next renewal and tick “Mark given”.';
+        kindHint.textContent = kind === 'days' ? 'Added to every rig at once' : 'Given by you at the next renewal';
+        const v = Number(value.value) || 0;
+        const gives = kind === 'days' ? `${num(v)} free days` : kind === 'percent' ? `${v}% off` : `${inr(v)} off`;
+        const rules = [Number(perBiz.value) > 1 ? `${perBiz.value}× per business` : 'once per business', maxUses.value ? `${num(maxUses.value)} uses in all` : 'no total limit',
+            newOnly.value ? `new businesses (≤${newOnly.value} days)` : null, Number(minRigs.value) > 1 ? `${minRigs.value}+ rigs` : null,
+            starts.value ? `from ${day(`${starts.value}T00:00:00+05:30`)}` : null, ends.value ? `till ${day(endOfDayIst(ends.value))}` : 'no end date yet'].filter(Boolean);
+        summary.replaceChildren(h('strong', { class: 'code', text: (code.value || 'CODE').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'CODE' }),
+            h('span', { text: ` · ${gives} · ${rules.join(' · ')}` }));
     };
     const kindSeg = segmented([['days', 'Free days'], ['percent', '% off'], ['flat', '₹ off']], kind, (k) => { kind = k; paint(); });
+    kindSeg.classList.add('seg-full');
+    for (const el of [code, value, maxUses, perBiz, newOnly, minRigs, starts, ends]) el.addEventListener('input', paint);
+    code.addEventListener('input', () => { const p = code.selectionStart; code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); code.setSelectionRange?.(p, p); });
+
+    // End date in one tap.
+    const setEnd = (d) => { ends.value = ymd(d.toISOString()); paint(); };
+    const endPresets = h('div', { class: 'cf-presets' }, [
+        ['30 days', () => setEnd(new Date(Date.now() + 30 * DAY_MS))],
+        ['90 days', () => setEnd(new Date(Date.now() + 90 * DAY_MS))],
+        ['31 Mar 2027', () => setEnd(new Date('2027-03-31T12:00:00+05:30'))]
+    ].map(([t, fn]) => h('button', { type: 'button', class: 'chip-btn', text: t, onclick: fn })));
     paint();
+
     const save = h('button', { type: 'submit', class: 'btn primary', text: existing ? 'Save changes' : 'Create coupon' });
+    const section = (title, kids) => h('fieldset', { class: 'cf-sec' }, [h('legend', { text: title }), h('div', { class: 'cf-grid' }, kids)]);
     return h('form', { class: 'coupon-form', onsubmit: async (e) => {
         e.preventDefault();
         err.hidden = true;
@@ -1193,21 +1220,28 @@ function couponForm(existing, onSaved, onCancel) {
             onSaved(saved);
         } catch (ex) { err.textContent = ex.message; err.hidden = false; } finally { save.disabled = false; }
     } }, [
-        h('div', { class: 'form-grid' }, [
-            field('Code', h('div', { class: 'in-row' }, [code, h('button', { type: 'button', class: 'btn', text: '🎲', title: 'Make a random code', onclick: () => { code.value = randomCode(); } })]), 'Letters and numbers, 3–20'),
-            field('What it gives', kindSeg),
-            field('Amount', h('div', { class: 'in-row' }, [value, unit])),
+        section('Offer', [
+            field('Code', h('div', { class: 'in-row' }, [code, h('button', { type: 'button', class: 'btn icon-btn', text: '🎲', title: 'Make a random code', 'aria-label': 'Make a random code', onclick: () => { code.value = randomCode(); paint(); } })]), 'Letters and numbers, 3–20'),
+            field('What it gives', kindSeg, kindHint),
+            field('Amount', group(value, pre, suf))
+        ]),
+        section('Who can use it', [
             field('Total uses', maxUses, 'Blank = no limit'),
-            field('Uses per business', perBiz),
-            field('Only businesses newer than (days)', newOnly, 'Blank = every business'),
-            field('Minimum rigs', minRigs),
-            field('Starts', starts, 'Blank = now'),
-            field('Ends', ends, 'Last day it works (required)'),
+            field('Per business', group(perBiz, null, h('span', { class: 'affix suf', text: 'times' }))),
+            field('New businesses only', group(newOnly, null, h('span', { class: 'affix suf', text: 'days old' })), 'Blank = everyone'),
+            field('Minimum rigs', minRigs)
+        ]),
+        section('When', [
+            field('Starts', starts, 'Blank = today'),
+            field('Ends (required)', ends, endPresets),
             field('Note', note)
         ]),
-        h('label', { class: 'check' }, [active, h('span', { text: 'Live (people can use it)' })]),
+        summary,
         err,
-        h('div', { class: 'bar' }, [save, onCancel ? h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: onCancel }) : null, hint])
+        h('div', { class: 'cf-actions' }, [
+            h('label', { class: 'check' }, [active, h('span', { text: 'Live — people can use it' })]),
+            h('span', { class: 'cf-spacer' }),
+            onCancel ? h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: onCancel }) : null, save])
     ]);
 }
 

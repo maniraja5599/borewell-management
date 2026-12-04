@@ -364,6 +364,42 @@
         }
         .tab-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .68rem; font-weight: 800; display: inline-grid; place-items: center; line-height: 1; }
         main > .tabs button.on .tab-badge { background: #fff; color: #b91c1c; }
+        /* v2.34.2: coupon form — sections, one control height, unit inside the box */
+        .coupon-form { display: flex; flex-direction: column; gap: 12px; }
+        .cf-sec { border: 0; padding: 0; margin: 0; min-width: 0; }
+        .cf-sec legend { font-size: .7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; padding: 0; }
+        .cf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 14px; align-items: start; }
+        .coupon-form .fld > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .coupon-form input[type="text"], .coupon-form input[type="number"], .coupon-form input[type="date"] { height: 40px; padding: 0 12px; border-radius: 10px; width: 100%; min-width: 0; font-size: .9rem; }
+        .coupon-form input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+        .coupon-form input[type="number"]::-webkit-inner-spin-button, .coupon-form input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .coupon-form .code-in { text-transform: uppercase; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .06em; font-weight: 700; }
+        .coupon-form .in-row { gap: 6px; }
+        .coupon-form .icon-btn { height: 40px; width: 44px; padding: 0; flex: none; font-size: 1rem; border-radius: 10px; }
+        .seg-full { display: grid; grid-template-columns: repeat(3, 1fr); height: 40px; border-radius: 10px; padding: 3px; }
+        .seg-full button { padding: 0 6px; border-radius: 8px; white-space: nowrap; }
+        .in-group { display: flex; align-items: stretch; height: 40px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; overflow: hidden; }
+        .in-group:focus-within { outline: 2px solid #bbf7d0; border-color: var(--brand); }
+        .coupon-form .in-group input { border: 0 !important; outline: none !important; background: transparent !important; height: 100%; border-radius: 0; flex: 1; }
+        .affix { display: flex; align-items: center; padding: 0 12px; font-size: .8rem; font-weight: 700; color: var(--muted); background: #eef2f6; white-space: nowrap; }
+        .affix.pre { padding: 0 10px; }
+        .affix[hidden] { display: none; }
+        .cf-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+        .chip-btn { font: inherit; font-size: .7rem; font-weight: 700; border: 0; background: #eef2f6; color: #334155; border-radius: 999px; padding: 3px 9px; cursor: pointer; }
+        .chip-btn:hover { background: #e2e8f0; }
+        .cf-summary { background: var(--brand-soft); color: var(--brand-dark); border-radius: 10px; padding: 9px 12px; font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
+        .cf-summary strong { font-weight: 800; }
+        .cf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid #eef1f4; padding-top: 12px; }
+        .cf-actions .check { margin: 0; }
+        .cf-spacer { flex: 1; }
+        .cf-actions .btn { height: 40px; padding: 0 18px; }
+        @media (max-width: 640px) {
+            .cf-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .cf-sec:first-of-type .fld, .cf-sec:last-of-type .fld:last-child { grid-column: 1 / -1; }
+            .cf-actions .check { flex-basis: 100%; }
+            .cf-actions .btn { flex: 1; }
+            .cf-spacer { display: none; }
+        }
     </style>
 </head>
 <body>
