@@ -20,6 +20,7 @@ const rpc = async (name, args = '', params = []) => Object.values(await one(`sel
 const validUntil = async (company) => Date.parse((await one(
     `select max(greatest(trial_ends_at, coalesce(paid_until, trial_ends_at))) as v from drillrig.rig where company_id = $1 and archived_at is null`, [company])).v);
 const DAY = 864e5;
+const END = new Date(Date.now() + 60 * 864e5).toISOString(); // 0023: coupons need an end date
 
 beforeAll(async () => {
     db = new PGlite();
@@ -42,13 +43,13 @@ beforeAll(async () => {
 describe('0021 coupons', () => {
     it('only admins make coupons', async () => {
         await as(OWNER);
-        await expect(rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'X1X', kind: 'days', value: 5 })])).rejects.toThrow(/not an admin/);
+        await expect(rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'X1X', kind: 'days', value: 5, ends_at: END })])).rejects.toThrow(/not an admin/);
         await expect(rpc('drillrig_admin_coupons')).rejects.toThrow(/not an admin/);
     });
 
     it('a days coupon adds days to every rig, once per business, up to its total uses', async () => {
         await as(ADMIN);
-        const c = await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'free-30', kind: 'days', value: 30, max_uses: 2 })]);
+        const c = await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'free-30', kind: 'days', value: 30, max_uses: 2, ends_at: END })]);
         expect(c.code).toBe('FREE30');
         await as(OWNER);
         const before = await validUntil(murugan);
@@ -69,9 +70,9 @@ describe('0021 coupons', () => {
         const past = new Date(Date.now() - DAY).toISOString();
         const future = new Date(Date.now() + DAY).toISOString();
         await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'OLD10', kind: 'days', value: 10, ends_at: past })]);
-        await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'SOON10', kind: 'days', value: 10, starts_at: future })]);
-        await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'TWORIGS', kind: 'days', value: 10, min_rigs: 2 })]);
-        await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'NEWBIE', kind: 'days', value: 10, new_only_days: 7 })]);
+        await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'SOON10', kind: 'days', value: 10, starts_at: future, ends_at: END })]);
+        await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'TWORIGS', kind: 'days', value: 10, min_rigs: 2, ends_at: END })]);
+        await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'NEWBIE', kind: 'days', value: 10, new_only_days: 7, ends_at: END })]);
         await db.query(`update drillrig.company set created_at = now() - interval '60 days' where id = $1`, [kaveri]);
         await as(OWNER3);
         expect((await rpc('drillrig_redeem_coupon', '$1, $2', [kaveri, 'NOPE'])).error).toMatch(/not valid/);
@@ -84,7 +85,7 @@ describe('0021 coupons', () => {
 
     it('a percent coupon is saved as an offer the admin marks as given', async () => {
         await as(ADMIN);
-        const c = await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'FOUNDER50', kind: 'percent', value: 50 })]);
+        const c = await rpc('drillrig_admin_save_coupon', '$1::jsonb', [JSON.stringify({ code: 'FOUNDER50', kind: 'percent', value: 50, ends_at: END })]);
         await as(OWNER2);
         const before = await validUntil(ganesh);
         const r = await rpc('drillrig_redeem_coupon', '$1, $2', [ganesh, 'FOUNDER50']);

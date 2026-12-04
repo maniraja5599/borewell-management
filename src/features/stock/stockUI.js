@@ -7,7 +7,7 @@
 // Who: owner everything; managers their rigs; office staff with "stock". Only the owner deletes.
 import { FEATURES } from '../../config/features.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal, visibleRigs, getCurrentRig, can } from '../../cloud/access.js';
+import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
@@ -75,7 +75,7 @@ export function initStockUI(app) {
 }
 
 export function openPipeStock(app) {
-    if (!can('stock')) { app?.showToast?.('You do not have access to pipe stock. Ask the owner.'); return; }
+    if (!can('stock')) { app?.showToast?.(lockedText('Pipe stock')); return; }
     const rigs = rigsToShow();
     let rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let adding = null; // 'purchase' | 'opening' | 'adjust'

@@ -2,7 +2,7 @@
 // (worn out / cracked), sell finished ones as scrap. Owner: everything. Manager: their rigs.
 // Office staff: with the "stock" tick. Only the owner deletes. Logic: toolsMath.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, visibleRigs, getCurrentRig } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -24,7 +24,7 @@ const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud yet)
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 export function openTools(app) {
-    if (!can('stock')) { app?.showToast?.('You do not have access to bits and hammers. Ask the owner.'); return; }
+    if (!can('stock')) { app?.showToast?.(lockedText('Bits and hammers')); return; }
     const rigs = visibleRigs().length ? visibleRigs() : [{ id: LOCAL_RIG, name: '' }];
     let rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let tab = 'active';

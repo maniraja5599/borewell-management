@@ -4,7 +4,7 @@
 // "Received ✓", sees everyone's cash and edits the expense categories. Logic: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses".
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -47,7 +47,7 @@ export function myCashLine(app) {
 }
 
 export function openCash(app, { start = null } = {}) {
-    if (!can('expenses')) { app?.showToast?.('You do not have access to expenses. Ask the owner.'); return; }
+    if (!can('expenses')) { app?.showToast?.(lockedText('Expenses')); return; }
     const rigs = visibleRigs();
     // Places: the rigs this person has; owner / office also "Office" (no rig). No cloud: one place.
     const places = rigs.length

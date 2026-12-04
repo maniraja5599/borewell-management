@@ -277,7 +277,7 @@ export function filterPushable(rows, role, rejected = {}, caps = []) {
 }
 
 const REJECT_TEXT = {
-    subscription: (n) => `⚠️ ${n} new bill${n === 1 ? '' : 's'} not uploaded — this rig's subscription has ended. ${n === 1 ? 'It is' : 'They are'} saved on this phone and will upload after renewal.`,
+    subscription: (n) => `⚠️ ${n} new entr${n === 1 ? 'y' : 'ies'} not uploaded — the subscription has ended. ${n === 1 ? 'It is' : 'They are'} saved on this phone and will upload after renewal.`,
     quota: (n) => `⚠️ Cloud storage full for your business: ${n} change${n === 1 ? ' is' : 's are'} saved on this phone only. Contact DrillRig support on WhatsApp.`,
     too_large: (n) => `⚠️ ${n} item${n === 1 ? ' is' : 's are'} too big to back up (very long notes or a large picture). ${n === 1 ? 'It stays' : 'They stay'} on this phone.`,
     other: (n) => `⚠️ ${n} change${n === 1 ? ' was' : 's were'} not uploaded — not allowed for your role.`

@@ -127,7 +127,7 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['users', 'Users', '👥'], ['validity', 'Validity', '⏳'],
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'],
     ['coupons', 'Coupons', '🎟️'], ['referrals', 'Referrals', '🤝'], ['log', 'Admin log', '📝']];
 let current = new URLSearchParams(location.hash.slice(1)).get('tab') || 'overview';
 if (!TABS.some((t) => t[0] === current)) current = 'overview';
@@ -194,7 +194,7 @@ async function overview() {
         ].filter(Boolean)),
         h('div', { class: 'card rigline' }, [h('h2', { text: 'Rigs' }),
             ...['free', 'paid', 'ended', 'archived'].map((s) => h('span', {}, [chip(s), ' ', h('strong', { text: num(rigs[s]) })])),
-            t ? h('button', { type: 'button', class: 'btn sm', text: 'Validity →', onclick: () => go('validity') }) : null])
+            t ? h('button', { type: 'button', class: 'btn sm', text: 'Subscriptions →', onclick: () => go('validity') }) : null])
     ];
     if (a.error) {
         nodes.push(isMissing(a.error) ? h('div', { class: 'card note', text: 'Charts and full user counts appear after supabase/drillrig/0021_validity_coupons_referrals.sql is run.' }) : null, recentUsersCards());
@@ -878,8 +878,157 @@ function reminderText(g) {
     const t = validOf(g);
     return `Hi ${g.owner_name || ''}, your DrillRig plan for ${g.company} (${g.name}) ${daysLeft(t) < 0 ? 'ended on' : 'is valid till'} ${day(new Date(t).toISOString())}. Reply here to renew. – DrillRig`;
 }
+/* ---------- subscriptions: every business (or every rig) — active, ending soon, expired ---------- */
+// A business is expired when every rig has ended (then the app locks new entries and paid features,
+// migration 0023). "Ends" = the day its last rig ends; "next" = the first rig that ends.
+function subGroups(rigs) {
+    const map = new Map();
+    for (const g of rigs || []) {
+        if (g.archived_at) continue;
+        let b = map.get(g.company_id);
+        if (!b) {
+            b = { id: g.company_id, company: g.company, owner_name: g.owner_name, owner_email: g.owner_email, owner_phone: g.owner_phone,
+                paused: !!g.paused, created_at: g.created_at, rigs: [], until: 0, next: Infinity, paid: false, offers: 0 };
+            map.set(g.company_id, b);
+        }
+        b.rigs.push(g);
+        b.until = Math.max(b.until, validOf(g));
+        b.next = Math.min(b.next, validOf(g));
+        b.paid = b.paid || g.state === 'paid';
+        b.offers += Number(g.offers) || 0;
+        if (ms(g.created_at) < ms(b.created_at)) b.created_at = g.created_at;
+    }
+    for (const b of map.values()) {
+        const d = daysLeft(b.until);
+        b.status = b.until <= Date.now() ? 'expired' : d <= 7 ? 'soon7' : d <= 30 ? 'soon30' : 'active';
+        b.ended_rigs = b.rigs.filter((g) => validOf(g) <= Date.now()).length;
+    }
+    return [...map.values()];
+}
+const SUB_LABEL = { expired: 'Expired', soon7: 'Ends in 7 days', soon30: 'Ends in 30 days', active: 'Active' };
+const subChip = (b) => h('span', { class: `chip ${b.status === 'expired' ? 'ended' : b.status === 'active' ? 'free' : 'soon'}`, text: SUB_LABEL[b.status] });
+function bizReminder(b) {
+    return `Hi ${b.owner_name || ''}, your DrillRig plan for ${b.company} ${b.until <= Date.now() ? 'ended on' : 'is valid till'} ${day(new Date(b.until).toISOString())}.`
+        + `${b.until <= Date.now() ? ' Old bills are safe; new bills and reports are locked until renewal.' : ''} Reply here to renew. – DrillRig`;
+}
+
+/** Add days / set a date / end now, for one rig (rig) or every rig of a business (rig = null). */
+function validityActions({ company, rig, name, until, phone, reminder, reload, compact }) {
+    const custom = h('input', { type: 'number', inputmode: 'numeric', min: -3650, max: 3650, placeholder: 'days', 'aria-label': 'Days to add', class: 'days-in' });
+    const date = h('input', { type: 'date', 'aria-label': 'Valid till', value: until ? ymd(new Date(until).toISOString()) : '', class: 'date-in' });
+    const run = async (fn, args, msg) => {
+        try { await write(fn, args); toast(msg); reload(); } catch (e) { toast(e.message); }
+    };
+    const add = (days) => {
+        if (!days) { toast('Type the number of days'); return; }
+        run('drillrig_admin_extend', { p_company: company, p_rig: rig, p_days: days, p_note: null }, `${days > 0 ? 'Added' : 'Took off'} ${Math.abs(days)} days · ${name}`);
+    };
+    const setDate = () => {
+        if (!date.value) { toast('Pick a date'); return; }
+        run('drillrig_admin_set_valid', { p_company: company, p_rig: rig, p_until: endOfDayIst(date.value), p_note: null }, `${name} valid till ${day(endOfDayIst(date.value))}`);
+    };
+    const wa = waLink(phone, reminder);
+    return h('div', { class: 'act-row' }, [
+        h('button', { type: 'button', class: 'btn sm', text: '+30', title: 'Add 30 days', onclick: () => add(30) }),
+        h('button', { type: 'button', class: 'btn sm', text: '+90', title: 'Add 90 days', onclick: () => add(90) }),
+        h('button', { type: 'button', class: 'btn sm', text: '+1 yr', title: 'Add 365 days', onclick: () => add(365) }),
+        compact ? null : custom, compact ? null : h('button', { type: 'button', class: 'btn sm', text: 'Add', onclick: () => add(Math.trunc(Number(custom.value))) }),
+        date, h('button', { type: 'button', class: 'btn sm primary', text: 'Set date', title: 'Valid till this day (end of day, India time)', onclick: setDate }),
+        until > Date.now() ? sureButton('End now', () => run('drillrig_admin_end_now', { p_company: company, p_rig: rig, p_note: null }, `${name}: ended now`)) : null,
+        wa ? h('a', { class: 'btn sm wa-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp reminder to the owner', text: 'Remind' }) : null,
+        h('button', { type: 'button', class: 'btn sm', text: 'Open', title: 'Open the business', onclick: () => openBusiness(company) })
+    ]);
+}
+
+let subMode = viewPrefs.subMode === 'rigs' ? 'rigs' : 'biz';
 async function validity() {
-    const view = listView({
+    const tilesBox = h('div', { class: 'tiles sub-tiles' });
+    const listBox = h('div');
+    let bizView = null;
+    let rigView = null;
+    const load = async () => {
+        const rigs = await cachedRpc('drillrig_admin_rigs');
+        const groups = subGroups(rigs);
+        const count = (s) => groups.filter((b) => b.status === s).length;
+        const pick = (filter) => () => {
+            subMode = 'biz';
+            rememberView('subMode', 'biz');
+            rememberView('subs', { ...(viewPrefs.subs || {}), filter });
+            render();
+        };
+        const tile = (label, value, note, icon, tone, filter) => {
+            const t = statTile(label, num(value), note, icon, tone);
+            t.classList.add('click');
+            t.setAttribute('role', 'button');
+            t.tabIndex = 0;
+            t.addEventListener('click', pick(filter));
+            t.addEventListener('keydown', openOnEnter(pick(filter)));
+            return t;
+        };
+        tilesBox.replaceChildren(
+            tile('Active', count('active'), 'more than 30 days left', '✅', 'green', 'active'),
+            tile('Ending in 7 days', count('soon7'), 'remind them now', '⏰', count('soon7') ? 'red' : 'slate', 'soon7'),
+            tile('Ending in 30 days', count('soon7') + count('soon30'), 'including the 7-day ones', '⏳', count('soon30') ? 'amber' : 'slate', 'soon30'),
+            tile('Expired', count('expired'), 'new entries and paid features locked', '⛔', count('expired') ? 'red' : 'slate', 'expired'),
+            tile('Paused', groups.filter((b) => b.paused).length, 'blocked by you', '⏸️', 'slate', 'paused')
+        );
+        if (subMode === 'biz') { bizView = bizView || bizList(load); bizView.set(groups); listBox.replaceChildren(bizView.el); }
+        else { rigView = rigView || rigList(load); rigView.set(rigs); listBox.replaceChildren(rigView.el); }
+    };
+    const modeSeg = segmented([['biz', 'By business'], ['rigs', 'By rig']], subMode, (m) => { subMode = m; rememberView('subMode', m); load().catch((e) => toast(e.message)); });
+    function render() {
+        modeSeg.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.k === subMode); b.setAttribute('aria-pressed', String(b.dataset.k === subMode)); });
+        bizView = null;
+        load().catch((e) => toast(e.message));
+    }
+    body.replaceChildren(
+        tilesBox,
+        h('div', { class: 'card' }, [
+            h('div', { class: 'card-head' }, [h('h2', { text: 'Subscriptions' }), modeSeg]),
+            listBox,
+            h('p', { class: 'note', text: 'Valid till = the later of free-until and paid-until. + days count from today or the current end, whichever is later; a minus number takes days off. “Set date” makes it valid till that exact day; “End now” stops it at once. When every rig of a business has ended, the app takes no new bills or entries and locks reports, P&L, workers, stock, expenses and agents — old bills and payments still work. Every change is in the admin log; the owner’s phone updates on its next sync.' })
+        ]));
+    await load();
+}
+
+function bizList(reload) {
+    return listView({
+        key: 'subs',
+        filters: [
+            ['all', 'All', () => true],
+            ['active', 'Active', (b) => b.status === 'active'],
+            ['soon7', 'Ending in 7 days', (b) => b.status === 'soon7'],
+            ['soon30', 'Ending in 30 days', (b) => b.status === 'soon7' || b.status === 'soon30'],
+            ['expired', 'Expired', (b) => b.status === 'expired'],
+            ['partly', 'A rig ended', (b) => b.status !== 'expired' && b.ended_rigs > 0],
+            ['paid', 'Paid', (b) => b.paid],
+            ['offers', 'Has a discount offer', (b) => b.offers > 0],
+            ['paused', 'Paused', (b) => b.paused]
+        ],
+        sorts: [
+            ['until', 'Ending soonest', (a, b) => a.until - b.until],
+            ['company', 'Business A–Z', byText((b) => b.company)],
+            ['rigs', 'Most rigs', (a, b) => b.rigs.length - a.rigs.length],
+            ['created', 'Newest', byTime((b) => b.created_at)]
+        ],
+        columns: [['Business', 'company'], ['Owner', null], ['Status', null], ['Valid till', 'until'], ['Control', null]],
+        summary: (rows, all) => `${num(rows.length)} of ${num(all.length)} businesses · ${num(all.filter((b) => b.status === 'expired').length)} expired · ${num(all.filter((b) => b.status === 'soon7' || b.status === 'soon30').length)} ending in 30 days`,
+        row: (b) => h('tr', {}, [
+            h('td', {}, whoCell(b.company, [h('span', { class: 'sub', text: `${b.rigs.length} rig${b.rigs.length === 1 ? '' : 's'}${b.ended_rigs && b.status !== 'expired' ? ` · ${b.ended_rigs} ended` : ''}` }), b.paused ? chip('paused', 'Paused') : null])),
+            h('td', {}, [h('span', { text: b.owner_name || b.owner_email || '—' }), b.owner_name ? h('span', { class: 'sub', text: b.owner_email }) : null, b.owner_phone ? phoneLinks(b.owner_phone) : null]),
+            h('td', {}, [subChip(b), b.paid ? chip('paid') : null, b.offers ? h('span', { class: 'chip paid', text: `${b.offers} offer` }) : null]),
+            h('td', {}, [h('span', { text: day(new Date(b.until).toISOString()) }), validBadge(b.until),
+                b.rigs.length > 1 && b.next < b.until ? h('span', { class: 'sub', text: `first rig ends ${day(new Date(b.next).toISOString())}` }) : null]),
+            h('td', {}, validityActions({ company: b.id, rig: null, name: b.company, until: b.until, phone: b.owner_phone, reminder: bizReminder(b), reload, compact: true }))
+        ]),
+        csv: { name: 'subscriptions', head: ['Business', 'Owner', 'Email', 'Mobile', 'Rigs', 'Status', 'Valid till', 'Days left', 'First rig ends', 'Paid', 'Paused'],
+            line: (b) => [b.company, b.owner_name, b.owner_email, b.owner_phone, b.rigs.length, SUB_LABEL[b.status], ymd(new Date(b.until).toISOString()), daysLeft(b.until),
+                ymd(new Date(b.next).toISOString()), b.paid ? 'yes' : '', b.paused ? 'yes' : ''] }
+    });
+}
+
+function rigList(reload) {
+    return listView({
         key: 'validity',
         filters: [
             ['all', 'All rigs', (g) => !g.archived_at],
@@ -898,49 +1047,25 @@ async function validity() {
             ['company', 'Business A–Z', byText((g) => g.company)],
             ['created', 'Newest rig', byTime((g) => g.created_at)]
         ],
-        columns: [['Business / rig', 'company'], ['Owner', null], ['State', 'state'], ['Valid till', 'valid'], ['Add days', null]],
+        columns: [['Business / rig', 'company'], ['Owner', null], ['State', 'state'], ['Valid till', 'valid'], ['Control', null]],
         summary: (rows, all) => {
             const live = all.filter((g) => !g.archived_at);
             const soon = live.filter((g) => { const d = daysLeft(validOf(g)); return d >= 0 && d <= 30; }).length;
             return `${num(rows.length)} shown · ${num(soon)} ending in 30 days · ${num(live.filter((g) => g.state === 'ended').length)} ended · ${num(live.filter((g) => g.state === 'paid').length)} paid`;
         },
-        row: (g) => {
-            const custom = h('input', { type: 'number', inputmode: 'numeric', min: -3650, max: 3650, placeholder: 'days', 'aria-label': 'Days to add', class: 'days-in' });
-            const add = async (days) => {
-                if (!days) { toast('Type the number of days'); return; }
-                try {
-                    await write('drillrig_admin_extend', { p_company: g.company_id, p_rig: g.id, p_days: days, p_note: null });
-                    toast(`${days > 0 ? 'Added' : 'Took off'} ${Math.abs(days)} days · ${g.name}`);
-                    load();
-                } catch (e) { toast(e.message); }
-            };
-            const wa = waLink(g.owner_phone, reminderText(g));
-            return h('tr', {}, [
-                h('td', {}, whoCell(g.company, [h('span', { class: 'sub', text: `${g.name} · ${g.bill_prefix}` }), g.paused ? chip('paused', 'Paused') : null])),
-                h('td', {}, [h('span', { text: g.owner_name || g.owner_email || '—' }), g.owner_name ? h('span', { class: 'sub', text: g.owner_email }) : null, g.owner_phone ? phoneLinks(g.owner_phone) : null]),
-                h('td', {}, [chip(g.state), Number(g.offers) ? h('span', { class: 'chip paid', text: `${g.offers} offer` }) : null]),
-                h('td', { title: `Free until ${day(g.trial_ends_at)}${g.paid_until ? ` · paid until ${day(g.paid_until)}` : ''}` },
-                    [h('span', { text: day(new Date(validOf(g)).toISOString()) }), g.archived_at ? h('span', { class: 'sub', text: 'archived' }) : validBadge(validOf(g))]),
-                h('td', {}, g.archived_at ? h('span', { class: 'muted', text: '—' }) : h('div', { class: 'act-row' }, [
-                    h('button', { type: 'button', class: 'btn sm', text: '+30', title: 'Add 30 days', onclick: () => add(30) }),
-                    h('button', { type: 'button', class: 'btn sm', text: '+90', title: 'Add 90 days', onclick: () => add(90) }),
-                    h('button', { type: 'button', class: 'btn sm', text: '+1 yr', title: 'Add 365 days', onclick: () => add(365) }),
-                    custom, h('button', { type: 'button', class: 'btn sm primary', text: 'Add', onclick: () => add(Math.trunc(Number(custom.value))) }),
-                    wa ? h('a', { class: 'btn sm wa-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp reminder to the owner', text: 'Remind' }) : null,
-                    h('button', { type: 'button', class: 'btn sm', text: 'Open', title: 'Open the business (set exact dates)', onclick: () => openBusiness(g.company_id) })
-                ]))
-            ]);
-        },
+        row: (g) => h('tr', {}, [
+            h('td', {}, whoCell(g.company, [h('span', { class: 'sub', text: `${g.name} · ${g.bill_prefix}` }), g.paused ? chip('paused', 'Paused') : null])),
+            h('td', {}, [h('span', { text: g.owner_name || g.owner_email || '—' }), g.owner_name ? h('span', { class: 'sub', text: g.owner_email }) : null, g.owner_phone ? phoneLinks(g.owner_phone) : null]),
+            h('td', {}, [chip(g.state), Number(g.offers) ? h('span', { class: 'chip paid', text: `${g.offers} offer` }) : null]),
+            h('td', { title: `Free until ${day(g.trial_ends_at)}${g.paid_until ? ` · paid until ${day(g.paid_until)}` : ''}` },
+                [h('span', { text: day(new Date(validOf(g)).toISOString()) }), g.archived_at ? h('span', { class: 'sub', text: 'archived' }) : validBadge(validOf(g))]),
+            h('td', {}, g.archived_at ? h('span', { class: 'muted', text: '—' })
+                : validityActions({ company: g.company_id, rig: g.id, name: `${g.company} · ${g.name}`, until: validOf(g), phone: g.owner_phone, reminder: reminderText(g), reload }))
+        ]),
         csv: { name: 'validity', head: ['Business', 'Rig', 'Prefix', 'Owner', 'Email', 'Mobile', 'State', 'Free until', 'Paid until', 'Valid till', 'Days left'],
             line: (g) => [g.company, g.name, g.bill_prefix, g.owner_name, g.owner_email, g.owner_phone, g.state, ymd(g.trial_ends_at), ymd(g.paid_until),
                 ymd(new Date(validOf(g)).toISOString()), daysLeft(validOf(g))] }
     });
-    body.replaceChildren(h('div', { class: 'card' }, [
-        h('div', { class: 'card-head' }, [h('h2', { text: 'Validity' }), h('span', { class: 'muted', text: 'Valid till = the later of free-until and paid-until' })]),
-        view.el,
-        h('p', { class: 'note', text: '+ days count from today or the current end, whichever is later. A minus number takes days off. Every change is in the admin log and the owner’s phone updates on its next sync.' })]));
-    async function load() { view.set(await cachedRpc('drillrig_admin_rigs')); }
-    await load();
 }
 
 /* ---------- coupons ---------- */
@@ -967,7 +1092,10 @@ function couponForm(existing, onSaved, onCancel) {
     const newOnly = h('input', { type: 'number', min: 1, max: 3650, value: c.new_only_days ?? '', placeholder: 'Everyone' });
     const minRigs = h('input', { type: 'number', min: 1, max: 100, value: c.min_rigs ?? 1 });
     const starts = dateIn(c.starts_at);
-    const ends = dateIn(c.ends_at);
+    // Every coupon needs an end date (0023). New ones start at 30 days from today.
+    const ends = dateIn(c.ends_at || new Date(Date.now() + 30 * DAY_MS).toISOString());
+    ends.required = true;
+    ends.min = ymd(new Date().toISOString());
     const note = h('input', { type: 'text', value: c.note || '', maxlength: 200, placeholder: 'Who is it for? (only you see this)' });
     const active = h('input', { type: 'checkbox', checked: c.active !== false });
     const err = h('p', { class: 'form-err', hidden: true });
@@ -983,6 +1111,7 @@ function couponForm(existing, onSaved, onCancel) {
     return h('form', { class: 'coupon-form', onsubmit: async (e) => {
         e.preventDefault();
         err.hidden = true;
+        if (!ends.value) { err.textContent = 'Pick the last day this coupon works.'; err.hidden = false; return; }
         save.disabled = true;
         try {
             const saved = await write('drillrig_admin_save_coupon', { p: {
@@ -1003,7 +1132,7 @@ function couponForm(existing, onSaved, onCancel) {
             field('Only businesses newer than (days)', newOnly, 'Blank = every business'),
             field('Minimum rigs', minRigs),
             field('Starts', starts, 'Blank = now'),
-            field('Ends', ends, 'Blank = never'),
+            field('Ends', ends, 'Last day it works (required)'),
             field('Note', note)
         ]),
         h('label', { class: 'check' }, [active, h('span', { text: 'Live (people can use it)' })]),
@@ -1179,7 +1308,7 @@ async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers',
-        extend: 'Changed validity', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
+        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const tbody = h('tbody');

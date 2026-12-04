@@ -38,6 +38,11 @@ const ROLES = ['owner', 'manager', 'office', 'driver'];
 /** Office staff permissions the owner can tick (server: drillrig.clean_perms, migrations 0014 / 0021). */
 export const PERMS = ['bills', 'reports', 'pnl', 'team', 'workers', 'stock', 'expenses', 'agents'];
 // What each role may do without ticks. Office staff get only what the owner ticked.
+/**
+ * Paid features that stop when the subscription has ended on EVERY rig (bills stay viewable,
+ * payments on old bills still work; the server refuses new entries, migration 0023).
+ */
+export const PREMIUM = ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents'];
 const ROLE_PERMS = {
     manager: ['bills', 'reports', 'workers', 'stock', 'expenses', 'agents'],
     driver: ['bills']
@@ -87,9 +92,22 @@ export function setPerms(perms) {
  * Managers: their rigs' bills, reports, workers, stock, expenses. Office: what was ticked.
  */
 export function can(perm) {
+    if (PREMIUM.includes(perm) && subscriptionEnded()) return false;
     if (!access || access.role === 'owner') return true;
     if (access.role === 'office') return access.perms?.[perm] === true;
     return (ROLE_PERMS[access.role] || []).includes(perm);
+}
+
+/** Has the subscription ended on every (not archived) rig? Then new entries and premium features stop. */
+export function subscriptionEnded() {
+    const live = (access?.rigs || []).filter((r) => r && !r.archived);
+    return live.length > 0 && !live.some((r) => r.active);
+}
+
+/** Why a feature is closed: for toasts. */
+export function lockedText(what = 'This') {
+    if (subscriptionEnded()) return `🔒 ${what} is locked — the subscription has ended. ${getRole() === 'owner' ? 'Renew to open it again.' : 'Ask the owner to renew.'}`;
+    return `You do not have access to ${what.toLowerCase()}. Ask the owner.`;
 }
 
 export function clearAccess() {
@@ -155,6 +173,7 @@ export function applyRoleClass() {
     const root = document.documentElement;
     for (const r of ROLES) root.classList.remove(`role-${r}`);
     for (const p of PERMS) root.classList.remove(`no-${p}`);
+    root.classList.toggle('sub-ended', subscriptionEnded());
     if (access?.role) root.classList.add(`role-${access.role}`);
     if (access) for (const p of PERMS) if (!can(p)) root.classList.add(`no-${p}`);
 }

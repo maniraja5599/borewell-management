@@ -2,7 +2,7 @@
 // Owner: everything. Office staff: with the "workers" tick. Manager: workers of their rigs.
 // Only the owner deletes (others make a worker inactive). Logic: workersMath.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, rigById } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, getRole, visibleRigs, rigById, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill, avatar } from '../../ui/sheet.js';
 import { WORKER_TYPES, typeOf, makeWorker, setLeft, duplicateCodeFixes, workerLabel, wageOn, todayYmd } from './workersMath.js';
@@ -25,7 +25,7 @@ export function activeWorkers(rigId = null) {
 }
 
 export function openWorkers(app) {
-    if (!can('workers')) { app?.showToast?.('You do not have access to workers. Ask the owner.'); return; }
+    if (!can('workers')) { app?.showToast?.(lockedText('Workers')); return; }
     const rigs = visibleRigs();
     const manager = getRole() === 'manager';
     const canNoRig = !manager; // managers keep workers on their own rigs

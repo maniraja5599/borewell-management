@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
     setAccessFromServer, clearAccess, getAccess, getCurrentRig, setCurrentRig, canCreateBill,
-    rigPrefix, billOnCurrentRig, isOwnerOrLocal, hasRigs, rigDaysLeft
+    rigPrefix, billOnCurrentRig, isOwnerOrLocal, hasRigs, rigDaysLeft, can, subscriptionEnded, lockedText
 } from '../src/cloud/access.js';
 import { filterPushable } from '../src/cloud/sync.js';
 import { planPull, indexLocal } from '../src/cloud/syncPlan.js';
@@ -36,6 +36,31 @@ describe('access: single-user mode (never signed in)', () => {
         expect(canCreateBill()).toBe(true);
         expect(rigPrefix('ab')).toBe('AB');
         expect(billOnCurrentRig({ rigId: 'anything' })).toBe(true);
+    });
+});
+
+describe('access: subscription ended (0023)', () => {
+    beforeEach(() => { installStorage(); clearAccess(); });
+
+    it('one rig ended: only that rig stops new bills; paid features stay', () => {
+        setAccessFromServer(server({ rigs: [{ ...RIG1, active: false, trial_ends_at: past }, RIG2] }), 'u1');
+        expect(subscriptionEnded()).toBe(false);
+        expect(can('reports')).toBe(true);
+    });
+
+    it('every rig ended: paid features lock even for the owner; bills (old bills, payments) stay', () => {
+        setAccessFromServer(server({ rigs: [{ ...RIG1, active: false }, { ...RIG2, active: false }, { id: 'r3', archived: true, active: true }] }), 'u1');
+        expect(subscriptionEnded()).toBe(true);
+        expect(canCreateBill()).toBe(false);
+        for (const p of ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents']) expect(can(p)).toBe(false);
+        expect(can('bills')).toBe(true);
+        expect(can('team')).toBe(true);
+        expect(lockedText('Workers')).toMatch(/subscription has ended.*Renew/);
+    });
+
+    it('single-user phones (no cloud) are never locked', () => {
+        expect(subscriptionEnded()).toBe(false);
+        expect(can('stock')).toBe(true);
     });
 });
 

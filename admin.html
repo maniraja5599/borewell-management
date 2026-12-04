@@ -292,6 +292,12 @@
             table.keep td.num, table.keep th.num { text-align: right; }
             table.keep td:first-child { margin: 0; }
         }
+        /* v2.33: subscriptions */
+        .chip.soon { background: var(--warn-soft); color: var(--warn); }
+        .tile.click { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+        .tile.click:hover, .tile.click:focus-visible { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); outline: none; }
+        .date-in { width: 9.2em; padding: 4px 6px; font-size: .8rem; }
+        .sub-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
     </style>
 </head>
 <body>

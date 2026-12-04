@@ -2,7 +2,7 @@
 // Hidden completely for single-user (not signed in) phones and companies with one active rig.
 import {
     hasRigs, visibleRigs, getCurrentRig, setCurrentRig, canCreateBill, onAccessChange,
-    rigDaysLeft, getRole, getAccess
+    rigDaysLeft, getRole, getAccess, subscriptionEnded
 } from '../../cloud/access.js';
 import { renewLink, isEarlyAccess } from '../../config/plans.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -95,9 +95,13 @@ export function initRigBar(app) {
         const owner = getRole() === 'owner';
         const days = rig ? rigDaysLeft(rig) : 99;
         let msg = '';
-        if (rig && !rig.active) {
+        if (rig && subscriptionEnded()) {
             banner.classList.add('is-ended');
-            msg = `⛔ ${rig.name}: subscription ended. Old bills, dues and payments still work — new bills are paused.`;
+            msg = '⛔ Subscription ended. Old bills, dues and payments still work. New bills and entries, reports, workers, stock, expenses and agents are locked until renewal.';
+            if (!owner) msg += ' Ask the owner to renew.';
+        } else if (rig && !rig.active) {
+            banner.classList.add('is-ended');
+            msg = `⛔ ${rig.name}: subscription ended. Old bills, dues and payments still work — new bills and entries on this rig are paused.`;
             if (!owner) msg += ' Ask the owner to renew.';
         } else if (rig && owner && days <= 7) {
             banner.classList.add('is-warning');
