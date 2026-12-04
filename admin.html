@@ -298,6 +298,72 @@
         .tile.click:hover, .tile.click:focus-visible { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); outline: none; }
         .date-in { width: 9.2em; padding: 4px 6px; font-size: .8rem; }
         .sub-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+        /* ---------- v2.34: compact rows everywhere + a details sheet ---------- */
+        .rows { display: flex; flex-direction: column; }
+        .rw { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; cursor: pointer; transition: background .12s; }
+        .rw + .rw { box-shadow: 0 -1px 0 #eef1f4; }
+        .rw:hover, .rw:focus-visible { background: #f5f8f6; outline: none; }
+        .rw:focus-visible { box-shadow: inset 0 0 0 2px #bbf7d0; }
+        .rw.static { cursor: default; grid-template-columns: auto minmax(0, 1fr) auto; }
+        .rw.static:hover { background: none; }
+        .rw-main { min-width: 0; display: flex; flex-direction: column; }
+        .rw-main strong, .rw-main > .link { font-size: .88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rw-main small { font-size: .76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+        .rw-main .rw-meta { color: #94a3b8; }
+        .rw-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+        .rw-side .chip, .rw-side .days { margin: 0; }
+        .rw-time { font-size: .72rem; color: var(--muted); white-space: nowrap; }
+        .rw-chev { color: #cbd5e1; font-size: 1.3rem; line-height: 1; padding-left: 2px; }
+        .rw.static .rw-chev { display: none; }
+        .av.mono { background: #eef2f6; color: #0f172a; font-size: 1rem; border-radius: 10px; }
+        .card > .rows, .card > .scroll > .rows { margin: 0 -6px; }
+        /* the sheet: a drawer on the right (desktop), a bottom sheet (phone) */
+        dialog.sheet { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(520px, 100vw); max-width: 100vw; border-radius: 16px 0 0 16px; display: flex; flex-direction: column; background: #fff; box-shadow: -10px 0 40px rgba(15, 23, 42, .18); }
+        dialog.sheet:not([open]) { display: none; }
+        dialog.sheet[open] { animation: sheet-in .18s ease-out; }
+        @keyframes sheet-in { from { transform: translateX(30px); opacity: .4; } to { transform: none; opacity: 1; } }
+        .sh-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid #eef1f4; }
+        .sh-head .av { width: 42px; height: 42px; font-size: 1rem; }
+        .sh-title { flex: 1; min-width: 0; }
+        .sh-title h3 { font-size: 1.02rem; font-weight: 800; overflow-wrap: anywhere; line-height: 1.3; }
+        .sh-chips { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; }
+        .sh-chips .chip { margin: 0; }
+        .sh-close { border: 0; background: #eef2f6; width: 32px; height: 32px; border-radius: 50%; font-size: .9rem; cursor: pointer; flex: none; color: #334155; }
+        .sh-close:hover { background: #e2e8f0; }
+        .sh-body { flex: 1; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+        .sh-acts { justify-content: flex-start !important; }
+        .sh-sec h4 { font-size: .74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+        .sh-sec .rows { margin: 0 -8px; }
+        .sh-sec .act-row { justify-content: flex-start !important; }
+        .kv2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+        .kv2 > div { background: #f5f7f9; border-radius: 10px; padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; }
+        .kv2 > div.wide { grid-column: 1 / -1; }
+        .kv2 .k { display: block; font-size: .68rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 1px; }
+        .kv2 strong { font-weight: 700; font-size: .86rem; }
+        .kv2 code { font-size: .72rem; word-break: break-all; }
+        .kv2 pre { margin-top: 4px; font-size: .72rem; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+        .kv2 .days { margin-left: 6px; }
+        .rig-card { background: #f5f7f9; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .rig-card + .rig-card { margin-top: 8px; }
+        .rig-card-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .rig-card-head strong { margin-right: auto; }
+        .rig-card .act-row { justify-content: flex-start !important; }
+        .rig-card .btn:not(.primary):not(.bad):not(.wa-btn) { background: #fff; }
+        .section h4 .days { margin-left: 4px; }
+        @media (max-width: 640px) {
+            .rw { gap: 8px; padding: 9px 6px; }
+            .rw-chev { display: none; }
+            .rw-main strong { font-size: .86rem; }
+            dialog.sheet { margin: auto 0 0 0; width: 100vw; height: auto; max-height: 92dvh; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px rgba(15, 23, 42, .2); }
+            dialog.sheet[open] { animation: sheet-up .2s ease-out; }
+            @keyframes sheet-up { from { transform: translateY(40px); opacity: .5; } to { transform: none; opacity: 1; } }
+            .sh-head { padding: 14px 14px 10px; position: relative; }
+            .sh-head::before { content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 38px; height: 4px; border-radius: 4px; background: #e2e8f0; }
+            .sh-body { padding: 12px 14px calc(20px + env(safe-area-inset-bottom)); }
+            .kv2 { grid-template-columns: 1fr 1fr; }
+        }
+        .tab-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .68rem; font-weight: 800; display: inline-grid; place-items: center; line-height: 1; }
+        main > .tabs button.on .tab-badge { background: #fff; color: #b91c1c; }
     </style>
 </head>
 <body>
