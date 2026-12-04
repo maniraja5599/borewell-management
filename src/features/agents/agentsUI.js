@@ -278,12 +278,19 @@ export function initAgentsList(app) {
         const n = getAgents().length;
         const custCount = (app.customers || []).length;
         const on = tab.classList.contains('show-agents');
-        switchHost.replaceChildren(
-            el('button', { type: 'button', role: 'tab', class: `ag-sw${on ? '' : ' is-on'}`, 'aria-selected': String(!on), onclick: () => showAgents(false) }, [icon('users'), el('span', { text: `Customers · ${custCount}` })]),
-            el('button', { type: 'button', role: 'tab', class: `ag-sw${on ? ' is-on' : ''}`, 'aria-selected': String(on), id: 'agentsTabBtn', onclick: () => showAgents(true) }, [icon('handshake'), el('span', { text: `Agents · ${n}` })])
-        );
+        // Build the two buttons once; later draws only update the counts, so the switch never flashes/re-animates.
+        if (!switchHost.firstChild) {
+            switchHost.append(
+                el('button', { type: 'button', role: 'tab', class: `ag-sw${on ? '' : ' is-on'}`, 'aria-selected': String(!on), onclick: () => showAgents(false) }, [icon('users'), el('span', { class: 'ag-sw-txt' })]),
+                el('button', { type: 'button', role: 'tab', class: `ag-sw${on ? ' is-on' : ''}`, 'aria-selected': String(on), id: 'agentsTabBtn', onclick: () => showAgents(true) }, [icon('handshake'), el('span', { class: 'ag-sw-txt' })])
+            );
+            paintIcons();
+        }
+        const [custTxt, agTxt] = switchHost.querySelectorAll('.ag-sw-txt');
+        const ct = `Customers · ${custCount}`, at = `Agents · ${n}`;
+        if (custTxt.textContent !== ct) custTxt.textContent = ct;
+        if (agTxt.textContent !== at) agTxt.textContent = at;
         if (on) drawList(app);
-        paintIcons();
     };
     const showAgents = (on) => {
         tab.classList.toggle('show-agents', on);
