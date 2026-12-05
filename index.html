@@ -47,6 +47,7 @@
     <meta name="format-detection" content="telephone=no">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
     <!-- Splash must paint on the very first frame, before fonts, icon library or the
@@ -126,6 +127,8 @@
     
 </head>
 <body>
+    <!-- One H1 for search engines and screen readers; visually hidden so the app looks the same. -->
+    <h1 class="sr-only">DrillRig — Borewell Billing App for Rig Owners</h1>
 
     <!-- ==================== APP LAUNCH SPLASH LOADER (WHITE BG, DRILLRIG LOGO + HORIZONTAL GREEN-TO-RED LINE LOADER) ==================== -->
     <div id="appSplashScreen" class="app-splash-screen" aria-hidden="true">
@@ -258,7 +261,7 @@
                 <div class="sbmb-top">
                     <div class="sbmb-info">
                         <span class="sbmb-badge" id="savedBillModeBadge">👁️ Final View Only</span>
-                        <strong class="sbmb-title" id="savedBillModeTitle">#AB-101 • Customer</strong>
+                        <strong class="sbmb-title" id="savedBillModeTitle"></strong>
                     </div>
                     <div class="sbmb-actions">
                         <button type="button" class="btn-secondary-sm" id="backToSavedBillsBtn">
@@ -322,7 +325,7 @@
                 <!-- Live Doc Number & Fresh Bill Quick Bar -->
                 <div class="control-doc-meta-bar">
                     <div class="cdm-left">
-                        <span class="saved-status-pill" id="autoSeqHintBadge">Auto #AB-101</span>
+                        <span class="saved-status-pill" id="autoSeqHintBadge"></span>
                         <span class="cdm-date-txt" id="controlLiveDateBadge">Today</span>
                         <button type="button" class="rig-chip" id="rigPickerBtn" aria-haspopup="dialog" hidden></button>
                     </div>
@@ -965,7 +968,7 @@
                         <div class="receipt-meta-strip">
                             <span class="receipt-doc-badge" id="receiptDocBadge">QUOTATION</span>
                             <div class="receipt-meta-right">
-                                <span id="receiptBillNo">No: #AB-101</span>
+                                <span id="receiptBillNo"></span>
                                 <span class="meta-pipe">|</span>
                                 <span id="receiptDateText">02 Oct 2026</span>
                             </div>
@@ -1960,7 +1963,7 @@
                             <span class="bsc-contact-icon"><i data-lucide="phone-call" class="icon-xs"></i></span>
                             <div class="bsc-contact-txt">
                                 <small>Contact Numbers</small>
-                                <strong id="brandCardPhoneText">Phone not set</strong>
+                                <strong id="brandCardPhoneText"></strong>
                             </div>
                         </div>
                         <div class="bsc-contact-card">
@@ -2005,7 +2008,7 @@
                         <div class="bsc-fn-item is-bill-fn">
                             <span class="bsc-fn-label">🧾 FINAL BILL FOOTER NOTE &amp; WEBSITE:</span>
                             <p id="brandCardFinalBillTermsText">Thank you !</p>
-                            <p id="brandCardWebsiteText" style="display: none; margin-top: 3px; font-weight: 700; color: var(--brand-primary);">🌐 www.example.com</p>
+                            <p id="brandCardWebsiteText" style="display: none; margin-top: 3px; font-weight: 700; color: var(--brand-primary);"></p>
                         </div>
                     </div>
                 </div>
@@ -2824,7 +2827,7 @@
                 <div class="cph-left">
                     <div class="party-avatar cdm-avatar" id="bdmAvatar">B</div>
                     <div class="cdm-title-wrap">
-                        <h4 id="bdmTitle">Bill #AB-101</h4>
+                        <h4 id="bdmTitle"></h4>
                         <p class="cph-sub" id="bdmSub">Customer • Place • Date</p>
                     </div>
                 </div>
@@ -2849,7 +2852,7 @@
                     <span class="cph-icon" style="background:#dcfce7; color:#15803d;"><i data-lucide="wallet" class="icon-xs"></i></span>
                     <div class="cdm-title-wrap">
                         <h4 id="rpmTitle">Record Payment</h4>
-                        <p class="cph-sub" id="rpmSub">Bill #AB-101 • Customer</p>
+                        <p class="cph-sub" id="rpmSub"></p>
                     </div>
                 </div>
                 <button type="button" class="icon-close-btn" id="closeRecordPaymentModalBtn" title="Close"><i data-lucide="x" class="icon-xs"></i></button>

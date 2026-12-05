@@ -91,6 +91,8 @@ const audit = () => app(() => {
     const sideways = '.wiz-cust-filter-pills, .time-pill-group, .cs-tk-viewport, .rc-plot, .table-wrap, .bores-table-wrap, table, .tt-seg, [class*="scroll"], .header-rotator, .hf-dates, .toast-container, #toastContainer';
     for (const e of scope.querySelectorAll('*')) {
         if (e.closest('svg') || !vis(e)) continue;
+        // Hidden on purpose (the page H1 for search engines): not a layout bug.
+        if (e.closest('.sr-only')) continue;
         // Inside a closed <details>: not on screen.
         if (e.closest('details:not([open]) > :not(summary)')) continue;
         const r = e.getBoundingClientRect();
