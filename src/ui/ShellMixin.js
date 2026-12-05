@@ -162,7 +162,7 @@ export class ShellMixin {
         el.append(ic, tx, more, bar);
 
         const waiting = this._toastQueue.length;
-        const ms = kind === 'is-warn' ? (waiting ? 2400 : 3600) : (waiting ? 1700 : 2600); // warnings stay readable
+        const ms = kind === 'is-warn' ? (waiting ? 3000 : 4800) : (waiting ? 2200 : 3800); // stays long enough to read; warnings longer
         el.style.setProperty('--toast-ms', `${ms}ms`);
         this._toastEl = el;
         container.appendChild(el);

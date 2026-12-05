@@ -9,7 +9,7 @@
 .toast-msg.toast-undo-bar {
     width: auto !important;
     max-width: 100% !important;
-    min-width: 0 !important;
+    min-width: min(320px, 100%) !important; /* a longer bar, easier to notice */
     display: flex !important;
     align-items: center !important;
     gap: 10px !important;
