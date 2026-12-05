@@ -23,6 +23,14 @@ function h(tag, attrs = {}, children = []) {
 }
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
 const inr = (n) => '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
+// Short Indian money for tiles and report tables: ₹85,400 · ₹15.73 L · ₹1.38 Cr (the full figure stays in the hover title).
+const inrS = (n) => {
+    const v = Math.round(Number(n || 0)); const a = Math.abs(v);
+    const cut = (x) => String(Number(x.toFixed(2)));
+    if (a >= 1e7) return `${v < 0 ? '-' : ''}₹${cut(a / 1e7)} Cr`;
+    if (a >= 1e5) return `${v < 0 ? '-' : ''}₹${cut(a / 1e5)} L`;
+    return inr(v);
+};
 const monthLabel = (ym) => { const [y, m] = String(ym).split('-').map(Number); return new Date(y, (m || 1) - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }); };
 const missing0008 = (e) => /drillrig_admin_(report|bills|bill|customers|new_businesses)/.test(e?.message || '') && /function|schema cache|does not exist|Could not find/i.test(e?.message || '');
 const need0008 = () => h('div', { class: 'empty', text: 'Not installed on the server yet: run supabase/drillrig/0008_admin_business_data.sql in the Supabase SQL editor.' });
@@ -232,7 +240,7 @@ async function overview() {
             tile('Users', num(o.users), `${num(o.staff)} staff`, '👥', 'blue'),
             t ? tile('Signed in today', num(t.signed_in_today), `${num(t.signed_in_7d)} in 7 days · ${num(t.signed_in_30d)} in 30`, '🟢', 'green') : null,
             t ? tile('New users', num(t.new_users_7d), `this week · ${num(t.new_users_30d)} in 30 days`, '✨', 'violet') : null,
-            t ? tile('Bills (30 days)', num(t.bills_30d), `${inr(t.billed_30d)} billed`, '🧾', 'blue') : tile('Bills in cloud', num(o.bills), null, '🧾', 'blue'),
+            t ? tile('Bills (30 days)', num(t.bills_30d), `${inrS(t.billed_30d)} billed`, '🧾', 'blue') : tile('Bills in cloud', num(o.bills), null, '🧾', 'blue'),
             t ? tile('Making bills', `${t.businesses ? Math.round((t.with_bills / t.businesses) * 100) : 0}%`, `${num(t.with_bills)} businesses made bills`, '🎯', 'violet') : null,
             t ? tile('Ending in 30 days', num(t.ending_30d), `${num(t.ending_7d)} in 7 days · ${num(t.rigs_ended)} ended`, '⏳', t.ending_7d || t.rigs_ended ? 'red' : 'amber') : null,
             tile('Customers in cloud', num(o.customers), null, '🙋', 'violet'),
@@ -281,8 +289,8 @@ function segmented(options, value, onPick) {
 }
 const dayLabel = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 function trendCard(a) {
-    const DAILY = [['users', 'New users', num], ['businesses', 'New businesses', num], ['active', 'Active businesses', num], ['bills', 'Bills made', num], ['billed', 'Billed ₹', inr]];
-    const MONTHLY = [['bills', 'Bills', num], ['billed', 'Billed ₹', inr], ['businesses', 'New businesses', num], ['users', 'New users', num]];
+    const DAILY = [['users', 'New users', num], ['businesses', 'New businesses', num], ['active', 'Active businesses', num], ['bills', 'Bills made', num], ['billed', 'Billed ₹', inrS]];
+    const MONTHLY = [['bills', 'Bills', num], ['billed', 'Billed ₹', inrS], ['businesses', 'New businesses', num], ['users', 'New users', num]];
     const pref = viewPrefs.trend || { range: 'daily', metric: 'users' };
     const slot = h('div');
     const title = h('h2');
@@ -317,7 +325,7 @@ function topCard(a) {
         h('thead', {}, h('tr', {}, [h('th', { text: 'Business' }), h('th', { class: 'num', text: 'Bills' }), h('th', { class: 'num', text: 'Billed' })])),
         h('tbody', {}, rows.map((r, i) => h('tr', { class: 'click', tabindex: 0, onclick: () => openBusiness(r.id), onkeydown: openOnEnter(() => openBusiness(r.id)) }, [
             h('td', {}, h('div', { class: 'who-cell' }, [h('span', { class: 'rank', text: String(i + 1) }), h('strong', { text: r.name })])),
-            h('td', { class: 'num', text: num(r.bills) }), h('td', { class: 'num', text: inr(r.billed) })])))
+            h('td', { class: 'num', text: num(r.bills) }), h('td', { class: 'num', text: inrS(r.billed), title: inr(r.billed) })])))
     ]) : h('div', { class: 'empty', text: 'No bills in the last 30 days' })]);
 }
 function referralMini(a) {
@@ -728,31 +736,32 @@ async function bizProfile(id, box) {
 /* ---------- one business: report / bills / customers (0008) ---------- */
 async function bizReport(id, box) {
     const r = await rpc('drillrig_admin_report', { p_company: id });
-    const tile = (label, value, note) => h('div', { class: 'tile' }, [h('span', { text: label }), h('strong', { text: value }), note ? h('small', { text: note }) : null]);
+    const tile = (label, value, note, full) => h('div', { class: 'tile' }, [h('span', { text: label }), h('strong', { text: value, title: full || '' }), note ? h('small', { text: note }) : null]);
+    const money = (label, n, note) => tile(label, inrS(n), note, inr(n));
     const period = (title, p) => h('div', { class: 'section' }, [h('h4', { text: title }), h('div', { class: 'tiles' }, [
-        tile('Bills', num(p.bills), `${num(p.feet)} ft drilled`), tile('Billed', inr(p.billed)), tile('Received', inr(p.received))])]);
+        tile('Bills', num(p.bills), `${num(p.feet)} ft drilled`), money('Billed', p.billed), money('Received', p.received)])]);
     const months = (r.months || []).slice().reverse();
     box.replaceChildren(
         h('div', { class: 'section' }, [h('h4', { text: 'All time (final bills)' }), h('div', { class: 'tiles' }, [
             tile('Bills', num(r.all.bills), `${num(r.quotes)} quotations · ${num(r.all.feet)} ft`),
-            tile('Billed', inr(r.all.billed)), tile('Received', inr(r.all.received)),
-            tile('Due', inr(r.all.due), `${num(r.all.unpaid_bills)} unpaid bills`)])]),
+            money('Billed', r.all.billed), money('Received', r.all.received),
+            money('Due', r.all.due, `${num(r.all.unpaid_bills)} unpaid bills`)])]),
         period('This month', r.this_month),
         period('Last month', r.last_month),
         h('div', { class: 'section' }, [h('h4', { text: 'Last 12 months' }), h('div', { class: 'scroll' }, h('table', {}, [
             h('thead', {}, h('tr', {}, ['Month', 'Bills', 'Feet', 'Billed', 'Received'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))),
             h('tbody', {}, months.map((m) => h('tr', {}, [h('td', { text: monthLabel(m.month) }), h('td', { class: 'num', text: num(m.bills) }),
-                h('td', { class: 'num', text: num(m.feet) }), h('td', { class: 'num', text: inr(m.billed) }), h('td', { class: 'num', text: inr(m.received) })])))
+                h('td', { class: 'num', text: num(m.feet) }), h('td', { class: 'num', text: inrS(m.billed), title: inr(m.billed) }), h('td', { class: 'num', text: inrS(m.received), title: inr(m.received) })])))
         ]))]),
         h('div', { class: 'section' }, [h('h4', { text: 'Biggest dues' }), (r.top_dues || []).length ? h('div', { class: 'scroll' }, h('table', {}, [
             h('thead', {}, h('tr', {}, ['Customer', 'Unpaid bills', 'Oldest', 'Due'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))),
             h('tbody', {}, r.top_dues.map((d) => h('tr', {}, [h('td', {}, [h('strong', { text: d.customer }), d.phone ? h('span', { class: 'sub', text: d.phone }) : null]),
-                h('td', { class: 'num', text: num(d.bills) }), h('td', { class: 'num', text: d.oldest ? day(d.oldest) : '—' }), h('td', { class: 'num', text: inr(d.due) })])))
+                h('td', { class: 'num', text: num(d.bills) }), h('td', { class: 'num', text: d.oldest ? day(d.oldest) : '—' }), h('td', { class: 'num', text: inrS(d.due), title: inr(d.due) })])))
         ])) : h('div', { class: 'muted', text: 'No dues' })]),
         (r.rigs || []).length > 1 ? h('div', { class: 'section' }, [h('h4', { text: 'By rig' }), h('div', { class: 'scroll' }, h('table', {}, [
             h('thead', {}, h('tr', {}, ['Rig', 'Bills', 'Billed', 'Due'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))),
             h('tbody', {}, r.rigs.map((g) => h('tr', {}, [h('td', { text: g.rig }), h('td', { class: 'num', text: num(g.bills) }),
-                h('td', { class: 'num', text: inr(g.billed) }), h('td', { class: 'num', text: inr(g.due) })])))
+                h('td', { class: 'num', text: inrS(g.billed), title: inr(g.billed) }), h('td', { class: 'num', text: inrS(g.due), title: inr(g.due) })])))
         ]))]) : null,
         h('p', { class: 'note', text: 'Same maths as the app’s Report page. Opening this report is written to the admin log.' })
     );
@@ -777,7 +786,7 @@ async function bizBills(id, box) {
         if (reset) { offset = 0; tbody.replaceChildren(); detail.replaceChildren(); }
         const r = await rpc('drillrig_admin_bills', { p_company: id, p_search: search || null, p_status: status, p_limit: 50, p_offset: offset });
         offset += r.rows.length;
-        sum.textContent = `${num(r.total)} ${status === 'quote' ? 'quotations' : 'bills'} · billed ${inr(r.sum.billed)} · received ${inr(r.sum.received)} · due ${inr(r.sum.due)}`;
+        sum.textContent = `${num(r.total)} ${status === 'quote' ? 'quotations' : 'bills'} · billed ${inrS(r.sum.billed)} · received ${inrS(r.sum.received)} · due ${inrS(r.sum.due)}`;
         if (!r.rows.length && reset) tbody.replaceChildren(h('tr', {}, h('td', { colspan: 6, class: 'empty', text: 'No bills found' })));
         tbody.append(...r.rows.map((b) => h('tr', { class: 'click', tabindex: 0, onclick: () => showBill(b), onkeydown: (e) => { if (e.key === 'Enter') showBill(b); } }, [
             h('td', {}, [h('strong', { text: b.bill_no || '—' }), h('span', { class: 'sub', text: [b.day ? day(b.day) : '', b.rig].filter(Boolean).join(' · ') })]),
@@ -827,8 +836,8 @@ async function bizCustomers(id, box) {
         tbody.append(...r.rows.map((c) => h('tr', {}, [
             h('td', {}, [h('strong', { text: c.name || '—' }), h('span', { class: 'sub', text: [c.phone, c.village].filter(Boolean).join(' · ') })]),
             h('td', { class: 'num', text: num(c.bills) }),
-            h('td', { class: 'num', text: inr(c.billed) }),
-            h('td', { class: 'num' }, Number(c.due) > 0 ? h('strong', { style: 'color:var(--bad)', text: inr(c.due) }) : '—'),
+            h('td', { class: 'num', text: inrS(c.billed), title: inr(c.billed) }),
+            h('td', { class: 'num' }, Number(c.due) > 0 ? h('strong', { style: 'color:var(--bad)', text: inrS(c.due), title: inr(c.due) }) : '—'),
             h('td', { class: 'num', text: c.last_day ? day(c.last_day) : '—' })
         ])));
         more.hidden = offset >= r.total;
@@ -1232,9 +1241,13 @@ function rigList(reload) {
 }
 
 /* ---------- coupons ---------- */
-const couponRules = (c) => [c.per_business > 1 ? `${c.per_business}× per business` : 'once per business', c.new_only_days ? `new (≤${c.new_only_days}d)` : null,
+const couponRules = (c) => [c.for_company ? `only ${c.for_company_name || 'one business'}` : null,
+    c.per_business > 1 ? `${c.per_business}× per business` : 'once per business', c.new_only_days ? `new (≤${c.new_only_days}d)` : null,
     c.min_rigs > 1 ? `${c.min_rigs}+ rigs` : null, c.starts_at ? `from ${day(c.starts_at)}` : null, c.ends_at ? `till ${day(c.ends_at)}` : null].filter(Boolean).join(' · ');
-const offerText = (c) => (c.kind === 'days' ? `${num(c.value)} free days` : c.kind === 'percent' ? `${Number(c.value)}% off` : `${inr(c.value)} off`);
+const offerText = (c) => {
+    const main = c.kind === 'days' ? `${num(c.value)} free days` : c.kind === 'percent' ? `${Number(c.value)}% off` : `${inr(c.value)} off`;
+    return c.kind !== 'days' && Number(c.bonus_days) > 0 ? `${main} + ${num(c.bonus_days)} free days` : main;
+};
 function couponState(c) {
     if (!c.active) return ['archived', 'Off'];
     if (c.ends_at && ms(c.ends_at) < Date.now()) return ['ended', 'Expired'];
@@ -1243,32 +1256,76 @@ function couponState(c) {
     return ['free', 'Live'];
 }
 const randomCode = (prefix = 'DRILL') => prefix + Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[b % 31]).join('');
-const field = (label, input, hint) => h('label', { class: 'fld' }, [h('span', { text: label }), input, hint ? (typeof hint === 'string' ? h('small', { text: hint }) : hint) : null]);
+// Every field is label → control → one hint line (always there, empty or not), so a row of fields lines up.
+const field = (label, input, hint) => h('label', { class: 'fld' }, [h('span', { text: label }), input,
+    hint && typeof hint !== 'string' ? hint : h('small', { text: hint || ' ' })]);
 const dateIn = (v) => h('input', { type: 'date', value: v ? ymd(v) : '' });
+
+// Pick one business by name or email (for a coupon only that business can use).
+function businessPicker(initialId, initialName, onChange) {
+    let picked = initialId ? { id: initialId, name: initialName || 'Business' } : null;
+    const input = h('input', { type: 'search', placeholder: 'Search business name or email', 'aria-label': 'Search business', autocomplete: 'off' });
+    const list = h('div', { class: 'bp-list', role: 'listbox', hidden: true });
+    const chosen = h('div', { class: 'bp-chosen', hidden: true });
+    const paint = () => {
+        chosen.hidden = !picked; input.hidden = !!picked; list.hidden = true;
+        chosen.title = picked?.email || '';
+        chosen.replaceChildren(...(picked ? [h('strong', { text: picked.name }),
+            h('button', { type: 'button', class: 'btn sm', text: 'Change', onclick: () => { picked = null; onChange(null); paint(); input.value = ''; input.focus(); } })] : []));
+    };
+    let timer; let seq = 0;
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { list.hidden = true; return; }
+        timer = setTimeout(async () => {
+            const mine = ++seq;
+            try {
+                const r = await cachedRpc('drillrig_admin_companies', { p_search: q, p_limit: 8, p_offset: 0 });
+                if (mine !== seq) return;
+                list.replaceChildren(...(r.rows.length ? r.rows.map((c) => h('button', { type: 'button', role: 'option', class: 'bp-opt', onclick: () => { picked = { id: c.id, name: c.name, email: c.owner_email }; onChange(picked); paint(); } },
+                    [h('strong', { text: c.name || 'No name' }), h('small', { text: c.owner_email || '' })])) : [h('div', { class: 'bp-none', text: 'No business found' })]));
+                list.hidden = false;
+            } catch (e) { list.replaceChildren(h('div', { class: 'bp-none', text: e.message })); list.hidden = false; }
+        }, 250);
+    });
+    paint();
+    return { el: h('div', { class: 'bp' }, [input, chosen, list]), get: () => picked };
+}
 
 function couponForm(existing, onSaved, onCancel) {
     const c = existing || { kind: 'days', value: 30, per_business: 1, min_rigs: 1, active: true };
     let kind = c.kind;
+    let who = c.for_company ? 'one' : 'all';
+    let forBiz = c.for_company ? { id: c.for_company, name: c.for_company_name } : null;
     const numIn = (attrs) => h('input', { type: 'number', inputmode: 'numeric', ...attrs });
-    const code = h('input', { type: 'text', value: c.code || '', placeholder: 'e.g. FREE30', maxlength: 20, class: 'code-in', autocapitalize: 'characters', spellcheck: 'false', required: true });
+    const code = h('input', { type: 'text', value: c.code || '', placeholder: 'FREE30', maxlength: 20, class: 'code-in', autocapitalize: 'characters', spellcheck: 'false', required: true, 'aria-label': 'Coupon code' });
     const value = numIn({ min: 1, value: c.value ?? '', required: true, 'aria-label': 'Amount' });
+    const bonus = numIn({ min: 1, max: 3650, value: c.bonus_days ?? '', placeholder: 'None', 'aria-label': 'Extra free days' });
     const pre = h('span', { class: 'affix pre' });
     const suf = h('span', { class: 'affix suf' });
-    const maxUses = numIn({ min: 1, value: c.max_uses ?? '', placeholder: 'No limit' });
-    const perBiz = numIn({ min: 1, max: 100, value: c.per_business ?? 1 });
-    const newOnly = numIn({ min: 1, max: 3650, value: c.new_only_days ?? '', placeholder: 'Everyone' });
-    const minRigs = numIn({ min: 1, max: 100, value: c.min_rigs ?? 1 });
+    const maxUses = numIn({ min: 1, value: c.max_uses ?? '', placeholder: 'No limit', 'aria-label': 'Total uses' });
+    const perBiz = numIn({ min: 1, max: 100, value: c.per_business ?? 1, 'aria-label': 'Times per business' });
+    const newOnly = numIn({ min: 1, max: 3650, value: c.new_only_days ?? '', placeholder: 'Everyone', 'aria-label': 'New businesses only' });
+    const minRigs = numIn({ min: 1, max: 100, value: c.min_rigs ?? 1, 'aria-label': 'Minimum rigs' });
     const starts = dateIn(c.starts_at);
+    starts.setAttribute('aria-label', 'Starts');
     // Every coupon needs an end date (0023). New ones start at 30 days from today.
     const ends = dateIn(c.ends_at || new Date(Date.now() + 30 * DAY_MS).toISOString());
+    ends.setAttribute('aria-label', 'Ends');
     ends.required = true;
     ends.min = ymd(new Date().toISOString());
-    const note = h('input', { type: 'text', value: c.note || '', maxlength: 200, placeholder: 'Who is it for? Only you see this' });
+    const note = h('input', { type: 'text', value: c.note || '', maxlength: 200, placeholder: 'Who is it for? Only you see this', 'aria-label': 'Note' });
     const active = h('input', { type: 'checkbox', checked: c.active !== false });
     const err = h('p', { class: 'form-err', hidden: true });
     const kindHint = h('small');
     const summary = h('div', { class: 'cf-summary', role: 'status' });
     const group = (input, before, after) => h('div', { class: 'in-group' }, [before, input, after]);
+    const picker = businessPicker(c.for_company, c.for_company_name, (b) => { forBiz = b; paint(); });
+    const bonusFld = field('+ Extra free days', group(bonus, null, h('span', { class: 'affix suf', text: 'days' })), 'Also added to every rig');
+    const pickerFld = field('Which business', picker.el, 'Only this business can use the code');
+    const anyoneFlds = [];
+    const wide = (f) => { f.classList.add('cf-wide'); return f; };
 
     const paint = () => {
         pre.textContent = kind === 'flat' ? '₹' : '';
@@ -1276,17 +1333,25 @@ function couponForm(existing, onSaved, onCancel) {
         suf.textContent = kind === 'days' ? 'days' : kind === 'percent' ? '%' : 'off';
         value.max = kind === 'percent' ? 100 : kind === 'days' ? 3650 : 1000000;
         kindHint.textContent = kind === 'days' ? 'Added to every rig at once' : 'Given by you at the next renewal';
+        bonusFld.hidden = kind === 'days';
+        pickerFld.hidden = who !== 'one';
+        for (const f of anyoneFlds) f.hidden = who === 'one';
         const v = Number(value.value) || 0;
-        const gives = kind === 'days' ? `${num(v)} free days` : kind === 'percent' ? `${v}% off` : `${inr(v)} off`;
-        const rules = [Number(perBiz.value) > 1 ? `${perBiz.value}× per business` : 'once per business', maxUses.value ? `${num(maxUses.value)} uses in all` : 'no total limit',
-            newOnly.value ? `new businesses (≤${newOnly.value} days)` : null, Number(minRigs.value) > 1 ? `${minRigs.value}+ rigs` : null,
+        const b = kind !== 'days' ? Number(bonus.value) || 0 : 0;
+        const gives = (kind === 'days' ? `${num(v)} free days` : kind === 'percent' ? `${v}% off` : `${inr(v)} off`) + (b ? ` + ${num(b)} free days` : '');
+        const rules = [who === 'one' ? `only ${forBiz?.name || '(pick a business)'}` : null,
+            Number(perBiz.value) > 1 ? `${perBiz.value}× per business` : 'once per business',
+            who === 'all' ? (maxUses.value ? `${num(maxUses.value)} uses in all` : 'no total limit') : null,
+            who === 'all' && newOnly.value ? `new businesses (≤${newOnly.value} days)` : null, Number(minRigs.value) > 1 ? `${minRigs.value}+ rigs` : null,
             starts.value ? `from ${day(`${starts.value}T00:00:00+05:30`)}` : null, ends.value ? `till ${day(endOfDayIst(ends.value))}` : 'no end date yet'].filter(Boolean);
         summary.replaceChildren(h('strong', { class: 'code', text: (code.value || 'CODE').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'CODE' }),
             h('span', { text: ` · ${gives} · ${rules.join(' · ')}` }));
     };
     const kindSeg = segmented([['days', 'Free days'], ['percent', '% off'], ['flat', '₹ off']], kind, (k) => { kind = k; paint(); });
     kindSeg.classList.add('seg-full');
-    for (const el of [code, value, maxUses, perBiz, newOnly, minRigs, starts, ends]) el.addEventListener('input', paint);
+    const whoSeg = segmented([['all', 'Everyone'], ['one', 'One business']], who, (k) => { who = k; paint(); });
+    whoSeg.classList.add('seg-full');
+    for (const el of [code, value, bonus, maxUses, perBiz, newOnly, minRigs, starts, ends]) el.addEventListener('input', paint);
     code.addEventListener('input', () => { const p = code.selectionStart; code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); code.setSelectionRange?.(p, p); });
 
     // End date in one tap.
@@ -1296,6 +1361,10 @@ function couponForm(existing, onSaved, onCancel) {
         ['90 days', () => setEnd(new Date(Date.now() + 90 * DAY_MS))],
         ['31 Mar 2027', () => setEnd(new Date('2027-03-31T12:00:00+05:30'))]
     ].map(([t, fn]) => h('button', { type: 'button', class: 'chip-btn', text: t, onclick: fn })));
+
+    const totalFld = field('Total uses', maxUses, 'Blank = no limit');
+    const newFld = field('New businesses only', group(newOnly, null, h('span', { class: 'affix suf', text: 'days old' })), 'Blank = everyone');
+    anyoneFlds.push(totalFld, newFld);
     paint();
 
     const save = h('button', { type: 'submit', class: 'btn primary', text: existing ? 'Save changes' : 'Create coupon' });
@@ -1303,27 +1372,34 @@ function couponForm(existing, onSaved, onCancel) {
     return h('form', { class: 'coupon-form', onsubmit: async (e) => {
         e.preventDefault();
         err.hidden = true;
-        if (!ends.value) { err.textContent = 'Pick the last day this coupon works.'; err.hidden = false; return; }
+        const fail = (t) => { err.textContent = t; err.hidden = false; };
+        if (!ends.value) return fail('Pick the last day this coupon works.');
+        if (who === 'one' && !forBiz) return fail('Pick the business this coupon is for.');
         save.disabled = true;
         try {
             const saved = await write('drillrig_admin_save_coupon', { p: {
-                id: existing?.id || null, code: code.value, kind, value: Number(value.value), max_uses: maxUses.value || null, per_business: perBiz.value || 1,
-                new_only_days: newOnly.value || null, min_rigs: minRigs.value || 1,
+                id: existing?.id || null, code: code.value, kind, value: Number(value.value),
+                bonus_days: kind !== 'days' && bonus.value ? Number(bonus.value) : null, for_company: who === 'one' ? forBiz.id : null,
+                max_uses: who === 'all' ? (maxUses.value || null) : null, per_business: perBiz.value || 1,
+                new_only_days: who === 'all' ? (newOnly.value || null) : null, min_rigs: minRigs.value || 1,
                 starts_at: starts.value ? `${starts.value}T00:00:00+05:30` : null, ends_at: ends.value ? endOfDayIst(ends.value) : null,
                 active: active.checked, note: note.value } });
             toast(`${existing ? 'Saved' : 'Created'} ${saved.code}`);
             onSaved(saved);
-        } catch (ex) { err.textContent = ex.message; err.hidden = false; } finally { save.disabled = false; }
+        } catch (ex) { fail(/bonus_days|for_company/.test(ex.message) ? 'Run supabase/drillrig/0025_coupon_for_one_business_and_bonus_days.sql first.' : ex.message); } finally { save.disabled = false; }
     } }, [
         section('Offer', [
             field('Code', h('div', { class: 'in-row' }, [code, h('button', { type: 'button', class: 'btn icon-btn', text: '🎲', title: 'Make a random code', 'aria-label': 'Make a random code', onclick: () => { code.value = randomCode(); paint(); } })]), 'Letters and numbers, 3–20'),
             field('What it gives', kindSeg, kindHint),
-            field('Amount', group(value, pre, suf))
+            field('Amount', group(value, pre, suf)),
+            bonusFld
         ]),
         section('Who can use it', [
-            field('Total uses', maxUses, 'Blank = no limit'),
-            field('Per business', group(perBiz, null, h('span', { class: 'affix suf', text: 'times' }))),
-            field('New businesses only', group(newOnly, null, h('span', { class: 'affix suf', text: 'days old' })), 'Blank = everyone'),
+            wide(field('For', whoSeg)),
+            wide(pickerFld),
+            field('Times per business', group(perBiz, null, h('span', { class: 'affix suf', text: 'times' })), '1 = one time, per person too'),
+            totalFld,
+            newFld,
             field('Minimum rigs', minRigs)
         ]),
         section('When', [

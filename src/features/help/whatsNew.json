@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.38.0",
+        "date": "2026-12-05",
+        "headline": "Easier to find Agents",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Agents tab is easy to see",
+                "text": "Open Customers and the Agents button at the top gives a short blink, so you know it is there."
+            },
+            {
+                "icon": "gift",
+                "title": "Better coupons",
+                "text": "A coupon can now give % off and free days together. Each coupon works one time for you."
+            }
+        ]
+    },
+    {
         "version": "2.37.0",
         "date": "2026-12-05",
         "headline": "Agents: one clear balance",

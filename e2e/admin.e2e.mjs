@@ -1,0 +1,155 @@
+// Super admin in a real browser with the server MOCKED (no cloud traffic): coupon form options and
+// alignment at phone and desktop width, one-business picker, % off + free days, and short ₹ (L / Cr).
+//   npm run build && npx vite preview --port 4173      (in one terminal)
+//   node e2e/admin.e2e.mjs                               (in another)
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const BASE = process.env.E2E_BASE || 'http://localhost:4173';
+const OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'drillrig-admin-'));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, detail = '') => results.push({ ok: !!ok, name, detail: typeof detail === 'string' ? detail : JSON.stringify(detail) });
+
+const now = Date.now();
+const iso = (d) => new Date(now + d * 864e5).toISOString();
+const COMPANY = { id: '11111111-1111-4111-8111-111111111111', name: 'Anand borewell', owner_email: 'anand@example.com', rigs: ['free'], members: 1, bills: 31, customers: 9, bytes: 1000, created_at: iso(-20), last_change: iso(-1) };
+const saved = [];
+const MOCK = {
+    drillrig_admin_whoami: { admin: true },
+    drillrig_admin_overview: { businesses: 1, users: 1, rigs: {}, database_bytes: 1e6 },
+    drillrig_admin_analytics: { error: 'x' },
+    drillrig_admin_companies: { total: 1, rows: [COMPANY] },
+    drillrig_admin_validity: [],
+    drillrig_admin_coupons: [
+        { id: 'c1', code: 'FREE30', kind: 'days', value: 30, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 },
+        { id: 'c2', code: 'ANAND10', kind: 'percent', value: 10, bonus_days: 15, for_company: COMPANY.id, for_company_name: COMPANY.name, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 }
+    ],
+    drillrig_admin_company: { company: { ...COMPANY }, members: [], rigs: [], invites: [], activity: [], counts: {}, bytes: 0, last_change: null },
+    drillrig_admin_report: { quotes: 0, all: { bills: 31, feet: 11279, billed: 1573330, received: 0, due: 1573330, unpaid_bills: 31 },
+        this_month: { bills: 31, feet: 11279, billed: 1573330, received: 0 }, last_month: { bills: 0, feet: 0, billed: 0, received: 0 },
+        months: [{ month: '2026-12', bills: 31, feet: 11279, billed: 13814900, received: 85400 }], top_dues: [], rigs: [] }
+};
+
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' });
+const p = await browser.newPage();
+const errors = [];
+p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+await p.setRequestInterception(true);
+p.on('request', (r) => {
+    const u = r.url();
+    if (!/supabase\.co/.test(u)) return /accounts\.google\.com/.test(u) ? r.abort() : r.continue();
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+    if (r.method() === 'OPTIONS') return r.respond({ status: 204, headers: cors });
+    const m = u.match(/\/rpc\/([a-z_]+)/);
+    if (m) {
+        if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
+        if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
+        return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
+    }
+    if (/\/auth\/v1\/user/.test(u)) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ id: 'u1', email: 'admin@example.com', aud: 'authenticated' }) });
+    return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '{}' });
+});
+await p.evaluateOnNewDocument(() => {
+    if (location.protocol === 'about:') return;
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    localStorage.setItem('drillrig_auth', JSON.stringify({ access_token: 'x.eyJzdWIiOiJ1MSJ9.y', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp,
+        user: { id: 'u1', email: 'admin@example.com', aud: 'authenticated', app_metadata: {}, user_metadata: { full_name: 'Admin' } } }));
+});
+
+const app = (fn, ...a) => p.evaluate(fn, ...a);
+const shot = (n) => p.screenshot({ path: path.join(OUT, `${n}.png`), fullPage: true });
+const clickText = (sel, text) => app((sel, text) => { const b = [...document.querySelectorAll(sel)].find((x) => x.textContent.trim() === text); if (!b) return false; b.click(); return true; }, sel, text);
+
+// Every visible field in a row of the coupon grid: control tops line up, nothing spills outside the form.
+const alignment = () => app(() => {
+    const form = document.querySelector('.coupon-form'); if (!form) return { ok: false, why: 'no form' };
+    const fr = form.getBoundingClientRect();
+    const bad = [];
+    for (const grid of form.querySelectorAll('.cf-grid')) {
+        const flds = [...grid.children].filter((f) => f.offsetParent !== null);
+        const rows = new Map();
+        for (const f of flds) {
+            const r = f.getBoundingClientRect();
+            const key = Math.round(r.top);
+            const ctl = f.children[1]?.getBoundingClientRect();
+            if (!rows.has(key)) rows.set(key, []);
+            rows.get(key).push({ label: f.children[0]?.textContent, ctlTop: Math.round(ctl?.top || 0), ctlH: Math.round(ctl?.height || 0) });
+            if (r.left < fr.left - 1 || r.right > fr.right + 1) bad.push(`${f.children[0]?.textContent} spills out`);
+        }
+        for (const row of rows.values()) {
+            const tops = new Set(row.map((x) => x.ctlTop)); const hs = new Set(row.map((x) => x.ctlH));
+            if (tops.size > 1) bad.push(`tops differ: ${row.map((x) => `${x.label}@${x.ctlTop}`).join(', ')}`);
+            if (hs.size > 1) bad.push(`heights differ: ${row.map((x) => `${x.label}=${x.ctlH}`).join(', ')}`);
+        }
+    }
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${window.innerWidth})`);
+    return { ok: !bad.length, bad };
+});
+
+for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }], ['desktop', { width: 1280, height: 900 }]]) {
+    await p.setViewport(vp);
+    await p.goto('about:blank');
+    await p.goto(`${BASE}/admin.html#tab=coupons`, { waitUntil: 'networkidle0' });
+    await wait(800);
+    const list = await app(() => document.body.innerText);
+    check(`${label} 1 coupon list shows one-business + bonus days`, /ANAND10/.test(list) && /10% off \+ 15 free days/.test(list) && /only Anand borewell/.test(list), list.slice(0, 300));
+    await clickText('button', '+ New coupon'); await wait(300);
+    for (const kind of ['Free days', '% off', '₹ off']) {
+        await clickText('.coupon-form .seg button', kind); await wait(150);
+        for (const who of ['Everyone', 'One business']) {
+            await clickText('.coupon-form .seg button', who); await wait(150);
+            const a = await alignment();
+            check(`${label} 2 aligned: ${kind} / ${who}`, a.ok, a.bad);
+            const bonusShown = await app(() => [...document.querySelectorAll('.coupon-form .fld')].some((f) => f.offsetParent !== null && /Extra free days/.test(f.textContent)));
+            if (who === 'Everyone') check(`${label} 2b extra days field only for % / ₹: ${kind}`, bonusShown === (kind !== 'Free days'));
+        }
+    }
+    await shot(`${label}-form-one-business`);
+    // pick a business through the search
+    await p.type(".bp input", "anand"); await wait(700);
+    await app(() => document.querySelector('.bp-opt')?.click()); await wait(200);
+    const chosen = await app(() => document.querySelector('.bp-chosen')?.textContent || '');
+    check(`${label} 3 business picked`, /Anand borewell/.test(chosen), chosen);
+    await clickText('.coupon-form .seg button', '% off');
+    await app(() => { const s = (lbl, v) => { const i = document.querySelector(`.coupon-form input[aria-label="${lbl}"]`); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }; s('Coupon code', 'ANAND15'); s('Amount', '15'); s('Extra free days', '20'); });
+    await wait(150);
+    const sum = await app(() => document.querySelector('.cf-summary')?.textContent || '');
+    check(`${label} 4 summary reads % off + days, one business`, /15% off \+ 20 free days/.test(sum) && /only Anand borewell/.test(sum) && /once per business/.test(sum), sum);
+    const a2 = await alignment();
+    check(`${label} 4b aligned after picking`, a2.ok, a2.bad);
+    await shot(`${label}-form-filled`);
+    saved.length = 0;
+    await clickText('.coupon-form button', 'Create coupon'); await wait(500);
+    const s0 = saved[0] || {};
+    check(`${label} 5 save sends bonus_days + for_company, once per business`, s0.kind === 'percent' && s0.bonus_days === 20 && s0.for_company === COMPANY.id && String(s0.per_business) === '1' && s0.max_uses === null, s0);
+
+    // Businesses → open → Report: short money
+    await p.goto('about:blank');
+    await p.goto(`${BASE}/admin.html#tab=businesses`, { waitUntil: 'networkidle0' }); await wait(700);
+    await app(() => document.querySelector('.rw')?.click()); await wait(800);
+    await clickText('button', 'Report'); await wait(700);
+    const rep = await app(() => document.body.innerText);
+    check(`${label} 6 report money in lakh / crore`, /₹15\.73 L/.test(rep) && /₹1\.38 Cr/.test(rep) && /₹85,400/.test(rep), rep.slice(0, 900));
+    const sideways = await app(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check(`${label} 6b report fits the screen`, !sideways);
+    await shot(`${label}-report`);
+}
+// Every tab at phone width: nothing scrolls sideways after the compact spacing.
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+for (const tab of ['overview', 'businesses', 'users', 'validity', 'coupons', 'referrals', 'log']) {
+    await p.goto('about:blank');
+    await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
+    const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`phone tab ${tab} fits the width`, sw <= 1, `${sw}px too wide`);
+    await shot(`phone-tab-${tab}`);
+}
+check('no page errors', !errors.length, errors);
+
+await browser.close();
+const passed = results.filter((r) => r.ok).length;
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.ok ? '' : `  -> ${r.detail}`}`);
+console.log(`${passed}/${results.length} passed  (screenshots: ${OUT})`);
+process.exit(passed === results.length ? 0 : 1);
