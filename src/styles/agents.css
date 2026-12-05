@@ -76,6 +76,21 @@
 .ag-sw { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: #475569; font: 600 14.5px/1 Inter, sans-serif; cursor: pointer; }
 .ag-sw svg { width: 16px; height: 16px; }
 .ag-sw.is-on { background: #fff; color: var(--pp-pri-d); font-weight: 800; box-shadow: 0 1px 3px rgba(15, 26, 20, 0.12); }
+.ag-sw.ag-nudge { animation: agNudge 1.4s ease-in-out 1; }
+.ag-sw.ag-nudge svg { animation: agNudgeIcon 1.4s ease-in-out 1; }
+@keyframes agNudge {
+  0%, 100% { background: transparent; box-shadow: none; }
+  20%, 60% { background: #fff; color: var(--pp-pri-d); box-shadow: 0 0 0 2px var(--pp-pri, #16a34a); }
+  40%, 80% { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes agNudgeIcon {
+  0%, 100% { transform: none; }
+  15% { transform: rotate(-14deg) scale(1.15); }
+  30% { transform: rotate(12deg) scale(1.15); }
+  45% { transform: rotate(-8deg); }
+  60% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ag-sw.ag-nudge, .ag-sw.ag-nudge svg { animation: none; } }
 #tab-customers.show-agents > :not(.ag-switch):not(.ag-panel) { display: none !important; }
 .ag-panel { display: flex; flex-direction: column; gap: 10px; }
 .ag-panel[hidden] { display: none; }

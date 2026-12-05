@@ -37,6 +37,14 @@ await step('1 agents tab + add agent', async () => {
     await app(() => window.boreBillApp.switchTab('tab-customers', false, false)); await wait(400);
     const sw = await app(() => ({ sw: !!document.querySelector('#tab-customers .ag-switch'), txt: document.getElementById('agentsTabBtn')?.textContent.trim() }));
     check('1a Customers page has the Customers | Agents switch', sw.sw && /Agents · 0/.test(sw.txt || ''), sw);
+    // Entering Customers nudges the Agents button once so the tab is noticed; a redraw does not.
+    await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(200);
+    await app(() => window.boreBillApp.switchTab('tab-customers', false, false)); await wait(450);
+    const nudged = await app(() => document.getElementById('agentsTabBtn')?.classList.contains('ag-nudge'));
+    await app(() => document.getElementById('agentsTabBtn')?.classList.remove('ag-nudge'));
+    await app(() => window.boreBillApp.renderCustomerDirectory?.()); await wait(450);
+    const redrawNudge = await app(() => document.getElementById('agentsTabBtn')?.classList.contains('ag-nudge'));
+    check('1a2 opening Customers nudges the Agents button, a list redraw does not', nudged === true && redrawNudge === false, { nudged, redrawNudge });
     await clickId('agentsTabBtn'); await wait(300);
     const empty = await app(() => { const t = document.getElementById('tab-customers'); return { on: t.classList.contains('show-agents'), txt: t.querySelector('.ag-panel')?.textContent.replace(/\s+/g, ' ') || '' }; });
     check('1b empty agents list explains the feature and offers "Add first agent"', empty.on && /Add first agent/.test(empty.txt), empty.txt.slice(0, 200));

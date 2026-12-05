@@ -508,6 +508,22 @@ export function initAgentsList(app) {
         if (on) window.scrollTo({ top: 0 });
     };
     app.openAgentsList = () => { app.switchTab('tab-customers'); draw(); showAgents(true); };
+    // Opening Customers from the bottom bar, the Agents tab at the top was easy to miss:
+    // give its button one short nudge each time the tab is entered (not on every list draw).
+    const nudgeAgents = () => {
+        const b = document.getElementById('agentsTabBtn');
+        if (!b || switchHost.hidden || tab.classList.contains('show-agents')) return;
+        b.classList.remove('ag-nudge');
+        void b.offsetWidth; // restart the animation
+        b.classList.add('ag-nudge');
+    };
+    const origSwitchTab = app.switchTab?.bind(app);
+    if (origSwitchTab) app.switchTab = (tabId, ...rest) => {
+        const wasOn = tab.classList.contains('active');
+        const r = origSwitchTab(tabId, ...rest);
+        if (tabId === 'tab-customers' && !wasOn) setTimeout(nudgeAgents, 250);
+        return r;
+    };
     window.addEventListener('drillrig:agents-changed', draw);
     onAccessChange(() => draw());
     const origRender = app.renderCustomerDirectory?.bind(app);
