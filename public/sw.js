@@ -4,7 +4,7 @@
 // The live app (drillrig.in/) and the test copy (drillrig.in/beta/) share one website, so each
 // keeps its own caches (prefix) and only ever clears its own old ones.
 const CACHE_PREFIX = /\/beta\//.test(new URL(self.registration?.scope || self.location.href).pathname) ? 'drillrig-beta-v' : 'drillrig-v';
-const CACHE_NAME = `${CACHE_PREFIX}2.34`;
+const CACHE_NAME = `${CACHE_PREFIX}2.35`;
 const PRECACHE = [
   './',
   './index.html',
@@ -63,8 +63,12 @@ self.addEventListener('fetch', (event) => {
   // Vite dev server files: never cache
   if (isSameOrigin && (url.pathname.includes('/@vite') || url.pathname.includes('/src/') || url.pathname.includes('/node_modules/'))) return;
 
+  // Pages (index.html, admin.html, ...) always ask the server whether they changed: the host lets
+  // browsers keep a page 10 minutes, which left an old admin page on phones right after a deploy.
+  const isPage = isSameOrigin && (event.request.mode === 'navigate' || /\.html?$/.test(url.pathname));
+  const req = isPage ? new Request(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((networkResponse) => {
         if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
           const responseClone = networkResponse.clone();
