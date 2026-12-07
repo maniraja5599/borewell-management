@@ -27,6 +27,12 @@ export class ExtraItemsMixin {
         // The same saved item twice on one bill is a mistake: go to the row that is already there.
         const presetName = String(preset?.name || '').trim().toLowerCase();
         const existing = presetName && rows.find((r) => String(r.name || '').trim().toLowerCase() === presetName);
+        if (existing && preset?.qty) {
+            existing.qty = (Number(existing.qty) || 0) + 1;
+            this.renderExtraItemsUI();
+            this.calculateAndRender();
+            return;
+        }
         if (existing) {
             this.showToast(`${preset.name} is already on this bill`);
             setTimeout(() => document.querySelector(`.ei-row[data-id="${existing.id}"] .ei-qty`)?.focus(), 30);
@@ -144,26 +150,16 @@ export class ExtraItemsMixin {
         listEl.innerHTML = rows.map((row) => this.extraItemRowHtml(row)).join('');
 
         if (presetsEl) {
-            // 2A tiles (owner, 7 Dec 2026): every saved item is a tile. Not on the bill: "+ Add"
-            // (one tap, count 1, your last rate). On the bill: − count +. ✕ takes it off the list.
+            // B (owner, 7 Dec 2026): the add buttons stay on top in one swipe row; tapping one
+            // adds it (count 1), tapping it again adds one more. Added items go below.
+            if (presetsEl.nextElementSibling !== listEl && listEl.parentNode) listEl.parentNode.insertBefore(presetsEl, listEl);
             const byName = new Map(rows.map((r) => [String(r.name || '').trim().toLowerCase(), r]));
             const presets = this.getExtraItemPresets();
-            const tile = (p) => {
-                const row = byName.get(p.name.toLowerCase());
+            presetsEl.innerHTML = presets.length ? `<div class="ei-strip">${presets.map((p) => {
                 const nm = this.escapeHtml(p.name);
-                const data = `data-name="${nm}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}"`;
-                const q = row ? (Number(row.qty) || 0) : 0;
-                const ctl = row
-                    ? `<span class="ei-step"><button type="button" class="ei-minus" data-id="${this.escapeHtml(row.id)}" aria-label="One less ${nm}">−</button><b>${q || '–'}</b><button type="button" class="ei-plus" data-id="${this.escapeHtml(row.id)}" aria-label="One more ${nm}">+</button></span>`
-                    : `<button type="button" class="ei-preset ei-add" ${data}>+ Add</button>`;
-                return `<div class="ei-tile${row ? ' is-on' : ''}">
-                    <button type="button" class="ei-chip-x" data-name="${nm}" aria-label="Remove ${nm} from this list" title="Remove from list">✕</button>
-                    <b class="ei-tile-n">${nm}</b>
-                    <small class="ei-tile-r">₹${p.rate.toLocaleString('en-IN')}/${this.escapeHtml(p.unit)}</small>
-                    ${ctl}
-                </div>`;
-            };
-            presetsEl.innerHTML = presets.length ? `<span class="ei-presets-lbl">Tap + Add · − / + for count</span><div class="ei-tiles">${presets.map(tile).join('')}</div>` : '';
+                const on = byName.get(p.name.toLowerCase());
+                return `<span class="ei-chip${on ? ' is-on' : ''}"><button type="button" class="ei-preset ei-add" data-name="${nm}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}">＋ ${nm}${on ? ` <b>${Number(on.qty) || ''}</b>` : ''}</button><button type="button" class="ei-chip-x" data-name="${nm}" aria-label="Remove ${nm} from this list" title="Remove from list">✕</button></span>`;
+            }).join('')}</div>` : '';
             presetsEl.hidden = presets.length === 0;
         }
         const addBtn = document.getElementById('addExtraItemBtn');
@@ -179,10 +175,10 @@ export class ExtraItemsMixin {
                 <div class="ei-top">
                     <input type="text" class="ei-name" data-field="name" value="${this.escapeHtml(row.name || '')}" placeholder="Item name, e.g. 8&quot; MS pipe" maxlength="60" autocomplete="off" aria-label="Item name">
                     <strong class="ei-amt">${this.formatINR(this.extraItemRowAmount(row))}</strong>
-                    <button type="button" class="ei-del" aria-label="Remove this item" title="Remove">✕</button>
+                    <button type="button" class="ei-del" aria-label="Remove this item" title="Remove">🗑</button>
                 </div>
                 <div class="ei-nums">
-                    <input type="number" class="ei-qty" data-field="qty" value="${val(row.qty)}" placeholder="Qty" min="0" step="any" inputmode="decimal" aria-label="Quantity">
+                    <span class="ei-qbox"><button type="button" class="ei-minus" data-id="${this.escapeHtml(row.id)}" aria-label="One less">−</button><input type="number" class="ei-qty" data-field="qty" value="${val(row.qty)}" placeholder="Qty" min="0" step="any" inputmode="decimal" aria-label="Quantity"><button type="button" class="ei-plus" data-id="${this.escapeHtml(row.id)}" aria-label="One more">+</button></span>
                     <select class="ei-unit" data-field="unit" aria-label="Unit">${unitOpts}</select>
                     <span class="ei-x" aria-hidden="true">×</span>
                     <span class="ei-rate-box"><span aria-hidden="true">₹</span><input type="number" class="ei-rate" data-field="rate" value="${val(row.rate)}" placeholder="Rate" min="0" step="any" inputmode="decimal" aria-label="Rate"></span>

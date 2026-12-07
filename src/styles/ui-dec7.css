@@ -255,18 +255,18 @@ html .bottom-nav .b-nav-label { max-width: 100%; overflow: hidden; text-overflow
 /* Bill so far: small working line (slab feet × rate) */
 .bsf-line .bsf-sub{display:block;font-size:.72rem;font-weight:500;color:var(--text-secondary,#64748b);line-height:1.25;margin-top:1px;overflow-wrap:anywhere}
 
-/* Other items 2A: tiles, one tap adds, − / + for count */
-#tab-bill #extraItemsBox .ei-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;width:100%}
-#tab-bill #extraItemsBox .ei-tile{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 10px 8px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;min-width:0}
-#tab-bill #extraItemsBox .ei-tile.is-on{border-color:#15803d;background:#f0fdf4}
-#tab-bill #extraItemsBox .ei-tile-n{font:700 14px/1.2 Inter,sans-serif;padding-right:26px;overflow-wrap:anywhere}
-#tab-bill #extraItemsBox .ei-tile-r{font:500 12px/1.2 Inter,sans-serif;color:#64748b}
-#tab-bill #extraItemsBox .ei-tile .ei-chip-x{position:absolute;top:2px;right:2px;border:0;background:transparent;min-width:32px;min-height:32px;color:#94a3b8;font:700 12px/1 Inter,sans-serif;cursor:pointer}
-#tab-bill #extraItemsBox .ei-tile .ei-add{min-height:40px;border-radius:10px;border:0;background:#f1f5f9;color:#15803d;font:800 14px/1 Inter,sans-serif;cursor:pointer;padding:0}
-#tab-bill #extraItemsBox .ei-step{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#tab-bill #extraItemsBox .ei-step button{width:40px;height:40px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font:800 18px/1 Inter,sans-serif;color:#0f172a;cursor:pointer}
-#tab-bill #extraItemsBox .ei-step .ei-plus{background:#15803d;border-color:#15803d;color:#fff}
-#tab-bill #extraItemsBox .ei-step b{font:800 16px/1 Inter,sans-serif}
+/* Other items B: add chips on top (one swipe row), short lines below */
+#tab-bill #extraItemsBox .ei-presets{display:block;margin-bottom:8px}
+#tab-bill #extraItemsBox .ei-strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tab-bill #extraItemsBox .ei-strip::-webkit-scrollbar{display:none}
+#tab-bill #extraItemsBox .ei-strip .ei-chip{flex:none}
+#tab-bill #extraItemsBox .ei-chip.is-on{background:#15803d;border-color:#15803d}
+#tab-bill #extraItemsBox .ei-chip.is-on .ei-preset,#tab-bill #extraItemsBox .ei-chip.is-on .ei-chip-x{color:#fff}
+#tab-bill #extraItemsBox .ei-chip .ei-preset b{display:inline-block;min-width:18px;margin-left:4px;padding:1px 5px;border-radius:999px;background:#fff;color:#15803d;font-size:12px}
+#tab-bill #extraItemsBox .ei-qbox{display:inline-flex;align-items:stretch;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;flex:none}
+#tab-bill #extraItemsBox .ei-qbox button{width:36px;min-height:40px;border:0;background:#f8fafc;font:800 17px/1 Inter,sans-serif;color:#0f172a;cursor:pointer}
+#tab-bill #extraItemsBox .ei-qbox .ei-plus{color:#15803d}
+#tab-bill #extraItemsBox .ei-qbox .ei-qty{width:52px;min-width:0;border:0;border-radius:0;text-align:center;padding:0 2px}
 /* Bill so far: slab table */
 .bsf-slabs{border-bottom:1px solid #e2e8f0;padding-bottom:2px}
 .bsf-slab{display:grid;grid-template-columns:1.4fr .6fr .6fr 1fr;font-size:.8rem;padding:4px 0;border-bottom:1px dashed #e2e8f0;color:#334155}
@@ -275,3 +275,4 @@ html .bottom-nav .b-nav-label { max-width: 100%; overflow: hidden; text-overflow
 .bsf-slab.is-head{font-size:.68rem;font-weight:800;color:#fff;background:#15803d;border-radius:6px;padding:4px 6px;border:0;text-transform:uppercase}
 .bsf-slab.is-head span:last-child{color:#fff}
 .bsf-slabs .bsf-line.is-sum{font-weight:800}
+#tab-bill #extraItemsBox .ei-nums{grid-template-columns:auto minmax(52px,64px) auto minmax(0,1fr)}
