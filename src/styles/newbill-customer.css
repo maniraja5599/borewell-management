@@ -24,7 +24,8 @@ html.ui-v3 #tab-bill #quickCustList .wiz-cc-avatar { width: 32px !important; hei
 html.ui-v3 #tab-bill #quickCustList .wiz-cc-name { font-size: 15px !important; line-height: 1.25 !important; }
 html.ui-v3 #tab-bill #quickCustList .wiz-cc-meta {
     margin-top: 1px !important; font-size: 12.5px !important; line-height: 1.3 !important;
-    white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+    /* one line: the mobile comes first and is never cut; place · bills end in "…" on narrow phones */
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
 }
 html.ui-v3 #tab-bill #quickCustList .wiz-cc-meta .wiz-cc-phone {
     margin: 0 !important; display: inline; font: 600 12.5px/1.3 Inter, sans-serif !important; color: #33403a; white-space: nowrap;
