@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.39.0",
+        "date": "2026-12-07",
+        "headline": "Correct slab rates & easier start",
+        "items": [
+            {
+                "icon": "receipt-text",
+                "title": "Slab rates always apply",
+                "text": "Grace feet can be 0 to 50 ft. A bigger number by mistake no longer bills the whole bore at the first rate."
+            },
+            {
+                "icon": "sparkles",
+                "title": "Easier first day",
+                "text": "New users see a sample bill they can download as PDF, and can use their Google photo as the bill logo."
+            }
+        ]
+    },
+    {
         "version": "2.38.0",
         "date": "2026-12-05",
         "headline": "Easier to find Agents",
