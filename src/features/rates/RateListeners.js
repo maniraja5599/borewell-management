@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { clampGraceFt } from '../../core/slabEngine.js';
 
 export class RateListeners {
     setupBillDrawerAndRateListeners() {
@@ -38,7 +39,7 @@ export class RateListeners {
             this.rates.pvc10Rate = Math.max(0, parseFloat(document.getElementById('quickPvc10Rate').value) || 700);
             this.rates.boreBataRate = Math.max(0, parseFloat(document.getElementById('quickBoreBata').value) || 0);
             this.rates.oldBoreRate = Math.max(0, parseFloat(document.getElementById('quickOldBoreRate').value) || 40);
-            this.rates.slabBufferFt = Math.max(0, parseInt(document.getElementById('quickSlabBuffer').value, 10) || 0);
+            this.rates.slabBufferFt = clampGraceFt(document.getElementById('quickSlabBuffer').value, 0);
             this.rates.gstPercentage = Math.max(0, parseFloat(document.getElementById('quickGstPercent').value) || 18);
 
             const activeProf = this.getActiveRateProfile();

@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { clampGraceFt } from '../../core/slabEngine.js';
 import { ratesForSavedBill } from '../../core/billRates.js';
 
 export class RatesMixin {
@@ -612,7 +613,7 @@ export class RatesMixin {
         this.rates.pvc7Rate = Math.max(0, parseFloat(document.getElementById('masterPvc7Rate').value) || 400);
         this.rates.pvc10Rate = Math.max(0, parseFloat(document.getElementById('masterPvc10Rate').value) || 700);
         this.rates.boreBataRate = rawBata !== '' ? Math.max(0, parseFloat(rawBata) || 0) : 2000;
-        this.rates.slabBufferFt = Math.max(0, parseInt(document.getElementById('masterSlabBuffer').value, 10) || 0);
+        this.rates.slabBufferFt = clampGraceFt(document.getElementById('masterSlabBuffer').value, 0);
         this.rates.gstPercentage = Math.max(0, parseFloat(document.getElementById('masterGstPercent').value) || 18);
         this.rates.slabRates = this.normalizeSlabArray(this.rates.slabRates, this.rates.baseDrillingRate);
 

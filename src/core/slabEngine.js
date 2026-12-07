@@ -2,6 +2,16 @@
 // Covered by tests/slabEngine.test.js (golden results recorded from the original app).
 import { DEPTH_SLABS_DEFINITION } from '../config/constants.js';
 
+// Grace feet: a few extra feet billed at the slab's rate instead of the next one. Kept to 0–50 ft:
+// a bigger number (e.g. 2000 typed into this box by mistake) would bill the whole bore at the
+// first slab's rate and the step rates would never show (Maruthi Tube Well, 7 Dec 2026).
+export const MAX_GRACE_FT = 50;
+export function clampGraceFt(v, fallback = 5) {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(MAX_GRACE_FT, Math.max(0, n));
+}
+
 export function normalizeSlabArray(rawSlabs, fallbackBaseRate = 90) {
     const source = (Array.isArray(rawSlabs) && rawSlabs.length > 0)
         ? rawSlabs
@@ -78,7 +88,7 @@ export function getEffectiveSlabs(rates, overrideBaseRate, targetDepth = 0) {
 
 export function calculateNewBoreSlabs(rates, totalDepth, baseRate) {
     const slabs = getEffectiveSlabs(rates, baseRate, totalDepth);
-    const bufferFt = typeof rates.slabBufferFt === 'number' ? rates.slabBufferFt : 5;
+    const bufferFt = clampGraceFt(rates.slabBufferFt);
     const slabDetails = [];
     let totalCost = 0;
     let remaining = totalDepth;
@@ -119,7 +129,7 @@ export function calculateNewBoreSlabs(rates, totalDepth, baseRate) {
 
 export function calculateRepairBoreSlabs(rates, oldBoreDepth, totalDepth, baseRate) {
     const slabs = getEffectiveSlabs(rates, baseRate, totalDepth);
-    const bufferFt = typeof rates.slabBufferFt === 'number' ? rates.slabBufferFt : 5;
+    const bufferFt = clampGraceFt(rates.slabBufferFt);
     const slabDetails = [];
     let totalCost = 0;
 
@@ -311,7 +321,7 @@ export function computeBillTotals(rates, s) {
         balancePayable,
         avgPerFoot,
         slabDetails: slabCalc.slabDetails,
-        slabBufferFt: typeof rates.slabBufferFt === 'number' ? rates.slabBufferFt : 5,
+        slabBufferFt: clampGraceFt(rates.slabBufferFt),
         drillingCost
     };
 }

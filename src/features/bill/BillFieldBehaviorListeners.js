@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { clampGraceFt } from '../../core/slabEngine.js';
 
 export class BillFieldBehaviorListeners {
     setupBillFieldBehaviorListeners() {
@@ -267,7 +268,8 @@ export class BillFieldBehaviorListeners {
                     this.renderSavedNotesUI();
                 } else if (id === 'drillingSlabBufferInput') {
                     const rawVal = (e.target.value || '').trim();
-                    const val = rawVal === '' ? 0 : Math.max(0, parseInt(rawVal, 10) || 0);
+                    const val = rawVal === '' ? 0 : clampGraceFt(rawVal, 0);
+                    if (rawVal !== '' && String(val) !== rawVal) e.target.value = val;
                     this.rates.slabBufferFt = val;
                     const qBuf = document.getElementById('quickSlabBuffer');
                     if (qBuf) qBuf.value = val;
