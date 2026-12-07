@@ -5,6 +5,8 @@ import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
 import { findLikelyDuplicateBill, showDuplicateBillSheet } from '../bill/duplicateBill.js';
 import { applyAgentBooking } from '../agents/agentBill.js';
+import { linkQuoteToNewBill, makeFinalBillFromQuote } from '../bill/quoteToBill.js';
+import { TRASH_SVG } from '../../ui/icons.js';
 
 export class HistoryMixin {
     saveCurrentBillToHistory({ allowDuplicate = false } = {}) {
@@ -261,6 +263,7 @@ export class HistoryMixin {
         if (me) record.createdBy = { id: me.id, name: me.name, role: me.role };
         applyAgentBooking(this, record); // booked through an agent (features/agents)
         this.syncBillPaymentSnapshot(record);
+        linkQuoteToNewBill(this, record); // made from a quotation: mark it billed, move its advance
 
         this.history.unshift(record);
         this.saveToStorage(STORAGE_KEYS.history, this.history, []); // a new bill only
@@ -614,7 +617,9 @@ export class HistoryMixin {
                             ? (hasDue
                                 ? `<span class="status-pill due static-badge">Due ${this.formatINR(pendingAmt)}</span>`
                                 : `<span class="status-pill paid static-badge">Paid</span>`)
-                            : `<span class="status-pill quote static-badge">Quotation</span>`
+                            : (item.billedAs?.billNo
+                                ? `<span class="status-pill paid static-badge">Billed #${this.escapeHtml(item.billedAs.billNo)}</span>`
+                                : `<span class="status-pill quote static-badge">Quotation</span>`)
                         }
                     </div>
                 </div>
@@ -624,13 +629,15 @@ export class HistoryMixin {
                             ? (paidAmt > 0
                                 ? `<span class="bl-rec-lbl">Received${payCount > 1 ? ` · ${payCount} payments` : ''}</span> <strong>${this.formatINR(paidAmt)}</strong>`
                                 : '<span class="bl-rec-lbl">No payment yet</span>')
-                            : `₹${snap.baseDrillingRate}/ft${(snap.pvc7Length || snap.pvc10Length) ? ` · pipe ${(snap.pvc7Length || 0) + (snap.pvc10Length || 0)} ft` : ''}`
+                            : (paidAmt > 0
+                                ? `<span class="bl-rec-lbl">Advance</span> <strong>${this.formatINR(paidAmt)}</strong>`
+                                : '<span class="bl-rec-lbl">No advance yet</span>')
                         }
                     </span>
                     <div class="khata-btn-group">
                         ${isInvoice
                             ? `<button type="button" class="btn-record-pay-xs ${hasDue ? 'has-due-btn' : ''} hist-record-pay-btn" data-id="${item.id}" title="Record Payment">${hasDue ? '＋ Payment' : 'Payments'}</button>`
-                            : ''
+                            : (item.billedAs?.billNo ? '' : `<button type="button" class="btn-record-pay-xs hist-to-bill-btn" data-id="${item.id}" title="Make Final Bill" aria-label="Make Final Bill from #${this.escapeHtml(item.billNo)}">→ Bill</button>`)
                         }
                         <button type="button" class="btn-wa-xs hist-wa-btn" data-id="${item.id}" title="Preview & Send on WhatsApp" aria-label="Send on WhatsApp">
                             <svg class="wa-real-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
@@ -638,7 +645,7 @@ export class HistoryMixin {
                             </svg>
                         </button>
                         <button type="button" class="btn-secondary-sm hist-detail-btn" data-id="${item.id}" aria-label="Details of #${this.escapeHtml(item.billNo)}" title="Details"><span class="hd-txt">Details</span><svg class="hd-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-                        <button type="button" class="btn-danger-xs hist-del-btn" data-id="${item.id}" title="Delete" aria-label="Delete ${isInvoice ? 'bill' : 'quotation'} #${this.escapeHtml(item.billNo)}">✕</button>
+                        <button type="button" class="btn-danger-xs hist-del-btn" data-id="${item.id}" title="Delete" aria-label="Delete ${isInvoice ? 'bill' : 'quotation'} #${this.escapeHtml(item.billNo)}">${TRASH_SVG}</button>
                     </div>
                 </div>
             </div>
@@ -673,6 +680,12 @@ export class HistoryMixin {
             });
         });
 
+        listEl.querySelectorAll('.hist-to-bill-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                makeFinalBillFromQuote(this, btn.dataset.id);
+            });
+        });
         listEl.querySelectorAll('.hist-wa-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -736,6 +749,7 @@ export class HistoryMixin {
     loadBillFromHistory(id, viewOnly = true, switchAndScroll = true) {
         const item = this.history.find(h => h.id === id);
         if (!item) return;
+        if (this.state) this.state.fromQuoteId = null;
         const s = item.snapshot;
 
         // Show and edit the bill with the prices it was billed at, not today's rates.
@@ -918,6 +932,7 @@ export class HistoryMixin {
     }
 
     exitSavedBillMode(resetInputs = true) {
+        if (this.state) this.state.fromQuoteId = null;
         this.restoreLiveRates();
         // A new bill starts on the applied rate card, the same as after reopening the app. A price
         // typed into one bill (pipe ₹/ft, bata, base rate) used to carry into the next bill until reload.

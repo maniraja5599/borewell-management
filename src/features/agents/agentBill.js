@@ -156,7 +156,7 @@ export function openAgentPicker(app, onPick, { title = 'Booked by which agent?' 
     sh.body.append(...[
         getAgents().length > 5 ? el('div', { class: 'ag-search' }, [icon('search'), search]) : null,
         list,
-        el('div', { class: 'ag-actions' }, [btn('Add new agent', { kind: 'pri', ic: 'user-plus', cls: 'ag-wide', onclick: () => { sh.close(); openAgentForm(app, null, (a) => onPick(a)); } })])
+        el('div', { class: 'ag-actions' }, [btn('Add new agent', { kind: 'pri', ic: 'user-plus', cls: 'ag-wide', onclick: () => { sh.close(); openAgentForm(app, null, (a) => onPick(a), { forBill: true }); } })])
     ].filter(Boolean));
     paint();
     if (getAgents().length > 5) setTimeout(() => search.focus(), 80);
@@ -252,14 +252,14 @@ function renderCard(app) {
         el('span', { class: 'agb-title' }, [icon('handshake'), el('span', { text: 'Who booked this bore?' })]),
         b ? el('small', { class: 'agb-hint', text: "Commission never prints on the customer's bill" }) : null
     ]));
-    kids.push(el('div', { class: 'tt-seg agb-seg', role: 'radiogroup', 'aria-label': 'Booking' }, [['direct', 'Direct (customer)'], ['agent', 'Through agent']].map(([k, t]) => {
+    kids.push(el('div', { class: 'tt-seg agb-seg', role: 'radiogroup', 'aria-label': 'Booking' }, [['direct', 'Direct', 'user'], ['agent', 'Through agent', 'handshake']].map(([k, t, ic]) => {
         const r = el('input', { type: 'radio', name: 'agbBooking', value: k, checked: (k === 'agent') === Boolean(b) });
         r.addEventListener('change', () => {
             if (k === 'direct') clearAgent(app);
             else openAgentPicker(app, (a) => useAgent(app, a));
             renderCard(app);
         });
-        return el('label', {}, [r, el('span', { text: t })]);
+        return el('label', {}, [r, el('span', { class: 'agb-opt' }, [icon(ic), el('span', { text: t })])]);
     })));
 
     if (b) {

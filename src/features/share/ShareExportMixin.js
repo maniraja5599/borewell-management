@@ -144,6 +144,10 @@ export class ShareExportMixin {
             } else if (paymentStatus === 'unpaid') {
                 lines.push(`*🔴 BALANCE DUE : ${this.formatINR(res.grandTotal)}*`);
             }
+        } else if (cfg.paymentDue !== false && (res.advancePaidAmount || 0) > 0) {
+            // A quotation with an advance: same lines as a bill (owner, 7 Dec 2026).
+            lines.push(`✅ Advance Paid : − ${this.formatINR(res.advancePaidAmount)}`);
+            lines.push(`*🔴 BALANCE : ${this.formatINR(Math.max(0, (res.grandTotal || 0) - res.advancePaidAmount))}*`);
         }
 
         // 8. Custom Note

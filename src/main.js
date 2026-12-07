@@ -19,6 +19,7 @@ import './styles/onboarding-demo.css'; // first-time sample bill + welcome scree
 import './styles/sheets-phone.css'; // every popup = bottom sheet on phones, max 88% tall (5 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import './styles/newbill-customer.css'; // New Bill step 1: booking first, compact customers, search mode, Add Customer suggestions (7 Dec 2026)
+import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final Bill, form head actions (7 Dec 2026)
 import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
@@ -47,6 +48,7 @@ import { initAgents } from './features/agents/agentBill.js';
 import { initCustSuggest } from './features/customers/custSuggest.js';
 import { initAppFeel } from './platform/appFeel.js';
 import { initCustSearchFocus } from './features/bill/custSearchFocus.js';
+import { initUnsavedGuards } from './ui/unsavedGuard.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -92,6 +94,7 @@ async function boot() {
         initAppFeel(); // installed app: long press = no browser link menu / word selection
         initCustSuggest(window.boreBillApp); // Add Customer: name / mobile / place suggestions
         initCustSearchFocus(); // phones: customer search moves to the top while typing
+        initUnsavedGuards(window.boreBillApp); // customer / payment popups: "Save your changes?"
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in
         captureRefCode(); // ?ref=CODE from a referral link: saved for the new business after sign-in

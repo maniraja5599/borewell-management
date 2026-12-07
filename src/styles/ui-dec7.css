@@ -1,0 +1,169 @@
+/* Owner's picks on the canvas, 7 Dec 2026. Loaded last (main.js), so it wins over older rules.
+   1. Messages: a dark bar at the BOTTOM, above the menu (never over the company / bill no / total).
+   2. Bills list: 🗑 delete icon, "→ Bill" on quotations.
+   3. Saved quotation: "Make Final Bill".
+   4. New Bill customers: small due chip where "Pick" was.
+   5. Forms: ✕ / 🗑 / Save in the head; "● Changes not saved"; the "Save your changes?" box.
+   6. Agent quick form; WhatsApp popup icons; Direct / Agent icons. */
+
+.ui-ic { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; }
+
+/* ---------- 1. Messages at the bottom ---------- */
+html .toast-container {
+    top: auto !important;
+    bottom: calc(64px + var(--safe-bottom, 0px) + 10px) !important;
+    width: min(440px, calc(100vw - 20px)) !important;
+}
+html body.keyboard-open .toast-container { bottom: calc(10px + var(--safe-bottom, 0px)) !important; }
+html.bpp-open .toast-container { top: auto !important; }
+html .toast-msg,
+html .toast-msg.toast-undo-bar {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    border-radius: 14px !important;
+    padding: 8px 10px 8px 8px !important;
+    background: #13211a !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 10px 26px rgba(15, 29, 22, 0.30) !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    --tone: #86efac;
+    animation: uiToastUp 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) both !important;
+}
+html .toast-msg.is-warn { --tone: #fcd34d; }
+html .toast-msg.is-del { --tone: #fca5a5; }
+html .toast-msg.is-leaving { animation: uiToastDown 0.22s ease-in both !important; }
+html .toast-text,
+html .toast-msg.toast-undo-bar .toast-undo-text { color: #ffffff !important; text-align: left !important; }
+html .toast-icon.is-3d { width: 30px !important; height: 30px !important; background: rgba(255, 255, 255, 0.08) !important; }
+html .toast-undo-btn { background: transparent !important; color: #86efac !important; letter-spacing: 0.04em; text-transform: uppercase; }
+@keyframes uiToastUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes uiToastDown { to { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) { html .toast-msg, html .toast-msg.is-leaving { animation-duration: 0.01ms !important; } }
+
+/* ---------- 2. Bills list ---------- */
+.bl-card .hist-del-btn { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; color: #dc2626; }
+.bl-card .hist-del-btn .ui-ic { width: 17px; height: 17px; }
+.bl-card .hist-to-bill-btn { background: #1d4ed8 !important; border-color: #1d4ed8 !important; color: #fff !important; }
+
+/* ---------- 3. Saved quotation ---------- */
+.sbv-act.is-to-bill { background: #1d4ed8 !important; border-color: #1d4ed8 !important; color: #fff !important; line-height: 1.15; }
+.sbv-act.is-to-bill .ui-ic { width: 18px; height: 18px; }
+.sbv-act.is-to-bill:disabled { background: #e0e7ff !important; border-color: #e0e7ff !important; color: #3730a3 !important; opacity: 1; }
+
+/* ---------- 4. New Bill customers: due chip on the right ---------- */
+html.ui-v3 #tab-bill .wiz-cust-card .wiz-cc-right .wiz-cust-due-chip,
+.wiz-cust-card .wiz-cc-right .wiz-cust-due-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 0;
+    font: 700 11.5px/1 Inter, system-ui, sans-serif;
+    white-space: nowrap;
+    margin: 0;
+}
+
+/* ---------- 5. Forms: head actions, dirty mark, the box ---------- */
+.tt-sheet.is-form .tt-head { position: sticky; top: 0; z-index: 2; background: #fff; gap: 8px; padding: 10px 12px; }
+.tt-sheet.is-form .tt-head-txt h2 { font-size: 17px; }
+.tt-sheet.is-form .tt-head-txt p { font-size: 12px; }
+.tt-dirty { display: block; margin-top: 2px; font: 600 12px/1.2 Inter, sans-serif; color: #b45309; }
+.tt-dirty[hidden] { display: none; }
+.tt-icon-btn.is-del { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+.tt-head-save {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--pp-pri, #15803d);
+    color: #fff;
+    font: 700 14px/1 Inter, sans-serif;
+    cursor: pointer;
+}
+.tt-head-save svg { width: 16px; height: 16px; }
+
+/* Old HTML popups (customer, payment): the same "not saved" mark under the title. */
+.cust-popup-dialog[data-dirty="1"] .cust-popup-head .cph-sub::after { content: " · ● Not saved"; color: #b45309; font-weight: 700; }
+/* Customer form: Save / Cancel sit right under the head, so the keyboard never hides them. */
+#crmCustomerFormDrawer .cust-popup-dialog { display: flex; flex-direction: column; }
+#crmCustomerFormDrawer .cust-popup-head { order: 0; }
+#crmCustomerFormDrawer .cust-popup-foot { order: 1; border-top: 0; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 2; background: #fff; }
+#crmCustomerFormDrawer .cust-popup-body { order: 2; }
+
+.unsaved-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100010;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.55);
+}
+.unsaved-card {
+    width: min(360px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+    font-family: Inter, system-ui, sans-serif;
+}
+.unsaved-card h3 { margin: 0; font: 800 17px/1.25 Inter, sans-serif; color: #0f172a; }
+.unsaved-text { margin: 0 0 4px; font: 500 13.5px/1.4 Inter, sans-serif; color: #475569; }
+.unsaved-card button { height: 44px; border-radius: 12px; font: 700 15px/1 Inter, sans-serif; cursor: pointer; }
+.unsaved-save { border: 0; background: #15803d; color: #fff; }
+.unsaved-discard { border: 1px solid #fecaca; background: #fff; color: #b91c1c; }
+.unsaved-keep { border: 0; background: transparent; color: #334155; height: 38px !important; font-weight: 600 !important; }
+
+/* ---------- 6. Agent quick form ---------- */
+@media (max-width: 559px) {
+    .tm-overlay:has(.ag-form-sheet) { align-items: flex-start; padding-top: calc(8px + var(--safe-top, 0px)); }
+    .ag-form-sheet { max-height: calc(100dvh - 16px); }
+}
+.ag-form-sheet .tt-content { gap: 10px; }
+.ag-contacts { width: 100%; margin-top: 8px; justify-content: center; }
+.ag-more { display: flex; flex-direction: column; gap: 10px; }
+.ag-more > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+    font: 600 13.5px/1.3 Inter, sans-serif;
+    color: #334155;
+    cursor: pointer;
+}
+.ag-more > summary::-webkit-details-marker { display: none; }
+.ag-more-go { color: #15803d; white-space: nowrap; }
+.ag-more-go::after { content: " ▾"; }
+.ag-more[open] > summary { margin-bottom: 2px; }
+.ag-more[open] .ag-more-go { display: none; }
+.ag-more:not([open]) > :not(summary) { display: none; }
+
+/* Direct / Through agent with icons */
+.agb-seg .agb-opt { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.agb-seg .agb-opt svg { width: 15px; height: 15px; flex: none; }
+
+/* WhatsApp popup buttons with icons */
+.wa-preview-foot .wa-alt-btn,
+.wa-preview-foot #confirmSendWhatsappBtn,
+.wa-preview-toolbar .wpt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.wa-preview-foot .ui-ic { width: 17px; height: 17px; }
+.wa-preview-foot #sendSmsFromWaBtn .ui-ic { color: #1d4ed8; }

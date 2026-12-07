@@ -1,6 +1,14 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 
+/** ₹63,500 · ₹1.2L · ₹2.4Cr: short enough for a small chip. */
+export function shortINR(n) {
+    const v = Math.round(Number(n) || 0);
+    if (v >= 1e7) return `₹${(v / 1e7).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, '')}Cr`;
+    if (v >= 1e5) return `₹${(v / 1e5).toFixed(1).replace(/\.0$/, '')}L`;
+    return `₹${v.toLocaleString('en-IN')}`;
+}
+
 export class CustomerLedgerMixin {
     // Which customer a bill belongs to:
     //   1. the customer id saved on the bill (stays right after the customer's phone/name is edited);
@@ -784,7 +792,8 @@ export class CustomerLedgerMixin {
             const agg = this.getCustomerAggregates(c, billsIndex);
             const { pastSites } = this.getCustomerSiteSuggestions(c, siteIndex);
             const sitesSub = pastSites.length > 0 ? ` · +${pastSites.length} site${pastSites.length === 1 ? '' : 's'}` : '';
-            const dueChipHtml = agg.totalPending > 0 ? `<span class="wiz-cust-due-chip">Due ${this.formatINR(agg.totalPending)}</span>` : '';
+            // Owner, 7 Dec 2026: the small due sits where "Pick" was (the whole row picks).
+            const dueChipHtml = agg.totalPending > 0 ? `<span class="wiz-cust-due-chip" title="Due ${this.formatINR(agg.totalPending)}">Due ${shortINR(agg.totalPending)}</span>` : '';
             // Compact row (owner's pick "A", 7 Dec 2026): name, then mobile · place · bills on one line;
             // the line wraps instead of cutting the mobile off.
             const metaParts = [c.village ? this.escapeHtml(c.village) : '', `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`].filter(Boolean);
@@ -796,13 +805,12 @@ export class CustomerLedgerMixin {
                     <div class="wiz-cc-info">
                         <div class="wiz-cc-name-row">
                             <span class="wiz-cc-name">${this.escapeHtml(c.name)}</span>
-                            ${dueChipHtml}
                         </div>
                         <div class="wiz-cc-meta">${dispPhone ? `<span class="wiz-cc-phone">${this.escapeHtml(dispPhone)}</span> · ` : ''}${metaParts.join(' · ')}${sitesSub}</div>
                     </div>
                 </div>
                 <span class="wiz-cc-right">
-                    <span class="wiz-cc-pick-badge">${isSelected ? '✓ Picked' : 'Pick'}</span>
+                    ${isSelected ? '<span class="wiz-cc-pick-badge">✓ Picked</span>' : dueChipHtml}
                 </span>
             </button>
         `;

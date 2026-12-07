@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.42.0",
+        "date": "2026-12-07",
+        "headline": "Quotation to Final Bill in one tap",
+        "items": [
+            {
+                "icon": "receipt-text",
+                "title": "Make Final Bill",
+                "text": "Open a saved quotation and tap Make Final Bill (or → Bill in the list). It becomes a Final Bill with the next number, same charges and advance. The quotation shows Billed #."
+            },
+            {
+                "icon": "search",
+                "title": "See who owes, while picking",
+                "text": "New Bill's customer list shows a small Due amount next to customers who still owe money."
+            },
+            {
+                "icon": "sparkles",
+                "title": "No lost changes",
+                "text": "Save sits at the top of forms. Close after a change and the app asks: Save, Don't save or Keep editing. Messages now show at the bottom."
+            }
+        ]
+    },
+    {
         "version": "2.41.0",
         "date": "2026-12-07",
         "headline": "Your own bill numbers",

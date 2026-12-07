@@ -1,6 +1,7 @@
 // Shared building blocks for the full-height sheets (Workers, Bits & Hammers, …) in the same look
 // as Team & Rigs (styles: team-v2.css "tt-*"). Plain DOM, no innerHTML with user data.
 import { icon, paintIcons } from './icon.js';
+import { askSaveChanges, formSnapshot } from './unsavedGuard.js';
 
 export function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -40,7 +41,12 @@ export function seg(name, options, value, onChange) {
  * Open a sheet. Returns { body, say(text, ok), close, setSub(text) }.
  * Escape and a tap outside close it; focus goes back where it was.
  */
-export function openSheet({ title, sub = '', ic = 'list', onClose } = {}) {
+/**
+ * A bottom sheet. For a form give `save: { text, onSave }` (and `onDelete` where deleting is
+ * allowed): ✕ / 🗑 / Save then sit in the head, always on top, and closing after a change
+ * asks "Save your changes?" (owner, 7 Dec 2026). onSave must close the sheet when it worked.
+ */
+export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, onDelete = null } = {}) {
     const before = document.activeElement;
     const body = el('div', { class: 'tt-content' });
     const msg = el('div', { class: 'tt-msg', role: 'alert', hidden: true });
@@ -48,36 +54,52 @@ export function openSheet({ title, sub = '', ic = 'list', onClose } = {}) {
     const scroller = el('div', { class: 'tt-body' }, [msg, body]);
     const titleId = `sh${Math.random().toString(36).slice(2, 8)}`;
     const closeBtn = el('button', { type: 'button', class: 'tt-icon-btn is-close', 'aria-label': 'Close' }, [icon('x')]);
-    const overlay = el('div', { class: 'tm-overlay tt-overlay' }, [
-        el('div', { class: 'tt-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, [
-            el('div', { class: 'tt-head' }, [
-                el('span', { class: 'tt-tile is-head' }, [icon(ic)]),
-                el('div', { class: 'tt-head-txt' }, [el('h2', { id: titleId, text: title }), subEl]),
-                closeBtn
-            ]),
-            scroller
-        ])
+    const delBtn = onDelete ? el('button', { type: 'button', class: 'tt-icon-btn is-del', 'aria-label': 'Delete', title: 'Delete' }, [icon('trash-2')]) : null;
+    const saveBtn = save ? el('button', { type: 'button', class: 'tt-head-save' }, [icon('check'), el('span', { text: save.text || 'Save' })]) : null;
+    const dirtyEl = save ? el('small', { class: 'tt-dirty', hidden: true, text: '● Changes not saved' }) : null;
+    const sheetEl = el('div', { class: `tt-sheet${save ? ' is-form' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, [
+        el('div', { class: 'tt-head' }, [
+            save ? closeBtn : el('span', { class: 'tt-tile is-head' }, [icon(ic)]),
+            el('div', { class: 'tt-head-txt' }, [el('h2', { id: titleId, text: title }), subEl, dirtyEl]),
+            delBtn,
+            save ? saveBtn : closeBtn
+        ]),
+        scroller
     ]);
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const overlay = el('div', { class: 'tm-overlay tt-overlay' }, [sheetEl]);
+    let snap = null;
+    const dirty = () => Boolean(save) && snap !== null && formSnapshot(body) !== snap;
+    const paintDirty = () => { if (dirtyEl) { const d = dirty(); dirtyEl.hidden = !d; subEl.hidden = d; } };
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.unsaved-overlay')) requestClose(); };
     function close() {
         overlay.remove();
         document.removeEventListener('keydown', onKey);
         try { before?.focus?.(); } catch { /* ignore */ }
         onClose?.();
     }
-    closeBtn.addEventListener('click', close);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    function requestClose() {
+        if (!dirty()) { close(); return; }
+        askSaveChanges({ onSave: () => save.onSave?.(), onDiscard: close });
+    }
+    closeBtn.addEventListener('click', requestClose);
+    saveBtn?.addEventListener('click', () => save.onSave?.());
+    delBtn?.addEventListener('click', () => onDelete());
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) requestClose(); });
     document.addEventListener('keydown', onKey);
+    body.addEventListener('input', paintDirty);
+    body.addEventListener('change', paintDirty);
     document.body.appendChild(overlay);
     paintIcons();
     setTimeout(() => closeBtn.focus(), 50);
+    // The form is filled in by the caller right after this returns.
+    if (save) setTimeout(() => { snap = formSnapshot(body); paintDirty(); }, 0);
     const say = (text, ok = false) => {
         msg.hidden = !text;
         msg.className = `tt-msg${ok ? ' is-ok' : ''}`;
         msg.replaceChildren(...(text ? [icon(ok ? 'circle-check' : 'circle-alert'), el('span', { text })] : []));
         if (text) { scroller.scrollTo({ top: 0, behavior: 'smooth' }); paintIcons(); }
     };
-    return { body, say, close, setSub: (t) => { subEl.textContent = t; }, scroller };
+    return { body, say, close, requestClose, setSub: (t) => { subEl.textContent = t; }, scroller, isDirty: dirty };
 }
 
 /** A row that opens to show more (people, bits…). */

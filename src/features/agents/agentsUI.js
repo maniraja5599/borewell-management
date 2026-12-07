@@ -24,11 +24,13 @@ const fmtPhone = (p) => {
 /* ------------------------------------------------------------------ add / edit an agent */
 
 /** The agent form. onSaved(agent) after a save. */
-export function openAgentForm(app, agent = null, onSaved = null) {
+export function openAgentForm(app, agent = null, onSaved = null, { forBill = false } = {}) {
     const fmt = (n) => app.formatINR(n);
     const a = agent || {};
     const rule = cleanRule(a.rule || { type: 'perft' });
-    const sh = openSheet({ title: agent ? `Edit ${a.name}` : 'New agent', sub: 'Agent / broker who brings you bores', ic: 'handshake' });
+    // Save sits in the head (always above the keyboard); closing after a change asks first.
+    const sh = openSheet({ title: agent ? `Edit ${a.name}` : 'New agent', sub: 'Agent / broker who brings you bores', ic: 'handshake', save: { text: agent ? 'Update' : 'Save', onSave: () => save() } });
+    sh.scroller.closest('.tt-sheet')?.classList.add('ag-form-sheet');
     const uid = Math.random().toString(36).slice(2, 7);
     const nameIn = input(`agName${uid}`, { value: a.name || '', placeholder: 'e.g. Selvaraj', maxlength: 80, enterkeyhint: 'next' });
     const phoneIn = input(`agPhone${uid}`, { type: 'tel', value: a.phone ? fmtPhone(a.phone) : '', placeholder: 'e.g. 94431 50290', inputmode: 'numeric', autocomplete: 'off', maxlength: 16 });
@@ -99,11 +101,23 @@ export function openAgentForm(app, agent = null, onSaved = null) {
         onSaved?.(saved);
     };
 
-    sh.body.append(
-        el('div', { class: 'tt-card' }, [
-            field(`agName${uid}`, 'Name', nameIn),
-            el('div', { class: 'ag-two' }, [el('div', { class: 'ag-phone-field' }, [field(`agPhone${uid}`, 'Mobile', phoneIn), phoneHint]), field(`agPlace${uid}`, 'Place', placeIn)])
-        ]),
+    // Quick form (owner's pick, 7 Dec 2026): name, mobile, place first; the rest opens with "Add".
+    const canPick = typeof navigator !== 'undefined' && typeof navigator.contacts?.select === 'function';
+    const pickBtn = canPick ? btn('From contacts', { ic: 'contact', cls: 'ag-contacts', onclick: async () => {
+        try {
+            const [c] = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+            if (!c) return;
+            const tel = (c.tel || []).map((t) => digits(t).slice(-10)).find((t) => t.length === 10) || '';
+            if (tel) { phoneIn.value = fmtPhone(tel); checkPhone(true); }
+            const nm = String((c.name || [])[0] || '').trim();
+            if (nm && !nameIn.value.trim()) nameIn.value = nm;
+            nameIn.dispatchEvent(new Event('input', { bubbles: true }));
+            placeIn.focus();
+        } catch { /* closed the list */ }
+    } }) : null;
+    const hasMore = Boolean(agent) && (rule.type !== 'perft' || rule.drill || rule.casing7 || rule.casing10 || a.discount || a.rateProfileId || a.note);
+    const more = el('details', { class: 'ag-more', open: hasMore || Boolean(agent) }, [
+        el('summary', {}, [el('span', { text: 'Commission, discount, rate card, note' }), el('b', { class: 'ag-more-go', text: 'Add' })]),
         label('Usual commission'),
         el('div', { class: 'tt-card' }, [
             typeSeg, perftBox, fixedBox, noneBox,
@@ -111,13 +125,22 @@ export function openAgentForm(app, agent = null, onSaved = null) {
         ]),
         label('For his customers (optional)'),
         el('div', { class: 'tt-card' }, [
-            field(`agDisc${uid}`, 'Usual discount ₹', discIn, 'Filled in the bill\'s Discount; you can change it'),
+            field(`agDisc${uid}`, 'Usual discount ₹', discIn, "Filled in the bill's Discount; you can change it"),
             field(`agCard${uid}`, 'Rate card', cardSel, 'New bills for him start on this card')
         ]),
         label('Note'),
-        el('div', { class: 'tt-card' }, [noteIn]),
-        el('div', { class: 'ag-actions' }, [btn(agent ? 'Save' : 'Add agent', { kind: 'pri', ic: 'check', onclick: save, cls: 'ag-wide' })])
-    );
+        el('div', { class: 'tt-card' }, [noteIn])
+    ]);
+    sh.body.append(...[
+        el('div', { class: 'tt-card' }, [
+            field(`agName${uid}`, 'Name', nameIn),
+            el('div', { class: 'ag-two' }, [el('div', { class: 'ag-phone-field' }, [field(`agPhone${uid}`, 'Mobile', phoneIn), phoneHint]), field(`agPlace${uid}`, 'Place', placeIn)]),
+            pickBtn
+        ]),
+        agent ? null : el('div', { class: 'ag-actions' }, [btn(forBill ? 'Save & pick agent' : 'Add agent', { kind: 'pri', ic: 'check', onclick: save, cls: 'ag-wide' })]),
+        more,
+        agent ? el('div', { class: 'ag-actions' }, [btn('Update', { kind: 'pri', ic: 'check', onclick: save, cls: 'ag-wide' })]) : null
+    ].filter(Boolean));
     if (!agent) setTimeout(() => nameIn.focus(), 80);
     paintIcons();
     return sh;
