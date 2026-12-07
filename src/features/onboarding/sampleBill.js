@@ -86,7 +86,7 @@ export function openSampleBill(app) {
     const closeBtn = el('button', { type: 'button', class: 'ob-x', 'aria-label': 'Close', text: '✕' });
     const mine = el('button', { type: 'button', class: 'sw-btn primary ob-cta', text: 'Make my own bill' });
     const later = el('button', { type: 'button', class: 'sw-link', text: 'Close' });
-    const pdfBtn = el('button', { type: 'button', class: 'sw-btn ghost ob-pdf', text: '📄 Download sample PDF' });
+    const pdfBtn = el('button', { type: 'button', class: 'sw-link ob-pdf', text: '📄 Download sample PDF' });
     const card = el('div', { class: 'sw-card ob-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sampleBillTitle' }, [
         el('div', { class: 'ob-sheet-head' }, [
             el('div', {}, [el('h2', { id: 'sampleBillTitle', class: 'sw-title', text: 'Sample bill' }),
@@ -95,8 +95,8 @@ export function openSampleBill(app) {
         ]),
         billPaper(app, s),
         el('p', { class: 'ob-note', text: 'Your customer gets this as a PDF on WhatsApp. Your real bill uses your own customer, depth and pipes.' }),
-        el('div', { class: 'sw-actions' }, [pdfBtn, mine]),
-        el('div', { class: 'sw-links' }, [later])
+        el('div', { class: 'sw-actions' }, [mine]),
+        el('div', { class: 'sw-links ob-links' }, [pdfBtn, later])
     ]);
     const close = overlay('sampleBillSheet', card);
     pdfBtn.addEventListener('click', () => {

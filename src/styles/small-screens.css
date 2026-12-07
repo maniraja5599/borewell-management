@@ -201,3 +201,41 @@
     text-transform: uppercase;
     pointer-events: none;
 }
+
+/* ===== New bill: Final Bill / Quotation and New Bore / Re-Bore switches (7 Dec 2026) =====
+   Same look on every phone, tablet and PC, and with the phone's "large font" setting:
+   - the chosen side is filled (Final Bill / Quotation in green, so the bill type is clear at a glance);
+   - the words never touch the edge or get cut: 14 px everywhere; the button grows with a larger system font instead of clipping;
+   - on phones (under 480 px) the two switches go one under the other, so each word has room
+     (side by side, "Quotation" was cut on 360 px phones);
+   - on wide screens the switches stop at 640 px instead of stretching across the page.
+   Selectors are one step more specific than newbill-v4.css: this file can be split into its own
+   CSS chunk that loads first, so plain "later wins" is not enough. */
+html.ui-v3 #tab-bill .control-strip-card .top-mode-bar { max-width: 640px; }
+html.ui-v3 #tab-bill .top-mode-bar .seg-pill-group .seg-pill {
+    height: auto !important;
+    min-height: 36px !important;
+    padding: 6px 8px !important;
+    font-size: 14px !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0 !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    transition: background-color .15s ease, color .15s ease;
+}
+html.ui-v3 #tab-bill .top-mode-bar .seg-pill-group .seg-pill > span { overflow: hidden; text-overflow: ellipsis; }
+html.ui-v3 #tab-bill .top-mode-bar #docTypePills .seg-pill.active {
+    background: var(--v3-pri, #15803d) !important;
+    color: #fff !important;
+    box-shadow: 0 1px 3px rgba(21, 128, 61, .35) !important;
+}
+@media (max-width: 479px) {
+    html.ui-v3 #tab-bill .control-strip-card .top-mode-bar { grid-template-columns: 1fr !important; gap: 6px !important; }
+    html.ui-v3 #tab-bill .top-mode-bar .seg-pill-group .seg-pill { font-size: 14px !important; }
+}
+@media (min-width: 700px) {
+    html.ui-v3 #tab-bill .top-mode-bar .seg-pill-group .seg-pill { font-size: 14px !important; }
+}

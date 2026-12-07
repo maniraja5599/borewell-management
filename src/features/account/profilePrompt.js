@@ -13,7 +13,12 @@ export const googlePhotoUrl = (url) => String(url || '').replace(/=s\d+(-c)?$/, 
 
 /** Google profile photo as a data URL (the bill logo must work offline and in the PDF). */
 async function photoAsDataUrl(url) {
-    const res = await fetch(googlePhotoUrl(url), { mode: 'cors', credentials: 'omit' });
+    // Google sometimes answers 429 (busy): try once more after a short wait.
+    let res = await fetch(googlePhotoUrl(url), { mode: 'cors', credentials: 'omit' });
+    if (res.status === 429 || res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 1500));
+        res = await fetch(googlePhotoUrl(url), { mode: 'cors', credentials: 'omit' });
+    }
     if (!res.ok) throw new Error('photo ' + res.status);
     const blob = await res.blob();
     if (!/^image\//.test(blob.type)) throw new Error('not an image');
@@ -85,11 +90,11 @@ function show(app, acc, { needName, needPhone }) {
     const isOwner = (getRole() || 'owner') === 'owner';
     const photo = isOwner && !app?.brand?.logoDataUrl && acc.avatarUrl ? googlePhotoUrl(acc.avatarUrl) : '';
     const useLogo = photo ? el('input', { type: 'checkbox', id: 'ppUseLogo', checked: true }) : null;
-    const logoRow = photo ? el('label', { class: 'sw-field pp-logo-row', for: 'ppUseLogo', style: 'display:flex;align-items:center;gap:10px;cursor:pointer;' }, [
+    const logoRow = photo ? el('label', { class: 'pp-logo-row', for: 'ppUseLogo' }, [
         useLogo,
-        el('img', { src: photo, alt: '', referrerpolicy: 'no-referrer', style: 'width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;' }),
-        el('span', {}, [el('strong', { text: 'Use my Google photo as bill logo' }), el('br'),
-            el('small', { class: 'sw-hint', text: 'Change it any time in Settings → Company.' })])
+        el('img', { src: photo, alt: '', referrerpolicy: 'no-referrer' }),
+        el('span', { class: 'pp-logo-txt' }, [el('strong', { text: 'Use my Google photo as bill logo' }),
+            el('small', { text: 'Change it any time in Settings → Company.' })])
     ]) : null;
     
     // Fetch user name and email from Google OAuth session
@@ -166,7 +171,10 @@ function show(app, acc, { needName, needPhone }) {
                     app.brand.logoDataUrl = await photoAsDataUrl(photo);
                     app.saveToStorage(STORAGE_KEYS.brand, app.brand);
                     app.applyBrandToUI?.();
-                } catch (e) { console.warn('[profile] Google photo not used as logo:', e); }
+                } catch (e) {
+                    console.warn('[profile] Google photo not used as logo:', e);
+                    app?.showToast?.('ℹ️ Could not load your Google photo. Add a logo any time in Settings → Company.');
+                }
             }
             close();
             app?.showToast?.('✅ Business profile set up! Ready to bill.');

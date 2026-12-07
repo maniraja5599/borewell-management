@@ -49,3 +49,14 @@
 .ob-step strong { font-size: 0.92rem; }
 .ob-step small { font-size: 0.8rem; color: #5b6573; }
 .ob-n { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: #15803d; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+
+/* Sign-in card: Google photo as bill logo (one row: tick · photo · text) */
+.pp-logo-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; cursor: pointer; text-align: left; }
+.pp-logo-row input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: #15803d; }
+.pp-logo-row img { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: cover; border: 1px solid #e2e8f0; background: #fff; }
+.pp-logo-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-logo-txt strong { font-size: 14px; color: #0f172a; }
+.pp-logo-txt small { font-size: 12px; color: #64748b; }
+/* Sample bill sheet: "Download sample PDF" and "Close" on one line under the green button */
+.ob-links { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ob-links .ob-pdf { font-weight: 700; color: #15803d; }
