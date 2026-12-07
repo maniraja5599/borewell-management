@@ -19,8 +19,9 @@ describe('Bill so far lines', () => {
             { label: 'Discount', amount: 1000, kind: 'minus' }
         ]);
     });
-    it('chips add up to the subtotal', () => {
-        expect(billChips(res)).toEqual([['Drill', 43000], ['Casing', 24000], ['Others', 6500]]);
+    it('top bar chips are feet, not money', () => {
+        expect(billChips({ ...res, pvc10Length: 20 })).toEqual(['Drill 450 ft', '7" 60 ft', '10" 20 ft']);
+        expect(billChips({ ...res, pvc7Mode: 'drill' })).toEqual(['Drill 450 ft', '7" drill 60 ft']);
         expect(billChips(null)).toEqual([]);
     });
     it('drilling-only 7" and GST', () => {

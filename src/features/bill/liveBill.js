@@ -27,13 +27,15 @@ export function billLines(res) {
     return out;
 }
 
-/** Chips for the top bar: drilling, casing (7" + 10"), everything else. */
+/** Chips for the top bar: feet, not money (owner, 7 Dec 2026: only the total is an amount). */
 export function billChips(res) {
     if (!res) return [];
-    const drill = r(res.drillingCost) + r(res.oldBoreCost);
-    const casing = r(res.pvc7Cost) + r(res.pvc10Cost);
-    const others = Math.max(0, r(res.grossSubtotal) - drill - casing);
-    return [['Drill', drill], ['Casing', casing], ['Others', others]].filter(([, v]) => v > 0);
+    return [
+        ['Drill', r(res.totalDepth)],
+        [res.pvc7Mode === 'drill' ? '7" drill' : '7"', r(res.pvc7Length)],
+        ['10"', r(res.pvc10Length)],
+        ['Old bore', r(res.oldBoreDepth)]
+    ].filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v} ft`);
 }
 
 function h(tag, cls, text) {
@@ -53,11 +55,36 @@ export function initLiveBill(app) {
     // ---- A: second line + chips in the top bar
     const top = h('div', 'lb-more');
     const who = h('span', 'lb-who');
-    const money = h('span', 'lb-money');
     const chips = h('div', 'lb-chips');
-    top.append(h('div', 'lb-row'), chips);
-    top.firstChild.append(who, money);
+    top.append(h('div', 'lb-row'));
+    top.firstChild.append(chips, who);
     inner.appendChild(top);
+
+    // ---- Bore bata in sight on New Bill (it was only inside the rates panel). Same value as that box.
+    const realBata = document.getElementById('billBoreBataInput');
+    const bataRow = h('div', 'nb-bata-row');
+    const bataLbl = h('label', 'nb-bata-lbl', 'Bore bata');
+    bataLbl.htmlFor = 'nbBataQuick';
+    const bataBox = h('span', 'nb-bata-box');
+    const bataIn = h('input');
+    Object.assign(bataIn, { id: 'nbBataQuick', type: 'number', min: '0', inputMode: 'numeric', autocomplete: 'off' });
+    bataIn.setAttribute('aria-label', 'Bore bata amount for this bill');
+    bataBox.append(h('span', 'nb-bata-rs', '₹'), bataIn);
+    bataRow.append(bataLbl, bataBox);
+    const slab = document.getElementById('liveSlabAccordion');
+    if (realBata && slab) {
+        slab.after(bataRow);
+        bataIn.addEventListener('input', () => {
+            realBata.value = bataIn.value;
+            realBata.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        bataIn.addEventListener('change', () => realBata.dispatchEvent(new Event('change', { bubbles: true })));
+    }
+    function paintBata() {
+        if (!realBata || document.activeElement === bataIn) return;
+        if (bataIn.value !== realBata.value) bataIn.value = realBata.value;
+        bataRow.hidden = app.isSavedBillReadOnly === true;
+    }
 
     // ---- B: "Bill so far" above the bottom menu
     const sofar = h('div', 'bill-so-far');
@@ -73,22 +100,73 @@ export function initLiveBill(app) {
     const due = h('span', 'bsf-due');
     headL.append(lbl, h('span', 'bsf-amts'));
     headL.lastChild.append(amt, due);
-    const go = h('span', 'bsf-go', '▴ See bill');
+    // A round arrow instead of "See bill" text: up = open, it turns over when open.
+    const go = h('span', 'bsf-go');
+    go.setAttribute('aria-hidden', 'true');
+    go.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>';
+    head.setAttribute('aria-label', 'Bill so far: show all lines');
     head.append(headL, go);
     const list = h('div', 'bsf-lines');
-    list.hidden = true;
-    sofar.append(h('span', 'bsf-grip'), head, list);
+    list.setAttribute('aria-hidden', 'true');
+    const grip = h('span', 'bsf-grip');
+    sofar.append(grip, head, list);
     document.body.appendChild(sofar);
 
+    // Open / close slowly; the lines can also be pulled up and pushed down with a finger.
     let open = false;
+    const fullH = () => list.scrollHeight;
     const setOpen = (v) => {
         open = v;
-        list.hidden = !v;
+        if (v) paint();
+        sofar.classList.add('is-anim');
+        list.style.maxHeight = v ? `${Math.min(fullH(), maxLines())}px` : '0px';
         sofar.classList.toggle('is-open', v);
         head.setAttribute('aria-expanded', String(v));
-        go.textContent = v ? '▾ Hide' : '▴ See bill';
+        head.setAttribute('aria-label', v ? 'Bill so far: hide lines' : 'Bill so far: show all lines');
+        list.setAttribute('aria-hidden', String(!v));
     };
-    head.addEventListener('click', () => { setOpen(!open); paint(); });
+    const maxLines = () => Math.max(160, Math.min(window.innerHeight * 0.5, 380));
+    let drag = null;
+    let moved = false;
+    let lastUp = 0;
+    const onDown = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (!open) paint(); // lines ready to be pulled into view
+        drag = { y: e.clientY, start: open ? list.getBoundingClientRect().height : 0 };
+        moved = false;
+        sofar.classList.remove('is-anim');
+        sofar.classList.add('is-drag');
+    };
+    const onMove = (e) => {
+        if (!drag) return;
+        const dy = drag.y - e.clientY; // up = positive
+        if (Math.abs(dy) > 6) moved = true;
+        if (!moved) return;
+        e.preventDefault();
+        const hgt = Math.max(0, Math.min(Math.min(fullH(), maxLines()), drag.start + dy));
+        list.style.maxHeight = `${hgt}px`;
+    };
+    const onUp = (e) => {
+        if (!drag) return;
+        const dy = drag.y - (e.clientY ?? drag.y);
+        const was = open;
+        drag = null;
+        lastUp = Date.now();
+        sofar.classList.remove('is-drag');
+        if (!moved) { setOpen(!was); return; } // a tap
+        if (dy > 40) setOpen(true);
+        else if (dy < -40) setOpen(false);
+        else setOpen(was);
+    };
+    for (const t of [grip, head]) {
+        t.addEventListener('pointerdown', onDown);
+        t.style.touchAction = 'none';
+    }
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    // A finger tap was handled on pointerup; a click with no finger before it (keyboard) toggles here.
+    head.addEventListener('click', (e) => { e.preventDefault(); if (Date.now() - lastUp > 400) setOpen(!open); });
 
     const visibleNow = () => {
         const res = app.lastResult;
@@ -103,19 +181,13 @@ export function initLiveBill(app) {
         const has = Boolean(res && r(res.grandTotal) > 0);
         bar.classList.toggle('lb-on', has);
         if (has) {
-            const adv = r(res.advancePaidAmount);
-            const bal = r(res.balancePayable);
-            who.textContent = String(app.state?.custName || '').trim() || 'No customer yet';
-            money.replaceChildren(
-                ...(adv > 0 ? [h('span', 'lb-adv', `Adv ${fmt(adv)}`)] : []),
-                h('span', bal > 0 ? 'lb-due' : 'lb-paid', bal > 0 ? `Due ${fmt(bal)}` : 'Paid')
-            );
-            chips.replaceChildren(...billChips(res).map(([k, v]) => h('span', 'lb-chip', `${k} ${fmt(v)}`)));
+            who.textContent = String(app.state?.custName || '').trim();
+            chips.replaceChildren(...billChips(res).map((t) => h('span', 'lb-chip', t)));
         }
         const show = visibleNow();
         sofar.hidden = !show;
         document.body.classList.toggle('has-bill-so-far', show);
-        if (!show) { if (open) setOpen(false); return; }
+        if (!show) { if (open) setOpen(false); paintBata(); return; }
         // Sit right on top of the bottom menu, whatever its height on this phone.
         // Above the menu AND its round New Bill button, which sticks up out of the menu.
         const nav = document.querySelector('.bottom-nav');
@@ -135,7 +207,7 @@ export function initLiveBill(app) {
         amt.textContent = fmt(res.grandTotal);
         const bal = r(res.balancePayable);
         due.textContent = r(res.advancePaidAmount) > 0 ? (bal > 0 ? `· Due ${fmt(bal)}` : '· Paid') : '';
-        if (open || !list.childElementCount) {
+        if (true) {
             const rows = billLines(res).map((l) => {
                 const row = h('div', `bsf-line${l.kind ? ` is-${l.kind}` : ''}`);
                 row.append(h('span', 'bsf-l', l.label), h('b', 'bsf-a', `${l.kind === 'minus' ? '− ' : ''}${fmt(l.amount)}`));
@@ -155,7 +227,9 @@ export function initLiveBill(app) {
             save.type = 'button';
             save.addEventListener('click', () => { setOpen(false); document.getElementById('openBillPreviewBtn')?.click(); });
             list.replaceChildren(...rows, save);
+            if (open && !drag) list.style.maxHeight = `${Math.min(fullH(), maxLines())}px`;
         }
+        paintBata();
     };
 
     let queued = false;
