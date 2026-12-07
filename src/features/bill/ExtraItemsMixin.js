@@ -6,7 +6,8 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { EXTRA_ITEM_UNITS, normalizeExtraItems } from '../../core/slabEngine.js';
 
 const MAX_ROWS = 12;
-const MAX_PRESETS = 6;
+const MAX_PRESETS = 10;
+const MAX_HIDDEN = 40;
 
 const newRowId = () => 'it_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
 
@@ -55,22 +56,59 @@ export class ExtraItemsMixin {
         this.calculateAndRender();
     }
 
-    /** Names + rates used before (saved for next time, and from past bills), newest first. */
+    /** Item names the user removed from the quick list (kept in savedExtras, so they sync). */
+    hiddenExtraItemNames() {
+        return new Set((this.savedExtras || []).filter((x) => x?.type === 'item' && x.hidden)
+            .map((x) => String(x.label || '').trim().toLowerCase()));
+    }
+
+    /**
+     * Quick-pick list: names + rates used before (saved for next time, and from past bills).
+     * Most used first (owner, 7 Dec 2026), then newest; the rate is the latest one used.
+     * Items removed from the list (✕) stay away, even when an old bill still has them.
+     */
     getExtraItemPresets() {
-        const seen = new Set();
-        const out = [];
-        const push = (name, unit, rate) => {
+        const hidden = this.hiddenExtraItemNames();
+        const byKey = new Map();
+        let order = 0;
+        const push = (name, unit, rate, uses = 1) => {
             const n = String(name || '').trim();
             const r = Math.round(Number(rate) || 0);
             if (!n || r <= 0) return;
             const key = n.toLowerCase();
-            if (seen.has(key)) return;
-            seen.add(key);
-            out.push({ name: n, unit: EXTRA_ITEM_UNITS.includes(unit) ? unit : 'ft', rate: r });
+            if (hidden.has(key)) return;
+            const cur = byKey.get(key);
+            if (cur) { cur.uses += uses; return; }
+            byKey.set(key, { name: n, unit: EXTRA_ITEM_UNITS.includes(unit) ? unit : 'ft', rate: r, uses, order: order++ });
         };
-        (this.savedExtras || []).filter((x) => x?.type === 'item').forEach((x) => push(x.label, x.unit, x.amount));
+        (this.savedExtras || []).filter((x) => x?.type === 'item' && !x.hidden).forEach((x) => push(x.label, x.unit, x.amount, 0));
         (this.history || []).forEach((b) => (b.snapshot?.extraItems || []).forEach((it) => push(it.name, it.unit, it.rate)));
-        return out.slice(0, MAX_PRESETS);
+        return [...byKey.values()]
+            .sort((a, b) => b.uses - a.uses || a.order - b.order)
+            .slice(0, MAX_PRESETS)
+            .map(({ name, unit, rate }) => ({ name, unit, rate }));
+    }
+
+    /** ✕ on a quick-pick chip: take the item off the list (Undo puts it back). Bills are not changed. */
+    hideExtraItemPreset(name) {
+        const n = String(name || '').trim();
+        if (!n) return;
+        const key = n.toLowerCase();
+        if (!Array.isArray(this.savedExtras)) this.savedExtras = [];
+        const before = JSON.parse(JSON.stringify(this.savedExtras));
+        this.savedExtras = this.savedExtras.filter((x) => !(x?.type === 'item' && String(x.label || '').trim().toLowerCase() === key));
+        this.savedExtras.push({ id: 'ext_item_' + Date.now() + '_' + Math.floor(Math.random() * 1000), type: 'item', label: n, hidden: true, updatedAt: new Date().toISOString() });
+        let hiddenKept = 0; // keep the newest removals only
+        this.savedExtras = this.savedExtras.filter((x) => !(x?.type === 'item' && x.hidden) || ++hiddenKept <= MAX_HIDDEN || String(x.label).trim().toLowerCase() === key);
+        this.saveToStorage(STORAGE_KEYS.savedExtras, this.savedExtras);
+        this.renderExtraItemsUI();
+        const undo = () => {
+            this.savedExtras = before;
+            this.saveToStorage(STORAGE_KEYS.savedExtras, this.savedExtras);
+            this.renderExtraItemsUI();
+        };
+        if (this.showUndoToast) this.showUndoToast(`"${n}" removed from the list`, undo);
+        else this.showToast?.(`"${n}" removed from the list`);
     }
 
     /** After a bill is saved: remember its items (name, unit, rate) for the next bill. */
@@ -88,12 +126,12 @@ export class ExtraItemsMixin {
                 amount: Math.round(it.rate),
                 updatedAt: new Date().toISOString()
             };
-            if (idx !== -1) this.savedExtras.splice(idx, 1);
+            if (idx !== -1) this.savedExtras.splice(idx, 1); // also takes away a "removed" mark: used again
             this.savedExtras.unshift(entry);
         });
-        // Keep the list small: at most 12 remembered items.
+        // Keep the list small: at most 12 remembered items (removed marks are not counted).
         let kept = 0;
-        this.savedExtras = this.savedExtras.filter((x) => x?.type !== 'item' || ++kept <= 12);
+        this.savedExtras = this.savedExtras.filter((x) => x?.type !== 'item' || x.hidden || ++kept <= 12);
         this.saveToStorage(STORAGE_KEYS.savedExtras, this.savedExtras);
     }
 
@@ -107,7 +145,12 @@ export class ExtraItemsMixin {
         if (presetsEl) {
             const inUse = new Set(rows.map((r) => String(r.name || '').trim().toLowerCase()));
             const presets = this.getExtraItemPresets().filter((p) => !inUse.has(p.name.toLowerCase()));
-            presetsEl.innerHTML = presets.map((p) => `<button type="button" class="ei-preset" data-name="${this.escapeHtml(p.name)}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}">+ ${this.escapeHtml(p.name)} · ₹${p.rate.toLocaleString('en-IN')}/${this.escapeHtml(p.unit)}</button>`).join('');
+            // Each chip: tap = add to the bill; ✕ = remove from this list (owner, 7 Dec 2026)
+            presetsEl.innerHTML = presets.length ? `<span class="ei-presets-lbl">Tap to add</span>` + presets.map((p) => `
+                <span class="ei-chip">
+                    <button type="button" class="ei-preset" data-name="${this.escapeHtml(p.name)}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}">+ ${this.escapeHtml(p.name)} <small>₹${p.rate.toLocaleString('en-IN')}/${this.escapeHtml(p.unit)}</small></button>
+                    <button type="button" class="ei-chip-x" data-name="${this.escapeHtml(p.name)}" aria-label="Remove ${this.escapeHtml(p.name)} from this list" title="Remove from list">✕</button>
+                </span>`).join('') : '';
             presetsEl.hidden = presets.length === 0;
         }
         const addBtn = document.getElementById('addExtraItemBtn');
@@ -169,6 +212,11 @@ export class ExtraItemsMixin {
             const del = e.target.closest('.ei-del');
             if (del) {
                 this.removeExtraItemRow(del.closest('.ei-row')?.dataset.id);
+                return;
+            }
+            const chipX = e.target.closest('.ei-chip-x');
+            if (chipX) {
+                this.hideExtraItemPreset(chipX.dataset.name);
                 return;
             }
             const preset = e.target.closest('.ei-preset');

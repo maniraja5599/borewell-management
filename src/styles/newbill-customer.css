@@ -65,3 +65,13 @@ html.ui-v3 #tab-bill #quickCustList .wiz-cc-pick-badge { height: 30px !important
     html body #crmCustomerFormDrawer .cust-popup-body { padding: 12px 14px !important; gap: 10px !important; }
     html body #crmCustomerFormDrawer .cust-popup-head { padding: 12px 14px !important; }
 }
+
+/* ---------- Other items: quick-pick chips with ✕ (7 Dec 2026) ---------- */
+#tab-bill #extraItemsBox .ei-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#tab-bill #extraItemsBox .ei-presets[hidden] { display: none; }
+#tab-bill #extraItemsBox .ei-presets-lbl { width: 100%; font: 600 12px/1.2 Inter, sans-serif; color: #475569; }
+#tab-bill #extraItemsBox .ei-chip { display: inline-flex; align-items: stretch; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 999px; overflow: hidden; }
+#tab-bill #extraItemsBox .ei-chip .ei-preset { border: 0; background: transparent; border-radius: 0; padding: 0 6px 0 12px; min-height: 36px; font: 700 13.5px/1.1 Inter, sans-serif; color: #166534; cursor: pointer; }
+#tab-bill #extraItemsBox .ei-chip .ei-preset small { font-weight: 600; color: #3f6b52; margin-left: 2px; }
+#tab-bill #extraItemsBox .ei-chip-x { border: 0; border-left: 1px solid #bbf7d0; background: transparent; min-width: 34px; min-height: 36px; padding: 0 8px; color: #64748b; font: 700 13px/1 Inter, sans-serif; cursor: pointer; }
+#tab-bill #extraItemsBox .ei-chip-x:hover, #tab-bill #extraItemsBox .ei-chip-x:focus-visible { color: #b91c1c; background: #fef2f2; }
