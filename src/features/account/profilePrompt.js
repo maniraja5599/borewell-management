@@ -5,7 +5,6 @@
 import { getSupabase, getCurrentAccount } from '../../cloud/auth.js';
 import { getRole } from '../../cloud/access.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
-import { suggestPrefix } from '../onboarding/setupWizard.js';
 import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
 
 /** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
@@ -157,8 +156,6 @@ function show(app, acc, { needName, needPhone }) {
                 set('brandCompanyName', name);
                 if (needPhone && !String(app.brand?.phones || '').trim()) set('brandCompanyPhones', phoneIn.value.replace(/\D/g, '').slice(-10));
                 if (placeIn && placeIn.value.trim()) set('brandCompanyAddress', placeIn.value.trim());
-                const prefix = String(app.brand?.billPrefix || '').trim();
-                if (!prefix || prefix === 'AB') set('brandBillPrefix', suggestPrefix(name));
                 app.syncBrandFromInputs(true);
                 app.applyBrandToUI?.();
                 app.syncAutoBillNumber?.(true);

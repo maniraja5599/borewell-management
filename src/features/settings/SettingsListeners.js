@@ -233,6 +233,14 @@ export class SettingsListeners {
                 this.calculateAndRender();
             });
         });
+        // "starts at" changed: tell the cloud counter as well (after the box is left, not per key).
+        [['brandNextBillSeq', 'INVOICE'], ['brandNextQuoteSeq', 'QUOTATION']].forEach(([id, type]) => {
+            document.getElementById(id)?.addEventListener('change', (e) => {
+                const n = parseInt(e.target.value, 10);
+                if (!(n >= 1)) return;
+                import('../../cloud/sync.js').then((m) => m.setStartNumber(type, n)).catch(() => { /* offline build */ });
+            });
+        });
 
         // Quick Inline Footer & Website Customizer right below Receipt Preview
         document.getElementById('togglePreviewFooterEditBtn')?.addEventListener('click', () => {

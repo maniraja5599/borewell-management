@@ -121,7 +121,7 @@ export class BrandMixin {
         this.brand.tagline = (document.getElementById('brandCompanyTagline')?.value || '').trim();
         const rawCompPhones = (document.getElementById('brandCompanyPhones')?.value || '').trim();
         this.brand.phones = rawCompPhones ? this.formatCompanyPhonesWithCountryCode(rawCompPhones, brandCode) : '';
-        this.brand.billPrefix = (document.getElementById('brandBillPrefix')?.value || 'AB').trim().toUpperCase();
+        this.brand.billPrefix = String(document.getElementById('brandBillPrefix')?.value ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
         this.brand.nextQuoteSeq = Math.max(1, parseInt(document.getElementById('brandNextQuoteSeq')?.value, 10) || 101);
         this.brand.nextBillSeq = Math.max(1, parseInt(document.getElementById('brandNextBillSeq')?.value, 10) || 101);
         this.brand.address = (document.getElementById('brandCompanyAddress')?.value || '').trim();
@@ -245,9 +245,9 @@ export class BrandMixin {
             const el = document.getElementById(id);
             if (el) el.textContent = val;
         };
-        const prefix = (b.billPrefix || 'AB').toUpperCase();
-        const nextQ = this.getNextAutoDocNumber ? this.getNextAutoDocNumber('QUOTATION') : `${prefix}-Q${b.nextQuoteSeq || 101}`;
-        const nextB = this.getNextAutoDocNumber ? this.getNextAutoDocNumber('INVOICE') : `${prefix}-${b.nextBillSeq || 101}`;
+        const prefix = String(b.billPrefix ?? '').toUpperCase();
+        const nextQ = this.getNextAutoDocNumber ? this.getNextAutoDocNumber('QUOTATION') : `${prefix ? prefix + '-' : ''}Q${b.nextQuoteSeq || 101}`;
+        const nextB = this.getNextAutoDocNumber ? this.getNextAutoDocNumber('INVOICE') : `${prefix ? prefix + '-' : ''}${b.nextBillSeq || 101}`;
         const totalRevenue = (this.history || []).reduce((sum, item) => sum + (Number(item.grandTotal ?? item.snapshot?.grandTotal) || 0), 0);
 
         setCardTxt('companyKpiNextQuote', nextQ);
@@ -359,7 +359,7 @@ export class BrandMixin {
         setInputIfNotFocused('brandCompanyName', b.companyName || '');
         setInputIfNotFocused('brandCompanyTagline', b.tagline || '');
         setInputIfNotFocused('brandCompanyPhones', phones || '');
-        setInputIfNotFocused('brandBillPrefix', b.billPrefix || 'AB');
+        setInputIfNotFocused('brandBillPrefix', b.billPrefix ?? '');
         setInputIfNotFocused('brandNextQuoteSeq', b.nextQuoteSeq || 101);
         setInputIfNotFocused('brandNextBillSeq', b.nextBillSeq || 101);
         setInputIfNotFocused('brandCompanyAddress', b.address || '');

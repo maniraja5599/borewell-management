@@ -7,7 +7,7 @@
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { getSupabase } from './auth.js';
 import { isSafeId, sanitizeRecordData } from '../data/sanitize.js';
-import { setAccessFromServer, setPerms, clearAccess, getCurrentRig, canCreateBill, rigPrefix } from './access.js';
+import { setAccessFromServer, setPerms, clearAccess, getCurrentRig, canCreateBill, rigPrefix, formatDocNo, docNoRegex } from './access.js';
 import { SETTING_IDS, LIST_KINDS, LIST_NAMES, holdMassDeletes, indexLocal, planPull, planPush, applyToLocal, recordKey, dropDefaultCloudSettings, isDefaultSetting, hashData, safePullRev } from './syncPlan.js';
 
 const STATE_KEY = 'drillrig_sync_v1';
@@ -547,8 +547,7 @@ async function claimNumberBeforeSave() {
     const rig = getCurrentRig();
     if (rig && !canCreateBill()) return; // the save is refused by the subscription guard
     const prefix = rigPrefix(app.brand?.billPrefix);
-    const esc = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = docType === 'INVOICE' ? new RegExp(`^${esc}-(\\d+)$`, 'i') : new RegExp(`^${esc}-Q(\\d+)$`, 'i');
+    const re = docNoRegex(prefix, docType === 'INVOICE');
     const current = input.value.trim();
     const m = current.match(re);
     if (!m) return; // a number the user typed by hand — leave it alone
@@ -566,7 +565,7 @@ async function claimNumberBeforeSave() {
     const n = parseInt(got, 10);
     if (!n) return; // slow network: keep the phone's number
 
-    const no = docType === 'INVOICE' ? `${prefix}-${n}` : `${prefix}-Q${n}`;
+    const no = formatDocNo(prefix, n, docType === 'INVOICE');
     ctx.claimed = { no };
     if (n !== wanted) {
         input.value = no;
@@ -714,6 +713,28 @@ export async function flushSync(app) {
     await syncNow();
     await idle();
     return unsyncedCount(app);
+}
+
+/**
+ * Owner changed "Final Bill / Quotation starts at" in Settings: move the cloud counter too,
+ * or the next claim would hand back the old (higher) number. Quiet when offline, not the
+ * owner, on another rig, or the server has no 0026 yet (the phone number is used then).
+ */
+export async function setStartNumber(docType, next) {
+    const st = ctx?.state;
+    const n = parseInt(next, 10);
+    if (!st?.companyId || !navigator.onLine || !(n >= 1)) return false;
+    if ((st.role || 'owner') !== 'owner') return false;
+    const rig = getCurrentRig();
+    if (rig && !rig.is_default) return false;
+    try {
+        await rpc('drillrig_set_start_number', { p_company: st.companyId, p_doc_type: docType === 'QUOTATION' ? 'QUOTATION' : 'INVOICE', p_next: n });
+        ctx.claimed = null;
+        return true;
+    } catch (err) {
+        if (!isMissingFunction(err)) console.warn('[sync] start number not saved in the cloud:', err?.message || err);
+        return false;
+    }
 }
 
 // Exposed for tests / debugging.

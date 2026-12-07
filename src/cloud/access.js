@@ -147,8 +147,24 @@ export function canCreateBill() {
 /** Bill number prefix for the current rig. The company's first rig keeps the Settings prefix. */
 export function rigPrefix(brandPrefix) {
     const rig = getCurrentRig();
-    if (!rig || rig.is_default) return String(brandPrefix || 'AB').toUpperCase();
-    return String(rig.bill_prefix || brandPrefix || 'AB').toUpperCase();
+    // An empty prefix is allowed (bills 101, 102 … and quotations Q101 …); only a never-set one falls back to AB.
+    const own = brandPrefix == null ? 'AB' : String(brandPrefix).trim();
+    if (!rig || rig.is_default) return own.toUpperCase();
+    return String(rig.bill_prefix || own).toUpperCase();
+}
+
+/** Bill / quotation number text: SM-101, SM-Q101, or with no prefix 101, Q101. */
+export function formatDocNo(prefix, seq, isInvoice) {
+    const p = String(prefix || '').trim();
+    const tail = isInvoice ? String(seq) : `Q${seq}`;
+    return p ? `${p}-${tail}` : tail;
+}
+
+/** Matches a number made by formatDocNo with this prefix; group 1 is the running number. */
+export function docNoRegex(prefix, isInvoice) {
+    const p = String(prefix || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const head = p ? `${p}-` : '';
+    return new RegExp(`^${head}${isInvoice ? '' : 'Q'}(\\d+)$`, 'i');
 }
 
 /** Does a saved bill belong to the current rig? Old bills without rigId belong to the first rig. */

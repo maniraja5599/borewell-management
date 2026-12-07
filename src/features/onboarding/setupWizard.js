@@ -59,7 +59,7 @@ export function initSetupWizard(app) {
     const nameIn = el('input', { id: 'swName', type: 'text', autocomplete: 'organization', maxlength: '80', placeholder: 'e.g. Sri Murugan Borewells' });
     const phoneIn = el('input', { id: 'swPhone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel', maxlength: '14', placeholder: '98427 12345' });
     const placeIn = el('input', { id: 'swPlace', type: 'text', maxlength: '120', placeholder: 'e.g. Namakkal, Tamil Nadu' });
-    const prefixIn = el('input', { id: 'swPrefix', type: 'text', maxlength: '6', autocapitalize: 'characters' });
+    const prefixIn = el('input', { id: 'swPrefix', type: 'text', maxlength: '6', autocapitalize: 'characters', placeholder: 'Optional, e.g. SM' });
     const seqIn = el('input', { id: 'swSeq', type: 'number', inputmode: 'numeric', min: '1', value: '101' });
     const example = el('p', { class: 'sw-example' });
     const error = el('p', { class: 'sw-error', role: 'alert' });
@@ -109,9 +109,10 @@ export function initSetupWizard(app) {
     };
     const cleanPrefix = () => (prefixIn.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     const renderExample = () => {
-        const p = cleanPrefix() || 'AB';
+        const p = cleanPrefix();
         const n = Math.max(1, parseInt(seqIn.value, 10) || 101);
-        example.textContent = `Your first bill will be #${p}-${n}, quotations #${p}-Q${n}.`;
+        const h = p ? `${p}-` : '';
+        example.textContent = `Your first bill will be #${h}${n}, quotations #${h}Q${n}.`;
     };
 
     const goTo = (n) => {
@@ -131,7 +132,6 @@ export function initSetupWizard(app) {
     const finish = () => {
         const prefix = cleanPrefix();
         const seq = parseInt(seqIn.value, 10);
-        if (!prefix) return showError('Enter a bill prefix (letters or numbers).', prefixIn);
         if (!Number.isFinite(seq) || seq < 1) return showError('Enter a first bill number of 1 or more.', seqIn);
 
         const phone = app.validateMobileNumber ? app.validateMobileNumber(phoneIn.value) : { digits: phoneIn.value };
@@ -161,7 +161,6 @@ export function initSetupWizard(app) {
             if (!nameIn.value.trim()) return showError('Enter your company name.', nameIn);
             const v = app.validateMobileNumber ? app.validateMobileNumber(phoneIn.value) : { valid: /\d{10}/.test(phoneIn.value) };
             if (!v.valid) return showError('Enter a valid 10-digit mobile number.', phoneIn);
-            if (!prefixIn.value) prefixIn.value = suggestPrefix(nameIn.value);
             renderExample();
             return goTo(2);
         }

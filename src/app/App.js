@@ -59,7 +59,7 @@ export class BoreBillSaaSApp {
             gstNumber: '',
             upiId: '',
             upiName: '',
-            billPrefix: 'AB',
+            billPrefix: '',
             nextBillSeq: 101,
             nextQuoteSeq: 101,
             termsNote: '⚠️ மண் & பாறை கடினம் மற்றும் டீசல் விலைக்கு ஏற்ப இறுதி கட்டணம் மாறுபடலாம். • Prices subject to rock strata & depth.',

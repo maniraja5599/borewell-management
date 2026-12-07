@@ -1,6 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
-import { getCurrentRig, rigPrefix, billOnCurrentRig } from '../../cloud/access.js';
+import { getCurrentRig, rigPrefix, billOnCurrentRig, formatDocNo, docNoRegex } from '../../cloud/access.js';
 
 export class BillFlowMixin {
     ensureCustomerSelectedForBill() {
@@ -310,29 +310,24 @@ export class BillFlowMixin {
         const useCompanyCounter = !rig || rig.is_default;
         const isInvoice = docType === 'INVOICE';
 
-        if (isInvoice) {
-            let maxBill = useCompanyCounter ? Math.max(100, (parseInt(this.brand.nextBillSeq, 10) || 101) - 1) : 100;
-            this.history.forEach(h => {
-                if (h.snapshot?.docType === 'INVOICE' && billOnCurrentRig(h)) {
-                    const m = String(h.billNo || '').match(/(\d+)$/);
-                    if (m) maxBill = Math.max(maxBill, parseInt(m[1], 10));
-                }
-            });
-            const nextSeq = maxBill + 1;
-            if (useCompanyCounter) this.brand.nextBillSeq = nextSeq;
-            return `${prefix}-${nextSeq}`;
-        } else {
-            let maxQuote = useCompanyCounter ? Math.max(100, (parseInt(this.brand.nextQuoteSeq, 10) || 101) - 1) : 100;
-            this.history.forEach(h => {
-                if ((h.snapshot?.docType || 'QUOTATION') === 'QUOTATION' && billOnCurrentRig(h)) {
-                    const m = String(h.billNo || '').match(/(\d+)$/);
-                    if (m) maxQuote = Math.max(maxQuote, parseInt(m[1], 10));
-                }
-            });
-            const nextSeq = maxQuote + 1;
-            if (useCompanyCounter) this.brand.nextQuoteSeq = nextSeq;
-            return `${prefix}-Q${nextSeq}`;
+        // The Settings "next number" is where counting starts (any number, 1 too). Saved bills
+        // in the SAME format (same prefix) push it up so a number is never used twice; bills
+        // made under an old prefix do not count.
+        const re = docNoRegex(prefix, isInvoice);
+        const stored = parseInt(isInvoice ? this.brand.nextBillSeq : this.brand.nextQuoteSeq, 10) || 101;
+        let max = useCompanyCounter ? Math.max(0, stored - 1) : 100;
+        this.history.forEach(h => {
+            const type = h.snapshot?.docType || 'QUOTATION';
+            if ((type === 'INVOICE') !== isInvoice || !billOnCurrentRig(h)) return;
+            const m = String(h.billNo || '').trim().match(re);
+            if (m) max = Math.max(max, parseInt(m[1], 10));
+        });
+        const nextSeq = max + 1;
+        if (useCompanyCounter) {
+            if (isInvoice) this.brand.nextBillSeq = nextSeq;
+            else this.brand.nextQuoteSeq = nextSeq;
         }
+        return formatDocNo(prefix, nextSeq, isInvoice);
     }
 
     syncAutoBillNumber(forceUpdate = false) {

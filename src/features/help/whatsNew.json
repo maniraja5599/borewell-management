@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.41.0",
+        "date": "2026-12-07",
+        "headline": "Your own bill numbers",
+        "items": [
+            {
+                "icon": "hash",
+                "title": "Start bills from any number",
+                "text": "Settings → Bill & Quotation Numbering: set where Final Bills and Quotations start, 1 too. The prefix is optional; leave it empty for bills 1, 2, 3 and quotations Q1, Q2."
+            }
+        ]
+    },
+    {
         "version": "2.40.0",
         "date": "2026-12-07",
         "headline": "Faster customer pick",
