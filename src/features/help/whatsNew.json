@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.40.0",
+        "date": "2026-12-07",
+        "headline": "Faster customer pick",
+        "items": [
+            {
+                "icon": "search",
+                "title": "Customer list fits more",
+                "text": "Smaller rows show more customers. While you type in search, the list moves to the top so the keyboard does not hide it."
+            },
+            {
+                "icon": "handshake",
+                "title": "Direct or agent first",
+                "text": "Choose who booked the bore before picking the customer. Add Customer now suggests saved names, numbers and places."
+            }
+        ]
+    },
+    {
         "version": "2.39.0",
         "date": "2026-12-07",
         "headline": "Correct slab rates & easier start",

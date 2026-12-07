@@ -1,0 +1,66 @@
+/* New Bill, step 1 (owner's pick "A", 7 Dec 2026):
+   - "Who booked this bore?" (Direct / Through agent) comes before the customer;
+   - compact customer rows (about 9 on a phone screen instead of 5);
+   - phones: while the customer search is typed in, the search sits at the top and the cards
+     above it step aside, so the keyboard does not hide the matches;
+   - Add Customer: name / mobile / place suggestions, and on phones it opens from the top.
+   Every rule starts with #tab-bill or a popup id: this file may load before newbill-v4.css. */
+
+/* ---------- Booking card (now above the customer) ---------- */
+html.ui-v3 #tab-bill #agentBookingCard { padding: 10px 12px !important; gap: 8px; }
+html.ui-v3 #tab-bill #agentBookingCard .agb-title { font-size: 14px; }
+html.ui-v3 #tab-bill #agentBookingCard .agb-seg label { height: 38px; font-size: 14px; }
+
+/* ---------- Search + Add ---------- */
+html.ui-v3 #tab-bill #customerCard .wiz-search-input-wrap { min-height: 40px; }
+html.ui-v3 #tab-bill #customerCard .wiz-search-input-wrap input { font-size: 15px !important; }
+html.ui-v3 #tab-bill #customerCard .wiz-add-cust-btn { min-height: 40px; padding: 0 12px !important; font-size: 14px !important; }
+
+/* ---------- Compact customer rows ---------- */
+html.ui-v3 #tab-bill #quickCustList .wiz-cust-card { padding: 7px 0 !important; gap: 8px !important; min-height: 48px; }
+html.ui-v3 #tab-bill #quickCustList .wiz-cust-card.is-selected { padding: 7px 8px !important; }
+html.ui-v3 #tab-bill #quickCustList .wiz-cc-left { gap: 10px !important; }
+html.ui-v3 #tab-bill #quickCustList .wiz-cc-avatar { width: 32px !important; height: 32px !important; font-size: 12px !important; }
+html.ui-v3 #tab-bill #quickCustList .wiz-cc-name { font-size: 15px !important; line-height: 1.25 !important; }
+html.ui-v3 #tab-bill #quickCustList .wiz-cc-meta {
+    margin-top: 1px !important; font-size: 12.5px !important; line-height: 1.3 !important;
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
+html.ui-v3 #tab-bill #quickCustList .wiz-cc-meta .wiz-cc-phone {
+    margin: 0 !important; display: inline; font: 600 12.5px/1.3 Inter, sans-serif !important; color: #33403a; white-space: nowrap;
+}
+html.ui-v3 #tab-bill #quickCustList .wiz-cc-pick-badge { height: 30px !important; padding: 0 10px !important; font-size: 13px !important; }
+
+/* ---------- Phones: search mode while the keyboard is open ---------- */
+@media (max-width: 699px) {
+    body.nb-cust-search #tab-bill .control-strip-card,
+    body.nb-cust-search #tab-bill #agentBookingCard,
+    body.nb-cust-search #tab-bill #wizCustFilterPills,
+    body.nb-cust-search #tab-bill .wiz-cp-top-row { display: none !important; }
+    body.nb-cust-search #tab-bill #customerCard { scroll-margin-top: 70px; }
+}
+
+/* ---------- Add Customer: suggestions ---------- */
+#crmCustomerFormDrawer .cs-box { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; }
+#crmCustomerFormDrawer .cs-box[hidden], #crmCustomerFormDrawer .cs-chips[hidden] { display: none !important; }
+#crmCustomerFormDrawer .cs-box.is-exact { border-color: #f59e0b; }
+#crmCustomerFormDrawer .cs-title { font: 700 11.5px/1.3 Inter, sans-serif; color: #92400e; }
+#crmCustomerFormDrawer .cs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 8px; background: #fff; text-align: left; cursor: pointer; }
+#crmCustomerFormDrawer .cs-row-main { display: flex; flex-direction: column; min-width: 0; }
+#crmCustomerFormDrawer .cs-row-main strong { font: 700 14px/1.25 Inter, sans-serif; color: #0f172a; }
+#crmCustomerFormDrawer .cs-row-main small { font: 400 12px/1.3 Inter, sans-serif; color: #475569; }
+#crmCustomerFormDrawer .cs-use { flex: none; font: 700 13px/1 Inter, sans-serif; color: #15803d; }
+#crmCustomerFormDrawer .cs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#crmCustomerFormDrawer .cs-chip { min-height: 32px; padding: 0 12px; border: 1px solid #cfd8d3; border-radius: 999px; background: #fff; font: 600 13px/1 Inter, sans-serif; color: #1f2937; cursor: pointer; }
+#crmCustomerFormDrawer .cs-contacts { align-self: flex-start; min-height: 34px; padding: 0 12px; border: 1px solid #15803d; border-radius: 9px; background: #f0fdf4; color: #15803d; font: 700 13px/1 Inter, sans-serif; cursor: pointer; }
+
+/* Phones: Add Customer opens from the top, so the keyboard never covers it */
+@media (max-width: 699px) {
+    html body #crmCustomerFormDrawer.cust-popup-backdrop { align-items: flex-start !important; justify-content: center !important; padding: 0 !important; }
+    html body #crmCustomerFormDrawer .cust-popup-dialog {
+        border-radius: 0 0 18px 18px !important; margin: 0 !important; width: 100% !important; max-width: 100% !important;
+        max-height: 92dvh !important; overflow-y: auto !important; animation: none !important;
+    }
+    html body #crmCustomerFormDrawer .cust-popup-body { padding: 12px 14px !important; gap: 10px !important; }
+    html body #crmCustomerFormDrawer .cust-popup-head { padding: 12px 14px !important; }
+}

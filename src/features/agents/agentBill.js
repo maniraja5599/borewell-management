@@ -249,10 +249,10 @@ function renderCard(app) {
     const b = booking(app);
     const kids = [];
     kids.push(el('div', { class: 'agb-head' }, [
-        el('span', { class: 'agb-title' }, [icon('handshake'), el('span', { text: 'Booking' })]),
-        el('small', { class: 'agb-hint', text: b ? 'Commission never prints on the customer\'s bill' : 'Did an agent bring this bore?' })
+        el('span', { class: 'agb-title' }, [icon('handshake'), el('span', { text: 'Who booked this bore?' })]),
+        b ? el('small', { class: 'agb-hint', text: "Commission never prints on the customer's bill" }) : null
     ]));
-    kids.push(el('div', { class: 'tt-seg agb-seg', role: 'radiogroup', 'aria-label': 'Booking' }, [['direct', 'Direct'], ['agent', 'Through agent']].map(([k, t]) => {
+    kids.push(el('div', { class: 'tt-seg agb-seg', role: 'radiogroup', 'aria-label': 'Booking' }, [['direct', 'Direct (customer)'], ['agent', 'Through agent']].map(([k, t]) => {
         const r = el('input', { type: 'radio', name: 'agbBooking', value: k, checked: (k === 'agent') === Boolean(b) });
         r.addEventListener('change', () => {
             if (k === 'direct') clearAgent(app);
@@ -392,11 +392,12 @@ const bookingFromBill = (item) => (item?.agent ? {
 
 export function initAgents(app) {
     if (!FEATURES.agents) return;
-    // New Bill: the booking card right under the customer card.
+    // New Bill: the booking card BEFORE the customer card: Direct or agent is chosen first
+    // (owner's pick "A", 7 Dec 2026).
     const custCard = document.getElementById('customerCard');
     if (custCard && !cardHost) {
         cardHost = el('div', { class: 'ui-card agb-card', id: 'agentBookingCard' });
-        custCard.after(cardHost);
+        custCard.before(cardHost);
     }
 
     // A booking that points at a removed or unknown state is dropped quietly.

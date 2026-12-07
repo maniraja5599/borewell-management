@@ -85,9 +85,9 @@ let billA;
 await step('2 bill through agent, customer pays us', async () => {
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(400);
     await newBill();
-    const c = await app(() => { const c = document.getElementById('agentBookingCard'); const cc = document.getElementById('customerCard'); return { has: !!c, visible: !!c && !c.hidden && c.offsetParent !== null, after: !!c && !!cc && cc.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING }; });
-    check('2a Booking card on New Bill, after the customer card', c.has && c.visible && c.after, c);
-    check('2b direct by default with a hint', /Direct/.test(await cardText()) && /Did an agent bring this bore/.test(await cardText()));
+    const c = await app(() => { const c = document.getElementById('agentBookingCard'); const cc = document.getElementById('customerCard'); return { has: !!c, visible: !!c && !c.hidden && c.offsetParent !== null, before: !!c && !!cc && Boolean(c.compareDocumentPosition(cc) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+    check('2a Booking card on New Bill, before the customer card (7 Dec 2026)', c.has && c.visible && c.before, c);
+    check('2b direct by default, asks who booked', /Direct/.test(await cardText()) && /Who booked this bore/.test(await cardText()));
     await customer('Ravi Kumar');
     await typeInto('totalDepth', 450); await typeInto('pvc7Length', 60); await typeInto('pvc10Length', 20); await wait(300);
     await pickRadio('agbBooking', 'agent'); await wait(400);

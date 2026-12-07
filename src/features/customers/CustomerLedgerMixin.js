@@ -785,7 +785,8 @@ export class CustomerLedgerMixin {
             const { pastSites } = this.getCustomerSiteSuggestions(c, siteIndex);
             const sitesSub = pastSites.length > 0 ? ` · +${pastSites.length} site${pastSites.length === 1 ? '' : 's'}` : '';
             const dueChipHtml = agg.totalPending > 0 ? `<span class="wiz-cust-due-chip">Due ${this.formatINR(agg.totalPending)}</span>` : '';
-            // Mobile on its own line so it is never cut off (owner, 2 Dec 2026); place · bills · sites below.
+            // Compact row (owner's pick "A", 7 Dec 2026): name, then mobile · place · bills on one line;
+            // the line wraps instead of cutting the mobile off.
             const metaParts = [c.village ? this.escapeHtml(c.village) : '', `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`].filter(Boolean);
 
             return `
@@ -797,8 +798,7 @@ export class CustomerLedgerMixin {
                             <span class="wiz-cc-name">${this.escapeHtml(c.name)}</span>
                             ${dueChipHtml}
                         </div>
-                        ${dispPhone ? `<div class="wiz-cc-phone">${this.escapeHtml(dispPhone)}</div>` : ''}
-                        <div class="wiz-cc-meta">${metaParts.join(' · ')}${sitesSub}</div>
+                        <div class="wiz-cc-meta">${dispPhone ? `<span class="wiz-cc-phone">${this.escapeHtml(dispPhone)}</span> · ` : ''}${metaParts.join(' · ')}${sitesSub}</div>
                     </div>
                 </div>
                 <span class="wiz-cc-right">

@@ -18,6 +18,7 @@ import './styles/help-guide.css'; // Help guide + What's new (4 Dec 2026)
 import './styles/onboarding-demo.css'; // first-time sample bill + welcome screens (4 Dec 2026)
 import './styles/sheets-phone.css'; // every popup = bottom sheet on phones, max 88% tall (5 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
+import './styles/newbill-customer.css'; // New Bill step 1: booking first, compact customers, search mode, Add Customer suggestions (7 Dec 2026)
 import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
@@ -43,6 +44,8 @@ import { applyNavIcons3d } from './ui/navIcons3d.js';
 import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
 import { initAgents } from './features/agents/agentBill.js';
+import { initCustSuggest } from './features/customers/custSuggest.js';
+import { initCustSearchFocus } from './features/bill/custSearchFocus.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -85,6 +88,8 @@ async function boot() {
         initRigBar(window.boreBillApp);
         if (FEATURES.pipeStock) initStockUI(window.boreBillApp);
         if (FEATURES.agents) initAgents(window.boreBillApp); // agents / brokers: New Bill booking, Customers → Agents
+        initCustSuggest(window.boreBillApp); // Add Customer: name / mobile / place suggestions
+        initCustSearchFocus(); // phones: customer search moves to the top while typing
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in
         captureRefCode(); // ?ref=CODE from a referral link: saved for the new business after sign-in

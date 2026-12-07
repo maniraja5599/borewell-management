@@ -4,6 +4,8 @@
 // A: Menu → Help guide: groups, open a topic, "Show me" goes to that screen.
 // B: search: finds by word (also Tanglish), nothing found → ask on WhatsApp.
 // C: What's new: shows once after an update for a user with bills; never for a brand-new user.
+import fs from 'node:fs';
+const WHATS_NEW_FIRST = JSON.parse(fs.readFileSync(new URL('../src/features/help/whatsNew.json', import.meta.url), 'utf8'))[0].items[0].title;
 import { startHarness, wait } from './harness.mjs';
 
 const { p, OUT, check, app, step, freshCompany, finish } = await startHarness('help');
@@ -75,7 +77,8 @@ await step("C what's new", async () => {
     check("C2 after an update: What's new opens", await until('.hg-news', 12000));
     const t = await sheetTitle();
     const items = await app(() => [...document.querySelectorAll('.hg-news .hg-tx strong')].map((e) => e.textContent));
-    check('C2 shows the new features', t === "What's new" && items.includes('Help guide'), { t, items });
+    // newest notes first (whatsNew.json), so check for the newest entry, not a fixed old one
+    check('C2 shows the new features', t === "What's new" && items.includes(WHATS_NEW_FIRST), { t, items });
     await p.screenshot({ path: `${OUT}/C2-whatsnew.png` });
     await app(() => document.querySelector('.hg-ok').click());
     await wait(300);
