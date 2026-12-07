@@ -6,6 +6,7 @@
 //     "This is what your customer gets" → "Your first bill in 3 steps" → Start my first bill.
 import { storage } from '../../data/storage.js';
 import { computeBillTotals, slabLadderEnd } from '../../core/slabEngine.js';
+import { buildSavedBillPaper } from '../history/savedBillPaper.js';
 
 export const WELCOME_KEY = 'drillrig_welcome_tour_done';
 const SAMPLE_DEPTH = 450;
@@ -44,7 +45,7 @@ export function sampleBill(rates = {}) {
     ].filter(Boolean);
     const total = r.grandTotal;
     const advance = Math.min(SAMPLE_ADVANCE, total);
-    return { depth, lines, total, advance, balance: Math.max(0, total - advance) };
+    return { depth, lines, total, advance, balance: Math.max(0, total - advance), snapshot: r };
 }
 
 const companyOf = (app) => String(app?.brand?.companyName || '').trim() || 'Your Borewell Company';
@@ -99,14 +100,41 @@ export function openSampleBill(app) {
         el('div', { class: 'sw-links ob-links' }, [pdfBtn, later])
     ]);
     const close = overlay('sampleBillSheet', card);
-    pdfBtn.addEventListener('click', () => {
-        const paper = card.querySelector('.ob-paper');
-        app?.exportBillAsPDF?.({ card: paper, billNo: 'SAMPLE', custName: 'Sample', docType: 'INVOICE' });
-    });
+    pdfBtn.addEventListener('click', () => downloadSamplePdf(app, s));
     closeBtn.addEventListener('click', close);
     later.addEventListener('click', close);
     mine.addEventListener('click', () => { close(); startFirstBill(app); });
     setTimeout(() => mine.focus(), 250);
+}
+
+/**
+ * The sample as a full A4 bill PDF: the same paper as a saved bill (letterhead, logo, table of
+ * slabs, totals, amount in words, footer), built off-screen from the sample's own numbers.
+ * Nothing is saved and the bill being typed on the New Bill screen is not touched.
+ */
+export function samplePdfItem(app, s) {
+    const today = new Date();
+    const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    return {
+        id: 'sample',
+        billNo: `${prefixOf(app)}-SAMPLE`,
+        billDate: ymd,
+        createdAt: today.toISOString(),
+        custName: 'Ravi (sample)',
+        custPhone: '',
+        custLocation: 'Paramathi',
+        payments: [],
+        snapshot: { ...s.snapshot, docType: 'INVOICE', boreDia: '6.5"' }
+    };
+}
+
+function downloadSamplePdf(app, s) {
+    if (!app?.exportBillAsPDF) return;
+    const item = samplePdfItem(app, s);
+    let paper;
+    try { paper = buildSavedBillPaper(app, item); } catch (e) { console.error('[sample pdf]', e); }
+    if (!paper) { app.showToast?.('❌ Could not make the sample PDF.'); return; }
+    app.exportBillAsPDF({ card: paper, billNo: item.billNo, custName: 'Sample', docType: 'INVOICE' });
 }
 
 function startFirstBill(app) {
