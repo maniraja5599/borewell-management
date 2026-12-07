@@ -17,6 +17,12 @@ export function billLines(res) {
     const slabSub = slabs.map((x) => `${x.slabIndex === -1 ? 'flush ' : ''}${r(x.depth)}×₹${r(x.rate)}`).join(' + ');
     if (r(res.oldBoreCost) > 0) add(`Old bore flush ${r(res.oldBoreDepth)} ft`, res.oldBoreCost);
     add(`Drilling ${r(res.totalDepth)} ft`, res.drillingCost, '', slabSub);
+    // Slab table rows (owner, 7 Dec 2026: same as under Drilling & Casing).
+    const dr = out.find((x) => x.label.startsWith('Drilling '));
+    if (dr && slabs.length) dr.slabs = slabs.map((x) => ({
+        range: x.slabIndex === -1 ? 'Flushing' : String(x.range || '').replace(/\s*\(Flush\)/i, '').replace(/\s*ft$/i, '').replace(/^0+(?=\d)/, ''),
+        feet: r(x.depth), rate: r(x.rate), cost: r(x.cost ?? x.depth * x.rate)
+    }));
     add(`7" ${res.pvc7Mode === 'drill' ? 'drilling' : 'casing'} ${r(res.pvc7Length)} ft`, res.pvc7Cost, '', `${r(res.pvc7Length)}×₹${r(res.pvc7Rate)}`);
     add(`10" casing ${r(res.pvc10Length)} ft`, res.pvc10Cost, '', `${r(res.pvc10Length)}×₹${r(res.pvc10Rate)}`);
     (res.extraItems || []).forEach((it) => add(it.qty > 0 ? `${it.name} ${it.qty} ${it.unit}` : it.name, it.amount));
@@ -214,6 +220,21 @@ export function initLiveBill(app) {
             const rows = billLines(res).map((l) => {
                 const row = h('div', `bsf-line${l.kind ? ` is-${l.kind}` : ''}`);
                 const lab = h('span', 'bsf-l', l.label);
+                if (l.slabs) {
+                    const wrap = h('div', 'bsf-slabs');
+                    const head = h('div', 'bsf-slab is-head');
+                    ['Drilling', 'Feet', 'Rate', 'Amount'].forEach((t) => head.append(h('span', '', t)));
+                    wrap.append(head);
+                    l.slabs.forEach((x) => {
+                        const sr = h('div', 'bsf-slab');
+                        sr.append(h('span', '', x.range), h('span', '', String(x.feet)), h('span', '', `₹${x.rate}`), h('span', '', fmt(x.cost)));
+                        wrap.append(sr);
+                    });
+                    const tot = h('div', 'bsf-line is-sum');
+                    tot.append(h('span', 'bsf-l', `Total drilling ${r(res.totalDepth)} ft`), h('b', 'bsf-a', fmt(l.amount)));
+                    wrap.append(tot);
+                    return wrap;
+                }
                 if (l.sub) lab.append(h('small', 'bsf-sub', l.sub));
                 row.append(lab, h('b', 'bsf-a', `${l.kind === 'minus' ? '− ' : ''}${fmt(l.amount)}`));
                 return row;

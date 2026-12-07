@@ -39,13 +39,14 @@ export class ExtraItemsMixin {
         const row = {
             id: newRowId(),
             name: preset?.name || '',
-            qty: '',
+            qty: preset?.qty || '',
             unit: EXTRA_ITEM_UNITS.includes(preset?.unit) ? preset.unit : 'ft',
             rate: preset?.rate > 0 ? preset.rate : ''
         };
         rows.push(row);
         this.renderExtraItemsUI();
         this.calculateAndRender();
+        if (preset?.qty) return; // tile "+ Add": on the bill at once, no keyboard
         const sel = preset ? `.ei-row[data-id="${row.id}"] .ei-qty` : `.ei-row[data-id="${row.id}"] .ei-name`;
         setTimeout(() => document.querySelector(sel)?.focus(), 30);
     }
@@ -143,14 +144,26 @@ export class ExtraItemsMixin {
         listEl.innerHTML = rows.map((row) => this.extraItemRowHtml(row)).join('');
 
         if (presetsEl) {
-            const inUse = new Set(rows.map((r) => String(r.name || '').trim().toLowerCase()));
-            const presets = this.getExtraItemPresets().filter((p) => !inUse.has(p.name.toLowerCase()));
-            // Each chip: tap = add to the bill; ✕ = remove from this list (owner, 7 Dec 2026)
-            presetsEl.innerHTML = presets.length ? `<span class="ei-presets-lbl">Tap to add</span>` + presets.map((p) => `
-                <span class="ei-chip">
-                    <button type="button" class="ei-preset" data-name="${this.escapeHtml(p.name)}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}">+ ${this.escapeHtml(p.name)} <small>₹${p.rate.toLocaleString('en-IN')}/${this.escapeHtml(p.unit)}</small></button>
-                    <button type="button" class="ei-chip-x" data-name="${this.escapeHtml(p.name)}" aria-label="Remove ${this.escapeHtml(p.name)} from this list" title="Remove from list">✕</button>
-                </span>`).join('') : '';
+            // 2A tiles (owner, 7 Dec 2026): every saved item is a tile. Not on the bill: "+ Add"
+            // (one tap, count 1, your last rate). On the bill: − count +. ✕ takes it off the list.
+            const byName = new Map(rows.map((r) => [String(r.name || '').trim().toLowerCase(), r]));
+            const presets = this.getExtraItemPresets();
+            const tile = (p) => {
+                const row = byName.get(p.name.toLowerCase());
+                const nm = this.escapeHtml(p.name);
+                const data = `data-name="${nm}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}"`;
+                const q = row ? (Number(row.qty) || 0) : 0;
+                const ctl = row
+                    ? `<span class="ei-step"><button type="button" class="ei-minus" data-id="${this.escapeHtml(row.id)}" aria-label="One less ${nm}">−</button><b>${q || '–'}</b><button type="button" class="ei-plus" data-id="${this.escapeHtml(row.id)}" aria-label="One more ${nm}">+</button></span>`
+                    : `<button type="button" class="ei-preset ei-add" ${data}>+ Add</button>`;
+                return `<div class="ei-tile${row ? ' is-on' : ''}">
+                    <button type="button" class="ei-chip-x" data-name="${nm}" aria-label="Remove ${nm} from this list" title="Remove from list">✕</button>
+                    <b class="ei-tile-n">${nm}</b>
+                    <small class="ei-tile-r">₹${p.rate.toLocaleString('en-IN')}/${this.escapeHtml(p.unit)}</small>
+                    ${ctl}
+                </div>`;
+            };
+            presetsEl.innerHTML = presets.length ? `<span class="ei-presets-lbl">Tap + Add · − / + for count</span><div class="ei-tiles">${presets.map(tile).join('')}</div>` : '';
             presetsEl.hidden = presets.length === 0;
         }
         const addBtn = document.getElementById('addExtraItemBtn');
@@ -219,9 +232,20 @@ export class ExtraItemsMixin {
                 this.hideExtraItemPreset(chipX.dataset.name);
                 return;
             }
+            const step = e.target.closest('.ei-minus, .ei-plus');
+            if (step) {
+                const row = this.getExtraItemRows().find((r) => r.id === step.dataset.id);
+                if (!row) return;
+                const q = (Number(row.qty) || 0) + (step.classList.contains('ei-plus') ? 1 : -1);
+                if (q <= 0) { this.removeExtraItemRow(row.id); return; }
+                row.qty = q;
+                this.renderExtraItemsUI();
+                this.calculateAndRender();
+                return;
+            }
             const preset = e.target.closest('.ei-preset');
             if (preset) {
-                this.addExtraItemRow({ name: preset.dataset.name, unit: preset.dataset.unit, rate: Number(preset.dataset.rate) || 0 });
+                this.addExtraItemRow({ name: preset.dataset.name, unit: preset.dataset.unit, rate: Number(preset.dataset.rate) || 0, qty: preset.classList.contains('ei-add') ? 1 : '' });
             }
         });
         const onEdit = (e) => {

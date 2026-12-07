@@ -254,3 +254,24 @@ html .bottom-nav .b-nav-label { max-width: 100%; overflow: hidden; text-overflow
 .receipt-charges-list .casing-row{padding:6px 6px;border-bottom:1px solid var(--border-color,#e2e8f0)}
 /* Bill so far: small working line (slab feet × rate) */
 .bsf-line .bsf-sub{display:block;font-size:.72rem;font-weight:500;color:var(--text-secondary,#64748b);line-height:1.25;margin-top:1px;overflow-wrap:anywhere}
+
+/* Other items 2A: tiles, one tap adds, − / + for count */
+#tab-bill #extraItemsBox .ei-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;width:100%}
+#tab-bill #extraItemsBox .ei-tile{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 10px 8px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;min-width:0}
+#tab-bill #extraItemsBox .ei-tile.is-on{border-color:#15803d;background:#f0fdf4}
+#tab-bill #extraItemsBox .ei-tile-n{font:700 14px/1.2 Inter,sans-serif;padding-right:26px;overflow-wrap:anywhere}
+#tab-bill #extraItemsBox .ei-tile-r{font:500 12px/1.2 Inter,sans-serif;color:#64748b}
+#tab-bill #extraItemsBox .ei-tile .ei-chip-x{position:absolute;top:2px;right:2px;border:0;background:transparent;min-width:32px;min-height:32px;color:#94a3b8;font:700 12px/1 Inter,sans-serif;cursor:pointer}
+#tab-bill #extraItemsBox .ei-tile .ei-add{min-height:40px;border-radius:10px;border:0;background:#f1f5f9;color:#15803d;font:800 14px/1 Inter,sans-serif;cursor:pointer;padding:0}
+#tab-bill #extraItemsBox .ei-step{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#tab-bill #extraItemsBox .ei-step button{width:40px;height:40px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font:800 18px/1 Inter,sans-serif;color:#0f172a;cursor:pointer}
+#tab-bill #extraItemsBox .ei-step .ei-plus{background:#15803d;border-color:#15803d;color:#fff}
+#tab-bill #extraItemsBox .ei-step b{font:800 16px/1 Inter,sans-serif}
+/* Bill so far: slab table */
+.bsf-slabs{border-bottom:1px solid #e2e8f0;padding-bottom:2px}
+.bsf-slab{display:grid;grid-template-columns:1.4fr .6fr .6fr 1fr;font-size:.8rem;padding:4px 0;border-bottom:1px dashed #e2e8f0;color:#334155}
+.bsf-slab span:not(:first-child){text-align:right}
+.bsf-slab span:last-child{font-weight:700;color:#0f172a}
+.bsf-slab.is-head{font-size:.68rem;font-weight:800;color:#fff;background:#15803d;border-radius:6px;padding:4px 6px;border:0;text-transform:uppercase}
+.bsf-slab.is-head span:last-child{color:#fff}
+.bsf-slabs .bsf-line.is-sum{font-weight:800}
