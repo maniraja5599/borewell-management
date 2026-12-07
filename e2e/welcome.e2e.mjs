@@ -57,7 +57,7 @@ await step('B sample bill', async () => {
     const r = await app(() => {
         const a = window.boreBillApp;
         const sheet = document.getElementById('sampleBillSheet');
-        return { total: sheet.querySelector('.ob-total strong').textContent, mark: !!sheet.querySelector('.ob-mark'), base: a.rates.baseDrillingRate };
+        return { total: (sheet.querySelector('.ob-total strong, .gt-value')?.textContent || ''), mark: !!sheet.querySelector('.ob-mark'), base: a.rates.baseDrillingRate };
     });
     check('B2 stamped SAMPLE with a balance', r.mark && /₹[\d,]+/.test(r.total), r);
     await app(() => document.querySelector('#sampleBillSheet .ob-cta').click());

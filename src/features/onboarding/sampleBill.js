@@ -7,6 +7,7 @@
 import { storage } from '../../data/storage.js';
 import { computeBillTotals, slabLadderEnd } from '../../core/slabEngine.js';
 import { buildSavedBillPaper } from '../history/savedBillPaper.js';
+import { isPlaceholderCompany } from '../account/profilePrompt.js';
 
 export const WELCOME_KEY = 'drillrig_welcome_tour_done';
 const SAMPLE_DEPTH = 450;
@@ -48,7 +49,19 @@ export function sampleBill(rates = {}) {
     return { depth, lines, total, advance, balance: Math.max(0, total - advance), snapshot: r };
 }
 
-const companyOf = (app) => String(app?.brand?.companyName || '').trim() || 'Your Borewell Company';
+// No company name yet (or the app's placeholder): the sample shows a real-looking name (owner, 7 Dec 2026).
+export const SAMPLE_COMPANY = 'ANJANEYA BOREWELLS';
+const PLACEHOLDERS = ['', 'your borewell company', 'my borewell company', 'my borewells'];
+const companyOf = (app) => {
+    const n = String(app?.brand?.companyName || '').trim();
+    return (PLACEHOLDERS.includes(n.toLowerCase()) || isPlaceholderCompany(n)) ? SAMPLE_COMPANY : n;
+};
+/** The app as the sample sees it: same everything, but the company name filled in. */
+function sampleApp(app) {
+    const a = Object.create(app);
+    a.brand = { ...(app?.brand || {}), companyName: companyOf(app) };
+    return a;
+}
 const prefixOf = (app) => String(app?.brand?.billPrefix || '').trim() || 'AB';
 
 function overlay(id, card, onClose) {
@@ -80,6 +93,27 @@ function billPaper(app, s, { watermark = true } = {}) {
     ]);
 }
 
+/** The real A4 bill paper (same as the PDF), with a SAMPLE mark; the simple card if it cannot be built. */
+// The paper copies the on-screen letterhead: put the sample's name in it.
+function namePaper(paper, app) {
+    const h = paper?.querySelector('.receipt-header h2');
+    if (h) h.textContent = companyOf(app);
+    return paper;
+}
+
+function samplePaper(app, s) {
+    try {
+        const paper = namePaper(buildSavedBillPaper(sampleApp(app), samplePdfItem(app, s)), app);
+        if (paper) {
+            return el('div', { class: 'ob-a4' }, [
+                el('span', { class: 'ob-mark', 'aria-hidden': 'true', text: 'SAMPLE' }),
+                el('div', { class: 'sbv-paper ob-a4-paper' }, [paper])
+            ]);
+        }
+    } catch (e) { console.warn('[sample bill]', e); }
+    return billPaper(app, s);
+}
+
 /** A. The sample bill sheet. "Make my own bill" closes it and points at the customer box. */
 export function openSampleBill(app) {
     if (typeof document === 'undefined' || document.getElementById('sampleBillSheet')) return;
@@ -94,7 +128,7 @@ export function openSampleBill(app) {
                 el('p', { class: 'sw-sub', text: 'Your rates · not saved · not sent' })]),
             closeBtn
         ]),
-        billPaper(app, s),
+        samplePaper(app, s),
         el('p', { class: 'ob-note', text: 'Your customer gets this as a PDF on WhatsApp. Your real bill uses your own customer, depth and pipes.' }),
         el('div', { class: 'sw-actions' }, [mine]),
         el('div', { class: 'sw-links ob-links' }, [pdfBtn, later])
@@ -132,9 +166,10 @@ function downloadSamplePdf(app, s) {
     if (!app?.exportBillAsPDF) return;
     const item = samplePdfItem(app, s);
     let paper;
-    try { paper = buildSavedBillPaper(app, item); } catch (e) { console.error('[sample pdf]', e); }
+    const sa = sampleApp(app);
+    try { paper = namePaper(buildSavedBillPaper(sa, item), app); } catch (e) { console.error('[sample pdf]', e); }
     if (!paper) { app.showToast?.('❌ Could not make the sample PDF.'); return; }
-    app.exportBillAsPDF({ card: paper, billNo: item.billNo, custName: 'Sample', docType: 'INVOICE' });
+    sa.exportBillAsPDF({ card: paper, billNo: item.billNo, custName: 'Sample', docType: 'INVOICE' });
 }
 
 function startFirstBill(app) {

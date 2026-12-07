@@ -11,11 +11,14 @@ const r = (n) => Math.round(Number(n) || 0);
 export function billLines(res) {
     if (!res) return [];
     const out = [];
-    const add = (label, amount, kind = '') => { if (r(amount) > 0) out.push({ label, amount: r(amount), kind }); };
+    const add = (label, amount, kind = '', sub = '') => { if (r(amount) > 0) out.push({ label, amount: r(amount), kind, ...(sub ? { sub } : {}) }); };
+    // Small working line under a row (owner, 7 Dec 2026): slab feet × rate, pipe feet × rate.
+    const slabs = (res.slabDetails || []).filter((x) => r(x.depth) > 0);
+    const slabSub = slabs.map((x) => `${x.slabIndex === -1 ? 'flush ' : ''}${r(x.depth)}×₹${r(x.rate)}`).join(' + ');
     if (r(res.oldBoreCost) > 0) add(`Old bore flush ${r(res.oldBoreDepth)} ft`, res.oldBoreCost);
-    add(`Drilling ${r(res.totalDepth)} ft`, res.drillingCost);
-    add(`7" ${res.pvc7Mode === 'drill' ? 'drilling' : 'casing'} ${r(res.pvc7Length)} ft`, res.pvc7Cost);
-    add(`10" casing ${r(res.pvc10Length)} ft`, res.pvc10Cost);
+    add(`Drilling ${r(res.totalDepth)} ft`, res.drillingCost, '', slabSub);
+    add(`7" ${res.pvc7Mode === 'drill' ? 'drilling' : 'casing'} ${r(res.pvc7Length)} ft`, res.pvc7Cost, '', `${r(res.pvc7Length)}×₹${r(res.pvc7Rate)}`);
+    add(`10" casing ${r(res.pvc10Length)} ft`, res.pvc10Cost, '', `${r(res.pvc10Length)}×₹${r(res.pvc10Rate)}`);
     (res.extraItems || []).forEach((it) => add(it.qty > 0 ? `${it.name} ${it.qty} ${it.unit}` : it.name, it.amount));
     add('Bore bata', res.boreBataCost);
     add('Collar cap', res.collarCapCost);
@@ -210,7 +213,9 @@ export function initLiveBill(app) {
         if (true) {
             const rows = billLines(res).map((l) => {
                 const row = h('div', `bsf-line${l.kind ? ` is-${l.kind}` : ''}`);
-                row.append(h('span', 'bsf-l', l.label), h('b', 'bsf-a', `${l.kind === 'minus' ? '− ' : ''}${fmt(l.amount)}`));
+                const lab = h('span', 'bsf-l', l.label);
+                if (l.sub) lab.append(h('small', 'bsf-sub', l.sub));
+                row.append(lab, h('b', 'bsf-a', `${l.kind === 'minus' ? '− ' : ''}${fmt(l.amount)}`));
                 return row;
             });
             const total = h('div', 'bsf-line is-total');

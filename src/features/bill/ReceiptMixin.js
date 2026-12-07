@@ -478,10 +478,16 @@ export class ReceiptMixin {
             }
         }
 
-        document.getElementById('rcptPvc7Label').textContent = `${this.casing7LineName ? this.casing7LineName(res, c1Name) : c1Name} (${res.pvc7Length || 0} ft × ₹${res.pvc7Rate}/ft)`;
+        // Casing rows use the drilling columns (owner, 7 Dec 2026): name · feet · rate · amount.
+        document.getElementById('rcptPvc7Label').textContent = this.casing7LineName ? this.casing7LineName(res, c1Name) : c1Name;
+        const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+        setT('rcptPvc7Feet', String(res.pvc7Length || 0));
+        setT('rcptPvc7Rate', `₹${res.pvc7Rate}`);
+        setT('rcptPvc10Feet', String(res.pvc10Length || 0));
+        setT('rcptPvc10Rate', `₹${res.pvc10Rate}`);
         document.getElementById('rcptPvc7Amount').textContent = this.formatINR(res.pvc7Cost);
 
-        document.getElementById('rcptPvc10Label').textContent = `${c2Name} (${res.pvc10Length || 0} ft × ₹${res.pvc10Rate}/ft)`;
+        document.getElementById('rcptPvc10Label').textContent = c2Name;
         document.getElementById('rcptPvc10Amount').textContent = this.formatINR(res.pvc10Cost);
         // A pipe that was not used stays off the customer's bill (no "0 ft × ₹400 = ₹0" lines).
         const pvc7Row = document.getElementById('rcptPvc7Row');

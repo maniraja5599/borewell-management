@@ -74,12 +74,13 @@ export function buildSavedBillPaper(app, item) {
     const line = (label, amount, cls = '') => `<div class="charge-line ${cls}"><span>${esc(label)}</span><strong>${amount}</strong></div>`;
     const c1 = app.getCasing1Name?.() || '7" Casing Pipe';
     const c2 = app.getCasing2Name?.() || '10" Casing Pipe';
+    const pipeRow = (label, ft, rate, cost) => `<div class="slab-row casing-row"><span class="s-range">${esc(label)}</span><span class="s-feet">${esc(ft)}</span><span class="s-rate">₹${esc(rate)}</span><strong class="s-cost">${inr(cost)}</strong></div>`;
     const lines = [line('Total Drilling Cost', inr(snap.drillingCost), 'highlight-drilling')];
     if (Number(snap.pvc7Length) > 0) {
         const name = app.casing7LineName ? app.casing7LineName(snap, c1) : c1;
-        lines.push(line(`${name} (${snap.pvc7Length} ft × ₹${snap.pvc7Rate}/ft)`, inr(snap.pvc7Cost)));
+        lines.push(pipeRow(name, snap.pvc7Length, snap.pvc7Rate, snap.pvc7Cost));
     }
-    if (Number(snap.pvc10Length) > 0) lines.push(line(`${c2} (${snap.pvc10Length} ft × ₹${snap.pvc10Rate}/ft)`, inr(snap.pvc10Cost)));
+    if (Number(snap.pvc10Length) > 0) lines.push(pipeRow(c2, snap.pvc10Length, snap.pvc10Rate, snap.pvc10Cost));
     (snap.extraItems || []).forEach((it) => lines.push(line(app.extraItemBillLabel ? app.extraItemBillLabel(it) : (it.name || 'Other item'), inr(it.amount))));
     lines.push(line('Bore Bata (Per Bore)', inr(snap.boreBataCost)));
     if (n(snap.collarCapCost) > 0) lines.push(line('Collar / Cap / Welding', inr(snap.collarCapCost)));

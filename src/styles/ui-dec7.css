@@ -249,3 +249,8 @@ html .bottom-nav .b-nav-label { max-width: 100%; overflow: hidden; text-overflow
 #whatsappPreviewModalOverlay .war-country-select,
 #whatsappPreviewModalOverlay #waPreviewPhoneInput { min-height: 36px !important; box-sizing: border-box; }
 #whatsappPreviewModalOverlay .wpt-btn { min-height: 34px !important; padding: 0 12px !important; }
+
+/* Casing rows on the bill: same columns as the drilling slabs */
+.receipt-charges-list .casing-row{padding:6px 6px;border-bottom:1px solid var(--border-color,#e2e8f0)}
+/* Bill so far: small working line (slab feet × rate) */
+.bsf-line .bsf-sub{display:block;font-size:.72rem;font-weight:500;color:var(--text-secondary,#64748b);line-height:1.25;margin-top:1px;overflow-wrap:anywhere}

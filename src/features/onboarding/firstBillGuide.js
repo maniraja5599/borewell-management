@@ -15,6 +15,7 @@ const HIDE_KEY = 'drillrig_first_bill_guide_hidden';
 const RATES_SEEN_KEY = 'drillrig_first_bill_rates_seen';
 
 const get = (k) => { try { return storage.getRaw(k); } catch { return null; } };
+const DOC_KEY = 'drillrig_first_doc_picked';
 const set = (k) => { try { storage.setRaw(k, '1'); } catch { /* ignore */ } };
 
 /** The checklist for this app state (pure: used by the card and the tests). */
@@ -45,7 +46,9 @@ export function billCoachStep({ custName, custLocation, totalDepth, previewOpen 
 const COACH_TARGET = {
     customer: () => document.querySelector('#wizStepPanel1 .wiz-search-input-wrap') || document.getElementById('quickCustSearchInput'),
     site: () => document.getElementById('serviceSiteInputWrap') || document.getElementById('custLocation'),
-    depth: () => document.querySelector('.drilling-depth-row') || document.getElementById('totalDepth'),
+    // The Total Depth tile (the old .drilling-depth-row went with the New Bill redesign; the tip
+    // then landed INSIDE the − / + stepper and squeezed it, 7 Dec 2026).
+    depth: () => document.getElementById('totalDepth')?.closest('.nb-stepper-card, .drilling-depth-row') || document.getElementById('totalDepth'),
     preview: () => document.getElementById('openBillPreviewBtn'),
     save: () => document.getElementById('saveBillHistoryBtn')
 };
@@ -134,7 +137,7 @@ export function initFirstBillGuide(app) {
         ]);
         // Above the whole row (the customer search shares its row with "Add Customer": a tip inside it
         // squeezed the search box).
-        const anchor = target.closest('.wiz-search-add-row, .drilling-depth-row, .proceed-preview-bar, .pre-save-confirm-box') || target;
+        const anchor = target.closest('.wiz-search-add-row, .nb-simple-grid, .drilling-depth-row, .proceed-preview-bar, .pre-save-confirm-box') || target;
         anchor.insertAdjacentElement('beforebegin', coachTip);
         const nextLine = card?.querySelector('.fbg-step.is-next small');
         if (nextLine && steps().find((x) => !x.done)?.id === 'bill') nextLine.textContent = `Next: ${step.text.charAt(0).toLowerCase()}${step.text.slice(1)}`;
@@ -192,6 +195,23 @@ export function initFirstBillGuide(app) {
             el('span', { class: 'fbg-sample-go', 'aria-hidden': 'true', text: 'Show' })
         ]);
         sample.addEventListener('click', () => openSampleBill(app));
+        // "Final Bill or Quotation?" (owner, 7 Dec 2026): asked once on the first bill.
+        let docAsk = null;
+        if (!get(DOC_KEY)) {
+            const pick = (doc) => {
+                document.querySelector(`#docTypePills .doc-pill[data-doc="${doc}"]`)?.click();
+                set(DOC_KEY);
+                render();
+            };
+            const b1 = el('button', { type: 'button', class: 'fbg-doc-btn', 'data-doc': 'INVOICE', text: '🧾 Final Bill' });
+            const b2 = el('button', { type: 'button', class: 'fbg-doc-btn', 'data-doc': 'QUOTATION', text: '📝 Quotation' });
+            b1.addEventListener('click', () => pick('INVOICE'));
+            b2.addEventListener('click', () => pick('QUOTATION'));
+            docAsk = el('div', { class: 'fbg-doc', role: 'group', 'aria-label': 'Final Bill or Quotation?' }, [
+                el('strong', { text: 'Is this a Final Bill or a Quotation?' }),
+                el('div', { class: 'fbg-doc-row' }, [b1, b2])
+            ]);
+        }
         const hide = el('button', { type: 'button', class: 'fbg-hide', text: 'Hide' });
         hide.addEventListener('click', () => { set(HIDE_KEY); remove(); });
 
@@ -204,9 +224,10 @@ export function initFirstBillGuide(app) {
                 hide
             ]),
             el('div', { class: 'fbg-bar', 'aria-hidden': 'true' }, [el('span', { style: `width:${Math.round((done / steps.length) * 100)}%` })]),
+            docAsk,
             sample,
             list
-        ]);
+        ].filter(Boolean));
         if (card) card.replaceWith(fresh); else panel.prepend(fresh);
         card = fresh;
         if (coachTip) coachTip.dataset.step = ''; // card redrawn: write the "Next:" line again
