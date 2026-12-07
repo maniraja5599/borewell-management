@@ -4,8 +4,26 @@
 // Looks like the first-run setup card (sw-* styles). Before migration 0010 it stays quiet.
 import { getSupabase, getCurrentAccount } from '../../cloud/auth.js';
 import { getRole } from '../../cloud/access.js';
-import { storage } from '../../data/storage.js';
+import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { suggestPrefix } from '../onboarding/setupWizard.js';
+import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
+
+/** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
+export const googlePhotoUrl = (url) => String(url || '').replace(/=s\d+(-c)?$/, '=s256-c');
+
+/** Google profile photo as a data URL (the bill logo must work offline and in the PDF). */
+async function photoAsDataUrl(url) {
+    const res = await fetch(googlePhotoUrl(url), { mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error('photo ' + res.status);
+    const blob = await res.blob();
+    if (!/^image\//.test(blob.type)) throw new Error('not an image');
+    return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(blob);
+    });
+}
 
 const PLACEHOLDER_NAMES = ['', 'your borewell company', 'my borewell company', 'my borewells'];
 const doneKey = (uid) => `drillrig_profile_done_${uid}`;
@@ -63,7 +81,16 @@ function show(app, acc, { needName, needPhone }) {
     const placeIn = needName ? el('input', { id: 'ppPlace', type: 'text', maxlength: '120', placeholder: 'e.g. Namakkal, Tamil Nadu' }) : null;
     const error = el('p', { class: 'sw-error', role: 'alert' });
     const saveBtn = el('button', { type: 'button', class: 'sw-btn primary', text: 'Save & Start Billing' });
-    const laterBtn = el('button', { type: 'button', class: 'sw-link', text: 'Later' });
+    // Owner without a logo: offer the Google profile photo as the bill logo (changeable in Settings).
+    const isOwner = (getRole() || 'owner') === 'owner';
+    const photo = isOwner && !app?.brand?.logoDataUrl && acc.avatarUrl ? googlePhotoUrl(acc.avatarUrl) : '';
+    const useLogo = photo ? el('input', { type: 'checkbox', id: 'ppUseLogo', checked: true }) : null;
+    const logoRow = photo ? el('label', { class: 'sw-field pp-logo-row', for: 'ppUseLogo', style: 'display:flex;align-items:center;gap:10px;cursor:pointer;' }, [
+        useLogo,
+        el('img', { src: photo, alt: '', referrerpolicy: 'no-referrer', style: 'width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;' }),
+        el('span', {}, [el('strong', { text: 'Use my Google photo as bill logo' }), el('br'),
+            el('small', { class: 'sw-hint', text: 'Change it any time in Settings → Company.' })])
+    ]) : null;
     
     // Fetch user name and email from Google OAuth session
     const fullName = String(acc.name || acc.user_metadata?.full_name || '').trim();
@@ -85,10 +112,11 @@ function show(app, acc, { needName, needPhone }) {
             el('small', { class: 'sw-hint', text: 'For bills and customer WhatsApp receipts.' })]) : null,
         placeIn ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPlace', text: 'Place / Address (optional)' }), placeIn,
             el('small', { class: 'sw-hint', text: 'Printed on your bills.' })]) : null,
+        logoRow,
         error,
-        el('div', { class: 'sw-actions' }, [saveBtn]),
-        // No "Later" while the business name is missing: most people who skipped it never made a bill.
-        needName ? null : el('div', { class: 'sw-links' }, [laterBtn])
+        // No "Later": the mobile number and business name are needed on every bill
+        // (25 of 92 members had skipped the number, Dec 2026).
+        el('div', { class: 'sw-actions' }, [saveBtn])
     ]);
     const overlay = el('div', { class: 'sw-overlay', id: 'profilePromptOverlay' }, [card]);
     const close = () => { open = false; overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 250); };
@@ -133,15 +161,26 @@ function show(app, acc, { needName, needPhone }) {
             }
             // Mobile not saved (offline): the name is kept, the number is asked next time.
             if (phoneSaved) { try { storage.setRaw(doneKey(acc.id), '1'); } catch { /* ignore */ } }
+            if (useLogo?.checked && !app.brand?.logoDataUrl) {
+                try {
+                    app.brand.logoDataUrl = await photoAsDataUrl(photo);
+                    app.saveToStorage(STORAGE_KEYS.brand, app.brand);
+                    app.applyBrandToUI?.();
+                } catch (e) { console.warn('[profile] Google photo not used as logo:', e); }
+            }
             close();
             app?.showToast?.('✅ Business profile set up! Ready to bill.');
+            // New business: show the sample bill (with a PDF download) right away.
+            if (isOwner && (app.history || []).length === 0) {
+                try { storage.setRaw(WELCOME_KEY, String(Date.now())); } catch { /* ignore */ } // not the welcome tour as well
+                setTimeout(() => openSampleBill(app), 450);
+            }
         } catch (err) {
             saveBtn.disabled = false;
             saveBtn.textContent = 'Save & Start Billing';
             fail(`Could not save: ${err.message || 'try again'}`);
         }
     });
-    laterBtn.addEventListener('click', close); // asked again next time the app opens
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveBtn.click(); } });
 
     document.body.appendChild(overlay);
