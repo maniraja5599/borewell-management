@@ -12,7 +12,8 @@ import { startHarness, wait, BASE } from './harness.mjs';
 import { buildDemo } from './demoData.mjs';
 
 const { p, OUT, check, app, freshCompany, finish } = await startHarness('audit');
-const VIEWS = [[320, 640], [390, 844], [1280, 900]];
+// Small, common and big phones, a tablet and a desktop (owner, 7 Dec 2026: "ella device kum").
+const VIEWS = [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024], [1280, 900]];
 const all = [];
 
 await freshCompany();
@@ -154,6 +155,10 @@ for (const [w, h] of VIEWS) {
     await wait(300);
     await app(() => document.getElementById('workCard')?.scrollIntoView());
     await record('New bill - final + work card', view);
+    // "Bill so far" bar opened (A + B, 7 Dec 2026)
+    await app(() => { document.body.classList.remove('keyboard-open'); window.boreBillApp.calculateAndRender(); });
+    await wait(250);
+    if (await clickIn('#billSoFar:not([hidden]) .bsf-head')) { await wait(250); await record('New bill - bill so far open', view); await clickIn('#billSoFar .bsf-head'); }
 
     // Pop-ups
     await tab('tab-customers');
@@ -164,7 +169,18 @@ for (const [w, h] of VIEWS) {
         await app((id) => window.boreBillApp.openBillDetailModal(id), billId); await wait(400); await record('Bill pop-up', view);
         await closeAll();
         await app((id) => window.boreBillApp.openRecordPaymentModal(id), billId); await wait(400); await record('Payment pop-up', view);
+        await closeAll();
+        await app((id) => window.boreBillApp.shareSavedHistoryBillOnWhatsApp(id), billId); await wait(400); await record('WhatsApp pop-up', view);
+        await closeAll();
     }
+    const quoteId = await app(() => window.boreBillApp.history.find((b) => b.snapshot?.docType !== 'INVOICE')?.id);
+    if (quoteId) {
+        await app((id) => window.boreBillApp.openBillDetailModal(id), quoteId); await wait(400); await record('Quotation pop-up', view);
+        await closeAll();
+    }
+    await app(() => window.boreBillApp.openCustomerPopupModal({ fromBill: false })); await wait(300);
+    await record('Add customer form', view);
+    await app(() => window.boreBillApp.closeCustomerPopupModal());
     await tab('tab-rates');
     if (await app(() => { const r = window.boreBillApp.rateProfiles[0]; if (!r || !window.boreBillApp.openRateDetailModal) return false; window.boreBillApp.openRateDetailModal(r.id); return true; })) { await wait(400); await record('Rate pop-up', view); }
 

@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.43.0",
+        "date": "2026-12-07",
+        "headline": "See the bill while you make it",
+        "items": [
+            {
+                "icon": "receipt-text",
+                "title": "Bill so far",
+                "text": "The top bar shows the customer, advance and due, with Drill / Casing / Others. The bar above the menu shows the total; tap See bill for every line and Preview & Save."
+            },
+            {
+                "icon": "smartphone",
+                "title": "Fits every phone",
+                "text": "Buttons, boxes and the menu fit small phones, big phones and tablets. A big phone font does not break the layout."
+            }
+        ]
+    },
+    {
         "version": "2.42.0",
         "date": "2026-12-07",
         "headline": "Quotation to Final Bill in one tap",
