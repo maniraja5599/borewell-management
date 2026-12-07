@@ -239,3 +239,18 @@ html.ui-v3 #tab-bill .top-mode-bar #docTypePills .seg-pill.active {
 @media (min-width: 700px) {
     html.ui-v3 #tab-bill .top-mode-bar .seg-pill-group .seg-pill { font-size: 14px !important; }
 }
+
+/* ===== Installed app (html.is-app, set by src/platform/appFeel.js, 7 Dec 2026) =====
+   Long press does not select words or open the browser's link / image preview. */
+html.is-app body, html.is-app a, html.is-app img, html.is-app button {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+html.is-app img { -webkit-user-drag: none; }
+html.is-app input, html.is-app textarea, html.is-app select, html.is-app [contenteditable="true"], html.is-app .allow-select {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+}
+html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }

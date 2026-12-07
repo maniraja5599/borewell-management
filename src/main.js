@@ -45,6 +45,7 @@ import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
 import { initAgents } from './features/agents/agentBill.js';
 import { initCustSuggest } from './features/customers/custSuggest.js';
+import { initAppFeel } from './platform/appFeel.js';
 import { initCustSearchFocus } from './features/bill/custSearchFocus.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
@@ -88,6 +89,7 @@ async function boot() {
         initRigBar(window.boreBillApp);
         if (FEATURES.pipeStock) initStockUI(window.boreBillApp);
         if (FEATURES.agents) initAgents(window.boreBillApp); // agents / brokers: New Bill booking, Customers → Agents
+        initAppFeel(); // installed app: long press = no browser link menu / word selection
         initCustSuggest(window.boreBillApp); // Add Customer: name / mobile / place suggestions
         initCustSearchFocus(); // phones: customer search moves to the top while typing
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
