@@ -657,7 +657,9 @@ export class PaymentsMixin {
 
     closeRecordPaymentModal() {
         const overlay = document.getElementById('recordPaymentModalOverlay');
+        if (overlay?.contains(document.activeElement)) document.activeElement.blur(); // iPhone keeps focus on the hidden amount box
         if (overlay) overlay.style.display = 'none';
+        this.releaseHiddenFocus?.();
         this.activeRecordPayBillId = null;
         if (this.rpmEditingPayId) this.clearRecordPaymentForm();
     }

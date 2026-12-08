@@ -589,6 +589,25 @@ export class BillFieldBehaviorListeners {
                 setTimeout(() => this.syncTopHeaderWrapLock(), 280);
             }
         });
+        // iPhone: tapping a button does not take focus, so a popup closed by Save / ✕ hides the amount box
+        // while it still has focus. No focusout comes, "keyboard-open" stays, the menu stays hidden and the
+        // page will not scroll (owner, 8 Dec 2026, after a payment). Let go of a focused box that is no longer on screen.
+        const releaseHiddenFocus = () => {
+            const a = document.activeElement;
+            if (!a || !['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) {
+                if (document.body.classList.contains('keyboard-open') && !this.isEditingServiceSite) document.body.classList.remove('keyboard-open');
+                return;
+            }
+            if (a.isConnected && a.getClientRects().length > 0) return; // still visible: the keyboard is really open
+            a.blur();
+            document.body.classList.remove('keyboard-open');
+            this.lockedKeyboardDockBottom = null;
+        };
+        this.releaseHiddenFocus = releaseHiddenFocus;
+        document.addEventListener('pointerdown', releaseHiddenFocus, true);
+        document.addEventListener('touchstart', releaseHiddenFocus, { capture: true, passive: true });
+        window.visualViewport?.addEventListener('resize', () => setTimeout(releaseHiddenFocus, 50));
+
         document.addEventListener('focusout', () => {
             setTimeout(() => {
                 const active = document.activeElement;

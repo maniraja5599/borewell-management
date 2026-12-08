@@ -161,6 +161,14 @@ await step('6 record payments', async () => {
     await p.keyboard.press('Escape');
     await app(() => { const o = document.getElementById('recordPaymentModalOverlay') || document.querySelector('[id*="rpm"][class*="overlay"]'); if (o) o.style.display = 'none'; window.boreBillApp.closeRecordPaymentModal?.(); });
     await wait(300);
+    // iPhone: the amount box keeps focus after the popup closes; a stale "keyboard-open" hid the menu and froze scrolling.
+    const kb = await app(() => {
+        document.body.classList.add('keyboard-open');
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        const nav = document.querySelector('.bottom-nav');
+        return { stuck: document.body.classList.contains('keyboard-open'), nav: !!nav && getComputedStyle(nav).display !== 'none' };
+    });
+    check('6c after a payment the menu and scrolling come back (no stuck keyboard-open)', !kb.stuck && kb.nav, kb);
     const card = await app(() => document.querySelector('.khata-card')?.innerText.replace(/\s+/g, ' '));
     check('6b bill book shows the bill as Paid', /Paid/.test(card || ''), card);
 });
