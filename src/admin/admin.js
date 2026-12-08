@@ -505,6 +505,12 @@ function smsButton(u, after) {
         text: sent ? '✓ SMS' : '💬 SMS', onclick: (e) => { e.stopPropagation(); markSms(u.user_id); setTimeout(() => after?.(), 300); } });
 }
 
+/** Billed so far, short Indian money (₹85,400 · ₹15.73 L · ₹1.38 Cr). Nothing until SQL 0027 sends it. */
+function billedTag(n) {
+    if (n == null) return null;
+    return h('span', { class: 'billed-tag', title: `${inr(n)} billed (final bills)`, text: inrS(n) });
+}
+
 /* ---------- validity (per rig: the later of free-until and paid-until) ---------- */
 const validOf = (g) => Math.max(ms(g.trial_ends_at), ms(g.paid_until));
 const daysLeft = (t) => Math.ceil((t - Date.now()) / DAY_MS);
@@ -561,6 +567,7 @@ async function businesses() {
         sorts: [
             ['active', 'Last active', byTime((c) => c.last_change)],
             ['joined', 'Newest joined', byTime((c) => c.created_at)],
+            ['billed', 'Most billed ₹', byNum((c) => c.billed)],
             ['bills', 'Most bills', byNum((c) => c.bills)],
             ['customers', 'Most customers', byNum((c) => c.customers)],
             ['members', 'Most users', byNum((c) => c.members)],
@@ -568,16 +575,17 @@ async function businesses() {
             ['valid', 'Ending soonest', (a, b) => (companyValid(a.id) || Infinity) - (companyValid(b.id) || Infinity)],
             ['name', 'Name A–Z', byText((c) => c.name)]
         ],
-        summary: (rows, all) => `${num(rows.length)} of ${num(all.length)} businesses · ${num(rows.reduce((s, c) => s + Number(c.bills || 0), 0))} bills · ${num(rows.reduce((s, c) => s + Number(c.customers || 0), 0))} customers`,
+        summary: (rows, all) => `${num(rows.length)} of ${num(all.length)} businesses · ${num(rows.reduce((s, c) => s + Number(c.bills || 0), 0))} bills${rows.some((c) => c.billed != null) ? ` · ${inrS(rows.reduce((s, c) => s + Number(c.billed || 0), 0))} billed` : ''} · ${num(rows.reduce((s, c) => s + Number(c.customers || 0), 0))} customers`,
         item: (c) => {
             const rigs = (c.rigs || []).filter((x) => x !== 'archived').length;
             return rowItem({ name: c.name, title: c.name, sub: c.owner_email || 'no owner',
                 meta: `${rigs} rig${rigs === 1 ? '' : 's'} · ${num(c.bills)} bills · ${num(c.customers)} customers · ${num(c.members)} user${Number(c.members) === 1 ? '' : 's'}`,
-                side: [c.suspended_at ? chip('paused', 'Paused') : companyValid(c.id) ? validBadge(companyValid(c.id), true) : null, timeTag(c.last_change, c.last_change ? 'active' : '')],
+                // Owner, 8 Dec 2026: billed amount (₹ L / Cr) here, not days left (days left stays on the business page and filters).
+                side: [c.suspended_at ? chip('paused', 'Paused') : billedTag(c.billed), timeTag(c.last_change, c.last_change ? 'active' : '')],
                 onOpen: () => openBusiness(c.id) });
         },
-        csv: { name: 'businesses', head: ['Business', 'Owner email', 'Rigs', 'Users', 'Bills', 'Customers', 'Cloud MB', 'Valid till', 'Joined', 'Last active', 'Paused', 'Business id'],
-            line: (c) => [c.name, c.owner_email, (c.rigs || []).join(' '), c.members, c.bills, c.customers, (Number(c.bytes || 0) / 1e6).toFixed(2),
+        csv: { name: 'businesses', head: ['Business', 'Owner email', 'Rigs', 'Users', 'Bills', 'Billed ₹', 'Customers', 'Cloud MB', 'Valid till', 'Joined', 'Last active', 'Paused', 'Business id'],
+            line: (c) => [c.name, c.owner_email, (c.rigs || []).join(' '), c.members, c.bills, Math.round(Number(c.billed || 0)), c.customers, (Number(c.bytes || 0) / 1e6).toFixed(2),
                 companyValid(c.id) ? ymd(new Date(companyValid(c.id)).toISOString()) : '', ymd(c.created_at), ymd(c.last_change), c.suspended_at ? 'yes' : '', c.id] }
     });
     let timer;
