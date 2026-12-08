@@ -453,6 +453,9 @@ await step('15 quick amounts, own mode, remark', async () => {
     check('15b the remark shows under the payment', /Given to Murugan at site/.test(saved.list), saved.list.slice(0, 300));
     const after = await app(() => document.getElementById('rpmNoteInput').value);
     check('15c remark box is empty for the next payment', after === '', after);
+    await clickId('rpmDiscountToggleBtn'); await wait(150);
+    const disc = await app((id) => ({ v: document.getElementById('rpmDiscountInput').value, due: window.boreBillApp.getBillPendingAmount(window.boreBillApp.history.find((x) => x.id === id)) }), id);
+    check('15d "+ Give discount" after a payment opens with the balance left', Number(disc.v) === disc.due && disc.due > 0, disc);
     await p.screenshot({ path: `${OUT}/b15_record_payment.png` });
     await clickId('closeRecordPaymentModalBtn'); await wait(300);
 });

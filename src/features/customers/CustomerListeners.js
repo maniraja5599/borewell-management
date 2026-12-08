@@ -142,7 +142,17 @@ export class CustomerListeners {
             e.currentTarget.hidden = true;
             const wrap = document.getElementById('rpmDiscountWrap');
             if (wrap) wrap.hidden = false;
-            document.getElementById('rpmDiscountInput')?.focus();
+            // Opens filled with what is left after the amount typed (owner, 8 Dec 2026): change it if less.
+            const discInp = document.getElementById('rpmDiscountInput');
+            const amt = Math.max(0, Math.round(parseFloat(document.getElementById('rpmAmountInput')?.value) || 0));
+            const left = Math.max(0, roomNow() - amt);
+            if (discInp && !discInp.value && left > 0) {
+                discInp.value = String(left);
+                this.rpmAutoFull = false;
+            }
+            this.updateRecordPaymentDiscountHint();
+            discInp?.focus();
+            discInp?.select?.();
         });
         document.getElementById('rpmAmountInput')?.addEventListener('input', () => {
             this.rpmAutoFull = false; // typed by hand: leave it as typed
