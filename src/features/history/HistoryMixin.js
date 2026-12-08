@@ -5,7 +5,6 @@ import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
 import { findLikelyDuplicateBill, showDuplicateBillSheet } from '../bill/duplicateBill.js';
 import { applyAgentBooking } from '../agents/agentBill.js';
-import { linkQuoteToNewBill, makeFinalBillFromQuote } from '../bill/quoteToBill.js';
 import { TRASH_SVG } from '../../ui/icons.js';
 
 export class HistoryMixin {
@@ -263,7 +262,6 @@ export class HistoryMixin {
         if (me) record.createdBy = { id: me.id, name: me.name, role: me.role };
         applyAgentBooking(this, record); // booked through an agent (features/agents)
         this.syncBillPaymentSnapshot(record);
-        linkQuoteToNewBill(this, record); // made from a quotation: mark it billed, move its advance
 
         this.history.unshift(record);
         this.saveToStorage(STORAGE_KEYS.history, this.history, []); // a new bill only
@@ -555,8 +553,10 @@ export class HistoryMixin {
                         <button type="button" class="btn-chip-primary" id="emptyStateNewBillBtn">＋ Create ${isQuoteTab ? 'Quotation' : 'Bill'}</button>
                     </div>
                 `;
+                // "Create Quotation" opens New Bill already set to Quotation; the next "New Bill" is a Final Bill again.
                 document.getElementById('emptyStateNewBillBtn')?.addEventListener('click', () => {
-                    document.querySelector('.b-nav-item[data-tab="tab-bill"]')?.click();
+                    this.startNewBill({ fresh: true, quiet: true });
+                    if (isQuoteTab) document.querySelector('#docTypePills .doc-pill[data-doc="QUOTATION"]')?.click();
                 });
                 return;
             }
@@ -637,7 +637,7 @@ export class HistoryMixin {
                     <div class="khata-btn-group">
                         ${isInvoice
                             ? `<button type="button" class="btn-record-pay-xs ${hasDue ? 'has-due-btn' : ''} hist-record-pay-btn" data-id="${item.id}" title="Record Payment">${hasDue ? '＋ Payment' : 'Payments'}</button>`
-                            : (item.billedAs?.billNo ? '' : `<button type="button" class="btn-record-pay-xs hist-to-bill-btn" data-id="${item.id}" title="Make Final Bill" aria-label="Make Final Bill from #${this.escapeHtml(item.billNo)}">→ Bill</button>`)
+                            : ''
                         }
                         <button type="button" class="btn-wa-xs hist-wa-btn" data-id="${item.id}" title="Preview & Send on WhatsApp" aria-label="Send on WhatsApp">
                             <svg class="wa-real-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
@@ -680,12 +680,6 @@ export class HistoryMixin {
             });
         });
 
-        listEl.querySelectorAll('.hist-to-bill-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                makeFinalBillFromQuote(this, btn.dataset.id);
-            });
-        });
         listEl.querySelectorAll('.hist-wa-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -749,7 +743,6 @@ export class HistoryMixin {
     loadBillFromHistory(id, viewOnly = true, switchAndScroll = true) {
         const item = this.history.find(h => h.id === id);
         if (!item) return;
-        if (this.state) this.state.fromQuoteId = null;
         const s = item.snapshot;
 
         // Show and edit the bill with the prices it was billed at, not today's rates.
@@ -932,7 +925,6 @@ export class HistoryMixin {
     }
 
     exitSavedBillMode(resetInputs = true) {
-        if (this.state) this.state.fromQuoteId = null;
         this.restoreLiveRates();
         // A new bill starts on the applied rate card, the same as after reopening the app. A price
         // typed into one bill (pipe ₹/ft, bata, base rate) used to carry into the next bill until reload.

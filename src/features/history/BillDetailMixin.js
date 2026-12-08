@@ -7,8 +7,6 @@ import { FEATURES } from '../../config/features.js';
 import { setButtonIcon3d } from '../../ui/shareIcons3d.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
-import { makeFinalBillFromQuote } from '../bill/quoteToBill.js';
-import { TO_BILL_SVG } from '../../ui/icons.js';
 export class BillDetailMixin {
     openBillDetailModal(billId) {
         const item = (this.history || []).find(h => h.id === billId);
@@ -73,10 +71,10 @@ export class BillDetailMixin {
                 </div>
                 <div class="sbv-bar" role="img" aria-label="${isInvoice ? 'Received' : 'Advance'} ${this.formatINR(paid)} of ${this.formatINR(total)}"><i style="width:${pct}%"></i></div>
                 <div class="sbv-sub"><span>${isInvoice ? 'Received' : 'Advance'} <strong class="is-paid">${this.formatINR(paid)}</strong></span><span>${isInvoice ? 'Bill total' : 'Estimate'} <strong>${this.formatINR(total)}</strong></span></div>
-                <div class="sbv-actions has-four">
+                <div class="sbv-actions ${isInvoice ? 'has-four' : 'has-three'}">
                     ${isInvoice
                         ? `<button type="button" class="sbv-act ${due > 0 ? 'is-pri' : ''}" id="bdmFootRecordPayBtn"><span class="sbv-rupee" aria-hidden="true">₹</span>${due > 0 ? 'Payment' : 'Payments'}</button>`
-                        : `<button type="button" class="sbv-act is-to-bill" id="bdmFootToBillBtn" ${billedAs ? 'disabled' : ''}>${TO_BILL_SVG}${billedAs ? `Billed #${esc(billedAs)}` : 'Make Final Bill'}</button>`}
+                        : ''}
                     <button type="button" class="sbv-act is-wa" id="bdmFootWaBtn">${icon.wa}WhatsApp</button>
                     <button type="button" class="sbv-act" id="bdmFootPdfBtn">${icon.pdf}PDF</button>
                     <button type="button" class="sbv-act" id="bdmFootEditBtn">${icon.edit}Edit</button>
@@ -118,9 +116,6 @@ export class BillDetailMixin {
         });
         document.getElementById('bdmFootRecordPayBtn')?.addEventListener('click', () => {
             this.openRecordPaymentModal(item.id);
-        });
-        document.getElementById('bdmFootToBillBtn')?.addEventListener('click', () => {
-            makeFinalBillFromQuote(this, item.id);
         });
         document.getElementById('bdmFootWaBtn')?.addEventListener('click', () => {
             this.shareSavedHistoryBillOnWhatsApp(item.id);

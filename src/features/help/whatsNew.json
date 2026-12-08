@@ -5,6 +5,11 @@
         "headline": "All your rates in one place",
         "items": [
             {
+                "icon": "clipboard-list",
+                "title": "Quotations stay as quotations",
+                "text": "Create Quotation opens New Bill set to Quotation. Saved quotations are only to see and share; for the work, tap New Bill and make a Final Bill."
+            },
+            {
                 "icon": "trending-up",
                 "title": "Rates menu",
                 "text": "Rates now has three parts: Slab rates, Casing pipes and Other items. Casing pipes moved here from Settings."

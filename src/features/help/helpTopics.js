@@ -59,8 +59,8 @@ export const HELP_TOPICS = [
         steps: [
             'Open New Bill.',
             'At the top, tap Quotation instead of Final Bill.',
-            'Fill it like a bill and save it.',
-            'After the work, make the Final Bill.'
+            'Fill it like a bill and save it. It stays in Bill Book › Quotations to see and share.',
+            'After the work, tap New Bill (it opens as a Final Bill) and make the bill.'
         ],
         example: 'Bills are SM-101, SM-102 …; quotations are SM-Q101, SM-Q102 …, so the two never mix.',
         ui: ['Quotation', 'Final Bill'],
