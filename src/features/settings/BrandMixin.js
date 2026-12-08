@@ -53,27 +53,7 @@ export class BrandMixin {
         const specEl = document.getElementById('brandCardCasingSpecText');
         if (specEl) specEl.textContent = `${c1Short} & ${c2Short}`;
 
-        // Casing drawer inputs
-        const in1 = document.getElementById('inlineCasing1NameInput');
-        if (in1 && document.activeElement !== in1) in1.value = c1;
-        const in2 = document.getElementById('inlineCasing2NameInput');
-        if (in2 && document.activeElement !== in2) in2.value = c2;
-        const inR1 = document.getElementById('inlineCasing1RateInput');
-        if (inR1 && document.activeElement !== inR1) inR1.value = this.liveRates().pvc7Rate || 400;
-        const inR2 = document.getElementById('inlineCasing2RateInput');
-        if (inR2 && document.activeElement !== inR2) inR2.value = this.liveRates().pvc10Rate || 700;
-
-        // Company edit studio inputs
-        const b1 = document.getElementById('brandCasing1Name');
-        if (b1 && document.activeElement !== b1) b1.value = c1;
-        const b2 = document.getElementById('brandCasing2Name');
-        if (b2 && document.activeElement !== b2) b2.value = c2;
-        const bR1 = document.getElementById('brandCasing1Rate');
-        if (bR1 && document.activeElement !== bR1) bR1.value = this.liveRates().pvc7Rate || 400;
-        const bR2 = document.getElementById('brandCasing2Rate');
-        if (bR2 && document.activeElement !== bR2) bR2.value = this.liveRates().pvc10Rate || 700;
-
-        // Settings View 2 inputs
+        // Rates › Casing pipes (the only place pipe names and rates are edited)
         const s1 = document.getElementById('setCasing1Name');
         if (s1 && document.activeElement !== s1) s1.value = c1;
         const s2 = document.getElementById('setCasing2Name');
@@ -140,15 +120,7 @@ export class BrandMixin {
             this.brand.finalBillTermsNote = cleanBillTerms;
         }
 
-        const casing1El = document.getElementById('setCasing1Name') || document.getElementById('brandCasing1Name');
-        if (casing1El && casing1El.value.trim()) {
-            this.brand.casing1Name = casing1El.value.trim();
-        }
-        const casing2El = document.getElementById('setCasing2Name') || document.getElementById('brandCasing2Name');
-        if (casing2El && casing2El.value.trim()) {
-            this.brand.casing2Name = casing2El.value.trim();
-        }
-        // Pipe rates are saved only by the casing "Save" buttons (applyCasingSettings).
+        // Pipe rates are saved only by Rates › Casing pipes › Save (applyCasingSettings).
         // Reading them here on every tab switch let a stale settings field overwrite
         // the bill's rates (and an open saved bill's prices).
 

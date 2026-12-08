@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.44.0",
+        "date": "2026-12-08",
+        "headline": "All your rates in one place",
+        "items": [
+            {
+                "icon": "trending-up",
+                "title": "Rates menu",
+                "text": "Rates now has three parts: Slab rates, Casing pipes and Other items. Casing pipes moved here from Settings."
+            },
+            {
+                "icon": "ruler",
+                "title": "New rate: base rate till which depth",
+                "text": "A new rate first asks where the base rate stops: 1–100, 1–200, 1–300, 1–400 or 1–500 ft. Then the rate, then the step rate ladder."
+            },
+            {
+                "icon": "package",
+                "title": "Other items with your rate",
+                "text": "Add items like MS pipe or end cap with your usual rate. They show as one-tap chips in New Bill."
+            }
+        ]
+    },
+    {
         "version": "2.43.0",
         "date": "2026-12-07",
         "headline": "See the bill while you make it",

@@ -203,7 +203,7 @@ export class BillFieldBehaviorListeners {
             go.type = 'button';
             go.className = 'depth-limit-btn';
             go.textContent = 'Go to Rates';
-            go.addEventListener('click', () => { this.switchTab('tab-rates'); });
+            go.addEventListener('click', () => { this.switchTab('tab-rates'); this.showRatesView?.('slabs'); });
             depthMsg.append(text, go);
             depthMsg.hidden = false;
         };

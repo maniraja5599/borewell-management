@@ -10539,202 +10539,6 @@ input.is-select-all-ready,
     border-color: #10b981;
 }
 
-.casing-settings-drawer {
-    margin: 4px 0 14px 0;
-    background: #ffffff;
-    border: 1.5px solid #10b981;
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.12);
-    overflow: hidden;
-    animation: csdSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes csdSlideDown {
-    from {
-        opacity: 0;
-        transform: translateY(-6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.csd-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 12px;
-    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
-    border-bottom: 1px solid rgba(16, 185, 129, 0.2);
-}
-
-.csd-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--fs-md);
-    font-weight: 800;
-    color: #065f46;
-}
-
-.csd-close-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-    border: none;
-    background: rgba(0, 0, 0, 0.05);
-    color: #475569;
-    cursor: pointer;
-}
-
-.csd-close-btn:hover {
-    background: rgba(239, 68, 68, 0.15);
-    color: #dc2626;
-}
-
-.csd-body {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.csd-presets-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.csd-presets-label {
-    font-size: var(--fs-xs);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    color: #64748b;
-    text-transform: uppercase;
-}
-
-.csd-chips-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.csd-preset-chip {
-    padding: 4px 9px;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    background: #f1f5f9;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.12s ease;
-}
-
-.csd-preset-chip:hover,
-.csd-preset-chip.active {
-    background: #059669;
-    color: #ffffff;
-    border-color: #059669;
-}
-
-.csd-inputs-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-@media (max-width: 480px) {
-    .csd-inputs-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-.csd-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 8px 10px;
-}
-
-.csd-card-label {
-    display: block;
-    font-size: var(--fs-sm);
-    font-weight: 800;
-    color: #1e293b;
-    margin-bottom: 5px;
-}
-
-.csd-pipe-name-input {
-    width: 100%;
-    margin-bottom: 6px;
-    font-size: var(--fs-md);
-    font-weight: 600;
-    padding: 6px 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-}
-
-.csd-rate-box {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 2px 6px;
-}
-
-.csd-rate-cur {
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: #64748b;
-}
-
-.csd-pipe-rate-input {
-    flex: 1;
-    border: none !important;
-    padding: 4px !important;
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: #0f172a;
-    outline: none !important;
-}
-
-.csd-rate-unit {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    color: #64748b;
-}
-
-.csd-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 2px;
-}
-
-.csd-save-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 7px 14px;
-    font-size: var(--fs-sm);
-    font-weight: 800;
-    background: #059669;
-    color: #ffffff;
-    border: none;
-    border-radius: 7px;
-    cursor: pointer;
-}
-
-.csd-save-btn:hover {
-    background: #047857;
-}
 
 /* ==================== SETTINGS HUB HEADER & SEGMENTED TABS ==================== */
 .settings-hub-head {
@@ -11729,8 +11533,7 @@ input.is-select-all-ready,
 }
 
 /* ==================== CLEAN MODERN SETTINGS & CASING STYLES ==================== */
-.clean-settings-card,
-.clean-casing-settings-card {
+.clean-settings-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 16px;
@@ -11803,107 +11606,6 @@ input.is-select-all-ready,
     border-bottom: 1px dashed #cbd5e1;
 }
 
-/* Clean Casing 2-Grid */
-.clean-pipes-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
-.clean-pipe-box {
-    background: #f8fafc;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: border-color 0.16s ease;
-}
-
-.clean-pipe-box:focus-within {
-    border-color: #10b981;
-    background: #ffffff;
-}
-
-.cpb-badge {
-    font-size: var(--fs-xs);
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 3px 8px;
-    border-radius: 6px;
-    align-self: flex-start;
-}
-
-.cpb-badge.primary {
-    background: #d1fae5;
-    color: #065f46;
-}
-
-.cpb-badge.secondary {
-    background: #e0f2fe;
-    color: #0369a1;
-}
-
-.clean-cur-input-wrap {
-    display: flex;
-    align-items: center;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 9px;
-    padding: 2px 10px;
-    transition: border-color 0.16s ease;
-}
-
-.clean-cur-input-wrap:focus-within {
-    border-color: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
-}
-
-.cci-cur {
-    font-size: var(--fs-lg);
-    font-weight: 800;
-    color: #64748b;
-    margin-right: 4px;
-}
-
-.clean-cur-input-wrap input {
-    border: none !important;
-    background: transparent !important;
-    font-size: var(--fs-xl) !important;
-    font-weight: 800 !important;
-    color: #0f172a !important;
-    padding: 6px 0 !important;
-    width: 100% !important;
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-.cci-unit {
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: #64748b;
-    margin-left: 4px;
-}
-
-.clean-presets-section {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 12px 14px;
-}
-
-.cps-title {
-    display: block;
-    font-size: var(--fs-sm);
-    font-weight: 800;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    margin-bottom: 8px;
-}
 
 
 /* ==========================================================================
@@ -12160,11 +11862,6 @@ input.is-select-all-ready,
 
     .company-form-box .field-group.full-width {
         grid-column: span 2;
-    }
-
-    .clean-pipes-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 16px !important;
     }
 
     /* Receipt card sizing on desktop */
@@ -13700,7 +13397,7 @@ html:is(.role-manager, .role-office, .role-driver) :is(
     .sec-del-x, .rcr-del-btn, .slab-row-del-btn,
     .b-nav-item[data-tab="tab-rates"],
     .settings-nav-segmented,
-    #set-view-company, #set-view-casing, #set-view-theme, #set-view-whatsapp, #set-view-vault
+    #set-view-company, #set-view-theme, #set-view-whatsapp, #set-view-vault
 ) {
     display: none !important;
 }
@@ -14112,9 +13809,7 @@ html.role-driver .stock-card { display: none !important; }
     color: #64748b;
 }
 
-/* Casing, theme and developer labels */
-.cpb-badge.primary,
-.cpb-badge.secondary,
+/* Developer labels */
 .dev-badge-tag {
     background: #f1f5f9;
     color: #334155;
@@ -14623,7 +14318,6 @@ html.role-driver .stock-card { display: none !important; }
 }
 #tab-brand .settings-menu .smr-ic svg { width: 18px; height: 18px; color: inherit !important; stroke: currentColor; }
 #tab-brand .settings-menu .set-seg-company .smr-ic { background: #ecfdf5; color: #047857; }
-#tab-brand .settings-menu .set-seg-casing .smr-ic { background: #eff6ff; color: #1d4ed8; }
 #tab-brand .settings-menu .set-seg-theme .smr-ic { background: #faf5ff; color: #7e22ce; }
 #tab-brand .settings-menu .set-seg-whatsapp .smr-ic { background: #f0fdf4; color: #15803d; }
 #tab-brand .settings-menu .set-seg-vault .smr-ic { background: #fff7ed; color: #c2410c; }
@@ -15187,8 +14881,6 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 @media (max-width: 379px) {
     .rpm-mode-pill { font-size: 11.5px; }
 }
-/* Casing settings drawer: Save button sits inside the box with the same inner gap */
-.casing-settings-drawer .csd-actions { padding: 4px 12px 12px; }
 /* Payment lists: the date stays on one line; the mode pill / discount wrap below */
 .rpm-hi-date { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 6px; row-gap: 3px; }
 .rpm-hi-date > span:nth-child(2) { white-space: nowrap; }

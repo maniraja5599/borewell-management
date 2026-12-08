@@ -17,6 +17,7 @@ import { PaymentsMixin } from '../features/payments/PaymentsMixin.js';
 import { BillDetailMixin } from '../features/history/BillDetailMixin.js';
 import { BillSheetMixin } from '../features/history/BillSheetMixin.js';
 import { RateWizardMixin } from '../features/rates/RateWizardMixin.js';
+import { RatesHubMixin } from '../features/rates/RatesHubMixin.js';
 import { CustomerLedgerMixin } from '../features/customers/CustomerLedgerMixin.js';
 import { HeaderMixin } from '../ui/HeaderMixin.js';
 import { BrandMixin } from '../features/settings/BrandMixin.js';
@@ -351,6 +352,7 @@ export class BoreBillSaaSApp {
         this.setupExtraItemsListeners();
         this.setupCustomerFilterListeners();
         this.setupBillDrawerAndRateListeners();
+        this.setupRatesHub();
         this.setupSettingsListeners();
         this.setupShareListeners();
         this.setupHistoryAndBackupListeners();
@@ -373,6 +375,7 @@ applyMixins(BoreBillSaaSApp, [
     BillDetailMixin,
     BillSheetMixin,
     RateWizardMixin,
+    RatesHubMixin,
     CustomerLedgerMixin,
     HeaderMixin,
     BrandMixin,

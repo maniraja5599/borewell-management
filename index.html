@@ -652,7 +652,7 @@
                     <div class="simple-card-head">
                         <div class="sc-head-left">
                             <span class="simple-card-title"><span class="step-t">Other items</span></span>
-                            <button type="button" class="casing-settings-trigger-btn" id="casingSettingsTriggerBtn" title="Customize Casing Names & Rates" aria-label="Casing Pipe Settings">
+                            <button type="button" class="casing-settings-trigger-btn" id="casingSettingsTriggerBtn" title="Casing pipe names and rates" aria-label="Casing pipe names and rates (Rates › Casing pipes)">
                                 <i data-lucide="settings-2" class="icon-xs"></i>
                                 <span>Settings</span>
                             </button>
@@ -660,70 +660,6 @@
                         <strong class="simple-card-amount" id="liveInlineCasingTotalBadge">₹0</strong>
                     </div>
 
-                    <!-- Casing Pipe Settings Drawer (Syncs 100% with Company Settings) -->
-                    <div class="casing-settings-drawer" id="casingSettingsDrawer" style="display: none;">
-                        <div class="csd-head">
-                            <div class="csd-title-wrap">
-                                <i data-lucide="settings-2" class="icon-xs text-brand"></i>
-                                <strong>Casing Pipe Customizer & Default Rates</strong>
-                            </div>
-                            <button type="button" class="icon-close-btn" id="closeCasingSettingsDrawerBtn" title="Close Settings">
-                                <i data-lucide="x" class="icon-xs"></i>
-                            </button>
-                        </div>
-
-                        <div class="csd-presets-wrap">
-                            <span class="csd-presets-lbl">Quick Presets:</span>
-                            <div class="csd-presets-grid" id="casingDrawerPresetsGrid">
-                                <button type="button" class="csd-preset-chip" data-p1="7&quot; Casing Pipe" data-r1="400" data-p2="10&quot; Casing Pipe" data-r2="700">7" & 10" PVC</button>
-                                <button type="button" class="csd-preset-chip" data-p1="7&quot; PVC Casing" data-r1="400" data-p2="8&quot; MS Casing" data-r2="550">7" PVC & 8" MS</button>
-                                <button type="button" class="csd-preset-chip" data-p1="8&quot; MS Casing" data-r1="550" data-p2="10&quot; MS Casing" data-r2="750">8" & 10" MS</button>
-                                <button type="button" class="csd-preset-chip" data-p1="6&quot; PVC Casing" data-r1="350" data-p2="7&quot; PVC Casing" data-r2="400">6" & 7" PVC</button>
-                                <button type="button" class="csd-preset-chip" data-p1="7&quot; Heavy Casing" data-r1="420" data-p2="10&quot; Heavy Casing" data-r2="720">7" & 10" Heavy</button>
-                            </div>
-                        </div>
-
-                        <div class="csd-inputs-grid">
-                            <div class="csd-card">
-                                <div class="csd-card-title">Pipe 1 (Primary)</div>
-                                <div class="field-group">
-                                    <label for="inlineCasing1NameInput">Header / Pipe Name</label>
-                                    <input type="text" id="inlineCasing1NameInput" value="7&quot; Casing Pipe" placeholder="e.g. 7&quot; Casing Pipe">
-                                </div>
-                                <div class="field-group">
-                                    <label for="inlineCasing1RateInput">Default Rate (₹/ft)</label>
-                                    <div class="csd-rate-box">
-                                        <span>₹</span>
-                                        <input type="number" id="inlineCasing1RateInput" value="400" min="1">
-                                        <small>/ft</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="csd-card">
-                                <div class="csd-card-title">Pipe 2 (Secondary)</div>
-                                <div class="field-group">
-                                    <label for="inlineCasing2NameInput">Header / Pipe Name</label>
-                                    <input type="text" id="inlineCasing2NameInput" value="10&quot; Casing Pipe" placeholder="e.g. 10&quot; Casing Pipe">
-                                </div>
-                                <div class="field-group">
-                                    <label for="inlineCasing2RateInput">Default Rate (₹/ft)</label>
-                                    <div class="csd-rate-box">
-                                        <span>₹</span>
-                                        <input type="number" id="inlineCasing2RateInput" value="700" min="1">
-                                        <small>/ft</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="csd-actions">
-                            <button type="button" class="btn-brand-sm" id="saveCasingSettingsDrawerBtn">
-                                <i data-lucide="check" class="icon-xs"></i>
-                                <span>Save & Apply (Sync with Company)</span>
-                            </button>
-                        </div>
-                    </div>
 
                     <!-- Other items: for sites that use something other than these pipes (ExtraItemsMixin) -->
                     <div class="extra-items" id="extraItemsBox">
@@ -1416,11 +1352,41 @@
              TAB 4: MULTI-RATE PROFILES, MASTER PRICE SETTINGS & 19 DEPTH SLABS
              ==================================================================== -->
         <section class="tab-panel" id="tab-rates">
-            <!-- Rates: page head + rate cards (RatesMixin.renderRateProfilesUI) -->
+            <!-- Rates = a short menu: Slab rates · Casing pipes · Other items (RatesHubMixin) -->
+            <div class="rates-view" id="ratesMenuView">
+                <div class="rates2-head">
+                    <div class="rates2-head-txt">
+                        <h2 class="rates2-h1">Rates</h2>
+                        <p class="rates2-sub">Everything you charge on a bill, in one place</p>
+                    </div>
+                </div>
+                <nav class="rates-menu" aria-label="Rates sections">
+                    <button type="button" class="rates-menu-row is-slabs" data-rates-view="slabs">
+                        <span class="rmr-ic"><i data-lucide="trending-up" class="icon-xs"></i></span>
+                        <span class="rmr-tx"><strong>Slab rates</strong><small id="rmrSlabsSub">Drilling rate by depth</small></span>
+                        <span class="rmr-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="rates-menu-row is-casing" data-rates-view="casing">
+                        <span class="rmr-ic"><i data-lucide="cylinder" class="icon-xs"></i></span>
+                        <span class="rmr-tx"><strong>Casing pipes</strong><small id="rmrCasingSub">Pipe names and rates</small></span>
+                        <span class="rmr-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="rates-menu-row is-items" data-rates-view="items">
+                        <span class="rmr-ic"><i data-lucide="package" class="icon-xs"></i></span>
+                        <span class="rmr-tx"><strong>Other items</strong><small id="rmrItemsSub">Items you add to bills</small></span>
+                        <span class="rmr-chev" aria-hidden="true">›</span>
+                    </button>
+                </nav>
+            </div>
+            <div class="rates-backbar" id="ratesBackBar" hidden>
+                <button type="button" class="rates-back-btn" id="ratesBackBtn" aria-label="Back to Rates"><i data-lucide="chevron-left" class="icon-xs"></i></button>
+                <h2 class="rates-back-title" id="ratesBackTitle">Slab rates</h2>
+            </div>
+            <div class="rates-view" id="ratesSlabsView" hidden>
+            <!-- Slab rates: rate cards (RatesMixin.renderRateProfilesUI) -->
             <div class="rates2-head">
                 <div class="rates2-head-txt">
-                    <h2 class="rates2-h1"><span data-i18n="savedRateProfilesTitle">Rates</span></h2>
-                    <p class="rates2-sub" id="ratesHeadSub">Your drilling, pipe and bata prices</p>
+                    <p class="rates2-sub" id="ratesHeadSub">Drilling rate by depth, bata, flushing and GST</p>
                 </div>
                 <button type="button" class="rates2-new-btn" id="createNewRateProfileBtn">
                     <i data-lucide="plus" class="icon-xs"></i>
@@ -1660,6 +1626,42 @@
                     </button>
                 </div>
             </div>
+            </div>
+            <!-- Casing pipes: names + rates (BrandMixin.applyCasingSettings; moved here from Settings, 8 Dec 2026) -->
+            <div class="rates-view" id="ratesCasingView" hidden>
+                <p class="rates2-sub rates-view-sub">Change the name to your pipe, e.g. 7" PVC 6 kg. The name shows on the bill, PDF and WhatsApp.</p>
+                <div class="rcas-card">
+                    <span class="rcas-badge">Pipe 1</span>
+                    <label class="rcas-lbl" for="setCasing1Name">Pipe name (shows on bill)</label>
+                    <span class="rcas-field"><input type="text" id="setCasing1Name" maxlength="40" placeholder="e.g. 7&quot; Casing Pipe" value="7&quot; Casing Pipe" autocomplete="off"><i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i></span>
+                    <label class="rcas-lbl" for="setCasing1Rate">Rate</label>
+                    <span class="rcas-field"><span class="rcas-u">₹</span><input type="number" id="setCasing1Rate" placeholder="400" value="400" min="0" inputmode="decimal"><span class="rcas-u">/ft</span></span>
+                </div>
+                <div class="rcas-card">
+                    <span class="rcas-badge">Pipe 2</span>
+                    <label class="rcas-lbl" for="setCasing2Name">Pipe name (shows on bill)</label>
+                    <span class="rcas-field"><input type="text" id="setCasing2Name" maxlength="40" placeholder="e.g. 10&quot; Casing Pipe" value="10&quot; Casing Pipe" autocomplete="off"><i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i></span>
+                    <label class="rcas-lbl" for="setCasing2Rate">Rate</label>
+                    <span class="rcas-field"><span class="rcas-u">₹</span><input type="number" id="setCasing2Rate" placeholder="700" value="700" min="0" inputmode="decimal"><span class="rcas-u">/ft</span></span>
+                </div>
+                <p class="rates2-sub rates-view-sub">New bills and the rate in use get these rates. Saved bills keep their own prices.</p>
+                <button type="button" class="rates-save-btn" id="saveCasingFromSettingsBtn"><i data-lucide="check" class="icon-xs"></i><span>Save</span></button>
+            </div>
+            <!-- Other items: quick-pick chips on New Bill (ExtraItemsMixin.renderItemsManager) -->
+            <div class="rates-view" id="ratesItemsView" hidden>
+                <p class="rates2-sub rates-view-sub">These show as one-tap chips in New Bill, with this rate filled in.</p>
+                <div class="rit-list" id="ratesItemsList"></div>
+                <div class="rit-add" id="ratesItemAddBox">
+                    <label class="rcas-lbl" for="ratesItemNewName">Add an item</label>
+                    <div class="rit-add-row">
+                        <span class="rcas-field rit-name"><input type="text" id="ratesItemNewName" maxlength="40" placeholder="e.g. MS pipe" autocomplete="off"></span>
+                        <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" id="ratesItemNewRate" min="0" placeholder="Rate" inputmode="decimal" aria-label="Rate"></span>
+                        <select class="rit-unit" id="ratesItemNewUnit" aria-label="Unit"><option value="ft">/ft</option><option value="nos">/nos</option><option value="set">/set</option></select>
+                    </div>
+                    <button type="button" class="rates-add-btn" id="ratesItemAddBtn"><i data-lucide="plus" class="icon-xs"></i><span>Add item</span></button>
+                </div>
+                <p class="rates2-sub rates-view-sub">Removing an item here does not change old bills.</p>
+            </div>
         </section>
 
         <!-- RIG WORK: attendance, expenses & cash, work log, pipes, bits & hammers, workers (settings/rigWork.js) -->
@@ -1719,11 +1721,6 @@
                     <button type="button" class="set-seg-btn set-menu-row set-seg-company" data-view="set-view-company">
                         <span class="smr-ic"><i data-lucide="building-2" class="icon-xs"></i></span>
                         <span class="smr-tx"><strong>Company profile</strong><small id="smrCompanySub">Name, phone, bill numbers, UPI, logo</small></span>
-                        <span class="smr-chev" aria-hidden="true">›</span>
-                    </button>
-                    <button type="button" class="set-seg-btn set-menu-row set-seg-casing" data-view="set-view-casing">
-                        <span class="smr-ic"><i data-lucide="cylinder" class="icon-xs"></i></span>
-                        <span class="smr-tx"><strong>Casing pipes</strong><small id="smrCasingSub">Pipe sizes and default rates</small></span>
                         <span class="smr-chev" aria-hidden="true">›</span>
                     </button>
                     <button type="button" class="set-seg-btn set-menu-row set-seg-theme" data-view="set-view-theme">
@@ -2019,78 +2016,6 @@
             </div>
             <!-- END VIEW 1: COMPANY PROFILE -->
 
-            <!-- VIEW 2: CASING SPECIFICATION & RATES -->
-            <div class="settings-view-panel" id="set-view-casing" style="display: none;">
-                <div class="ui-card clean-casing-settings-card">
-                    <div class="clean-section-head">
-                        <div class="csh-left">
-                            <span class="csh-icon"><i data-lucide="cylinder" class="icon-sm"></i></span>
-                            <div>
-                                <h3 class="csh-title">Casing Pipes &amp; Default Rates</h3>
-                                <p class="csh-sub">Define Pipe 1 and Pipe 2 sizes &amp; rates for bills, receipts, PDF &amp; WhatsApp</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Clean 2-Card Pipe Grid -->
-                    <div class="clean-pipes-grid">
-                        <!-- Pipe 1 Card -->
-                        <div class="clean-pipe-box">
-                            <div class="cpb-badge primary">Pipe 1 (Primary)</div>
-                            <div class="field-group">
-                                <label for="setCasing1Name">Pipe Type / Size</label>
-                                <input type="text" id="setCasing1Name" placeholder="e.g. 7&quot; Casing Pipe" value="7&quot; Casing Pipe">
-                            </div>
-                            <div class="field-group">
-                                <label for="setCasing1Rate">Default Rate (₹/ft)</label>
-                                <div class="clean-cur-input-wrap">
-                                    <span class="cci-cur">₹</span>
-                                    <input type="number" id="setCasing1Rate" placeholder="400" value="400" min="0">
-                                    <span class="cci-unit">/ft</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Pipe 2 Card -->
-                        <div class="clean-pipe-box">
-                            <div class="cpb-badge secondary">Pipe 2 (Secondary)</div>
-                            <div class="field-group">
-                                <label for="setCasing2Name">Pipe Type / Size</label>
-                                <input type="text" id="setCasing2Name" placeholder="e.g. 10&quot; Casing Pipe" value="10&quot; Casing Pipe">
-                            </div>
-                            <div class="field-group">
-                                <label for="setCasing2Rate">Default Rate (₹/ft)</label>
-                                <div class="clean-cur-input-wrap">
-                                    <span class="cci-cur">₹</span>
-                                    <input type="number" id="setCasing2Rate" placeholder="700" value="700" min="0">
-                                    <span class="cci-unit">/ft</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Quick Preset Pills -->
-                    <div class="clean-presets-section">
-                        <span class="cps-title">Popular Casing Combinations:</span>
-                        <div class="csd-chips-row" id="setCasingPresetChips">
-                            <button type="button" class="csd-preset-chip" data-p1="7&quot; PVC Casing" data-r1="400" data-p2="10&quot; PVC Casing" data-r2="700">7" &amp; 10" PVC</button>
-                            <button type="button" class="csd-preset-chip" data-p1="7&quot; PVC Casing" data-r1="400" data-p2="8&quot; MS Casing" data-r2="550">7" PVC &amp; 8" MS</button>
-                            <button type="button" class="csd-preset-chip" data-p1="8&quot; MS Casing" data-r1="550" data-p2="10&quot; MS Casing" data-r2="750">8" &amp; 10" MS</button>
-                            <button type="button" class="csd-preset-chip" data-p1="6&quot; PVC Casing" data-r1="350" data-p2="7&quot; PVC Casing" data-r2="400">6" &amp; 7" PVC</button>
-                            <button type="button" class="csd-preset-chip" data-p1="7&quot; Heavy Casing" data-r1="420" data-p2="10&quot; Heavy Casing" data-r2="720">7" &amp; 10" Heavy</button>
-                        </div>
-                    </div>
-
-                    <!-- Save CTA -->
-                    <div class="save-bar-bottom" style="margin-top: 14px;">
-                        <button type="button" class="btn-brand-full" id="saveCasingFromSettingsBtn">
-                            <i data-lucide="check-circle-2" class="icon-sm"></i>
-                            <span>Save Casing Specifications</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <!-- END VIEW 2: CASING SPECIFICATION -->
 
             <!-- VIEW 3: THEME COLOR PALETTE (Enhanced Studio) -->
             <div class="settings-view-panel" id="set-view-theme" style="display: none;">

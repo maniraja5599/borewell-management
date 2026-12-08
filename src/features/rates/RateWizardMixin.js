@@ -1,30 +1,44 @@
-// "New rate" — asks one thing at a time: name, drilling rate, depth slabs, casing pipes, bata,
+// "New rate" — asks one thing at a time: name, base rate till which depth, drilling rate, depth slabs, bata,
 // old-bore flushing, grace (with an example), GST; then a check-everything screen, save, and
 // "use this rate on bills now?". Builds the card directly (no half-edited studio state).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 
-const STEPS = ['name', 'base', 'slabs', 'pipes', 'bata', 'flush', 'grace', 'gst', 'review'];
+const STEPS = ['name', 'range', 'base', 'slabs', 'bata', 'flush', 'grace', 'gst', 'review'];
+
+/** Base rate till which depth (owner, 8 Dec 2026). Casing pipe rates are set in Rates › Casing pipes. */
+export const FIRST_SLAB_CHOICES = [100, 200, 300, 400, 500];
+
+const pad3 = (n) => String(n).padStart(3, '0');
+
+/** Depth ranges for a ladder whose first slab ends at firstEnd: 1–firstEnd, then every 100 ft to
+ *  2000, then 2001–2200 (the same tail as the standard ladder). firstEnd 300 = the standard ranges. */
+export function wizardRanges(firstEnd = 300) {
+    const f = FIRST_SLAB_CHOICES.includes(Number(firstEnd)) ? Number(firstEnd) : 300;
+    const out = [{ start: 1, end: f }];
+    for (let st = f + 1; st <= 2000; st += 100) out.push({ start: st, end: st + 99 });
+    out.push({ start: 2001, end: 2200 });
+    return out.map((r) => ({ ...r, span: r.end - r.start + 1, rangeStr: `${pad3(r.start)}-${r.end} ft` }));
+}
+
+/** The standard steps (+10, +20, +30 … then +100), one per slab after the first. */
+const STANDARD_STEPS = DEPTH_SLABS_DEFINITION.slice(1).map((s, i) => s.defaultRate - DEPTH_SLABS_DEFINITION[i].defaultRate);
 
 /** "Step rate" (what rig owners call the depth ladder): how much more per ft each 100 ft deeper.
  *  'standard' = the usual steps (+10, +20, +30 … then +100); 'even' = the same step every time;
  *  'custom' = the owner's own steps, e.g. 5, 10, 15, 20, 30, 50 (one per slab after 1–300 ft).
- *  Ranges are the standard ones (1–300, 301–400 … 2001–2200). */
-export function buildWizardSlabs(base, mode = 'standard', step = 10, rises = []) {
+ *  Ranges start with 1–firstEnd (100…500 ft), then every 100 ft to 2,200 ft. */
+export function buildWizardSlabs(base, mode = 'standard', step = 10, rises = [], firstEnd = 300) {
     const b = Math.max(1, Math.round(Number(base) || 0));
-    const first = DEPTH_SLABS_DEFINITION[0].defaultRate;
-    if (mode === 'custom') {
-        const steps = expandSteps(rises, DEPTH_SLABS_DEFINITION.length - 1);
-        let rate = b;
-        return DEPTH_SLABS_DEFINITION.map((s, i) => {
-            if (i > 0) rate += steps[i - 1];
-            return { start: s.start, end: s.end, span: s.span, rangeStr: s.rangeStr, rate };
-        });
-    }
-    return DEPTH_SLABS_DEFINITION.map((s, i) => ({
-        start: s.start, end: s.end, span: s.span, rangeStr: s.rangeStr,
-        rate: mode === 'even' ? b + i * Math.max(0, Math.round(Number(step) || 0)) : Math.max(1, b + (s.defaultRate - first))
-    }));
+    const ranges = wizardRanges(firstEnd);
+    const steps = mode === 'custom' ? expandSteps(rises, ranges.length - 1)
+        : mode === 'even' ? ranges.slice(1).map(() => Math.max(0, Math.round(Number(step) || 0)))
+            : expandSteps(STANDARD_STEPS, ranges.length - 1);
+    let rate = b;
+    return ranges.map((r, i) => {
+        if (i > 0) rate += steps[i - 1];
+        return { start: r.start, end: r.end, span: r.span, rangeStr: r.rangeStr, rate: Math.max(1, rate) };
+    });
 }
 
 /** "5, 10, 15 20/30" → [5, 10, 15, 20, 30]. Anything that is not a whole number ≥ 0 is skipped. */
@@ -71,6 +85,7 @@ export class RateWizardMixin {
         this.rw = {
             step: 0,
             name: '',
+            firstEnd: 300,
             base: Number(r.baseDrillingRate) || 90,
             slabMode: 'standard',
             slabStep: 10,
@@ -113,7 +128,7 @@ export class RateWizardMixin {
 
     rateWizardData() {
         const d = this.rw;
-        return { ...d, slabs: buildWizardSlabs(d.base, d.slabMode, d.slabStep, d.customSteps) };
+        return { ...d, slabs: buildWizardSlabs(d.base, d.slabMode, d.slabStep, d.customSteps, d.firstEnd) };
     }
 
     renderRateWizard() {
@@ -123,8 +138,6 @@ export class RateWizardMixin {
         const foot = document.getElementById('rwFoot');
         const key = d.done ? 'done' : STEPS[d.step];
         const esc = (s) => this.escapeHtml(String(s ?? ''));
-        const c1 = this.getCasing1Name?.() || '7" casing pipe';
-        const c2 = this.getCasing2Name?.() || '10" casing pipe';
         const total = STEPS.length;
         document.getElementById('rwKicker').textContent = d.done ? 'Saved' : `Step ${d.step + 1} of ${total}`;
         document.getElementById('rwTitle').textContent = d.done ? d.name : (d.name && d.step > 0 ? d.name : 'New rate');
@@ -140,12 +153,17 @@ export class RateWizardMixin {
             html = q('🏷️', 'What do you call this rate?', 'A name you will recognise on the bill screen.') + `
                 <label class="rw-field" for="rwName"><span class="rw-input is-text"><input type="text" id="rwName" maxlength="40" value="${esc(d.name)}" placeholder="e.g. Hard rock 6.5&quot;" autocomplete="off"></span></label>
                 <div class="rw-chips">${['Standard 6.5"', 'Hard rock', '4.5" bore', 'VIP rate'].map((n) => `<button type="button" class="rw-chip" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+        } else if (key === 'range') {
+            html = q('📏', 'Base rate till which depth?', 'From 1 ft up to this depth, one rate per foot. Deeper than that, each 100 ft costs more.') + `
+                <div class="rw-range-tiles" role="radiogroup" aria-label="Base rate till which depth">
+                    ${FIRST_SLAB_CHOICES.map((v) => `<button type="button" class="rw-range-tile ${d.firstEnd === v ? 'on' : ''}" role="radio" aria-checked="${d.firstEnd === v}" data-first-end="${v}"><strong>1–${v} ft</strong><small>${v === 300 ? 'Most rigs use this' : `Base rate till ${v} ft`}</small></button>`).join('')}
+                </div>`;
         } else if (key === 'base') {
-            html = q('⛏️', 'Drilling rate for the first 300 ft', 'Price per foot from 1 to 300 ft. Deeper slabs come next.') + num('rwBase', d.base, '/ft', 'Most rigs charge ₹80 – ₹120 per ft here.');
+            html = q('⛏️', `Drilling rate for 1–${d.firstEnd} ft`, `Price per foot from 1 to ${d.firstEnd} ft. Deeper slabs come next.`) + num('rwBase', d.base, '/ft', 'Most rigs charge ₹80 – ₹120 per ft here.');
         } else if (key === 'slabs') {
-            const slabs = buildWizardSlabs(d.base, d.slabMode, d.slabStep, d.customSteps);
+            const slabs = buildWizardSlabs(d.base, d.slabMode, d.slabStep, d.customSteps, d.firstEnd);
             const opt = (id, mode, title, sub) => `<button type="button" class="rw-opt ${d.slabMode === mode ? 'on' : ''}" id="${id}"><strong>${title}</strong><small>${sub}</small></button>`;
-            html = q('📶', 'Step rate', 'After 300 ft, every 100 ft deeper costs a little more per ft. How much more each time?') + `
+            html = q('📶', 'Step rate ladder', `After ${d.firstEnd} ft, every 100 ft deeper costs a little more per ft. How much more each time?`) + `
                 <div class="rw-choice rw-choice-3">
                     ${opt('rwLadderStandard', 'standard', 'Standard', '+₹10, +₹20, +₹30 … then +₹100')}
                     ${opt('rwLadderEven', 'even', 'Same step every 100 ft', 'e.g. +₹10 each time')}
@@ -153,30 +171,22 @@ export class RateWizardMixin {
                 </div>
                 ${d.slabMode === 'even' ? num('rwSlabStep', d.slabStep, 'more each 100 ft') : ''}
                 ${d.slabMode === 'custom' ? this.rateWizardCustomStepsHtml(slabs) : `
-                <div class="rw-preview">
-                    ${slabs.slice(0, 5).map((s) => `<div><span>${esc(s.rangeStr)}</span><strong>₹${s.rate}/ft</strong></div>`).join('')}
-                    <div class="rw-more">… ${slabs.length} slabs, up to ${slabs[slabs.length - 1].end.toLocaleString('en-IN')} ft (₹${slabs[slabs.length - 1].rate}/ft)</div>
-                </div>`}`;
-        } else if (key === 'pipes') {
-            html = q('🔩', 'Casing pipe rates', 'Price per foot of pipe put in the bore.') + `
-                <div class="rw-two">
-                    <div><span class="rw-lbl">${esc(c1)}</span>${num('rwPvc7', d.pvc7, '/ft')}</div>
-                    <div><span class="rw-lbl">${esc(c2)}</span>${num('rwPvc10', d.pvc10, '/ft')}</div>
-                </div>`;
+                <div class="rw-steps-list rw-ladder-preview">${this.rateWizardLadderHtml(slabs)}</div>`}`;
         } else if (key === 'bata') {
             html = q('👷', 'Bore bata (crew charge)', 'A fixed amount added once to every bore. Put 0 if you do not charge it.') + num('rwBata', d.bata, 'per bore');
         } else if (key === 'flush') {
             html = q('💧', 'Old bore flushing (re-bore)', 'When you clean out an old bore, the old depth is charged at this rate.') + num('rwFlush', d.flush, '/ft', `Example: old bore 200 ft × ₹${d.flush} = ₹${(200 * (Number(d.flush) || 0)).toLocaleString('en-IN')}`);
         } else if (key === 'grace') {
             const g = Math.max(0, Math.round(Number(d.grace) || 0));
+            const f = d.firstEnd;
             html = q('🎯', 'Grace feet', 'A few extra feet you do not move into the next, costlier slab.') + `
                 <label class="rw-field" for="rwGrace"><span class="rw-input"><input type="number" id="rwGrace" value="${esc(d.grace)}" min="0" max="50" step="1" inputmode="numeric"><span class="rw-unit">ft</span></span></label>
                 <div class="rw-example">
                     <span class="rw-ex-ic" aria-hidden="true">💡</span>
                     <div><strong>Example with ${g} ft grace</strong>
-                    <p>A bore of <b>${300 + g} ft</b>: all ${300 + g} ft are billed at the 1–300 ft rate (₹${d.base}/ft).</p>
-                    <p>A bore of <b>${301 + g} ft</b>: the extra ${1 + g} ft go into the 301–400 ft rate.</p>
-                    <p class="rw-ex-note">Put 0 to bill every foot after 300 at the next rate.</p></div>
+                    <p>A bore of <b>${f + g} ft</b>: all ${f + g} ft are billed at the 1–${f} ft rate (₹${d.base}/ft).</p>
+                    <p>A bore of <b>${f + 1 + g} ft</b>: the extra ${1 + g} ft go into the ${f + 1}–${f + 100} ft rate.</p>
+                    <p class="rw-ex-note">Put 0 to bill every foot after ${f} at the next rate.</p></div>
                 </div>`;
         } else if (key === 'gst') {
             html = q('🧾', 'GST on bills', 'Used only when you switch GST on for a bill.') + `
@@ -186,20 +196,20 @@ export class RateWizardMixin {
             const all = this.rateWizardData();
             const { errors, warnings } = checkWizardCard(all, this.rateProfiles.map((p) => p.name));
             d.reviewOk = errors.length === 0;
+            const at = (k) => STEPS.indexOf(k);
             const row = (lbl, val, step) => `<div class="rw-rv"><span>${lbl}</span><strong>${val}</strong><button type="button" class="rw-edit" data-goto="${step}">Change</button></div>`;
             html = `
                 ${errors.length ? `<div class="rw-alert is-err">${errors.map((e) => `<p>✕ ${esc(e)}</p>`).join('')}</div>` : '<div class="rw-alert is-ok"><p>✓ Everything checks out</p></div>'}
                 ${warnings.length ? `<div class="rw-alert is-warn">${warnings.map((w) => `<p>⚠ ${esc(w)}</p>`).join('')}</div>` : ''}
                 <div class="rw-review">
-                    ${row('Name', esc(all.name), 0)}
-                    ${row('Drilling (1–300 ft)', `₹${all.base}/ft`, 1)}
-                    ${row('Step rate', `${d.slabMode === 'custom' ? `Own steps (+${stepsOf(all.slabs).slice(0, 4).join(', +')} …)` : d.slabMode === 'even' ? `+₹${d.slabStep} every 100 ft` : 'Standard'} · ₹${all.slabs[1].rate} at 301 ft · ₹${all.slabs[all.slabs.length - 1].rate} at 2,200 ft`, 2)}
-                    ${row(esc(c1), `₹${all.pvc7}/ft`, 3)}
-                    ${row(esc(c2), `₹${all.pvc10}/ft`, 3)}
-                    ${row('Bore bata', `₹${Number(all.bata).toLocaleString('en-IN')}`, 4)}
-                    ${row('Old bore flushing', `₹${all.flush}/ft`, 5)}
-                    ${row('Grace', `${all.grace} ft`, 6)}
-                    ${row('GST', `${all.gst}%`, 7)}
+                    ${row('Name', esc(all.name), at('name'))}
+                    ${row('Base rate till', `${d.firstEnd} ft`, at('range'))}
+                    ${row(`Drilling (1–${d.firstEnd} ft)`, `₹${all.base}/ft`, at('base'))}
+                    ${row('Step rate', `${d.slabMode === 'custom' ? `Own steps (+${stepsOf(all.slabs).slice(0, 4).join(', +')} …)` : d.slabMode === 'even' ? `+₹${d.slabStep} every 100 ft` : 'Standard'} · ₹${all.slabs[1].rate} at ${d.firstEnd + 1} ft · ₹${all.slabs[all.slabs.length - 1].rate} at 2,200 ft`, at('slabs'))}
+                    ${row('Bore bata', `₹${Number(all.bata).toLocaleString('en-IN')}`, at('bata'))}
+                    ${row('Old bore flushing', `₹${all.flush}/ft`, at('flush'))}
+                    ${row('Grace', `${all.grace} ft`, at('grace'))}
+                    ${row('GST', `${all.gst}%`, at('gst'))}
                 </div>`;
         } else if (key === 'done') {
             html = `<div class="rw-done"><span class="rw-done-ic" aria-hidden="true">✅</span>
@@ -243,10 +253,6 @@ export class RateWizardMixin {
                 if (rows.some((r) => r.value === '' || Number(r.value) < 0)) return 'Fill every step (0 if the rate stays the same)';
                 d.customSteps = rows.map((r) => Math.round(Number(r.value)));
             }
-        } else if (key === 'pipes') {
-            if (!(n('rwPvc7') > 0) || !(n('rwPvc10') > 0)) return 'Enter both pipe rates';
-            d.pvc7 = Math.round(n('rwPvc7'));
-            d.pvc10 = Math.round(n('rwPvc10'));
         } else if (key === 'bata') {
             if (v('rwBata') === '' || n('rwBata') < 0) return 'Enter the bata (0 if none)';
             d.bata = Math.round(n('rwBata'));
@@ -276,12 +282,17 @@ export class RateWizardMixin {
         document.querySelectorAll('#rwBody input').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } }));
         document.querySelectorAll('#rwBody .rw-chip[data-name]').forEach((b) => b.addEventListener('click', () => { document.getElementById('rwName').value = b.dataset.name; }));
         document.querySelectorAll('#rwBody .rw-chip[data-gst]').forEach((b) => b.addEventListener('click', () => { document.getElementById('rwGst').value = b.dataset.gst; }));
+        document.querySelectorAll('#rwBody .rw-range-tile').forEach((b) => b.addEventListener('click', () => {
+            d.firstEnd = Number(b.dataset.firstEnd) || 300;
+            d.customSteps = []; // the slab count changes with the range
+            go(d.step + 1);
+        }));
         document.getElementById('rwLadderStandard')?.addEventListener('click', () => { d.slabMode = 'standard'; this.renderRateWizard(); });
         document.getElementById('rwLadderEven')?.addEventListener('click', () => { d.slabMode = 'even'; this.renderRateWizard(); });
         document.getElementById('rwLadderCustom')?.addEventListener('click', () => {
             if (d.slabMode === 'custom') return;
             // start from what is on screen now, so switching keeps the current numbers
-            if (!d.customSteps.length) d.customSteps = stepsOf(buildWizardSlabs(d.base, d.slabMode, d.slabStep));
+            if (!d.customSteps.length) d.customSteps = stepsOf(buildWizardSlabs(d.base, d.slabMode, d.slabStep, [], d.firstEnd));
             d.slabMode = 'custom';
             this.renderRateWizard();
         });
@@ -289,12 +300,12 @@ export class RateWizardMixin {
         document.getElementById('rwStepsQuick')?.addEventListener('input', (e) => {
             const typed = parseSteps(e.target.value);
             if (!typed.length) return;
-            d.customSteps = expandSteps(typed, DEPTH_SLABS_DEFINITION.length - 1);
+            d.customSteps = expandSteps(typed, wizardRanges(d.firstEnd).length - 1);
             document.querySelectorAll('#rwBody .rw-step-in').forEach((inp, i) => { inp.value = d.customSteps[i]; });
             this.refreshRateWizardStepRows();
         });
         document.querySelectorAll('#rwBody .rw-step-in').forEach((inp, i) => inp.addEventListener('input', () => {
-            const steps = expandSteps(d.customSteps, DEPTH_SLABS_DEFINITION.length - 1);
+            const steps = expandSteps(d.customSteps, wizardRanges(d.firstEnd).length - 1);
             steps[i] = Math.max(0, Math.round(Number(inp.value) || 0));
             d.customSteps = steps;
             this.refreshRateWizardStepRows();
@@ -305,10 +316,9 @@ export class RateWizardMixin {
         }));
         document.getElementById('rwSlabStep')?.addEventListener('input', (e) => {
             d.slabStep = Math.max(0, Math.round(Number(e.target.value) || 0));
-            const slabs = buildWizardSlabs(d.base, d.slabMode, d.slabStep);
-            const prev = document.querySelector('#rwBody .rw-preview');
-            if (prev) prev.innerHTML = slabs.slice(0, 5).map((s) => `<div><span>${this.escapeHtml(s.rangeStr)}</span><strong>₹${s.rate}/ft</strong></div>`).join('')
-                + `<div class="rw-more">… ${slabs.length} slabs, up to ${slabs[slabs.length - 1].end.toLocaleString('en-IN')} ft (₹${slabs[slabs.length - 1].rate}/ft)</div>`;
+            const slabs = buildWizardSlabs(d.base, d.slabMode, d.slabStep, [], d.firstEnd);
+            const prev = document.querySelector('#rwBody .rw-ladder-preview');
+            if (prev) prev.innerHTML = this.rateWizardLadderHtml(slabs);
         });
         document.getElementById('rwGrace')?.addEventListener('change', (e) => { d.grace = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0))); this.renderRateWizard(); });
         document.querySelectorAll('#rwBody .rw-edit').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.goto))));
@@ -323,6 +333,17 @@ export class RateWizardMixin {
             this.closeRateWizard();
             this.showToast(`💾 "${nm}" saved — pick it on the bill screen when you need it`);
         });
+    }
+
+    /** The ladder as a table: depth, step (+₹ per ft over the slab before), rate. */
+    rateWizardLadderHtml(slabs) {
+        const esc = (x) => this.escapeHtml(String(x ?? ''));
+        const steps = stepsOf(slabs);
+        const show = slabs.slice(0, 8);
+        const last = slabs[slabs.length - 1];
+        return `<div class="rw-sr rw-sr-head"><span>Depth</span><span>Step</span><span>Rate</span></div>
+            ${show.map((s, i) => `<div class="rw-sr ${i === 0 ? 'is-first' : ''}"><span>${esc(s.rangeStr)}</span><span class="rw-sr-step">${i === 0 ? 'base' : `+₹${steps[i - 1]}`}</span><strong>₹${s.rate}/ft</strong></div>`).join('')}
+            ${slabs.length > show.length ? `<div class="rw-sr rw-sr-more"><span>… to ${last.end.toLocaleString('en-IN')} ft</span><span></span><strong>₹${last.rate.toLocaleString('en-IN')}/ft</strong></div>` : ''}`;
     }
 
     /** "My own step rates": a quick box to type the steps, then one row per 100 ft (editable). */
@@ -353,7 +374,7 @@ export class RateWizardMixin {
     refreshRateWizardStepRows() {
         const d = this.rw;
         if (!d) return;
-        const slabs = buildWizardSlabs(d.base, 'custom', d.slabStep, d.customSteps);
+        const slabs = buildWizardSlabs(d.base, 'custom', d.slabStep, d.customSteps, d.firstEnd);
         slabs.forEach((sl, i) => { const el = document.querySelector(`#rwBody [data-rate-row="${i}"]`); if (el) el.textContent = `₹${sl.rate}/ft`; });
     }
 

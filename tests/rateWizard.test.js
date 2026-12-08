@@ -72,3 +72,35 @@ describe('free early access days left', () => {
         expect(earlyAccessDaysLeft(Date.parse('2026-11-15T12:00:00+05:30'))).toBe(137);
     });
 });
+
+describe('new rate: base rate till which depth (1–100 … 1–500 ft)', () => {
+    it('300 ft gives the standard ranges and rates', async () => {
+        const { buildWizardSlabs } = await import('../src/features/rates/RateWizardMixin.js');
+        const s = buildWizardSlabs(90, 'standard', 10, [], 300);
+        expect(s.map((x) => x.rangeStr)).toEqual(DEPTH_RANGES);
+        expect(s.map((x) => x.rate)).toEqual(buildWizardSlabs(90).map((x) => x.rate));
+    });
+    it('100 ft: first slab 1–100, then every 100 ft, still ends at 2,200 ft', async () => {
+        const { buildWizardSlabs, wizardRanges } = await import('../src/features/rates/RateWizardMixin.js');
+        const s = buildWizardSlabs(90, 'standard', 10, [], 100);
+        expect(s[0]).toMatchObject({ start: 1, end: 100, span: 100, rate: 90 });
+        expect(s[1]).toMatchObject({ start: 101, end: 200, rate: 100 });
+        expect(s[2].rate).toBe(120);
+        expect(s[s.length - 1]).toMatchObject({ start: 2001, end: 2200 });
+        expect(wizardRanges(100)).toHaveLength(21);
+        expect(s.every((x, i) => i === 0 || x.start === s[i - 1].end + 1)).toBe(true);
+    });
+    it('500 ft: first slab 1–500, next 501–600', async () => {
+        const { buildWizardSlabs } = await import('../src/features/rates/RateWizardMixin.js');
+        const s = buildWizardSlabs(100, 'even', 15, [], 500);
+        expect(s[0]).toMatchObject({ start: 1, end: 500, rate: 100 });
+        expect(s[1]).toMatchObject({ start: 501, end: 600, rate: 115 });
+        expect(s[s.length - 1].end).toBe(2200);
+    });
+    it('an unknown range falls back to 300 ft', async () => {
+        const { wizardRanges } = await import('../src/features/rates/RateWizardMixin.js');
+        expect(wizardRanges(250)[0].end).toBe(300);
+    });
+});
+
+const DEPTH_RANGES = ['001-300 ft', '301-400 ft', '401-500 ft', '501-600 ft', '601-700 ft', '701-800 ft', '801-900 ft', '901-1000 ft', '1001-1100 ft', '1101-1200 ft', '1201-1300 ft', '1301-1400 ft', '1401-1500 ft', '1501-1600 ft', '1601-1700 ft', '1701-1800 ft', '1801-1900 ft', '1901-2000 ft', '2001-2200 ft'];

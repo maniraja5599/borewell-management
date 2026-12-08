@@ -41,9 +41,6 @@ export class SettingsListeners {
         if (titleEl) titleEl.textContent = title;
         this._settingsView = menuMode ? 'menu' : viewId;
         if (menuMode) this.refreshSettingsMenuSubs?.();
-        if (viewId === 'set-view-casing') {
-            this.syncCasingNamesUI?.();
-        }
         if (viewId === 'set-view-whatsapp') {
             this.syncWaFormatUI();
             this.renderWaFormatLivePreview();
@@ -60,8 +57,6 @@ export class SettingsListeners {
         const b = this.brand || {};
         const companyBits = [b.companyName, b.billPrefix ? `bills ${b.billPrefix}-${b.nextBillSeq || ''}` : ''].filter(Boolean);
         set('smrCompanySub', companyBits.join(' · '));
-        const c1 = this.getCasing1ShortName?.(); const c2 = this.getCasing2ShortName?.();
-        if (c1 || c2) set('smrCasingSub', [c1 && `${c1} ₹${this.rates?.pvc7Rate ?? ''}/ft`, c2 && `${c2} ₹${this.rates?.pvc10Rate ?? ''}/ft`].filter(Boolean).join(' · '));
         const themeName = (document.getElementById('activeThemeBadgeLabel')?.textContent || '').replace(/^Active:\s*/, '');
         if (themeName) set('smrThemeSub', themeName.trim());
         const n = (this.history || []).length;
@@ -350,64 +345,10 @@ export class SettingsListeners {
             });
         });
 
-        // Company Casing Spec Presets
-        document.querySelectorAll('#brandCasingPresetChips .csd-preset-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const p1 = chip.dataset.p1 || '';
-                const p2 = chip.dataset.p2 || '';
-                const c1Inp = document.getElementById('brandCasing1Name');
-                const c2Inp = document.getElementById('brandCasing2Name');
-                if (c1Inp && p1) c1Inp.value = p1;
-                if (c2Inp && p2) c2Inp.value = p2;
-                this.syncBrandFromInputs(true);
-                this.applyBrandToUI();
-                this.calculateAndRender();
-                this.showToast(`🔧 Casing Spec: ${p1} & ${p2}`);
-            });
-        });
-
-        // Casing Settings Drawer (in Stage 3 Casing Section)
+        // Casing pipe names + rates have one home: Rates › Casing pipes.
         document.getElementById('casingSettingsTriggerBtn')?.addEventListener('click', () => {
-            const drawer = document.getElementById('casingSettingsDrawer');
-            if (!drawer) return;
-            const willOpen = drawer.style.display === 'none';
-            drawer.style.display = willOpen ? 'block' : 'none';
-            if (willOpen) {
-                this.syncCasingNamesUI?.();
-            }
-        });
-
-        document.getElementById('closeCasingSettingsDrawerBtn')?.addEventListener('click', () => {
-            const drawer = document.getElementById('casingSettingsDrawer');
-            if (drawer) drawer.style.display = 'none';
-        });
-
-        document.querySelectorAll('#casingDrawerPresetsGrid .csd-preset-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const p1 = chip.dataset.p1 || '';
-                const r1 = parseFloat(chip.dataset.r1) || 400;
-                const p2 = chip.dataset.p2 || '';
-                const r2 = parseFloat(chip.dataset.r2) || 700;
-                const in1 = document.getElementById('inlineCasing1NameInput');
-                const inR1 = document.getElementById('inlineCasing1RateInput');
-                const in2 = document.getElementById('inlineCasing2NameInput');
-                const inR2 = document.getElementById('inlineCasing2RateInput');
-                if (in1) in1.value = p1;
-                if (inR1) inR1.value = r1;
-                if (in2) in2.value = p2;
-                if (inR2) inR2.value = r2;
-            });
-        });
-
-        document.getElementById('saveCasingSettingsDrawerBtn')?.addEventListener('click', () => {
-            const p1 = document.getElementById('inlineCasing1NameInput')?.value || '';
-            const r1 = parseFloat(document.getElementById('inlineCasing1RateInput')?.value) || 400;
-            const p2 = document.getElementById('inlineCasing2NameInput')?.value || '';
-            const r2 = parseFloat(document.getElementById('inlineCasing2RateInput')?.value) || 700;
-            this.applyCasingSettings(p1, r1, p2, r2);
-            const drawer = document.getElementById('casingSettingsDrawer');
-            if (drawer) drawer.style.display = 'none';
-            this.showToast(`✅ Casing customized: ${this.getCasing1ShortName()} & ${this.getCasing2ShortName()}`);
+            this.switchTab('tab-rates');
+            this.showRatesView?.('casing');
         });
 
         document.getElementById('saveBrandProfileBtn')?.addEventListener('click', () => {
@@ -455,32 +396,13 @@ export class SettingsListeners {
         });
         document.getElementById('settingsBackBtn')?.addEventListener('click', () => this.switchSettingsView('menu'));
 
-        // Quick Casing Presets in Settings View 2
-        document.querySelectorAll('#setCasingPresetChips .csd-preset-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const p1 = chip.dataset.p1 || '';
-                const r1 = parseFloat(chip.dataset.r1) || 400;
-                const p2 = chip.dataset.p2 || '';
-                const r2 = parseFloat(chip.dataset.r2) || 700;
-                const s1 = document.getElementById('setCasing1Name');
-                const sR1 = document.getElementById('setCasing1Rate');
-                const s2 = document.getElementById('setCasing2Name');
-                const sR2 = document.getElementById('setCasing2Rate');
-                if (s1 && p1) s1.value = p1;
-                if (sR1 && r1) sR1.value = r1;
-                if (s2 && p2) s2.value = p2;
-                if (sR2 && r2) sR2.value = r2;
-                this.applyCasingSettings(p1, r1, p2, r2);
-                this.showToast(`🔧 Preset applied: ${p1} & ${p2}`);
-            });
-        });
 
-        // Save Casing Specifications from Settings Casing View
+        // Rates › Casing pipes › Save: pipe names + rates (the only place they are edited)
         document.getElementById('saveCasingFromSettingsBtn')?.addEventListener('click', () => {
-            const p1 = (document.getElementById('setCasing1Name')?.value || document.getElementById('brandCasing1Name')?.value || '').trim();
-            const r1 = parseFloat(document.getElementById('setCasing1Rate')?.value ?? document.getElementById('brandCasing1Rate')?.value) || 400;
-            const p2 = (document.getElementById('setCasing2Name')?.value || document.getElementById('brandCasing2Name')?.value || '').trim();
-            const r2 = parseFloat(document.getElementById('setCasing2Rate')?.value ?? document.getElementById('brandCasing2Rate')?.value) || 700;
+            const p1 = (document.getElementById('setCasing1Name')?.value || '').trim();
+            const r1 = parseFloat(document.getElementById('setCasing1Rate')?.value) || 400;
+            const p2 = (document.getElementById('setCasing2Name')?.value || '').trim();
+            const r2 = parseFloat(document.getElementById('setCasing2Rate')?.value) || 700;
             this.applyCasingSettings(p1, r1, p2, r2);
             this.showToast(`✅ Casing specs updated: ${this.getCasing1ShortName()} & ${this.getCasing2ShortName()}`);
         });

@@ -56,6 +56,8 @@ export class ShellMixin {
         if (scroll) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        // Rates opens on its menu (Slab rates · Casing pipes · Other items).
+        if (tabId === 'tab-rates') this.showRatesView?.('menu');
         if (tabId === 'tab-brand') {
             // Settings opens on its menu; links that need a section call switchSettingsView after this.
             if (typeof this.switchSettingsView === 'function') {

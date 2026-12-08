@@ -50,6 +50,7 @@ export class RatesMixin {
         const willOpen = forceOpen !== null ? forceOpen : (studioCard.style.display === 'none');
         studioCard.style.display = willOpen ? 'block' : 'none';
         if (willOpen) {
+            this.showRatesView?.('slabs');
             // The editor works on this.rates, which is also what the bill uses.
             // Keep a copy so closing without saving puts the bill's rates back.
             if (!this.ratesBeforeStudio) {
@@ -126,6 +127,7 @@ export class RatesMixin {
 
             document.getElementById('jumpToRateProfilesBtn')?.addEventListener('click', () => {
                 this.switchTab('tab-rates');
+                this.showRatesView?.('slabs');
             });
         }
 

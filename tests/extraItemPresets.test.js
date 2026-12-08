@@ -30,3 +30,20 @@ describe('Other items quick list', () => {
         expect(p.rate).toBe(80);
     });
 });
+
+describe('Rates › Other items: a rate set there is not replaced by a bill', () => {
+    it('keeps the fixed rate after a bill uses another price', async () => {
+        const { ExtraItemsMixin } = await import('../src/features/bill/ExtraItemsMixin.js');
+        const { RatesHubMixin } = await import('../src/features/rates/RatesHubMixin.js');
+        const app = { savedExtras: [], history: [], saveToStorage() {}, renderExtraItemsUI() {} };
+        Object.setPrototypeOf(app, Object.assign(Object.create(null), Object.fromEntries(
+            [...Object.getOwnPropertyNames(ExtraItemsMixin.prototype), ...Object.getOwnPropertyNames(RatesHubMixin.prototype)]
+                .filter((k) => k !== 'constructor')
+                .map((k) => [k, (ExtraItemsMixin.prototype[k] || RatesHubMixin.prototype[k])]))));
+        app.saveExtraItemPreset('MS pipe', 'ft', 350);
+        app.recordExtraItemsForNextTime([{ name: 'MS pipe', qty: 10, unit: 'ft', rate: 380 }]);
+        expect(app.getExtraItemPresets()).toEqual([{ name: 'MS pipe', unit: 'ft', rate: 350 }]);
+        app.recordExtraItemsForNextTime([{ name: 'Collar', qty: 2, unit: 'nos', rate: 180 }]);
+        expect(app.getExtraItemPresets().find((x) => x.name === 'Collar').rate).toBe(180);
+    });
+});

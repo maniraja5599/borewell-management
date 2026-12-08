@@ -125,12 +125,15 @@ export class ExtraItemsMixin {
         if (!Array.isArray(this.savedExtras)) this.savedExtras = [];
         list.slice().reverse().forEach((it) => {
             const idx = this.savedExtras.findIndex((x) => x?.type === 'item' && String(x.label || '').trim().toLowerCase() === it.name.toLowerCase());
+            // A rate set in Rates › Other items stays; one bill's price does not replace it.
+            const fixed = idx !== -1 && this.savedExtras[idx].fixed && !this.savedExtras[idx].hidden ? this.savedExtras[idx] : null;
             const entry = {
                 id: idx !== -1 ? this.savedExtras[idx].id : 'ext_item_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                 type: 'item',
-                label: it.name,
-                unit: it.unit,
-                amount: Math.round(it.rate),
+                label: fixed ? fixed.label : it.name,
+                unit: fixed ? fixed.unit : it.unit,
+                amount: fixed ? fixed.amount : Math.round(it.rate),
+                ...(fixed ? { fixed: true } : {}),
                 updatedAt: new Date().toISOString()
             };
             if (idx !== -1) this.savedExtras.splice(idx, 1); // also takes away a "removed" mark: used again

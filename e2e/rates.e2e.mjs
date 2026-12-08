@@ -43,9 +43,15 @@ await step('R1 bill on the standard rate', async () => {
 });
 
 let vipId = '';
+let pipe7 = 0;
+let pipe10 = 0;
 await step('R2 new rate card (one question at a time)', async () => {
     await freshBill();
     await nav('tab-rates'); await wait(400);
+    const menu = await app(() => ({ menu: !document.getElementById('ratesMenuView').hidden, rows: [...document.querySelectorAll('#tab-rates .rates-menu-row strong')].map((x) => x.textContent) }));
+    check('R2m Rates opens on its menu: Slab rates, Casing pipes, Other items', menu.menu && menu.rows.join('|') === 'Slab rates|Casing pipes|Other items', menu);
+    // Casing pipe rates are no longer a wizard step: a new card takes today's pipe rates.
+    ({ pipe7, pipe10 } = await app(() => ({ pipe7: window.boreBillApp.rates.pvc7Rate, pipe10: window.boreBillApp.rates.pvc10Rate })));
     await clickId('createNewRateProfileBtn'); await wait(400);
     const stepTxt = () => app(() => ({ kicker: document.getElementById('rwKicker')?.textContent, body: document.getElementById('rwBody')?.innerText.replace(/\s+/g, ' ') }));
     const first = await stepTxt();
@@ -56,11 +62,13 @@ await step('R2 new rate card (one question at a time)', async () => {
         /Step 1 of 9/.test(first.kicker || '') && /What do you call this rate/.test(first.body || '') && /Step 1 of 9/.test(stayed.kicker || ''), { first, stayed });
     const fill = async (id, v) => { await app(([id, v]) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]); };
     await fill('rwName', 'VIP 4.5in'); await clickId('rwNext'); await wait(250);
+    const range = await stepTxt();
+    check('R2r step 2 asks "Base rate till which depth?" with 1–100 … 1–500 ft', /Step 2 of 9/.test(range.kicker || '') && /Base rate till which depth/.test(range.body || '') && /1–100 ft.*1–200 ft.*1–300 ft.*1–400 ft.*1–500 ft/.test(range.body || ''), range);
+    await app(() => document.querySelector('#rwBody .rw-range-tile[data-first-end="300"]')?.click()); await wait(250);
     await fill('rwBase', 110); await clickId('rwNext'); await wait(250);
     const slabs = await stepTxt();
     check('R2a depth step previews the standard ladder from ₹110 (110 / 120 / 140)', /₹110\/ft.*₹120\/ft.*₹140\/ft/.test(slabs.body || ''), slabs.body?.slice(0, 200));
     await clickId('rwNext'); await wait(250);
-    await fill('rwPvc7', 450); await fill('rwPvc10', 760); await clickId('rwNext'); await wait(250);
     await fill('rwBata', 2000); await clickId('rwNext'); await wait(250);
     await fill('rwFlush', 45); await clickId('rwNext'); await wait(250);
     const grace = await stepTxt();
@@ -70,7 +78,7 @@ await step('R2 new rate card (one question at a time)', async () => {
     const review = await stepTxt();
     const saveOn = await app(() => !document.getElementById('rwSave')?.disabled);
     check('R2c review lists every value and says everything checks out',
-        saveOn && /Everything checks out/.test(review.body || '') && /VIP 4\.5in/.test(review.body) && /₹110\/ft/.test(review.body) && /₹450\/ft/.test(review.body) && /₹760\/ft/.test(review.body)
+        saveOn && /Everything checks out/.test(review.body || '') && /VIP 4\.5in/.test(review.body) && /₹110\/ft/.test(review.body) && /Base rate till 300 ft/.test(review.body)
         && /₹2,000/.test(review.body) && /₹45\/ft/.test(review.body) && /5 ft/.test(review.body) && /18%/.test(review.body), review.body);
     await clickId('rwSave'); await wait(400);
     const ask = await stepTxt();
@@ -82,13 +90,13 @@ await step('R2 new rate card (one question at a time)', async () => {
     const r = vip?.rates || {};
     const rows = await app(() => document.querySelectorAll('#savedRateProfilesList .rate-clean-row').length);
     const chips = await app(() => [...document.querySelectorAll('#billRateProfilePills .rp-chip[data-rpid]')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
-    check('R2 new card "VIP 4.5in" saved and applied: base ₹110, ladder keeps its steps (110/120/140), 7" pipe ₹450',
+    check('R2 new card "VIP 4.5in" saved and applied: base ₹110, ladder keeps its steps (110/120/140), 7" pipe = today rate',
         s.profiles.length === 3 && vip && s.activeId === vip.id && s.rates.baseDrillingRate === 110
-        && r.slabRates[1].rate === 120 && r.slabRates[2].rate === 140 && r.pvc7Rate === 450,
+        && r.slabRates[1].rate === 120 && r.slabRates[2].rate === 140 && r.pvc7Rate === pipe7,
         { n: s.profiles.length, active: s.activeId === vip?.id, base: s.rates.baseDrillingRate, slabs: r.slabRates?.slice(0, 3).map((x) => x.rate), pvc7: r.pvc7Rate });
-    check('R2e every value saved exactly (10" ₹760, bata ₹2,000, flush ₹45, grace 5 ft, GST 18%, 19 slabs to 2,200 ft)',
-        r.pvc10Rate === 760 && r.boreBataRate === 2000 && r.oldBoreRate === 45 && r.slabBufferFt === 5 && r.gstPercentage === 18
-        && r.slabRates.length === 19 && r.slabRates[18].end === 2200 && s.rates.pvc10Rate === 760, r);
+    check('R2e every value saved exactly (10" pipe = today rate, bata ₹2,000, flush ₹45, grace 5 ft, GST 18%, 19 slabs to 2,200 ft)',
+        r.pvc10Rate === pipe10 && r.boreBataRate === 2000 && r.oldBoreRate === 45 && r.slabBufferFt === 5 && r.gstPercentage === 18
+        && r.slabRates.length === 19 && r.slabRates[18].end === 2200 && s.rates.pvc10Rate === pipe10, r);
     check('R2a card list shows 3 cards, bill screen shows 3 rate chips', rows === 3 && chips.length === 3 && /VIP 4\.5in/.test(chips[2]), { rows, chips });
 });
 
@@ -97,9 +105,10 @@ await step('R3 bill on the new card', async () => {
     await typeInto('totalDepth', 450);
     await typeInto('pvc7Length', 10); await wait(300);
     const s = await bill();
-    // 300×110 + 100×120 + 50×140 = 52,000; pipe 10×450 = 4,500; bata 2,000 → 58,500
-    check('R3 450 ft + 10 ft 7" pipe on VIP = ₹58,500 (hand-calculated) and matches engine',
-        s.res.drillingCost === 52000 && s.res.grandTotal === 58500 && computeBillTotals(s.rates, s.state).grandTotal === 58500,
+    // 300×110 + 100×120 + 50×140 = 52,000; pipe 10 ft × today's 7" rate; bata 2,000
+    const want = 52000 + 10 * pipe7 + 2000;
+    check(`R3 450 ft + 10 ft 7" pipe on VIP = ₹${want} (hand-calculated) and matches engine`,
+        s.res.drillingCost === 52000 && s.res.grandTotal === want && computeBillTotals(s.rates, s.state).grandTotal === want,
         { drill: s.res.drillingCost, total: s.res.grandTotal });
 });
 
@@ -116,9 +125,9 @@ await step('R4 edit one slab row', async () => {
     await clickId('saveMasterRatesBtn'); await wait(600);
     const s = await bill();
     const vip = s.profiles.find((x) => x.id === vipId);
-    // 300×110 + 100×125 + 50×140 = 52,500 → total 59,000
-    check('R4 slab 301–400 ft set to ₹125: card saved, step badge +₹15, bill re-priced to ₹59,000',
-        vip?.rates.slabRates[1].rate === 125 && vip.rates.slabRates[2].rate === 140 && badge === '+₹15' && s.res.drillingCost === 52500 && s.res.grandTotal === 59000,
+    // 300×110 + 100×125 + 50×140 = 52,500 → total 54,500 + 10 ft × 7" rate
+    check('R4 slab 301–400 ft set to ₹125: card saved, step badge +₹15, bill re-priced to ₹(54,500 + 10 ft pipe)',
+        vip?.rates.slabRates[1].rate === 125 && vip.rates.slabRates[2].rate === 140 && badge === '+₹15' && s.res.drillingCost === 52500 && s.res.grandTotal === 54500 + 10 * pipe7,
         { slab: vip?.rates.slabRates.slice(0, 3).map((x) => x.rate), badge, drill: s.res.drillingCost, total: s.res.grandTotal });
 });
 
@@ -130,8 +139,8 @@ await step('R5 close editor without saving', async () => {
     await clickId('closeRateEditorBtn'); await wait(400);
     const s = await bill();
     const vip = s.profiles.find((x) => x.id === vipId);
-    check('R5 closing the editor without saving changes nothing (base stays ₹110, bill ₹59,000)',
-        s.rates.baseDrillingRate === 110 && vip.rates.baseDrillingRate === 110 && s.res.grandTotal === 59000,
+    check('R5 closing the editor without saving changes nothing (base stays ₹110, bill ₹(54,500 + 10 ft pipe))',
+        s.rates.baseDrillingRate === 110 && vip.rates.baseDrillingRate === 110 && s.res.grandTotal === 54500 + 10 * pipe7,
         { live: s.rates.baseDrillingRate, card: vip?.rates.baseDrillingRate, total: s.res.grandTotal });
 });
 
@@ -142,8 +151,8 @@ await step('R6 switch cards from the bill screen', async () => {
     const a = await bill();
     await app((id) => document.querySelector(`#billRateProfilePills .rp-chip[data-rpid="${id}"]`)?.click(), vipId); await wait(300);
     const b = await bill();
-    // Standard: 43,000 + 10×400 + 2,000 = 49,000.  VIP: 59,000.
-    check('R6 rate chips re-price the open bill: Standard ₹49,000 ↔ VIP ₹59,000', a.res.grandTotal === 49000 && b.res.grandTotal === 59000,
+    // Standard: 43,000 + 10×400 + 2,000 = 49,000.  VIP: 54,500 + 10 ft pipe.
+    check('R6 rate chips re-price the open bill: Standard ₹49,000 ↔ VIP ₹(54,500 + 10 ft pipe)', a.res.grandTotal === 49000 && b.res.grandTotal === 54500 + 10 * pipe7,
         { standard: a.res.grandTotal, vip: b.res.grandTotal });
 });
 
