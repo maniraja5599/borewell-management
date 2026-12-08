@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { subscriptionEnded, lockedText } from '../../cloud/access.js';
+import { mountQuickAmounts, mountModeChips } from '../payments/payEntry.js';
 
 export class CustomerListeners {
     setupCustomerListeners() {
@@ -103,7 +104,7 @@ export class CustomerListeners {
                 this.closeRecordPaymentModal();
             }
         });
-        document.getElementById('rpmFillFullBalanceBtn')?.addEventListener('click', () => {
+        const fillFullDue = () => {
             const billId = document.getElementById('rpmBillIdInput')?.value || this.activeRecordPayBillId;
             const item = (this.history || []).find(h => h.id === billId);
             if (!item) return;
@@ -116,7 +117,26 @@ export class CustomerListeners {
                 this.rpmAutoFull = true; // a discount typed next lowers this amount to match
             }
             this.updateRecordPaymentDiscountHint();
+        };
+        // Full Due · ₹25K · ₹50K · ₹1L and the payment modes: the same pieces as every place money is taken.
+        const quickBox = document.getElementById('rpmQuickAmounts');
+        const roomNow = () => {
+            const billId = document.getElementById('rpmBillIdInput')?.value || this.activeRecordPayBillId;
+            const item = (this.history || []).find(h => h.id === billId);
+            return item ? this.getRecordPaymentRoom(item, this.rpmEditingPayId) : 0;
+        };
+        if (quickBox) this.rpmQuick = mountQuickAmounts(quickBox, {
+            getRoom: roomNow,
+            onPick: (amount, key) => {
+                if (key === 'full') { fillFullDue(); return; }
+                const amtInp = document.getElementById('rpmAmountInput');
+                if (amtInp) amtInp.value = String(amount);
+                this.rpmAutoFull = false;
+                this.updateRecordPaymentDiscountHint();
+            }
         });
+        const modeRow = document.getElementById('rpmModePills');
+        if (modeRow) this.rpmModes = mountModeChips(modeRow, this);
         // Discount while recording a payment
         document.getElementById('rpmDiscountToggleBtn')?.addEventListener('click', (e) => {
             e.currentTarget.hidden = true;
@@ -126,6 +146,7 @@ export class CustomerListeners {
         });
         document.getElementById('rpmAmountInput')?.addEventListener('input', () => {
             this.rpmAutoFull = false; // typed by hand: leave it as typed
+            this.rpmQuick?.clear();
             this.updateRecordPaymentDiscountHint();
         });
         document.getElementById('rpmDiscountInput')?.addEventListener('input', () => {
@@ -158,12 +179,6 @@ export class CustomerListeners {
                 e.preventDefault();
                 this.saveNewBillPaymentRecord();
             }
-        });
-        document.querySelectorAll('#rpmModePills .rpm-mode-pill').forEach(pill => {
-            pill.addEventListener('click', () => {
-                document.querySelectorAll('#rpmModePills .rpm-mode-pill').forEach(p => p.classList.remove('active'));
-                pill.classList.add('active');
-            });
         });
         document.getElementById('rpmSavePaymentBtn')?.addEventListener('click', () => {
             this.saveNewBillPaymentRecord();

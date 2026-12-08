@@ -1,0 +1,33 @@
+/* Taking money, the same everywhere (8 Dec 2026): Record Payment and agent You got / You gave.
+   Quick amounts in one even row, mode chips that wrap, "+ Other", a small edit panel, a remark. */
+.pay-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.pay-quick[hidden] { display: none; }
+.pay-q { height: 34px; border: 1.5px solid var(--border-strong, #cbd5e1); background: #fff; color: #334155; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; padding: 0 4px; }
+.pay-q.is-full { border-color: var(--brand-primary, #15803d); color: var(--brand-primary, #15803d); }
+.pay-q.on { background: var(--brand-primary, #15803d); border-color: var(--brand-primary, #15803d); color: #fff; }
+.pay-q:disabled { opacity: .38; cursor: default; }
+
+.rpm-mode-row.pay-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.pay-modes .rpm-mode-pill { flex: 0 0 auto; min-width: 58px; height: 34px; padding: 0 12px; font-size: 13px; border-radius: 9px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pay-modes .pay-mode-add { border-style: dashed; color: #1d4ed8; border-color: #93c5fd; background: #fff; }
+
+.pay-mode-edit { margin-top: 8px; padding: 10px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; display: grid; gap: 8px; }
+.pay-mode-edit[hidden] { display: none; }
+.pay-mode-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+.pay-mode-name { height: 36px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 16px; min-width: 0; background: #fff; }
+.pay-mode-ok { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--brand-primary, #15803d); color: #fff; font: inherit; font-weight: 800; }
+.pay-mode-x { width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #475569; font-weight: 800; }
+.pay-cash-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pay-cash-seg button { height: 32px; border: 1.5px solid #cbd5e1; border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 800; color: #475569; }
+.pay-cash-seg button.on { border-color: var(--brand-primary, #15803d); background: #ecfdf5; color: var(--brand-primary, #15803d); }
+.pay-mode-del { justify-self: start; border: 0; background: none; color: #dc2626; font: inherit; font-size: 13px; font-weight: 800; padding: 2px 0; }
+
+.pay-note { display: block; width: 100%; height: 38px; margin-top: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 16px; background: #fff; }
+.rpm-hi-note { grid-column: 1 / -1; color: #475569; font-size: 12px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+
+/* Compact Record Payment: less air between the parts */
+.record-payment-modal .rpm-form-card { padding: 10px; }
+.record-payment-modal .rpm-form-head { margin-bottom: 6px; }
+.record-payment-modal .rpm-disc-toggle { margin-top: 8px; }
+.record-payment-modal .rpm-save-btn { margin-top: 10px; }
+.ag-modes { margin-top: 2px; }

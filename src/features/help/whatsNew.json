@@ -1,14 +1,26 @@
 [
     {
-        "version": "2.44.0",
+        "version": "2.45.0",
         "date": "2026-12-08",
-        "headline": "All your rates in one place",
+        "headline": "Faster payments",
         "items": [
+            {
+                "icon": "hand-coins",
+                "title": "Faster payments",
+                "text": "Record Payment has Full Due, ₹25K, ₹50K and ₹1L chips, your own payment modes (+ Other; press and hold to rename or remove) and a remark for each payment. Agent payments look the same."
+            },
             {
                 "icon": "clipboard-list",
                 "title": "Quotations stay as quotations",
                 "text": "Create Quotation opens New Bill set to Quotation. Saved quotations are only to see and share; for the work, tap New Bill and make a Final Bill."
-            },
+            }
+        ]
+    },
+    {
+        "version": "2.44.0",
+        "date": "2026-12-08",
+        "headline": "All your rates in one place",
+        "items": [
             {
                 "icon": "trending-up",
                 "title": "Rates menu",

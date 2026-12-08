@@ -2829,7 +2829,6 @@
                     <div class="rpm-form-head">
                         <span id="rpmFormTitle">Add Payment</span>
                         <button type="button" class="rpm-cancel-edit-btn" id="rpmCancelEditBtn" hidden>Cancel</button>
-                        <button type="button" class="rpm-full-fill-chip" id="rpmFillFullBalanceBtn">Full Due</button>
                     </div>
                     <div class="rpm-grid-2">
                         <div class="field-group">
@@ -2841,6 +2840,10 @@
                             <input type="number" id="rpmAmountInput" placeholder="₹ 0" min="1" step="any" inputmode="numeric">
                         </div>
                     </div>
+                    <!-- Full Due · ₹25K · ₹50K · ₹1L (payEntry.js, same in every place money is taken) -->
+                    <div id="rpmQuickAmounts" data-full-id="rpmFillFullBalanceBtn" role="group" aria-label="Quick amount"></div>
+                    <div class="rpm-mode-row" id="rpmModePills" role="radiogroup" aria-label="Payment mode"></div>
+                    <input type="text" id="rpmNoteInput" class="pay-note" maxlength="120" placeholder="Remark (optional), e.g. cheque no., who paid" aria-label="Remark">
                     <!-- Discount while settling: lowers the bill total, not counted as money received -->
                     <button type="button" class="rpm-disc-toggle" id="rpmDiscountToggleBtn">+ Give discount</button>
                     <div class="rpm-disc-wrap" id="rpmDiscountWrap" hidden>
@@ -2852,12 +2855,6 @@
                     </div>
                     <button type="button" class="rpm-settle-btn" id="rpmSettleBtn" hidden></button>
                     <p class="rpm-check-line" id="rpmCheckLine" hidden></p>
-                    <div class="rpm-mode-row" id="rpmModePills" role="radiogroup" aria-label="Payment mode">
-                        <button type="button" class="rpm-mode-pill active" data-mode="Cash" role="radio" aria-checked="true">💵 Cash</button>
-                        <button type="button" class="rpm-mode-pill" data-mode="UPI" role="radio" aria-checked="false">📱 UPI</button>
-                        <button type="button" class="rpm-mode-pill" data-mode="Bank" role="radio" aria-checked="false">🏦 Bank</button>
-                        <button type="button" class="rpm-mode-pill" data-mode="Cheque" role="radio" aria-checked="false">🧾 Cheque</button>
-                    </div>
                     <button type="button" class="btn-brand-full rpm-save-btn" id="rpmSavePaymentBtn">
                         <i data-lucide="plus" class="icon-xs"></i>
                         <span>Add Payment</span>

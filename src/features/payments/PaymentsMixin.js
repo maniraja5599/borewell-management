@@ -2,6 +2,7 @@
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { can, currentUser, isOwnerOrLocal } from '../../cloud/access.js';
 import { paymentEditCheck, paymentEditSettings } from './paymentEditRules.js';
+import { modeIsCash } from './paymentModes.js';
 
 export class PaymentsMixin {
     /** May the person on this phone change this saved payment now? (paymentEditRules.js) */
@@ -251,16 +252,7 @@ export class PaymentsMixin {
             }
         }
 
-        const fullBtn = document.getElementById('rpmFillFullBalanceBtn');
-        const room = this.getRecordPaymentRoom(item, this.rpmEditingPayId);
-        if (fullBtn) {
-            if (room > 0) {
-                fullBtn.style.display = 'inline-flex';
-                fullBtn.textContent = `Full Due: ${this.formatINR(room)}`;
-            } else {
-                fullBtn.style.display = 'none';
-            }
-        }
+        this.rpmQuick?.refresh(); // Full Due · ₹25K · ₹50K · ₹1L; ones bigger than the balance go grey
 
         const entries = this.getBillPaymentEntries(item);
         const countBadge = document.getElementById('rpmHistoryCountBadge');
@@ -294,6 +286,7 @@ export class PaymentsMixin {
                     <span>📅 ${this.escapeHtml(this.formatPaymentDateDisplay(p.date))}</span>
                     ${p.mode ? `<span class="rpm-hi-mode">${this.escapeHtml(p.mode)}</span>` : ''}
                     ${till ? `<small class="rpm-hi-till">✏️ till ${this.escapeHtml(till)}</small>` : ''}
+                    ${p.note && !p.isAdvance ? `<small class="rpm-hi-note">${this.escapeHtml(p.note)}</small>` : ''}
                 </div>
                 <div class="rpm-hi-right">
                     <span class="rpm-hi-amt">${Math.round(Number(p.amount) || 0) > 0 ? this.formatINR(p.amount) : 'Discount'}${Number(p.discount) > 0 ? `<small class="rpm-hi-disc">${Math.round(Number(p.amount) || 0) > 0 ? '+ ' : ''}${this.formatINR(p.discount)}${Math.round(Number(p.amount) || 0) > 0 ? ' discount' : ''}</small>` : ''}</span>
@@ -327,11 +320,10 @@ export class PaymentsMixin {
     }
 
     resetRecordPaymentModePills() {
-        document.querySelectorAll('#rpmModePills .rpm-mode-pill').forEach(pill => {
-            const on = pill.dataset.mode === 'Cash';
-            pill.classList.toggle('active', on);
-            pill.setAttribute('aria-checked', on ? 'true' : 'false');
-        });
+        this.rpmModes?.set('Cash');
+        this.rpmQuick?.clear();
+        const note = document.getElementById('rpmNoteInput');
+        if (note) note.value = '';
     }
 
     /** Empty form for a new payment (after a save, or when editing is cancelled). */
@@ -379,11 +371,9 @@ export class PaymentsMixin {
         if (discToggle) discToggle.hidden = disc > 0;
         // Pill of this payment; an Advance or Discount entry shows no pill and keeps its mode
         // unless one is tapped.
-        document.querySelectorAll('#rpmModePills .rpm-mode-pill').forEach(pill => {
-            const on = pill.dataset.mode === p.mode;
-            pill.classList.toggle('active', on);
-            pill.setAttribute('aria-checked', on ? 'true' : 'false');
-        });
+        this.rpmModes?.set(p.mode);
+        const noteInp = document.getElementById('rpmNoteInput');
+        if (noteInp) noteInp.value = p.isAdvance ? '' : (p.note || '');
 
         this.setRecordPaymentFormMode(p, idx);
         this.renderRecordPaymentModalContent(item);
@@ -465,13 +455,18 @@ export class PaymentsMixin {
             return;
         }
 
-        const picked = document.querySelector('#rpmModePills .rpm-mode-pill.active')?.dataset.mode;
+        const picked = this.rpmModes?.get() || 'Cash';
+        const remark = String(document.getElementById('rpmNoteInput')?.value || '').trim().slice(0, 120);
+        // A mode the owner added as "cash in hand" counts in Expenses & cash like Cash does.
+        const inHand = (m) => m !== 'Cash' && modeIsCash(this.brand, m);
         if (editing) {
             const before = this.describePaymentEntry(editing);
             const oldMode = editing.mode && editing.mode !== 'Discount' ? editing.mode : 'Cash';
             editing.date = dateVal;
             editing.amount = rawAmt;
             editing.mode = rawAmt > 0 ? (picked || oldMode) : 'Discount';
+            if (inHand(editing.mode)) editing.inHand = true; else delete editing.inHand;
+            if (!editing.isAdvance && !editing.agentCommission) { if (remark) editing.note = remark; else delete editing.note; }
             if (rawDisc > 0) editing.discount = rawDisc; else delete editing.discount;
             if (editing.isAdvance && item.snapshot) item.snapshot.initialAdvanceAmount = rawAmt;
             // Who took it stays the same; the newest edit wins when two phones merge (syncPlan).
@@ -498,6 +493,8 @@ export class PaymentsMixin {
             mode
         };
         if (rawDisc > 0) entry.discount = rawDisc;
+        if (remark) entry.note = remark;
+        if (inHand(mode)) entry.inHand = true;
         // Who took it: cash a manager collects counts in their cash in hand (Expenses & cash).
         const me = currentUser();
         if (me) entry.by = { id: me.id, name: me.name || '' };
@@ -509,6 +506,9 @@ export class PaymentsMixin {
         if (amtInput) amtInput.value = '';
         if (discInput) discInput.value = '';
         this.rpmAutoFull = false;
+        const noteBox = document.getElementById('rpmNoteInput');
+        if (noteBox) noteBox.value = ''; // the remark was for that payment only
+        this.rpmQuick?.clear();
         this.updateRecordPaymentDiscountHint();
 
         this.refreshAfterBillPaymentChange(item);
@@ -535,6 +535,7 @@ export class PaymentsMixin {
             mode: mode || 'Cash'
         };
         if (note) entry.note = String(note).slice(0, 200);
+        if (entry.mode !== 'Cash' && modeIsCash(this.brand, entry.mode)) entry.inHand = true;
         const me = currentUser();
         if (me) entry.by = { id: me.id, name: me.name || '' };
         this.ensureBillPaymentsArray(item).push(entry);

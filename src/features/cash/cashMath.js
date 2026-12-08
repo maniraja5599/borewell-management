@@ -212,7 +212,8 @@ export function cashEffect(e) {
  * one received by UPI / bank can be switched to that mode with ✏️ in Payments).
  */
 export function isCashPayment(p) {
-    return Boolean(p) && (p.mode === 'Cash' || (p.mode === 'Advance' && p.isAdvance === true));
+    // inHand: a mode the owner added as "cash in hand" (payment modes, 8 Dec 2026).
+    return Boolean(p) && (p.mode === 'Cash' || p.inHand === true || (p.mode === 'Advance' && p.isAdvance === true));
 }
 
 /** Customer payments taken in cash by this person: [{ billId, billNo, custName, date, amount, rigId }]. */

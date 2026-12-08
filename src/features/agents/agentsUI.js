@@ -6,6 +6,7 @@ import { agentLedger, ruleText, cleanRule, agentStatement, gaveSplit, gotSplit, 
 import { getAgents, findAgent, saveAgent, removeAgent, addAgentPayment, removeAgentPayment, agentsAllowed } from './agentStore.js';
 import { isOwnerOrLocal, onAccessChange } from '../../cloud/access.js';
 import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { mountQuickAmounts, mountModeChips } from '../payments/payEntry.js';
 
 const today = () => {
     const d = new Date();
@@ -148,14 +149,19 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
 
 /* ------------------------------------------------------------------ money: "You gave ₹" / "You got ₹" (Option A, 4 Dec 2026) */
 
-const modeSeg = (uid, onPick) => {
-    let mode = 'Cash';
-    const seg = el('div', { class: 'tt-seg ag-seg3', role: 'radiogroup', 'aria-label': 'Paid by' }, ['Cash', 'UPI', 'Bank'].map((m) => {
-        const r = el('input', { type: 'radio', name: `agMode${uid}`, value: m, checked: m === mode });
-        r.addEventListener('change', () => { mode = m; onPick?.(m); });
-        return el('label', {}, [r, el('span', { text: m })]);
-    }));
-    return { seg, get: () => mode };
+// Paid by: the same mode chips as Record Payment (+ Other, long-press to rename / remove).
+const modeSeg = (app) => {
+    const seg = el('div', { class: 'rpm-mode-row ag-modes', role: 'radiogroup', 'aria-label': 'Paid by' });
+    const holder = el('div', {}, [seg]);
+    const chips = mountModeChips(seg, app);
+    return { seg: holder, get: () => chips.get() };
+};
+// Full Due · ₹25K · ₹50K · ₹1L above the amount, as in Record Payment.
+const quickRow = (amt, getRoom, onPick) => {
+    const box = el('div', { role: 'group', 'aria-label': 'Quick amount' });
+    const q = mountQuickAmounts(box, { getRoom, onPick: (n) => { amt.value = String(n); amt.dispatchEvent(new Event('input', { bubbles: true })); onPick?.(); } });
+    amt.addEventListener('input', () => { if (!box.contains(document.activeElement)) q.clear(); });
+    return { el: box, refresh: q.refresh };
 };
 
 const billLabel = (b, fmt, due) => {
@@ -217,7 +223,7 @@ function openGaveForm(app, agentObj, onDone) {
     const uid = Math.random().toString(36).slice(2, 7);
     const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: due > 0 ? `e.g. ${due}` : 'e.g. 5000', value: due > 0 ? String(due) : '' });
     const date = input(`agDate${uid}`, { type: 'date', value: today() });
-    const { seg, get: mode } = modeSeg(uid);
+    const { seg, get: mode } = modeSeg(app);
     const note = input(`agPayNote${uid}`, { placeholder: 'e.g. For November bores · diesel money', maxlength: 200 });
     const split = el('div', { class: 'ag-split', 'aria-live': 'polite' });
     const saveBtn = btn('Save', { kind: 'danger', ic: 'check', cls: 'ag-wide ag-save-gave', onclick: () => save() });
@@ -246,7 +252,7 @@ function openGaveForm(app, agentObj, onDone) {
         onDone?.();
     };
     sh.body.append(
-        el('div', { class: 'tt-card' }, [field(`agAmt${uid}`, 'Amount ₹', amt), split]),
+        el('div', { class: 'tt-card' }, [field(`agAmt${uid}`, 'Amount ₹', amt), quickRow(amt, () => due).el, split]),
         el('div', { class: 'tt-card' }, [
             el('div', { class: 'tt-field' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg]),
             field(`agDate${uid}`, 'Date', date),
@@ -270,15 +276,16 @@ function openGotForm(app, agentObj, onDone) {
     let pick = null;
     const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: 'e.g. 10000' });
     const date = input(`agDate${uid}`, { type: 'date', value: today() });
-    const { seg, get: mode } = modeSeg(uid);
+    const { seg, get: mode } = modeSeg(app);
     const note = input(`agPayNote${uid}`, { placeholder: 'e.g. Cash at site', maxlength: 200 });
     const split = el('div', { class: 'ag-split', 'aria-live': 'polite' });
     const saveBtn = btn('Save', { kind: 'pri', ic: 'check', cls: 'ag-wide ag-save-got', onclick: () => save() });
-    const picker = billPicker(app, { uid, fmt, suggest: led.bills.filter((r) => r.due > 0).map((r) => ({ bill: r.bill, due: r.due })), label: 'Which bill?', onChange: (r) => { pick = r; if (r && !digits(amt.value)) amt.value = String(r.due || ''); paintSplit(); } });
+    const picker = billPicker(app, { uid, fmt, suggest: led.bills.filter((r) => r.due > 0).map((r) => ({ bill: r.bill, due: r.due })), label: 'Which bill?', onChange: (r) => { pick = r; if (r && !digits(amt.value)) amt.value = String(r.due || ''); quick?.refresh(); paintSplit(); } });
     const pickerWrap = el('div', { class: 'ag-pick-wrap' }, [picker.el]);
+    const quick = quickRow(amt, () => (forWhat === 'collect' ? led.heOwes : forWhat === 'back' ? led.advance : (pick?.due || 0)));
     const choice = (k, title, sub) => {
         const r = el('input', { type: 'radio', name: `agFor${uid}`, value: k, checked: k === forWhat });
-        r.addEventListener('change', () => { forWhat = k; prefill(); paintSplit(); });
+        r.addEventListener('change', () => { forWhat = k; prefill(); quick.refresh(); paintSplit(); });
         return el('label', { class: 'ag-for' }, [r, el('span', { class: 'ag-line-main' }, [el('strong', { text: title }), el('small', { text: sub })])]);
     };
     const choices = el('div', { class: 'ag-fors', role: 'radiogroup', 'aria-label': 'What is this money for?' }, [
@@ -329,7 +336,7 @@ function openGotForm(app, agentObj, onDone) {
     };
     sh.body.append(
         el('div', { class: 'tt-card' }, [choices, pickerWrap]),
-        el('div', { class: 'tt-card' }, [field(`agAmt${uid}`, 'Amount ₹', amt), split]),
+        el('div', { class: 'tt-card' }, [field(`agAmt${uid}`, 'Amount ₹', amt), quick.el, split]),
         el('div', { class: 'tt-card' }, [
             el('div', { class: 'tt-field' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg]),
             field(`agDate${uid}`, 'Date', date),

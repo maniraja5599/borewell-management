@@ -427,4 +427,34 @@ await step('14 saved bill close + relaunch', async () => {
     check('14a relaunch: no saved bill open, clean New Bill, page not locked', !s2.lock && !s2.saved && !s2.cust && !s2.depth, s2);
 });
 
+// ---------- 15. Record Payment: quick amounts, + Other mode, remark (8 Dec 2026) ----------
+await step('15 quick amounts, own mode, remark', async () => {
+    // Test data: take the payments off one test bill so it has a balance again.
+    const id = await app(() => { const a = window.boreBillApp; const b = a.history.find((x) => x.snapshot?.docType === 'INVOICE' && Number(x.snapshot?.grandTotal) >= 30000); if (!b) return null; b.payments = []; a.syncBillPaymentSnapshot(b); return b.id; });
+    if (!id) { check('15 a bill with ₹30,000+ due to test on', false, 'none'); return; }
+    await app((id) => window.boreBillApp.openRecordPaymentModal(id), id); await wait(400);
+    const chips = await app(() => [...document.querySelectorAll('#rpmQuickAmounts .pay-q')].map((b) => b.textContent + (b.disabled ? '(off)' : '')));
+    await app(() => [...document.querySelectorAll('#rpmQuickAmounts .pay-q')].find((b) => b.textContent === '₹25K').click());
+    const amt = await app(() => document.getElementById('rpmAmountInput').value);
+    check('15 chips Full Due · ₹25K · ₹50K · ₹1L; ₹25K fills 25000', chips.slice(0, 2).join() === 'Full Due,₹25K' && chips.length === 4 && amt === '25000', { chips, amt });
+    await app(() => document.querySelector('#rpmModePills .pay-mode-add').click()); await wait(150);
+    await app(() => {
+        const box = document.querySelector('.pay-mode-edit .pay-mode-name');
+        box.value = 'Driver cash';
+        [...document.querySelectorAll('.pay-mode-edit .pay-cash-seg button')].find((b) => b.textContent === 'Cash in hand').click();
+        document.querySelector('.pay-mode-edit .pay-mode-ok').click();
+    });
+    await wait(200);
+    const picked = await app(() => document.querySelector('#rpmModePills .rpm-mode-pill.active')?.dataset.mode);
+    await app(() => { const n = document.getElementById('rpmNoteInput'); n.value = 'Given to Murugan at site'; });
+    await clickId('rpmSavePaymentBtn'); await wait(600);
+    const saved = await app((id) => { const a = window.boreBillApp; const b = a.history.find((x) => x.id === id); const p = b.payments[b.payments.length - 1]; return { p, list: document.getElementById('rpmHistoryList').innerText, modes: a.brand.paymentModes }; }, id);
+    check('15a "+ Other" adds Driver cash (cash in hand), picked, saved with the remark', picked === 'Driver cash' && saved.p.mode === 'Driver cash' && saved.p.inHand === true && saved.p.note === 'Given to Murugan at site' && saved.p.amount === 25000, saved.p);
+    check('15b the remark shows under the payment', /Given to Murugan at site/.test(saved.list), saved.list.slice(0, 300));
+    const after = await app(() => document.getElementById('rpmNoteInput').value);
+    check('15c remark box is empty for the next payment', after === '', after);
+    await p.screenshot({ path: `${OUT}/b15_record_payment.png` });
+    await clickId('closeRecordPaymentModalBtn'); await wait(300);
+});
+
 await finish();

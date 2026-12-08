@@ -96,12 +96,13 @@ export const HELP_TOPICS = [
         steps: [
             'Tap Bills and tap the bill.',
             'Tap Add Payment.',
-            'Type the amount and choose Cash, UPI, Bank or Cheque.',
-            'Save. The balance due goes down.'
+            'Type the amount, or tap Full Due, ₹25K, ₹50K or ₹1L.',
+            'Pick how it came: Cash, UPI, Bank, Cheque. A new way? Tap + Other, name it, and say Cash in hand or To account. Press and hold a mode to rename or remove it.',
+            'Add a remark if you want (cheque no., who paid), then Add Payment. The balance due goes down.'
         ],
-        example: 'Bill ₹45,000, advance ₹10,000 → due ₹35,000. He pays ₹20,000 by UPI → due ₹15,000.',
-        ui: ['Add Payment'],
-        go: 'history', words: 'payment paid received kaasu panam collect money balance'
+        example: 'Bill ₹1,48,500, advance ₹20,000 → due ₹1,28,500. Tap ₹50K, pick UPI, remark "2nd payment" → due ₹78,500.',
+        ui: ['Add Payment', 'Full Due', '+ Other', 'Cash in hand', 'To account'],
+        go: 'history', words: 'payment paid received kaasu panam collect money balance mode upi gpay remark note'
     },
     {
         id: 'due', group: 'money', icon: 'wallet', title: 'Who still owes money',

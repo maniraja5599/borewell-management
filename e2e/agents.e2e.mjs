@@ -201,6 +201,7 @@ await step('6 agent account', async () => {
     check('6c account: advance ₹1,050 more than his commission, line "You gave"', /Advance more than his commission\s*₹1,050/.test(t) && /You gave \(advance\)|You gave/.test(t), t.slice(0, 600));
     // You got ₹1,000 on bill B, found by searching the customer's name
     await clickInSheet('You got ₹'); await wait(300);
+    await p.screenshot({ path: `${OUT}/a6g_got_form.png` });
     await clickInSheet('A bill'); await wait(200);
     await typeSheet('agBillQ', 'Kannan'); await wait(250);
     const found = await app((ts) => [...eval(ts).querySelectorAll('.ag-pick-row strong')].map((x) => x.textContent), topSheet);
