@@ -279,4 +279,31 @@ await step('9 old bill re-save', async () => {
     check('9a old bill loads and re-saves: same total, same payments, no agent block added', after.total === before.total && JSON.stringify(after.pays) === JSON.stringify(before.pays) && !raw, { before, after, raw });
 });
 
+// ---------- 10. customer without a mobile number (8 Dec 2026) ----------
+await step('10 customer with no number', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(300);
+    await newBill();
+    await app(() => window.boreBillApp.openCustomerPopupModal({ fromBill: true })); await wait(500);
+    const lbl = await app(() => document.querySelector('label[for="crmCustPhone"]')?.textContent || '');
+    check('10a mobile box says optional, "No number" button is there', /optional/i.test(lbl) && await app(() => !!document.getElementById('crmNoNumberBtn')), lbl);
+    await typeInto('crmCustName', 'Velu');
+    await typeInto('crmCustPhone', '98');
+    await clickId('crmNoNumberBtn'); await wait(200);
+    await typeInto('crmCustVillage', 'Kangeyam');
+    await clickId('saveCrmCustomerBtn'); await wait(700);
+    const s1 = await app(() => ({ name: window.boreBillApp.state.custName, c: window.boreBillApp.customers.filter((c) => c.name === 'Velu').map((c) => ({ phone: c.phone, village: c.village })) }));
+    check('10b saved with no number and picked for the bill', s1.name === 'Velu' && s1.c.length === 1 && s1.c[0].phone === '' && s1.c[0].village === 'Kangeyam', s1);
+    // another Velu from another place, also no number: a separate customer
+    await newBill();
+    await app(() => window.boreBillApp.openCustomerPopupModal({ fromBill: true })); await wait(500);
+    await typeInto('crmCustName', 'Velu'); await typeInto('crmCustVillage', 'Palladam');
+    await clickId('saveCrmCustomerBtn'); await wait(700);
+    const n = await app(() => window.boreBillApp.customers.filter((c) => c.name === 'Velu').length);
+    check('10c same name, other place, no number: kept as a different customer', n === 2, n);
+    await typeInto('totalDepth', 100); await wait(200);
+    await saveBill();
+    const b = (await bills())[0];
+    check('10d bill saves without a number', b.cust === 'Velu' && b.total > 0, b);
+});
+
 await finish();

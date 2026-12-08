@@ -14,7 +14,7 @@ export const I18N_DICTIONARY = {
         clearCust: "Clear",
         saveToCustomerBook: "Save Party",
         customerName: "Customer Name *",
-        phoneNumber: "Mobile / WhatsApp No *",
+        phoneNumber: "Mobile / WhatsApp No (optional)",
         customerPlaceLabel: "Customer Place *",
         villageLocation: "Service Site Location",
         billNo: "Bill / Quote # (Auto)",

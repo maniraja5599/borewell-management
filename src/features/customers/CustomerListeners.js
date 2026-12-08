@@ -286,6 +286,15 @@ export class CustomerListeners {
             }
         });
 
+        // "No number": the customer has none or does not want to give it. Clears the box, goes to Place.
+        document.getElementById('crmNoNumberBtn')?.addEventListener('click', () => {
+            const ph = document.getElementById('crmCustPhone');
+            if (ph) ph.value = '';
+            this.updateCrmPhoneValidationUI(false);
+            this.showToast('No mobile number: fine. You can add it later (Edit).');
+            document.getElementById('crmCustVillage')?.focus();
+        });
+
         document.getElementById('saveCrmCustomerBtn')?.addEventListener('click', () => {
             const editId = document.getElementById('crmEditCustomerId').value;
             const fromBill = document.getElementById('crmPopupFromBill')?.value === 'true';
@@ -302,15 +311,18 @@ export class CustomerListeners {
                 return;
             }
 
+            // A customer may have no number, or not want to give it (owner, 8 Dec 2026): empty = no number.
             const phoneVal = this.validateMobileNumber(rawPhone, selectedCode);
-            if (!phoneVal.valid) {
+            const noNumber = phoneVal.isEmpty === true;
+            if (noNumber) { phoneVal.fullPhone = ''; phoneVal.digits = ''; }
+            if (!phoneVal.valid && !noNumber) {
                 this.updateCrmPhoneValidationUI(false);
                 document.getElementById('crmCustPhone')?.focus();
                 this.showToast(`⚠️ Invalid Mobile Number: ${phoneVal.message}`);
                 return;
             }
 
-            const dupCust = (this.customers || []).find(c =>
+            const dupCust = noNumber ? null : (this.customers || []).find(c =>
                 c.id !== editId && this.normalizeMobileNumber(c.phone) === phoneVal.digits
             );
             if (dupCust && fromBill && !editId) {
@@ -336,7 +348,7 @@ export class CustomerListeners {
             }
 
             // Remember chosen country code as the default for next time!
-            this.setDefaultCountryCode(phoneVal.countryCode);
+            if (!noNumber) this.setDefaultCountryCode(phoneVal.countryCode);
 
             let savedRecord = null;
             if (editId) {
@@ -357,11 +369,16 @@ export class CustomerListeners {
                 this.renderCustomerDirectory();
                 this.showToast('✅ Customer updated!');
             } else {
-                savedRecord = this.upsertCustomerRecord({
+                // No number: a customer with the same name AND place is the same person; else a new one.
+                const sameNoNum = noNumber ? (this.customers || []).find((c) => !this.normalizeMobileNumber(c.phone)
+                    && (c.name || '').trim().toLowerCase() === name.toLowerCase()
+                    && (c.village || '').trim().toLowerCase() === village.toLowerCase()) : null;
+                savedRecord = sameNoNum || this.upsertCustomerRecord({
                     name,
                     phone: phoneVal.fullPhone,
                     countryCode: phoneVal.countryCode,
-                    village
+                    village,
+                    matchByName: !noNumber
                 });
                 this.showToast(fromBill ? `✅ Saved ${name} — now choose Service Site!` : '✅ Customer added to Ledger!');
             }

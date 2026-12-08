@@ -2,7 +2,7 @@
 import { STORAGE_KEYS } from '../../data/storage.js';
 
 export class CustomerRecordMixin {
-    upsertCustomerRecord({ name, phone, countryCode = null, village, site = '', allowOverwrite = false }) {
+    upsertCustomerRecord({ name, phone, countryCode = null, village, site = '', allowOverwrite = false, matchByName = true }) {
         const cleanName = (name || '').trim();
         const parsed = this.parsePhoneWithCountryCode(phone, countryCode || this.defaultCountryCode);
         const cleanPhone = parsed.localDigits;
@@ -15,7 +15,7 @@ export class CustomerRecordMixin {
         if (cleanPhone.length >= parsed.meta.minLen) {
             existing = this.customers.find(c => this.normalizeMobileNumber(c.phone) === cleanPhone);
         }
-        if (!existing && cleanName && !cleanPhone) {
+        if (!existing && matchByName && cleanName && !cleanPhone) {
             existing = this.customers.find(c => c.name.toLowerCase() === cleanName.toLowerCase());
         }
 

@@ -2524,7 +2524,7 @@
                     <input type="text" id="crmCustName" placeholder="e.g. R. Senthil Kumar" autocomplete="off">
                 </div>
                 <div class="field-group">
-                    <label for="crmCustPhone" data-i18n="phoneNumber">Mobile / WhatsApp No *</label>
+                    <label for="crmCustPhone" data-i18n="phoneNumber">Mobile / WhatsApp No (optional)</label>
                     <div class="country-phone-input-group" id="crmPhoneGroupWrap">
                         <select id="crmCustCountryCode" class="country-code-select" aria-label="Customer Country Code" title="Select Country Code">
                             <option value="+91">🇮🇳 +91</option>
@@ -2545,6 +2545,7 @@
                         </select>
                         <input type="tel" id="crmCustPhone" placeholder="10-digit Mobile No" maxlength="10" inputmode="numeric" autocomplete="off">
                     </div>
+                    <button type="button" class="crm-no-number" id="crmNoNumberBtn">No number</button>
                     <div class="phone-val-hint" id="crmPhoneValHint" style="display: none;"></div>
                 </div>
                 <div class="phone-dup-alert" id="crmPhoneDupAlert" style="display: none;"></div>
