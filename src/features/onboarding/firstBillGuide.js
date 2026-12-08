@@ -124,6 +124,10 @@ export function initFirstBillGuide(app) {
         const s = state();
         const onBill = document.getElementById('tab-bill')?.classList.contains('active');
         if (!card || !onBill || !shouldShowGuide({ hidden: get(HIDE_KEY), bills: s.bills })) { clearCoach(); return; }
+        // Not while typing: the tip above a box vanished on the first digit and the page jumped (8 Dec 2026).
+        // It moves on when the keyboard closes (focusout below).
+        const typing = document.activeElement?.matches?.('#tab-bill input, #tab-bill textarea');
+        if (typing && coachTip) return;
         const step = billCoachStep(coachState());
         const target = COACH_TARGET[step.id]?.();
         if (!target || target.offsetParent === null) { clearCoach(); return; }
@@ -263,6 +267,9 @@ export function initFirstBillGuide(app) {
     // The preview popup shows a moment after calculateAndRender (billPreviewPopup.js): it calls this
     // when it opens or closes, so step 5 "Tap Save" appears at once.
     app.refreshFirstBillCoach = () => { try { coach(); } catch { /* ignore */ } };
+    document.addEventListener('focusout', () => setTimeout(() => {
+        if (!document.activeElement?.matches?.('#tab-bill input, #tab-bill textarea')) { try { coach(); } catch { /* ignore */ } }
+    }, 200));
     document.querySelectorAll('.b-nav-item[data-tab="tab-rates"]').forEach((b) => b.addEventListener('click', () => set(RATES_SEEN_KEY)));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 

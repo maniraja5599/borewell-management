@@ -3,7 +3,8 @@
 //
 // An agent (list 'agents', sync kind 'agent'):
 //   { id, name, phone, place, note,
-//     rule: { type: 'perft' | 'fixed' | 'none', drill, casing7, casing10, fixed },   usual commission
+//     rule: { type: 'perft' | 'fixed' | 'none', drill, casing7, casing10, fixed, extra },   usual commission
+//           extra = ₹ added once per bore on top of the per-ft commission (8 Dec 2026; only when > 0)
 //     discount,            usual discount on his customers' bills (₹, goes in the bill's Discount box)
 //     rateProfileId,       rate card used for his bores ('' = the card in use)
 //     payments: [{ id, date, amount, kind: 'paid' | 'advance', mode, note, createdAt, by }],
@@ -31,7 +32,10 @@ const rate = (v) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
 export function cleanRule(rule) {
     const r = rule && typeof rule === 'object' ? rule : {};
     const type = RULE_TYPES.includes(r.type) ? r.type : 'none';
-    return { type, drill: rate(r.drill), casing7: rate(r.casing7), casing10: rate(r.casing10), fixed: money(r.fixed) };
+    const out = { type, drill: rate(r.drill), casing7: rate(r.casing7), casing10: rate(r.casing10), fixed: money(r.fixed) };
+    // Per ft + an extra ₹ for this bore. Kept off the rule when 0, so old rules stay exactly as saved.
+    if (type === 'perft' && money(r.extra) > 0) out.extra = money(r.extra);
+    return out;
 }
 
 /**
@@ -54,6 +58,7 @@ export function commissionFor(rule, bill) {
         { key: 'casing10', label: '10" casing', ft: ft(b.pvc10Length), rate: r.casing10 }
     ];
     const parts = rows.filter((p) => p.rate > 0).map((p) => ({ ...p, amount: Math.round(p.ft * p.rate) }));
+    if (r.extra > 0) parts.push({ key: 'extra', label: 'Extra for this bore', ft: 0, rate: 0, amount: r.extra });
     return { amount: parts.reduce((s, p) => s + p.amount, 0), parts };
 }
 
@@ -66,6 +71,7 @@ export function ruleText(rule, fmt = (n) => `₹${n}`) {
     if (r.drill > 0) bits.push(`${fmt(r.drill)}/ft drilling`);
     if (r.casing7 > 0) bits.push(`7" ${fmt(r.casing7)}/ft`);
     if (r.casing10 > 0) bits.push(`10" ${fmt(r.casing10)}/ft`);
+    if (r.extra > 0) bits.push(`+ ${fmt(r.extra)} extra`);
     return bits.length ? bits.join(' · ') : 'No commission';
 }
 

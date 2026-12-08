@@ -139,7 +139,7 @@ export class ShareExportMixin {
             if (paymentStatus === 'paid') {
                 lines.push(`✅ *Payment Status : PAID*`);
             } else if ((res.advancePaidAmount || 0) > 0) {
-                lines.push(`✅ Advance Paid : − ${this.formatINR(res.advancePaidAmount)}`);
+                lines.push(`✅ ${this.paidLabelFor(res)} : − ${this.formatINR(res.advancePaidAmount)}`);
                 lines.push(`*🔴 BALANCE DUE : ${this.formatINR(res.balancePayable)}*`);
             } else if (paymentStatus === 'unpaid') {
                 lines.push(`*🔴 BALANCE DUE : ${this.formatINR(res.grandTotal)}*`);

@@ -1524,6 +1524,7 @@ const ruleText = (r) => {
     if (!r || typeof r !== 'object' || r.type === 'none') return '';
     if (r.type === 'fixed') return Number(r.fixed) ? `₹${num(r.fixed)} per bore` : '';
     const parts = [['drill', 'drilling'], ['casing7', '7" casing'], ['casing10', '10" casing']].filter(([k]) => Number(r[k])).map(([k, l]) => `₹${num(r[k])}/ft ${l}`);
+    if (Number(r.extra)) parts.push(`+ ₹${num(r.extra)} extra`);
     return parts.join(' · ');
 };
 async function agents() {

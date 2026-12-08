@@ -554,6 +554,8 @@ export class ReceiptMixin {
             advRow.style.display = res.advancePaidAmount > 0 ? 'flex' : 'none';
             balRow.style.display = 'flex';
             document.getElementById('rcptAdvanceAmount').textContent = `− ${this.formatINR(res.advancePaidAmount)}`;
+            const advLbl = advRow.querySelector('span');
+            if (advLbl) advLbl.textContent = this.paidLabelFor(res);
             document.getElementById('rcptBalanceAmount').textContent = this.formatINR(res.balancePayable);
         } else {
             advRow.style.display = 'none';

@@ -3,6 +3,7 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { can, currentUser, isOwnerOrLocal } from '../../cloud/access.js';
 import { paymentEditCheck, paymentEditSettings } from './paymentEditRules.js';
 import { modeIsCash } from './paymentModes.js';
+import { paidLabel } from './paidLabel.js';
 
 export class PaymentsMixin {
     /** May the person on this phone change this saved payment now? (paymentEditRules.js) */
@@ -115,6 +116,12 @@ export class PaymentsMixin {
         const disc = Math.max(0, Math.round(Number(p?.discount) || 0));
         if (amt <= 0 && disc > 0) return `Discount ${this.formatINR(disc)}`;
         return disc > 0 ? `${this.formatINR(amt)} + ${this.formatINR(disc)} discount` : this.formatINR(amt);
+    }
+
+    /** "Advance Paid" or "Paid" for the bill on screen (paidLabel.js). A new bill only has its advance. */
+    paidLabelFor() {
+        const item = this.loadedHistoryBillId ? (this.history || []).find((h) => h.id === this.loadedHistoryBillId) : null;
+        return item?.snapshot ? paidLabel(item.snapshot) : 'Advance Paid';
     }
 
     syncBillPaymentSnapshot(item) {

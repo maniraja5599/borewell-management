@@ -121,13 +121,21 @@ await step('3 agent pays bill − commission', async () => {
     await typeInto('totalDepth', 300); await typeInto('pvc7Length', 40); await wait(300);
     await pickRadio('agbBooking', 'agent'); await wait(400);
     await clickInSheet('Selvaraj'); await wait(400);
-    await pickRadio('agbMode', 'agentNet'); await wait(300);
+    // New Bill does not ask "Who pays us?" (8 Dec 2026): the customer pays us, commission owed to the agent.
     const t = await cardText();
-    check('3b card says agent pays the bill less ₹2,300', /2,300/.test(t), t.slice(0, 500));
+    const asks = await app(() => !!document.querySelector('#agentBookingCard input[name="agbMode"]'));
+    check('3b new bill: no "Who pays us?", commission ₹2,300 shown', !asks && /2,300/.test(t) && !/Who pays us/.test(t), t.slice(0, 500));
     await saveBill();
-    const b = (await bills())[0]; billB = b;
+    let b = (await bills())[0];
+    check('3c saved as "customer pays us" with ₹2,300 commission, no "Via agent" payment', b.agent?.mode === 'customer' && b.agent.commission === 2300 && !b.pays.some((x) => x.ac), b);
+    // A saved bill can still be changed to "agent pays bill − commission"
+    await app((id) => window.boreBillApp.loadBillFromHistory(id), b.id); await wait(600);
+    await clickId('saveBillHistoryBtn'); await wait(500);
+    await pickRadio('agbMode', 'agentNet'); await wait(300);
+    await saveBill();
+    b = (await bills()).find((x) => x.id === b.id); billB = b;
     const ac = b.pays.find((x) => x.ac);
-    check('3c commission kept by agent saved as a "Via agent" payment of ₹2,300', b.agent?.mode === 'agentNet' && ac && ac.id === `agc_${b.id}` && ac.amount === 2300 && ac.mode === 'Via agent', b);
+    check('3c2 saved bill switched to agent pays bill − commission: "Via agent" payment ₹2,300', b.agent?.mode === 'agentNet' && ac && ac.id === `agc_${b.id}` && ac.amount === 2300 && ac.mode === 'Via agent', b);
     // edit: change to agent pays full → commission payment goes away
     await app((id) => window.boreBillApp.loadBillFromHistory(id), b.id); await wait(600);
     check('3d opening the saved bill brings the booking back', (await app(() => window.boreBillApp.state.agentBooking?.mode)) === 'agentNet');
@@ -156,8 +164,8 @@ await step('4 bill in agent\'s name', async () => {
     await app(() => [...document.querySelectorAll('#agentBookingCard button')].find((b) => /Customer name not known/.test(b.textContent))?.click()); await wait(400);
     const st = await app(() => ({ name: window.boreBillApp.state.custName, b: window.boreBillApp.state.agentBooking }));
     check('4a customer becomes "Murugesan\'s customer" and agent pays', st.name === "Murugesan's customer" && st.b?.noName && st.b.mode !== 'customer', st);
-    const off = await app(() => document.querySelector('input[name="agbMode"][value="customer"]')?.disabled);
-    check('4b "Customer pays us" is locked for a no-name bill', off === true);
+    const asks = await app(() => !!document.querySelector('#agentBookingCard input[name="agbMode"]'));
+    check('4b no-name new bill: agent pays (bill − commission), no "Who pays us?" to pick', !asks && st.b?.mode === 'agentNet', st.b);
     await saveBill();
     const b = (await bills())[0];
     check('4c saved with fixed ₹3,000 commission, no customer added to the list', b.cust === "Murugesan's customer" && b.agent?.commission === 3000 && b.agent.noName === true && !(await app(() => window.boreBillApp.customers.some((c) => /Murugesan/.test(c.name)))), b);

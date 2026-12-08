@@ -59,6 +59,7 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
     const c7In = num('agC7', rule.casing7, 'e.g. 20');
     const c10In = num('agC10', rule.casing10, 'e.g. 50');
     const fixedIn = num('agFixed', rule.fixed, 'e.g. 3000');
+    const extraIn = num('agExtra', rule.extra, 'e.g. 1000');
     const discIn = num('agDisc', a.discount, 'e.g. 1000');
     const noteIn = el('textarea', { id: `agNote${uid}`, class: 'tt-input ag-note', rows: '2', maxlength: '500', placeholder: 'e.g. Takes ₹2,000 extra from customers · we give ₹1,000 discount' });
     noteIn.value = a.note || '';
@@ -66,7 +67,8 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
     const perftBox = el('div', { class: 'ag-rule-grid' }, [
         field(`agDrill${uid}`, 'Drilling ₹/ft', drillIn, 'On total depth'),
         field(`agC7${uid}`, '7" casing ₹/ft', c7In, 'Not on "drilling only"'),
-        field(`agC10${uid}`, '10" casing ₹/ft', c10In)
+        field(`agC10${uid}`, '10" casing ₹/ft', c10In),
+        field(`agExtra${uid}`, 'Extra ₹ per bore', extraIn, 'Added on top of the ₹/ft (optional)')
     ]);
     const fixedBox = el('div', {}, [field(`agFixed${uid}`, '₹ for each bore', fixedIn, 'Same amount whatever the depth')]);
     const noneBox = el('p', { class: 'ag-muted', text: 'No commission. You can still put a commission on one bill.' });
@@ -94,7 +96,7 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
         if (dup) { sh.say(`"${dup.name}" is already in your agents.`); return; }
         const saved = saveAgent({
             id: a.id, name, phone: ph ? `+91${ph}` : '', place: placeIn.value, note: noteIn.value,
-            rule: { type, drill: drillIn.value, casing7: c7In.value, casing10: c10In.value, fixed: fixedIn.value },
+            rule: { type, drill: drillIn.value, casing7: c7In.value, casing10: c10In.value, fixed: fixedIn.value, extra: extraIn.value },
             discount: discIn.value, rateProfileId: cardSel.value
         });
         sh.close();

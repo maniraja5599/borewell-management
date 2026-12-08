@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.46.0",
+        "date": "2026-12-08",
+        "headline": "Agents and bills, a little clearer",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Agents: extra ₹ and simpler new bill",
+                "text": "An agent's commission can be ₹ per ft plus an Extra ₹ per bore. New Bill no longer asks \"Who pays us?\": the customer pays you (a bill in the agent's name: the agent pays). A saved bill can still change it."
+            },
+            {
+                "icon": "file-text",
+                "title": "Paid on the bill",
+                "text": "The bill and PDF say \"Advance Paid\" while only the advance is in; after a later payment it says \"Paid\"."
+            },
+            {
+                "icon": "smartphone",
+                "title": "Steady screen while typing",
+                "text": "Typing on New Bill no longer makes the page jump up or down."
+            }
+        ]
+    },
+    {
         "version": "2.45.0",
         "date": "2026-12-08",
         "headline": "Faster payments",

@@ -169,7 +169,7 @@ export function openAgentPicker(app, onPick, { title = 'Booked by which agent?' 
  * sheet. get() → current booking; set(patch, redraw) saves it; bill() → the bill's figures.
  * Number boxes update the amounts in place (no redraw under the finger).
  */
-function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false }) {
+function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, askMode = true }) {
     const fmt = (n) => app.formatINR(n);
     const b = get();
     const rule = cleanRule(b.rule);
@@ -184,7 +184,7 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false }) 
         const c = cur.mode === 'agentFull' ? 0 : com.amount;
         const pvc7Drill = bill()?.pvc7Mode === 'drill' && r.casing7 > 0;
         parts.replaceChildren(...(r.type === 'perft' ? [
-            ...com.parts.map((p) => el('div', { class: 'agb-part' }, [el('span', { text: `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
+            ...com.parts.map((p) => el('div', { class: 'agb-part' }, [el('span', { text: p.key === 'extra' ? p.label : `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
             pvc7Drill ? el('small', { class: 'ag-muted', text: '7" is "drilling only" on this bill: no 7" commission.' }) : null,
             !com.parts.length ? el('small', { class: 'ag-muted', text: 'Type ₹ per ft above (e.g. 5 for drilling).' }) : null
         ].filter(Boolean) : []));
@@ -210,7 +210,8 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false }) 
             box.append(el('div', { class: 'ag-rule-grid' }, [
                 field(`${idp}Drill`, 'Drilling ₹/ft', numIn('Drill', 'drill', 'e.g. 5')),
                 field(`${idp}C7`, '7" casing ₹/ft', numIn('C7', 'casing7', 'e.g. 20')),
-                field(`${idp}C10`, '10" casing ₹/ft', numIn('C10', 'casing10', 'e.g. 50'))
+                field(`${idp}C10`, '10" casing ₹/ft', numIn('C10', 'casing10', 'e.g. 50')),
+                field(`${idp}Extra`, 'Extra ₹ (this bore)', numIn('Extra', 'extra', 'e.g. 1000'))
             ]), parts);
         } else if (rule.type === 'fixed') {
             box.append(field(`${idp}Fixed`, '₹ for this bore', numIn('Fixed', 'fixed', 'e.g. 3000')));
@@ -220,8 +221,8 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false }) 
         box.append(el('div', { class: 'agb-total' }, [el('span', { text: 'Commission' }), totalEl]));
         kids.push(box);
     }
-    kids.push(el('div', { class: 'agb-sub', text: 'Who pays us?' }));
-    kids.push(el('div', { class: 'agb-modes', role: 'radiogroup', 'aria-label': 'Who pays us?' }, MODES.map((m) => {
+    if (askMode) kids.push(el('div', { class: 'agb-sub', text: 'Who pays us?' }));
+    if (askMode) kids.push(el('div', { class: 'agb-modes', role: 'radiogroup', 'aria-label': 'Who pays us?' }, MODES.map((m) => {
         const disabled = noNameLock && m === 'customer' && b.noName;
         const r = el('input', { type: 'radio', name: `${idp}Mode`, value: m, checked: b.mode === m, disabled });
         r.addEventListener('change', () => set({ mode: m }, true));
@@ -281,13 +282,20 @@ function renderCard(app) {
             kids.push(el('button', { type: 'button', class: 'agb-soft', onclick: () => setNoName(app) }, [icon('user-x'), el('span', { text: 'Customer name not known? Make the bill in the agent\'s name' })]));
         }
 
+        // New Bill does not ask "Who pays us?" (owner, 8 Dec 2026): the customer pays us, or, for a bill in
+        // the agent's name, the agent pays the bill less his commission. A saved bill can still change it.
+        // A saved bill opened to edit keeps its own choice (and shows it).
+        const fresh = isNewBill(app);
+        const wantMode = b.noName ? 'agentNet' : 'customer';
+        if (fresh && b.mode !== wantMode) setBooking(app, { ...b, mode: wantMode });
         const ed = bookingEditor(app, {
             get: () => booking(app),
             set: (patch, redraw) => { setBooking(app, { ...booking(app), ...patch }); if (redraw) renderCard(app); },
             bill: () => liveBill(app),
             total: () => Math.round(Number(liveBill(app).grandTotal) || 0),
             idp: 'agb',
-            noNameLock: true
+            noNameLock: true,
+            askMode: !fresh
         });
         kids.push(...ed.kids);
         cardHost._paint = ed.paint;

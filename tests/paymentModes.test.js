@@ -40,3 +40,26 @@ describe('payment modes', () => {
         expect(quickAmounts(0)[0].off).toBe(true);
     });
 });
+
+import { paidLabel } from '../src/features/payments/paidLabel.js';
+import { commissionFor, cleanRule, ruleText } from '../src/features/agents/agentMath.js';
+
+describe('bill paper: Advance Paid or Paid', () => {
+    it('only the advance → Advance Paid; a payment after the bill → Paid; old bills work', () => {
+        expect(paidLabel({ initialAdvanceAmount: 20000, advancePaidAmount: 20000 })).toBe('Advance Paid');
+        expect(paidLabel({ initialAdvanceAmount: 20000, advancePaidAmount: 45000 })).toBe('Paid');
+        expect(paidLabel({ initialAdvanceAmount: 0, advancePaidAmount: 10000 })).toBe('Paid');
+        expect(paidLabel({ advancePaidAmount: 15000 })).toBe('Advance Paid'); // old bill, never paid later
+    });
+});
+
+describe('agent commission: per ft + extra ₹', () => {
+    it('adds the extra once per bore, only for per ft, and old rules keep their shape', () => {
+        const bill = { totalDepth: 400, pvc7Length: 60, pvc10Length: 0 };
+        expect(commissionFor({ type: 'perft', drill: 5, extra: 1000 }, bill).amount).toBe(3000);
+        expect(commissionFor({ type: 'perft', drill: 5 }, bill).amount).toBe(2000);
+        expect(cleanRule({ type: 'perft', drill: 5 })).not.toHaveProperty('extra');
+        expect(cleanRule({ type: 'fixed', fixed: 3000, extra: 500 })).not.toHaveProperty('extra');
+        expect(ruleText({ type: 'perft', drill: 5, extra: 1000 }, (n) => `₹${n}`)).toBe('₹5/ft drilling · + ₹1000 extra');
+    });
+});

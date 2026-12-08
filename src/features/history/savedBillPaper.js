@@ -8,6 +8,7 @@
 //    snapshot. Nothing is recalculated and nothing on the New Bill screen is touched.
 
 import { rupeesInWords } from '../../core/amountWords.js';
+import { paidLabel } from '../payments/paidLabel.js';
 
 const stripIds = (root) => {
     root.removeAttribute?.('id');
@@ -93,7 +94,7 @@ export function buildSavedBillPaper(app, item) {
     lines.push(`<div class="charge-line grand-total-line"><div><span class="gt-title">TOTAL AMOUNT</span></div><span class="gt-value">${inr(snap.grandTotal)}</span></div>`);
     const showsBalance = n(snap.advancePaidAmount) > 0 || n(snap.paymentDiscount) > 0;
     if (showsBalance) {
-        if (n(snap.advancePaidAmount) > 0) lines.push(line('Advance Paid', `− ${inr(snap.advancePaidAmount)}`, 'advance-line'));
+        if (n(snap.advancePaidAmount) > 0) lines.push(line(paidLabel(snap), `− ${inr(snap.advancePaidAmount)}`, 'advance-line'));
         lines.push(line('BALANCE PAYABLE', inr(snap.balancePayable), 'balance-due-line'));
     }
     const wordsOf = showsBalance ? n(snap.balancePayable) : n(snap.grandTotal);

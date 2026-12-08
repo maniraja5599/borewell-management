@@ -60,7 +60,6 @@ export const I18N_DICTIONARY = {
         boreBataSubHint: "Default ₹2,000 per bore • Instant edit",
         subtotal: "Subtotal",
         grandTotal: "TOTAL AMOUNT",
-        advancePaid: "Advance Paid",
         balancePayable: "BALANCE PAYABLE",
         forCompany: "For",
         sendTextBreakup: "Send itemized bill",

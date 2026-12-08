@@ -13,6 +13,7 @@
 .ag-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .ag-seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ag-rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.ag-rule-grid > :nth-child(4) { grid-column: 1 / -1; } /* Extra ₹ per bore: its own line under the three ₹/ft boxes */
 .ag-rule-grid .tt-field label { font-size: 12.5px; }
 .ag-rule-grid .tt-hint { font-size: 11.5px; }
 .ag-num { height: 44px; }
