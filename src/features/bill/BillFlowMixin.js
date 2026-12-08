@@ -37,7 +37,10 @@ export class BillFlowMixin {
         const cName = (document.getElementById('custName')?.value || this.state.custName || '').trim();
         const cLoc = (document.getElementById('custLocation')?.value || this.state.custLocation || '').trim();
         const hasCustomer = Boolean(cName);
-        const hasServiceSite = hasCustomer && Boolean(cLoc);
+        // A bill in the agent's name ("X's customer") may have no site yet: it must still reach
+        // Preview & Save (8 Dec 2026: the steps after Drilling did not show for it).
+        const siteOptional = Boolean(this.state?.agentBooking?.noName);
+        const hasServiceSite = hasCustomer && (Boolean(cLoc) || siteOptional);
         const rawDepth = res ? res.totalDepth : (parseInt(document.getElementById('totalDepth')?.value, 10) || this.state.totalDepth || 0);
         const hasDrillingDepth = hasServiceSite && (Number(rawDepth) > 0);
         const isReadOnlySaved = Boolean(this.loadedHistoryBillId && this.isSavedBillReadOnly);

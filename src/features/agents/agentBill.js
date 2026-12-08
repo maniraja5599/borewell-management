@@ -128,7 +128,9 @@ function clearAgent(app, { quiet = false } = {}) {
 function setNoName(app) {
     const b = booking(app);
     if (!b) return;
-    app.selectCustomerIntoBill({ name: noNameCustomer(b.agentName), phone: '' }, document.getElementById('custLocation')?.value || '');
+    // The site: what is typed, else the agent's place (can be changed; not needed to save).
+    const place = document.getElementById('custLocation')?.value || findAgent(b.agentId)?.place || '';
+    app.selectCustomerIntoBill({ name: noNameCustomer(b.agentName), phone: '' }, place);
     const keep = document.getElementById('autoSaveCustCheckbox');
     if (keep) keep.checked = false; // never put "X's customer" in the customer book
     setBooking(app, { ...b, noName: true, ...(b.mode === 'customer' ? DEFAULT_MODE : {}) });
