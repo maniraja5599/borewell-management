@@ -38,7 +38,8 @@
 .agb-title { display: inline-flex; align-items: center; gap: 6px; font: 800 12px/1 Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pp-mut); }
 .agb-title svg { width: 15px; height: 15px; }
 .agb-hint { font: 500 12px/1.3 Inter, 'Noto Sans Tamil', sans-serif; color: var(--pp-mut); }
-.agb-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.agb-seg, .agb-who { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.agb-who-sub { display: block; margin-top: 6px; }
 .agb-seg label { height: 42px; font-size: 14.5px; }
 .agb-agent { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid #bbdcc6; background: var(--pp-pri-soft); }
 .agb-link { flex: none; min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--pp-pri); font: 700 14px/1 Inter, sans-serif; cursor: pointer; }

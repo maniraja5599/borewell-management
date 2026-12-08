@@ -2,21 +2,26 @@
 // agent row on a saved bill (link / change / remove) and the save hook (HistoryMixin calls
 // applyAgentBooking before a bill's payment totals are worked out).
 // The booking being typed lives in app.state.agentBooking (saved with the bill being typed):
-//   { agentId, agentName, agentPhone, mode, rule, note, noName, prevProfileId, autoDiscount }
+//   { agentId, agentName, agentPhone, mode, owed, rule, note, noName, prevProfileId, autoDiscount }
 import { el, btn, field, input, openSheet, avatar } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
 import { can, onAccessChange } from '../../cloud/access.js';
-import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, AGENT_PAY_ID, MODES } from './agentMath.js';
+import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, AGENT_PAY_ID, MODES } from './agentMath.js';
 import { getAgents, findAgent, agentsAllowed } from './agentStore.js';
 import { openAgentForm, initAgentsList, openAgentAccount } from './agentsUI.js';
 
-const MODE_INFO = {
-    customer: ['Customer pays us', (c, n, fmt) => (c > 0 ? `We give ${n} ${fmt(c)} (or cut from his advance)` : 'No commission on this bill')],
-    agentNet: ['Agent pays us · bill − commission', (c, n, fmt, t) => `${n} keeps ${fmt(c)}, gives us ${fmt(Math.max(0, t - c))}`],
-    agentFull: ['Agent pays us · full bill', (c, n, fmt, t) => `${n} takes his share from the customer, gives us ${fmt(t)}`]
+// "Who pays us?" (owner's pick A, 8 Dec 2026): Customer / Agent; under Agent, Full bill (we give his
+// commission separately) or Bill − commission (he keeps it). New bills start on Agent · Full bill,
+// or on what this agent had on his last bill.
+const AGENT_WAYS = {
+    agentFull: [(t, fmt) => `Full bill ${fmt(t)}`, (c, n, fmt) => (c > 0 ? `We give his commission ${fmt(c)} separately (You gave ₹)` : 'No commission on this bill')],
+    agentNet: [(t, fmt, c) => `Bill − commission ${fmt(Math.max(0, t - c))}`, (c, n, fmt) => `${n} keeps ${fmt(c)}, gives us the rest`]
 };
+const DEFAULT_MODE = { mode: 'agentFull', owed: true };
+/** An older "full bill" bill: his share came from the customer, no commission from us. */
+const oldFull = (b) => b?.mode === 'agentFull' && b.owed !== true;
 
 /* ------------------------------------------------------------------ save hook */
 
@@ -61,7 +66,8 @@ function useAgent(app, agent) {
         agentId: agent.id,
         agentName: agent.name,
         agentPhone: agent.phone || '',
-        mode: prev?.mode && MODES.includes(prev.mode) ? prev.mode : 'customer',
+        mode: prev?.mode && MODES.includes(prev.mode) ? prev.mode : DEFAULT_MODE.mode,
+        owed: prev ? prev.owed === true : DEFAULT_MODE.owed,
         rule: cleanRule(agent.rule),
         note: prev?.note || '',
         noName: Boolean(prev?.noName),
@@ -70,6 +76,11 @@ function useAgent(app, agent) {
     };
     const said = [];
     if (isNewBill(app)) {
+        // His last bill's choice and commission come back (per ft + extra, or fixed); else Agent · Full bill.
+        const last = lastBooking(agent.id, app.history || []);
+        if (last) { b.mode = last.mode; b.owed = last.owed; b.rule = last.rule; }
+        else { b.mode = DEFAULT_MODE.mode; b.owed = DEFAULT_MODE.owed; }
+        if (b.mode === 'agentFull' && !b.owed) b.owed = true; // a new bill never starts as an older "no commission" full bill
         // His rate card (only on a new bill: a saved bill keeps the prices it was billed at).
         const card = agent.rateProfileId && (app.rateProfiles || []).find((p) => p.id === agent.rateProfileId);
         if (card && card.id !== app.activeRateProfileId) {
@@ -87,6 +98,8 @@ function useAgent(app, agent) {
         }
     }
     setBooking(app, b);
+    // No customer yet: the bill goes in the agent's name (a customer can be added any time).
+    if (isNewBill(app) && !String(document.getElementById('custName')?.value || '').trim()) setNoName(app);
     app.calculateAndRender?.();
     renderCard(app);
     app.showToast(`🤝 ${agent.name}${said.length ? ` · ${said.join(' · ')} applied` : ' · agent added to this bill'}`);
@@ -118,7 +131,7 @@ function setNoName(app) {
     app.selectCustomerIntoBill({ name: noNameCustomer(b.agentName), phone: '' }, document.getElementById('custLocation')?.value || '');
     const keep = document.getElementById('autoSaveCustCheckbox');
     if (keep) keep.checked = false; // never put "X's customer" in the customer book
-    setBooking(app, { ...b, noName: true, mode: b.mode === 'customer' ? 'agentNet' : b.mode });
+    setBooking(app, { ...b, noName: true, ...(b.mode === 'customer' ? DEFAULT_MODE : {}) });
     app.calculateAndRender?.();
     renderCard(app);
 }
@@ -181,7 +194,7 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
         if (!cur) return;
         const r = cleanRule(cur.rule);
         const com = commissionFor(r, bill());
-        const c = cur.mode === 'agentFull' ? 0 : com.amount;
+        const c = oldFull(cur) ? 0 : com.amount;
         const pvc7Drill = bill()?.pvc7Mode === 'drill' && r.casing7 > 0;
         parts.replaceChildren(...(r.type === 'perft' ? [
             ...com.parts.map((p) => el('div', { class: 'agb-part' }, [el('span', { text: p.key === 'extra' ? p.label : `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
@@ -190,11 +203,40 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
         ].filter(Boolean) : []));
         totalEl.textContent = fmt(c);
         const t = total();
-        for (const m of MODES) if (subs[m]) subs[m].textContent = m === 'customer' && noNameLock && cur.noName ? 'Needs the customer\'s name' : MODE_INFO[m][1](m === 'agentFull' ? 0 : com.amount, cur.agentName, fmt, t);
+        if (subs.customerSub) subs.customerSub.textContent = cur.mode === 'customer' ? (c > 0 ? `We give ${cur.agentName} ${fmt(c)} (or cut from his advance)` : 'No commission on this bill') : '';
+        for (const m of Object.keys(AGENT_WAYS)) {
+            if (subs[m]) subs[m].textContent = AGENT_WAYS[m][0](t, fmt, com.amount);
+            if (subs[`${m}Sub`]) subs[`${m}Sub`].textContent = AGENT_WAYS[m][1](m === 'agentFull' && oldFull(cur) ? 0 : com.amount, cur.agentName, fmt);
+        }
     };
     const kids = [];
-    if (b.mode === 'agentFull') {
-        kids.push(el('div', { class: 'agb-box' }, [el('p', { class: 'ag-muted', text: `No commission from us: ${b.agentName} takes his share from the customer.` })]));
+    // Who pays us? first: Customer / Agent, then (Agent) Full bill or Bill − commission.
+    if (askMode) {
+        const custLocked = noNameLock && b.noName;
+        kids.push(el('div', { class: 'agb-sub', text: 'Who pays us?' }));
+        kids.push(el('div', { class: 'tt-seg agb-who', role: 'radiogroup', 'aria-label': 'Who pays us?' }, [['customer', 'Customer'], ['agent', 'Agent']].map(([k, t]) => {
+            const r = el('input', { type: 'radio', name: `${idp}Who`, value: k, checked: (k === 'customer') === (b.mode === 'customer'), disabled: k === 'customer' && custLocked });
+            r.addEventListener('change', () => set(k === 'customer' ? { mode: 'customer', owed: false } : { ...DEFAULT_MODE }, true));
+            return el('label', { class: k === 'customer' && custLocked ? 'is-off' : '' }, [r, el('span', { text: t })]);
+        })));
+        if (b.mode === 'customer') {
+            subs.customerSub = el('small', { class: 'ag-muted agb-who-sub' });
+            kids.push(subs.customerSub);
+        } else {
+            kids.push(el('div', { class: 'agb-sub', text: `${b.agentName} pays` }));
+            kids.push(el('div', { class: 'agb-modes', role: 'radiogroup', 'aria-label': 'Agent pays' }, Object.keys(AGENT_WAYS).map((m) => {
+                const r = el('input', { type: 'radio', name: `${idp}Mode`, value: m, checked: b.mode === m });
+                r.addEventListener('change', () => set(m === 'agentFull' ? { mode: m, owed: true } : { mode: m, owed: false }, true));
+                subs[m] = el('strong');
+                subs[`${m}Sub`] = el('small');
+                return el('label', { class: 'agb-mode' }, [r, el('span', { class: 'agb-mode-txt' }, [subs[m], subs[`${m}Sub`]])]);
+            })));
+        }
+        if (custLocked && b.mode !== 'customer') kids.push(el('small', { class: 'ag-muted', text: 'Customer pays: add the customer\'s name first.' }));
+        kids.push(el('div', { class: 'agb-sub', text: 'Commission' }));
+    }
+    if (oldFull(b)) {
+        kids.push(el('div', { class: 'agb-box' }, [el('p', { class: 'ag-muted', text: `Older bill: no commission from us (${b.agentName} took his share from the customer). Pick Full bill again to add his commission.` })]));
     } else {
         const box = el('div', { class: 'agb-box' }, [el('div', { class: 'tt-seg ag-seg3', role: 'radiogroup', 'aria-label': 'Commission' }, [['perft', 'Per ft'], ['fixed', 'Fixed'], ['none', 'None']].map(([k, t]) => {
             const r = el('input', { type: 'radio', name: `${idp}Rule`, value: k, checked: rule.type === k });
@@ -221,14 +263,6 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
         box.append(el('div', { class: 'agb-total' }, [el('span', { text: 'Commission' }), totalEl]));
         kids.push(box);
     }
-    if (askMode) kids.push(el('div', { class: 'agb-sub', text: 'Who pays us?' }));
-    if (askMode) kids.push(el('div', { class: 'agb-modes', role: 'radiogroup', 'aria-label': 'Who pays us?' }, MODES.map((m) => {
-        const disabled = noNameLock && m === 'customer' && b.noName;
-        const r = el('input', { type: 'radio', name: `${idp}Mode`, value: m, checked: b.mode === m, disabled });
-        r.addEventListener('change', () => set({ mode: m }, true));
-        subs[m] = el('small');
-        return el('label', { class: `agb-mode${disabled ? ' is-off' : ''}` }, [r, el('span', { class: 'agb-mode-txt' }, [el('strong', { text: MODE_INFO[m][0] }), subs[m]])]);
-    })));
     const note = el('textarea', { id: `${idp}Note`, class: 'tt-input ag-note', rows: '2', maxlength: '300', placeholder: 'Only for you — e.g. Agent took ₹2,000 extra from customer · gave ₹1,000 discount' });
     note.value = b.note || '';
     note.addEventListener('input', () => set({ note: note.value }, false));
@@ -282,20 +316,13 @@ function renderCard(app) {
             kids.push(el('button', { type: 'button', class: 'agb-soft', onclick: () => setNoName(app) }, [icon('user-x'), el('span', { text: 'Customer name not known? Make the bill in the agent\'s name' })]));
         }
 
-        // New Bill does not ask "Who pays us?" (owner, 8 Dec 2026): the customer pays us, or, for a bill in
-        // the agent's name, the agent pays the bill less his commission. A saved bill can still change it.
-        // A saved bill opened to edit keeps its own choice (and shows it).
-        const fresh = isNewBill(app);
-        const wantMode = b.noName ? 'agentNet' : 'customer';
-        if (fresh && b.mode !== wantMode) setBooking(app, { ...b, mode: wantMode });
         const ed = bookingEditor(app, {
             get: () => booking(app),
             set: (patch, redraw) => { setBooking(app, { ...booking(app), ...patch }); if (redraw) renderCard(app); },
             bill: () => liveBill(app),
             total: () => Math.round(Number(liveBill(app).grandTotal) || 0),
             idp: 'agb',
-            noNameLock: true,
-            askMode: !fresh
+            noNameLock: true
         });
         kids.push(...ed.kids);
         cardHost._paint = ed.paint;
@@ -319,7 +346,7 @@ function savedBillAgentRow(app, item) {
     const a = item.agent;
     const isInvoice = (item.snapshot?.docType || 'QUOTATION') === 'INVOICE';
     const sub = a
-        ? [a.mode === 'customer' ? `Commission ${fmt(a.commission)} · customer pays us` : a.mode === 'agentNet' ? `He keeps ${fmt(a.commission)} · pays us the rest` : 'He pays us the full bill', a.note].filter(Boolean).join(' · ')
+        ? [a.mode === 'customer' ? `Commission ${fmt(a.commission)} · customer pays us` : a.mode === 'agentNet' ? `He keeps ${fmt(a.commission)} · pays us the rest` : a.commission > 0 ? `He pays us the full bill · we give ${fmt(a.commission)}` : 'He pays us the full bill', a.note].filter(Boolean).join(' · ')
         : (isInvoice ? 'Direct bill. Tap to link an agent.' : 'Tap to link an agent.');
     return el('button', { type: 'button', class: 'sbv-work ag-sbv', id: 'bdmAgentRow', onclick: () => openLinkSheet(app, item.id) }, [
         el('span', { class: 'sbv-work-ico', 'aria-hidden': 'true' }, [icon('handshake')]),
@@ -333,7 +360,7 @@ export function openLinkSheet(app, billId) {
     const item = (app.history || []).find((h) => h.id === billId);
     if (!item) return;
     const fmt = (n) => app.formatINR(n);
-    const start = item.agent ? { agentId: item.agent.id, agentName: item.agent.name, agentPhone: item.agent.phone, mode: item.agent.mode, rule: item.agent.rule, note: item.agent.note || '', noName: Boolean(item.agent.noName) } : null;
+    const start = item.agent ? { agentId: item.agent.id, agentName: item.agent.name, agentPhone: item.agent.phone, mode: item.agent.mode, owed: item.agent.owed === true, rule: item.agent.rule, note: item.agent.note || '', noName: Boolean(item.agent.noName) } : null;
     let b = start ? { ...start } : null;
     const sh = openSheet({ title: item.agent ? 'Agent of this bill' : 'Link this bill to an agent', sub: `#${item.billNo} · ${item.custName || ''}`, ic: 'handshake' });
     const total = Math.round(Number(item.snapshot?.grandTotal) || 0);
@@ -341,7 +368,7 @@ export function openLinkSheet(app, billId) {
         const kids = [];
         if (!b) {
             kids.push(el('p', { class: 'ag-muted', text: 'Pick the agent who brought this bore. The bill amount, rates and payments stay exactly the same.' }));
-            kids.push(el('div', { class: 'ag-actions' }, [btn('Choose agent', { kind: 'pri', ic: 'handshake', cls: 'ag-wide', onclick: () => openAgentPicker(app, (a) => { b = { agentId: a.id, agentName: a.name, agentPhone: a.phone || '', mode: 'customer', rule: cleanRule(a.rule), note: '' }; draw(); }) })]));
+            kids.push(el('div', { class: 'ag-actions' }, [btn('Choose agent', { kind: 'pri', ic: 'handshake', cls: 'ag-wide', onclick: () => openAgentPicker(app, (a) => { const last = lastBooking(a.id, app.history || []); b = { agentId: a.id, agentName: a.name, agentPhone: a.phone || '', ...DEFAULT_MODE, ...(last ? { mode: last.mode, owed: last.mode === 'agentFull' ? true : last.owed, rule: last.rule } : { rule: cleanRule(a.rule) }), note: '' }; draw(); }) })]));
         } else {
             const rule = cleanRule(b.rule);
             kids.push(el('div', { class: 'agb-agent' }, [
@@ -392,7 +419,7 @@ function saveLink(app, billId, b) {
 }
 
 const bookingFromBill = (item) => (item?.agent ? {
-    agentId: item.agent.id, agentName: item.agent.name, agentPhone: item.agent.phone || '', mode: item.agent.mode,
+    agentId: item.agent.id, agentName: item.agent.name, agentPhone: item.agent.phone || '', mode: item.agent.mode, owed: item.agent.owed === true,
     rule: cleanRule(item.agent.rule), note: item.agent.note || '', noName: Boolean(item.agent.noName)
 } : null);
 

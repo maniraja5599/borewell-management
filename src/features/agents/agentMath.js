@@ -15,8 +15,10 @@
 //   { id, name, phone, mode, rule, commission, note, noName }
 //   mode 'customer'   customer pays us; we owe the agent the commission
 //        'agentNet'   agent collects and pays us the bill minus his commission (he keeps it)
-//        'agentFull'  agent collects and pays us the full bill (his share comes from the customer)
-//   commission        ₹ worked out when the bill was saved (0 for agentFull)
+//        'agentFull'  agent collects and pays us the full bill. With owed: true (v2.47) we give him
+//                     his commission separately (counted like 'customer'); without (older bills)
+//                     his share came from the customer and the commission is 0.
+//   commission        ₹ worked out when the bill was saved (0 for an older agentFull)
 //   noName            the customer's name was not known: the bill is in the agent's name
 // For 'agentNet' the bill also carries a payment { id: 'agc_<billId>', mode: 'Via agent',
 // agentCommission: true } of the commission, so the bill shows settled once the agent pays the rest.
@@ -80,7 +82,8 @@ export function bookingForBill(booking, bill) {
     if (!booking || !booking.agentId) return null;
     const mode = MODES.includes(booking.mode) ? booking.mode : 'customer';
     const rule = cleanRule(booking.rule);
-    const commission = mode === 'agentFull' ? 0 : commissionFor(rule, bill).amount;
+    const owed = mode === 'agentFull' && booking.owed === true;
+    const commission = mode === 'agentFull' && !owed ? 0 : commissionFor(rule, bill).amount;
     const out = {
         id: String(booking.agentId),
         name: String(booking.agentName || '').trim().slice(0, 80),
@@ -92,6 +95,7 @@ export function bookingForBill(booking, bill) {
     const note = String(booking.note || '').trim().slice(0, 300);
     if (note) out.note = note;
     if (booking.noName) out.noName = true;
+    if (owed) out.owed = true;
     return out;
 }
 
@@ -167,10 +171,13 @@ export function agentLedger(agent, bills) {
     let heOwes = 0;
     const lines = [];
     for (const r of rows) {
-        if (r.mode === 'customer') earned += r.commission;
+        // We owe the commission on 'customer' bills and on 'agentFull' bills saved with owed (an
+        // older agentFull bill has commission 0, so it adds nothing).
+        const ours = r.mode === 'customer' || r.mode === 'agentFull' ? r.commission : 0;
+        earned += ours;
         if (r.mode === 'agentNet') kept += r.commission;
         if (r.mode !== 'customer') heOwes += r.due;
-        lines.push({ date: billDay(r.bill), kind: 'bill', amount: r.mode === 'customer' ? r.commission : 0, bill: r.bill, mode: r.mode, commission: r.commission, due: r.due });
+        lines.push({ date: billDay(r.bill), kind: 'bill', amount: ours, bill: r.bill, mode: r.mode, commission: r.commission, due: r.due });
     }
     let paid = 0;
     let advance = 0;
@@ -244,6 +251,24 @@ export function gotSplit(ledger, amount, pick = null) {
     return { parts, back: left, overBill: 0 };
 }
 
+/**
+ * What this agent was given on his latest bill (newest bill date, then last saved): { mode, rule,
+ * owed } or null. New Bill starts from it, so his last choice and commission come back.
+ */
+export function lastBooking(agentId, bills) {
+    const id = String(agentId ?? '');
+    let best = null;
+    let key = '';
+    for (const b of bills || []) {
+        if (!b?.agent || String(b.agent.id) !== id) continue;
+        const k = `${billDay(b)}|${String(b.updatedAt || b.createdAt || '')}`;
+        if (!best || k > key) { best = b; key = k; }
+    }
+    if (!best) return null;
+    const mode = MODES.includes(best.agent.mode) ? best.agent.mode : 'customer';
+    return { mode, rule: cleanRule(best.agent.rule), owed: mode === 'agentFull' && best.agent.owed === true, date: billDay(best) };
+}
+
 const norm = (v) => String(v ?? '').toLowerCase();
 /** Saved final bills matching name / place / bill number / mobile (every word must match), newest first. */
 export function searchBills(bills, query, limit = 8) {
@@ -285,7 +310,7 @@ export function agentStatement(agent, ledger, fmt, company = '') {
         let tail = '';
         if (r.mode === 'customer') tail = `commission ${fmt(r.commission)}`;
         else if (r.mode === 'agentNet') tail = `you kept ${fmt(r.commission)}${r.due > 0 ? `, due ${fmt(r.due)}` : ', settled'}`;
-        else tail = r.due > 0 ? `due ${fmt(r.due)}` : 'settled';
+        else tail = `${r.commission > 0 ? `commission ${fmt(r.commission)}, ` : ''}${r.due > 0 ? `due ${fmt(r.due)}` : 'settled'}`;
         L.push(`${billDay(b)} · #${b.billNo || ''} · ${who}${ft ? ` · ${ft} ft` : ''} · ${tail}`);
     }
     L.push('');

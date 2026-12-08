@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.47.0",
+        "date": "2026-12-08",
+        "headline": "Agent bills remember him",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Who pays us: Customer or Agent",
+                "text": "Through an agent, pick Customer or Agent. Agent pays the Full bill (you give his commission separately) or the Bill − commission. New agents start on Agent · Full bill."
+            },
+            {
+                "icon": "history",
+                "title": "His last choice comes back",
+                "text": "Next bill for the same agent starts with what you chose last time and his last commission (per ft + extra, or fixed). Change it on any bill."
+            },
+            {
+                "icon": "user-x",
+                "title": "No customer needed",
+                "text": "Pick the agent with no customer and the bill goes in his name. Add the customer any time."
+            }
+        ]
+    },
+    {
         "version": "2.46.0",
         "date": "2026-12-08",
         "headline": "Agents and bills, a little clearer",

@@ -369,6 +369,8 @@ function accountLines(led) {
         if (r.mode === 'customer') { out.push({ date: day, kind: 'comm', r }); continue; }
         const kept = r.mode === 'agentNet' ? r.commission : 0;
         out.push({ date: day, kind: 'collect', r, amount: Math.max(0, Math.round(Number(b.snapshot?.grandTotal) || 0) - kept) });
+        // Agent pays the full bill, we give his commission separately (v2.47): both lines.
+        if (r.mode === 'agentFull' && r.commission > 0) out.push({ date: day, kind: 'comm', r });
         for (const p of Array.isArray(b.payments) ? b.payments : []) {
             if (p?.agentCommission) continue;
             const a = Math.round(Number(p?.amount) || 0);
@@ -459,11 +461,11 @@ function lineRow(app, a, x, sh, fmt) {
         let title, sub, right;
         if (x.kind === 'comm') {
             title = `Bill #${b.billNo || ''} · ${b.custName || ''}`;
-            sub = [fmtDate(x.date), ft ? `${ft} ft` : '', 'customer pays you'].filter(Boolean).join(' · ');
+            sub = [fmtDate(x.date), ft ? `${ft} ft` : '', x.r.mode === 'agentFull' ? 'we give separately' : 'customer pays you'].filter(Boolean).join(' · ');
             right = x.r.commission > 0 ? amtEl('−', x.r.commission, 'is-paid', 'his commission') : el('span', { class: 'ag-line-amt' }, [el('small', { text: 'no commission' })]);
         } else if (x.kind === 'collect') {
             title = `Bill #${b.billNo || ''} · ${b.custName || ''}`;
-            sub = [fmtDate(x.date), ft ? `${ft} ft` : '', x.r.mode === 'agentNet' ? `he keeps ${fmt(x.r.commission)}` : 'he collects', x.r.due > 0 ? `due ${fmt(x.r.due)}` : 'settled'].filter(Boolean).join(' · ');
+            sub = [fmtDate(x.date), ft ? `${ft} ft` : '', x.r.mode === 'agentNet' ? `he keeps ${fmt(x.r.commission)}` : 'he pays full bill', x.r.due > 0 ? `due ${fmt(x.r.due)}` : 'settled'].filter(Boolean).join(' · ');
             right = amtEl('+', x.amount, 'is-due', 'he must bring');
         } else {
             title = `He paid for #${b.billNo || ''}`;

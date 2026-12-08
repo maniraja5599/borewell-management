@@ -93,6 +93,9 @@ await step('2 bill through agent, customer pays us', async () => {
     await pickRadio('agbBooking', 'agent'); await wait(400);
     check('2c "Through agent" opens the agent picker', /Selvaraj/.test(await sheetText()) && /Add new agent/.test(await sheetText()));
     await clickInSheet('Selvaraj'); await wait(500);
+    const w = await app(() => ({ b: window.boreBillApp.state.agentBooking, who: [...document.querySelectorAll('#agentBookingCard input[name="agbWho"]')].map((r) => r.value + ':' + r.checked).join(',') }));
+    check('2c2 first bill for him: Who pays us? Customer / Agent, starts on Agent · Full bill', w.b?.mode === 'agentFull' && w.b.owed === true && w.who === 'customer:false,agent:true', w);
+    await pickRadio('agbWho', 'customer'); await wait(300);
     const t = await cardText();
     check('2d card shows agent, rule rows and commission 450×5 + 60×20 + 20×50 = ₹4,450', /Selvaraj/.test(t) && /4,450/.test(t), t.slice(0, 400));
     const disc = await app(() => window.boreBillApp.state.discountAmount);
@@ -121,16 +124,17 @@ await step('3 agent pays bill − commission', async () => {
     await typeInto('totalDepth', 300); await typeInto('pvc7Length', 40); await wait(300);
     await pickRadio('agbBooking', 'agent'); await wait(400);
     await clickInSheet('Selvaraj'); await wait(400);
-    // New Bill does not ask "Who pays us?" (8 Dec 2026): the customer pays us, commission owed to the agent.
+    // His last bill (customer pays, ₹5/ft drilling) comes back on the next one (8 Dec 2026, option A).
     const t = await cardText();
-    const asks = await app(() => !!document.querySelector('#agentBookingCard input[name="agbMode"]'));
-    check('3b new bill: no "Who pays us?", commission ₹2,300 shown', !asks && /2,300/.test(t) && !/Who pays us/.test(t), t.slice(0, 500));
+    const rem = await app(() => ({ who: document.querySelector('#agentBookingCard input[name="agbWho"][value="customer"]')?.checked, drill: document.getElementById('agbDrill')?.value }));
+    check('3b next bill for him remembers Customer and his last commission ₹5/ft → ₹2,300', rem.who === true && rem.drill === '5' && /2,300/.test(t) && /Who pays us/.test(t), { rem, t: t.slice(0, 400) });
     await saveBill();
     let b = (await bills())[0];
     check('3c saved as "customer pays us" with ₹2,300 commission, no "Via agent" payment', b.agent?.mode === 'customer' && b.agent.commission === 2300 && !b.pays.some((x) => x.ac), b);
     // A saved bill can still be changed to "agent pays bill − commission"
     await app((id) => window.boreBillApp.loadBillFromHistory(id), b.id); await wait(600);
     await clickId('saveBillHistoryBtn'); await wait(500);
+    await pickRadio('agbWho', 'agent'); await wait(300);
     await pickRadio('agbMode', 'agentNet'); await wait(300);
     await saveBill();
     b = (await bills()).find((x) => x.id === b.id); billB = b;
@@ -145,7 +149,7 @@ await step('3 agent pays bill − commission', async () => {
     await pickRadio('agbMode', 'agentFull'); await wait(300);
     await saveBill();
     const b2 = (await bills()).find((x) => x.id === b.id);
-    check('3e switching to "agent pays full" removes the commission payment and commission is 0', b2.agent?.mode === 'agentFull' && b2.agent.commission === 0 && !b2.pays.some((x) => x.ac) && b2.total === b.total, b2);
+    check('3e Agent · Full bill: no "Via agent" payment, his ₹2,300 owed to him separately', b2.agent?.mode === 'agentFull' && b2.agent.owed === true && b2.agent.commission === 2300 && !b2.pays.some((x) => x.ac) && b2.total === b.total, b2);
     await app((id) => window.boreBillApp.loadBillFromHistory(id), b.id); await wait(600);
     await clickId('saveBillHistoryBtn'); await wait(500);
     await pickRadio('agbMode', 'agentNet'); await wait(300);
@@ -161,11 +165,11 @@ await step('4 bill in agent\'s name', async () => {
     await typeInto('totalDepth', 200); await wait(200);
     await pickRadio('agbBooking', 'agent'); await wait(400);
     await clickInSheet('Murugesan'); await wait(400);
-    await app(() => [...document.querySelectorAll('#agentBookingCard button')].find((b) => /Customer name not known/.test(b.textContent))?.click()); await wait(400);
-    const st = await app(() => ({ name: window.boreBillApp.state.custName, b: window.boreBillApp.state.agentBooking }));
-    check('4a customer becomes "Murugesan\'s customer" and agent pays', st.name === "Murugesan's customer" && st.b?.noName && st.b.mode !== 'customer', st);
-    const asks = await app(() => !!document.querySelector('#agentBookingCard input[name="agbMode"]'));
-    check('4b no-name new bill: agent pays (bill − commission), no "Who pays us?" to pick', !asks && st.b?.mode === 'agentNet', st.b);
+    const st = await app(() => ({ name: window.boreBillApp.state.custName || document.getElementById('custName')?.value, b: window.boreBillApp.state.agentBooking }));
+    check('4a no customer picked: the bill goes in the agent name by itself, agent pays', st.name === "Murugesan's customer" && st.b?.noName && st.b.mode !== 'customer', st);
+    const off = await app(() => document.querySelector('#agentBookingCard input[name="agbWho"][value="customer"]')?.disabled);
+    await (await p.$('#agentBookingCard'))?.screenshot({ path: `${OUT}/a4_card.png` });
+    check('4b no-name bill: Agent · Full bill, "Customer" cannot be picked', off === true && st.b?.mode === 'agentFull' && st.b.owed === true, st.b);
     await saveBill();
     const b = (await bills())[0];
     check('4c saved with fixed ₹3,000 commission, no customer added to the list', b.cust === "Murugesan's customer" && b.agent?.commission === 3000 && b.agent.noName === true && !(await app(() => window.boreBillApp.customers.some((c) => /Murugesan/.test(c.name)))), b);
@@ -185,6 +189,7 @@ await step('5 link agent to a saved bill', async () => {
     await clickId('bdmAgentRow'); await wait(400);
     await clickInSheet('Choose agent'); await wait(400);
     await clickInSheet('Selvaraj'); await wait(300);
+    await pickRadio('aglWho', 'customer'); await wait(300); // he had "bill − commission" last time; this one: customer pays
     await clickInSheet('Link agent'); await wait(800);
     const b2 = (await bills()).find((x) => x.id === b.id);
     check('5c linked: agent saved with commission ₹500, bill total unchanged', b2.agent?.name === 'Selvaraj' && b2.agent.commission === 500 && b2.total === b.total, b2);
