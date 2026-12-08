@@ -136,7 +136,7 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'],
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'],
     ['coupons', 'Coupons', '🎟️'], ['referrals', 'Referrals', '🤝'], ['log', 'Admin log', '📝']];
 let current = new URLSearchParams(location.hash.slice(1)).get('tab') || 'overview';
 if (!TABS.some((t) => t[0] === current)) current = 'overview';
@@ -168,7 +168,7 @@ function go(id) {
     root.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     root.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, businesses, users, validity, coupons, referrals, log })[id]()
+    ({ overview, businesses, agents, users, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -1517,6 +1517,63 @@ async function coupons() {
         if (!rows.length && !formBox.firstChild) openForm(null);
     }
     await load();
+}
+
+/* ---------- agents: the brokers each business adds in the app (0022), with the bores booked through them (0028) ---------- */
+const ruleText = (r) => {
+    if (!r || typeof r !== 'object' || r.type === 'none') return '';
+    if (r.type === 'fixed') return Number(r.fixed) ? `₹${num(r.fixed)} per bore` : '';
+    const parts = [['drill', 'drilling'], ['casing7', '7" casing'], ['casing10', '10" casing']].filter(([k]) => Number(r[k])).map(([k, l]) => `₹${num(r[k])}/ft ${l}`);
+    return parts.join(' · ');
+};
+async function agents() {
+    let rows;
+    try { rows = await cachedRpc('drillrig_admin_agents', { p_company: null }); }
+    catch (e) {
+        if (!isMissing(e)) throw e;
+        body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Agents list not installed on the server yet' }),
+            h('p', { class: 'note', text: 'Run supabase/drillrig/0028_admin_agents.sql in the Supabase SQL editor, then tap Refresh.' })]));
+        return;
+    }
+    rows = Array.isArray(rows) ? rows : [];
+    function agentSheet(a) {
+        const wa = waLink(a.phone);
+        openSheet({
+            title: a.name || 'Agent', sub: a.company_name,
+            body: [
+                a.phone ? h('div', { class: 'act-row sh-acts' }, [
+                    h('a', { class: 'btn sm', href: `tel:${String(a.phone).replace(/[^\d+]/g, '')}`, text: '📞 Call' }),
+                    wa ? h('a', { class: 'btn sm', href: wa, target: '_blank', rel: 'noopener', text: '💬 WhatsApp' }) : null]) : null,
+                kv([['Business', h('button', { type: 'button', class: 'link', text: a.company_name, onclick: () => openBusiness(a.company_id) })],
+                    ['Mobile', a.phone], ['Place', a.place], ['Commission rule', ruleText(a.rule) || '—'],
+                    ['Bores booked', num(a.bores)], ['Billed', inr(a.billed)], ['Commission', inr(a.commission)],
+                    ['Given to agent', inr(a.given)], ['Still due on bills', inr(a.due)],
+                    ['Last bill', a.last_bill ? ymd(a.last_bill) : '—'], ['Added', a.created_at ? ymd(a.created_at) : '—']])
+            ]
+        });
+    }
+    const view = listView({
+        key: 'agents',
+        filters: [['all', 'All', () => true], ['booked', 'Booked bores', (x) => Number(x.bores) > 0], ['none', 'No bores yet', (x) => !Number(x.bores)]],
+        sorts: [['billed', 'Most billed ₹', byNum((x) => x.billed)], ['bores', 'Most bores', byNum((x) => x.bores)], ['name', 'Name A–Z', byText((x) => x.name)], ['biz', 'Business A–Z', byText((x) => x.company_name)]],
+        item: (x) => rowItem({ name: x.name, title: x.name || 'Agent', sub: x.company_name,
+            meta: [x.phone, x.place, `${num(x.bores)} bore${Number(x.bores) === 1 ? '' : 's'}`, Number(x.commission) ? `commission ${inrS(x.commission)}` : ''].filter(Boolean).join(' · '),
+            side: [billedTag(x.billed)], onOpen: () => agentSheet(x) }),
+        csv: { name: 'agents', head: ['Agent', 'Business', 'Mobile', 'Place', 'Rule', 'Bores', 'Billed ₹', 'Commission ₹', 'Given ₹', 'Due ₹', 'Last bill'],
+            line: (x) => [x.name, x.company_name, x.phone, x.place, ruleText(x.rule), x.bores, x.billed, x.commission, x.given, x.due, x.last_bill || ''] }
+    });
+    const input = h('input', { type: 'search', placeholder: 'Search agent, mobile, place, business', 'aria-label': 'Search agents',
+        oninput: () => { const q = input.value.trim().toLowerCase(); view.set(q ? rows.filter((x) => [x.name, x.phone, x.place, x.company_name].join(' ').toLowerCase().includes(q)) : rows); } });
+    view.set(rows);
+    const sum = (k) => rows.reduce((t, x) => t + Number(x[k] || 0), 0);
+    body.replaceChildren(
+        h('div', { class: 'tiles' }, [
+            statTile('Agents', num(rows.length), `${num(new Set(rows.map((x) => x.company_id)).size)} businesses`, '🧑‍💼', 'green'),
+            statTile('Bores booked', num(sum('bores')), 'final bills through an agent', '🛠️', 'amber'),
+            statTile('Billed', inrS(sum('billed')), `commission ${inrS(sum('commission'))}`, '₹', 'violet')
+        ]),
+        h('div', { class: 'card' }, [h('h2', { text: 'Agents' }), h('div', { class: 'bar' }, [input]), view.el])
+    );
 }
 
 /* ---------- referrals ---------- */
