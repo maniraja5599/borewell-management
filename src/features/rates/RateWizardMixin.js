@@ -179,7 +179,7 @@ export class RateWizardMixin {
         } else if (key === 'grace') {
             const g = Math.max(0, Math.round(Number(d.grace) || 0));
             const f = d.firstEnd;
-            html = q('🎯', 'Grace feet', 'A few extra feet you do not move into the next, costlier slab.') + `
+            html = q('🎯', 'Grace feet (hammer length)', 'Extra feet for the hammer / bit length. These feet are not moved into the next, costlier slab.') + `
                 <label class="rw-field" for="rwGrace"><span class="rw-input"><input type="number" id="rwGrace" value="${esc(d.grace)}" min="0" max="50" step="1" inputmode="numeric"><span class="rw-unit">ft</span></span></label>
                 <div class="rw-example">
                     <span class="rw-ex-ic" aria-hidden="true">💡</span>

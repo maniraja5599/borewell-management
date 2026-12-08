@@ -50,6 +50,9 @@ function go(app, where) {
         case 'customers': app.switchTab('tab-customers'); break;
         case 'agents': if (app.openAgentsList) app.openAgentsList(); else app.switchTab('tab-customers'); break;
         case 'rates': app.switchTab('tab-rates'); break;
+        case 'rates-slabs': app.switchTab('tab-rates'); app.showRatesView?.('slabs'); break;
+        case 'rates-casing': app.switchTab('tab-rates'); app.showRatesView?.('casing'); break;
+        case 'rates-items': app.switchTab('tab-rates'); app.showRatesView?.('items'); break;
         case 'company': settings('set-view-company'); break;
         case 'theme': settings('set-view-theme'); break;
         case 'backup': settings('set-view-vault'); break;
@@ -64,7 +67,10 @@ function topicRow(app, t, close, openFirst = false) {
         el('span', { class: 'hg-n', 'aria-hidden': 'true', text: String(i + 1) }), el('span', { text: s })
     ])));
     const show = t.go ? btn('Show me', { kind: 'pri', ic: 'arrow-right', cls: 'hg-go', onclick: () => { close(); go(app, t.go); } }) : null;
-    const body = el('div', { class: 'hg-body', hidden: !openFirst }, [steps, show]);
+    const example = t.example ? el('div', { class: 'hg-example' }, [
+        el('strong', { text: 'Example' }), el('span', { text: t.example })
+    ]) : null;
+    const body = el('div', { class: 'hg-body', hidden: !openFirst }, [steps, example, show]);
     const head = el('button', { type: 'button', class: 'hg-head', 'aria-expanded': String(openFirst) }, [
         el('span', { class: `hg-ic is-${t.group}`, 'aria-hidden': 'true' }, [icon(t.icon)]),
         el('span', { class: 'hg-tx' }, [el('strong', { text: t.title }), el('small', { text: t.short })]),

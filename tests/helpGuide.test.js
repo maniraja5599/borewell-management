@@ -3,8 +3,10 @@ import { HELP_TOPICS, HELP_GROUPS, searchTopics } from '../src/features/help/hel
 import { cmpVersion, newsToShow } from '../src/features/help/helpGuide.js';
 import WHATS_NEW from '../src/features/help/whatsNew.json';
 import pkg from '../package.json';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
-const GO = [null, 'bill', 'sample', 'history', 'customers', 'agents', 'rates', 'company', 'theme', 'backup', 'support', 'team'];
+const GO = [null, 'bill', 'sample', 'history', 'customers', 'agents', 'rates', 'company', 'theme', 'backup', 'support', 'team', 'rates-slabs', 'rates-casing', 'rates-items'];
 
 describe('help topics', () => {
     it('every topic is complete and in a known group, with a known "Show me"', () => {
@@ -20,6 +22,38 @@ describe('help topics', () => {
             expect(GO.includes(t.go), t.id).toBe(true);
         }
         for (const g of HELP_GROUPS) expect(HELP_TOPICS.some((t) => t.group === g.id), g.id).toBe(true);
+    });
+
+    it('every topic explains with a worked example', () => {
+        for (const t of HELP_TOPICS) {
+            expect(typeof t.example, t.id).toBe('string');
+            expect(t.example.length, t.id).toBeGreaterThan(30);
+        }
+    });
+
+    // The guide must match the screens: every button / label a topic names has to exist in the app.
+    // A renamed or removed screen fails here until its help topic is updated.
+    it('every screen word a topic names is still in the app', () => {
+        const files = [];
+        const walk = (d) => readdirSync(d).forEach((f) => {
+            const p = join(d, f);
+            if (statSync(p).isDirectory()) walk(p);
+            else if (/\.(js|html)$/.test(f) && !p.replace(/\\/g, '/').endsWith('help/helpTopics.js')) files.push(p);
+        });
+        walk('src');
+        const app = [readFileSync('index.html', 'utf8'), ...files.map((f) => readFileSync(f, 'utf8'))].join('\n');
+        for (const t of HELP_TOPICS) {
+            expect(Array.isArray(t.ui), t.id).toBe(true);
+            for (const w of t.ui) expect(app.includes(w), `${t.id}: "${w}"`).toBe(true);
+        }
+    });
+
+    it('Rates topics match the Rates menu (Slab rates, Casing pipes, Other items)', () => {
+        const ids = HELP_TOPICS.map((t) => t.id);
+        for (const id of ['rates', 'new-rate', 'casing', 'other-items', 'grace']) expect(ids, id).toContain(id);
+        expect(searchTopics('casing')[0].id).toBe('casing');
+        expect(searchTopics('ms pipe').map((t) => t.id)).toContain('other-items');
+        expect(searchTopics('slab ladder')[0].id).toBe('new-rate');
     });
 
     it('search finds by title first, also by Tanglish words, and needs every word', () => {

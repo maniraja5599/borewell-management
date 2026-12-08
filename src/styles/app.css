@@ -15299,3 +15299,6 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 
 /* Visually hidden, still read by search engines and screen readers (the page H1). */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* Support: Instagram button (index.html #set-view-support) */
+.dev-ig-btn { background: #c13584; color: #ffffff !important; }
+.dev-ig-btn:hover { background: #a02c6d; }

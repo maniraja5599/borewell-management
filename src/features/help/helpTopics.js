@@ -2,6 +2,9 @@
 // One topic = one job a rig owner wants to do. Short title, one line, then a few numbered steps in
 // plain words. `go` = what "Show me" opens. `words` = extra search words (Tanglish too).
 // Keep the steps true to the screens: when a screen changes, change its topic here.
+// `example` = one worked example with real numbers (owner, 8 Dec 2026: always explain with an example).
+// `ui` = words that must be on the screens (index.html or src). tests/helpGuide.test.js fails when one
+// is gone, so a renamed button can never leave the guide out of date.
 
 export const HELP_GROUPS = [
     { id: 'bill', title: 'Bills', icon: 'file-text' },
@@ -14,15 +17,16 @@ export const HELP_GROUPS = [
 export const HELP_TOPICS = [
     {
         id: 'new-bill', group: 'bill', icon: 'file-plus-2', title: 'Make a bill',
-        short: 'Customer, depth, pipes, then Save. About 2 minutes.',
+        short: 'Customer, depth, pipes, then Preview & Save. About 2 minutes.',
         steps: [
             'Tap the green New Bill button at the bottom.',
-            'Pick the customer, or tap Add Customer for a new one.',
-            'Type the village / site of this bore.',
-            'Enter the drilling depth in feet. The total is worked out from your rates.',
-            'Add the 7" or 10" casing feet if you put pipes.',
-            'Tap Preview to check, then Save.'
+            'Pick the customer, or tap Add Customer for a new one. Type the site location.',
+            'Enter the total depth in feet. The drilling amount is worked out from your slab rates.',
+            'Put the 7" and 10" casing feet if you used pipes. Tap an Other items chip (MS pipe, cap …) if you used any.',
+            'The Bill so far bar above the menu shows the total. Tap Preview & Save.'
         ],
+        example: '450 ft on the standard ₹90 rate: 300 ft × ₹90 + 100 ft × ₹100 + 50 ft × ₹120 = ₹43,000. Add bata ₹2,000 → total ₹45,000.',
+        ui: ['New Bill', 'Add Customer', 'Service Site Location', 'Bill so far', 'Preview & Save'],
         go: 'bill', words: 'new bill invoice bore drilling depth feet podu create make'
     },
     {
@@ -33,6 +37,8 @@ export const HELP_TOPICS = [
             'In "Make your first bill", tap See a sample bill.',
             'It uses your own name and rates. Nothing is saved or sent.'
         ],
+        example: 'With no business name set yet, the sample shows ANJANEYA BOREWELLS on top, so you can see the layout first.',
+        ui: ['Make your first bill', 'See a sample bill'],
         go: 'sample', words: 'demo example try test model'
     },
     {
@@ -43,6 +49,8 @@ export const HELP_TOPICS = [
             'Tap WhatsApp. WhatsApp opens with the customer\'s number.',
             'Send it. You can also download the PDF and share it any way.'
         ],
+        example: 'Bill SM-101 for Ravi Kumar: tap WhatsApp, his chat opens with the bill message ready. Tap send.',
+        ui: ['WhatsApp'],
         go: 'history', words: 'share pdf send anuppu message'
     },
     {
@@ -51,9 +59,11 @@ export const HELP_TOPICS = [
         steps: [
             'Open New Bill.',
             'At the top, tap Quotation instead of Final Bill.',
-            'Fill it like a bill and Save. It is numbered like SM-Q101.',
+            'Fill it like a bill and save it.',
             'After the work, make the Final Bill.'
         ],
+        example: 'Bills are SM-101, SM-102 …; quotations are SM-Q101, SM-Q102 …, so the two never mix.',
+        ui: ['Quotation', 'Final Bill'],
         go: 'bill', words: 'estimate quote rate quotation'
     },
     {
@@ -61,9 +71,11 @@ export const HELP_TOPICS = [
         short: 'Old bore deepened: old depth is charged at the flushing rate.',
         steps: [
             'Open New Bill and tap Re-Bore at the top.',
-            'Enter the old bore depth and the new total depth.',
+            'Enter the old bore depth (Old Bore Flushing) and the new total depth.',
             'The old part is charged at the old bore flushing rate, the new part at your slab rates.'
         ],
+        example: 'Old bore 200 ft, flushing ₹40/ft: 200 × ₹40 = ₹8,000. The new feet after 200 ft go at your slab rates.',
+        ui: ['Re-Bore', 'Old Bore Flushing'],
         go: 'bill', words: 'rebore re-bore old bore flushing deepen'
     },
     {
@@ -74,6 +86,8 @@ export const HELP_TOPICS = [
             'Search by name, mobile, village or bill number.',
             'Tap a bill to see it, send it again or change it.'
         ],
+        example: 'Type "ravi" or "SM-101" or the last 4 digits of the mobile number to find the bill.',
+        ui: ['Bills'],
         go: 'history', words: 'old bill search edit change find history list'
     },
     {
@@ -85,26 +99,32 @@ export const HELP_TOPICS = [
             'Type the amount and choose Cash, UPI, Bank or Cheque.',
             'Save. The balance due goes down.'
         ],
+        example: 'Bill ₹45,000, advance ₹10,000 → due ₹35,000. He pays ₹20,000 by UPI → due ₹15,000.',
+        ui: ['Add Payment'],
         go: 'history', words: 'payment paid received kaasu panam collect money balance'
     },
     {
         id: 'due', group: 'money', icon: 'wallet', title: 'Who still owes money',
         short: 'See every unpaid bill and customer balance.',
         steps: [
-            'Tap Bills and choose Due.',
+            'Tap Bills and choose Pending Due.',
             'Or tap Customers: each customer shows what they still owe.',
             'Tap a customer to send a reminder on WhatsApp.'
         ],
+        example: 'Ravi has two bores, ₹15,000 and ₹5,000 still due: his row shows ₹20,000 due.',
+        ui: ['Pending Due', 'Customers'],
         go: 'history', words: 'due balance pending baaki outstanding unpaid kadan'
     },
     {
         id: 'advance', group: 'money', icon: 'badge-indian-rupee', title: 'Advance and discount',
         short: 'Money taken before the work, or a price cut.',
         steps: [
-            'On New Bill, open the payment part.',
+            'On New Bill, open Discount & Advance.',
             'Type the advance received. It comes off the balance.',
             'Type a discount if you give one. Later, tap + Give discount while adding a payment.'
         ],
+        example: 'Total ₹45,000, discount ₹1,000, advance ₹10,000 → due ₹34,000.',
+        ui: ['Discount & Advance', '+ Give discount'],
         go: 'bill', words: 'advance discount concession kuraippu'
     },
     {
@@ -115,6 +135,8 @@ export const HELP_TOPICS = [
             'Search by name, mobile or village.',
             'Tap a customer to see all their bores, payments and balance.'
         ],
+        example: 'Search "Kumar" to see every Kumar; tap Ravi Kumar to see his 2 bores and what he still owes.',
+        ui: ['Customers'],
         go: 'customers', words: 'customer client party name mobile village'
     },
     {
@@ -127,18 +149,75 @@ export const HELP_TOPICS = [
             'Money to him? Tap You gave ₹. Commission is paid first; extra becomes advance.',
             'Money from him? Tap You got ₹ and pick the bill. Search by name, place, bill no. or mobile.'
         ],
+        example: 'His commission is ₹3,000. You give him ₹5,000 → ₹3,000 pays the commission, ₹2,000 is kept as his advance.',
+        ui: ['Agents', 'You gave', 'You got'],
         go: 'agents', words: 'agent broker commission middleman advance gave got kuduthen vaanginen'
     },
     {
-        id: 'rates', group: 'setup', icon: 'calculator', title: 'Change your rates',
-        short: 'Per-foot slab rates, casing pipe rates and bata.',
+        id: 'rates', group: 'setup', icon: 'calculator', title: 'Your rates',
+        short: 'Rates has three parts: Slab rates, Casing pipes, Other items.',
         steps: [
             'Tap Rates at the bottom.',
-            'Change the per-foot rate for each depth slab.',
-            'Set your 7" and 10" casing pipe rates and bore bata.',
-            'New bills use the new rates. Saved bills stay as they were.'
+            'Slab rates: your drilling rate cards (rate per foot by depth, bata, flushing, GST).',
+            'Casing pipes: the names and rates of your two pipes.',
+            'Other items: things you add to bills often, with your usual rate.',
+            'New bills use the new rates. Saved bills keep their own prices.'
         ],
+        example: 'Change 7" pipe from ₹400 to ₹420: the next bill uses ₹420. Yesterday\'s saved bill still shows ₹400.',
+        ui: ['Rates', 'Slab rates', 'Casing pipes', 'Other items'],
         go: 'rates', words: 'rate price slab per foot vilai cost casing bata'
+    },
+    {
+        id: 'new-rate', group: 'setup', icon: 'trending-up', title: 'Make a new rate card (slab ladder)',
+        short: 'Base rate till which depth, the rate, then how much more each 100 ft.',
+        steps: [
+            'Tap Rates, then Slab rates, then New rate.',
+            'Give it a name, e.g. Hard rock.',
+            'Base rate till which depth? Pick 1–100, 1–200, 1–300, 1–400 or 1–500 ft.',
+            'Type the rate per foot for that first slab.',
+            'Step rate ladder: Standard, Same step every 100 ft, or My own step rates. The table shows every slab.',
+            'Then bata, old bore flushing, grace feet and GST. Check and Save.'
+        ],
+        example: 'Base till 300 ft at ₹90, Standard ladder: 301–400 ft ₹100, 401–500 ft ₹120, 501–600 ft ₹150 … A 450 ft bore = ₹43,000.',
+        ui: ['New rate', 'Base rate till which depth', 'Step rate ladder', 'Same step every 100 ft', 'My own step rates'],
+        go: 'rates-slabs', words: 'new rate card slab ladder step base depth hard rock range 100 200 300 400 500'
+    },
+    {
+        id: 'grace', group: 'setup', icon: 'target', title: 'Grace feet (hammer length)',
+        short: 'Extra feet for the hammer / bit length, not moved into the costlier slab.',
+        steps: [
+            'The hammer and bit go a few feet past the depth you bill. Grace covers those feet.',
+            'Grace is asked when you make a new rate (Slab rates, New rate).',
+            'To change it later, open the rate card and tap Edit.'
+        ],
+        example: 'Hammer length 5 ft → grace 5 ft. Base till 300 ft: a 305 ft bore is billed fully at the 1–300 ft rate. At 306 ft, the extra 6 ft go to the 301–400 ft rate.',
+        ui: ['Grace feet (hammer length)', 'For the hammer / bit length'],
+        go: 'rates-slabs', words: 'grace buffer extra feet allowance hammer bit length'
+    },
+    {
+        id: 'casing', group: 'setup', icon: 'cylinder', title: 'Casing pipe names and rates',
+        short: 'Rename your pipes and set their rate per foot.',
+        steps: [
+            'Tap Rates, then Casing pipes. (On New Bill, the small button on the casing card opens the same page.)',
+            'Change the pipe name, e.g. 7" PVC 6 kg. It shows on the bill, PDF and WhatsApp.',
+            'Type the rate per foot for each pipe and tap Save.'
+        ],
+        example: '7" PVC 6 kg at ₹420/ft: 20 ft of pipe on a bill = 20 × ₹420 = ₹8,400.',
+        ui: ['Casing pipes', 'Pipe name (shows on bill)'],
+        go: 'rates-casing', words: 'casing pipe pvc ms name rate 7 10 inch rename'
+    },
+    {
+        id: 'other-items', group: 'setup', icon: 'package', title: 'Other items (MS pipe, cap …)',
+        short: 'Items you add to bills often, ready as one-tap chips.',
+        steps: [
+            'Tap Rates, then Other items.',
+            'Add an item: name, rate and unit (/ft, /nos or /set). Tap Add item.',
+            'On New Bill, tap the item chip to put it on the bill. Tap again for one more.',
+            'Change a rate here any time. The trash icon takes it off the list; old bills do not change.'
+        ],
+        example: 'MS pipe ₹350/ft: tap the chip, then set 10 ft → 10 × ₹350 = ₹3,500 on the bill.',
+        ui: ['Other items', 'Add item'],
+        go: 'rates-items', words: 'other items extra ms pipe cap collar motor fitting welding chips add'
     },
     {
         id: 'company', group: 'setup', icon: 'building-2', title: 'Business name, logo, UPI',
@@ -149,6 +228,8 @@ export const HELP_TOPICS = [
             'Add your logo and UPI ID (customers can pay by scanning).',
             'Set your bill number prefix and the next bill number.'
         ],
+        example: 'Prefix SM and next number 101: your next bill is SM-101, then SM-102.',
+        ui: ['Company profile'],
         go: 'company', words: 'company name logo upi gst phone address prefix bill number'
     },
     {
@@ -160,12 +241,16 @@ export const HELP_TOPICS = [
             'Choose what they can do: manager, office or driver.',
             'Have more than one rig? Add it here. Each rig gets its own bill numbers.'
         ],
+        example: 'Your office staff Murugan joins as "office": he can make bills but cannot delete them.',
+        ui: ['Team & rigs', 'Invite by mobile'],
         go: 'team', words: 'staff team manager office driver rig invite worker'
     },
     {
         id: 'theme', group: 'setup', icon: 'palette', title: 'Bill colours',
         short: 'Choose the colour of the app, bill and PDF.',
         steps: ['Tap Menu, then Colour theme.', 'Pick a colour. Your bills use it.'],
+        example: 'Pick blue: the app, the bill and the PDF all turn blue.',
+        ui: ['Colour theme'],
         go: 'theme', words: 'colour color theme design'
     },
     {
@@ -176,6 +261,8 @@ export const HELP_TOPICS = [
             'Open Offers & referrals.',
             'Share your link with other rig owners. You get free days when they start billing.'
         ],
+        example: 'A friend joins with your link and starts billing: you get free days added.',
+        ui: ['Offers & referrals'],
         go: 'team', words: 'offer coupon referral free days share friend'
     },
     {
@@ -184,8 +271,10 @@ export const HELP_TOPICS = [
         steps: [
             'Sign in with Google (Menu, at the top). Bills are copied to the cloud by themselves.',
             'New phone? Install DrillRig and sign in with the same Google account. Everything comes back.',
-            'Want a file too? Menu → Backup → download.'
+            'Want a file too? Menu → Backup & restore → Export Backup.'
         ],
+        example: 'Phone lost: on the new phone sign in with the same Google account, and all bills, customers and rates come back.',
+        ui: ['Sign in with Google', 'Backup &amp; restore', 'Export Backup'],
         go: 'backup', words: 'backup restore cloud sync google new phone lost data safe'
     },
     {
@@ -196,6 +285,8 @@ export const HELP_TOPICS = [
             'Or in Chrome: open drillrig.in, tap ⋮ and then Add to Home screen.',
             'iPhone: open drillrig.in in Safari, tap Share, then Add to Home Screen.'
         ],
+        example: 'After installing, the DrillRig icon sits on your home screen like WhatsApp. Tap it to open.',
+        ui: [],
         go: null, words: 'install play store app download home screen icon'
     },
     {
@@ -205,13 +296,17 @@ export const HELP_TOPICS = [
             'Make and save bills as usual, even with no signal.',
             'When the phone gets signal again, DrillRig backs them up by itself.'
         ],
+        example: 'Bill saved at the site with no signal at 2 pm; back in town at 6 pm it goes to the cloud by itself.',
+        ui: [],
         go: null, words: 'offline no signal internet network tower'
     },
     {
         id: 'support', group: 'phone', icon: 'headphones', title: 'Talk to us',
         short: 'Stuck? Message us on WhatsApp.',
-        steps: ['Tap Menu, then Help & support.', 'Tap WhatsApp or Call. We reply in Tamil or English.'],
-        go: 'support', words: 'help support call whatsapp problem contact'
+        steps: ['Tap Menu, then Support.', 'Tap WhatsApp, Call or Instagram (@maniraja__). We reply in Tamil or English.'],
+        example: 'Send a screenshot of the screen where you are stuck on WhatsApp; we reply with the next step.',
+        ui: ['<strong>Support</strong>', '@maniraja__'],
+        go: 'support', words: 'help support call whatsapp instagram problem contact complaint'
     }
 ];
 
@@ -225,7 +320,7 @@ export function searchTopics(query, topics = HELP_TOPICS) {
     return topics
         .map((t) => {
             const title = norm(t.title);
-            const rest = norm(`${t.short} ${t.steps.join(' ')} ${t.words}`);
+            const rest = norm(`${t.short} ${t.steps.join(' ')} ${t.example || ''} ${t.words}`);
             let score = 0;
             for (const w of words) {
                 if (title.includes(w)) score += 3;

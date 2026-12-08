@@ -15,6 +15,11 @@
                 "text": "A new rate first asks where the base rate stops: 1–100, 1–200, 1–300, 1–400 or 1–500 ft. Then the rate, then the step rate ladder."
             },
             {
+                "icon": "book-open",
+                "title": "Help guide with examples",
+                "text": "Every help topic now has a worked example with real numbers. New topics for the rate card, casing pipes, other items and grace feet (hammer length). Menu › Support now has Instagram too."
+            },
+            {
                 "icon": "package",
                 "title": "Other items with your rate",
                 "text": "Add items like MS pipe or end cap with your usual rate. They show as one-tap chips in New Bill."

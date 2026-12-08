@@ -315,3 +315,4 @@
     #tab-rates .rit-row { grid-template-columns: minmax(0, 1fr) 84px 60px 44px; gap: 6px; padding: 10px 8px; }
     #tab-rates .rit-add-row { grid-template-columns: minmax(0, 1fr) 90px 64px; gap: 6px; }
 }
+#tab-rates .rmt-hint { display: block; margin-top: 4px; font: 500 11.5px/1.3 Inter, sans-serif; color: var(--pp-mut, #64748b); }
