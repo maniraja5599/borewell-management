@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
+import { createHash } from 'crypto';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
 // The newest "What's new" headline goes into version.json, so the "Update ready" pill can say what is new.
@@ -17,6 +18,45 @@ const versionJson = () => ({
     }
 });
 
+// Content-Security-Policy (8 Dec 2026 security pass): only our own code, the pinned CDN files (SRI),
+// Google sign-in / analytics and our Supabase project may run or be reached. Inline scripts are
+// allowed by their sha256, worked out here at build time, so an injected <script> never runs.
+const SUPABASE = 'https://xfmienkhenkykgljprsk.supabase.co';
+const csp = (hashes) => [
+    "default-src 'self'",
+    `script-src 'self' ${hashes.join(' ')} https://unpkg.com https://cdnjs.cloudflare.com https://www.googletagmanager.com https://accounts.google.com/gsi/client`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    `connect-src 'self' ${SUPABASE} ${SUPABASE.replace('https', 'wss')} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://accounts.google.com https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com`,
+    'frame-src https://accounts.google.com',
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'"
+].join('; ');
+export const cspFor = (html) => {
+    const hashes = [];
+    for (const m of html.matchAll(/<script(?![^>]*src=)([^>]*)>([\s\S]*?)<\/script>/g)) {
+        if (/type=["']?application\/ld\+json/i.test(m[1]) || !m[2].trim()) continue;
+        hashes.push(`'sha256-${createHash('sha256').update(m[2]).digest('base64')}'`);
+    }
+    return csp(hashes);
+};
+const cspMeta = () => ({
+    name: 'drillrig-csp',
+    apply: 'build',
+    transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+            if (/http-equiv=["']Content-Security-Policy/i.test(html)) return html;
+            return html.replace(/<head>/i, `<head>
+    <meta http-equiv="Content-Security-Policy" content="${cspFor(html)}">`);
+        }
+    }
+});
+
 export default defineConfig({
     // Relative paths so the build works on GitHub Pages under /borewell-management/
     base: './',
@@ -26,7 +66,7 @@ export default defineConfig({
         __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
         __APP_BUILD_ID__: JSON.stringify(BUILD_ID)
     },
-    plugins: [versionJson()],
+    plugins: [versionJson(), cspMeta()],
     build: {
         outDir: 'dist',
         // No public source maps: they would publish the full readable source on drillrig.in

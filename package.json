@@ -1,7 +1,7 @@
 {
   "name": "drillrig-borewell-billing",
   "private": true,
-  "version": "2.47.3",
+  "version": "2.47.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -25,6 +25,7 @@
     "e2e:changes": "node e2e/changes.e2e.mjs",
     "e2e:agents": "node e2e/agents.e2e.mjs",
     "e2e:agentflow": "node e2e/agentflow.e2e.mjs",
+    "e2e:xss": "node e2e/xss.e2e.mjs",
     "e2e:admin": "node e2e/admin.e2e.mjs"
   },
   "devDependencies": {
