@@ -414,4 +414,17 @@ await step('13 dashboard', async () => {
     check('13 report, Today: billed ₹1,48,500 (bill after its payment discount)', d === '₹1,48,500', d);
 });
 
+// ---------- 14. saved bill ✕ and relaunch: pages still scroll (iPhone app, 8 Dec 2026) ----------
+await step('14 saved bill close + relaunch', async () => {
+    await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
+    await app(() => { const a = window.boreBillApp; a.loadBillFromHistory(a.history[0].id, true, true); }); await wait(600);
+    await app(() => document.getElementById('bppCloseBtn').click()); await wait(500);
+    const s1 = await app(() => ({ lock: document.documentElement.classList.contains('bpp-open'), ov: getComputedStyle(document.documentElement).overflowY }));
+    check('14 ✕ on a saved bill: page lock is released', !s1.lock && s1.ov !== 'hidden', s1);
+    await app(() => { const a = window.boreBillApp; a.loadBillFromHistory(a.history[0].id, true, true); }); await wait(600);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(1200);
+    const s2 = await app(() => ({ lock: document.documentElement.classList.contains('bpp-open'), saved: window.boreBillApp.loadedHistoryBillId, cust: document.getElementById('custName')?.value, depth: document.getElementById('totalDepth')?.value }));
+    check('14a relaunch: no saved bill open, clean New Bill, page not locked', !s2.lock && !s2.saved && !s2.cust && !s2.depth, s2);
+});
+
 await finish();

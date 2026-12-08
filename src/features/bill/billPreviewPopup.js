@@ -54,7 +54,9 @@ export function initBillPreviewPopup(app) {
 
     let wasOpen = false;
     const sync = () => {
-        const open = wrap.style.display !== 'none';
+        // Open only while New Bill is on screen: ✕ on a saved bill goes to Bills and leaves the paper "shown"
+        // inside the hidden New Bill tab. The page lock (bpp-open) stayed on and no page would scroll (8 Dec 2026).
+        const open = wrap.style.display !== 'none' && !!$('tab-bill')?.classList.contains('active');
         popup.hidden = !open;
         document.documentElement.classList.toggle('bpp-open', open);
         const saved = !!((app.loadedHistoryBillId && app.isSavedBillReadOnly) || app.isBillSavedAndReadyToShare);
@@ -80,6 +82,7 @@ export function initBillPreviewPopup(app) {
         wasOpen = open;
     };
     new MutationObserver(sync).observe(wrap, { attributes: true, attributeFilter: ['style'] });
+    if ($('tab-bill')) new MutationObserver(sync).observe($('tab-bill'), { attributes: true, attributeFilter: ['class'] });
     // Saved / not saved changes the title without the wrapper changing.
     new MutationObserver(sync).observe(stage, { attributes: true, subtree: true, attributeFilter: ['style'] });
     sync();

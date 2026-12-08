@@ -261,6 +261,10 @@ export class BoreBillSaaSApp {
         this.applyLanguage(this.lang);
 
         // Restore exact Wizard Step or Saved Bill state where user left off
+        // A saved bill that was only being looked at is not opened again on launch: the app starts clean.
+        // (A saved bill being edited still comes back.)
+        const droppedSavedView = Boolean(this.loadedHistoryBillId && this.isSavedBillReadOnly);
+        if (droppedSavedView) this.loadedHistoryBillId = null;
         if (this.loadedHistoryBillId && this.history.some(h => h.id === this.loadedHistoryBillId)) {
             this.loadBillFromHistory(this.loadedHistoryBillId, this.isSavedBillReadOnly, false);
         } else {
@@ -268,8 +272,12 @@ export class BoreBillSaaSApp {
             this.isSavedBillReadOnly = false;
             this.isBillPreviewOpen = false;
             this.isBillSavedAndReadyToShare = false;
-            const restoredStep = Math.max(1, Math.min(2, parseInt(this.state.currentWizardStep, 10) || 1));
-            this.goToWizardStep(restoredStep, false);
+            if (droppedSavedView) {
+                this.exitSavedBillMode(true); // its customer, depth and number must not stay in New Bill
+            } else {
+                const restoredStep = Math.max(1, Math.min(2, parseInt(this.state.currentWizardStep, 10) || 1));
+                this.goToWizardStep(restoredStep, false);
+            }
         }
 
         // Always default to New Bill tab on app launch
