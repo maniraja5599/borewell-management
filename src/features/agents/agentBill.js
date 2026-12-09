@@ -9,7 +9,7 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
 import { can, onAccessChange } from '../../cloud/access.js';
 import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, AGENT_PAY_ID, MODES } from './agentMath.js';
-import { getAgents, findAgent, agentsAllowed } from './agentStore.js';
+import { getAgents, findAgent, agentsAllowed, bindAgentStore } from './agentStore.js';
 import { openAgentForm, initAgentsList, openAgentAccount } from './agentsUI.js';
 
 // "Who pays us?" (owner's pick A, 8 Dec 2026): Customer / Agent; under Agent, Full bill (we give his
@@ -429,6 +429,7 @@ const bookingFromBill = (item) => (item?.agent ? {
 
 export function initAgents(app) {
     if (!FEATURES.agents) return;
+    bindAgentStore(app);
     // New Bill: the booking card BEFORE the customer card: Direct or agent is chosen first
     // (owner's pick "A", 7 Dec 2026).
     const custCard = document.getElementById('customerCard');

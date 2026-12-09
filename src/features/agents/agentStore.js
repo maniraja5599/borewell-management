@@ -14,8 +14,14 @@ export function getAgents() {
 
 export const findAgent = (id) => getAgents().find((a) => String(a.id) === String(id)) || null;
 
+// The app, once initAgents runs: saving through app.saveToStorage also starts a cloud sync
+// (as stock, workers and cash do). Without it an agent change waited for some other save.
+let boundApp = null;
+export const bindAgentStore = (app) => { boundApp = app; };
+
 function saveAll(list, changedIds) {
-    storage.setList(STORAGE_KEYS.agents, list, changedIds);
+    if (boundApp?.saveToStorage) boundApp.saveToStorage(STORAGE_KEYS.agents, list, changedIds);
+    else storage.setList(STORAGE_KEYS.agents, list, changedIds);
     try { window.dispatchEvent(new CustomEvent('drillrig:agents-changed')); } catch { /* ignore */ }
 }
 
