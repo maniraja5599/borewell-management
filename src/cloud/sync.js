@@ -6,6 +6,7 @@
 // It hooks the app at two points only: saveToStorage and saveCurrentBillToHistory.
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { getSupabase } from './auth.js';
+import { RESYNC_LISTS_KEY } from '../data/bigStore.js';
 import { isSafeId, sanitizeRecordData } from '../data/sanitize.js';
 import { setAccessFromServer, setPerms, clearAccess, getCurrentRig, canCreateBill, rigPrefix, formatDocNo, docNoRegex } from './access.js';
 import { SETTING_IDS, LIST_KINDS, LIST_NAMES, holdMassDeletes, indexLocal, planPull, planPush, applyToLocal, recordKey, dropDefaultCloudSettings, isDefaultSetting, hashData, safePullRev } from './syncPlan.js';
@@ -402,6 +403,22 @@ async function pushRows(rows) {
 // that widened what staff can see). 2 = 2026-11-22: drivers became managers (0014).
 const VISIBILITY_MARK = 2;
 
+/**
+ * A list whose phone store was only just created (bigStore RESYNC_LISTS_KEY): download it all again.
+ * Its old upload marks go too, or "uploaded before, not on the phone now" would delete it in the cloud.
+ */
+function resyncAddedLists(st) {
+    let names = [];
+    try { names = JSON.parse(storage.getRaw(RESYNC_LISTS_KEY) || '[]'); } catch { /* ignore */ }
+    if (!Array.isArray(names) || !names.length) return;
+    const kinds = Object.keys(LIST_KINDS).filter((k) => names.includes(LIST_KINDS[k]));
+    for (const key of Object.keys(st.hashes || {})) if (kinds.some((k) => key.startsWith(`${k}:`))) delete st.hashes[key];
+    if (st.rejected) for (const key of Object.keys(st.rejected)) if (kinds.some((k) => key.startsWith(`${k}:`))) delete st.rejected[key];
+    st.lastRev = 0;
+    saveState(st);
+    try { localStorage.removeItem(RESYNC_LISTS_KEY); } catch { /* ignore */ }
+}
+
 async function syncOnce() {
     const { app } = ctx;
     const st = ctx.state;
@@ -411,6 +428,7 @@ async function syncOnce() {
         st.visibilityMark = VISIBILITY_MARK;
         saveState(st);
     }
+    resyncAddedLists(st);
     const role = st.role || 'owner';
     ensureCustomerIds(app);
     // Saved hashes must include any bill edited in place since the last save check.

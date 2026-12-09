@@ -14821,7 +14821,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 
 
 /* Record payment: discount (PaymentsMixin) */
-.record-payment-modal .rpm-disc-given { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 0.8rem; font-weight: 600; }
+.record-payment-modal .rpm-disc-given { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.8rem; font-weight: 600; }
 .record-payment-modal .rpm-disc-given[hidden] { display: none; }
 .record-payment-modal .rpm-disc-toggle { align-self: flex-start; margin: 8px 0 2px; padding: 6px 12px; border-radius: 999px; border: 1px dashed #94a3b8; background: #fff; color: #334155; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .record-payment-modal .rpm-disc-toggle[hidden], .record-payment-modal .rpm-disc-wrap[hidden], .record-payment-modal .rpm-settle-btn[hidden] { display: none; }
@@ -14851,7 +14851,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 .extra-items .ei-add-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; border-radius: 12px; border: 1.5px dashed #94a3b8; background: #f8fafc; color: #334155; font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 .extra-items .ei-add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.record-payment-modal .rpm-hi-amt .rpm-hi-disc { display: block; font-size: 0.72rem; font-weight: 700; color: #15803d; text-align: right; }
+.record-payment-modal .rpm-hi-amt .rpm-hi-disc { display: block; font-size: 0.72rem; font-weight: 700; color: #dc2626; text-align: right; }
 
 /* Fit check (360 px phones): long toasts wrap inside the screen; big amounts and the
    "Cheque" pill fit their boxes. */

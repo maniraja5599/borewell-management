@@ -25,7 +25,10 @@
 import { hashData } from '../cloud/syncPlan.js';
 
 export const BIG_LISTS = ['history', 'customers', 'stock', 'workers', 'tools', 'cash', 'attendance', 'agents'];
-export const IDB_VERSION = 5;
+// 6 (9 Dec 2026): phones that once opened the beta site were already at 5 (beta's own stores) and never got 'agents'.
+export const IDB_VERSION = 6;
+/** Lists whose store an upgrade had to add to an existing database: sync downloads them again (cloud/sync.js). */
+export const RESYNC_LISTS_KEY = 'drillrig_resync_lists';
 const CHUNK = 400;          // records per transaction
 const URGENT_MAX = 50;      // a save touching up to this many records goes to the front
 
@@ -330,8 +333,16 @@ export function idbBackend(dbName = 'drillrig-data') {
                 // Version 2 (2026-11-22) adds the 'workers' and 'tools' stores, 3 the 'cash' store, 4 'attendance', 5 'agents'. Raise it whenever a
                 // list is added to BIG_LISTS: an existing database only gets new stores on upgrade.
                 const r = indexedDB.open(dbName, IDB_VERSION);
-                r.onupgradeneeded = () => {
-                    for (const n of BIG_LISTS) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n);
+                r.onupgradeneeded = (e) => {
+                    const added = [];
+                    for (const n of BIG_LISTS) if (!r.result.objectStoreNames.contains(n)) { r.result.createObjectStore(n); added.push(n); }
+                    // An existing database that lacked a store: what that list had uploaded is not on this phone.
+                    if (e.oldVersion > 0 && added.length) {
+                        try {
+                            const prev = JSON.parse(localStorage.getItem(RESYNC_LISTS_KEY) || '[]');
+                            localStorage.setItem(RESYNC_LISTS_KEY, JSON.stringify([...new Set([...prev, ...added])]));
+                        } catch { /* ignore */ }
+                    }
                     if (!r.result.objectStoreNames.contains('meta')) r.result.createObjectStore('meta');
                 };
                 r.onsuccess = () => res(r.result);

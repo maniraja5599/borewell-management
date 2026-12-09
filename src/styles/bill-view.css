@@ -168,7 +168,12 @@ html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn {
     display: inline-flex !important; align-items: center;
 }
 html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions .btn-chip-outline svg { width: 14px; height: 14px; }
-html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn:active,
+/* Remove customer: round red ✕ */
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn {
+    width: 34px !important; padding: 0 !important; justify-content: center;
+    background: #fdecec !important; color: #b42318 !important;
+}
+html.ui-v3 #tab-bill #selectedCustomerSummaryBar .cust-quick-clear-btn:active { background: #f9d4d4 !important; }
 html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-actions .btn-chip-outline:active { background: #d7efe2 !important; }
 /* Old due */
 html.ui-v3 #tab-bill #selectedCustomerSummaryBar .wiz-scc-due-badge {
