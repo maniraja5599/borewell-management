@@ -153,11 +153,20 @@ await step('6 record payments', async () => {
     await clickId('rpmSavePaymentBtn'); await wait(600);
     let b1 = await app(() => { const a = window.boreBillApp; const b = a.history[0]; return { paid: a.getBillPaidAmount(b), due: a.getBillPendingAmount(b), modes: b.payments.map((x) => x.mode), dueBox: document.getElementById('rpmBalanceDueVal')?.textContent }; });
     check('6 part payment ₹10,000 (UPI): paid ₹30,000, due ₹53,500', b1.paid === 30000 && b1.due === 53500 && b1.modes.includes('UPI'), b1);
+    // "Payment saved" screen in place of the form (owner's pick A)
+    const sv = await app(() => { const s = (id) => document.getElementById(id); const vis = (id) => { const n = s(id); return !!n && n.offsetParent !== null; };
+        return { panel: vis('rpmSavedPanel'), form: vis('rpmAddPaymentFormCard'), title: s('rpmSavedTitle').textContent, amt: s('rpmSavedAmt').textContent, bal: s('rpmSavedBalVal').textContent, rows: s('rpmSavedList').children.length, again: vis('rpmSavedAgainBtn') }; });
+    check('6s saved screen: "Payment saved ₹10,000", balance ₹53,500, form hidden', sv.panel && !sv.form && sv.title === 'Payment saved' && /10,000/.test(sv.amt) && /53,500/.test(sv.bal) && sv.rows >= 2 && sv.again, sv);
+    await clickId('rpmSavedAgainBtn'); await wait(300);
+    const back = await app(() => ({ panel: !document.getElementById('rpmSavedPanel').hidden, form: document.getElementById('rpmAddPaymentFormCard').offsetParent !== null }));
+    check('6t Add another payment brings the form back', !back.panel && back.form, back);
     await clickId('rpmFillFullBalanceBtn'); await wait(200);
     const filled = await app(() => document.getElementById('rpmAmountInput').value);
     await clickId('rpmSavePaymentBtn'); await wait(600);
     b1 = await app(() => { const a = window.boreBillApp; const b = a.history[0]; return { paid: a.getBillPaidAmount(b), due: a.getBillPendingAmount(b), unpaid: a.isBillItemUnpaid(b) }; });
     check('6a "full balance" fills ₹53,500 and settles the bill', String(filled).replace(/\D/g, '') === '53500' && b1.due === 0 && !b1.unpaid, { filled, ...b1 });
+    const fullSv = await app(() => ({ title: document.getElementById('rpmSavedTitle').textContent, full: document.getElementById('rpmSavedPanel').classList.contains('is-full'), again: !document.getElementById('rpmSavedAgainBtn').hidden }));
+    check('6u last payment: "Bill fully paid", no Add another', fullSv.title === 'Bill fully paid' && fullSv.full && !fullSv.again, fullSv);
     await p.keyboard.press('Escape');
     await app(() => { const o = document.getElementById('recordPaymentModalOverlay') || document.querySelector('[id*="rpm"][class*="overlay"]'); if (o) o.style.display = 'none'; window.boreBillApp.closeRecordPaymentModal?.(); });
     await wait(300);
@@ -324,7 +333,7 @@ await step('12c other items + payment discount', async () => {
     b.disc = discVal;
     check('12c payment ₹30,000 + ₹3,000 discount: received ₹30,000, bill ₹33,000 → ₹30,000, due ₹0, Paid',
         String(discVal) === '3000' && b.paid === 30000 && b.due === 0 && b.total === 30000 && b.before === 33000 && b.pd === 3000 && b.status === 'paid'
-        && /30,000 \+ ₹3,000 discount/.test(b.list || '') && /33,000 − ₹3,000 discount = ₹30,000/.test(b.note || ''), b);
+        && /30,000 ?\+ ₹3,000 discount/.test(b.list || '') && /33,000 − ₹3,000 discount = ₹30,000/.test(b.note || ''), b);
     await app(() => window.boreBillApp.closeRecordPaymentModal()); await wait(200);
 
     // Same numbers everywhere: Bills totals, customer totals, bill popup, report data.

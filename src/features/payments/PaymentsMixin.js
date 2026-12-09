@@ -197,6 +197,7 @@ export class PaymentsMixin {
         this.resetRecordPaymentModePills();
         this.setRecordPaymentFormMode(null);
 
+        this.hideRecordPaymentSaved();
         this.renderRecordPaymentModalContent(item);
         this.updateRecordPaymentDiscountHint();
         overlay.style.display = 'flex';
@@ -519,10 +520,76 @@ export class PaymentsMixin {
         this.updateRecordPaymentDiscountHint();
 
         this.refreshAfterBillPaymentChange(item);
+        this.showRecordPaymentSaved(item, entry);
+    }
 
-        this.showToast(rawAmt > 0
-            ? `✅ Added ${this.formatINR(rawAmt)} ${mode}${rawDisc > 0 ? ` + ${this.formatINR(rawDisc)} discount` : ''} (${this.formatPaymentDateDisplay(dateVal)})`
-            : `✅ Discount ${this.formatINR(rawDisc)} given (${this.formatPaymentDateDisplay(dateVal)})`);
+    /**
+     * "Payment saved" screen in place of the form (owner's pick A, 9 Dec 2026): the amount,
+     * every payment so far, how much of the bill is paid, and the balance still to collect.
+     * The last payment turns it green ("Bill fully paid").
+     */
+    showRecordPaymentSaved(item, entry) {
+        const panel = document.getElementById('rpmSavedPanel');
+        const body = panel?.closest('.rpm-body');
+        if (!panel || !body) return;
+        const $ = (id) => document.getElementById(id);
+        const set = (id, text) => { const n = $(id); if (n) n.textContent = text; };
+        const grand = Math.round(Number(item.snapshot?.grandTotal) || 0);
+        const paid = this.getBillPaidAmount(item);
+        const pending = this.getBillPendingAmount(item);
+        const full = pending <= 0;
+        const amt = Math.round(Number(entry.amount) || 0);
+        const disc = Math.max(0, Math.round(Number(entry.discount) || 0));
+        const cust = (item.custName && item.custName !== 'Walk-in Customer') ? item.custName : 'Direct Bill';
+
+        panel.classList.toggle('is-full', full);
+        set('rpmSavedTitle', full ? 'Bill fully paid' : (amt > 0 ? 'Payment saved' : 'Discount saved'));
+        set('rpmSavedAmt', this.formatINR(amt > 0 ? amt : disc));
+        set('rpmSavedMeta', [amt > 0 ? entry.mode : 'Discount', this.formatPaymentDateDisplay(entry.date), `#${item.billNo || ''}`, cust].filter(Boolean).join(' · ')
+            + (amt > 0 && disc > 0 ? ` · + ${this.formatINR(disc)} discount` : ''));
+
+        const list = $('rpmSavedList');
+        if (list) {
+            list.replaceChildren(...this.getBillPaymentEntries(item).map((p) => {
+                const row = document.createElement('div');
+                const now = p.id === entry.id;
+                row.className = `rpm-saved-row${now ? ' is-now' : ''}`;
+                const a = Math.round(Number(p.amount) || 0);
+                const left = document.createElement('span');
+                left.textContent = `${this.formatPaymentDateDisplay(p.date)} · ${a > 0 ? (p.mode || 'Cash') : 'Discount'}${now ? ' (now)' : ''}`;
+                const right = document.createElement('strong');
+                right.textContent = this.formatINR(a > 0 ? a : Math.round(Number(p.discount) || 0));
+                row.append(left, right);
+                return row;
+            }));
+        }
+        const pct = grand > 0 ? Math.min(100, Math.floor((paid / grand) * 100)) : 100;
+        const fill = $('rpmSavedBarFill');
+        if (fill) fill.style.width = `${full ? 100 : pct}%`;
+        set('rpmSavedProgText', `Paid ${this.formatINR(paid)} of ${this.formatINR(grand)}`);
+        set('rpmSavedPct', `${full ? 100 : pct}%`);
+        set('rpmSavedBalLbl', full ? 'Balance' : 'Balance still to collect');
+        set('rpmSavedBalVal', full ? '₹0 · Nothing due' : this.formatINR(pending));
+
+        const again = $('rpmSavedAgainBtn');
+        if (again) again.hidden = full;
+        const share = $('rpmSavedShareBtn');
+        if (share) share.textContent = full ? 'Send Paid receipt on WhatsApp' : 'Send receipt on WhatsApp';
+
+        document.activeElement?.blur?.(); // keyboard down, so the whole screen shows
+        body.classList.add('is-saved');
+        panel.hidden = false;
+        body.scrollTop = 0;
+        try { navigator.vibrate?.(full ? [60, 60, 120] : 60); } catch { /* ignore */ }
+        $('rpmSavedDoneBtn')?.focus({ preventScroll: true });
+    }
+
+    /** Back to the form (Add another payment), or reset when the screen opens again. */
+    hideRecordPaymentSaved() {
+        const panel = document.getElementById('rpmSavedPanel');
+        if (!panel) return;
+        panel.hidden = true;
+        panel.closest('.rpm-body')?.classList.remove('is-saved');
     }
 
     /**

@@ -2801,6 +2801,25 @@
             <div class="cdm-scroll-body rpm-body">
                 <input type="hidden" id="rpmBillIdInput" value="">
 
+                <!-- After Save (owner's pick "A", 9 Dec 2026): a clear "Payment saved" screen in place of the form -->
+                <div class="rpm-saved" id="rpmSavedPanel" role="status" aria-live="polite" hidden>
+                    <span class="rpm-saved-tick" aria-hidden="true"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <h5 class="rpm-saved-title" id="rpmSavedTitle">Payment saved</h5>
+                    <p class="rpm-saved-amt" id="rpmSavedAmt"></p>
+                    <p class="rpm-saved-meta" id="rpmSavedMeta"></p>
+                    <div class="rpm-saved-card">
+                        <div class="rpm-saved-list" id="rpmSavedList"></div>
+                        <div class="rpm-saved-bar" aria-hidden="true"><span id="rpmSavedBarFill"></span></div>
+                        <div class="rpm-saved-prog"><span id="rpmSavedProgText"></span><strong id="rpmSavedPct"></strong></div>
+                    </div>
+                    <div class="rpm-saved-bal" id="rpmSavedBal"><small id="rpmSavedBalLbl"></small><strong id="rpmSavedBalVal"></strong></div>
+                    <div class="rpm-saved-btns">
+                        <button type="button" class="rpm-saved-btn is-main" id="rpmSavedDoneBtn">Done</button>
+                        <button type="button" class="rpm-saved-btn is-soft" id="rpmSavedAgainBtn">Add another payment</button>
+                        <button type="button" class="rpm-saved-btn is-link" id="rpmSavedShareBtn">Send receipt on WhatsApp</button>
+                    </div>
+                </div>
+
                 <!-- 1. Clean 3-Column Bill Summary -->
                 <div class="cdm-pay-trio rpm-pay-trio">
                     <div class="cdm-pt-item">

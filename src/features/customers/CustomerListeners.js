@@ -193,6 +193,17 @@ export class CustomerListeners {
         document.getElementById('rpmSavePaymentBtn')?.addEventListener('click', () => {
             this.saveNewBillPaymentRecord();
         });
+        // "Payment saved" screen (owner's pick A, 9 Dec 2026)
+        document.getElementById('rpmSavedDoneBtn')?.addEventListener('click', () => this.closeRecordPaymentModal());
+        document.getElementById('rpmSavedAgainBtn')?.addEventListener('click', () => {
+            this.hideRecordPaymentSaved();
+            setTimeout(() => document.getElementById('rpmAmountInput')?.focus(), 60);
+        });
+        document.getElementById('rpmSavedShareBtn')?.addEventListener('click', () => {
+            const id = this.activeRecordPayBillId;
+            this.closeRecordPaymentModal();
+            if (id) this.shareSavedHistoryBillOnWhatsApp(id);
+        });
         document.getElementById('rpmCancelEditBtn')?.addEventListener('click', () => {
             this.cancelEditBillPaymentEntry();
         });

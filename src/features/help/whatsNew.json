@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.48.0",
+        "date": "2026-12-09",
+        "headline": "You can see the payment saved",
+        "items": [
+            {
+                "icon": "circle-check",
+                "title": "Payment saved screen",
+                "text": "After Add Payment, a big green tick shows the amount, every payment so far, how much of the bill is paid and the balance still to collect."
+            },
+            {
+                "icon": "party-popper",
+                "title": "Bill fully paid",
+                "text": "The last payment turns the screen green: Bill fully paid, nothing due. Send the Paid receipt on WhatsApp from there."
+            }
+        ]
+    },
+    {
         "version": "2.47.0",
         "date": "2026-12-08",
         "headline": "Agent bills remember him",

@@ -98,10 +98,10 @@ export const HELP_TOPICS = [
             'Tap Add Payment.',
             'Type the amount, or tap Full Due, ₹25K, ₹50K or ₹1L.',
             'Pick how it came: Cash, UPI, Bank, Cheque. A new way? Tap + Other, name it, and say Cash in hand or To account. Press and hold a mode to rename or remove it.',
-            'Add a remark if you want (cheque no., who paid), then Add Payment. The balance due goes down.'
+            'Add a remark if you want (cheque no., who paid), then Add Payment. A green Payment saved screen shows the amount, every payment so far and the balance still to collect. Tap Done, or Add another payment.'
         ],
         example: 'Bill ₹1,48,500, advance ₹20,000 → due ₹1,28,500. Tap ₹50K, pick UPI, remark "2nd payment" → due ₹78,500.',
-        ui: ['Add Payment', 'Full Due', '+ Other', 'Cash in hand', 'To account'],
+        ui: ['Add Payment', 'Full Due', '+ Other', 'Cash in hand', 'To account', 'Payment saved', 'Add another payment'],
         go: 'history', words: 'payment paid received kaasu panam collect money balance mode upi gpay remark note'
     },
     {
