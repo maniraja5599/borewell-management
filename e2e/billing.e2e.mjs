@@ -157,6 +157,9 @@ await step('6 record payments', async () => {
     const sv = await app(() => { const s = (id) => document.getElementById(id); const vis = (id) => { const n = s(id); return !!n && n.offsetParent !== null; };
         return { panel: vis('rpmSavedPanel'), form: vis('rpmAddPaymentFormCard'), title: s('rpmSavedTitle').textContent, amt: s('rpmSavedAmt').textContent, bal: s('rpmSavedBalVal').textContent, rows: s('rpmSavedList').children.length, again: vis('rpmSavedAgainBtn') }; });
     check('6s saved screen: "Payment saved ₹10,000", balance ₹53,500, form hidden', sv.panel && !sv.form && sv.title === 'Payment saved' && /10,000/.test(sv.amt) && /53,500/.test(sv.bal) && sv.rows >= 2 && sv.again, sv);
+    const waTxt = await app(() => { const a = window.boreBillApp; const b = a.history[0]; a.loadedHistoryBillId = null;
+        return a.buildCleanBillWhatsAppMessage({ billNo: b.billNo, billDate: b.billDate, custName: 'X', res: b.snapshot, paymentStatus: b.paymentStatus, paidLabel: a.paidLabelForItem(b) }); });
+    check('6w WhatsApp from the Bills list says "Paid" once a payment came after the advance', /✅ Paid : − ₹30,000/.test(waTxt) && !/Advance Paid/.test(waTxt), waTxt.slice(-200));
     await clickId('rpmSavedAgainBtn'); await wait(300);
     const back = await app(() => ({ panel: !document.getElementById('rpmSavedPanel').hidden, form: document.getElementById('rpmAddPaymentFormCard').offsetParent !== null }));
     check('6t Add another payment brings the form back', !back.panel && back.form, back);

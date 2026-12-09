@@ -11,7 +11,7 @@ export class ShareExportMixin {
             .replace(/_([^_\n]+)_/g, '<em>$1</em>');
     }
 
-    buildCleanBillWhatsAppMessage({ billNo, billDate, custName, custPhone, custLocation, custGst, res, paymentStatus = null, formatConfig = null }) {
+    buildCleanBillWhatsAppMessage({ billNo, billDate, custName, custPhone, custLocation, custGst, res, paymentStatus = null, formatConfig = null, paidLabel = null }) {
         if (!res) return '';
         const b = this.brand || this.defaultBrand;
         const cfg = formatConfig || this.waFormat || this.defaultWaFormat;
@@ -139,7 +139,7 @@ export class ShareExportMixin {
             if (paymentStatus === 'paid') {
                 lines.push(`✅ *Payment Status : PAID*`);
             } else if ((res.advancePaidAmount || 0) > 0) {
-                lines.push(`✅ ${this.paidLabelFor(res)} : − ${this.formatINR(res.advancePaidAmount)}`);
+                lines.push(`✅ ${paidLabel || this.paidLabelFor(res)} : − ${this.formatINR(res.advancePaidAmount)}`);
                 lines.push(`*🔴 BALANCE DUE : ${this.formatINR(res.balancePayable)}*`);
             } else if (paymentStatus === 'unpaid') {
                 lines.push(`*🔴 BALANCE DUE : ${this.formatINR(res.grandTotal)}*`);
@@ -339,7 +339,8 @@ export class ShareExportMixin {
             custLocation: item.custLocation || '',
             custGst: item.custGst || snap.custGst || '',
             res: snap,
-            paymentStatus: item.paymentStatus || null
+            paymentStatus: item.paymentStatus || null,
+            paidLabel: this.paidLabelForItem(item)
         });
         this.openWhatsAppPreviewModal({
             recipientName: cName,

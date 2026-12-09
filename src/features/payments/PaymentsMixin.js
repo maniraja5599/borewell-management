@@ -119,6 +119,13 @@ export class PaymentsMixin {
     }
 
     /** "Advance Paid" or "Paid" for the bill on screen (paidLabel.js). A new bill only has its advance. */
+    /** Same rule for one saved bill, from its own payments (WhatsApp from the Bills list / "Payment saved"). */
+    paidLabelForItem(item) {
+        const entries = this.getBillPaymentEntries(item);
+        const adv = entries.filter((p) => p.isAdvance).reduce((s, p) => s + Math.round(Number(p.amount) || 0), 0);
+        return adv > 0 && this.getBillPaidAmount(item) === adv ? 'Advance Paid' : 'Paid';
+    }
+
     paidLabelFor() {
         const item = this.loadedHistoryBillId ? (this.history || []).find((h) => h.id === this.loadedHistoryBillId) : null;
         return item?.snapshot ? paidLabel(item.snapshot) : 'Advance Paid';
