@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.50.0",
+        "date": "2026-12-09",
+        "headline": "See the bill while you make it",
+        "items": [
+            {
+                "icon": "panel-right",
+                "title": "Live bill on computer",
+                "text": "On a computer, New Bill shows the form on the left and the real bill on the right. Type 520 ft and every line, the total, advance and balance change at once. Preview & Save Bill is right under it."
+            }
+        ]
+    },
+    {
         "version": "2.49.0",
         "date": "2026-12-09",
         "headline": "Better on computer and tablet",
