@@ -101,3 +101,48 @@
 @media (min-width: 1100px) and (max-width: 1599.98px) {
     html body .khata-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+/* ---------- Desktop round 2 (9 Dec 2026) ---------- */
+@media (min-width: 1100px) {
+    /* Customers tab + New Bill customer picker: two columns of rows in place of one very wide list */
+    html.ui-v3 #crmCustomerList:has(> .cl-row) {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px;
+    }
+    html.ui-v3 #crmCustomerList > :not(.cl-row) { grid-column: 1 / -1; }
+    html.ui-v3 #crmCustomerList > .cl-row:nth-child(2) { border-top: 0 !important; }
+
+    html body #tab-bill #quickCustList:has(> .wiz-cust-card) {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 36px !important; row-gap: 0 !important;
+    }
+    html body #tab-bill #quickCustList > :not(.wiz-cust-card) { grid-column: 1 / -1; }
+
+    /* Rates: a list page, so a readable width */
+    #tab-rates > * { max-width: 920px; }
+
+    /* Menu: 3 tiles across */
+    #tab-brand .menu-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    #tab-brand .menu-tiles > .menu-tile:last-child:nth-child(odd) { grid-column: auto; }
+
+    /* Saved bill popup: the bill paper in the middle */
+    #billDetailModalOverlay .sbv-paper .bill-receipt-card { margin-left: auto !important; margin-right: auto !important; }
+
+    /* Mouse: cards and rows show they can be clicked */
+    #tab-history .khata-list > *, #crmCustomerList > .cl-row, #quickCustList > .wiz-cust-card { cursor: pointer; transition: box-shadow .15s ease, background-color .15s ease; }
+    #tab-history .khata-list > *:hover { box-shadow: 0 6px 18px rgba(15, 23, 42, 0.10) !important; }
+    #crmCustomerList > .cl-row:hover, #quickCustList > .wiz-cust-card:hover { background-color: #f6faf7 !important; }
+
+    /* Slim scrollbars like a desktop app */
+    html { scrollbar-width: thin; scrollbar-color: #c3cfc8 transparent; }
+
+    /* Keyboard hints on the side menu (shortcuts: N, B, C, R, M, /) */
+    html body .bottom-nav.nav-v2 .b-nav-item[data-key]::after {
+        content: attr(data-key); margin-left: 8px; padding: 1px 6px; border: 1px solid #d4ddd8; border-radius: 6px;
+        font: 600 11px/1.4 Inter, sans-serif; color: #64748b; background: #f8faf9;
+    }
+    html body .bottom-nav.nav-v2 .b-nav-fab[data-key]::after { color: #dcfce7; border-color: rgba(255,255,255,.35); background: transparent; }
+    html body .bottom-nav.nav-v2 .b-nav-item:not(.b-nav-fab):not(:has(.b-nav-badge))[data-key]::after { margin-left: auto; }
+}
+@media (min-width: 1100px) {
+    html body .bottom-nav.nav-v2 .b-nav-icon { flex: none !important; }
+    html body .bottom-nav.nav-v2 .b-nav-label { white-space: nowrap; }
+}

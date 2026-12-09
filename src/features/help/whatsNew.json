@@ -13,6 +13,11 @@
                 "icon": "tablet",
                 "title": "Full bottom bar on tablet",
                 "text": "On a tablet the bottom bar uses the full width and every name shows in full."
+            },
+            {
+                "icon": "keyboard",
+                "title": "Keyboard keys on computer",
+                "text": "Press N for New Bill, B for Bills, C for Customers, R for Rates, M for Menu, and / to search. Customers show in two columns."
             }
         ]
     },

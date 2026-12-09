@@ -23,6 +23,7 @@ import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final
 import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts, payment modes, remark (8 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initFitText } from './ui/fitText.js';
+import { initDesktopKeys } from './ui/desktopKeys.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
 import { initPWAAndZoomLock } from './pwa/initPwa.js';
@@ -133,6 +134,7 @@ async function boot() {
         applyNavIcons3d(); // bottom bar: 3D icons
         { const v = document.getElementById('appVersionChip'); if (v) { v.textContent = versionLabel(); if (APP_BUILD_DATE) v.title = `DrillRig ${versionLabel()} · built ${APP_BUILD_DATE}`; } }
         initFitText(); // shrink money amounts that would not fit (narrow / zoomed phones)
+        initDesktopKeys(); // computer keyboard: N B C R M to switch, / to search
         initSuperAdmin(); // admins only (checked on the server): Super admin card in Settings
         initUpdateNotice(window.boreBillApp); // a newer build is live: "Update ready" pill
         initWhatsNew(window.boreBillApp); // after an update: "What's new" once; app.openHelp() = Help guide
