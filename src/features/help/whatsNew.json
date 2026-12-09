@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.49.0",
+        "date": "2026-12-09",
+        "headline": "Better on computer and tablet",
+        "items": [
+            {
+                "icon": "monitor",
+                "title": "Side menu on computer",
+                "text": "On a laptop or computer, Bills, Customers, Rates and Menu sit in a menu on the left, with a big New Bill button on top."
+            },
+            {
+                "icon": "tablet",
+                "title": "Full bottom bar on tablet",
+                "text": "On a tablet the bottom bar uses the full width and every name shows in full."
+            }
+        ]
+    },
+    {
         "version": "2.48.0",
         "date": "2026-12-09",
         "headline": "You can see the payment saved",

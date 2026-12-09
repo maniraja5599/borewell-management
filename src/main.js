@@ -21,6 +21,7 @@ import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded 
 import './styles/newbill-customer.css'; // New Bill step 1: booking first, compact customers, search mode, Add Customer suggestions (7 Dec 2026)
 import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final Bill, form head actions (7 Dec 2026)
 import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts, payment modes, remark (8 Dec 2026)
+import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initFitText } from './ui/fitText.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
