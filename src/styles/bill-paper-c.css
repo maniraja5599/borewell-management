@@ -132,6 +132,9 @@ html.ui-v3 .bill-style-c :is(.slab-table-header, .slab-row) {
     padding: 7px var(--bc-pad) !important;
     align-items: center;
 }
+/* A pipe row hidden for 0 ft (ReceiptMixin sets display:none) stays hidden: the grid !important
+   above beat it, so new bills printed "7" Casing Pipe 0 ₹400 ₹0" (Dec 2026). */
+html.ui-v3 .bill-style-c .slab-row[style*="display: none"] { display: none !important; }
 html.ui-v3 .bill-style-c .slab-table-header {
     background: var(--bc-brand) !important;
     color: #ffffff !important;
