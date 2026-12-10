@@ -67,3 +67,4 @@
 .ob-a4 .ob-mark { position: sticky; top: 40%; display: block; height: 0; z-index: 2; text-align: center; pointer-events: none; font: 900 46px/0 Inter, sans-serif; letter-spacing: 0.12em; color: rgba(220, 38, 38, 0.12); transform: rotate(-18deg); }
 
 /* First bill: Final Bill or Quotation? */
+.fbg-rate-hint{display:block;width:100%;margin-top:6px;padding:4px 6px;border:0;border-radius:8px;background:#fef9c3;color:#854d0e;font-size:.78rem;font-weight:600;text-align:center;cursor:pointer}

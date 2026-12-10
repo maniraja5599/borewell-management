@@ -119,7 +119,29 @@ export function initFirstBillGuide(app) {
         coachOn?.classList.remove('fbg-coach');
         coachOn = null;
     };
+    // "Sample rate" line under Base Drilling Rate (Dec 2026): a new user's first bill used ₹90/ft
+    // and ₹2,000 bata they never typed. Shown until they open their rates, change the rate,
+    // or save a bill; one tap opens the slab / bata editor.
+    let rateHint = null;
+    const syncRateHint = () => {
+        const s = state();
+        const want = !!card && !s.ratesSeen && shouldShowGuide({ hidden: get(HIDE_KEY), bills: s.bills });
+        const rateCard = document.getElementById('baseDrillingRate')?.closest('.nb-stepper-card');
+        if (!want || !rateCard) { rateHint?.remove(); rateHint = null; return; }
+        if (rateHint && rateCard.contains(rateHint)) return;
+        rateHint = el('button', { type: 'button', class: 'fbg-rate-hint', text: 'Sample rate · tap ✎ to set yours' });
+        rateHint.addEventListener('click', () => {
+            set(RATES_SEEN_KEY);
+            document.getElementById('smartSlabDropdownBtn')?.click();
+            syncRateHint();
+        });
+        rateCard.appendChild(rateHint);
+    };
+    document.getElementById('baseDrillingRate')?.addEventListener('input', () => { set(RATES_SEEN_KEY); syncRateHint(); });
+    document.getElementById('smartSlabDropdownBtn')?.addEventListener('click', () => { set(RATES_SEEN_KEY); setTimeout(syncRateHint, 0); });
+
     const coach = () => {
+        syncRateHint();
         const s = state();
         const onBill = document.getElementById('tab-bill')?.classList.contains('active');
         if (!card || !onBill || !shouldShowGuide({ hidden: get(HIDE_KEY), bills: s.bills })) { clearCoach(); return; }
@@ -165,6 +187,7 @@ export function initFirstBillGuide(app) {
         clearCoach();
         card?.remove();
         card = null;
+        syncRateHint();
     };
 
     const render = () => {
