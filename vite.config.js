@@ -28,7 +28,7 @@ const csp = (hashes) => [
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
-    `connect-src 'self' ${SUPABASE} ${SUPABASE.replace('https', 'wss')} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://accounts.google.com https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com`,
+    `connect-src 'self' ${SUPABASE} ${SUPABASE.replace('https', 'wss')} https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://www.googletagmanager.com https://accounts.google.com https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com`,
     'frame-src https://accounts.google.com https://*.google.com',
     "worker-src 'self' blob:",
     "manifest-src 'self'",
