@@ -180,7 +180,9 @@ export function initFirstBillGuide(app) {
 
         const list = el('ol', { class: 'fbg-steps' }, steps.map((st, i) => {
             const row = el('li', { class: `fbg-step${st.done ? ' is-done' : ''}${st === next ? ' is-next' : ''}` }, [
-                el('span', { class: 'fbg-dot', 'aria-hidden': 'true', text: st.done ? '✓' : String(i + 1) }),
+                el('span', { class: 'fbg-dot', 'aria-hidden': 'true', // The next step gets an arrow, like the tips: its own "1" sat right above the
+                // form's "1 Select or add customer" (two 1s on one screen, Dec 2026).
+                text: st.done ? '✓' : st === next ? '→' : String(i + 1) }),
                 el('span', { class: 'fbg-text' }, [el('strong', { text: st.title }), el('small', { text: st.sub })]),
                 st.done ? null : el('span', { class: 'fbg-go', 'aria-hidden': 'true', text: '›' })
             ]);
