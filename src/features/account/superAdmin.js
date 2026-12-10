@@ -2,6 +2,7 @@
 // DrillRig admin (drillrig_admin_whoami, checked against drillrig.admin) — never from the email
 // alone, so nobody else can switch it on. Opens the admin console (admin.html).
 import { getSupabase, onAccountChange } from '../../cloud/auth.js';
+import { isInstalledApp } from '../../platform/appFeel.js';
 
 const CACHE_KEY = 'drillrig_is_admin'; // per account id, so the card shows at once next time (offline too)
 
@@ -26,6 +27,9 @@ function render(show, summary = '') {
         card.id = 'superAdminCard';
         card.className = 'super-admin-card';
         card.href = './admin.html';
+        // Installed app: admin opens in Chrome, not in the app's own window, so DrillRig always
+        // reopens on billing (it reopened on the admin page, 10 Dec 2026).
+        if (isInstalledApp()) { card.target = '_blank'; card.rel = 'noopener'; }
         card.innerHTML = `
             <span class="sac-ic" aria-hidden="true">🛡️</span>
             <span class="sac-tx"><strong>Super admin</strong><small id="superAdminSub">All businesses, bills, users and rigs</small></span>
