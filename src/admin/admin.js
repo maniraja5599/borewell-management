@@ -3,6 +3,19 @@
 // All text from the database goes in with textContent.
 import { getSupabase, getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../cloud/auth.js';
 import { osOf } from '../cloud/seen.js';
+import { isInstalledApp } from '../platform/appFeel.js';
+
+// Installed app: the admin console opens inside the app's own window, and Android reopens an app
+// on its last page, so DrillRig kept opening on admin (10 Dec 2026). Away 10+ minutes → back to
+// billing. A quick trip to WhatsApp / SMS from here comes back to admin.
+const BACK_TO_APP_MS = 10 * 60 * 1000;
+if (typeof document !== 'undefined' && isInstalledApp()) {
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { hiddenAt = Date.now(); return; }
+        if (hiddenAt && Date.now() - hiddenAt >= BACK_TO_APP_MS) location.replace('./index.html');
+    });
+}
 
 const root = document.getElementById('root');
 const who = document.getElementById('who');
