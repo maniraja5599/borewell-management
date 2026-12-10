@@ -46,6 +46,10 @@ export function initBillPreviewPopup(app) {
 
     const close = () => {
         if (app.loadedHistoryBillId && app.isSavedBillReadOnly) $('backToSavedBillsBtn')?.click();
+        // Just saved: ✕ = "New bill". Going back to the form left the saved bill's customer, advance
+        // and discount there, and they went into the next customer's bill (owner, 10 Dec 2026).
+        // "Edit bill" is the way back into the saved one.
+        else if (app.isBillSavedAndReadyToShare && typeof app.startNewBill === 'function') app.startNewBill({ fresh: true, quiet: true });
         else $('backToEditFromPreviewTopBtn')?.click();
     };
     $('bppCloseBtn').addEventListener('click', close);
