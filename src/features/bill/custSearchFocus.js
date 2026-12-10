@@ -26,6 +26,15 @@ export function initCustSearchFocus() {
     input.addEventListener('blur', () => {
         // a little later, so a tap on a customer row lands before the layout moves back
         clearTimeout(offTimer);
-        offTimer = setTimeout(() => root.classList.remove('nb-cust-search'), 300);
+        offTimer = setTimeout(() => {
+            if (!root.classList.contains('nb-cust-search')) return;
+            root.classList.remove('nb-cust-search');
+            // The cards above come back (the agent card is tall), which pushed the next step
+            // (Total Depth, focused after a pick) off screen: the page sat on the agent card and
+            // looked stuck (10 Dec 2026). Bring the next step back into view.
+            const next = document.activeElement;
+            const target = next && next !== input && next !== document.body && document.getElementById('tab-bill')?.contains(next) ? next : (document.getElementById('custName')?.value ? card : null);
+            if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'center', behavior: 'auto' }));
+        }, 300);
     });
 }

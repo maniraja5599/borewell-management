@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.50.1",
+        "date": "2026-12-10",
+        "headline": "Agent bill: next step shows",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Customer picked, Total Depth in view",
+                "text": "On a bill through an agent, after you search and pick a customer, the screen now moves down to Total Depth. Before, it stayed on the agent box and looked stuck."
+            }
+        ]
+    },
+    {
         "version": "2.50.0",
         "date": "2026-12-09",
         "headline": "See the bill while you make it",
