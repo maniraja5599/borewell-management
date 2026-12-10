@@ -67,8 +67,3 @@
 .ob-a4 .ob-mark { position: sticky; top: 40%; display: block; height: 0; z-index: 2; text-align: center; pointer-events: none; font: 900 46px/0 Inter, sans-serif; letter-spacing: 0.12em; color: rgba(220, 38, 38, 0.12); transform: rotate(-18deg); }
 
 /* First bill: Final Bill or Quotation? */
-.fbg-doc{margin:10px 0;padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:var(--surface-2,#f8fafc)}
-.fbg-doc strong{display:block;font-size:.95rem;margin-bottom:8px}
-.fbg-doc-row{display:flex;gap:8px}
-.fbg-doc-btn{flex:1 1 0;min-height:44px;border-radius:10px;border:1px solid var(--primary,#2563eb);background:#fff;color:var(--primary,#2563eb);font-weight:700;font-size:.95rem;cursor:pointer}
-.fbg-doc-btn:active{background:var(--primary,#2563eb);color:#fff}

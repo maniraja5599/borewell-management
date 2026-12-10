@@ -15,7 +15,6 @@ const HIDE_KEY = 'drillrig_first_bill_guide_hidden';
 const RATES_SEEN_KEY = 'drillrig_first_bill_rates_seen';
 
 const get = (k) => { try { return storage.getRaw(k); } catch { return null; } };
-const DOC_KEY = 'drillrig_first_doc_picked';
 const set = (k) => { try { storage.setRaw(k, '1'); } catch { /* ignore */ } };
 
 /** The checklist for this app state (pure: used by the card and the tests). */
@@ -201,23 +200,8 @@ export function initFirstBillGuide(app) {
             el('span', { class: 'fbg-sample-go', 'aria-hidden': 'true', text: 'Show' })
         ]);
         sample.addEventListener('click', () => openSampleBill(app));
-        // "Final Bill or Quotation?" (owner, 7 Dec 2026): asked once on the first bill.
-        let docAsk = null;
-        if (!get(DOC_KEY)) {
-            const pick = (doc) => {
-                document.querySelector(`#docTypePills .doc-pill[data-doc="${doc}"]`)?.click();
-                set(DOC_KEY);
-                render();
-            };
-            const b1 = el('button', { type: 'button', class: 'fbg-doc-btn', 'data-doc': 'INVOICE', text: '🧾 Final Bill' });
-            const b2 = el('button', { type: 'button', class: 'fbg-doc-btn', 'data-doc': 'QUOTATION', text: '📝 Quotation' });
-            b1.addEventListener('click', () => pick('INVOICE'));
-            b2.addEventListener('click', () => pick('QUOTATION'));
-            docAsk = el('div', { class: 'fbg-doc', role: 'group', 'aria-label': 'Final Bill or Quotation?' }, [
-                el('strong', { text: 'Is this a Final Bill or a Quotation?' }),
-                el('div', { class: 'fbg-doc-row' }, [b1, b2])
-            ]);
-        }
+        // (The "Final Bill or Quotation?" question that sat here went, Dec 2026: the toggle at the top
+        // of New Bill already asks it, so new users saw it twice.)
         const hide = el('button', { type: 'button', class: 'fbg-hide', text: 'Hide' });
         hide.addEventListener('click', () => { set(HIDE_KEY); remove(); });
 
@@ -230,7 +214,6 @@ export function initFirstBillGuide(app) {
                 hide
             ]),
             el('div', { class: 'fbg-bar', 'aria-hidden': 'true' }, [el('span', { style: `width:${Math.round((done / steps.length) * 100)}%` })]),
-            docAsk,
             sample,
             list
         ].filter(Boolean));
