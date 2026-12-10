@@ -136,7 +136,9 @@ export function initFirstBillGuide(app) {
         coachOn = target;
         target.classList.add('fbg-coach');
         coachTip = el('div', { class: 'fbg-tip', role: 'status', 'data-step': String(step.n) }, [
-            el('span', { class: 'fbg-tip-n', 'aria-hidden': 'true', text: String(step.n) }),
+            // An arrow, not the number: steps that fill themselves (site from the village) were skipped,
+            // so new users saw 1, 3, 5 next to the checklist's own 1, 2, 3, 4 (Dec 2026).
+            el('span', { class: 'fbg-tip-n', 'aria-hidden': 'true', text: '→' }),
             el('span', { text: step.text })
         ]);
         // Above the whole row (the customer search shares its row with "Add Customer": a tip inside it
