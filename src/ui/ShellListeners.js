@@ -262,6 +262,12 @@ export class ShellListeners {
         document.getElementById('startFreshNewBillBtn')?.addEventListener('click', () => this.startNewBill({ fresh: true }));
         document.getElementById('freshBillQuickBtn')?.addEventListener('click', () => this.startNewBill({ fresh: true }));
 
+        // "Clear" in the top strip (owner, 11 Dec 2026): same clean new bill, one tap, no question.
+        document.getElementById('liveClearBillBtn')?.addEventListener('click', () => {
+            document.getElementById('freshBillQuickBtn')?.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
         // "New bill" next to Preview does the same as the quick button in the top card.
         document.getElementById('freshBillCtaBtn')?.addEventListener('click', () => {
             document.getElementById('freshBillQuickBtn')?.click();

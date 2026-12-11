@@ -96,6 +96,17 @@ html.ui-v3 .live-bar-amount {
     font-variant-numeric: tabular-nums;
 }
 
+html.ui-v3 .live-clear-btn {
+    display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+    min-height: 34px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.08); color: #e2e8f0;
+    font: 700 13px/1 Inter, sans-serif; cursor: pointer;
+}
+html.ui-v3 .live-clear-btn:active { background: rgba(255,255,255,.18); }
+html.ui-v3 .live-clear-btn svg { width: 15px; height: 15px; }
+.live-clear-btn { display: none; }
+html.ui-v3 .live-clear-btn { display: inline-flex; }
+
 /* ---------- Bill type card: two switches, bore dia in one row ---------- */
 html.ui-v3 .top-mode-bar { gap: 8px !important; }
 html.ui-v3 .top-mode-bar .seg-pill-group {
