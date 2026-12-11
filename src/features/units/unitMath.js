@@ -61,6 +61,8 @@ export function makeType(name, meters = 'none') {
     return { type: { key: slugType(label), label, ic: 'cog', meters: m, plate: m.includes('km'), custom: true } };
 }
 
+const localYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 const reading = (value, on, old) => {
     const n = num(value);
     if (n === null) return null;
@@ -81,7 +83,7 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
     const t = custom
         ? { meters: Array.isArray(input?.meters) ? input.meters : (existing?.meters || []), label: input?.typeName || existing?.typeName }
         : typeOf({ type }, list);
-    const on = now.toISOString().slice(0, 10);
+    const on = localYmd(now); // the phone's own date (India), not UTC: 12:20 am is already today
     const v = {
         id: existing?.id || id || `veh_${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
         rigId,

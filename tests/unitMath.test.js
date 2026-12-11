@@ -43,6 +43,11 @@ describe('vehicles', () => {
         expect(typeOf(tanker, [tanker]).label).toBe('Water tanker');
     });
 
+    it('a reading is dated with the phone\'s own day (00:30 is already the new day)', () => {
+        const r = makeVehicle({ rigId: R, type: 'bike', km: 10 }, { now: new Date(2026, 11, 12, 0, 30) }).vehicle;
+        expect(r.km.on).toBe('2026-12-12');
+    });
+
     it('number cleaning', () => {
         expect(cleanNumber('  tn 45   ab 1234 ')).toBe('TN 45 AB 1234');
     });

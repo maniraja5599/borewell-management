@@ -64,8 +64,8 @@ await step('B guided set-up', async () => {
     const t6 = await sheetText();
     check('B6 one question per new item (bike first), count grows to 6', /Bike/.test(t6) && /Question 4 of 6/.test(t6), t6.slice(0, 120));
     await type('unsVkm', '18450');
-    await clickBtn(/^Next$/); await wait(300);
-    check('B7 compressor asks the hour meter', /Compressor/.test(await sheetText()) && !!(await app(() => document.getElementById('unsVhrs'))));
+    await p.keyboard.press('Enter'); await wait(300); // keyboard "next" on the last box = Next
+    check('B7 Enter on the last box went to the next question; compressor asks the hour meter', /Compressor/.test(await sheetText()) && !!(await app(() => document.getElementById('unsVhrs'))));
     await clickBtn(/^Skip/); await wait(300);
     check('B8 Skip moves on to the water tanker', /Water tanker/.test(await sheetText()));
     await clickBtn(/^Next$/); await wait(300);

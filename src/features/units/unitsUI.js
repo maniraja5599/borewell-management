@@ -228,6 +228,20 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
     let atEnd = false;
     const sheet = openSheet({ title: `Set up ${rigName(rigId)}`, sub: 'Not printed on bills', ic: 'list-checks' });
 
+    // Keyboard: "next" goes to the next box; on the last box it works as Next, so the keyboard
+    // never has to be closed to reach the button under it (phone check, 12 Dec 2026).
+    const textBoxes = () => [...sheet.body.querySelectorAll('input:not([type=radio]):not([type=checkbox])')].filter((x) => x.offsetParent !== null && !x.closest('.un-newtype'));
+    sheet.body.addEventListener('focusin', (e) => { if (e.target.matches?.('input')) e.target.setAttribute('enterkeyhint', 'next'); });
+    sheet.body.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !e.target.matches?.('input')) return;
+        e.preventDefault();
+        const own = e.target.closest('.un-newtype');
+        if (own) { own.querySelector('.is-pri')?.click(); return; }
+        const boxes = textBoxes();
+        const after = boxes[boxes.indexOf(e.target) + 1];
+        if (after) after.focus();
+        else sheet.body.querySelector('.un-foot .is-pri')?.click();
+    });
     const list = () => readVehicles();
     const unit = () => unitOf(list(), rigId);
     const setAnswers = (answers) => upsert(app, [makeUnit(rigId, { answers }, unit())]);
