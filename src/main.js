@@ -55,6 +55,7 @@ import { initUnsavedGuards } from './ui/unsavedGuard.js';
 import { initLiveBill } from './features/bill/liveBill.js';
 import { initDeskBill } from './features/bill/deskBill.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
+import { initTopBar } from './features/bill/topBar.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
 import { initSignInGate } from './features/account/signInGate.js';
@@ -103,6 +104,7 @@ async function boot() {
         initLiveBill(window.boreBillApp); // New Bill: bigger top bar + "Bill so far" bar (A + B)
         initDeskBill(window.boreBillApp); // computer: live bill on the right of New Bill (pick A, 9 Dec 2026)
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
+        initTopBar(window.boreBillApp); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in
         captureRefCode(); // ?ref=CODE from a referral link: saved for the new business after sign-in
         initAnalytics(); // live site only; no personal data (see src/analytics.js)

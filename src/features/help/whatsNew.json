@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.53.0",
+        "date": "2026-12-11",
+        "headline": "New top bar on New Bill",
+        "items": [
+            {
+                "icon": "layout-panel-top",
+                "title": "Total, advance and balance at the top",
+                "text": "The top bar shows the bill no., a big total, and Advance · Balance under it. Preview and Clear sit on the right."
+            },
+            {
+                "icon": "list-checks",
+                "title": "Four steps",
+                "text": "Customer · Site · Depth · Pipes turn green as you fill them. Tap a grey one to go there."
+            }
+        ]
+    },
+    {
         "version": "2.52.0",
         "date": "2026-12-11",
         "headline": "Agent commission, step by step",
