@@ -68,7 +68,8 @@ function useAgent(app, agent) {
         agentPhone: agent.phone || '',
         mode: prev?.mode && MODES.includes(prev.mode) ? prev.mode : DEFAULT_MODE.mode,
         owed: prev ? prev.owed === true : DEFAULT_MODE.owed,
-        rule: cleanRule(agent.rule),
+        // Same agent picked again: keep this bill's commission (it went to his card's, often none).
+        rule: prev && String(prev.agentId) === String(agent.id) ? cleanRule(prev.rule) : cleanRule(agent.rule),
         note: prev?.note || '',
         noName: Boolean(prev?.noName),
         prevProfileId: prev?.prevProfileId || null,
@@ -400,7 +401,13 @@ export function openLinkSheet(app, billId) {
             kids.push(el('div', { class: 'agb-agent' }, [
                 avatar(b.agentName, 'ag-av'),
                 el('span', { class: 'ag-row-main' }, [el('strong', { text: b.agentName }), el('small', { text: ruleText(rule, fmt) })]),
-                el('button', { type: 'button', class: 'agb-link', onclick: () => openAgentPicker(app, (a) => { b = { ...b, agentId: a.id, agentName: a.name, agentPhone: a.phone || '', rule: cleanRule(a.rule) }; draw(); }) }, [el('span', { text: 'Change' })])
+                el('button', { type: 'button', class: 'agb-link', onclick: () => openAgentPicker(app, (a) => {
+                    // Same agent picked again: keep this bill's commission. Another agent: his last bill's commission, else his card.
+                    const same = String(a.id) === String(b.agentId);
+                    const last = same ? null : lastBooking(a.id, app.history || []);
+                    b = { ...b, agentId: a.id, agentName: a.name, agentPhone: a.phone || '', rule: same ? b.rule : (last ? last.rule : cleanRule(a.rule)) };
+                    draw();
+                }) }, [el('span', { text: 'Change' })])
             ]));
             const ed = bookingEditor(app, {
                 get: () => b,
