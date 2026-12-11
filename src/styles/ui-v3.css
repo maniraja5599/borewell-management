@@ -909,3 +909,4 @@ html.ui-v3 .tb-steps { display: flex; gap: 6px; margin-top: 8px; }
 html.ui-v3 .tb-steps[hidden] { display: none; }
 html.ui-v3 .tb-step { flex: 1 1 0; min-width: 0; min-height: 30px; border: 0; border-radius: 8px; background: #1e293b; color: #94a3b8; font: 700 11.5px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
 html.ui-v3 .tb-step.is-done { background: #166534; color: #dcfce7; }
+html.ui-v3 .sticky-live-bar.tb-b #liveTotalBannerAmount { color: #4ade80 !important; -webkit-text-fill-color: #4ade80 !important; background: none !important; }
