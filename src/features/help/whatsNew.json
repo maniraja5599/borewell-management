@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.51.0",
+        "date": "2026-12-11",
+        "headline": "Agent bills made simple",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Agent pays the full bill",
+                "text": "A bore through an agent now has one way only: the agent pays you the full bill, and you give his commission separately (You gave ₹). No more Customer / Bill − commission choice. Older saved bills stay as they were."
+            }
+        ]
+    },
+    {
         "version": "2.50.0",
         "date": "2026-12-09",
         "headline": "See the bill while you make it",

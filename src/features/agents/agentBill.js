@@ -78,9 +78,10 @@ function useAgent(app, agent) {
     if (isNewBill(app)) {
         // His last bill's choice and commission come back (per ft + extra, or fixed); else Agent · Full bill.
         const last = lastBooking(agent.id, app.history || []);
-        if (last) { b.mode = last.mode; b.owed = last.owed; b.rule = last.rule; }
-        else { b.mode = DEFAULT_MODE.mode; b.owed = DEFAULT_MODE.owed; }
-        if (b.mode === 'agentFull' && !b.owed) b.owed = true; // a new bill never starts as an older "no commission" full bill
+        // v2.51.0 (owner, 11 Dec 2026): agents found the choices confusing, so a new agent booking is
+        // always "Agent pays us the full bill, we give his commission separately". Only his commission comes back.
+        if (last) b.rule = last.rule;
+        b.mode = DEFAULT_MODE.mode; b.owed = DEFAULT_MODE.owed;
         // His rate card (only on a new bill: a saved bill keeps the prices it was billed at).
         const card = agent.rateProfileId && (app.rateProfiles || []).find((p) => p.id === agent.rateProfileId);
         if (card && card.id !== app.activeRateProfileId) {
@@ -213,7 +214,15 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
     };
     const kids = [];
     // Who pays us? first: Customer / Agent, then (Agent) Full bill or Bill − commission.
-    if (askMode) {
+    if (askMode && b.mode === 'agentFull' && b.owed === true) {
+        // The only way now (v2.51.0): he pays us the full bill, we give his commission separately.
+        subs.agentFull = el('strong');
+        subs.agentFullSub = el('small');
+        kids.push(el('div', { class: 'agb-sub', text: `${b.agentName} pays us` }));
+        kids.push(el('div', { class: 'agb-mode-txt agb-only' }, [subs.agentFull, subs.agentFullSub]));
+        kids.push(el('div', { class: 'agb-sub', text: 'Commission' }));
+    } else if (askMode) {
+        // An older saved bill (Customer pays / Bill − commission / old full bill) keeps its choices.
         const custLocked = noNameLock && b.noName;
         kids.push(el('div', { class: 'agb-sub', text: 'Who pays us?' }));
         kids.push(el('div', { class: 'tt-seg agb-who', role: 'radiogroup', 'aria-label': 'Who pays us?' }, [['customer', 'Customer'], ['agent', 'Agent']].map(([k, t]) => {
@@ -370,7 +379,7 @@ export function openLinkSheet(app, billId) {
         const kids = [];
         if (!b) {
             kids.push(el('p', { class: 'ag-muted', text: 'Pick the agent who brought this bore. The bill amount, rates and payments stay exactly the same.' }));
-            kids.push(el('div', { class: 'ag-actions' }, [btn('Choose agent', { kind: 'pri', ic: 'handshake', cls: 'ag-wide', onclick: () => openAgentPicker(app, (a) => { const last = lastBooking(a.id, app.history || []); b = { agentId: a.id, agentName: a.name, agentPhone: a.phone || '', ...DEFAULT_MODE, ...(last ? { mode: last.mode, owed: last.mode === 'agentFull' ? true : last.owed, rule: last.rule } : { rule: cleanRule(a.rule) }), note: '' }; draw(); }) })]));
+            kids.push(el('div', { class: 'ag-actions' }, [btn('Choose agent', { kind: 'pri', ic: 'handshake', cls: 'ag-wide', onclick: () => openAgentPicker(app, (a) => { const last = lastBooking(a.id, app.history || []); b = { agentId: a.id, agentName: a.name, agentPhone: a.phone || '', ...DEFAULT_MODE, rule: last ? last.rule : cleanRule(a.rule), note: '' }; draw(); }) })]));
         } else {
             const rule = cleanRule(b.rule);
             kids.push(el('div', { class: 'agb-agent' }, [
