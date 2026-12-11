@@ -15,6 +15,8 @@ import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { rewardsCard } from './rewards.js';
+import { readVehicles } from '../units/unitsUI.js';
+import { vehiclesOf, vehicleTitle } from '../units/unitMath.js';
 
 const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', office: 'Office staff', driver: 'Manager' };
 /** What the owner can tick for office staff (server: drillrig.clean_perms, migration 0014). */
@@ -348,6 +350,7 @@ function openSheet(app) {
                 isOwner ? editBtn : null
             ]),
             el('div', { class: 'tt-rig-meta' }, [pillOf(st.text, `is-${st.cls}`)]),
+            vehiclesLine(r),
             firstRig ? el('p', { class: 'tt-note is-tip' }, [icon('lightbulb'), el('span', { text: 'We made this rig when you signed up. Tap the pencil to change the name to your lorry number.' })]) : null,
             editor,
             el('div', { class: 'tt-list' }, [
@@ -357,6 +360,17 @@ function openSheet(app) {
             ]),
             foot,
             addPanel
+        ]);
+    }
+
+    // Vehicles & machines of this rig (rig units, 11 Dec 2026): one line, tap = the list.
+    function vehiclesLine(r) {
+        if (!app.openVehicles) return null;
+        const list = readVehicles();
+        const mine = vehiclesOf(list, r.id);
+        const text = mine.length ? mine.slice(0, 3).map((v) => v.number || vehicleTitle(v, list)).join(' · ') + (mine.length > 3 ? ` +${mine.length - 3}` : '') : 'Add rig, support vehicle, bike, compressor';
+        return el('button', { type: 'button', class: 'un-rig-line', onclick: () => app.openVehicles({ rigId: r.id }) }, [
+            icon('truck'), el('span', {}, [`Vehicles${mine.length ? ` (${mine.length})` : ''} `, el('small', { text })]), icon('chevron-right')
         ]);
     }
 

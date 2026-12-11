@@ -1,0 +1,516 @@
+// Rig units, phase 1a (11 Dec 2026): vehicles & machines of each rig, and the guided set-up.
+//   openVehicles(app, { rigId })   list: All units together, or one rig (chips when there are 2+)
+//   openVehicleEditor(app, …)      add / change one vehicle or machine (own types: "+ New type")
+//   openUnitSetup(app, rigId, …)   one question per screen with Back / Skip / Next; at the end
+//                                  what was skipped + "Remind me to finish"
+//   initUnits(app)                 the "Set up / Finish set-up" card on Bills, Menu tile hook
+// Owner: everything. Manager: their rigs. Office: with the "stock" tick. Only the owner deletes.
+// Nothing here is printed on bills (owner, 11 Dec 2026). Logic: unitMath.js. Styles: units.css.
+import { STORAGE_KEYS, storage } from '../../data/storage.js';
+import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange } from '../../cloud/access.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js';
+import { todayYmd } from '../workers/workersMath.js';
+import {
+    LOCAL_RIG, EXTRA_KEYS, allTypes, typeOf, makeType, makeVehicle, makeUnit, unitOf, vehiclesOf,
+    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor
+} from './unitMath.js';
+
+export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
+function saveVehicles(app, list) {
+    const ok = app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.vehicles, list) : (storage.setList(STORAGE_KEYS.vehicles, list), true);
+    if (ok) { try { window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed')); } catch { /* ignore */ } }
+    return ok;
+}
+/** Put records in (replace by id). */
+function upsert(app, records) {
+    const list = readVehicles();
+    const byId = new Map(records.map((r) => [r.id, r]));
+    const next = list.map((v) => (byId.has(v.id) ? byId.get(v.id) : v));
+    for (const r of records) if (!list.some((v) => v.id === r.id)) next.push(r);
+    return saveVehicles(app, next);
+}
+
+export const unitRigs = () => (visibleRigs().length ? visibleRigs() : [{ id: LOCAL_RIG, name: 'Rig 1' }]);
+const rigName = (rigId) => unitRigs().find((r) => r.id === rigId)?.name || 'Rig 1';
+export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' || (getRole() === 'office' && can('stock'));
+const canDelete = () => isOwnerOrLocal();
+
+const fmtIn = (n) => (n === null || n === undefined ? '' : String(n));
+const meterLabel = (m) => (m === 'km' ? 'Odometer (km)' : 'Hour meter (hrs)');
+const meterHint = (m) => (m === 'km' ? 'km it has run till today' : 'hours on the meter today');
+
+/** Radio / tick chips (tt-chip). options: [{ key, label }]. */
+function chips(name, options, { type = 'radio', value = null, values = [], onChange } = {}) {
+    return el('div', { class: 'tt-chips un-chips', role: type === 'radio' ? 'radiogroup' : 'group' }, options.map((o) => {
+        const inp = el('input', { type, name, value: o.key, checked: type === 'radio' ? o.key === value : values.includes(o.key), disabled: o.disabled });
+        inp.addEventListener('change', () => onChange?.(o.key, inp.checked));
+        return el('label', { class: `tt-chip${o.disabled ? ' is-fixed' : ''}` }, [inp, o.ic ? icon(o.ic) : null, el('span', { text: o.label })]);
+    }));
+}
+
+const numInput = (id, value, placeholder) => input(id, { type: 'text', inputmode: 'decimal', value: fmtIn(value), placeholder, maxlength: '9' });
+const plateInput = (id, value, placeholder = 'e.g. TN 45 AB 1234') => input(id, { type: 'text', value: value || '', placeholder, maxlength: '20', autocapitalize: 'characters' });
+
+// ---------------------------------------------------------------------------------------------
+// Vehicles list: All units together, or one rig.
+export function openVehicles(app, { rigId = null } = {}) {
+    if (!canSeeVehicles()) { app?.showToast?.('Ask the owner for access to vehicles.'); return; }
+    const rigs = unitRigs();
+    let sel = rigId && rigs.some((r) => r.id === rigId) ? rigId : (rigs.length > 1 ? 'all' : rigs[0].id);
+    const sheet = openSheet({ title: 'Vehicles & machines', sub: '', ic: 'truck', onClose: () => window.removeEventListener('drillrig:vehicles-changed', render) });
+
+    function vehicleRow(v, list) {
+        const t = typeOf(v, list);
+        const reads = t.meters.map((m) => readingText(v[m], m)).filter(Boolean).join(' · ');
+        const sub = [v.number, reads].filter(Boolean).join(' · ') || 'No details yet';
+        return item({
+            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true' }, [icon(t.ic)]),
+            title: vehicleTitle(v, list),
+            subText: sub,
+            pill: t.custom ? el('span', { class: 'tt-pill un-own', text: 'own type' }) : null,
+            bodyKids: () => [
+                el('dl', { class: 'un-facts' }, [
+                    el('dt', { text: 'Number' }), el('dd', { text: v.number || '—' }),
+                    ...t.meters.flatMap((m) => [el('dt', { text: meterLabel(m) }), el('dd', { text: v[m] ? `${readingText(v[m], m)} (on ${v[m].on})` : '—' })])
+                ]),
+                el('div', { class: 'tt-acts' }, [
+                    btn('Edit', { ic: 'pencil', onclick: () => openVehicleEditor(app, { rigId: v.rigId, existing: v }) }),
+                    canDelete() ? btn('Delete', {
+                        kind: 'danger', ic: 'trash-2',
+                        onclick: () => app.confirmDeleteModal({
+                            title: 'Delete this?', subtitle: rigName(v.rigId), itemLabel: vehicleTitle(v, readVehicles()),
+                            message: 'It is removed from this rig. Bills do not change.', confirmBtnLabel: 'Delete',
+                            onConfirm: () => { if (saveVehicles(app, readVehicles().filter((x) => x.id !== v.id))) sheet.say('Deleted.', true); }
+                        })
+                    }) : null
+                ])
+            ]
+        });
+    }
+
+    function rigBlock(r, list) {
+        const mine = vehiclesOf(list, r.id).sort((a, b) => order(a) - order(b));
+        const left = missingItems(list, r.id).length;
+        return el('div', { class: 'tt-card un-rig' }, [
+            el('div', { class: 'un-rig-head' }, [
+                el('span', { class: 'tt-tile' }, [icon('truck')]),
+                el('div', { class: 'un-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: mine.length === 1 ? '1 vehicle / machine' : `${mine.length} vehicles & machines` })])
+            ]),
+            el('div', { class: 'tt-list' }, mine.length ? mine.map((v) => vehicleRow(v, list)) : [el('p', { class: 'tt-empty', text: 'Nothing added yet.' })]),
+            el('div', { class: 'tt-acts un-rig-acts' }, [
+                btn('Add vehicle / machine', { kind: 'soft', ic: 'plus', onclick: () => openVehicleEditor(app, { rigId: r.id }) }),
+                isOwnerOrLocal() && left ? btn(`Set-up questions · ${left} left`, { ic: 'list-checks', onclick: () => { sheet.close(); openUnitSetup(app, r.id, { onlyMissing: !!unitOf(list, r.id) || mine.length > 0 }); } }) : null
+            ])
+        ]);
+    }
+
+    function render() {
+        const list = readVehicles();
+        const shown = sel === 'all' ? rigs : rigs.filter((r) => r.id === sel);
+        const count = rigs.reduce((n, r) => n + vehiclesOf(list, r.id).length, 0);
+        sheet.setSub(rigs.length > 1 ? `${rigs.length} rigs · ${count} vehicles & machines` : `${count} vehicles & machines`);
+        sheet.body.replaceChildren(...[
+            rigs.length > 1 ? chips('unRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], {
+                value: sel, onChange: (k) => { sel = k; render(); }
+            }) : null,
+            ...shown.map((r) => rigBlock(r, list)),
+            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'One rig with all its vehicles is one unit. None of this is printed on bills.' })])
+        ].filter(Boolean));
+        paintIcons();
+    }
+    window.addEventListener('drillrig:vehicles-changed', render);
+    render();
+}
+
+const ORDER = ['rig', 'support', 'bike', 'compressor', 'generator'];
+const order = (v) => { const i = ORDER.indexOf(v.type); return i < 0 ? 99 : i; };
+
+// ---------------------------------------------------------------------------------------------
+// Add / change one vehicle or machine.
+export function openVehicleEditor(app, { rigId, existing = null, presetType = null, onDone = null } = {}) {
+    const uid = existing ? existing.id.slice(-6) : 'new';
+    let types = allTypes(readVehicles());
+    let type = existing?.type || presetType || 'support';
+    let newType = null; // a type made here, not saved on any vehicle yet
+    const number = plateInput(`unNo${uid}`, existing?.number);
+    const name = input(`unName${uid}`, { type: 'text', value: existing?.name || '', placeholder: 'Optional (e.g. Eicher, ELGi 1100)', maxlength: '40' });
+    const km = numInput(`unKm${uid}`, existing?.km?.now, 'e.g. 62300');
+    const hrs = numInput(`unHrs${uid}`, existing?.hrs?.now, 'e.g. 4820');
+    const kmField = field(`unKm${uid}`, meterLabel('km'), km, meterHint('km'));
+    const hrsField = field(`unHrs${uid}`, meterLabel('hrs'), hrs, meterHint('hrs'));
+    const noField = field(`unNo${uid}`, 'Vehicle number (optional)', number);
+    const typeBox = el('div', { class: 'tt-block' });
+    const newBox = el('div', { class: 'un-newtype', hidden: true });
+    const cur = () => (newType && newType.key === type ? newType : types.find((t) => t.key === type) || typeOf({ type }, readVehicles()));
+
+    function paintFields() {
+        const t = cur();
+        kmField.hidden = !t.meters.includes('km');
+        hrsField.hidden = !t.meters.includes('hrs');
+        noField.querySelector('label').textContent = t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)';
+        number.placeholder = t.plate ? 'e.g. TN 45 AB 1234' : 'If it has one';
+    }
+    function paintTypes() {
+        const opts = [...types, ...(newType && !types.some((t) => t.key === newType.key) ? [newType] : [])]
+            .map((t) => ({ key: t.key, label: t.label, ic: t.ic, disabled: !!existing && t.key !== type && (existing.type === 'rig') }));
+        typeBox.replaceChildren(...[
+            el('span', { class: 'tt-mini', text: 'What is it?' }),
+            chips(`unType${uid}`, opts, { value: type, onChange: (k) => { type = k; paintFields(); } }),
+            existing ? null : el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { newBox.hidden = false; newName.focus(); } }, [icon('plus'), el('span', { text: 'New type' })])
+        ].filter(Boolean));
+        paintIcons();
+    }
+    const newName = input(`unNewType${uid}`, { type: 'text', placeholder: 'e.g. Water tanker, Tractor', maxlength: '30' });
+    let newMeters = 'none';
+    const newErr = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
+    newBox.append(
+        field(`unNewType${uid}`, 'Name of the new type', newName),
+        el('span', { class: 'tt-mini', text: 'Which meter does it have?' }),
+        chips(`unNewM${uid}`, [{ key: 'km', label: 'Km' }, { key: 'hrs', label: 'Hours' }, { key: 'both', label: 'Both' }, { key: 'none', label: 'None' }], { value: 'none', onChange: (k) => { newMeters = k; } }),
+        newErr,
+        el('div', { class: 'tt-acts' }, [
+            btn('Cancel', { onclick: () => { newBox.hidden = true; } }),
+            btn('Add type', {
+                kind: 'pri', ic: 'plus',
+                onclick: () => {
+                    const r = makeType(newName.value, newMeters);
+                    const dup = r.type && types.find((t) => t.label.toLowerCase() === r.type.label.toLowerCase());
+                    if (r.error) { newErr.hidden = false; newErr.textContent = r.error; return; }
+                    newErr.hidden = true;
+                    if (dup) type = dup.key; else { newType = r.type; type = r.type.key; }
+                    newBox.hidden = true;
+                    newName.value = '';
+                    paintTypes();
+                    paintFields();
+                }
+            })
+        ])
+    );
+
+    const sheet = openSheet({
+        title: existing ? 'Change vehicle / machine' : 'Add vehicle / machine',
+        sub: rigName(rigId),
+        ic: 'truck',
+        save: {
+            text: existing ? 'Save' : 'Add',
+            onSave: () => {
+                const t = cur();
+                const res = makeVehicle({
+                    rigId, type, typeName: t.custom ? t.label : undefined, meters: t.custom ? t.meters : undefined,
+                    name: name.value, number: number.value,
+                    km: t.meters.includes('km') ? km.value : undefined, hrs: t.meters.includes('hrs') ? hrs.value : undefined
+                }, { existing, list: readVehicles() });
+                if (res.error) { sheet.say(res.error); return; }
+                if (!upsert(app, [res.vehicle])) return;
+                app?.showToast?.(`${vehicleTitle(res.vehicle, readVehicles())} ${existing ? 'saved' : 'added'}`);
+                sheet.close();
+                onDone?.(res.vehicle);
+            }
+        }
+    });
+    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField);
+    paintTypes();
+    paintFields();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Guided set-up: one question per screen. Each answer is saved when Next is tapped, so Back,
+// Skip or closing half-way never loses anything.
+export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
+    if (!isOwnerOrLocal()) return;
+    const list0 = readVehicles();
+    if (!unitOf(list0, rigId)) upsert(app, [makeUnit(rigId, { startedAt: new Date().toISOString() })]);
+    let steps = setupSteps(readVehicles(), rigId, { onlyMissing });
+    if (!steps.length) steps = setupSteps(readVehicles(), rigId);
+    let idx = 0;
+    const back = []; // indexes we came from
+    let atEnd = false;
+    const sheet = openSheet({ title: `Set up ${rigName(rigId)}`, sub: 'Not printed on bills', ic: 'list-checks' });
+
+    const list = () => readVehicles();
+    const unit = () => unitOf(list(), rigId);
+    const setAnswers = (answers) => upsert(app, [makeUnit(rigId, { answers }, unit())]);
+    const mine = () => vehiclesOf(list(), rigId);
+
+    function frame(q, sub, kids, { onNext }) {
+        const prog = el('div', { class: 'un-prog' }, [
+            el('div', { class: 'un-prog-row' }, [
+                el('span', { text: `Question ${idx + 1} of ${steps.length}` }),
+                el('button', { type: 'button', class: 'un-skip', onclick: () => go(idx + 1) }, [el('span', { text: 'Skip' }), icon('chevron-right')])
+            ]),
+            el('div', { class: 'un-bar' }, [el('i', { style: `width:${Math.round(((idx + 1) / steps.length) * 100)}%` })])
+        ]);
+        const foot = el('div', { class: 'un-foot' }, [
+            btn(back.length ? 'Back' : 'Close', { ic: back.length ? 'chevron-left' : 'x', onclick: () => (back.length ? goBack() : sheet.close()) }),
+            btn('Next', { kind: 'pri', ic: 'chevron-right', onclick: () => { if (onNext() !== false) go(idx + 1); } })
+        ]);
+        sheet.body.replaceChildren(...[prog, el('h3', { class: 'un-q', text: q }), sub ? el('p', { class: 'un-qsub', text: sub }) : null, ...kids, foot].filter(Boolean));
+        sheet.scroller?.scrollTo?.({ top: 0 });
+        paintIcons();
+        setTimeout(() => sheet.body.querySelector('input:not([type=radio]):not([type=checkbox])')?.focus?.(), 60);
+    }
+
+    function go(next) {
+        back.push(idx);
+        if (next >= steps.length) { showEnd(); return; }
+        idx = next;
+        renderStep();
+    }
+    function goBack() {
+        atEnd = false;
+        idx = back.pop() ?? 0;
+        renderStep();
+    }
+
+    // --- question: the rig vehicle (number, odometer, hour meter)
+    function stepRig() {
+        const rig = mine().find((v) => v.type === 'rig');
+        const no = plateInput('unsRigNo', rig?.number);
+        const km = numInput('unsRigKm', rig?.km?.now, 'e.g. 62300');
+        const hrs = numInput('unsRigHrs', rig?.hrs?.now, 'e.g. 7140');
+        frame('Rig vehicle', 'Odometer (km) for the lorry, hour meter (hrs) for the drilling engine. Fill what you know.', [
+            field('unsRigNo', 'Rig vehicle number', no),
+            field('unsRigKm', meterLabel('km'), km, meterHint('km')),
+            field('unsRigHrs', meterLabel('hrs'), hrs, 'Deck engine hours today')
+        ], {
+            onNext: () => {
+                if (!rig && !no.value.trim() && !km.value.trim() && !hrs.value.trim()) return true; // nothing typed = skip
+                const res = makeVehicle({ rigId, type: 'rig', number: no.value, km: km.value, hrs: hrs.value }, { existing: rig, list: list() });
+                if (res.error) { sheet.say(res.error); return false; }
+                return upsert(app, [res.vehicle]);
+            }
+        });
+    }
+
+    // --- question: support vehicle(s)
+    function stepSupport() {
+        const have = mine().filter((v) => v.type === 'support');
+        const ans = unit()?.answers?.support;
+        let pick = ans === 'no' ? 'no' : have.length >= 2 ? '2' : have.length === 1 || ans === 'yes' ? '1' : null;
+        const blocks = el('div', { class: 'un-blocks' });
+        const rows = [];
+        const paint = () => {
+            const n = pick === '1' ? 1 : pick === '2' ? 2 : 0;
+            while (rows.length < n) {
+                const i = rows.length;
+                const v = have[i];
+                rows.push({ v, no: plateInput(`unsSupNo${i}`, v?.number), km: numInput(`unsSupKm${i}`, v?.km?.now, 'e.g. 114800') });
+            }
+            blocks.replaceChildren(...rows.slice(0, n).map((r, i) => el('div', { class: 'tt-card un-mini' }, [
+                el('strong', { text: n > 1 ? `Support vehicle ${i + 1}` : 'Support vehicle' }),
+                field(`unsSupNo${i}`, 'Number (optional)', r.no),
+                field(`unsSupKm${i}`, meterLabel('km'), r.km, meterHint('km'))
+            ])));
+        };
+        frame('Does the rig have a support vehicle?', 'The lorry / tanker that goes with the rig.', [
+            chips('unsSup', [{ key: 'no', label: 'No' }, { key: '1', label: 'Yes, 1' }, { key: '2', label: 'Yes, 2' }], { value: pick, onChange: (k) => { pick = k; paint(); } }),
+            blocks
+        ], {
+            onNext: () => {
+                if (!pick) return true; // not answered = skip
+                if (pick === 'no') return setAnswers({ support: 'no' });
+                const n = pick === '2' ? 2 : 1;
+                const recs = [];
+                for (const r of rows.slice(0, n)) {
+                    const res = makeVehicle({ rigId, type: 'support', number: r.no.value, km: r.km.value }, { existing: r.v, list: list() });
+                    if (res.error) { sheet.say(res.error); return false; }
+                    recs.push(res.vehicle);
+                }
+                return upsert(app, [...recs, makeUnit(rigId, { answers: { support: 'yes' } }, unit())]);
+            }
+        });
+        paint();
+    }
+
+    // --- question: anything else (bike, compressor, generator, own types)
+    function stepExtras() {
+        const have = new Set(mine().map((v) => v.type));
+        let types = allTypes(list()).filter((t) => EXTRA_KEYS.includes(t.key) || t.custom);
+        const picked = new Set();
+        const box = el('div');
+        const paint = () => {
+            box.replaceChildren(chips('unsExtra', types.map((t) => ({ key: t.key, label: t.label, ic: t.ic, disabled: have.has(t.key) })), {
+                type: 'checkbox', values: [...have, ...picked], onChange: (k, on) => { if (on) picked.add(k); else picked.delete(k); }
+            }));
+            paintIcons();
+        };
+        const newName = input('unsNewType', { type: 'text', placeholder: 'e.g. Water tanker, Tractor', maxlength: '30' });
+        let newMeters = 'none';
+        const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
+        const newBox = el('div', { class: 'un-newtype', hidden: true }, [
+            field('unsNewType', 'Name of the new type', newName),
+            el('span', { class: 'tt-mini', text: 'Which meter does it have?' }),
+            chips('unsNewM', [{ key: 'km', label: 'Km' }, { key: 'hrs', label: 'Hours' }, { key: 'both', label: 'Both' }, { key: 'none', label: 'None' }], { value: 'none', onChange: (k) => { newMeters = k; } }),
+            err,
+            el('div', { class: 'tt-acts' }, [
+                btn('Cancel', { onclick: () => { newBox.hidden = true; } }),
+                btn('Add type', {
+                    kind: 'pri', ic: 'plus',
+                    onclick: () => {
+                        const r = makeType(newName.value, newMeters);
+                        if (r.error) { err.hidden = false; err.textContent = r.error; return; }
+                        const dup = types.find((t) => t.label.toLowerCase() === r.type.label.toLowerCase());
+                        if (!dup) types = [...types, r.type];
+                        picked.add(dup ? dup.key : r.type.key);
+                        newBox.hidden = true;
+                        newName.value = '';
+                        err.hidden = true;
+                        paint();
+                    }
+                })
+            ])
+        ]);
+        frame('Anything else with this rig?', 'Tick all that go with this rig. Nothing else? Just tap Next.', [
+            box,
+            el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { newBox.hidden = false; newName.focus(); } }, [icon('plus'), el('span', { text: 'New type' })]),
+            newBox
+        ], {
+            onNext: () => {
+                const recs = [];
+                for (const key of picked) {
+                    if (have.has(key)) continue;
+                    const t = types.find((x) => x.key === key);
+                    const res = makeVehicle({ rigId, type: key, typeName: t?.custom ? t.label : undefined, meters: t?.custom ? t.meters : undefined }, { list: list() });
+                    if (!res.error) recs.push(res.vehicle);
+                }
+                if (!upsert(app, [...recs, makeUnit(rigId, { answers: { extras: 'done' } }, unit())])) return false;
+                // The new ones get their own question right after this one.
+                const ids = recs.map((r) => r.id);
+                steps = [...steps.slice(0, idx + 1), ...ids, ...steps.slice(idx + 1).filter((s) => !ids.includes(s))];
+                return true;
+            }
+        });
+        paint();
+    }
+
+    // --- question: one extra vehicle / machine (number + its meter)
+    function stepVehicle(id) {
+        const v = mine().find((x) => x.id === id);
+        if (!v) { go(idx + 1); return; }
+        const t = typeOf(v, list());
+        const no = plateInput('unsVNo', v.number, t.plate ? 'e.g. TN 45 EF 9012' : 'If it has one');
+        const ins = {};
+        for (const m of t.meters) ins[m] = numInput(`unsV${m}`, v[m]?.now, m === 'km' ? 'e.g. 18450' : 'e.g. 4820');
+        frame(t.label, t.meters.length ? 'Number and today\'s meter reading. Both optional.' : 'Number, if it has one. Optional.', [
+            field('unsVNo', t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)', no),
+            ...t.meters.map((m) => field(`unsV${m}`, meterLabel(m), ins[m], meterHint(m)))
+        ], {
+            onNext: () => {
+                const res = makeVehicle({ type: v.type, number: no.value, km: ins.km?.value, hrs: ins.hrs?.value }, { existing: v, list: list() });
+                if (res.error) { sheet.say(res.error); return false; }
+                return upsert(app, [res.vehicle]);
+            }
+        });
+    }
+
+    function renderStep() {
+        sheet.say('');
+        const s = steps[idx];
+        if (s === 'rig') stepRig();
+        else if (s === 'support') stepSupport();
+        else if (s === 'extras') stepExtras();
+        else stepVehicle(s);
+    }
+
+    // --- the end: what was skipped, and when to remind
+    function showEnd() {
+        atEnd = true;
+        const left = missingItems(list(), rigId);
+        let remind = '3days';
+        const jump = (step) => {
+            const i = setupSteps(list(), rigId).indexOf(step);
+            steps = setupSteps(list(), rigId);
+            back.push(idx);
+            idx = Math.max(0, i);
+            atEnd = false;
+            renderStep();
+        };
+        const done = () => {
+            const today = todayYmd();
+            const patch = left.length ? { remindAt: remindDate(remind, today), remindOff: remind === 'off' } : { remindAt: null, remindOff: false };
+            upsert(app, [makeUnit(rigId, patch, unit())]);
+            sheet.close();
+            app?.showToast?.(left.length ? (remind === 'off' ? 'Saved. Finish it any time from Menu → Vehicles.' : 'Saved. We will remind you to finish.') : `${rigName(rigId)} is all set`);
+        };
+        sheet.body.replaceChildren(...[
+            el('div', { class: 'un-done' }, [icon('circle-check', 'un-done-ic'), el('h3', { class: 'un-q', text: left.length ? `${rigName(rigId)} is ready` : `${rigName(rigId)} is all set` })]),
+            el('p', { class: 'un-qsub', text: left.length ? 'Bills work as before. You skipped these — add them any time:' : 'Everything is filled. Change it any time from Menu → Vehicles.' }),
+            left.length ? el('div', { class: 'tt-card un-left' }, [
+                label('Skipped', left.length),
+                ...left.map((m) => el('button', { type: 'button', class: 'un-left-row', onclick: () => jump(m.step) }, [el('span', { text: m.text }), el('b', { text: 'Add now' }), icon('chevron-right')]))
+            ]) : null,
+            left.length ? el('span', { class: 'tt-mini', text: 'Remind me to finish' }) : null,
+            left.length ? chips('unsRemind', [{ key: 'tomorrow', label: 'Tomorrow' }, { key: '3days', label: 'In 3 days' }, { key: 'week', label: 'Next week' }, { key: 'off', label: 'Don\'t remind' }], { value: remind, onChange: (k) => { remind = k; } }) : null,
+            el('div', { class: 'un-foot' }, [
+                btn('Back', { ic: 'chevron-left', onclick: () => goBack() }),
+                btn('Done', { kind: 'pri', ic: 'check', onclick: done })
+            ])
+        ].filter(Boolean));
+        paintIcons();
+    }
+
+    if (!steps.length) showEnd(); else renderStep();
+    return { close: () => sheet.close(), isAtEnd: () => atEnd };
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Set up / Finish set-up" card at the top of Bills (owner only). Never a popup over the bill.
+function billsCount(app) {
+    return (app?.history || []).filter((b) => !b?.isSample).length;
+}
+
+export function unitCardState(app, today = todayYmd()) {
+    if (!isOwnerOrLocal()) return null;
+    const list = readVehicles();
+    const rigs = unitRigs();
+    const items = rigs.map((r) => ({ rig: r, card: cardFor(list, r.id, { today, bills: billsCount(app) }) })).filter((x) => x.card);
+    if (!items.length) return null;
+    const started = items.some((x) => x.card.started);
+    return { items, started };
+}
+
+export function initUnits(app) {
+    if (typeof document === 'undefined') return;
+    const host = document.querySelector('#tab-history .ui-card .page-head-row');
+    if (!host) return;
+    const card = el('div', { class: 'un-card', id: 'unitSetupCard', hidden: true });
+    host.insertAdjacentElement('afterend', card);
+
+    const render = () => {
+        const st = unitCardState(app);
+        card.hidden = !st;
+        if (!st) { card.replaceChildren(); return; }
+        const first = st.items[0];
+        const multi = unitRigs().length > 1;
+        const title = !st.started ? 'New · Add your rig\'s vehicles'
+            : multi && st.items.length > 1 ? `Finish set-up · ${st.items.length} rigs left`
+                : multi ? `Finish ${first.rig.name} set-up · ${first.card.left.length} left` : `Finish rig set-up · ${first.card.left.length} left`;
+        const sub = !st.started ? 'Rig number, support vehicle, bike, compressor and meters. About 1 minute. Not printed on bills.'
+            : st.items.map((x) => (multi ? `${x.rig.name}: ${x.card.left.length} left`
+                : x.card.left.slice(0, 3).map((m) => m.text).join(' · ') + (x.card.left.length > 3 ? ` · +${x.card.left.length - 3} more` : ''))).join(' · ');
+        card.replaceChildren(
+            el('span', { class: 'un-card-ic' }, [icon(st.started ? 'list-checks' : 'truck')]),
+            el('div', { class: 'un-card-txt' }, [el('strong', { text: title }), el('small', { text: sub })]),
+            el('div', { class: 'un-card-acts' }, [
+                btn(st.started ? 'Continue' : 'Start', { kind: 'pri', onclick: () => openUnitSetup(app, first.rig.id, { onlyMissing: first.card.started }) }),
+                btn('Later', {
+                    onclick: () => {
+                        const later = remindDate('3days', todayYmd());
+                        upsert(app, st.items.map((x) => makeUnit(x.rig.id, { remindAt: later }, unitOf(readVehicles(), x.rig.id))));
+                        app?.showToast?.('OK, we will ask again in 3 days');
+                    }
+                })
+            ])
+        );
+        paintIcons();
+    };
+
+    window.addEventListener('drillrig:vehicles-changed', render);
+    onAccessChange?.(() => { try { render(); } catch { /* ignore */ } });
+    const orig = app.switchTab?.bind(app);
+    if (orig) app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return r; };
+    app.openVehicles = (opts) => openVehicles(app, opts);
+    render();
+}
+

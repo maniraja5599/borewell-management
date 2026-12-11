@@ -7,6 +7,7 @@ import { el } from '../../ui/sheet.js';
 import { slabLadderEnd } from '../../core/slabEngine.js';
 import { agentsAllowed, getAgents } from '../agents/agentStore.js';
 import { agentsTotals } from '../agents/agentMath.js';
+import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -37,6 +38,11 @@ export function initMenuTiles(app) {
             const a = getAccess();
             const rigs = visibleRigs().length;
             tiles.push(tile('users', 'is-blue', 'Team & rigs', a ? `${rigs} rig${rigs === 1 ? '' : 's'} · staff & invites` : 'Add your staff', () => team.click()));
+        }
+        if (canSeeVehicles() && app.openVehicles) {
+            const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
+            const rigs = unitRigs().length;
+            tiles.push(tile('truck', 'is-orange', 'Vehicles', n ? `${n} vehicle${n === 1 ? '' : 's'}${rigs > 1 ? ` · ${rigs} rigs` : ''}` : 'Rig, support, bike, compressor', () => app.openVehicles()));
         }
         if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI, bill no.', () => app.switchSettingsView?.('set-view-company')));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));

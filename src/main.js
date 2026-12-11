@@ -21,6 +21,7 @@ import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded 
 import './styles/newbill-customer.css'; // New Bill step 1: booking first, compact customers, search mode, Add Customer suggestions (7 Dec 2026)
 import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final Bill, form head actions (7 Dec 2026)
 import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts, payment modes, remark (8 Dec 2026)
+import './styles/units.css'; // rig units: vehicles & machines, set-up questions, Bills card (11 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();
@@ -60,6 +61,7 @@ import { initPreviewTag } from './features/bill/previewTag.js';
 import { initTopBar } from './features/bill/topBar.js';
 import { initReboreBox } from './features/bill/reboreBox.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
+import { initUnits } from './features/units/unitsUI.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
 import { initSignInGate } from './features/account/signInGate.js';
@@ -109,6 +111,7 @@ async function boot() {
         initDeskBill(window.boreBillApp); // computer: live bill on the right of New Bill (pick A, 9 Dec 2026)
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
         initRecycleBin(window.boreBillApp); // Menu → Recycle bin (11 Dec 2026)
+        initUnits(window.boreBillApp); // rig units: Bills card "Add your rig's vehicles", Menu → Vehicles (11 Dec 2026)
         initReboreBox(window.boreBillApp); // Re-Bore section: example, ① old bore, ② go down to, how it is billed (11 Dec 2026)
         initTopBar(window.boreBillApp); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in

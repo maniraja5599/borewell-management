@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.58.0",
+        "date": "2026-12-12",
+        "headline": "Your rig's vehicles",
+        "items": [
+            {
+                "icon": "truck",
+                "title": "Rig, support vehicle, bike, compressor",
+                "text": "Bills → \"Add your rig's vehicles\": a few quick questions with Back and Skip. Make your own types too (Water tanker, Tractor …)."
+            },
+            {
+                "icon": "gauge",
+                "title": "Km and hour meter",
+                "text": "Rig: odometer (km) and hour meter (hrs). Compressor: hours. Skipped something? We remind you to finish later."
+            },
+            {
+                "icon": "lock",
+                "title": "Only in the app",
+                "text": "Menu → Vehicles shows all rigs together or one rig. Nothing of this is printed on bills."
+            }
+        ]
+    },
+    {
         "version": "2.57.0",
         "date": "2026-12-11",
         "headline": "Recycle bin",

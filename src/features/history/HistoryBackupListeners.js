@@ -68,7 +68,8 @@ export class HistoryBackupListeners {
                 tools: storage.getList(STORAGE_KEYS.tools) || [],
                 cash: storage.getList(STORAGE_KEYS.cash) || [],
                 attendance: storage.getList(STORAGE_KEYS.attendance) || [],
-                agents: storage.getList(STORAGE_KEYS.agents) || [] // agents / brokers (2.31)
+                agents: storage.getList(STORAGE_KEYS.agents) || [], // agents / brokers (2.31)
+                vehicles: storage.getList(STORAGE_KEYS.vehicles) || [] // rig units: vehicles & machines (2.58)
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
