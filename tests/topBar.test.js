@@ -3,7 +3,7 @@ import { topBarSteps, topBarSub } from '../src/features/bill/topBar.js';
 const fmt = (n) => `₹${n}`;
 describe('top bar (option B)', () => {
     it('steps', () => {
-        expect(topBarSteps({}, {}).map((s) => s.done)).toEqual([false, false, false, false]);
+        expect(topBarSteps({}, {}).map((s) => s.done)).toEqual([false, false, false]);
         expect(topBarSteps({ custName: 'Vasan', custLocation: 'RS Puram' }, { totalDepth: 600, pvc7Length: 40 }).every((s) => s.done)).toBe(true);
     });
     it('sub line', () => {

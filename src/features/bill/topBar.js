@@ -1,6 +1,6 @@
 // New Bill top bar, option B (owner's pick, 11 Dec 2026): "FINAL BILL · #AB-143" over a big total,
 // "Advance ₹x · Balance ₹y" under it, Preview + Clear on the right, and four steps
-// (Customer · Site · Depth · Pipes) that turn green as they are filled. A grey step is a button that
+// (Customer · Site · Depth) that turn green as they are filled. A grey step is a button that
 // goes to that field. The old pieces (doc tag, meta, chips row) stay in the page for the code that
 // fills them, hidden by CSS (html.ui-v3 .sticky-live-bar.tb-b).
 
@@ -17,12 +17,11 @@ function h(tag, cls, text) {
 
 /** Which steps are done, from the bill's state and last result. Pure: unit-tested. */
 export function topBarSteps(state = {}, res = {}) {
-    const items = Array.isArray(state.extraItems) && state.extraItems.some((it) => Number(it?.rate) > 0);
     return [
         { key: 'customer', label: 'Customer', done: Boolean(String(state.custName || '').trim()), target: 'quickCustSearchInput' },
         { key: 'site', label: 'Site', done: Boolean(String(state.custLocation || '').trim()), target: 'custLocation' },
-        { key: 'depth', label: 'Depth', done: r(res.totalDepth ?? state.totalDepth) > 0, target: 'totalDepth' },
-        { key: 'pipes', label: 'Pipes', done: r(res.pvc7Length) > 0 || r(res.pvc10Length) > 0 || items, target: 'pvc7Length' }
+        // Pipes step taken out (owner, 11 Dec 2026): many bores have no pipe, so it stayed grey.
+        { key: 'depth', label: 'Depth', done: r(res.totalDepth ?? state.totalDepth) > 0, target: 'totalDepth' }
     ];
 }
 
