@@ -13,9 +13,10 @@ import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js
 import { todayYmd } from '../workers/workersMath.js';
 import {
     LOCAL_RIG, EXTRA_KEYS, allTypes, typeOf, makeType, makeVehicle, makeUnit, unitOf, vehiclesOf,
-    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor, setPapers, papersDue, paperVehicles
+    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor, setPapers, papersDue, paperVehicles, setService, serviceVehicles, servicesDue
 } from './unitMath.js';
 import { setPaperDeps, paperChips, paperBoxes, savePaperBoxes, openPapers, initPapersCard } from './papersUI.js';
+import { setServiceDeps, serviceChips, serviceBoxes, openService, openReadings, initServiceCards } from './serviceUI.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -37,6 +38,7 @@ const rigName = (rigId) => unitRigs().find((r) => r.id === rigId)?.name || 'Rig 
 export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' || (getRole() === 'office' && can('stock'));
 const canDelete = () => isOwnerOrLocal();
 setPaperDeps({ readVehicles, upsert, unitRigs, canSeeVehicles });
+setServiceDeps({ readVehicles, upsert, unitRigs, canSeeVehicles });
 
 const fmtIn = (n) => (n === null || n === undefined ? '' : String(n));
 const meterLabel = (m) => (m === 'km' ? 'Odometer (km)' : 'Hour meter (hrs)');
@@ -89,8 +91,7 @@ export function openVehicles(app, { rigId = null } = {}) {
                 ])
             ]
         });
-        const chipsEl = paperChips(v, list);
-        if (chipsEl) row.querySelector('.tt-row-main')?.append(chipsEl);
+        for (const c of [paperChips(v, list), serviceChips(v)]) if (c) row.querySelector('.tt-row-main')?.append(c);
         return row;
     }
 
@@ -117,8 +118,12 @@ export function openVehicles(app, { rigId = null } = {}) {
         sheet.setSub(rigs.length > 1 ? `${rigs.length} rigs · ${count} vehicles & machines` : `${count} vehicles & machines`);
         const dated = papersDue(list, rigs.map((r) => r.id), todayYmd());
         const dueN = dated.filter((x) => x.state !== 'ok').length;
+        const svc = servicesDue(list, rigs.map((r) => r.id));
+        const svcDue = svc.filter((x) => x.state === 'over' || x.state === 'soon').length;
         sheet.body.replaceChildren(...[
             dated.length ? btn(dueN ? `Papers due · ${dueN}` : 'Papers', { kind: 'soft', ic: 'file-text', cls: 'pp-open', onclick: () => openPapers(app, { rigId: sel === 'all' ? null : sel }) }) : null,
+            svc.length ? btn(svcDue ? `Service · ${svcDue} due` : 'Service', { kind: 'soft', ic: 'wrench', cls: 'pp-open', onclick: () => openService(app, { rigId: sel === 'all' ? null : sel }) }) : null,
+            rigs.some((r) => serviceVehicles(list, r.id).length) ? btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }) : null,
             rigs.length > 1 ? chips('unRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], {
                 value: sel, onChange: (k) => { sel = k; render(); }
             }) : null,
@@ -150,6 +155,20 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
     const noField = field(`unNo${uid}`, 'Vehicle number (optional)', number);
     const typeBox = el('div', { class: 'tt-block' });
     const paperBox = el('div', { class: 'tt-block pp-edit' });
+    const serviceBox = el('div', { class: 'tt-block pp-edit' });
+    let service = null;
+    let serviceType = null;
+    function paintService() {
+        const t = cur();
+        if (serviceType === t.key) return;
+        serviceType = t.key;
+        if (!t.meters.length) { service = null; serviceBox.replaceChildren(); return; }
+        const fake = { ...(existing || {}), type: t.key, typeName: t.custom ? t.label : undefined, meters: t.custom ? t.meters : undefined };
+        if (existing && existing.type !== t.key) delete fake.service;
+        service = serviceBoxes(fake, [...readVehicles(), { ...fake, id: 'tmp', rigId }], `svE${uid}`);
+        serviceBox.replaceChildren(el('span', { class: 'tt-mini', text: 'Service reminder' }), service.node);
+        paintIcons();
+    }
     let papers = null; // paperBoxes() of the current type
     let paperType = null;
     function paintPapers() {
@@ -172,6 +191,7 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         noField.querySelector('label').textContent = t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)';
         number.placeholder = t.plate ? 'e.g. TN 45 AB 1234' : 'If it has one';
         paintPapers();
+        paintService();
     }
     function paintTypes() {
         const opts = [...types, ...(newType && !types.some((t) => t.key === newType.key) ? [newType] : [])]
@@ -231,6 +251,12 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
                     if (pr.error) { sheet.say(pr.error); return; }
                     veh = pr.vehicle;
                 }
+                const sv = service ? service.read() : null;
+                if (sv) {
+                    const sr = setService(veh, sv);
+                    if (sr.error) { sheet.say(sr.error); return; }
+                    veh = sr.vehicle;
+                }
                 if (!upsert(app, [veh])) return;
                 app?.showToast?.(`${vehicleTitle(veh, readVehicles())} ${existing ? 'saved' : 'added'}`);
                 sheet.close();
@@ -238,7 +264,7 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
             }
         }
     });
-    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField, paperBox);
+    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField, paperBox, serviceBox);
     paintTypes();
     paintFields();
 }
@@ -303,8 +329,16 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         // Vehicles added during the set-up get their papers question at the end.
         for (const v of paperVehicles(list(), rigId)) {
             const st = `papers:${v.id}`;
-            if (!steps.includes(st) && !v.papersAsked) steps = [...steps, st];
+            if (!steps.includes(st) && !v.papersAsked) steps = [...steps.filter((x) => x !== 'readings'), st, ...(steps.includes('readings') ? ['readings'] : [])];
         }
+        for (const v of serviceVehicles(list(), rigId)) {
+            const st = `service:${v.id}`;
+            if (!steps.includes(st) && !v.serviceAsked) steps = [...steps.filter((x) => x !== 'readings'), st, ...(steps.includes('readings') ? ['readings'] : [])];
+        }
+        if (!steps.includes('readings') && serviceVehicles(list(), rigId).length && !unit()?.answers?.readings) steps = [...steps, 'readings'];
+        // Questions not reached yet keep one order: vehicles, all papers, all service, readings.
+        const kind = (s) => (String(s).startsWith('papers:') ? 1 : String(s).startsWith('service:') ? 2 : s === 'readings' ? 3 : 0);
+        steps = [...steps.slice(0, next + 1), ...steps.slice(next + 1).map((s, i) => [s, i]).sort((a, b) => kind(a[0]) - kind(b[0]) || a[1] - b[1]).map((x) => x[0])];
         if (next >= steps.length) { showEnd(); return; }
         idx = next;
         renderStep();
@@ -470,6 +504,34 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         });
     }
 
+    // --- question: service of one vehicle (phase 1c)
+    function stepService(id) {
+        const v = mine().find((x) => x.id === id);
+        if (!v) { go(idx + 1); return; }
+        const boxes = serviceBoxes(v, list(), 'unsS');
+        const t = typeOf(v, list());
+        frame(`Service · ${vehicleTitle(v, list())}`, t.meters.length > 1 ? 'Remind you when a service is near? It has 2 meters, so 2 services.' : 'Remind you when a service is near? Use what your mechanic says.', [boxes.node], {
+            onNext: () => {
+                const r = boxes.read();
+                if (!r) return true; // Yes / No not picked = skip
+                const res = setService(mine().find((x) => x.id === id), r);
+                if (res.error) { sheet.say(res.error); return false; }
+                return upsert(app, [res.vehicle]);
+            }
+        });
+    }
+
+    // --- question: how often to ask the meter readings (phase 1c; owner: month by default)
+    function stepReadings() {
+        let how = unit()?.answers?.readings || 'month';
+        const names = serviceVehicles(list(), rigId).map((v) => `${vehicleTitle(v, list())} · ${typeOf(v, list()).meters.join(' + ')}`);
+        frame('How often should we ask for meter readings?', 'One small screen asks km / hrs of all vehicles together. Service reminders need these.', [
+            chips('unsRead', [{ key: 'week', label: 'Every week' }, { key: 'month', label: 'Every month' }, { key: 'off', label: 'Don\'t ask' }], { value: how, onChange: (k) => { how = k; } }),
+            el('div', { class: 'tt-card un-mini' }, names.map((n) => el('span', { class: 'un-qsub', text: n }))),
+            el('p', { class: 'un-qsub', text: 'Busy at a site? "Later" on the card asks again next day. Update any time from Menu → Vehicles.' })
+        ], { onNext: () => setAnswers({ readings: how }) });
+    }
+
     function renderStep() {
         sheet.say('');
         const s = steps[idx];
@@ -477,6 +539,8 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         else if (s === 'support') stepSupport();
         else if (s === 'extras') stepExtras();
         else if (String(s).startsWith('papers:')) stepPapers(s.slice(7));
+        else if (String(s).startsWith('service:')) stepService(s.slice(8));
+        else if (s === 'readings') stepReadings();
         else stepVehicle(s);
     }
 
@@ -583,5 +647,6 @@ export function initUnits(app) {
     app.openVehicles = (opts) => openVehicles(app, opts);
     render();
     initPapersCard(app);
+    initServiceCards(app);
 }
 

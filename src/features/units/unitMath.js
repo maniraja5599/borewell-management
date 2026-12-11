@@ -5,7 +5,8 @@
 //
 // List 'vehicles' (sync kind 'vehicle', server 0030) holds two kinds of records:
 //   vehicle  { id, rigId, type, typeName?, meters?, name, number, km {now,on}?, hrs {now,on}?, createdAt, updatedAt,
-//              papers? [{ key, label, till, history? [{ till, renewedOn, amount? }] }], papersAsked? }   (1b, 12 Dec 2026)
+//              papers? [{ key, label, till, history? [{ till, renewedOn, amount? }] }], papersAsked?   (1b, 12 Dec 2026)
+//              service? { on, items [{ key, label, meter, every, last? {at,on}, history? }] }, serviceAsked? }   (1c)
 //   set-up   { id: 'unit_<rigId>', rigId, unit: true, answers { support, extras }, remindAt?, remindOff?, updatedAt }
 // Pure functions only: no DOM, no storage.
 
@@ -94,9 +95,11 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
         createdAt: existing?.createdAt || now.toISOString(),
         updatedAt: now.toISOString()
     };
-    // Papers are saved by their own question / Renewed: a change here keeps them.
+    // Papers and service are saved by their own questions: a change here keeps them.
     if (Array.isArray(existing?.papers)) v.papers = existing.papers;
     if (existing?.papersAsked) v.papersAsked = true;
+    if (existing?.service) v.service = existing.service;
+    if (existing?.serviceAsked) v.serviceAsked = true;
     if (custom) {
         v.typeName = clean(t.label, 30) || 'Other';
         v.meters = (t.meters || []).filter((m) => m === 'km' || m === 'hrs');
@@ -123,6 +126,8 @@ export function makeUnit(rigId, patch = {}, existing = null, now = new Date()) {
     const remindOff = patch.remindOff !== undefined ? patch.remindOff : existing?.remindOff;
     if (remindAt) u.remindAt = remindAt;
     if (remindOff) u.remindOff = true;
+    const readLater = patch.readLater !== undefined ? patch.readLater : existing?.readLater;
+    if (readLater) u.readLater = readLater;
     if (existing?.startedAt || patch.startedAt) u.startedAt = existing?.startedAt || patch.startedAt;
     return u;
 }
@@ -168,13 +173,20 @@ export function missingItems(list, rigId) {
     for (const v of paperVehicles(list, rigId)) {
         if (!v.papersAsked) out.push({ step: `papers:${v.id}`, text: `${vehicleTitle(v, list)} · paper dates` });
     }
+    const svc = serviceVehicles(list, rigId);
+    for (const v of svc) {
+        if (!v.serviceAsked) out.push({ step: `service:${v.id}`, text: `${vehicleTitle(v, list)} · service` });
+    }
+    if (svc.length && !a.readings) out.push({ step: 'readings', text: 'How often to ask meter readings' });
     return out;
 }
 
 /** The questions to ask, in order. onlyMissing: just the ones with something left ("Finish set-up"). */
 export function setupSteps(list, rigId, { onlyMissing = false } = {}) {
     const extraIds = vehiclesOf(list, rigId).filter((v) => v.type !== 'rig' && v.type !== 'support').map((v) => v.id);
-    const all = ['rig', 'support', 'extras', ...extraIds, ...paperVehicles(list, rigId).map((v) => `papers:${v.id}`)];
+    const svc = serviceVehicles(list, rigId);
+    const all = ['rig', 'support', 'extras', ...extraIds, ...paperVehicles(list, rigId).map((v) => `papers:${v.id}`),
+        ...svc.map((v) => `service:${v.id}`), ...(svc.length ? ['readings'] : [])];
     if (!onlyMissing) return all;
     const left = new Set(missingItems(list, rigId).map((m) => m.step));
     return all.filter((s) => left.has(s));
@@ -352,4 +364,163 @@ export function renewPaper(v, key, { till, amount = null, label = '' } = {}, { n
     p.history = [h, ...(p.history || [])].slice(0, 10);
     p.till = till;
     return { vehicle: { ...v, papers, papersAsked: true, updatedAt: now.toISOString() } };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Service by km / hours (phase 1c, 12 Dec 2026). Each vehicle can have services, each on one
+// meter with an interval ("every 10,000 km") and the reading of the last service. Due = last +
+// every; "soon" from SERVICE_SOON of the interval before (owner: 10%), "over" once passed.
+// Rig: lorry service (km) + deck engine (hrs). Compressor: compressor service + engine service.
+// Readings are asked every week / month / never (unit.answers.readings).
+
+export const SERVICE_SOON = 0.1;
+export const EVERY_CHOICES = { km: [3000, 5000, 10000], hrs: [250, 500, 1000] };
+const S = (key, label, meter, every) => ({ key, label, meter, every });
+const DEFAULT_SERVICES = {
+    rig: [S('lorry', 'Lorry service', 'km', 10000), S('deck', 'Deck engine service', 'hrs', 250)],
+    support: [S('service', 'Service', 'km', 10000)],
+    bike: [S('service', 'Service', 'km', 3000)],
+    compressor: [S('comp', 'Compressor service', 'hrs', 500), S('engine', 'Engine service', 'hrs', 250)],
+    generator: [S('service', 'Service', 'hrs', 250)]
+};
+
+/** The services a type starts with (own types: one per meter). */
+export function defaultServices(type) {
+    const t = typeof type === 'string' ? BASE_TYPES.find((b) => b.key === type) || { key: type, meters: [] } : type;
+    if (!t) return [];
+    if (DEFAULT_SERVICES[t.key]) return DEFAULT_SERVICES[t.key].map((x) => ({ ...x }));
+    return (t.meters || []).map((m) => S(m === 'km' ? 'service' : 'engine', m === 'km' ? 'Service' : 'Engine service', m, m === 'km' ? 10000 : 250));
+}
+
+/** Vehicles of a rig that have a meter (they get the service question). */
+export function serviceVehicles(list, rigId) {
+    const order = ['rig', 'support', 'bike', 'compressor', 'generator'];
+    return vehiclesOf(list, rigId)
+        .filter((v) => typeOf(v, list).meters.length > 0)
+        .sort((a, b) => (order.indexOf(a.type) + 1 || 9) - (order.indexOf(b.type) + 1 || 9));
+}
+
+/** Services of a vehicle: saved ones, else the type's defaults (not saved yet). */
+export function servicesOf(v, list = []) {
+    const saved = Array.isArray(v?.service?.items) ? v.service.items.filter((x) => x && x.key) : null;
+    return saved || defaultServices(typeOf(v, list));
+}
+
+export const serviceKey = (label) => `s_${clean(label, 30).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'service'}`;
+
+/**
+ * Save the service answer of a vehicle. on: track it or not. items: [{ key, label, meter, every, lastAt }].
+ * Returns { vehicle } or { error }.
+ */
+export function setService(v, { on, items = [] }, { now = new Date() } = {}) {
+    const old = servicesOf(v);
+    const out = [];
+    if (on) {
+        for (const it of items) {
+            const every = num(it.every);
+            if (!it.label || !clean(it.label, 40)) return { error: 'Type the name of the service.' };
+            if (!(every > 0)) return { error: `How often is the ${clean(it.label, 40).toLowerCase()}? (every … ${it.meter})` };
+            const meter = it.meter === 'hrs' ? 'hrs' : 'km';
+            const prev = old.find((x) => x.key === it.key);
+            const row = { key: it.key || serviceKey(it.label), label: clean(it.label, 40), meter, every };
+            const lastAt = num(it.lastAt);
+            if (lastAt !== null) row.last = prev?.last && prev.last.at === lastAt ? prev.last : { at: lastAt, on: localYmd(now) };
+            else if (it.lastAt === undefined && prev?.last) row.last = prev.last;
+            if (prev?.history?.length) row.history = prev.history;
+            out.push(row);
+        }
+    }
+    return { vehicle: { ...v, service: { on: !!on, items: on ? out : (v.service?.items || []) }, serviceAsked: true, updatedAt: now.toISOString() } };
+}
+
+/** { state: 'none' | 'ok' | 'soon' | 'over', next, left } for one service of a vehicle. */
+export function serviceState(v, item) {
+    const now = v?.[item.meter]?.now;
+    if (!item?.last || !(item.every > 0)) return { state: 'none', next: null, left: null };
+    const next = item.last.at + item.every;
+    if (now === undefined || now === null) return { state: 'ok', next, left: null };
+    const left = Math.round((next - now) * 10) / 10;
+    return { state: left < 0 ? 'over' : left <= item.every * SERVICE_SOON ? 'soon' : 'ok', next, left };
+}
+const fmtN = (n) => Number(n).toLocaleString('en-IN');
+/** "12 hrs over" / "in 18 hrs" / "at 70,000 km" / "last service not added". */
+export function serviceWhen(v, item) {
+    const s = serviceState(v, item);
+    if (s.state === 'none') return 'last service not added';
+    if (s.left === null) return `due at ${fmtN(s.next)} ${item.meter}`;
+    if (s.state === 'over') return `${fmtN(-s.left)} ${item.meter} over`;
+    return `in ${fmtN(s.left)} ${item.meter}`;
+}
+
+/** Tracked services of the given rigs, most urgent first: [{ v, rigId, item, state, left, next }]. */
+export function servicesDue(list, rigIds) {
+    const out = [];
+    for (const rigId of rigIds) {
+        for (const v of vehiclesOf(list, rigId)) {
+            if (!v.service?.on) continue;
+            for (const item of v.service.items || []) {
+                const s = serviceState(v, item);
+                out.push({ v, rigId, item, ...s });
+            }
+        }
+    }
+    const rank = { over: 0, soon: 1, ok: 2, none: 3 };
+    // fraction of the interval left: 12 hrs over a 250 hrs service is more urgent than 300 km over 10,000 km
+    const frac = (x) => (x.left === null ? 9 : x.left / x.item.every);
+    return out.sort((a, b) => rank[a.state] - rank[b.state] || frac(a) - frac(b));
+}
+
+/**
+ * Service done: reading at the service, date, amount, what was done. The vehicle's meter moves up
+ * to that reading when it is higher. Returns { vehicle, next } or { error }.
+ */
+export function serviceDone(v, key, { at, on, amount = null, done = [], note = '' } = {}, { now = new Date() } = {}) {
+    const items = (v?.service?.items || []).map((x) => ({ ...x }));
+    const it = items.find((x) => x.key === key);
+    if (!it) return { error: 'This service is not on the vehicle.' };
+    const reading = num(at);
+    if (reading === null) return { error: `Enter the ${it.meter === 'km' ? 'km' : 'hour meter'} reading at the service.` };
+    const day = ymdOk(on) ? on : localYmd(now);
+    if (day > localYmd(now)) return { error: 'The date cannot be in the future.' };
+    const amt = Number(String(amount ?? '').replace(/[,₹\s]/g, ''));
+    const h = { at: reading, on: day };
+    if (Number.isFinite(amt) && amt > 0) h.amount = Math.round(amt);
+    const what = (done || []).map((d) => clean(d, 30)).filter(Boolean).slice(0, 12);
+    if (what.length) h.done = what;
+    if (clean(note, 120)) h.note = clean(note, 120);
+    it.history = [h, ...(it.history || [])].slice(0, 20);
+    it.last = { at: reading, on: day };
+    const out = { ...v, service: { ...v.service, items }, updatedAt: now.toISOString() };
+    const cur = v[it.meter];
+    if (!cur || reading > cur.now) out[it.meter] = { now: reading, on: day };
+    return { vehicle: out, next: reading + it.every };
+}
+
+/** New meter readings (Update readings). Lower than the last one = error unless force. */
+export function setReading(v, meter, value, { now = new Date(), force = false } = {}) {
+    const n = num(value);
+    if (n === null) return { vehicle: v };
+    const cur = v?.[meter];
+    if (cur && n < cur.now && !force) return { error: 'lower', last: cur.now };
+    if (cur && n === cur.now) return { vehicle: v };
+    return { vehicle: { ...v, [meter]: { now: n, on: localYmd(now) }, updatedAt: now.toISOString() } };
+}
+
+/** Last day the readings of a rig were updated (newest meter date), or null. */
+export function lastReadOn(list, rigId) {
+    let last = null;
+    for (const v of vehiclesOf(list, rigId)) for (const m of ['km', 'hrs']) if (v[m]?.on && (!last || v[m].on > last)) last = v[m].on;
+    return last;
+}
+
+/** Is the "Update readings" card due for this rig today? (answers.readings week | month) */
+export function readingsDue(list, rigId, today) {
+    const unit = unitOf(list, rigId);
+    const how = unit?.answers?.readings;
+    if (how !== 'week' && how !== 'month') return false;
+    if (!serviceVehicles(list, rigId).length) return false;
+    if (unit.readLater && today < unit.readLater) return false;
+    const last = lastReadOn(list, rigId);
+    if (!last) return true;
+    return dayNum(today) - dayNum(last) >= (how === 'week' ? 7 : 30);
 }

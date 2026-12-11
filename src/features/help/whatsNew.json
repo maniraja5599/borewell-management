@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.60.0",
+        "date": "2026-12-12",
+        "headline": "Service reminders by km and hours",
+        "items": [
+            {
+                "icon": "wrench",
+                "title": "Lorry, deck engine, compressor",
+                "text": "Tell us how often (e.g. every 10,000 km or 250 hrs) and the last service reading. A card on Bills shows services that are near or over."
+            },
+            {
+                "icon": "gauge",
+                "title": "Meter readings once a month",
+                "text": "One small screen asks the km / hrs of all vehicles together. Change it to every week or switch it off."
+            },
+            {
+                "icon": "check",
+                "title": "Service done in one tap",
+                "text": "Reading, date, what was done and the amount. The amount goes to Expenses and the next service is worked out."
+            }
+        ]
+    },
+    {
         "version": "2.59.0",
         "date": "2026-12-12",
         "headline": "Vehicle papers: never miss a date",

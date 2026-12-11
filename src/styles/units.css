@@ -91,3 +91,15 @@
 .pp-date-wrap:not(.has-val) .pp-date::-webkit-datetime-edit { color: transparent; }
 .pp-date-wrap:not(.has-val) .pp-date:focus::-webkit-datetime-edit { color: inherit; }
 .pp-date-wrap:not(.has-val) .pp-date:focus + .pp-date-ph { display: none; }
+
+/* Phase 1c service (12 Dec 2026). */
+.sv-block { display: flex; flex-direction: column; gap: 10px; }
+.sv-items { display: flex; flex-direction: column; gap: 10px; }
+.sv-items[hidden] { display: none; }
+.sv-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.sv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sv-head strong { font: 800 14px/1.3 Inter, sans-serif; color: #0f172a; }
+.sv-x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: #f1f5f9; color: #475569; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sv-x svg { width: 16px; height: 16px; }
+.sv-next { margin: 4px 0 0; font: 700 13px/1.4 Inter, sans-serif; color: var(--pp-pri, #15803d); }
+.sv-next:empty { display: none; }

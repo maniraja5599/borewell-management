@@ -68,11 +68,13 @@ describe('set-up: what is left', () => {
         ];
         expect(missingItems(list, R).map((m) => m.text)).toEqual([
             'Rig vehicle · hour meter (hrs)', 'Bike · number', 'Compressor · hour meter',
-            'Rig vehicle · paper dates', 'Bike · paper dates' // 1b: lorry + bike, not the compressor
+            'Rig vehicle · paper dates', 'Bike · paper dates', // 1b: lorry + bike, not the compressor
+            'Rig vehicle · service', 'Bike · service', 'Compressor · service', 'How often to ask meter readings' // 1c
         ]);
         const rigId = list[0].id;
-        expect(setupSteps(list, R, { onlyMissing: true })).toEqual(['rig', 'veh_bike', 'veh_comp', `papers:${rigId}`, 'papers:veh_bike']);
-        expect(setupSteps(list, R)).toEqual(['rig', 'support', 'extras', 'veh_bike', 'veh_comp', `papers:${rigId}`, 'papers:veh_bike']);
+        const tail = [`papers:${rigId}`, 'papers:veh_bike', `service:${rigId}`, 'service:veh_bike', 'service:veh_comp', 'readings'];
+        expect(setupSteps(list, R, { onlyMissing: true })).toEqual(['rig', 'veh_bike', 'veh_comp', ...tail]);
+        expect(setupSteps(list, R)).toEqual(['rig', 'support', 'extras', 'veh_bike', 'veh_comp', ...tail]);
     });
 
     it('support "yes" asks for that vehicle\'s number and km', () => {
@@ -97,7 +99,7 @@ describe('the Bills card', () => {
         expect(cardFor(snoozed, R, { today: '2026-12-13', bills: 5 })).toBeNull();
         expect(cardFor(snoozed, R, { today: '2026-12-14', bills: 5 })).toMatchObject({ started: true });
         expect(cardFor([makeUnit(R, { remindOff: true }, null, NOW)], R, { today: '2027-01-01', bills: 5 })).toBeNull();
-        const full = [{ ...v({ type: 'rig', number: 'X', km: 1, hrs: 1 }), papersAsked: true }, makeUnit(R, { answers: { support: 'no', extras: 'done' } }, null, NOW)];
+        const full = [{ ...v({ type: 'rig', number: 'X', km: 1, hrs: 1 }), papersAsked: true, serviceAsked: true }, makeUnit(R, { answers: { support: 'no', extras: 'done', readings: 'month' } }, null, NOW)];
         expect(cardFor(full, R, { today: '2026-12-11', bills: 5 })).toBeNull();
     });
 

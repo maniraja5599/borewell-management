@@ -6,6 +6,7 @@
 //    question each; Back keeps answers; Skip leaves a question; end shows what was skipped.
 // C: "In 3 days" hides the card; Continue asks only what is left.
 // P (1b): papers questions per lorry / bike; Bills card 15 days before; Papers due; Renewed → Expenses.
+// S (1c): service question per vehicle with a meter, then how often to ask readings; Bills card; Done → Expenses.
 // D: Menu → Vehicles lists them; Add vehicle offers the own type again; nothing on the bill.
 import { startHarness, wait } from './harness.mjs';
 
@@ -69,7 +70,7 @@ await step('B guided set-up', async () => {
     await p.screenshot({ path: `${OUT}/B5-extras.png` });
     await clickBtn(/^Next$/); await wait(300);
     const t6 = await sheetText();
-    check('B6 one question per new item (bike first); papers of rig, support, bike, tanker at the end (10)', /Bike/.test(t6) && /Question 4 of 10/.test(t6), t6.slice(0, 120));
+    check('B6 one question per new item (bike first); then 4 papers, 5 service, readings (16)', /Bike/.test(t6) && /Question 4 of 16/.test(t6), t6.slice(0, 120));
     await type('unsVkm', '18450');
     await p.keyboard.press('Enter'); await wait(300); // keyboard "next" on the last box = Next
     check('B7 Enter on the last box went to the next question; compressor asks the hour meter', /Compressor/.test(await sheetText()) && !!(await app(() => document.getElementById('unsVhrs'))));
@@ -90,9 +91,43 @@ await step('B guided set-up', async () => {
     await clickBtn(/^Next$/); await wait(300); // bike: nothing typed, but answered
     check('P4 own km type (water tanker) gets the lorry papers', /Papers · Water tanker/.test(await sheetText()) && /Permit/.test(await sheetText()));
     await clickBtn(/^Skip/); await wait(300);
+    // --- 1c service questions: rig, support, bike, compressor, tanker; then readings
+    check('S1 after all papers: service of the rig vehicle, nothing shown before Yes', /Service · Rig vehicle/.test(await sheetText()) && (await app(() => !document.querySelector('.sv-card'))));
+    await pickChip('unsSOn', 'yes'); await wait(150);
+    const s2 = await sheetText();
+    const ev = await app(() => [0, 1].map((i) => document.querySelector(`input[name="unsSE${i}"]:checked`)?.value));
+    check('S2 Yes: lorry every 10,000 km + deck engine every 250 hrs (owner defaults)', /Lorry service \(km\)/.test(s2) && /Deck engine service \(hrs\)/.test(s2) && ev[0] === '10000' && ev[1] === '250', { ev, s2: s2.slice(0, 300) });
+    await type('unsSL0', '60000'); await type('unsSL1', '6900');
+    await p.screenshot({ path: `${OUT}/S2-service.png` });
+    await clickBtn(/^Next$/); await wait(300);
+    check('S3 support vehicle service next', /Service · Support vehicle/.test(await sheetText()));
+    await pickChip('unsSOn', 'no'); await wait(100);
+    await clickBtn(/^Next$/); await wait(300);
+    check('S4 bike next', /Service · Bike/.test(await sheetText()));
+    await clickBtn(/^Next$/); await wait(300); // not answered = skipped
+    const sc = await sheetText();
+    check('S5 compressor service next', /Service · Compressor/.test(sc), sc.slice(0, 160));
+    await pickChip('unsSOn', 'yes'); await wait(150);
+    const sc2 = await sheetText();
+    check('S5b compressor: compressor 500 hrs + engine 250 hrs', /Compressor service \(hrs\)/.test(sc2) && /Engine service \(hrs\)/.test(sc2) && (await app(() => document.querySelector('input[name="unsSE0"]:checked')?.value)) === '500', sc2.slice(0, 300));
+    await clickBtn(/Another service/); await wait(100);
+    await type('unsSNew', 'Hydraulic oil');
+    await clickBtn(/^Add service$/); await wait(150);
+    check('S6 "+ Another service" adds a third card', (await app(() => document.querySelectorAll('.sv-card').length)) === 3 && /Hydraulic oil \(hrs\)/.test(await sheetText()));
+    await clickBtn(/^Next$/); await wait(300);
+    check('S7 water tanker service', /Service · Water tanker/.test(await sheetText()));
+    await clickBtn(/^Skip/); await wait(300);
+    const rq = await sheetText();
+    check('S8 last question: how often to ask readings, "Every month" picked', /How often should we ask for meter readings/.test(rq) && (await app(() => document.querySelector('input[name="unsRead"]:checked')?.value)) === 'month', rq.slice(0, 200));
+    await clickBtn(/^Next$/); await wait(300);
     const end = await sheetText();
     check('B9 end: ready + skipped list', /is ready/.test(end) && /Rig vehicle · hour meter/.test(end) && /Compressor · hour meter/.test(end) && /Bike · number/.test(end) && /Water tanker · number/.test(end), end.slice(0, 400));
     check('B9b support vehicle filled, not listed as skipped', !/Support vehicle · number/.test(end));
+    check('S9 skipped service listed (bike, tanker); answered ones (rig, support, compressor) not', /Bike · service/.test(end) && /Water tanker · service/.test(end) && !/Rig vehicle · service/.test(end) && !/Support vehicle · service/.test(end) && !/Compressor · service/.test(end), end.slice(0, 600));
+    const svRig = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig')?.service || null);
+    check('S10 rig service saved (last 60,000 km / 6,900 hrs)', svRig?.on && svRig.items[0].last?.at === 60000 && svRig.items[1].last?.at === 6900 && svRig.items[1].every === 250, svRig);
+    const comp = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'compressor')?.service || null);
+    check('S11 compressor: 3 services kept, own one by hrs', comp?.on && comp.items.length === 3 && comp.items[2].label === 'Hydraulic oil' && comp.items[2].meter === 'hrs', comp);
     check('P5 skipped papers listed; answered ones (rig, bike) not', /Support vehicle · paper dates/.test(end) && /Water tanker · paper dates/.test(end) && !/Rig vehicle · paper dates/.test(end) && !/Bike · paper dates/.test(end), end.slice(0, 500));
     const rigRec = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig') || null);
     check('P6 rig papers saved', JSON.stringify(rigRec.papers || []).includes(FC_DATE), rigRec.papers);
@@ -102,7 +137,7 @@ await step('B guided set-up', async () => {
     await type('unsRigHrs', '7140');
     await clickBtn(/^Next$/); await wait(300);
     // walk to the end again with Next
-    for (let i = 0; i < 14 && !/is ready|all set/.test(await sheetText()); i++) { await clickBtn(/^Next$/); await wait(250); }
+    for (let i = 0; i < 24 && !/is ready|all set/.test(await sheetText()); i++) { await clickBtn(/^Next$/); await wait(250); }
     const end2 = await sheetText();
     check('B11 the rig hour meter is no longer skipped', /is ready/.test(end2) && !/Rig vehicle · hour meter/.test(end2), end2.slice(0, 300));
     await pickChip('unsRemind', '3days');
@@ -136,6 +171,32 @@ await step('P papers due', async () => {
     check('P12 card gone after renewing', pc2 === '', pc2);
 });
 
+await step('S service due', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
+    const sc = await app(() => { const c = document.getElementById('serviceDueCard'); return c && !c.hidden ? c.textContent.replace(/\s+/g, ' ') : ''; });
+    check('S12 Bills card: deck engine 10 hrs left (7,140 now, due 7,150)', /1 service due/.test(sc) && /Deck engine service · Rig vehicle — in 10 hrs/.test(sc), sc);
+    const rc = await app(() => { const c = document.getElementById('readingsCard'); return c && !c.hidden; });
+    check('S13 no readings card today (just read)', !rc);
+    await p.screenshot({ path: `${OUT}/S12-card.png` });
+    await app(() => [...document.querySelectorAll('#serviceDueCard button')].find((b) => /Open service/.test(b.textContent)).click()); await wait(400);
+    const sl = await sheetText();
+    check('S14 Service list: deck engine first', /Service/.test(sl) && sl.indexOf('Deck engine service') > -1 && sl.indexOf('Deck engine service') < sl.indexOf('Lorry service'), sl.slice(0, 400));
+    await app((ts) => [...eval(ts).querySelectorAll('.pp-row')].find((r) => /Deck engine/.test(r.textContent)).querySelector('.pp-renew').click(), top); await wait(400);
+    check('S15 Service done: reading filled with the meter now, Expenses tick ON', (await val('svAt')) === '7140' && (await app(() => document.getElementById('svExp')?.checked)) === true && /Next deck engine service at 7,390 hrs/.test(await sheetText()), await sheetText());
+    await type('svAt', '7150'); await pickChip('svDone', 'Engine oil'); await type('svAmt', '3800');
+    await p.screenshot({ path: `${OUT}/S15-done.png` });
+    await clickBtn(/^Save$/); await wait(400);
+    const cash = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash', []) || []));
+    const exp = (cash || []).find((e) => e.category === 'vehicle_service');
+    check('S16 ₹3,800 in Expenses as "Vehicle service"', exp && exp.amount === 3800 && /Deck engine service · Rig vehicle/.test(exp.note) && /Engine oil/.test(exp.note), exp || cash?.length);
+    const rig = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig'));
+    const deck = rig.service.items.find((x) => x.key === 'deck');
+    check('S17 last = 7,150, history kept, hour meter moved up', deck.last.at === 7150 && deck.history[0].amount === 3800 && rig.hrs.now === 7150, { deck, hrs: rig.hrs });
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    const sc2 = await app(() => { const c = document.getElementById('serviceDueCard'); return c && !c.hidden ? c.textContent : ''; });
+    check('S18 card gone after the service', sc2 === '', sc2);
+});
+
 await step('C reminder', async () => {
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
     check('C1 "In 3 days": no card today', (await card()) === '');
@@ -143,17 +204,17 @@ await step('C reminder', async () => {
     await app(() => { const RealDate = Date; const t = new RealDate('2030-01-01T09:00:00').getTime(); window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; });
     await app(() => window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'))); await wait(300);
     const c = await card();
-    check('C2 later: "Finish rig set-up · 4 left" (bike no., compressor hrs, tanker no. + km; papers were answered by the Next walk)', /Finish rig set-up · 4 left/.test(c) && /\+1 more/.test(c), c);
+    check('C2 later: "Finish rig set-up · 6 left" (bike no., compressor hrs, tanker no. + km, bike + tanker service; papers were answered by the Next walk)', /Finish rig set-up · 6 left/.test(c) && /\+3 more/.test(c), c);
     await p.screenshot({ path: `${OUT}/C2-finish.png` });
     await app(() => [...document.querySelectorAll('#unitSetupCard button')].find((b) => /Continue/.test(b.textContent)).click()); await wait(400);
     const t = await sheetText();
-    check('C3 Continue asks only what is left (3 questions)', /Question 1 of 3/.test(t) && /Bike/.test(t), t.slice(0, 120));
+    check('C3 Continue asks only what is left (5 questions)', /Question 1 of 5/.test(t) && /Bike/.test(t), t.slice(0, 120));
     // phone back button (TWA = browser history back)
     const url0 = await app(() => location.href);
     await clickBtn(/^Skip/); await wait(300);
-    check('C4 Skip → question 2', /Question 2 of 3/.test(await sheetText()));
+    check('C4 Skip → question 2', /Question 2 of 5/.test(await sheetText()));
     await app(() => history.back()); await wait(400);
-    check('C5 phone back = Back: question 1 again', /Question 1 of 3/.test(await sheetText()) && /Bike/.test(await sheetText()), (await sheetText()).slice(0, 80));
+    check('C5 phone back = Back: question 1 again', /Question 1 of 5/.test(await sheetText()) && /Bike/.test(await sheetText()), (await sheetText()).slice(0, 80));
     await app(() => history.back()); await wait(400);
     check('C6 phone back on question 1 closes the set-up, app stays', !(await app(() => !!document.querySelector('.tt-overlay'))) && (await app(() => location.href)) === url0);
 });
@@ -164,7 +225,7 @@ await step('D Menu → Vehicles', async () => {
     check('D1 Menu tile "Vehicles" with the count', /Vehicles\s*5 vehicles/.test(tile || ''), tile);
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Vehicles/.test(b.textContent)).click()); await wait(400);
     const s = await sheetText();
-    check('D2 list shows all five with numbers and readings', /TN45AB 1234/.test(s) && /62,300 km/.test(s) && /7,140 hrs/.test(s) && /Water tanker/.test(s) && /own type/.test(s), s.slice(0, 400));
+    check('D2 list shows all five with numbers and readings', /TN45AB 1234/.test(s) && /62,300 km/.test(s) && /7,150 hrs/.test(s) && /Water tanker/.test(s) && /own type/.test(s), s.slice(0, 400));
     await p.screenshot({ path: `${OUT}/D2-list.png` });
     await clickBtn(/Add vehicle \/ machine/); await wait(400);
     const chipsNow = await app(() => [...document.querySelectorAll('input[name="unTypenew"]')].map((i) => i.value));
