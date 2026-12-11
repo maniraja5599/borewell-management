@@ -7,6 +7,20 @@ import { CLOUD } from '../config/cloud.js';
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
 let clientPromise = null;
+
+// Every cloud call gives up after 45 s (11 Dec 2026): a request that never answered (phone asleep,
+// network switch) kept sync "running" for ever, so the logo badge kept turning.
+export const CLOUD_FETCH_TIMEOUT_MS = 45000;
+export function fetchWithTimeout(input, init = {}, ms = CLOUD_FETCH_TIMEOUT_MS) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(new Error('Cloud did not answer in time')), ms);
+    const outer = init.signal;
+    if (outer) {
+        if (outer.aborted) ctl.abort(outer.reason);
+        else outer.addEventListener('abort', () => ctl.abort(outer.reason), { once: true });
+    }
+    return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(timer));
+}
 let gsiPromise = null;
 
 /** Lazily create the Supabase client (kept out of the first-load bundle). */
@@ -14,7 +28,8 @@ export function getSupabase() {
     if (!clientPromise) {
         clientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
             createClient(CLOUD.supabaseUrl, CLOUD.supabasePublishableKey, {
-                auth: { persistSession: true, autoRefreshToken: true, storageKey: 'drillrig_auth' }
+                auth: { persistSession: true, autoRefreshToken: true, storageKey: 'drillrig_auth' },
+                global: { fetch: (input, init) => fetchWithTimeout(input, init) }
             })
         );
         clientPromise.catch(() => { clientPromise = null; });
