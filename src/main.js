@@ -62,6 +62,7 @@ import { initTopBar } from './features/bill/topBar.js';
 import { initReboreBox } from './features/bill/reboreBox.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
 import { initUnits } from './features/units/unitsUI.js';
+import { initBackGuard } from './ui/backGuard.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
 import { initSignInGate } from './features/account/signInGate.js';
@@ -111,6 +112,7 @@ async function boot() {
         initDeskBill(window.boreBillApp); // computer: live bill on the right of New Bill (pick A, 9 Dec 2026)
         initPreviewTag(window.boreBillApp); // tap the top bar = bill preview
         initRecycleBin(window.boreBillApp); // Menu → Recycle bin (11 Dec 2026)
+        initBackGuard(); // phone back button closes the open sheet / pop-up, not the app (12 Dec 2026)
         initUnits(window.boreBillApp); // rig units: Bills card "Add your rig's vehicles", Menu → Vehicles (11 Dec 2026)
         initReboreBox(window.boreBillApp); // Re-Bore section: example, ① old bore, ② go down to, how it is billed (11 Dec 2026)
         initTopBar(window.boreBillApp); // top bar option B: total, advance / balance, steps (11 Dec 2026)

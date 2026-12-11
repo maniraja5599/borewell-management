@@ -226,7 +226,11 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
     let idx = 0;
     const back = []; // indexes we came from
     let atEnd = false;
-    const sheet = openSheet({ title: `Set up ${rigName(rigId)}`, sub: 'Not printed on bills', ic: 'list-checks' });
+    const sheet = openSheet({
+        title: `Set up ${rigName(rigId)}`, sub: 'Not printed on bills', ic: 'list-checks',
+        // Phone back button = the Back button here; on the first question it closes.
+        onBack: () => { if (!back.length) return false; goBack(); return true; }
+    });
 
     // Keyboard: "next" goes to the next box; on the last box it works as Next, so the keyboard
     // never has to be closed to reach the button under it (phone check, 12 Dec 2026).

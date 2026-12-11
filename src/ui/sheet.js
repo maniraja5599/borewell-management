@@ -2,6 +2,7 @@
 // as Team & Rigs (styles: team-v2.css "tt-*"). Plain DOM, no innerHTML with user data.
 import { icon, paintIcons } from './icon.js';
 import { askSaveChanges, formSnapshot } from './unsavedGuard.js';
+import { pushBack } from './backGuard.js';
 
 export function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -46,7 +47,7 @@ export function seg(name, options, value, onChange) {
  * allowed): ✕ / 🗑 / Save then sit in the head, always on top, and closing after a change
  * asks "Save your changes?" (owner, 7 Dec 2026). onSave must close the sheet when it worked.
  */
-export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, onDelete = null } = {}) {
+export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, onDelete = null, onBack = null } = {}) {
     const before = document.activeElement;
     const body = el('div', { class: 'tt-content' });
     const msg = el('div', { class: 'tt-msg', role: 'alert', hidden: true });
@@ -72,6 +73,7 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
     const paintDirty = () => { if (dirtyEl) { const d = dirty(); dirtyEl.hidden = !d; subEl.hidden = d; } };
     const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.unsaved-overlay')) requestClose(); };
     function close() {
+        releaseBack();
         overlay.remove();
         document.removeEventListener('keydown', onKey);
         try { before?.focus?.(); } catch { /* ignore */ }
@@ -86,6 +88,8 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
     delBtn?.addEventListener('click', () => onDelete());
     overlay.addEventListener('click', (e) => { if (e.target === overlay) requestClose(); });
     document.addEventListener('keydown', onKey);
+    // Phone back button: steps back inside the sheet when it can (onBack returns true), else closes it.
+    const releaseBack = pushBack(() => { if (!onBack?.()) requestClose(); });
     body.addEventListener('input', paintDirty);
     body.addEventListener('change', paintDirty);
     document.body.appendChild(overlay);

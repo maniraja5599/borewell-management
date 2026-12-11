@@ -98,7 +98,14 @@ await step('C reminder', async () => {
     await app(() => [...document.querySelectorAll('#unitSetupCard button')].find((b) => /Continue/.test(b.textContent)).click()); await wait(400);
     const t = await sheetText();
     check('C3 Continue asks only what is left (3 questions)', /Question 1 of 3/.test(t) && /Bike/.test(t), t.slice(0, 120));
-    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    // phone back button (TWA = browser history back)
+    const url0 = await app(() => location.href);
+    await clickBtn(/^Skip/); await wait(300);
+    check('C4 Skip → question 2', /Question 2 of 3/.test(await sheetText()));
+    await app(() => history.back()); await wait(400);
+    check('C5 phone back = Back: question 1 again', /Question 1 of 3/.test(await sheetText()) && /Bike/.test(await sheetText()), (await sheetText()).slice(0, 80));
+    await app(() => history.back()); await wait(400);
+    check('C6 phone back on question 1 closes the set-up, app stays', !(await app(() => !!document.querySelector('.tt-overlay'))) && (await app(() => location.href)) === url0);
 });
 
 await step('D Menu → Vehicles', async () => {
@@ -115,6 +122,9 @@ await step('D Menu → Vehicles', async () => {
     await pickChip('unTypenew', 'generator'); await wait(100);
     check('D4 generator shows hours, not km', await app(() => !document.getElementById('unHrsnew').closest('.tt-field').hidden && document.getElementById('unKmnew').closest('.tt-field').hidden));
     await app(() => document.querySelector('.tt-overlay:last-of-type .tt-head-save')?.click()); await wait(400);
+    check('D5 saved: back on the list', /Vehicles & machines/.test(await sheetText()) && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
+    await app(() => history.back()); await wait(400);
+    check('D6 phone back closes the Vehicles list', (await app(() => document.querySelectorAll('.tt-overlay').length)) === 0);
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 });
 
