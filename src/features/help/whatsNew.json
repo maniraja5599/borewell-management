@@ -10,9 +10,9 @@
                 "text": "The top bar shows the bill no., a big total, and Advance · Balance under it. Preview and Clear sit on the right."
             },
             {
-                "icon": "list-checks",
-                "title": "Three steps",
-                "text": "Customer · Site · Depth turn green as you fill them. Tap a grey one to go there."
+                "icon": "calendar",
+                "title": "Bill date at the top",
+                "text": "Under the total: − and + move the date one day, tap the date for the calendar. A date that is not today shows in yellow."
             }
         ]
     },

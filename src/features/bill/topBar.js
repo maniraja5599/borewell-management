@@ -1,7 +1,6 @@
 // New Bill top bar, option B (owner's pick, 11 Dec 2026): "FINAL BILL · #AB-143" over a big total,
-// "Advance ₹x · Balance ₹y" under it, Preview + Clear on the right, and four steps
-// (Customer · Site · Depth) that turn green as they are filled. A grey step is a button that
-// goes to that field. The old pieces (doc tag, meta, chips row) stay in the page for the code that
+// "Advance ₹x · Balance ₹y" under it, then the bill date (− / + / tap = calendar, B2), Preview +
+// Clear on the right. (The Customer · Site · Depth steps were taken out, owner, 11 Dec 2026.) The old pieces (doc tag, meta, chips row) stay in the page for the code that
 // fills them, hidden by CSS (html.ui-v3 .sticky-live-bar.tb-b).
 
 import { paintIcons } from '../../ui/icon.js';
@@ -13,16 +12,6 @@ function h(tag, cls, text) {
     if (cls) n.className = cls;
     if (text !== undefined) n.textContent = text;
     return n;
-}
-
-/** Which steps are done, from the bill's state and last result. Pure: unit-tested. */
-export function topBarSteps(state = {}, res = {}) {
-    return [
-        { key: 'customer', label: 'Customer', done: Boolean(String(state.custName || '').trim()), target: 'quickCustSearchInput' },
-        { key: 'site', label: 'Site', done: Boolean(String(state.custLocation || '').trim()), target: 'custLocation' },
-        // Pipes step taken out (owner, 11 Dec 2026): many bores have no pipe, so it stayed grey.
-        { key: 'depth', label: 'Depth', done: r(res.totalDepth ?? state.totalDepth) > 0, target: 'totalDepth' }
-    ];
 }
 
 /** The line under the total. */
@@ -57,14 +46,67 @@ export function initTopBar(app) {
     right.append(preview, clear);
     top.append(left, right);
 
-    // Steps row: a grey step goes to its field; the tap must not open the preview.
-    const steps = h('div', 'tb-steps');
-    top.after(steps);
-    const go = (id) => {
-        const t = document.getElementById(id);
-        if (!t) return;
-        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => t.focus?.(), 350);
+    // Date (B2, owner's pick, 11 Dec 2026): − / + move one day, tapping the date opens the calendar.
+    // It edits the bill's own date box (#billDateInput), so there is one date only. Not after today.
+    const realDate = document.getElementById('billDateInput');
+    const dateBox = h('div', 'tb-date');
+    const minus = h('button', 'tb-date-step', '−');
+    minus.type = 'button';
+    minus.setAttribute('aria-label', 'Day before');
+    const plus = h('button', 'tb-date-step', '+');
+    plus.type = 'button';
+    plus.setAttribute('aria-label', 'Next day');
+    const mid = h('label', 'tb-date-mid');
+    const dTxt = h('span', 'tb-date-txt');
+    const dTag = h('span', 'tb-date-tag');
+    const pick = h('input', 'tb-date-pick');
+    pick.type = 'date';
+    pick.setAttribute('aria-label', 'Change bill date');
+    mid.innerHTML = '<i data-lucide="calendar" class="icon-xs"></i>';
+    mid.append(dTxt, dTag, pick);
+    dateBox.append(minus, mid, plus);
+    left.append(dateBox);
+    // None of these taps may open the preview (the strip opens it).
+    dateBox.addEventListener('click', (e) => e.stopPropagation());
+    const ymd = (d) => (typeof app.toLocalYMD === 'function' ? app.toLocalYMD(d) : d.toISOString().slice(0, 10));
+    const today = () => ymd(new Date());
+    const setDate = (v) => {
+        if (!realDate || !v) return;
+        const t = today();
+        const val = v > t ? t : v;
+        if (realDate.value === val) return;
+        realDate.value = val;
+        realDate.dispatchEvent(new Event('input', { bubbles: true }));
+        realDate.dispatchEvent(new Event('change', { bubbles: true }));
+        app.calculateAndRender?.();
+    };
+    const shift = (n) => {
+        const cur = realDate?.value || today();
+        const [y, m, d] = cur.split('-').map(Number);
+        setDate(ymd(new Date(y, m - 1, d + n)));
+    };
+    minus.addEventListener('click', () => shift(-1));
+    plus.addEventListener('click', () => shift(1));
+    pick.addEventListener('change', () => setDate(pick.value));
+
+    const paintDate = () => {
+        const t = today();
+        const v = realDate?.value || t;
+        const [y, m, d] = v.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const [ty, tm, td] = t.split('-').map(Number);
+        const days = Math.round((new Date(ty, tm - 1, td) - dt) / 86400000);
+        dTxt.textContent = dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(y !== ty ? { year: 'numeric' } : {}) });
+        dTag.textContent = days === 0 ? 'TODAY' : days === 1 ? 'YESTERDAY' : '';
+        dTag.hidden = !dTag.textContent;
+        dateBox.classList.toggle('is-changed', days !== 0);
+        pick.value = v;
+        pick.max = t;
+        plus.disabled = v >= t;
+        const ro = app.isSavedBillReadOnly === true;
+        minus.disabled = ro;
+        pick.disabled = ro;
+        if (ro) plus.disabled = true;
     };
 
     const paint = () => {
@@ -76,15 +118,7 @@ export function initTopBar(app) {
         sub.textContent = topBarSub(res, fmt);
         const has = r(res.grandTotal) > 0;
         preview.hidden = !has;
-        steps.replaceChildren(...topBarSteps(st, res).map((s) => {
-            const b = h('button', `tb-step${s.done ? ' is-done' : ''}`);
-            b.type = 'button';
-            b.textContent = s.done ? `✓ ${s.label}` : s.label;
-            b.setAttribute('aria-label', s.done ? `${s.label} done` : `Add ${s.label.toLowerCase()}`);
-            b.addEventListener('click', (e) => { e.stopPropagation(); go(s.target); });
-            return b;
-        }));
-        steps.hidden = app.isSavedBillReadOnly === true;
+        paintDate();
     };
 
     const orig = app.calculateAndRender?.bind(app);

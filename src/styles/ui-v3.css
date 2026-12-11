@@ -905,8 +905,16 @@ html.ui-v3 .sticky-live-bar.tb-b .live-bar-amount { font-size: 28px !important; 
 html.ui-v3 .tb-sub { font: 600 12px/1.3 Inter, sans-serif; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.ui-v3 .tb-right { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex: 0 0 auto; }
 html.ui-v3 .tb-preview[hidden] { display: none !important; }
-html.ui-v3 .tb-steps { display: flex; gap: 6px; margin-top: 8px; }
-html.ui-v3 .tb-steps[hidden] { display: none; }
-html.ui-v3 .tb-step { flex: 1 1 0; min-width: 0; min-height: 30px; border: 0; border-radius: 8px; background: #1e293b; color: #94a3b8; font: 700 11.5px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
-html.ui-v3 .tb-step.is-done { background: #166534; color: #dcfce7; }
+html.ui-v3 .tb-date { display: inline-flex; align-items: center; align-self: flex-start; margin-top: 6px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(255,255,255,.06); }
+html.ui-v3 .tb-date.is-changed { border-color: #facc15; }
+html.ui-v3 .tb-date-step { width: 36px; height: 34px; border: 0; background: transparent; color: #e2e8f0; font: 800 18px/1 Inter, sans-serif; cursor: pointer; }
+html.ui-v3 .tb-date-step:disabled { opacity: .3; cursor: default; }
+html.ui-v3 .tb-date-mid { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; min-height: 34px; color: #fff; font: 700 13px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+html.ui-v3 .tb-date-mid svg { width: 14px; height: 14px; }
+html.ui-v3 .tb-date-tag { background: #166534; color: #dcfce7; font: 800 10px/1 Inter, sans-serif; padding: 3px 6px; border-radius: 6px; }
+html.ui-v3 .tb-date.is-changed .tb-date-tag { background: #facc15; color: #422006; }
+html.ui-v3 .tb-date-tag[hidden] { display: none; }
+/* The real date input lies over the date text: a tap opens the phone's calendar. */
+html.ui-v3 .tb-date-pick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; }
+html.ui-v3 .sticky-live-bar.tb-b .live-bar-top { align-items: flex-start !important; }
 html.ui-v3 .sticky-live-bar.tb-b #liveTotalBannerAmount { color: #4ade80 !important; -webkit-text-fill-color: #4ade80 !important; background: none !important; }
