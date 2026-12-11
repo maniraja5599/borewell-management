@@ -265,7 +265,16 @@ export class ShellListeners {
         // "Clear" in the top strip (owner, 11 Dec 2026): same clean new bill, one tap, no question.
         document.getElementById('liveClearBillBtn')?.addEventListener('click', () => {
             document.getElementById('freshBillQuickBtn')?.click();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            // Show the whole fresh page: the customer search must not grab focus (on phones that
+            // hides every card but the customer list).
+            const settle = () => {
+                const q = document.getElementById('quickCustSearchInput');
+                if (q && document.activeElement === q) q.blur();
+                document.body.classList.remove('nb-cust-search');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+            };
+            setTimeout(settle, 0);
+            setTimeout(settle, 120);
         });
 
         // "New bill" next to Preview does the same as the quick button in the top card.
