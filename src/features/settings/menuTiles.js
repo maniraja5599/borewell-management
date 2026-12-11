@@ -1,19 +1,31 @@
 // Menu (was Settings): four big tiles at the top for what people open most —
 // Rates & slabs, Team & rigs, Company profile, Backup — each with a live line.
 // The full list of settings stays below them.
-import { isOwnerOrLocal, getAccess, visibleRigs, can } from '../../cloud/access.js';
+import { isOwnerOrLocal, getAccess, visibleRigs, can, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
 import { slabLadderEnd } from '../../core/slabEngine.js';
 import { agentsAllowed, getAgents } from '../agents/agentStore.js';
 import { agentsTotals } from '../agents/agentMath.js';
 import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
+import { buildPlanCard } from './planCard.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
     if (!nav || !app) return;
     const box = el('div', { class: 'menu-tiles', id: 'menuTiles' });
     nav.insertAdjacentElement('beforebegin', box);
+    // "Your plan · N rigs" (owner only) above the tiles: the count the business pays for.
+    let plan = null;
+    const renderPlan = () => {
+        let next = null;
+        try { next = buildPlanCard(app, readVehicles()); } catch { next = null; }
+        if (plan) plan.remove();
+        plan = next;
+        if (plan) { box.insertAdjacentElement('beforebegin', plan); paintIcons(); }
+    };
+    onAccessChange(renderPlan);
+    window.addEventListener('drillrig:vehicles-changed', renderPlan);
 
     const tile = (ic, cls, title, sub, onclick) => el('button', { type: 'button', class: 'menu-tile', onclick }, [
         el('span', { class: `menu-tile-ic ${cls}` }, [icon(ic)]),
@@ -21,6 +33,7 @@ export function initMenuTiles(app) {
     ]);
 
     const render = () => {
+        renderPlan();
         const tiles = [];
         if (isOwnerOrLocal()) {
             const p = app.getActiveRateProfile?.();

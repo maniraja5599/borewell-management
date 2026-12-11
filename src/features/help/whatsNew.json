@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.61.0",
+        "date": "2026-12-12",
+        "headline": "Your plan: how many rigs",
+        "items": [
+            {
+                "icon": "star",
+                "title": "Your plan on Menu",
+                "text": "The owner sees how many rigs the business has, each rig with its vehicles and Free / Paid / Ended. One charge per rig: vehicles, papers, service and staff cost nothing extra."
+            },
+            {
+                "icon": "message-circle",
+                "title": "Renew in one tap",
+                "text": "A rig that has ended shows in red with a Renew on WhatsApp button. Archived rigs are not counted."
+            }
+        ]
+    },
+    {
         "version": "2.60.0",
         "date": "2026-12-12",
         "headline": "Service reminders by km and hours",

@@ -5,10 +5,11 @@
 // Looks like the customer popup: white header, pale body, white cards, rows that open
 // (tap a person to change role / rigs / remove), one button style, line icons.
 // Every action is an owner-only server function; this file is only the screen.
+import { rigPlanStatus } from './rigPlan.js';
 import { getSupabase } from '../../cloud/auth.js';
-import { getAccess, getRole, hasRigs, onAccessChange, rigDaysLeft, can } from '../../cloud/access.js';
+import { getAccess, getRole, hasRigs, onAccessChange, can } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
-import { renewLink, PLANS, isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
+import { renewLink, PLANS } from '../../config/plans.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { ROLE_INFO } from './invitations.js';
@@ -72,12 +73,8 @@ async function rpc(name, args) {
 }
 
 function rigStatus(rig) {
-    if (rig.archived) return { text: 'Archived', cls: 'muted' };
-    const days = rigDaysLeft(rig);
-    if (!rig.active) return { text: 'Ended · renew to keep billing', cls: 'bad' };
-    const paid = Date.parse(rig.paid_until || '') > Date.parse(rig.trial_ends_at || '');
-    if (!paid && isEarlyAccess()) return { text: `Free · ${earlyAccessDaysLeft()} days left`, cls: 'ok' };
-    return { text: `${paid ? 'Paid' : 'Free trial'} · ${days} day${days === 1 ? '' : 's'} left`, cls: days <= 7 ? 'warn' : 'ok' };
+    const st = rigPlanStatus(rig);
+    return { text: st.line, cls: st.cls };
 }
 
 const checkedIds = (root, name) => [...root.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);

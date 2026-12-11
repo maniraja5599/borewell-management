@@ -5,6 +5,7 @@
 // A: every rig ended → no new bills, premium features locked, old bills and payments still work.
 // B: only one rig ended → only that rig stops new bills; premium features stay.
 // C: renewed → everything opens again.
+// P: Menu → "Your plan · N rigs" (owner only): ended rig in red with Renew, archived rigs not counted.
 import { startHarness, wait, BASE } from './harness.mjs';
 
 const { p, OUT, check, app, typeInto, clickId, step, freshCompany, finish } = await startHarness('sublock');
@@ -59,6 +60,10 @@ const tiles = async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand', false, false));
     await wait(400);
     return app(() => [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent));
+};
+const planText = async () => {
+    await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(400);
+    return app(() => { const c = document.getElementById('planCard'); return c ? c.textContent.replace(/\s+/g, ' ') : ''; });
 };
 async function tryNewBill() {
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false));
@@ -147,6 +152,15 @@ await step('B1 one rig ended: paid features stay open', async () => {
     check('B1 no sub-ended, no premium locks, dashboard button shown', !s.ended && s.locked.length === 0 && s.dashBtn, s);
 });
 
+await step('P1 Menu plan card: 2 rigs, Rig 1 ended with Renew, Rig 2 free', async () => {
+    const t = await planText();
+    const renew = await app(() => document.querySelector('#planCard .plan-renew')?.getAttribute('href') || '');
+    check('P1 "Your plan · 2 rigs" · 1 needs renewal · Rig 1 Ended · Rig 2 Free · Renew Rig 1 on WhatsApp', /Your plan · 2 rigs/.test(t) && /1 needs renewal/.test(t) && /Rig 1.*Ended/.test(t) && /Rig 2.*Free/.test(t) && /Renew Rig 1 on WhatsApp/.test(t) && /wa\.me/.test(renew) && /One charge per rig/.test(t), t);
+    const order = await app(() => { const c = document.getElementById('planCard'); const b = document.getElementById('menuTiles'); return !!c && !!b && !!(c.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); });
+    check('P1b the card sits above the Menu tiles', order);
+    await p.screenshot({ path: `${OUT}/p1_plan_ended.png` });
+});
+
 await step('B2 on the ended rig: banner for that rig, new bill refused', async () => {
     const s = await state();
     const r = await tryNewBill();
@@ -179,6 +193,24 @@ await step('C1 renewed: everything opens again', async () => {
     await p.goto(`${BASE}/dashboard.html`, { waitUntil: 'networkidle0' }); await wait(600);
     const txt = await app(() => document.body.innerText);
     check('C1a reports page opens normally', !/Reports are locked/.test(txt), txt.slice(0, 120));
+});
+
+await step('P2 plan card after renewal; archived rig not counted; not for a manager', async () => {
+    await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
+    const t = await planText();
+    check('P2 all free: "Your plan · 2 rigs" · Free, no Renew', /Your plan · 2 rigs/.test(t) && /Free/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), t);
+    await p.screenshot({ path: `${OUT}/p2_plan_free.png` });
+    await app((r3) => {
+        const a = JSON.parse(localStorage.getItem('drillrig_access_v1'));
+        a.rigs.push({ id: r3, name: 'Rig 3', bill_prefix: 'R3', is_default: false, active: false, archived: true, trial_ends_at: null, paid_until: null });
+        localStorage.setItem('drillrig_access_v1', JSON.stringify(a));
+    }, '00000000-0000-4000-8000-00000000bb03');
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    const t3 = await planText();
+    check('P3 archived Rig 3: still "2 rigs", listed as not counted', /Your plan · 2 rigs/.test(t3) && /Archived rigs are not counted: Rig 3/.test(t3), t3);
+    await app(() => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.role = 'manager'; localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); });
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    check('P4 a manager does not see the plan card', (await planText()) === '');
 });
 
 await finish();
