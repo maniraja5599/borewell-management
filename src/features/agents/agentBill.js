@@ -8,7 +8,8 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
 import { can, onAccessChange } from '../../cloud/access.js';
-import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, agentOrder, AGENT_PAY_ID, MODES } from './agentMath.js';
+import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, agentOrder, itemKey, AGENT_PAY_ID, MODES } from './agentMath.js';
+import { normalizeExtraItems } from '../../core/slabEngine.js';
 import { getAgents, findAgent, agentsAllowed, bindAgentStore } from './agentStore.js';
 import { openAgentForm, initAgentsList, openAgentAccount } from './agentsUI.js';
 
@@ -81,7 +82,8 @@ function useAgent(app, agent) {
         const last = lastBooking(agent.id, app.history || []);
         // v2.51.0 (owner, 11 Dec 2026): agents found the choices confusing, so a new agent booking is
         // always "Agent pays us the full bill, we give his commission separately". Only his commission comes back.
-        if (last) b.rule = last.rule;
+        // v2.52 (owner): commission starts on None; his last rates wait under Per ft.
+        b.rule = cleanRule({ ...(last ? last.rule : cleanRule(agent.rule)), type: 'none' });
         b.mode = DEFAULT_MODE.mode; b.owed = DEFAULT_MODE.owed;
         // His rate card (only on a new bill: a saved bill keeps the prices it was billed at).
         const card = agent.rateProfileId && (app.rateProfiles || []).find((p) => p.id === agent.rateProfileId);
@@ -201,7 +203,7 @@ export function openAgentPicker(app, onPick, { title = 'Booked by which agent?' 
  * sheet. get() → current booking; set(patch, redraw) saves it; bill() → the bill's figures.
  * Number boxes update the amounts in place (no redraw under the finger).
  */
-function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, askMode = true }) {
+function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, askMode = true, split = false, pending = null }) {
     const fmt = (n) => app.formatINR(n);
     const b = get();
     const rule = cleanRule(b.rule);
@@ -216,7 +218,7 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
         const c = oldFull(cur) ? 0 : com.amount;
         const pvc7Drill = bill()?.pvc7Mode === 'drill' && r.casing7 > 0;
         parts.replaceChildren(...(r.type === 'perft' ? [
-            ...com.parts.map((p) => el('div', { class: 'agb-part' }, [el('span', { text: p.key === 'extra' ? p.label : `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
+            ...com.parts.map((p) => el('div', { class: 'agb-part' }, [el('span', { text: p.key === 'extra' ? p.label : p.item ? (p.ft > 0 ? `${p.label} ${fmt(p.rate)} × ${p.ft} ${p.unit}` : p.label) : `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
             pvc7Drill ? el('small', { class: 'ag-muted', text: '7" is "drilling only" on this bill: no 7" commission.' }) : null,
             !com.parts.length ? el('small', { class: 'ag-muted', text: 'Type ₹ per ft above (e.g. 5 for drilling).' }) : null
         ].filter(Boolean) : []));
@@ -227,6 +229,7 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
             if (subs[m]) subs[m].textContent = AGENT_WAYS[m][0](t, fmt, com.amount);
             if (subs[`${m}Sub`]) subs[`${m}Sub`].textContent = AGENT_WAYS[m][1](m === 'agentFull' && oldFull(cur) ? 0 : com.amount, cur.agentName, fmt);
         }
+        if (pending?.() && subs.agentFullSub) subs.agentFullSub.textContent = 'Commission shows after you type depth / pipes';
     };
     const kids = [];
     // Who pays us? first: Customer / Agent, then (Agent) Full bill or Bill − commission.
@@ -236,7 +239,7 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
         subs.agentFullSub = el('small');
         kids.push(el('div', { class: 'agb-sub', text: `${b.agentName} pays us` }));
         kids.push(el('div', { class: 'agb-mode-txt agb-only' }, [subs.agentFull, subs.agentFullSub]));
-        kids.push(el('div', { class: 'agb-sub', text: 'Commission' }));
+        if (!split) kids.push(el('div', { class: 'agb-sub', text: 'Commission' }));
     } else if (askMode) {
         // An older saved bill (Customer pays / Bill − commission / old full bill) keeps its choices.
         const custLocked = noNameLock && b.noName;
@@ -281,7 +284,19 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
                 field(`${idp}C7`, '7" casing ₹/ft', numIn('C7', 'casing7', 'e.g. 20')),
                 field(`${idp}C10`, '10" casing ₹/ft', numIn('C10', 'casing10', 'e.g. 50')),
                 field(`${idp}Extra`, 'Extra ₹ (this bore)', numIn('Extra', 'extra', 'e.g. 1000'))
-            ]), parts);
+            ]));
+            // Other items on this bill: his ₹ for each (per ft / nos when it has a qty, else once).
+            const its = normalizeExtraItems(bill()?.extraItems);
+            if (its.length) {
+                box.append(el('div', { class: 'agb-sub', text: 'Other items' }));
+                box.append(el('div', { class: 'ag-rule-grid' }, its.map((it, n) => {
+                    const k = itemKey(it.name);
+                    const i = input(`${idp}It${n}`, { value: cleanRule(get().rule).items?.[k] ? String(cleanRule(get().rule).items[k]) : '', placeholder: 'e.g. 100', inputmode: 'decimal', class: 'tt-input ag-num' });
+                    i.addEventListener('input', () => { const cur = cleanRule(get().rule); set({ rule: cleanRule({ ...cur, items: { ...(cur.items || {}), [k]: i.value } }) }, false); paint(); });
+                    return field(`${idp}It${n}`, it.qty > 0 ? `${it.name} ₹/${it.unit}` : `${it.name} ₹`, i);
+                })));
+            }
+            box.append(parts);
         } else if (rule.type === 'fixed') {
             box.append(field(`${idp}Fixed`, '₹ for this bore', numIn('Fixed', 'fixed', 'e.g. 3000')));
         } else {
@@ -293,6 +308,15 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
     const note = el('textarea', { id: `${idp}Note`, class: 'tt-input ag-note', rows: '2', maxlength: '300', placeholder: 'Only for you — e.g. Agent took ₹2,000 extra from customer · gave ₹1,000 discount' });
     note.value = b.note || '';
     note.addEventListener('input', () => set({ note: note.value }, false));
+    if (split) {
+        // New Bill: the commission is its own card under Other items (v2.52); its box starts at the
+        // first kid after the "pays us" line.
+        const at = kids.findIndex((k) => k.classList?.contains('agb-box'));
+        const comm = at >= 0 ? kids.splice(at) : [];
+        comm.push(field(`${idp}Note`, 'Agent note', note));
+        paint();
+        return { kids, comm, paint };
+    }
     kids.push(field(`${idp}Note`, 'Agent note', note));
     paint();
     return { kids, paint };
@@ -349,22 +373,46 @@ function renderCard(app) {
             bill: () => liveBill(app),
             total: () => Math.round(Number(liveBill(app).grandTotal) || 0),
             idp: 'agb',
-            noNameLock: true
+            noNameLock: true,
+            split: true,
+            pending: () => !billTyped(app)
         });
         kids.push(...ed.kids);
         cardHost._paint = ed.paint;
+        // Commission card: only once depth / pipes / items are typed (owner, 11 Dec 2026).
+        const typed = billTyped(app);
+        if (commHost) {
+            commHost.hidden = !typed || !ed.comm.length;
+            commHost.replaceChildren(...(typed ? [
+                el('div', { class: 'agb-head' }, [el('span', { class: 'agb-title' }, [icon('indian-rupee'), el('span', { text: 'Agent commission' })]), el('small', { class: 'agb-hint', text: "Not on customer's bill" })]),
+                ...ed.comm
+            ] : []));
+        }
+        cardHost._sig = commSig(app);
     } else {
         cardHost._paint = null;
+        cardHost._sig = '';
+        if (commHost) { commHost.hidden = true; commHost.replaceChildren(); }
     }
     cardHost.replaceChildren(...kids);
     paintIcons();
 }
 
-/** Numbers only (depth / casing typed): cheaper than a full redraw while typing. */
+/** Numbers only (depth / casing typed): cheaper than a full redraw while typing. A full redraw only
+ * when the commission card appears / goes, or the bill's other items change. */
 function refreshCardNumbers(app) {
     if (!cardHost || cardHost.hidden || !booking(app)) return;
+    if (commSig(app) !== cardHost._sig) { renderCard(app); return; }
     cardHost._paint?.();
 }
+
+let commHost = null;
+/** Depth, a casing pipe or another item typed on the bill. */
+function billTyped(app) {
+    const b = liveBill(app);
+    return Number(b.totalDepth) > 0 || Number(b.pvc7Length) > 0 || Number(b.pvc10Length) > 0 || normalizeExtraItems(b.extraItems).length > 0;
+}
+const commSig = (app) => `${billTyped(app)}|${normalizeExtraItems(liveBill(app).extraItems).map((it) => `${itemKey(it.name)}:${it.qty > 0}`).join(',')}`;
 
 /* ------------------------------------------------------------------ saved bill: agent row */
 
@@ -467,6 +515,11 @@ export function initAgents(app) {
     if (custCard && !cardHost) {
         cardHost = el('div', { class: 'ui-card agb-card', id: 'agentBookingCard' });
         custCard.before(cardHost);
+    }
+    const casing = document.getElementById('progCasingSection');
+    if (casing && !commHost) {
+        commHost = el('div', { class: 'ui-card agb-card agb-comm-card', id: 'agentCommissionCard', hidden: true });
+        casing.after(commHost);
     }
 
     // A booking that points at a removed or unknown state is dropped quietly.

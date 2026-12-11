@@ -146,7 +146,7 @@ export const HELP_TOPICS = [
         steps: [
             'Tap Customers, then Agents at the top. Add the agent, his mobile and his commission: ₹ per ft, and an Extra ₹ per bore if you give one.',
             'On New Bill, pick the agent for that bore. No customer yet? The bill goes in his name; add the customer later.',
-            'The agent pays you the full bill; you give his commission separately (You gave ₹). Next time his commission comes back.',
+            'The agent pays you the full bill; you give his commission separately (You gave ₹). Type the depth and pipes, then the Agent commission card shows: None, or Per ft (his last rates come back, other items too).',
             'Open his account: one number shows who has to give whom.',
             'Money to him? Tap You gave ₹. Commission is paid first; extra becomes advance.',
             'Money from him? Tap You got ₹ and pick the bill. Search by name, place, bill no. or mobile.'

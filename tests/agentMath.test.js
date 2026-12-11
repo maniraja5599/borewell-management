@@ -184,3 +184,17 @@ describe('agentOrder (picker)', () => {
         expect(rest.map((a) => a.name)).toEqual(['E', 'B', 'A']);
     });
 });
+
+describe('commission on other items (v2.52)', () => {
+    it('qty items: rate × qty; no-qty items: rate once; unknown items: nothing', () => {
+        const rule = { type: 'perft', drill: 3, casing7: 20, items: { 'MS pipe': 10, transport: 200 } };
+        const bill = { totalDepth: 600, pvc7Length: 40, extraItems: [{ name: 'MS Pipe', qty: 20, unit: 'ft', rate: 250 }, { name: 'Transport', qty: '', rate: 1500 }, { name: 'Cap', qty: 1, rate: 300 }] };
+        const c = commissionFor(rule, bill);
+        expect(c.amount).toBe(1800 + 800 + 200 + 200);
+    });
+    it('None keeps the rates (they come back on Per ft) but gives 0', () => {
+        const r = cleanRule({ type: 'none', drill: 3, extra: 500, items: { transport: 200 } });
+        expect(r).toMatchObject({ type: 'none', drill: 3, extra: 500, items: { transport: 200 } });
+        expect(commissionFor(r, { totalDepth: 600 }).amount).toBe(0);
+    });
+});

@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.52.0",
+        "date": "2026-12-11",
+        "headline": "Agent commission, step by step",
+        "items": [
+            {
+                "icon": "handshake",
+                "title": "Commission after depth and pipes",
+                "text": "On a bill through an agent, the Agent commission card shows under Other items once you type the depth or pipes. It starts on None. Tap Per ft and his last rates come back."
+            },
+            {
+                "icon": "package",
+                "title": "Commission on other items",
+                "text": "Under Per ft you can give him ₹ for other items too: per ft for MS pipe, or once for Transport. Next time his rates come back."
+            },
+            {
+                "icon": "rotate-ccw",
+                "title": "Clear button",
+                "text": "Clear, next to the bill no. at the top, empties the bill in one tap."
+            }
+        ]
+    },
+    {
         "version": "2.51.0",
         "date": "2026-12-11",
         "headline": "Agent bills made simple",

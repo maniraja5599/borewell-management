@@ -23,6 +23,8 @@
 // For 'agentNet' the bill also carries a payment { id: 'agc_<billId>', mode: 'Via agent',
 // agentCommission: true } of the commission, so the bill shows settled once the agent pays the rest.
 
+import { normalizeExtraItems } from '../../core/slabEngine.js';
+
 export const MODES = Object.freeze(['customer', 'agentNet', 'agentFull']);
 export const RULE_TYPES = Object.freeze(['perft', 'fixed', 'none']);
 export const AGENT_PAY_ID = 'agc_';
@@ -30,13 +32,27 @@ export const AGENT_PAY_ID = 'agc_';
 const money = (v) => Math.max(0, Math.round(Number(v) || 0));
 const rate = (v) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
 
+/** The key an "Other items" row is matched by: its name, trimmed, lower case. */
+export const itemKey = (name) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 60);
+
 /** A clean commission rule (missing or bad numbers become 0). */
 export function cleanRule(rule) {
     const r = rule && typeof rule === 'object' ? rule : {};
     const type = RULE_TYPES.includes(r.type) ? r.type : 'none';
     const out = { type, drill: rate(r.drill), casing7: rate(r.casing7), casing10: rate(r.casing10), fixed: money(r.fixed) };
     // Per ft + an extra ₹ for this bore. Kept off the rule when 0, so old rules stay exactly as saved.
-    if (type === 'perft' && money(r.extra) > 0) out.extra = money(r.extra);
+    // Kept under None too (v2.52): a bill starts on None and Per ft brings his last rates back.
+    if ((type === 'perft' || type === 'none') && money(r.extra) > 0) out.extra = money(r.extra);
+    // Other items (v2.52, owner): his ₹ per item, keyed by the item's name in lower case.
+    // An item with a qty (MS pipe 20 ft) gets rate × qty; one without (Transport) gets the ₹ once.
+    const items = {};
+    if (r.items && typeof r.items === 'object') {
+        for (const [k, v] of Object.entries(r.items).slice(0, 30)) {
+            const key = itemKey(k);
+            if (key && rate(v) > 0) items[key] = rate(v);
+        }
+    }
+    if (Object.keys(items).length) out.items = items;
     return out;
 }
 
@@ -61,6 +77,12 @@ export function commissionFor(rule, bill) {
     ];
     const parts = rows.filter((p) => p.rate > 0).map((p) => ({ ...p, amount: Math.round(p.ft * p.rate) }));
     if (r.extra > 0) parts.push({ key: 'extra', label: 'Extra for this bore', ft: 0, rate: 0, amount: r.extra });
+    for (const it of normalizeExtraItems(b.extraItems)) {
+        const k = itemKey(it.name);
+        const ir = r.items?.[k] || 0;
+        if (!(ir > 0)) continue;
+        parts.push({ key: `item:${k}`, label: it.name, ft: it.qty, unit: it.unit, rate: ir, item: true, amount: Math.round(it.qty > 0 ? it.qty * ir : ir) });
+    }
     return { amount: parts.reduce((s, p) => s + p.amount, 0), parts };
 }
 
