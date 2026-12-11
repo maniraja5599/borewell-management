@@ -28,3 +28,15 @@ describe('viewportFor', () => {
         expect(viewportFor(800)).toMatch(/device-width/);
     });
 });
+
+import { headLines } from '../src/features/bill/topBar.js';
+describe('headLines', () => {
+    it('splits drilling, casing and the rest', () => {
+        const res = { grandTotal: 82030, slabDetails: [{ cost: 50000 }, { cost: 8500 }], oldBoreCost: 0, pvc7Cost: 8000, pvc10Cost: 0 };
+        expect(headLines(res)).toEqual([['Drilling', 58500], ['Casing', 8000], ['Others', 15530]]);
+    });
+    it('is empty without a total and drops zero lines', () => {
+        expect(headLines({ grandTotal: 0 })).toEqual([]);
+        expect(headLines({ grandTotal: 1000, slabDetails: [{ cost: 1000 }] })).toEqual([['Drilling', 1000]]);
+    });
+});

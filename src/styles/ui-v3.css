@@ -922,3 +922,31 @@ html.ui-v3 .tb-date-warn[hidden] { display: none; }
 html.ui-v3 .tb-date-pick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; }
 html.ui-v3 .sticky-live-bar.tb-b .live-bar-top { align-items: flex-start !important; }
 html.ui-v3 .sticky-live-bar.tb-b #liveTotalBannerAmount { color: #4ade80 !important; -webkit-text-fill-color: #4ade80 !important; background: none !important; }
+
+/* Head box B (owner, 11 Dec 2026): New Bill shows the bill in the top box; the fixed bar is hidden. */
+.tb-head { display: none; }
+html.tb-head-on #stickyLiveBar { display: none !important; }
+html.tb-head-on #topDynamicMarquee { display: none !important; }
+html.tb-head-on .tb-head { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 8px; row-gap: 6px; background: rgba(15,23,42,.46); border: 1px solid rgba(255,255,255,.26); border-radius: 13px; padding: 7px 9px; color: #fff; font-family: Inter, sans-serif; }
+.tb-head-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tb-head-label { color: #cbd5e1; font: 700 10.5px/1.3 Inter, sans-serif; letter-spacing: .4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-head-name { font: 800 13.5px/1.25 Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-head-name.is-empty { color: #94a3b8; font-weight: 600; }
+.tb-head-info { color: #94a3b8; font: 600 11px/1.3 Inter, sans-serif; }
+.tb-head-info[hidden] { display: none; }
+.tb-head-bottom { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.14); padding-top: 6px; }
+.tb-head-date { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+html.ui-v3 .tb-head .tb-date { margin-top: 0; }
+html.ui-v3 .tb-head .tb-date-step { width: 28px; height: 28px; font-size: 16px; }
+html.ui-v3 .tb-head .tb-date-mid { min-height: 28px; font-size: 12px; gap: 4px; padding: 0 2px; }
+html.ui-v3 .tb-head .tb-date-tag { font-size: 9px; padding: 2px 4px; }
+html.ui-v3 .tb-head .tb-date-warn { font-size: 10.5px; margin-top: 3px; }
+.tb-head-clear { height: 30px; padding: 0 10px !important; gap: 4px; font: 700 12px/1 Inter, sans-serif; flex: none; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.tb-head-clear svg { width: 15px; height: 15px; }
+.tb-head-calc { flex: none; min-width: 128px; max-width: 60%; border: 0; border-left: 1px solid rgba(255,255,255,.18); background: transparent; color: #cbd5e1; padding: 0 0 0 8px; display: flex; flex-direction: column; justify-content: center; gap: 1px; cursor: pointer; text-align: left; font: 600 11px/1.45 Inter, sans-serif; }
+.tb-head-calc:disabled { cursor: default; }
+.tb-hl { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.tb-hl.is-total { border-top: 1px solid rgba(255,255,255,.18); margin-top: 1px; color: #4ade80; font-weight: 800; font-size: 14px; }
+.tb-hl.is-bal { color: #fde68a; font-weight: 700; }
+.tb-hl-empty { color: #4ade80; font: 800 20px/1.1 Inter, sans-serif; display: flex; flex-direction: column; align-items: flex-end; }
+.tb-hl-empty small { color: #cbd5e1; font: 600 10.5px/1.3 Inter, sans-serif; }

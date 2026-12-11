@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.55.0",
+        "date": "2026-12-11",
+        "headline": "Bill in the top box",
+        "items": [
+            {
+                "icon": "layout-panel-top",
+                "title": "More room on New Bill",
+                "text": "The fixed total bar is gone. The top box shows bill no., customer and depth on the left, and Drilling · Casing · Others · Total on the right. Tap the total for the preview."
+            },
+            {
+                "icon": "calendar",
+                "title": "Date and Clear in the top box",
+                "text": "The bill date (− / +, tap for calendar) and Clear sit at the bottom of the top box."
+            }
+        ]
+    },
+    {
         "version": "2.54.0",
         "date": "2026-12-11",
         "headline": "Same look on every phone",

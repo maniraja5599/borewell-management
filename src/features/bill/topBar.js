@@ -23,6 +23,15 @@ export function dateTag(days) {
     return '';
 }
 
+/** Head box B (owner, 11 Dec 2026): Drilling / Casing / Others lines (zero lines left out). */
+export function headLines(res) {
+    if (!res || !(r(res.grandTotal) > 0)) return [];
+    const drill = r((res.slabDetails || []).reduce((a, x) => a + (Number(x.cost) || 0), 0) + (Number(res.oldBoreCost) || 0));
+    const casing = r((Number(res.pvc7Cost) || 0) + (Number(res.pvc10Cost) || 0));
+    const others = r(res.grandTotal) - drill - casing;
+    return [['Drilling', drill], ['Casing', casing], ['Others', others]].filter(([, v]) => v !== 0);
+}
+
 /** The line under the total. */
 export function topBarSub(res, fmt) {
     const total = r(res?.grandTotal);
@@ -120,6 +129,56 @@ export function initTopBar(app) {
         plus.disabled = ro;
     };
 
+    // Head box B (owner, 11 Dec 2026): on New Bill the fixed bar goes away; the top box shows the
+    // bill (no., customer, depth, date) on the left and the calculation on the right. Tap the
+    // calculation = Preview. The bar's pieces stay in the page (code fills them), only hidden.
+    const header = document.querySelector('.app-header .header-inner');
+    const marquee = document.getElementById('topDynamicMarquee');
+    const head = h('div', 'tb-head');
+    const hl = h('div', 'tb-head-left');
+    const hLabel = h('div', 'tb-head-label');
+    const hName = h('div', 'tb-head-name');
+    const hInfo = h('div', 'tb-head-info');
+    const hDateRow = h('div', 'tb-head-date');
+    const hClear = h('button', 'tb-head-clear');
+    hClear.type = 'button';
+    hClear.setAttribute('aria-label', 'Clear the bill');
+    hClear.innerHTML = '<i data-lucide="rotate-ccw" class="icon-xs"></i><span>Clear</span>';
+    hClear.addEventListener('click', (e) => { e.stopPropagation(); clear.click(); });
+    hDateRow.append(dateBox, hClear);
+    hl.append(hLabel, hName, hInfo);
+    const hBottom = h('div', 'tb-head-bottom');
+    hBottom.append(hDateRow, warn);
+    const hr = h('button', 'tb-head-calc');
+    hr.type = 'button';
+    hr.setAttribute('aria-label', 'Show the bill preview');
+    hr.addEventListener('click', (e) => { e.stopPropagation(); top.click(); });
+    head.append(hl, hr, hBottom);
+    head.addEventListener('click', (e) => e.stopPropagation());
+    if (header && marquee) marquee.after(head);
+    const syncHead = () => document.documentElement.classList.toggle('tb-head-on', !!(header && marquee) && bar.style.display !== 'none');
+    new MutationObserver(syncHead).observe(bar, { attributes: true, attributeFilter: ['style'] });
+    syncHead();
+    const line = (k, v, cls = '') => `<span class="tb-hl ${cls}"><span>${k}</span><span>${v}</span></span>`;
+    const paintHead = (res, doc, no) => {
+        hLabel.textContent = no ? `${doc} · #${no.replace(/^#/, '')}` : doc;
+        const name = String(document.getElementById('custName')?.value || '').trim();
+        hName.textContent = name || 'No customer yet';
+        hName.classList.toggle('is-empty', !name);
+        const depth = r(res.totalDepth);
+        hInfo.textContent = depth > 0 ? `${depth} ft${res.boreDia ? ' · ' + String(res.boreDia).replace(/"+$/, '') + '"' : ''}` : '';
+        hInfo.hidden = !hInfo.textContent;
+        const total = r(res.grandTotal);
+        if (!(total > 0)) { hr.innerHTML = '<span class="tb-hl-empty">₹0<small>Type depth to start</small></span>'; hr.disabled = true; return; }
+        hr.disabled = false;
+        const esc = (t) => app.escapeHtml ? app.escapeHtml(String(t)) : String(t);
+        let html = headLines(res).map(([k, v]) => line(k, esc(fmt(v)))).join('');
+        html += line('Total', esc(fmt(total)), 'is-total');
+        const adv = r(res.advancePaidAmount);
+        if (adv > 0) html += line('Balance', esc(fmt(Math.max(0, r(res.balancePayable)))), 'is-bal');
+        hr.innerHTML = html;
+    };
+
     const paint = () => {
         const res = app.lastResult || {};
         const st = app.state || {};
@@ -130,6 +189,7 @@ export function initTopBar(app) {
         const has = r(res.grandTotal) > 0;
         preview.hidden = !has;
         paintDate();
+        try { paintHead(res, doc, no); } catch (e) { console.warn('[topBar head]', e); }
     };
 
     const orig = app.calculateAndRender?.bind(app);
