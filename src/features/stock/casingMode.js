@@ -4,7 +4,6 @@
 // the 7″ casing card of the bill, and a saved bill can be switched from its pop-up ("Pipe pulled
 // out?"): the bill opens for editing with the new rate, the user checks it and saves. Stock follows
 // by itself (stockMath only counts pipe bills). Calculation: core/slabEngine.js (state.pvc7Mode).
-import { can } from '../../cloud/access.js';
 import { stockSettings } from './stockMath.js';
 
 export function initCasingMode(app) {
@@ -81,40 +80,7 @@ export function initCasingMode(app) {
     const origCalc = app.calculateAndRender?.bind(app);
     if (origCalc) app.calculateAndRender = (...args) => { const r = origCalc(...args); try { sync(); } catch { /* ignore */ } return r; };
 
-    // ---- a saved bill: "Pipe pulled out?" in its pop-up
-    const origOpen = app.openBillDetailModal?.bind(app);
-    if (origOpen) {
-        app.openBillDetailModal = (billId, ...rest) => {
-            const r = origOpen(billId, ...rest);
-            try {
-                const item = (app.history || []).find((h) => h.id === billId);
-                const snap = item?.snapshot;
-                const body = document.getElementById('bdmBodyContent');
-                if (!item || !snap || !body || (snap.docType || 'QUOTATION') !== 'INVOICE' || !(Number(snap.pvc7Length) > 0) || !can('bills')) return r;
-                const drill = snap.pvc7Mode === 'drill';
-                const box = document.createElement('div');
-                box.className = 'spvc-pulled';
-                const text = document.createElement('p');
-                text.textContent = drill
-                    ? `${short()} casing: drilling only, no pipe (${snap.pvc7Length} ft × ₹${snap.pvc7Rate}).`
-                    : `Pipe pulled out of this bore (dry bore)? Change the ${short()} casing to drilling only (₹${settings().drillRate}/ft) — the ${snap.pvc7Length} ft go back to stock.`;
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'spvc-pulled-btn';
-                b.textContent = drill ? 'Pipe left in — charge with pipe' : 'Pipe pulled out — drilling only';
-                b.addEventListener('click', () => {
-                    app.closeBillDetailModal?.();
-                    app.loadBillFromHistory(item.id, false, true);
-                    if (app.setPvc7Mode(drill ? 'pipe' : 'drill')) {
-                        document.getElementById('pvc7Length')?.closest('.simple-pvc-card')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                        app.showToast?.(drill ? `${short()} casing back to "with pipe". Check the bill and tap Save.` : `${short()} casing changed to drilling only. Check the bill and tap Save.`);
-                    }
-                });
-                box.append(text, b);
-                body.insertBefore(box, body.querySelector('.act-box'));
-            } catch (e) { console.warn('[casing]', e); }
-            return r;
-        };
-    }
+    // The saved-bill "Pipe pulled out?" note was removed (owner, 11 Dec 2026): it showed on the
+    // bill view. Drilling only stays on the bill form (Edit bill).
     sync();
 }

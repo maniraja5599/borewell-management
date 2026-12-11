@@ -425,9 +425,6 @@
 .spvc-mode button[data-mode="drill"].is-on { color: #b45309; }
 .spvc-mode button:disabled { cursor: default; opacity: .7; }
 .simple-pvc-card.is-drill { border-color: #fcd34d !important; background: #fffbeb !important; }
-.spvc-pulled { margin: 10px 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed #fcd34d; background: #fffbeb; display: flex; flex-direction: column; gap: 8px; }
-.spvc-pulled p { margin: 0; font: 600 12.5px/1.4 Inter, sans-serif; color: #78350f; }
-.spvc-pulled-btn { align-self: flex-start; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #f59e0b; background: #fff; color: #92400e; font: 700 13px/1 Inter, sans-serif; cursor: pointer; }
 
 /* Work details as one row on the bill; the form opens on its own page (work/workCard.js) */
 .wk-card.wk-row-card { padding: 0; background: #fff; border-color: #c7d2fe; }
