@@ -24,6 +24,17 @@ const rigName = (id) => deps.unitRigs().find((r) => r.id === id)?.name || 'Rig 1
 
 const STATE_CLS = { expired: 'is-bad', soon: 'is-warn', ok: 'is-ok', none: 'is-muted' };
 
+/** A date box. On Android an empty one shows nothing at all, so it says "Tap to pick date" (phone check). */
+function dateBox(id, value) {
+    const box = input(id, { type: 'date', value: value || '', class: 'tt-input pp-date' });
+    const wrap = el('div', { class: 'pp-date-wrap' }, [box, el('span', { class: 'pp-date-ph', 'aria-hidden': 'true', text: 'Tap to pick date' })]);
+    const paint = () => wrap.classList.toggle('has-val', !!box.value);
+    box.addEventListener('input', paint);
+    box.addEventListener('change', paint);
+    paint();
+    return { box, wrap };
+}
+
 /** Status chips of a vehicle's dated papers ("Insurance · 12 Mar", "FC · 9 days left", "PUC · expired"). */
 export function paperChips(v, list, today = todayYmd()) {
     const ps = papersOf(v, list).filter((p) => p.till); // only dated ones: "not added" ×5 was noise
@@ -46,10 +57,10 @@ export function paperBoxes(v, list, prefix = 'pp') {
     const paint = () => {
         rows.replaceChildren(...papers.map((p, i) => {
             const id = `${prefix}${i}`;
-            const box = boxes.get(p.key) || input(id, { type: 'date', value: p.till || '', class: 'tt-input pp-date' });
-            box.id = id;
-            boxes.set(p.key, box);
-            return field(id, `${p.label} · valid till`, box);
+            let d = boxes.get(p.key);
+            if (!d) { d = dateBox(id, p.till); boxes.set(p.key, d); }
+            d.box.id = id;
+            return field(id, `${p.label} · valid till`, d.wrap);
         }));
     };
     const name = input(`${prefix}New`, { type: 'text', placeholder: 'e.g. Goods permit, Pollution', maxlength: '30' });
@@ -69,7 +80,7 @@ export function paperBoxes(v, list, prefix = 'pp') {
                     add.hidden = true;
                     name.value = '';
                     paint();
-                    boxes.get(r.paper.key)?.focus?.();
+                    boxes.get(r.paper.key)?.box.focus?.();
                 }
             })
         ])
@@ -80,7 +91,7 @@ export function paperBoxes(v, list, prefix = 'pp') {
         el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { add.hidden = false; name.focus(); } }, [icon('plus'), el('span', { text: 'Other paper' })]),
         add
     ]);
-    return { node, read: () => papers.map((p) => ({ key: p.key, label: p.label, till: boxes.get(p.key)?.value || '' })) };
+    return { node, read: () => papers.map((p) => ({ key: p.key, label: p.label, till: boxes.get(p.key)?.box.value || '' })) };
 }
 
 /** Save the boxes of paperBoxes() on a vehicle. Returns the saved vehicle, or { error }. */
@@ -122,7 +133,7 @@ export function openPapers(app, { rigId = null } = {}) {
             ['Later', all.filter((x) => x.state === 'ok'), '']
         ].filter((g) => g[1].length);
         const noDate = ids.reduce((n, id) => n + vehiclesOf(list, id).reduce((m, v) => m + papersOf(v, list).filter((p) => !p.till).length, 0), 0);
-        sheet.setSub(all.length ? `${all.length} papers · nearest date first` : 'No dates yet');
+        sheet.setSub(all.length ? `${all.length} paper${all.length === 1 ? '' : 's'} · nearest date first` : 'No dates yet');
         sheet.body.replaceChildren(...[
             rigs.length > 1 ? el('div', { class: 'tt-chips un-chips', role: 'radiogroup' }, [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))].map((o) => {
                 const r = el('input', { type: 'radio', name: 'ppRigSel', value: o.key, checked: o.key === sel });
@@ -158,8 +169,8 @@ export function openRenew(app, { vehicleId, key }) {
         { key: 'pick', label: 'Pick date' }
     ];
     let choice = '12';
-    const pick = input('ppTill', { type: 'date', value: nextTill(p.till, today, 12), class: 'tt-input pp-date' });
-    const pickField = field('ppTill', 'New valid till date', pick);
+    const { box: pick, wrap: pickWrap } = dateBox('ppTill', nextTill(p.till, today, 12));
+    const pickField = field('ppTill', 'New valid till date', pickWrap);
     pickField.hidden = true;
     const amount = input('ppAmt', { type: 'text', inputmode: 'decimal', placeholder: 'Optional', maxlength: '9' });
     let paidBy = 'cash';
@@ -185,7 +196,7 @@ export function openRenew(app, { vehicleId, key }) {
             return el('label', { class: 'tt-chip' }, [r, el('span', { text: o.key === '6' ? `+6 months · ${shortYmd(nextTill(p.till, today, 6), true)}` : o.label })]);
         })),
         pickField,
-        field('ppAmt', 'Amount paid (₹)', amount, 'Optional'),
+        field('ppAmt', 'Amount paid (₹)', amount),
         expBox,
         el('div', { class: 'un-foot' }, [
             btn('Cancel', { ic: 'x', onclick: () => sheet.close() }),

@@ -78,7 +78,9 @@ await step('B guided set-up', async () => {
     await clickBtn(/^Next$/); await wait(300);
     const pt = await sheetText();
     check('P1 papers of the rig vehicle: all five lorry papers', /Papers · Rig vehicle/.test(pt) && /Insurance · valid till/.test(pt) && /Road tax/.test(pt) && /FC \(fitness\)/.test(pt) && /PUC/.test(pt) && /Permit/.test(pt), pt.slice(0, 300));
+    check('P1b an empty date box says "Tap to pick date" (Android shows nothing)', await app(() => { const w = document.getElementById('unsP1').closest('.pp-date-wrap'); return !w.classList.contains('has-val') && getComputedStyle(w.querySelector('.pp-date-ph')).display !== 'none'; }));
     await setDate('unsP0', INS_DATE); await setDate('unsP2', FC_DATE);
+    check('P1c the hint goes away once a date is picked', await app(() => document.getElementById('unsP0').closest('.pp-date-wrap').classList.contains('has-val')));
     await p.screenshot({ path: `${OUT}/P1-papers.png` });
     await clickBtn(/^Next$/); await wait(300);
     check('P2 support vehicle papers next', /Papers · Support vehicle/.test(await sheetText()));
@@ -115,6 +117,7 @@ await step('P papers due', async () => {
     await p.screenshot({ path: `${OUT}/P7-card.png` });
     await app(() => [...document.querySelectorAll('#paperDueCard button')].find((b) => /Open papers/.test(b.textContent)).click()); await wait(400);
     const pl = await sheetText();
+    check('P8a one paper: "2 papers" sub, not "1 papers"', !/\b1 papers\b/.test(pl));
     check('P8 Papers due: FC under "Within 15 days", insurance under Later', /Within 15 days\s*1/.test(pl) && /Later\s*1/.test(pl) && pl.indexOf('FC (fitness)') < pl.indexOf('Insurance'), pl.slice(0, 300));
     await p.screenshot({ path: `${OUT}/P8-due.png` });
     await app((ts) => [...eval(ts).querySelectorAll('.pp-row')].find((r) => /FC/.test(r.textContent)).querySelector('.pp-renew').click(), top); await wait(400);

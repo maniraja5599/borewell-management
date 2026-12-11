@@ -83,3 +83,11 @@
 .pp-tick input { width: 20px; height: 20px; accent-color: var(--pp-pri, #15803d); }
 .pp-card { background: #fffbeb; border-color: #fcd34d; }
 .pp-card .un-card-ic { background: #fef3c7; color: #b45309; }
+.pp-date-wrap { position: relative; }
+.pp-date-wrap .pp-date { width: 100%; }
+.pp-date-ph { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font: 500 15px/1 Inter, sans-serif; color: #94a3b8; }
+.pp-date-wrap.has-val .pp-date-ph { display: none; }
+/* PC browsers draw their own dd-mm-yyyy in an empty box: hide it under the hint */
+.pp-date-wrap:not(.has-val) .pp-date::-webkit-datetime-edit { color: transparent; }
+.pp-date-wrap:not(.has-val) .pp-date:focus::-webkit-datetime-edit { color: inherit; }
+.pp-date-wrap:not(.has-val) .pp-date:focus + .pp-date-ph { display: none; }
