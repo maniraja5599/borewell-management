@@ -26,7 +26,8 @@ export function dateTag(days) {
 /** Head box B (owner, 11 Dec 2026): Drilling / Casing / Others lines (zero lines left out). */
 export function headLines(res) {
     if (!res || !(r(res.grandTotal) > 0)) return [];
-    const drill = r((res.slabDetails || []).reduce((a, x) => a + (Number(x.cost) || 0), 0) + (Number(res.oldBoreCost) || 0));
+    // slabDetails already holds the Re-Bore flushing line, so oldBoreCost is not added again.
+    const drill = r((res.slabDetails || []).reduce((a, x) => a + (Number(x.cost) || 0), 0));
     const casing = r((Number(res.pvc7Cost) || 0) + (Number(res.pvc10Cost) || 0));
     const others = r(res.grandTotal) - drill - casing;
     return [['Drilling', drill], ['Casing', casing], ['Others', others]].filter(([, v]) => v !== 0);

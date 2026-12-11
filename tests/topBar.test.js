@@ -40,3 +40,10 @@ describe('headLines', () => {
         expect(headLines({ grandTotal: 1000, slabDetails: [{ cost: 1000 }] })).toEqual([['Drilling', 1000]]);
     });
 });
+
+describe('headLines re-bore', () => {
+    it('counts the flushing line once', () => {
+        const res = { grandTotal: 151110, oldBoreCost: 20000, slabDetails: [{ cost: 20000 }, { cost: 74050 }], pvc7Cost: 16000, pvc10Cost: 35000 };
+        expect(headLines(res)).toEqual([['Drilling', 94050], ['Casing', 51000], ['Others', 6060]]);
+    });
+});
