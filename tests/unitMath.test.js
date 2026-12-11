@@ -67,10 +67,12 @@ describe('set-up: what is left', () => {
             makeUnit(R, { answers: { support: 'no', extras: 'done' } }, null, NOW)
         ];
         expect(missingItems(list, R).map((m) => m.text)).toEqual([
-            'Rig vehicle · hour meter (hrs)', 'Bike · number', 'Compressor · hour meter'
+            'Rig vehicle · hour meter (hrs)', 'Bike · number', 'Compressor · hour meter',
+            'Rig vehicle · paper dates', 'Bike · paper dates' // 1b: lorry + bike, not the compressor
         ]);
-        expect(setupSteps(list, R, { onlyMissing: true })).toEqual(['rig', 'veh_bike', 'veh_comp']);
-        expect(setupSteps(list, R)).toEqual(['rig', 'support', 'extras', 'veh_bike', 'veh_comp']);
+        const rigId = list[0].id;
+        expect(setupSteps(list, R, { onlyMissing: true })).toEqual(['rig', 'veh_bike', 'veh_comp', `papers:${rigId}`, 'papers:veh_bike']);
+        expect(setupSteps(list, R)).toEqual(['rig', 'support', 'extras', 'veh_bike', 'veh_comp', `papers:${rigId}`, 'papers:veh_bike']);
     });
 
     it('support "yes" asks for that vehicle\'s number and km', () => {
@@ -95,7 +97,7 @@ describe('the Bills card', () => {
         expect(cardFor(snoozed, R, { today: '2026-12-13', bills: 5 })).toBeNull();
         expect(cardFor(snoozed, R, { today: '2026-12-14', bills: 5 })).toMatchObject({ started: true });
         expect(cardFor([makeUnit(R, { remindOff: true }, null, NOW)], R, { today: '2027-01-01', bills: 5 })).toBeNull();
-        const full = [v({ type: 'rig', number: 'X', km: 1, hrs: 1 }), makeUnit(R, { answers: { support: 'no', extras: 'done' } }, null, NOW)];
+        const full = [{ ...v({ type: 'rig', number: 'X', km: 1, hrs: 1 }), papersAsked: true }, makeUnit(R, { answers: { support: 'no', extras: 'done' } }, null, NOW)];
         expect(cardFor(full, R, { today: '2026-12-11', bills: 5 })).toBeNull();
     });
 

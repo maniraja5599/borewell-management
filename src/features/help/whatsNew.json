@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.59.0",
+        "date": "2026-12-12",
+        "headline": "Vehicle papers: never miss a date",
+        "items": [
+            {
+                "icon": "file-text",
+                "title": "Insurance, road tax, FC, PUC, permit",
+                "text": "Add the valid till date of each paper. Bike: insurance and PUC. Your own papers too (Other paper)."
+            },
+            {
+                "icon": "bell",
+                "title": "Reminder 15 days before",
+                "text": "A card on Bills shows papers that end within 15 days or have expired. Menu → Vehicles → Papers due shows all."
+            },
+            {
+                "icon": "file-check",
+                "title": "Renewed in one tap",
+                "text": "+1 year from the old date. The amount you paid goes to Expenses. Nothing of this is printed on bills."
+            }
+        ]
+    },
+    {
         "version": "2.58.0",
         "date": "2026-12-12",
         "headline": "Your rig's vehicles",

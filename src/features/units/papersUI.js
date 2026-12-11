@@ -1,0 +1,275 @@
+// Rig units, phase 1b (12 Dec 2026): vehicle papers — insurance, road tax, FC, PUC, permit and the
+// owner's own papers, each with its valid-till date.
+//   paperBoxes(v, …)        the date boxes of one vehicle (set-up question and vehicle editor)
+//   paperChips(v, …)        green / orange / red chips on the vehicles list
+//   openPapers(app, …)      "Papers due": all vehicles, nearest date first, Renewed on each
+//   openRenew(app, …)       new valid-till date (+1 year in one tap), amount → Expenses (tick ON)
+//   initPapersCard(app)     owner card on Bills from 15 days before a date; Later = 3 days
+// No photos of papers (owner: no images). Nothing here is printed on bills. Logic: unitMath.js.
+import { STORAGE_KEYS, storage } from '../../data/storage.js';
+import { isOwnerOrLocal, can, currentUser, onAccessChange } from '../../cloud/access.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
+import { todayYmd } from '../workers/workersMath.js';
+import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
+import {
+    LOCAL_RIG, PAPER_DAYS, papersOf, makePaper, setPapers, paperState, paperWhen, papersDue, nextTill,
+    renewPaper, shortYmd, vehicleTitle, vehiclesOf, remindDate
+} from './unitMath.js';
+
+// Set by unitsUI (avoids a circular import).
+let deps = { readVehicles: () => [], upsert: () => false, unitRigs: () => [{ id: LOCAL_RIG, name: 'Rig 1' }], canSeeVehicles: () => true };
+export function setPaperDeps(d) { deps = { ...deps, ...d }; }
+const rigName = (id) => deps.unitRigs().find((r) => r.id === id)?.name || 'Rig 1';
+
+const STATE_CLS = { expired: 'is-bad', soon: 'is-warn', ok: 'is-ok', none: 'is-muted' };
+
+/** Status chips of a vehicle's dated papers ("Insurance · 12 Mar", "FC · 9 days left", "PUC · expired"). */
+export function paperChips(v, list, today = todayYmd()) {
+    const ps = papersOf(v, list).filter((p) => p.till); // only dated ones: "not added" ×5 was noise
+    if (!ps.length) return null;
+    return el('div', { class: 'pp-chips' }, ps.map((p) => {
+        const s = paperState(p.till, today);
+        const when = s.state === 'ok' ? shortYmd(p.till) : s.state === 'expired' ? 'expired' : s.state === 'none' ? 'not added' : paperWhen(p.till, today);
+        return el('span', { class: `tt-pill pp-chip ${STATE_CLS[s.state]}`, text: `${p.label.replace(' (fitness)', '')} · ${when}` });
+    }));
+}
+
+/**
+ * Date boxes for one vehicle's papers, with "+ Other paper". prefix keeps ids unique.
+ * Returns { node, read() → [{ key, label, till }] }.
+ */
+export function paperBoxes(v, list, prefix = 'pp') {
+    let papers = papersOf(v, list).map((p) => ({ key: p.key, label: p.label, till: p.till || '' }));
+    const rows = el('div', { class: 'pp-boxes' });
+    const boxes = new Map();
+    const paint = () => {
+        rows.replaceChildren(...papers.map((p, i) => {
+            const id = `${prefix}${i}`;
+            const box = boxes.get(p.key) || input(id, { type: 'date', value: p.till || '', class: 'tt-input pp-date' });
+            box.id = id;
+            boxes.set(p.key, box);
+            return field(id, `${p.label} · valid till`, box);
+        }));
+    };
+    const name = input(`${prefix}New`, { type: 'text', placeholder: 'e.g. Goods permit, Pollution', maxlength: '30' });
+    const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
+    const add = el('div', { class: 'un-newtype', hidden: true }, [
+        field(`${prefix}New`, 'Name of the paper', name),
+        err,
+        el('div', { class: 'tt-acts' }, [
+            btn('Cancel', { onclick: () => { add.hidden = true; } }),
+            btn('Add paper', {
+                kind: 'pri', ic: 'plus',
+                onclick: () => {
+                    const r = makePaper(name.value, papers);
+                    if (r.error) { err.hidden = false; err.textContent = r.error; return; }
+                    err.hidden = true;
+                    if (!papers.some((p) => p.key === r.paper.key)) papers = [...papers, { ...r.paper, till: '' }];
+                    add.hidden = true;
+                    name.value = '';
+                    paint();
+                    boxes.get(r.paper.key)?.focus?.();
+                }
+            })
+        ])
+    ]);
+    paint();
+    const node = el('div', { class: 'pp-block' }, [
+        rows,
+        el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { add.hidden = false; name.focus(); } }, [icon('plus'), el('span', { text: 'Other paper' })]),
+        add
+    ]);
+    return { node, read: () => papers.map((p) => ({ key: p.key, label: p.label, till: boxes.get(p.key)?.value || '' })) };
+}
+
+/** Save the boxes of paperBoxes() on a vehicle. Returns the saved vehicle, or { error }. */
+export function savePaperBoxes(app, v, dates, { asked = true } = {}) {
+    const res = setPapers(v, dates, { asked });
+    if (res.error) return res;
+    return deps.upsert(app, [res.vehicle]) ? res : { error: 'Could not save. Try again.' };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Papers due: every dated paper, nearest first.
+export function openPapers(app, { rigId = null } = {}) {
+    if (!deps.canSeeVehicles()) { app?.showToast?.('Ask the owner for access to vehicles.'); return; }
+    const rigs = deps.unitRigs();
+    let sel = rigId && rigs.some((r) => r.id === rigId) ? rigId : 'all';
+    const sheet = openSheet({ title: 'Papers due', sub: 'Nearest date first', ic: 'file-text', onClose: () => window.removeEventListener('drillrig:vehicles-changed', render) });
+
+    function row(x, list, today) {
+        const t = vehicleTitle(x.v, list);
+        const who = [rigs.length > 1 ? rigName(x.rigId) : null, x.v.number || t].filter(Boolean).join(' · ');
+        return el('div', { class: `pp-row is-${x.state}` }, [
+            el('div', { class: 'pp-row-txt' }, [
+                el('strong', { text: `${x.paper.label} · ${t}` }),
+                el('small', { text: who })
+            ]),
+            el('div', { class: 'pp-row-when' }, [el('b', { text: shortYmd(x.paper.till, true) }), el('small', { text: x.state === 'ok' ? '' : paperWhen(x.paper.till, today) })]),
+            btn('Renewed', { cls: 'pp-renew', onclick: () => openRenew(app, { vehicleId: x.v.id, key: x.paper.key }) })
+        ]);
+    }
+
+    function render() {
+        const list = deps.readVehicles();
+        const today = todayYmd();
+        const ids = sel === 'all' ? rigs.map((r) => r.id) : [sel];
+        const all = papersDue(list, ids, today);
+        const groups = [
+            ['Expired', all.filter((x) => x.state === 'expired'), 'is-bad'],
+            [`Within ${PAPER_DAYS} days`, all.filter((x) => x.state === 'soon'), 'is-warn'],
+            ['Later', all.filter((x) => x.state === 'ok'), '']
+        ].filter((g) => g[1].length);
+        const noDate = ids.reduce((n, id) => n + vehiclesOf(list, id).reduce((m, v) => m + papersOf(v, list).filter((p) => !p.till).length, 0), 0);
+        sheet.setSub(all.length ? `${all.length} papers · nearest date first` : 'No dates yet');
+        sheet.body.replaceChildren(...[
+            rigs.length > 1 ? el('div', { class: 'tt-chips un-chips', role: 'radiogroup' }, [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))].map((o) => {
+                const r = el('input', { type: 'radio', name: 'ppRigSel', value: o.key, checked: o.key === sel });
+                r.addEventListener('change', () => { sel = o.key; render(); });
+                return el('label', { class: 'tt-chip' }, [r, el('span', { text: o.label })]);
+            })) : null,
+            ...groups.map(([name, rows, cls]) => el('div', { class: `tt-card pp-group ${cls}` }, [label(name, rows.length), ...rows.map((x) => row(x, list, today))])),
+            !all.length ? el('p', { class: 'tt-empty', text: 'No paper dates yet. Add them from Menu → Vehicles (Edit on each vehicle).' }) : null,
+            noDate ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: `${noDate} paper${noDate === 1 ? '' : 's'} without a date. Add the dates with Edit on each vehicle.` })]) : null,
+            el('p', { class: 'tt-note' }, [icon('bell'), el('span', { text: `The owner gets a card on Bills ${PAPER_DAYS} days before each date. Not printed on bills.` })])
+        ].filter(Boolean));
+        paintIcons();
+    }
+    window.addEventListener('drillrig:vehicles-changed', render);
+    render();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Renewed: new date, optional amount → Expenses (tick ON, owner 12 Dec 2026).
+const canExpense = () => isOwnerOrLocal() || can('expenses');
+const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
+const PAPER_CAT = { key: 'vehicle_papers', label: 'Vehicle papers' };
+
+export function openRenew(app, { vehicleId, key }) {
+    const v0 = deps.readVehicles().find((x) => x.id === vehicleId);
+    if (!v0) return;
+    const p = papersOf(v0, deps.readVehicles()).find((x) => x.key === key);
+    if (!p) return;
+    const today = todayYmd();
+    const opts = [
+        { key: '12', label: `+1 year · ${shortYmd(nextTill(p.till, today, 12), true)}` },
+        { key: '6', label: '+6 months' },
+        { key: 'pick', label: 'Pick date' }
+    ];
+    let choice = '12';
+    const pick = input('ppTill', { type: 'date', value: nextTill(p.till, today, 12), class: 'tt-input pp-date' });
+    const pickField = field('ppTill', 'New valid till date', pick);
+    pickField.hidden = true;
+    const amount = input('ppAmt', { type: 'text', inputmode: 'decimal', placeholder: 'Optional', maxlength: '9' });
+    let paidBy = 'cash';
+    const tick = el('input', { type: 'checkbox', id: 'ppExp', checked: true });
+    const expBox = canExpense() ? el('div', { class: 'tt-block pp-exp' }, [
+        el('label', { class: 'pp-tick', for: 'ppExp' }, [tick, el('span', { text: `Add to Expenses (${rigName(v0.rigId)})` })]),
+        el('span', { class: 'tt-mini', text: 'Paid by' }),
+        seg('ppPaid', PAID_BY, paidBy, (k) => { paidBy = k; })
+    ]) : null;
+    const till = () => (choice === 'pick' ? pick.value : nextTill(p.till, today, Number(choice)));
+
+    const sheet = openSheet({ title: `${p.label} renewed`, sub: `${vehicleTitle(v0, deps.readVehicles())}${v0.number ? ` · ${v0.number}` : ''}`, ic: 'file-check' });
+    sheet.body.append(...[
+        el('p', { class: 'un-qsub', text: p.till ? `Old date: ${shortYmd(p.till, true)} (${paperWhen(p.till, today)})` : 'No old date.' }),
+        el('span', { class: 'tt-mini', text: 'New valid till date' }),
+        el('div', { class: 'tt-chips un-chips', role: 'radiogroup' }, opts.map((o) => {
+            const r = el('input', { type: 'radio', name: 'ppNext', value: o.key, checked: o.key === choice });
+            r.addEventListener('change', () => {
+                choice = o.key;
+                pickField.hidden = choice !== 'pick';
+                if (choice === 'pick') pick.focus();
+            });
+            return el('label', { class: 'tt-chip' }, [r, el('span', { text: o.key === '6' ? `+6 months · ${shortYmd(nextTill(p.till, today, 6), true)}` : o.label })]);
+        })),
+        pickField,
+        field('ppAmt', 'Amount paid (₹)', amount, 'Optional'),
+        expBox,
+        el('div', { class: 'un-foot' }, [
+            btn('Cancel', { ic: 'x', onclick: () => sheet.close() }),
+            btn('Save', {
+                kind: 'pri', ic: 'check',
+                onclick: () => {
+                    const v = deps.readVehicles().find((x) => x.id === vehicleId);
+                    const res = renewPaper(v, key, { till: till(), amount: amount.value, label: p.label });
+                    if (res.error) { sheet.say(res.error); return; }
+                    let entry = null;
+                    const amt = Number(String(amount.value).replace(/[,₹\s]/g, ''));
+                    if (amount.value.trim() && !(amt > 0)) { sheet.say('Enter the amount in rupees, or leave it empty.'); return; }
+                    if (amt > 0 && expBox && tick.checked) {
+                        const e = makeEntry({
+                            type: 'expense', category: PAPER_CAT.key, amount: amt, paidBy, date: today,
+                            note: `${p.label} · ${vehicleTitle(v, deps.readVehicles())}${v.number ? ` · ${v.number}` : ''}`,
+                            rigId: v.rigId === LOCAL_RIG ? null : v.rigId
+                        }, { me: currentUser() || LOCAL_HOLDER, cats: [...categories(app?.brand), PAPER_CAT] });
+                        if (e.error) { sheet.say(e.error); return; }
+                        entry = e.entry;
+                    }
+                    if (!deps.upsert(app, [res.vehicle])) return;
+                    if (entry) {
+                        const list = [entry, ...readCash()];
+                        if (app?.saveToStorage) app.saveToStorage(STORAGE_KEYS.cash, list); else storage.setList(STORAGE_KEYS.cash, list);
+                    }
+                    sheet.close();
+                    app?.showToast?.(`${p.label} valid till ${shortYmd(till(), true)}${entry ? ` · ${inr(entry.amount)} added to Expenses` : ''}`);
+                }
+            })
+        ])
+    ].filter(Boolean));
+    paintIcons();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Owner card on Bills: papers expired or due within PAPER_DAYS. "Later" hides it for 3 days.
+const SNOOZE_KEY = 'borebill_papers_later';
+const snoozedTill = () => { try { return localStorage.getItem(SNOOZE_KEY) || ''; } catch { return ''; } };
+
+export function paperCardItems(today = todayYmd()) {
+    if (!isOwnerOrLocal()) return [];
+    if (snoozedTill() && today < snoozedTill()) return [];
+    return papersDue(deps.readVehicles(), deps.unitRigs().map((r) => r.id), today).filter((x) => x.state !== 'ok');
+}
+
+export function initPapersCard(app) {
+    if (typeof document === 'undefined') return;
+    const after = document.getElementById('unitSetupCard');
+    if (!after) return;
+    const card = el('div', { class: 'un-card pp-card', id: 'paperDueCard', hidden: true });
+    after.insertAdjacentElement('afterend', card);
+    const render = () => {
+        const today = todayYmd();
+        const items = paperCardItems(today);
+        card.hidden = !items.length;
+        if (!items.length) { card.replaceChildren(); return; }
+        const list = deps.readVehicles();
+        const multi = deps.unitRigs().length > 1;
+        const lines = items.slice(0, 3).map((x) => `${x.paper.label.replace(' (fitness)', '')} · ${vehicleTitle(x.v, list)}${multi ? ` (${rigName(x.rigId)})` : ''} — ${paperWhen(x.paper.till, today)}`);
+        if (items.length > 3) lines.push(`+${items.length - 3} more`);
+        card.replaceChildren(
+            el('span', { class: 'un-card-ic' }, [icon('file-text')]),
+            el('div', { class: 'un-card-txt' }, [
+                el('strong', { text: items.length === 1 ? '1 paper needs attention' : `${items.length} papers need attention` }),
+                ...lines.map((t) => el('small', { text: t }))
+            ]),
+            el('div', { class: 'un-card-acts' }, [
+                btn('Open papers', { kind: 'pri', onclick: () => openPapers(app) }),
+                btn('Later', {
+                    onclick: () => {
+                        try { localStorage.setItem(SNOOZE_KEY, remindDate('3days', today)); } catch { /* ignore */ }
+                        render();
+                        app?.showToast?.('OK, we will show it again in 3 days');
+                    }
+                })
+            ])
+        );
+        paintIcons();
+    };
+    window.addEventListener('drillrig:vehicles-changed', render);
+    onAccessChange?.(() => { try { render(); } catch { /* ignore */ } });
+    const orig = app.switchTab?.bind(app);
+    if (orig) app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return r; };
+    app.openPapers = (opts) => openPapers(app, opts);
+    render();
+}

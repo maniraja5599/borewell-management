@@ -56,3 +56,30 @@
 .menu-tile-ic.is-orange { background: #ffedd5; color: #c2410c; }
 .un-rig-acts { flex-direction: column; }
 .un-rig-acts > * { flex: none; width: 100%; }
+
+/* Phase 1b papers (12 Dec 2026): status chips, Papers due list, Renewed, Bills card. */
+.pp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.pp-chip { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+.tt-pill.is-warn.pp-chip { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+.pp-boxes { display: flex; flex-direction: column; gap: 8px; }
+.pp-block { display: flex; flex-direction: column; gap: 10px; }
+.pp-date { min-height: 46px; }
+.pp-open { width: 100%; min-height: 46px; }
+.pp-group { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.pp-group.is-bad .tt-label { color: #dc2626; }
+.pp-group.is-warn .tt-label { color: #b45309; }
+.pp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #f1f5f9; }
+.pp-row-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-row-txt strong { font: 700 13px/1.3 Inter, sans-serif; color: #0f172a; }
+.pp-row-txt small { font: 500 11.5px/1.3 Inter, sans-serif; color: #64748b; overflow-wrap: anywhere; }
+.pp-row-when { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.pp-row-when b { font: 800 12px/1.2 Inter, sans-serif; color: #334155; white-space: nowrap; }
+.pp-row-when small { font: 700 11px/1.2 Inter, sans-serif; white-space: nowrap; }
+.pp-row.is-expired .pp-row-when small { color: #dc2626; }
+.pp-row.is-soon .pp-row-when small { color: #b45309; }
+.pp-renew { min-height: 36px; padding: 0 10px; font-size: 12px; }
+.pp-exp { display: flex; flex-direction: column; gap: 8px; }
+.pp-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 700 13.5px/1.3 Inter, sans-serif; color: #0f172a; cursor: pointer; }
+.pp-tick input { width: 20px; height: 20px; accent-color: var(--pp-pri, #15803d); }
+.pp-card { background: #fffbeb; border-color: #fcd34d; }
+.pp-card .un-card-ic { background: #fef3c7; color: #b45309; }

@@ -4,7 +4,8 @@
 // Nothing here goes on the bill PDF (owner, 11 Dec 2026).
 //
 // List 'vehicles' (sync kind 'vehicle', server 0030) holds two kinds of records:
-//   vehicle  { id, rigId, type, typeName?, meters?, name, number, km {now,on}?, hrs {now,on}?, createdAt, updatedAt }
+//   vehicle  { id, rigId, type, typeName?, meters?, name, number, km {now,on}?, hrs {now,on}?, createdAt, updatedAt,
+//              papers? [{ key, label, till, history? [{ till, renewedOn, amount? }] }], papersAsked? }   (1b, 12 Dec 2026)
 //   set-up   { id: 'unit_<rigId>', rigId, unit: true, answers { support, extras }, remindAt?, remindOff?, updatedAt }
 // Pure functions only: no DOM, no storage.
 
@@ -93,6 +94,9 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
         createdAt: existing?.createdAt || now.toISOString(),
         updatedAt: now.toISOString()
     };
+    // Papers are saved by their own question / Renewed: a change here keeps them.
+    if (Array.isArray(existing?.papers)) v.papers = existing.papers;
+    if (existing?.papersAsked) v.papersAsked = true;
     if (custom) {
         v.typeName = clean(t.label, 30) || 'Other';
         v.meters = (t.meters || []).filter((m) => m === 'km' || m === 'hrs');
@@ -161,13 +165,16 @@ export function missingItems(list, rigId) {
         if (t.plate && !v.number) out.push({ step: v.id, text: `${vehicleTitle(v, list)} · number` });
         for (const m of t.meters) if (!v[m]) out.push({ step: v.id, text: `${vehicleTitle(v, list)} · ${m === 'km' ? 'km' : 'hour meter'}` });
     }
+    for (const v of paperVehicles(list, rigId)) {
+        if (!v.papersAsked) out.push({ step: `papers:${v.id}`, text: `${vehicleTitle(v, list)} · paper dates` });
+    }
     return out;
 }
 
 /** The questions to ask, in order. onlyMissing: just the ones with something left ("Finish set-up"). */
 export function setupSteps(list, rigId, { onlyMissing = false } = {}) {
     const extraIds = vehiclesOf(list, rigId).filter((v) => v.type !== 'rig' && v.type !== 'support').map((v) => v.id);
-    const all = ['rig', 'support', 'extras', ...extraIds];
+    const all = ['rig', 'support', 'extras', ...extraIds, ...paperVehicles(list, rigId).map((v) => `papers:${v.id}`)];
     if (!onlyMissing) return all;
     const left = new Set(missingItems(list, rigId).map((m) => m.step));
     return all.filter((s) => left.has(s));
@@ -199,4 +206,150 @@ export function cardFor(list, rigId, { today, bills = 0 } = {}) {
     const left = missingItems(list, rigId);
     if (!left.length) return null;
     return { started: !!unit || vehiclesOf(list, rigId).length > 0, left };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Papers (phase 1b, 12 Dec 2026): valid-till dates of insurance, road tax, FC, PUC, permit and the
+// owner's own papers. Shown from PAPER_DAYS before the date (owner: 15 days). Renewing keeps the
+// old date in history; the amount paid can go to Expenses (owner: tick ON by default).
+
+export const PAPER_DAYS = 15;
+export const PAPER_TYPES = Object.freeze([
+    { key: 'insurance', label: 'Insurance' },
+    { key: 'road_tax', label: 'Road tax' },
+    { key: 'fc', label: 'FC (fitness)' },
+    { key: 'puc', label: 'PUC' },
+    { key: 'permit', label: 'Permit' }
+]);
+const LORRY_PAPERS = ['insurance', 'road_tax', 'fc', 'puc', 'permit'];
+const BIKE_PAPERS = ['insurance', 'puc'];
+const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+
+/** The papers a type has by default: lorries all five, a bike insurance + PUC, machines none. */
+export function defaultPaperKeys(type) {
+    const t = typeof type === 'string' ? BASE_TYPES.find((b) => b.key === type) || { key: type, plate: false } : type;
+    if (!t) return [];
+    if (t.key === 'bike') return BIKE_PAPERS;
+    if (t.key === 'rig' || t.key === 'support' || (t.custom && t.plate)) return LORRY_PAPERS;
+    return [];
+}
+
+/** Vehicles of a rig that get the papers question (in question order). */
+export function paperVehicles(list, rigId) {
+    const order = ['rig', 'support', 'bike'];
+    return vehiclesOf(list, rigId)
+        .filter((v) => defaultPaperKeys(typeOf(v, list)).length > 0)
+        .sort((a, b) => (order.indexOf(a.type) + 1 || 9) - (order.indexOf(b.type) + 1 || 9));
+}
+
+export const paperKey = (label) => `p_${clean(label, 30).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'paper'}`;
+
+/** Every paper of a vehicle: its type's defaults first (dated or not), then its own ones. */
+export function papersOf(v, list = []) {
+    const saved = Array.isArray(v?.papers) ? v.papers.filter((p) => p && p.key) : [];
+    const out = defaultPaperKeys(typeOf(v, list)).map((k) => {
+        const p = saved.find((x) => x.key === k);
+        return { key: k, label: PAPER_TYPES.find((t) => t.key === k).label, till: p?.till || null, history: p?.history || [], own: false };
+    });
+    for (const p of saved) {
+        if (out.some((x) => x.key === p.key)) continue;
+        const base = PAPER_TYPES.find((t) => t.key === p.key);
+        out.push({ key: p.key, label: base?.label || clean(p.label, 30) || 'Paper', till: p.till || null, history: p.history || [], own: !base });
+    }
+    return out;
+}
+
+/** An own paper name → { key, label } or { error }. */
+export function makePaper(name, existing = []) {
+    const label = clean(name, 30);
+    if (!label) return { error: 'Type the name of the paper (e.g. Pollution, Goods permit).' };
+    const same = [...PAPER_TYPES, ...existing].find((p) => p.label.toLowerCase() === label.toLowerCase());
+    if (same) return { paper: { key: same.key, label: same.label } };
+    return { paper: { key: paperKey(label), label } };
+}
+
+/**
+ * Save the dates typed for a vehicle. dates: [{ key, label, till }] ('' = not known).
+ * Returns { vehicle } or { error }. Marks the papers question as answered.
+ */
+export function setPapers(v, dates, { now = new Date(), asked = true } = {}) {
+    const old = Array.isArray(v?.papers) ? v.papers : [];
+    const papers = [];
+    for (const d of dates || []) {
+        const till = String(d?.till || '').trim();
+        if (till && !ymdOk(till)) return { error: `Check the date of ${d.label || 'the paper'}.` };
+        const prev = old.find((p) => p.key === d.key);
+        const isBase = PAPER_TYPES.some((t) => t.key === d.key);
+        if (!till && isBase && !prev?.history?.length) continue; // not known: nothing to keep
+        const p = { key: d.key, till: till || null };
+        if (!isBase) p.label = clean(d.label, 30) || prev?.label || 'Paper';
+        if (prev?.history?.length) p.history = prev.history;
+        papers.push(p);
+    }
+    const out = { ...v, papers, updatedAt: now.toISOString() };
+    if (asked) out.papersAsked = true;
+    return { vehicle: out };
+}
+
+const dayNum = (ymd) => Math.round(new Date(`${ymd}T00:00:00Z`).getTime() / 86400000);
+/** { state: 'none' | 'expired' | 'soon' | 'ok', days } — days left (negative = expired). */
+export function paperState(till, today, within = PAPER_DAYS) {
+    if (!ymdOk(till)) return { state: 'none', days: null };
+    const days = dayNum(till) - dayNum(today);
+    return { state: days < 0 ? 'expired' : days <= within ? 'soon' : 'ok', days };
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const shortYmd = (ymd, year = false) => (ymdOk(ymd) ? `${Number(ymd.slice(8))} ${MON[Number(ymd.slice(5, 7)) - 1]}${year ? ` ${ymd.slice(0, 4)}` : ''}` : '');
+/** "expired" / "today" / "2 days left" / "12 Mar". */
+export function paperWhen(till, today) {
+    const s = paperState(till, today);
+    if (s.state === 'none') return 'not added';
+    if (s.state === 'expired') return s.days === -1 ? 'expired yesterday' : `expired ${-s.days} days ago`;
+    if (s.days === 0) return 'ends today';
+    if (s.state === 'soon') return s.days === 1 ? '1 day left' : `${s.days} days left`;
+    return shortYmd(till, true);
+}
+
+/** Dated papers of the given rigs, nearest date first: [{ v, rigId, paper, state, days }]. */
+export function papersDue(list, rigIds, today) {
+    const out = [];
+    for (const rigId of rigIds) {
+        for (const v of vehiclesOf(list, rigId)) {
+            for (const p of papersOf(v, list)) {
+                if (!p.till) continue;
+                const s = paperState(p.till, today);
+                out.push({ v, rigId, paper: p, state: s.state, days: s.days });
+            }
+        }
+    }
+    return out.sort((a, b) => a.paper.till.localeCompare(b.paper.till));
+}
+
+/** Add months to a date (31 Jan + 1 month = 28/29 Feb). */
+export function addMonths(ymd, n) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1 + n, 1));
+    const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    t.setUTCDate(Math.min(d, last));
+    return t.toISOString().slice(0, 10);
+}
+/** New valid-till date: from the old date when it has not run out yet, else from today. */
+export function nextTill(oldTill, today, months = 12) {
+    const from = ymdOk(oldTill) && oldTill >= today ? oldTill : today;
+    return addMonths(from, months);
+}
+
+/** Paper renewed: new date; the old one goes to its history (last 10 kept). */
+export function renewPaper(v, key, { till, amount = null, label = '' } = {}, { now = new Date() } = {}) {
+    if (!ymdOk(till)) return { error: 'Pick the new valid till date.' };
+    const papers = Array.isArray(v?.papers) ? v.papers.map((p) => ({ ...p })) : [];
+    let p = papers.find((x) => x.key === key);
+    if (!p) { p = { key, till: null }; if (!PAPER_TYPES.some((t) => t.key === key)) p.label = clean(label, 30) || 'Paper'; papers.push(p); }
+    if (p.till && till <= p.till) return { error: 'The new date must be after the old one.' };
+    const amt = Number(String(amount ?? '').replace(/[,₹\s]/g, ''));
+    const h = { till: p.till || null, renewedOn: localYmd(now) };
+    if (Number.isFinite(amt) && amt > 0) h.amount = Math.round(amt);
+    p.history = [h, ...(p.history || [])].slice(0, 10);
+    p.till = till;
+    return { vehicle: { ...v, papers, papersAsked: true, updatedAt: now.toISOString() } };
 }

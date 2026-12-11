@@ -13,8 +13,9 @@ import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js
 import { todayYmd } from '../workers/workersMath.js';
 import {
     LOCAL_RIG, EXTRA_KEYS, allTypes, typeOf, makeType, makeVehicle, makeUnit, unitOf, vehiclesOf,
-    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor
+    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor, setPapers, papersDue, paperVehicles
 } from './unitMath.js';
+import { setPaperDeps, paperChips, paperBoxes, savePaperBoxes, openPapers, initPapersCard } from './papersUI.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -35,6 +36,7 @@ export const unitRigs = () => (visibleRigs().length ? visibleRigs() : [{ id: LOC
 const rigName = (rigId) => unitRigs().find((r) => r.id === rigId)?.name || 'Rig 1';
 export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' || (getRole() === 'office' && can('stock'));
 const canDelete = () => isOwnerOrLocal();
+setPaperDeps({ readVehicles, upsert, unitRigs, canSeeVehicles });
 
 const fmtIn = (n) => (n === null || n === undefined ? '' : String(n));
 const meterLabel = (m) => (m === 'km' ? 'Odometer (km)' : 'Hour meter (hrs)');
@@ -64,7 +66,7 @@ export function openVehicles(app, { rigId = null } = {}) {
         const t = typeOf(v, list);
         const reads = t.meters.map((m) => readingText(v[m], m)).filter(Boolean).join(' · ');
         const sub = [v.number, reads].filter(Boolean).join(' · ') || 'No details yet';
-        return item({
+        const row = item({
             avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true' }, [icon(t.ic)]),
             title: vehicleTitle(v, list),
             subText: sub,
@@ -87,6 +89,9 @@ export function openVehicles(app, { rigId = null } = {}) {
                 ])
             ]
         });
+        const chipsEl = paperChips(v, list);
+        if (chipsEl) row.querySelector('.tt-row-main')?.append(chipsEl);
+        return row;
     }
 
     function rigBlock(r, list) {
@@ -110,7 +115,10 @@ export function openVehicles(app, { rigId = null } = {}) {
         const shown = sel === 'all' ? rigs : rigs.filter((r) => r.id === sel);
         const count = rigs.reduce((n, r) => n + vehiclesOf(list, r.id).length, 0);
         sheet.setSub(rigs.length > 1 ? `${rigs.length} rigs · ${count} vehicles & machines` : `${count} vehicles & machines`);
+        const dated = papersDue(list, rigs.map((r) => r.id), todayYmd());
+        const dueN = dated.filter((x) => x.state !== 'ok').length;
         sheet.body.replaceChildren(...[
+            dated.length ? btn(dueN ? `Papers due · ${dueN}` : 'Papers', { kind: 'soft', ic: 'file-text', cls: 'pp-open', onclick: () => openPapers(app, { rigId: sel === 'all' ? null : sel }) }) : null,
             rigs.length > 1 ? chips('unRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], {
                 value: sel, onChange: (k) => { sel = k; render(); }
             }) : null,
@@ -141,6 +149,19 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
     const hrsField = field(`unHrs${uid}`, meterLabel('hrs'), hrs, meterHint('hrs'));
     const noField = field(`unNo${uid}`, 'Vehicle number (optional)', number);
     const typeBox = el('div', { class: 'tt-block' });
+    const paperBox = el('div', { class: 'tt-block pp-edit' });
+    let papers = null; // paperBoxes() of the current type
+    let paperType = null;
+    function paintPapers() {
+        const t = cur();
+        if (paperType === t.key) return;
+        paperType = t.key;
+        const fake = { ...(existing || {}), type: t.key, typeName: t.custom ? t.label : undefined, meters: t.custom ? t.meters : undefined };
+        // the list also holds this one, so an own type made just now is known
+        papers = paperBoxes(fake, [...readVehicles(), { ...fake, id: 'tmp', rigId }], `ppE${uid}`);
+        paperBox.replaceChildren(el('span', { class: 'tt-mini', text: 'Papers (valid till) · optional' }), papers.node);
+        paintIcons();
+    }
     const newBox = el('div', { class: 'un-newtype', hidden: true });
     const cur = () => (newType && newType.key === type ? newType : types.find((t) => t.key === type) || typeOf({ type }, readVehicles()));
 
@@ -150,6 +171,7 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         hrsField.hidden = !t.meters.includes('hrs');
         noField.querySelector('label').textContent = t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)';
         number.placeholder = t.plate ? 'e.g. TN 45 AB 1234' : 'If it has one';
+        paintPapers();
     }
     function paintTypes() {
         const opts = [...types, ...(newType && !types.some((t) => t.key === newType.key) ? [newType] : [])]
@@ -202,14 +224,21 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
                     km: t.meters.includes('km') ? km.value : undefined, hrs: t.meters.includes('hrs') ? hrs.value : undefined
                 }, { existing, list: readVehicles() });
                 if (res.error) { sheet.say(res.error); return; }
-                if (!upsert(app, [res.vehicle])) return;
-                app?.showToast?.(`${vehicleTitle(res.vehicle, readVehicles())} ${existing ? 'saved' : 'added'}`);
+                let veh = res.vehicle;
+                const dates = papers ? papers.read() : [];
+                if (dates.length) {
+                    const pr = setPapers(veh, dates, { asked: !!veh.papersAsked || dates.some((d) => d.till) });
+                    if (pr.error) { sheet.say(pr.error); return; }
+                    veh = pr.vehicle;
+                }
+                if (!upsert(app, [veh])) return;
+                app?.showToast?.(`${vehicleTitle(veh, readVehicles())} ${existing ? 'saved' : 'added'}`);
                 sheet.close();
                 onDone?.(res.vehicle);
             }
         }
     });
-    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField);
+    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField, paperBox);
     paintTypes();
     paintFields();
 }
@@ -271,6 +300,11 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
 
     function go(next) {
         back.push(idx);
+        // Vehicles added during the set-up get their papers question at the end.
+        for (const v of paperVehicles(list(), rigId)) {
+            const st = `papers:${v.id}`;
+            if (!steps.includes(st) && !v.papersAsked) steps = [...steps, st];
+        }
         if (next >= steps.length) { showEnd(); return; }
         idx = next;
         renderStep();
@@ -422,12 +456,27 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         });
     }
 
+    // --- question: papers of one vehicle (valid-till dates; phase 1b)
+    function stepPapers(id) {
+        const v = mine().find((x) => x.id === id);
+        if (!v) { go(idx + 1); return; }
+        const boxes = paperBoxes(v, list(), 'unsP');
+        frame(`Papers · ${vehicleTitle(v, list())}${v.number ? ` · ${v.number}` : ''}`, 'Valid till date of each paper. Fill what you know — skip the rest. We remind you 15 days before.', [boxes.node], {
+            onNext: () => {
+                const r = savePaperBoxes(app, v, boxes.read());
+                if (r.error) { sheet.say(r.error); return false; }
+                return true;
+            }
+        });
+    }
+
     function renderStep() {
         sheet.say('');
         const s = steps[idx];
         if (s === 'rig') stepRig();
         else if (s === 'support') stepSupport();
         else if (s === 'extras') stepExtras();
+        else if (String(s).startsWith('papers:')) stepPapers(s.slice(7));
         else stepVehicle(s);
     }
 
@@ -501,10 +550,13 @@ export function initUnits(app) {
         if (!st) { card.replaceChildren(); return; }
         const first = st.items[0];
         const multi = unitRigs().length > 1;
-        const title = !st.started ? 'New · Add your rig\'s vehicles'
+        const onlyPapers = st.started && st.items.every((x) => x.card.left.every((m) => String(m.step).startsWith('papers:')));
+        const title = onlyPapers ? 'New · Paper due dates'
+            : !st.started ? 'New · Add your rig\'s vehicles'
             : multi && st.items.length > 1 ? `Finish set-up · ${st.items.length} rigs left`
                 : multi ? `Finish ${first.rig.name} set-up · ${first.card.left.length} left` : `Finish rig set-up · ${first.card.left.length} left`;
-        const sub = !st.started ? 'Rig number, support vehicle, bike, compressor and meters. About 1 minute. Not printed on bills.'
+        const sub = onlyPapers ? 'Insurance, road tax, FC, PUC, permit. We remind you 15 days before. Not printed on bills.'
+            : !st.started ? 'Rig number, support vehicle, bike, compressor and meters. About 1 minute. Not printed on bills.'
             : st.items.map((x) => (multi ? `${x.rig.name}: ${x.card.left.length} left`
                 : x.card.left.slice(0, 3).map((m) => m.text).join(' · ') + (x.card.left.length > 3 ? ` · +${x.card.left.length - 3} more` : ''))).join(' · ');
         card.replaceChildren(
@@ -530,5 +582,6 @@ export function initUnits(app) {
     if (orig) app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return r; };
     app.openVehicles = (opts) => openVehicles(app, opts);
     render();
+    initPapersCard(app);
 }
 

@@ -5,8 +5,14 @@
 // B: Start → rig (number, km, hrs) → support (Yes, 1) → extras (bike, compressor, own type) → one
 //    question each; Back keeps answers; Skip leaves a question; end shows what was skipped.
 // C: "In 3 days" hides the card; Continue asks only what is left.
+// P (1b): papers questions per lorry / bike; Bills card 15 days before; Papers due; Renewed → Expenses.
 // D: Menu → Vehicles lists them; Add vehicle offers the own type again; nothing on the bill.
 import { startHarness, wait } from './harness.mjs';
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const FC_DATE = inDays(9); // within 15 days → card
+const INS_DATE = inDays(200);
 
 const { p, OUT, check, app, step, freshCompany, clickId, finish } = await startHarness('units');
 
@@ -14,6 +20,7 @@ const top = `[...document.querySelectorAll('.tt-overlay')].pop()`;
 const sheetText = () => app((ts) => eval(ts)?.textContent.replace(/\s+/g, ' ') || '', top);
 const clickBtn = (re) => app((ts, src) => { const b = [...(eval(ts)?.querySelectorAll('button') || [])].find((x) => new RegExp(src).test(x.textContent.trim())); b?.click(); return !!b; }, top, re.source);
 const pickChip = (name, value) => app((n, v) => { const i = [...document.querySelectorAll(`input[name="${n}"]`)].find((x) => x.value === v); if (!i) return false; i.click(); return true; }, name, value);
+const setDate = (id, v) => app((id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); return !!e; }, id, v);
 const type = async (id, v) => { await p.$eval(`#${id}`, (e) => { e.value = ''; e.focus(); }); await p.type(`#${id}`, String(v)); };
 const val = (id) => app((id) => document.getElementById(id)?.value ?? null, id);
 const card = () => app(() => { const c = document.getElementById('unitSetupCard'); return c && !c.hidden ? c.textContent.replace(/\s+/g, ' ') : ''; });
@@ -62,28 +69,68 @@ await step('B guided set-up', async () => {
     await p.screenshot({ path: `${OUT}/B5-extras.png` });
     await clickBtn(/^Next$/); await wait(300);
     const t6 = await sheetText();
-    check('B6 one question per new item (bike first), count grows to 6', /Bike/.test(t6) && /Question 4 of 6/.test(t6), t6.slice(0, 120));
+    check('B6 one question per new item (bike first); papers of rig, support, bike, tanker at the end (10)', /Bike/.test(t6) && /Question 4 of 10/.test(t6), t6.slice(0, 120));
     await type('unsVkm', '18450');
     await p.keyboard.press('Enter'); await wait(300); // keyboard "next" on the last box = Next
     check('B7 Enter on the last box went to the next question; compressor asks the hour meter', /Compressor/.test(await sheetText()) && !!(await app(() => document.getElementById('unsVhrs'))));
     await clickBtn(/^Skip/); await wait(300);
     check('B8 Skip moves on to the water tanker', /Water tanker/.test(await sheetText()));
     await clickBtn(/^Next$/); await wait(300);
+    const pt = await sheetText();
+    check('P1 papers of the rig vehicle: all five lorry papers', /Papers · Rig vehicle/.test(pt) && /Insurance · valid till/.test(pt) && /Road tax/.test(pt) && /FC \(fitness\)/.test(pt) && /PUC/.test(pt) && /Permit/.test(pt), pt.slice(0, 300));
+    await setDate('unsP0', INS_DATE); await setDate('unsP2', FC_DATE);
+    await p.screenshot({ path: `${OUT}/P1-papers.png` });
+    await clickBtn(/^Next$/); await wait(300);
+    check('P2 support vehicle papers next', /Papers · Support vehicle/.test(await sheetText()));
+    await clickBtn(/^Skip/); await wait(300);
+    const pb = await sheetText();
+    check('P3 bike: only insurance + PUC', /Papers · Bike/.test(pb) && /Insurance/.test(pb) && /PUC/.test(pb) && !/Road tax/.test(pb), pb.slice(0, 200));
+    await clickBtn(/^Next$/); await wait(300); // bike: nothing typed, but answered
+    check('P4 own km type (water tanker) gets the lorry papers', /Papers · Water tanker/.test(await sheetText()) && /Permit/.test(await sheetText()));
+    await clickBtn(/^Skip/); await wait(300);
     const end = await sheetText();
     check('B9 end: ready + skipped list', /is ready/.test(end) && /Rig vehicle · hour meter/.test(end) && /Compressor · hour meter/.test(end) && /Bike · number/.test(end) && /Water tanker · number/.test(end), end.slice(0, 400));
     check('B9b support vehicle filled, not listed as skipped', !/Support vehicle · number/.test(end));
+    check('P5 skipped papers listed; answered ones (rig, bike) not', /Support vehicle · paper dates/.test(end) && /Water tanker · paper dates/.test(end) && !/Rig vehicle · paper dates/.test(end) && !/Bike · paper dates/.test(end), end.slice(0, 500));
+    const rigRec = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig') || null);
+    check('P6 rig papers saved', JSON.stringify(rigRec.papers || []).includes(FC_DATE), rigRec.papers);
     await p.screenshot({ path: `${OUT}/B9-end.png` });
     await clickBtn(/Add now/); await wait(300);
     check('B10 "Add now" jumps to that question', /Rig vehicle/.test(await sheetText()) && (await val('unsRigNo')) === 'TN45AB 1234');
     await type('unsRigHrs', '7140');
     await clickBtn(/^Next$/); await wait(300);
     // walk to the end again with Next
-    for (let i = 0; i < 6 && !/is ready|all set/.test(await sheetText()); i++) { await clickBtn(/^Next$/); await wait(250); }
+    for (let i = 0; i < 14 && !/is ready|all set/.test(await sheetText()); i++) { await clickBtn(/^Next$/); await wait(250); }
     const end2 = await sheetText();
     check('B11 the rig hour meter is no longer skipped', /is ready/.test(end2) && !/Rig vehicle · hour meter/.test(end2), end2.slice(0, 300));
     await pickChip('unsRemind', '3days');
     await clickBtn(/^Done$/); await wait(400);
     check('B12 Done closes the set-up', !(await app(() => !!document.querySelector('.tt-overlay'))));
+});
+
+await step('P papers due', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
+    const pc = await app(() => { const c = document.getElementById('paperDueCard'); return c && !c.hidden ? c.textContent.replace(/\s+/g, ' ') : ''; });
+    check('P7 Bills card: FC within 15 days', /1 paper needs attention/.test(pc) && /FC · Rig vehicle — 9 days left/.test(pc), pc);
+    await p.screenshot({ path: `${OUT}/P7-card.png` });
+    await app(() => [...document.querySelectorAll('#paperDueCard button')].find((b) => /Open papers/.test(b.textContent)).click()); await wait(400);
+    const pl = await sheetText();
+    check('P8 Papers due: FC under "Within 15 days", insurance under Later', /Within 15 days\s*1/.test(pl) && /Later\s*1/.test(pl) && pl.indexOf('FC (fitness)') < pl.indexOf('Insurance'), pl.slice(0, 300));
+    await p.screenshot({ path: `${OUT}/P8-due.png` });
+    await app((ts) => [...eval(ts).querySelectorAll('.pp-row')].find((r) => /FC/.test(r.textContent)).querySelector('.pp-renew').click(), top); await wait(400);
+    const rn = await sheetText();
+    check('P9 Renewed: +1 year chosen, Expenses tick ON', /FC \(fitness\) renewed/.test(rn) && /\+1 year/.test(rn) && (await app(() => document.getElementById('ppExp')?.checked)) === true, rn.slice(0, 200));
+    await type('ppAmt', '4500');
+    await p.screenshot({ path: `${OUT}/P9-renew.png` });
+    await clickBtn(/^Save$/); await wait(400);
+    const cash = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash', []) || []));
+    const exp = (cash || []).find((e) => e.category === 'vehicle_papers');
+    check('P10 ₹4,500 in Expenses as "Vehicle papers"', exp && exp.amount === 4500 && /FC \(fitness\) · Rig vehicle/.test(exp.note), exp || cash?.length);
+    const fcNow = await app(() => ((window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig')?.papers || []).find((x) => x.key === 'fc'));
+    check('P11 FC +1 year from the old date, old date in history', fcNow && fcNow.till > fcNow.history?.[0]?.till && fcNow.history[0].amount === 4500, fcNow);
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    const pc2 = await app(() => { const c = document.getElementById('paperDueCard'); return c && !c.hidden ? c.textContent : ''; });
+    check('P12 card gone after renewing', pc2 === '', pc2);
 });
 
 await step('C reminder', async () => {
@@ -93,7 +140,7 @@ await step('C reminder', async () => {
     await app(() => { const RealDate = Date; const t = new RealDate('2030-01-01T09:00:00').getTime(); window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; });
     await app(() => window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'))); await wait(300);
     const c = await card();
-    check('C2 later: "Finish rig set-up · 4 left" (bike no., compressor hrs, tanker no. + km)', /Finish rig set-up · 4 left/.test(c) && /\+1 more/.test(c), c);
+    check('C2 later: "Finish rig set-up · 4 left" (bike no., compressor hrs, tanker no. + km; papers were answered by the Next walk)', /Finish rig set-up · 4 left/.test(c) && /\+1 more/.test(c), c);
     await p.screenshot({ path: `${OUT}/C2-finish.png` });
     await app(() => [...document.querySelectorAll('#unitSetupCard button')].find((b) => /Continue/.test(b.textContent)).click()); await wait(400);
     const t = await sheetText();
