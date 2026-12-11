@@ -836,8 +836,7 @@ export class CustomerLedgerMixin {
                     this.selectCustomerIntoBill(cust, '');
                     const panel = document.getElementById('quickCustPickerPanel');
                     if (panel) panel.style.display = 'none';
-                    this.calculateAndRender();
-                    this.showToast(`👤 ${cust.name} selected — now enter Drilling Depth!`);
+                    this.calculateAndRender(); // no "X selected" message: the card already shows who (owner, 11 Dec 2026)
                 }
             });
         });
