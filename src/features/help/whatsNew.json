@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.56.0",
+        "date": "2026-12-11",
+        "headline": "Re-Bore made clear",
+        "items": [
+            {
+                "icon": "drill",
+                "title": "Old bore and final depth",
+                "text": "Re-Bore shows an example, then ① Old bore depth (with − / +) and ② Go down to (the final depth)."
+            },
+            {
+                "icon": "list",
+                "title": "How it is billed",
+                "text": "Under the boxes: a bar and lines for flushing and new drilling, and a warning if the final depth is less than the old bore."
+            }
+        ]
+    },
+    {
         "version": "2.55.0",
         "date": "2026-12-11",
         "headline": "Bill in the top box",

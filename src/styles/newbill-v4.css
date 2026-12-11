@@ -750,3 +750,20 @@ html.ui-v3 #tab-bill .nb-stepper-card > .spvc-mode button {
 }
 html.ui-v3 #tab-bill .nb-stepper-card.is-drill { border-color: #f5c96b !important; background: #fffbeb !important; }
 html.ui-v3 #tab-bill .nb-stepper-card > .spvc-mode button[data-mode="drill"].is-on { color: #b45309 !important; }
+
+/* Re-Bore section (owner's pick, 11 Dec 2026) */
+html.ui-v3 #tab-bill .rbx-hint { background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 12px; padding: 9px 10px; margin-bottom: 10px; font: 500 12.5px/1.5 Inter, 'Noto Sans Tamil', sans-serif; color: #14532d; }
+html.ui-v3 #tab-bill .rbx .srb-top-row { flex-wrap: wrap; gap: 8px; }
+html.ui-v3 #tab-bill .rbx-sub { display: block; font: 500 11px/1.3 Inter, sans-serif; color: var(--nb-mut, #64748b); text-transform: none; letter-spacing: 0; }
+html.ui-v3 #tab-bill .rbx-old { display: inline-flex; align-items: center; gap: 6px; }
+html.ui-v3 #tab-bill .rbx-step { width: 34px; height: 34px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: 800 18px/1 Inter, sans-serif; cursor: pointer; }
+html.ui-v3 #tab-bill .rbx-how { margin: 10px 0 4px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; background: #fff; font-family: Inter, sans-serif; }
+html.ui-v3 #tab-bill .rbx-how[hidden] { display: none; }
+html.ui-v3 #tab-bill .rbx-how-title { font: 700 11px/1 Inter, sans-serif; letter-spacing: .5px; color: #475569; margin-bottom: 8px; }
+html.ui-v3 #tab-bill .rbx-bar { display: flex; height: 30px; border-radius: 9px; overflow: hidden; font: 800 10.5px/30px Inter, sans-serif; color: #fff; text-align: center; white-space: nowrap; }
+html.ui-v3 #tab-bill .rbx-bar-f { background: #64748b; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.ui-v3 #tab-bill .rbx-bar-n { background: #15803d; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.ui-v3 #tab-bill .rbx-lines { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-top: 8px; font: 600 12.5px/1.6 Inter, sans-serif; color: #334155; }
+html.ui-v3 #tab-bill .rbx-lines .is-total { border-top: 1px solid #e2e8f0; color: #15803d; font-weight: 800; }
+html.ui-v3 #tab-bill .rbx-warn { margin-top: 8px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 8px 10px; font: 700 12px/1.4 Inter, sans-serif; color: #b91c1c; }
+html.ui-v3 #tab-bill .rbx-warn.is-soft { background: #f8fafc; border-color: #e2e8f0; color: #475569; font-weight: 600; }
