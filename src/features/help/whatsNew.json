@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.54.0",
+        "date": "2026-12-11",
+        "headline": "Same look on every phone",
+        "items": [
+            {
+                "icon": "smartphone",
+                "title": "Same layout on every phone",
+                "text": "Small and big phones now show the app the same way, even with a changed display size or font size."
+            },
+            {
+                "icon": "calendar",
+                "title": "Future bill date",
+                "text": "+ can now go past today. A future date shows in red with a warning, and saving asks once."
+            }
+        ]
+    },
+    {
         "version": "2.53.0",
         "date": "2026-12-11",
         "headline": "New top bar on New Bill",

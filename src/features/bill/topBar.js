@@ -14,6 +14,15 @@ function h(tag, cls, text) {
     return n;
 }
 
+/** Tag beside the date. days = today minus the bill date (negative = after today). */
+export function dateTag(days) {
+    if (days === 0) return 'TODAY';
+    if (days === 1) return 'YESTERDAY';
+    if (days === -1) return 'TOMORROW';
+    if (days < -1) return `IN ${-days} DAYS`;
+    return '';
+}
+
 /** The line under the total. */
 export function topBarSub(res, fmt) {
     const total = r(res?.grandTotal);
@@ -47,7 +56,8 @@ export function initTopBar(app) {
     top.append(left, right);
 
     // Date (B2, owner's pick, 11 Dec 2026): − / + move one day, tapping the date opens the calendar.
-    // It edits the bill's own date box (#billDateInput), so there is one date only. Not after today.
+    // It edits the bill's own date box (#billDateInput), so there is one date only. A date after today
+    // is allowed (owner, 11 Dec 2026) but shows red with a warning line, and saving asks once.
     const realDate = document.getElementById('billDateInput');
     const dateBox = h('div', 'tb-date');
     const minus = h('button', 'tb-date-step', '−');
@@ -65,15 +75,16 @@ export function initTopBar(app) {
     mid.innerHTML = '<i data-lucide="calendar" class="icon-xs"></i>';
     mid.append(dTxt, dTag, pick);
     dateBox.append(minus, mid, plus);
-    left.append(dateBox);
+    const warn = h('div', 'tb-date-warn', '⚠ Date is after today. Check before saving.');
+    warn.hidden = true;
+    left.append(dateBox, warn);
     // None of these taps may open the preview (the strip opens it).
     dateBox.addEventListener('click', (e) => e.stopPropagation());
     const ymd = (d) => (typeof app.toLocalYMD === 'function' ? app.toLocalYMD(d) : d.toISOString().slice(0, 10));
     const today = () => ymd(new Date());
     const setDate = (v) => {
         if (!realDate || !v) return;
-        const t = today();
-        const val = v > t ? t : v;
+        const val = v;
         if (realDate.value === val) return;
         realDate.value = val;
         realDate.dispatchEvent(new Event('input', { bubbles: true }));
@@ -97,16 +108,16 @@ export function initTopBar(app) {
         const [ty, tm, td] = t.split('-').map(Number);
         const days = Math.round((new Date(ty, tm - 1, td) - dt) / 86400000);
         dTxt.textContent = dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(y !== ty ? { year: 'numeric' } : {}) });
-        dTag.textContent = days === 0 ? 'TODAY' : days === 1 ? 'YESTERDAY' : '';
+        dTag.textContent = dateTag(days);
         dTag.hidden = !dTag.textContent;
-        dateBox.classList.toggle('is-changed', days !== 0);
+        dateBox.classList.toggle('is-changed', days > 0);
+        dateBox.classList.toggle('is-future', days < 0);
+        warn.hidden = !(days < 0);
         pick.value = v;
-        pick.max = t;
-        plus.disabled = v >= t;
         const ro = app.isSavedBillReadOnly === true;
         minus.disabled = ro;
         pick.disabled = ro;
-        if (ro) plus.disabled = true;
+        plus.disabled = ro;
     };
 
     const paint = () => {

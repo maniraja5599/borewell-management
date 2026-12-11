@@ -3,12 +3,12 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { ratesForSnapshot } from '../../core/billRates.js';
 import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
-import { findLikelyDuplicateBill, showDuplicateBillSheet } from '../bill/duplicateBill.js';
+import { findLikelyDuplicateBill, showDuplicateBillSheet, showFutureDateSheet } from '../bill/duplicateBill.js';
 import { applyAgentBooking } from '../agents/agentBill.js';
 import { TRASH_SVG } from '../../ui/icons.js';
 
 export class HistoryMixin {
-    saveCurrentBillToHistory({ allowDuplicate = false } = {}) {
+    saveCurrentBillToHistory({ allowDuplicate = false, allowFuture = false } = {}) {
         if (!can('bills')) { this.showToast?.('🔒 Ask the owner for "Make bills & take payments" to make or edit bills.'); return; }
         // 1. If viewing a Saved Bill in Read-Only Final View mode, clicking Edit unlocks Edit Mode!
         if (this.loadedHistoryBillId && this.isSavedBillReadOnly) {
@@ -47,6 +47,18 @@ export class HistoryMixin {
             this.setDefaultCountryCode(phoneVal.countryCode);
         }
 
+        // Bill dated after today: ask once (owner, 11 Dec 2026).
+        const billYmd = document.getElementById('billDateInput')?.value || '';
+        if (!allowFuture && billYmd && billYmd > this.toLocalYMD(new Date())) {
+            const [fy, fm, fd] = billYmd.split('-').map(Number);
+            const label = new Date(fy, fm - 1, fd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+            showFutureDateSheet(this, label, {
+                onSave: () => this.saveCurrentBillToHistory({ allowDuplicate, allowFuture: true }),
+                onChange: () => document.querySelector('.tb-date-mid')?.scrollIntoView({ block: 'nearest' })
+            });
+            return;
+        }
+
         // A NEW bill that repeats one already saved (same customer, date, depth): ask first.
         if (!this.loadedHistoryBillId && !allowDuplicate) {
             const dup = findLikelyDuplicateBill(this, {
@@ -59,7 +71,7 @@ export class HistoryMixin {
             if (dup) {
                 showDuplicateBillSheet(this, dup, {
                     onOpen: () => this.loadBillFromHistory(dup.id, true, true),
-                    onSaveNew: () => this.saveCurrentBillToHistory({ allowDuplicate: true })
+                    onSaveNew: () => this.saveCurrentBillToHistory({ allowDuplicate: true, allowFuture: true })
                 });
                 return;
             }

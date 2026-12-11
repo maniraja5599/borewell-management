@@ -63,3 +63,28 @@ export function showDuplicateBillSheet(app, bill, { onSaveNew, onOpen }) {
     document.body.appendChild(overlay);
     overlay.querySelector('.dup-bill-open').focus();
 }
+
+/** Saving a bill dated after today: ask once (owner, 11 Dec 2026). */
+export function showFutureDateSheet(app, dateLabel, { onSave, onChange }) {
+    document.querySelector('.dup-bill-overlay')?.remove();
+    const overlay = document.createElement('div');
+    overlay.className = 'dup-bill-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'futureDateTitle');
+    overlay.innerHTML = `
+        <div class="dup-bill-sheet">
+            <h3 id="futureDateTitle">Save with a future date?</h3>
+            <p>Bill date is ${app.escapeHtml(String(dateLabel))}. Is that right?</p>
+            <div class="dup-bill-row">
+                <button type="button" class="dup-bill-cancel">Change date</button>
+                <button type="button" class="dup-bill-new">Yes, save</button>
+            </div>
+        </div>`;
+    const close = () => overlay.remove();
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('.dup-bill-cancel').addEventListener('click', () => { close(); onChange?.(); });
+    overlay.querySelector('.dup-bill-new').addEventListener('click', () => { close(); onSave?.(); });
+    document.body.appendChild(overlay);
+    overlay.querySelector('.dup-bill-new').focus();
+}

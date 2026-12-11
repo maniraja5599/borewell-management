@@ -8,3 +8,23 @@ describe('top bar (option B2)', () => {
         expect(topBarSub({ grandTotal: 500 }, fmt)).toBe('No advance yet');
     });
 });
+
+import { dateTag } from '../src/features/bill/topBar.js';
+import { viewportFor } from '../src/ui/phoneScale.js';
+describe('dateTag', () => {
+    it('names today, yesterday and future days', () => {
+        expect(dateTag(0)).toBe('TODAY');
+        expect(dateTag(1)).toBe('YESTERDAY');
+        expect(dateTag(5)).toBe('');
+        expect(dateTag(-1)).toBe('TOMORROW');
+        expect(dateTag(-3)).toBe('IN 3 DAYS');
+    });
+});
+describe('viewportFor', () => {
+    it('draws phones 411 wide, leaves 411 phones and tablets alone', () => {
+        expect(viewportFor(360)).toMatch(/^width=411,/);
+        expect(viewportFor(430)).toMatch(/^width=411,/);
+        expect(viewportFor(411)).toMatch(/device-width/);
+        expect(viewportFor(800)).toMatch(/device-width/);
+    });
+});
