@@ -212,17 +212,20 @@ await step('R10 default card survives reload', async () => {
         { def: s.profiles.find((x) => x.isDefault)?.name, active: s.activeId === vipId, base: s.rates.baseDrillingRate, slab1: s.rates.slabRates[1]?.rate });
 });
 
-await step('R11 delete card + undo', async () => {
+await step('R11 delete card (no Undo since 11 Dec 2026)', async () => {
     await nav('tab-rates'); await wait(300);
+    const vip = await app((id) => JSON.parse(JSON.stringify(window.boreBillApp.rateProfiles.find((x) => x.id === id))), vipId);
+    await app(() => document.querySelectorAll('.toast-undo-bar').forEach((t) => t.remove()));
     await app((id) => document.querySelector(`.rcr-del-btn[data-delbtn="${id}"]`)?.click(), vipId); await wait(400);
     await clickId('confirmDelActionBtn'); await wait(500);
     const a = await bill();
-    await app(() => document.querySelector('.toast-undo-btn')?.click()); await wait(500);
-    const b = await bill();
-    check('R11 deleting the applied default card falls back to Standard ₹90; Undo brings VIP back as default + applied',
-        a.profiles.length === 2 && a.rates.baseDrillingRate === 90 && a.profiles[0].isDefault
-        && b.profiles.length === 3 && b.activeId === vipId && b.profiles.find((x) => x.isDefault)?.id === vipId && b.rates.baseDrillingRate === 110,
-        { afterDelete: { n: a.profiles.length, base: a.rates.baseDrillingRate }, afterUndo: { n: b.profiles.length, active: b.activeId === vipId, base: b.rates.baseDrillingRate } });
+    const undo = await app(() => !!document.querySelector('.toast-undo-bar'));
+    check('R11 deleting the applied default card falls back to Standard ₹90, with a plain message (no Undo)',
+        a.profiles.length === 2 && a.rates.baseDrillingRate === 90 && a.profiles[0].isDefault && !undo,
+        { afterDelete: { n: a.profiles.length, base: a.rates.baseDrillingRate }, undo });
+    // put VIP back for the next steps (test setup only)
+    await app((v) => { const x = window.boreBillApp; x.rateProfiles.forEach((p) => { p.isDefault = false; }); x.rateProfiles.splice(1, 0, v); x.saveToStorage('borebill_rate_profiles', x.rateProfiles); x.applyRateProfileToBill(v.id, false); }, vip);
+    await wait(400);
 });
 
 await step('R12 saved bills after all rate changes', async () => {

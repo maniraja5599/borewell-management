@@ -760,7 +760,7 @@ html.ui-v3 #tab-bill .rbx-step { width: 34px; height: 34px; border-radius: 9px; 
 html.ui-v3 #tab-bill .rbx-how { margin: 10px 0 4px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; background: #fff; font-family: Inter, sans-serif; }
 html.ui-v3 #tab-bill .rbx-how[hidden] { display: none; }
 html.ui-v3 #tab-bill .rbx-how-title { font: 700 11px/1 Inter, sans-serif; letter-spacing: .5px; color: #475569; margin-bottom: 8px; }
-html.ui-v3 #tab-bill .rbx-bar { display: flex; height: 30px; border-radius: 9px; overflow: hidden; font: 800 10.5px/30px Inter, sans-serif; color: #fff; text-align: center; white-space: nowrap; }
+html.ui-v3 #tab-bill .rbx-bar { display: flex; height: 30px; border-radius: 9px; overflow: hidden; font: 800 11px/30px Inter, sans-serif; color: #fff; text-align: center; white-space: nowrap; }
 html.ui-v3 #tab-bill .rbx-bar-f { background: #64748b; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 html.ui-v3 #tab-bill .rbx-bar-n { background: #15803d; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 html.ui-v3 #tab-bill .rbx-lines { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-top: 8px; font: 600 12.5px/1.6 Inter, sans-serif; color: #334155; }

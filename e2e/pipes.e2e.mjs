@@ -1,6 +1,6 @@
 // Casing pipes (Phase 7) in a real phone-sized browser, on a phone without the cloud (owner):
 // opening stock and a purchase by pipe count, a final bill with pipe takes stock out, "Drilling
-// only" on the bill (₹200/ft, no stock), "Pipe pulled out" on a saved bill puts the pipe back,
+// only" on the bill (₹200/ft, no stock), "Drilling only" on a saved bill puts the pipe back,
 // low-stock warning, owner settings, and the backup file now carrying the rig-work lists.
 //   npm run build && npx vite preview --port 4173 ;  npm run e2e:pipes
 import fs from 'node:fs';
@@ -120,19 +120,19 @@ await step('P7 opening a saved bill shows its own choice (drilling-only, then a 
     check('P7 opening a saved bill shows its own choice (drilling-only, then a pipe bill)', a.on === 'drill' && a.rate === '200' && b.on === 'pipe' && b.rate === '400', { a, b });
 });
 
-await step('P8 "Pipe pulled out" on a saved bill: drilling only after Save, 60 ft back in stock', async () => {
+await step('P8 saved bill: no "Pipe pulled out" box (removed 10 Dec 2026); "Drilling only" after Save puts 60 ft back in stock', async () => {
     const pipeBill = await app(() => window.boreBillApp.history.find((b) => b.custName === 'Pipe Customer').id);
     await app((id) => window.boreBillApp.openBillDetailModal(id), pipeBill);
     await wait(300);
     const offer = await app(() => document.querySelector('.spvc-pulled')?.innerText || '');
-    await app(() => document.querySelector('.spvc-pulled-btn')?.click());
+    await app(() => document.querySelector('.spvc-mode [data-mode="drill"]')?.click());
     await wait(400);
     const c = await casing();
     await clickId('saveBillHistoryBtn'); await wait(900);
     const snap = await app((id) => window.boreBillApp.history.find((b) => b.id === id).snapshot, pipeBill);
     await openPipes();
-    check('P8 "Pipe pulled out" on a saved bill: drilling only after Save, 60 ft back in stock',
-        /Pipe pulled out/.test(offer) && c.on === 'drill' && c.cost === '₹12,000' && snap.pvc7Mode === 'drill' && snap.pvc7Cost === 12000 && (await boxes())[0] === '300 ft',
+    check('P8 saved bill: no "Pipe pulled out" box; "Drilling only" after Save puts 60 ft back in stock',
+        offer === '' && c.on === 'drill' && c.cost === '₹12,000' && snap.pvc7Mode === 'drill' && snap.pvc7Cost === 12000 && (await boxes())[0] === '300 ft',
         { offer: offer.slice(0, 80), c, mode: snap.pvc7Mode, boxes: await boxes() });
 });
 

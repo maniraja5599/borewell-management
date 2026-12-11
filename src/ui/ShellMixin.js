@@ -332,6 +332,11 @@ export class ShellMixin {
 
         const timerId = setTimeout(() => {
             this.dismissToast(el);
+            // The Undo button at the top of Bills goes with the message (owner, 11 Dec 2026).
+            if (this.lastUndoState?.toastEl === el) {
+                this.lastUndoState = null;
+                this.updateGlobalUndoButtons(false);
+            }
         }, 6000);
 
         this.lastUndoState = {
