@@ -372,3 +372,12 @@ html.ui-v3 .sbv-paper .bill-style-c :is(.receipt-header, .receipt-slab-section, 
 html.ui-v3 .sbv-paper .bill-style-c :is(.slab-row, .charge-line) { font-size: 12.5px !important; }
 html.ui-v3 .sbv-paper .bill-style-c .slab-table-header { font-size: 10px !important; letter-spacing: 0.02em !important; }
 html.ui-v3 .sbv-paper .bill-style-c .receipt-meta-strip { flex-wrap: wrap; gap: 6px; }
+
+/* Bill image / PDF (html2canvas): canvas text has no OpenType features, so the page's kerning and
+   contextual forms (Inter "calt") made gaps like "Re- Bore", "501 –600". Turn them off in the
+   export copy only (11 Dec 2026). */
+.pdf-a4-export-sheet, .pdf-a4-export-sheet * {
+    font-feature-settings: "calt" 0, "kern" 0, "liga" 0 !important;
+    font-variant-numeric: normal !important;
+    font-kerning: none !important;
+}
