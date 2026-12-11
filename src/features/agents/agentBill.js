@@ -360,8 +360,9 @@ function renderCard(app) {
         // Customer not known → bill in the agent's name
         if (b.noName) {
             kids.push(el('div', { class: 'agb-info' }, [
-                el('span', { text: `Bill is made out to "${noNameCustomer(b.agentName)}". Its balance is on ${b.agentName}'s account. You can add the customer's name later (Edit bill).` }),
-                el('button', { type: 'button', class: 'agb-link', onclick: () => { clearNoName(app); renderCard(app); } }, [el('span', { text: 'I know the customer' })])
+                // No "I know the customer" button (owner, 11 Dec 2026): picking a customer below, now
+                // or later with Edit bill, puts the bill in the customer's name.
+                el('span', { text: `Bill is made out to "${noNameCustomer(b.agentName)}". Its balance is on ${b.agentName}'s account. Know the customer? Pick him in the Customer box below, now or later with Edit bill.` })
             ]));
         } else if (!String(document.getElementById('custName')?.value || '').trim()) {
             kids.push(el('button', { type: 'button', class: 'agb-soft', onclick: () => setNoName(app) }, [icon('user-x'), el('span', { text: 'Customer name not known? Make the bill in the agent\'s name' })]));
