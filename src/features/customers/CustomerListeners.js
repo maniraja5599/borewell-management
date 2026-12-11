@@ -393,7 +393,7 @@ export class CustomerListeners {
                 });
                 // Name the real next box: the village fills the site, so that is usually the depth
                 // ("now choose Service Site" sent new users to the wrong button, Dec 2026).
-                this.showToast(fromBill ? `✅ Saved ${name} — ${village ? 'now enter the depth' : 'now type the bore site'}` : '✅ Customer added to Ledger!');
+                if (!fromBill) this.showToast('✅ Customer added to Ledger!'); // from New Bill: no message, the card shows him (owner, 11 Dec 2026)
             }
 
             this.closeCustomerPopupModal();

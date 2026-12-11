@@ -275,9 +275,7 @@ export class SitesMixin {
         this.calculateAndRender();
         this.renderCustomerSiteSuggestions({ showDropdown: false });
 
-        if (toast && cleanSite) {
-            this.showToast(`📍 Site: ${cleanSite}`);
-        }
+        void toast; // no "Site: …" message (owner, 11 Dec 2026): the Site box shows it
 
         // Smoothly focus Drilling Depth (#oldBoreDepth if Re-Bore & empty, otherwise #totalDepth) right after Site is selected
         const isRepair = this.state.drillingType === 'repair';
