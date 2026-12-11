@@ -218,7 +218,7 @@ function bookingEditor(app, { get, set, bill, total, idp, noNameLock = false, as
         const c = oldFull(cur) ? 0 : com.amount;
         const pvc7Drill = bill()?.pvc7Mode === 'drill' && r.casing7 > 0;
         parts.replaceChildren(...(r.type === 'perft' ? [
-            ...com.parts.map((p) => el('div', { class: 'agb-part' }, [el('span', { text: p.key === 'extra' ? p.label : p.item ? (p.ft > 0 ? `${p.label} ${fmt(p.rate)} × ${p.ft} ${p.unit}` : p.label) : `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
+            ...com.parts.filter((p) => p.amount > 0 || p.key === 'drill').map((p) => el('div', { class: 'agb-part' }, [el('span', { text: p.key === 'extra' ? p.label : p.item ? (p.ft > 0 ? `${p.label} ${fmt(p.rate)} × ${p.ft} ${p.unit}` : p.label) : `${p.label} ${fmt(p.rate)} × ${p.ft} ft` }), el('strong', { text: fmt(p.amount) })])),
             pvc7Drill ? el('small', { class: 'ag-muted', text: '7" is "drilling only" on this bill: no 7" commission.' }) : null,
             !com.parts.length ? el('small', { class: 'ag-muted', text: 'Type ₹ per ft above (e.g. 5 for drilling).' }) : null
         ].filter(Boolean) : []));
