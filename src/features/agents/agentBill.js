@@ -8,7 +8,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
 import { can, onAccessChange } from '../../cloud/access.js';
-import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, AGENT_PAY_ID, MODES } from './agentMath.js';
+import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, agentOrder, AGENT_PAY_ID, MODES } from './agentMath.js';
 import { getAgents, findAgent, agentsAllowed, bindAgentStore } from './agentStore.js';
 import { openAgentForm, initAgentsList, openAgentAccount } from './agentsUI.js';
 
@@ -152,30 +152,45 @@ function clearNoName(app) {
 
 /* ------------------------------------------------------------------ agent picker */
 
+let openPicker = null;
 export function openAgentPicker(app, onPick, { title = 'Booked by which agent?' } = {}) {
     const fmt = (n) => app.formatINR(n);
-    const sh = openSheet({ title, sub: 'Pick the agent / broker, or add a new one', ic: 'handshake' });
+    // Only one picker at a time: a second tap used to stack another one, left open after a pick.
+    openPicker?.close();
+    const sh = openSheet({ title, sub: 'Pick the agent / broker, or add a new one', ic: 'handshake', onClose: () => { if (openPicker === sh) openPicker = null; } });
+    openPicker = sh;
+    let picked = false;
+    const pick = (a) => { if (picked) return; picked = true; sh.close(); onPick(a); };
     const search = input('agPickSearch', { type: 'search', placeholder: 'Search name, mobile or place', 'aria-label': 'Search agents' });
     const list = el('div', { class: 'ag-pick-list' });
     const paint = () => {
         const q = search.value.trim().toLowerCase();
-        const agents = getAgents().filter((a) => !q || [a.name, a.phone, a.place].some((v) => String(v || '').toLowerCase().includes(q)));
-        list.replaceChildren(...agents.map((a) => el('button', { type: 'button', class: 'ag-row', onclick: () => { sh.close(); onPick(a); } }, [
+        const hit = (a) => !q || [a.name, a.phone, a.place].some((v) => String(v || '').toLowerCase().includes(q));
+        // Recent agents first, then the ones with most bills (owner, 11 Dec 2026).
+        const { recent, rest } = agentOrder(getAgents(), app.history || []);
+        const row = (a) => el('button', { type: 'button', class: 'ag-row', onclick: () => pick(a) }, [
             avatar(a.name, 'ag-av'),
-            el('span', { class: 'ag-row-main' }, [el('strong', { text: a.name }), el('small', { text: [a.place, ruleText(a.rule, fmt)].filter(Boolean).join(' · ') })]),
+            el('span', { class: 'ag-row-main' }, [el('strong', { text: a.name }), el('small', { text: [a.place, a.phone, ruleText(a.rule, fmt)].filter(Boolean).join(' · ') })]),
             el('span', { class: 'ag-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
-        ])));
+        ]);
+        const r1 = recent.filter(hit);
+        const r2 = rest.filter(hit);
+        const agents = [...r1, ...r2];
+        const head = (t) => el('div', { class: 'agb-sub ag-pick-head', text: t });
+        list.replaceChildren(...(r1.length && r2.length && !q
+            ? [head('Recent'), ...r1.map(row), head('All agents'), ...r2.map(row)]
+            : agents.map(row)));
         if (!agents.length) list.replaceChildren(el('p', { class: 'ag-muted', text: getAgents().length ? 'No agent matches. Add him below.' : 'No agents yet. Add the first one below.' }));
         paintIcons();
     };
     search.addEventListener('input', paint);
     sh.body.append(...[
-        getAgents().length > 5 ? el('div', { class: 'ag-search' }, [icon('search'), search]) : null,
+        getAgents().length > 3 ? el('div', { class: 'ag-search' }, [icon('search'), search]) : null,
         list,
-        el('div', { class: 'ag-actions' }, [btn('Add new agent', { kind: 'pri', ic: 'user-plus', cls: 'ag-wide', onclick: () => { sh.close(); openAgentForm(app, null, (a) => onPick(a), { forBill: true }); } })])
+        el('div', { class: 'ag-actions' }, [btn('Add new agent', { kind: 'pri', ic: 'user-plus', cls: 'ag-wide', onclick: () => { picked = true; sh.close(); openAgentForm(app, null, (a) => onPick(a), { forBill: true }); } })])
     ].filter(Boolean));
     paint();
-    if (getAgents().length > 5) setTimeout(() => search.focus(), 80);
+    if (getAgents().length > 8) setTimeout(() => search.focus(), 80);
 }
 
 /* ------------------------------------------------------------------ commission + "who pays" editor */

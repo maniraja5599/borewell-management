@@ -324,3 +324,27 @@ export function agentStatement(agent, ledger, fmt, company = '') {
     else L.push('*All settled*');
     return L.join('\n');
 }
+
+/**
+ * Agents for the picker (v2.51.1, owner): the 3 used most recently first, then the rest by how many
+ * bills they brought (most first), then by name. Returns { recent, rest }.
+ */
+export function agentOrder(agents, bills, recentCount = 3) {
+    const use = new Map();
+    for (const b of bills || []) {
+        if (!b?.agent?.id) continue;
+        const id = String(b.agent.id);
+        const k = `${billDay(b)}|${String(b.updatedAt || b.createdAt || '')}`;
+        const u = use.get(id) || { n: 0, last: '' };
+        u.n += 1;
+        if (k > u.last) u.last = k;
+        use.set(id, u);
+    }
+    const info = (a) => use.get(String(a.id)) || { n: 0, last: '' };
+    const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''));
+    const list = [...(agents || [])];
+    const recent = list.filter((a) => info(a).n > 0).sort((a, b) => info(b).last.localeCompare(info(a).last)).slice(0, recentCount);
+    const ids = new Set(recent.map((a) => a.id));
+    const rest = list.filter((a) => !ids.has(a.id)).sort((a, b) => info(b).n - info(a).n || byName(a, b));
+    return { recent, rest };
+}

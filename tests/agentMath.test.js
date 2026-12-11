@@ -172,3 +172,15 @@ describe('agent account', () => {
         expect(searchBills(list, '')).toEqual([]);
     });
 });
+
+import { agentOrder } from '../src/features/agents/agentMath.js';
+describe('agentOrder (picker)', () => {
+    it('recent first, then most bills, then name', () => {
+        const ag = ['A', 'B', 'C', 'D', 'E'].map((n) => ({ id: n, name: n }));
+        const bill = (id, d) => ({ agent: { id }, billDate: d });
+        const bills = [bill('E', '2026-12-01'), bill('E', '2026-12-02'), bill('E', '2026-12-03'), bill('D', '2026-12-10'), bill('C', '2026-12-09'), bill('B', '2026-11-01'), bill('B', '2026-11-02')];
+        const { recent, rest } = agentOrder(ag, bills, 2);
+        expect(recent.map((a) => a.name)).toEqual(['D', 'C']);
+        expect(rest.map((a) => a.name)).toEqual(['E', 'B', 'A']);
+    });
+});
