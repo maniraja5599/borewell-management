@@ -347,7 +347,7 @@ export class RatesMixin {
                 this.renderRateProfilesUI();
                 this.applyBrandToUI();
 
-                this.showUndoToast(`🗑️ Deleted Rate "${deletedProf.name}"`, () => {
+                this.showDoneToast(`🗑️ Deleted Rate "${deletedProf.name}"`, () => {
                     if (!this.rateProfiles.some(x => x.id === deletedProf.id)) {
                         if (deletedProf.isDefault) {
                             this.rateProfiles.forEach(pr => { pr.isDefault = false; });
@@ -896,7 +896,7 @@ export class RatesMixin {
 
         this.renderMasterSlabsGrid();
         this.calculateAndRender();
-        this.showUndoToast(`All ${slabs.length} slabs: ₹${baseR}, then +₹${step} each`, () => {
+        this.showDoneToast(`All ${slabs.length} slabs: ₹${baseR}, then +₹${step} each`, () => {
             this.rates.slabRates = before;
             this.renderMasterSlabsGrid();
             this.calculateAndRender();
@@ -992,7 +992,7 @@ export class RatesMixin {
                     this.rates.slabRates = this.normalizeSlabArray(this.rates.slabRates, this.rates.baseDrillingRate || 90);
                     this.renderMasterSlabsGrid();
                     this.calculateAndRender();
-                    this.showUndoToast(`Removed ${removedSlab.rangeStr || 'the last slab'}`, () => {
+                    this.showDoneToast(`Removed ${removedSlab.rangeStr || 'the last slab'}`, () => {
                         this.rates.slabRates = backupSlabs;
                         this.renderMasterSlabsGrid();
                         this.calculateAndRender();

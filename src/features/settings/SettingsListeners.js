@@ -153,7 +153,7 @@ export class SettingsListeners {
                     this.brand.logoDataUrl = '';
                     this.saveToStorage(STORAGE_KEYS.brand, this.brand);
                     this.applyBrandToUI();
-                    this.showUndoToast('🗑️ Company Logo removed', () => {
+                    this.showDoneToast('🗑️ Company Logo removed', () => {
                         this.brand.logoDataUrl = prevLogo;
                         this.saveToStorage(STORAGE_KEYS.brand, this.brand);
                         this.applyBrandToUI();

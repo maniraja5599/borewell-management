@@ -456,3 +456,28 @@
 .tt-rw-item { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--pp-hair); font: 600 13.5px/1.3 Inter, sans-serif; }
 .tt-rw-item small { font-weight: 700; color: var(--pp-mut); white-space: nowrap; }
 .tt-rw-item small.is-rewarded { color: var(--pp-pri); }
+
+/* Recycle bin (11 Dec 2026) */
+.bin-count { display: inline-block; margin-left: 6px; background: #e2e8f0; color: #0f172a; border-radius: 999px; padding: 1px 8px; font: 700 11px/1.5 Inter, sans-serif; vertical-align: middle; }
+.bin-count[hidden] { display: none; }
+.bin-note { background: #fef9c3; border-radius: 10px; padding: 9px 10px; font: 600 12px/1.4 Inter, sans-serif; color: #713f12; margin-bottom: 10px; }
+.bin-chips { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.bin-chip { border: 1px solid #e2e8f0; background: #fff; border-radius: 999px; padding: 6px 12px; font: 700 12.5px Inter, sans-serif; color: #0f172a; cursor: pointer; }
+.bin-chip.is-on { background: #15803d; border-color: #15803d; color: #fff; }
+.bin-empty { color: #64748b; font: 600 13px Inter, sans-serif; text-align: center; padding: 24px 0; }
+.bin-row { border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 11px 12px; margin-top: 8px; }
+.bin-row-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.bin-row-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bin-row-tx strong { font: 800 13.5px/1.3 Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
+.bin-row-tx small { font: 500 11.5px/1.3 Inter, sans-serif; color: #64748b; }
+.bin-left { flex: none; font: 700 11px/1.3 Inter, sans-serif; color: #64748b; white-space: nowrap; }
+.bin-left.is-soon { color: #b91c1c; }
+.bin-acts { display: flex; gap: 8px; margin-top: 9px; }
+.bin-restore, .bin-del { flex: 1; min-height: 38px; border-radius: 9px; font: 800 12.5px Inter, sans-serif; cursor: pointer; }
+.bin-restore { background: #15803d; color: #fff; border: 0; }
+.bin-del { background: #fff; color: #b91c1c; border: 1px solid #fecaca; font-weight: 700; }
+.bin-empty-btn { display: block; margin: 16px auto 4px; background: none; border: 0; color: #b91c1c; font: 700 13px Inter, sans-serif; cursor: pointer; }
+/* undo toast: green time line (6 s) */
+.toast-msg.toast-undo-bar { position: relative; overflow: hidden; }
+.toast-msg.toast-undo-bar::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #22c55e; transform-origin: left; animation: undoLine 6s linear forwards; }
+@keyframes undoLine { to { transform: scaleX(0); } }

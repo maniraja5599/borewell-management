@@ -102,20 +102,13 @@ export class ExtraItemsMixin {
         if (!n) return;
         const key = n.toLowerCase();
         if (!Array.isArray(this.savedExtras)) this.savedExtras = [];
-        const before = JSON.parse(JSON.stringify(this.savedExtras));
         this.savedExtras = this.savedExtras.filter((x) => !(x?.type === 'item' && String(x.label || '').trim().toLowerCase() === key));
         this.savedExtras.push({ id: 'ext_item_' + Date.now() + '_' + Math.floor(Math.random() * 1000), type: 'item', label: n, hidden: true, updatedAt: new Date().toISOString() });
         let hiddenKept = 0; // keep the newest removals only
         this.savedExtras = this.savedExtras.filter((x) => !(x?.type === 'item' && x.hidden) || ++hiddenKept <= MAX_HIDDEN || String(x.label).trim().toLowerCase() === key);
         this.saveToStorage(STORAGE_KEYS.savedExtras, this.savedExtras);
         this.renderExtraItemsUI();
-        const undo = () => {
-            this.savedExtras = before;
-            this.saveToStorage(STORAGE_KEYS.savedExtras, this.savedExtras);
-            this.renderExtraItemsUI();
-        };
-        if (this.showUndoToast) this.showUndoToast(`"${n}" removed from the list`, undo);
-        else this.showToast?.(`"${n}" removed from the list`);
+        this.showToast?.(`"${n}" removed from the list`); // no Undo here (owner, 11 Dec 2026)
     }
 
     /** After a bill is saved: remember its items (name, unit, rate) for the next bill. */

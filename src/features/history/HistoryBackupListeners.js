@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
+import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { allowWipe } from '../../cloud/sync.js';
 
 export class HistoryBackupListeners {
@@ -21,7 +22,7 @@ export class HistoryBackupListeners {
             this.confirmDeleteModal({
                 title: '⚠️ Clear All Saved Bills?',
                 itemLabel: `📚 All ${backupBills.length} Saved ${backupBills.length === 1 ? 'Bill / Quotation' : 'Bills & Quotations'}`,
-                message: 'WARNING: All saved bills and quotations will be permanently deleted from the Bill Book! Type "CLEAR ALL" or "I CONFIRM" below to proceed.',
+                message: 'WARNING: All saved bills and quotations will be moved to the Recycle bin (kept 30 days)! Type "CLEAR ALL" or "I CONFIRM" below to proceed.',
                 requireTypeText: ['CLEAR ALL', 'I CONFIRM'],
                 confirmBtnLabel: 'Clear All Bills',
                 onConfirm: () => {
@@ -35,7 +36,9 @@ export class HistoryBackupListeners {
                     this.renderCustomerDirectory();
                     this.applyBrandToUI();
 
+                    binAdd('bill', backupBills);
                     this.showUndoToast(`🗑️ Cleared all ${backupBills.length} bills`, () => {
+                        binRemove('bill', backupBills.map((b) => b.id));
                         this.history = backupBills;
                         this.saveToStorage(STORAGE_KEYS.history, this.history, []);
                         this.renderHistoryList();

@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { ratesForSnapshot } from '../../core/billRates.js';
 import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
@@ -731,7 +732,9 @@ export class HistoryMixin {
                         this.renderCustomerDirectory();
                         this.applyBrandToUI();
 
+                        binAdd('bill', [deletedBill]);
                         this.showUndoToast(`🗑️ Deleted #${deletedBill.billNo}`, () => {
+                            binRemove('bill', [deletedBill.id]);
                             if (!this.history.some(h => h.id === deletedBill.id)) {
                                 const insertAt = Math.min(origIdx, this.history.length);
                                 this.history.splice(insertAt, 0, deletedBill);

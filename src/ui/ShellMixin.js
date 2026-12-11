@@ -304,6 +304,12 @@ export class ShellMixin {
         this.showToast(`↩️ ${this.describeUndo(msg).done}`);
     }
 
+    /** A plain message where Undo used to be (owner, 11 Dec 2026): Undo is kept only for
+     *  deleting a bill, a customer, or all bills; those also go to the Recycle bin. */
+    showDoneToast(msg) {
+        this.showToast(msg);
+    }
+
     showUndoToast(msg, onUndo) {
         const container = document.getElementById('toastContainer');
         if (!container) return;
@@ -326,7 +332,7 @@ export class ShellMixin {
 
         const timerId = setTimeout(() => {
             this.dismissToast(el);
-        }, 10000);
+        }, 6000);
 
         this.lastUndoState = {
             msg,

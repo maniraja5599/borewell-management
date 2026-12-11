@@ -244,7 +244,7 @@ export class RateListeners {
             }));
             this.renderMasterSlabsGrid();
             this.calculateAndRender();
-            this.showUndoToast(`Standard ladder from ₹${base}/ft (1–2200 ft)`, () => {
+            this.showDoneToast(`Standard ladder from ₹${base}/ft (1–2200 ft)`, () => {
                 this.rates.slabRates = before;
                 this.renderMasterSlabsGrid();
                 this.calculateAndRender();

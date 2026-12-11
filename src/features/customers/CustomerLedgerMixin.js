@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { binAdd, binRemove } from '../bin/recycleBin.js';
 
 /** ₹63,500 · ₹1.2L · ₹2.4Cr: short enough for a small chip. */
 export function shortINR(n) {
@@ -370,7 +371,9 @@ export class CustomerLedgerMixin {
                 this.renderCustomerSiteSuggestions();
                 this.applyBrandToUI();
 
+                binAdd('customer', [deletedCust]);
                 this.showUndoToast(`🗑️ Deleted "${deletedCust.name}"`, () => {
+                    binRemove('customer', [deletedCust.id]);
                     if (!this.customers.some(x => x.id === deletedCust.id)) {
                         const insertAt = Math.min(origIdx, this.customers.length);
                         this.customers.splice(insertAt, 0, deletedCust);

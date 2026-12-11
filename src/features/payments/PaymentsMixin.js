@@ -721,7 +721,7 @@ export class PaymentsMixin {
         this.refreshAfterBillPaymentChange(item);
         this.updateRecordPaymentDiscountHint();
 
-        this.showUndoToast(`🗑️ Removed ${this.describePaymentEntry(removed)}`, () => {
+        this.showDoneToast(`🗑️ Removed ${this.describePaymentEntry(removed)}`, () => {
             // The bill may have been saved again (a new object) since: put it back on the current one.
             const cur = (this.history || []).find(h => h.id === billId);
             if (!cur) return;

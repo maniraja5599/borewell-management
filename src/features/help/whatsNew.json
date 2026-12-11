@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.57.0",
+        "date": "2026-12-11",
+        "headline": "Recycle bin",
+        "items": [
+            {
+                "icon": "trash-2",
+                "title": "Deleted by mistake? Get it back",
+                "text": "Menu → Recycle bin keeps deleted bills and customers for 30 days. Tap Restore to put one back."
+            },
+            {
+                "icon": "undo-2",
+                "title": "Undo only where it matters",
+                "text": "Undo now shows only after deleting a bill, a customer or all bills (6 seconds). Other changes show a short message."
+            }
+        ]
+    },
+    {
         "version": "2.56.0",
         "date": "2026-12-11",
         "headline": "Re-Bore made clear",
