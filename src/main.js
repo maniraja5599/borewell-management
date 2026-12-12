@@ -68,6 +68,7 @@ import { initPayReminder } from './features/pay/payUI.js';
 import { initStockCard } from './features/stock/stockHub.js';
 import { initRemindersBox } from './features/reminders/remindersBox.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
+import { initAdvDiscChips } from './features/bill/advDiscChips.js';
 import { initBackGuard } from './ui/backGuard.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -150,6 +151,7 @@ async function boot() {
         if (FEATURES.pipeStock) initStockCard(window.boreBillApp); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)
         initPayReminder(window.boreBillApp); // 2 Charging: owner pays rigs by UPI (sets app.openPay); Bills card 15 days before the end
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
+        initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
         initRemindersBox(); // 1d: the reminder cards on Bills in one box, most urgent first, top 3 + Show more
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)

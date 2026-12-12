@@ -88,10 +88,12 @@ export class BillFlowMixin {
         }
         const previewBtnBal = document.getElementById('previewBtnBalanceDue');
         if (previewBtnBal && res) {
-            if (res.advancePaidAmount > 0 && res.balancePayable > 0) {
+            // Total and Due always on the button (owner, 12 Dec 2026): fully paid shows "Paid ✓".
+            if (res.grandTotal > 0) {
                 previewBtnBal.style.display = 'inline-block';
-                previewBtnBal.className = 'preview-btn-due-tag';
-                previewBtnBal.textContent = `Due: ${this.formatINR(res.balancePayable)}`;
+                const paid = res.advancePaidAmount > 0 && res.balancePayable <= 0;
+                previewBtnBal.className = `preview-btn-due-tag${paid ? ' fully-paid' : ''}`;
+                previewBtnBal.textContent = paid ? 'Paid ✓' : `Due: ${this.formatINR(res.balancePayable)}`;
             } else {
                 previewBtnBal.style.display = 'none';
             }

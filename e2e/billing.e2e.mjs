@@ -79,6 +79,8 @@ await step('2 typed values reach the bill', async () => {
     check('2e new look: top strip shows #SM-101 · date; New bill sits beside Preview; no sideways scroll',
         v3.on && /#SM-101 · \d{2} \w{3} \d{4}/.test(v3.meta) && v3.fresh && v3.preview && v3.sameRow && v3.inside && !v3.hScroll, v3);
     await p.screenshot({ path: `${OUT}/b1_entry.png`, fullPage: true });
+    const ad = await app(() => ({ chips: [...document.querySelectorAll('#advDiscChips .nb-ad-chip')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()), due: document.getElementById('previewBtnBalanceDue')?.textContent, vis: document.getElementById('previewBtnBalanceDue')?.style.display, oldBtn: getComputedStyle(document.getElementById('extraChargesToggleBtn')).display }));
+    check('2f Advance / Discount chips show the amounts; button shows Due ₹63,500', /Advance ₹20,000/.test(ad.chips[0] || '') && /Discount ₹1,000/.test(ad.chips[1] || '') && ad.due === 'Due: ₹63,500' && ad.vis !== 'none' && ad.oldBtn === 'none', ad);
 });
 
 // ---------- 3. preview / receipt ----------

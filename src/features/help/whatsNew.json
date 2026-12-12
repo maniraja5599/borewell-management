@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.70.0",
+        "date": "2026-12-13",
+        "headline": "Advance and discount in one tap",
+        "items": [
+            {
+                "icon": "wallet",
+                "title": "＋ Advance  ＋ Discount",
+                "text": "Two buttons just above Preview & Save. Tap to type the amount; ✕ clears it. The Preview & Save button now shows the total and what is still due."
+            }
+        ]
+    },
+    {
         "version": "2.69.0",
         "date": "2026-12-13",
         "headline": "Your first bill in 1 minute",
