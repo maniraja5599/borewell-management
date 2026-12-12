@@ -24,7 +24,19 @@ export async function startHarness(label) {
     p.on('console', (m) => { if (m.type() === 'error' && !/GSI|supabase|Failed to load resource/i.test(m.text())) errors.push('console: ' + m.text()); });
     p.on('dialog', async (d) => { errors.push('native dialog: ' + d.message()); await d.dismiss(); });
     await p.setRequestInterception(true);
-    p.on('request', (r) => (/supabase\.co|accounts\.google\.com|wa\.me|api\.whatsapp/.test(r.url()) ? r.abort() : r.continue()));
+    // Cloud is blocked. A test can answer chosen server calls with fake data: rpcStub('drillrig_team', () => ({...})).
+    const stubs = new Map();
+    const rpcStub = (name, fn) => stubs.set(name, fn);
+    p.on('request', (r) => {
+        const m = /supabase\.co\/rest\/v1\/rpc\/([a-z_]+)/.exec(r.url());
+        if (m && stubs.has(m[1])) {
+            if (r.method() === 'OPTIONS') return r.respond({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' } });
+            let body = {};
+            try { body = JSON.parse(r.postData() || '{}'); } catch { /* ignore */ }
+            return r.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(stubs.get(m[1])(body)) });
+        }
+        return /supabase\.co|accounts\.google\.com|wa\.me|api\.whatsapp/.test(r.url()) ? r.abort() : r.continue();
+    });
     const cdp = await p.target().createCDPSession();
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL.replace(/\//g, '\\') });
     // Headless Chrome cannot show a share sheet: test the download path (the share path is checked separately).
@@ -72,5 +84,5 @@ export async function startHarness(label) {
         process.exitCode = pass === results.length ? 0 : 1;
     }
 
-    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish };
+    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub };
 }

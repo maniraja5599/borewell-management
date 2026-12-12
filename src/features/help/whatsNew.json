@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.63.0",
+        "date": "2026-12-13",
+        "headline": "Team & Rigs, simpler",
+        "items": [
+            {
+                "icon": "truck",
+                "title": "Rigs and People tabs",
+                "text": "Rigs: one short card per rig. Tap a rig to rename it, see its people and vehicles, or archive it. People: everyone in one list by what they do."
+            },
+            {
+                "icon": "user-plus",
+                "title": "One Add person",
+                "text": "Pick Manager, Office staff or Partner, then their rig, and send the invite on WhatsApp."
+            }
+        ]
+    },
+    {
         "version": "2.62.0",
         "date": "2026-12-13",
         "headline": "Vehicle value and loan EMI reminder",

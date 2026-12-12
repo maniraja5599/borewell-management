@@ -118,16 +118,21 @@ export function openVehicles(app, { rigId = null } = {}) {
         const list = readVehicles();
         const shown = sel === 'all' ? rigs : rigs.filter((r) => r.id === sel);
         const count = rigs.reduce((n, r) => n + vehiclesOf(list, r.id).length, 0);
-        sheet.setSub(rigs.length > 1 ? `${rigs.length} rigs · ${count} vehicles & machines` : `${count} vehicles & machines`);
+        const what = count === 1 ? '1 vehicle / machine' : `${count} vehicles & machines`;
+        sheet.setSub(rigs.length > 1 ? `${rigs.length} rigs · ${what}` : what);
         const dated = papersDue(list, rigs.map((r) => r.id), todayYmd());
         const dueN = dated.filter((x) => x.state !== 'ok').length;
         const svc = servicesDue(list, rigs.map((r) => r.id));
         const svcDue = svc.filter((x) => x.state === 'over' || x.state === 'soon').length;
-        sheet.body.replaceChildren(...[
+        // Papers / Service / Value & loan / Readings: small tiles, two in a row (alignment check, 13 Dec 2026).
+        const acts = [
             dated.length ? btn(dueN ? `Papers due · ${dueN}` : 'Papers', { kind: 'soft', ic: 'file-text', cls: 'pp-open', onclick: () => openPapers(app, { rigId: sel === 'all' ? null : sel }) }) : null,
             svc.length ? btn(svcDue ? `Service · ${svcDue} due` : 'Service', { kind: 'soft', ic: 'wrench', cls: 'pp-open', onclick: () => openService(app, { rigId: sel === 'all' ? null : sel }) }) : null,
             isOwnerOrLocal() && list.some((v) => !v.unit && !v.deleted) ? btn('Value & loan', { kind: 'soft', ic: 'landmark', cls: 'pp-open', onclick: () => openMoney(app, sel === 'all' ? rigs[0].id : sel) }) : null,
-            rigs.some((r) => serviceVehicles(list, r.id).length) ? btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }) : null,
+            rigs.some((r) => serviceVehicles(list, r.id).length) ? btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }) : null
+        ].filter(Boolean);
+        sheet.body.replaceChildren(...[
+            acts.length ? el('div', { class: 'un-acts-grid' }, acts) : null,
             rigs.length > 1 ? chips('unRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], {
                 value: sel, onChange: (k) => { sel = k; render(); }
             }) : null,

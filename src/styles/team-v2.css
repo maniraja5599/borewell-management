@@ -481,3 +481,18 @@
 .toast-msg.toast-undo-bar { position: relative; overflow: hidden; }
 .toast-msg.toast-undo-bar::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #22c55e; transform-origin: left; animation: undoLine 6s linear forwards; }
 @keyframes undoLine { to { transform: scaleX(0); } }
+
+/* Team & Rigs, clean (13 Dec 2026): Rigs | People tabs, one short card per rig, rig page */
+.tt-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tt-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 12px; border: 1px solid var(--pp-line); background: #fff; color: var(--pp-ink); font: 700 14px/1.1 Inter, sans-serif; cursor: pointer; }
+.tt-tab svg { width: 17px; height: 17px; }
+.tt-tab.is-on { background: var(--pp-pri); border-color: var(--pp-pri); color: #fff; }
+.tt-rigrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.tt-rigrow .tt-rig-txt strong { font-size: 16px; }
+.tt-rigrow-who { color: var(--pp-ink) !important; font-weight: 600 !important; }
+.tt-backrow { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 40px; padding: 0 12px 0 6px; border-radius: 10px; border: 1px solid var(--pp-line); background: #fff; color: var(--pp-pri); font: 700 14px/1 Inter, sans-serif; cursor: pointer; }
+.tt-backrow svg { width: 18px; height: 18px; }
+.tt-card.is-warn { border-color: #fde68a; background: #fffbeb; }
+.tt-addperson { width: 100%; }
+.tt-card > .tt-list:first-child { margin-top: 0; }
+.tt-content .un-rig-line > span { display: flex; flex-direction: column; gap: 2px; }

@@ -4,7 +4,7 @@
 import { comingSoonVoteLink } from '../../config/plans.js';
 
 export const COMING_SOON = [
-    { key: 'vehicles', title: 'Vehicles', sub: 'Insurance & service', ask: 'vehicle insurance, tax and service reminders' },
+    // Vehicles left this list on 13 Dec 2026: it is live (Menu → Vehicles).
     { key: 'staff', title: 'Staff', sub: 'Attendance & wages', ask: 'staff management' },
     { key: 'stock', title: 'Stock', sub: 'Pipes, bits, diesel', ask: 'stock management' },
     { key: 'pnl', title: 'Profit & Loss', sub: 'Profit on every bore', ask: 'the profit & loss report' }

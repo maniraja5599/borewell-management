@@ -74,7 +74,7 @@ async function rpc(name, args) {
 
 function rigStatus(rig) {
     const st = rigPlanStatus(rig);
-    return { text: st.line, cls: st.cls };
+    return { text: st.line, short: st.pill, cls: st.cls };
 }
 
 const checkedIds = (root, name) => [...root.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
@@ -195,7 +195,8 @@ function openSheet(app) {
     const msg = el('div', { class: 'tt-msg', role: 'alert', hidden: true });
     const sub = el('p', { text: 'Who works on which rig' });
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    // Escape / phone back: from a rig page back to the list, otherwise close.
+    const onKey = (e) => { if (e.key !== 'Escape') return; if (rigOpen) { rigOpen = null; render(); return; } close(); };
     const scroller = el('div', { class: 'tt-body' }, [msg, body]);
     const overlay = el('div', { class: 'tm-overlay tt-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, [
         el('div', { class: 'tt-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tmTitle' }, [
@@ -246,6 +247,14 @@ function openSheet(app) {
                 def.bill_prefix = brandPrefix;
             } catch { /* another rig already uses it: shown as is */ }
         }
+        render();
+    }
+
+    // Two tabs (owner's pick, 13 Dec 2026): Rigs | People. Tap a rig = its own page.
+    let tab = 'rigs';
+    let rigOpen = null;
+    function render() {
+        if (!team) return;
         const active = team.rigs.filter((r) => !r.archived);
         const archived = team.rigs.filter((r) => r.archived);
         const activeIds = new Set(active.map((r) => r.id));
@@ -254,31 +263,59 @@ function openSheet(app) {
         const staff = team.members.filter((m) => m.role !== 'owner');
         const noRig = staff.filter((m) => onRig(m.role) && !(m.rig_ids || []).some((id) => activeIds.has(id)));
         const noRigInvites = team.invites.filter((iv) => onRig(iv.role) && !(iv.rig_ids || []).some((id) => activeIds.has(id)));
-        const people = team.members.length;
-        sub.textContent = `${active.length} rig${active.length === 1 ? '' : 's'} · ${people} ${people === 1 ? 'person' : 'people'}`;
+        const openInvites = team.invites.filter((iv) => !iv.declined && !iv.expired).length;
+        const people = team.members.length + openInvites;
+        sub.textContent = `${active.length} rig${active.length === 1 ? '' : 's'} · ${people} ${people === 1 ? 'person' : 'people'}${openInvites ? ` (${openInvites} invited)` : ''}`;
         // No staff and nobody invited yet: the 3 steps open at the top; later they sit under "More".
         const firstTime = !staff.length && !team.invites.some((iv) => iv.role !== 'owner');
-        body.replaceChildren(...[
-            firstTime ? howToSteps(true) : null,
-            label(active.length === 1 ? 'Your rig' : 'Your rigs', active.length > 1 ? String(active.length) : null),
-            ...active.map((r) => rigCard(r)),
-            isOwner ? addRigCard() : null,
-            isOwner ? label('Office staff') : null,
-            isOwner ? officeCard() : null,
-            isOwner ? label('Payments by staff') : null,
-            isOwner ? paymentEditCard(app) : null,
-            isOwner ? label('Owners & partners') : null,
-            isOwner ? ownersCard() : null,
-            isOwner ? label('Offers & referrals') : null,
-            isOwner ? rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } }) : null,
-            noRig.length || noRigInvites.length ? label('Not on a rig yet') : null,
-            noRig.length || noRigInvites.length ? el('div', { class: 'tt-card' }, [
-                el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'They cannot make bills until you give them a rig. Tap a name.' })]),
-                el('div', { class: 'tt-list' }, [...noRig.map((m) => personItem(m)), ...noRigInvites.map((iv) => inviteItem(iv))])
-            ]) : null,
-            label('More'),
-            el('div', { class: 'tt-card tt-folds' }, [firstTime ? null : howToSteps(false), rolesHelp(), isOwner && archived.length ? archivedFold(archived) : null, activityFold()])
-        ].filter(Boolean));
+        const rig = rigOpen && active.find((r) => r.id === rigOpen);
+        if (rigOpen && !rig) rigOpen = null;
+        let kids;
+        if (rig) {
+            kids = rigPage(rig);
+        } else if (tab === 'rigs') {
+            kids = [
+                firstTime ? howToSteps(true) : null,
+                ...active.map((r) => rigRow(r)),
+                isOwner ? addRigCard() : null,
+                isOwner ? label('Offers & referrals') : null,
+                isOwner ? rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } }) : null,
+                isOwner && archived.length ? el('div', { class: 'tt-card tt-folds' }, [archivedFold(archived)]) : null
+            ];
+        } else {
+            const onRigs = team.members.filter((m) => onRig(m.role) && (m.rig_ids || []).some((id) => activeIds.has(id)));
+            const onRigInv = team.invites.filter((iv) => onRig(iv.role) && (iv.rig_ids || []).some((id) => activeIds.has(id)));
+            const office = team.members.filter((m) => m.role === 'office');
+            const officeInv = team.invites.filter((iv) => iv.role === 'office');
+            const owners = team.members.filter((m) => m.role === 'owner');
+            const ownerInv = team.invites.filter((iv) => iv.role === 'owner');
+            const list = (xs, invs, empty) => el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, [
+                ...xs.map((m) => personItem(m)), ...invs.map((iv) => inviteItem(iv)),
+                xs.length || invs.length ? null : el('p', { class: 'tt-empty', text: empty })
+            ])]);
+            kids = [
+                addPersonBlock(isOwner ? ['manager', 'office', 'owner'] : ['manager']),
+                noRig.length || noRigInvites.length ? el('div', { class: 'tt-card is-warn' }, [
+                    el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Not on a rig yet: they cannot make bills until you give them a rig. Tap a name.' })]),
+                    el('div', { class: 'tt-list' }, [...noRig.map((m) => personItem(m)), ...noRigInvites.map((iv) => inviteItem(iv))])
+                ]) : null,
+                label('On rigs', String(onRigs.length + onRigInv.length)),
+                list(onRigs, onRigInv, 'No managers yet. Only you bill on your rigs.'),
+                isOwner ? label('Office', String(office.length + officeInv.length)) : null,
+                isOwner ? list(office, officeInv, 'No office staff yet.') : null,
+                isOwner ? label('Payments by staff') : null,
+                isOwner ? paymentEditCard(app) : null,
+                isOwner ? label('Owners & partners') : null,
+                isOwner ? list(owners, ownerInv, '') : null,
+                label('More'),
+                el('div', { class: 'tt-card tt-folds' }, [firstTime ? null : howToSteps(false), rolesHelp(), activityFold()])
+            ];
+        }
+        const tabs = rig ? el('button', { type: 'button', class: 'tt-backrow', onclick: () => { rigOpen = null; render(); } }, [icon('chevron-left'), el('span', { text: 'All rigs' })])
+            : el('div', { class: 'tt-tabs', role: 'tablist' }, [['rigs', 'truck', `Rigs · ${active.length}`], ['people', 'users', `People · ${people}`]].map(([k, ic, t]) =>
+                el('button', { type: 'button', role: 'tab', class: `tt-tab${tab === k ? ' is-on' : ''}`, 'aria-selected': String(tab === k), onclick: () => { tab = k; render(); } }, [icon(ic), el('span', { text: t })])));
+        body.replaceChildren(...[tabs, ...kids].filter(Boolean));
+        scroller.scrollTo?.({ top: 0 });
         paintIcons();
     }
 
@@ -312,52 +349,77 @@ function openSheet(app) {
     const avatarOf = (name, cls = '') => el('span', { class: `tt-avatar ${cls}`, 'aria-hidden': 'true', text: initial(name) });
     const pillOf = (text, cls) => el('span', { class: `tt-pill ${cls}`, text });
 
-    // ----- one rig: name, status, people, invitations, add person -----
-    function rigCard(r) {
+    // ----- Rigs tab: one short card per rig; tap = the rig page -----
+    function rigRow(r) {
+        const st = rigStatus(r);
+        const people = team.members.filter((m) => m.role !== 'owner' && m.role !== 'office' && (m.rig_ids || []).includes(r.id));
+        const waiting = team.invites.filter((iv) => iv.role !== 'owner' && iv.role !== 'office' && (iv.rig_ids || []).includes(r.id)).length;
+        const vs = vehiclesOf(readVehicles(), r.id).length;
+        const who = people.length ? people.map((m) => m.name || m.email).slice(0, 2).join(', ') + (people.length > 2 ? ` +${people.length - 2}` : '')
+            : waiting ? `${waiting} invite${waiting === 1 ? '' : 's'} waiting` : 'No manager yet';
+        return el('button', { type: 'button', class: 'tt-card tt-rigrow', onclick: () => { rigOpen = r.id; render(); } }, [
+            el('span', { class: 'tt-tile' }, [icon('truck')]),
+            el('span', { class: 'tt-rig-txt' }, [
+                el('strong', { text: r.name }),
+                el('small', { text: `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` }),
+                el('small', { class: 'tt-rigrow-who', text: `${who}${app.openVehicles ? ` · ${vs ? `${vs} vehicle${vs === 1 ? '' : 's'}` : 'no vehicles yet'}` : ''}` })
+            ]),
+            pillOf(st.short, `is-${st.cls}`),
+            el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
+        ]);
+    }
+
+    // ----- a rig page: name, status, its people, add person, vehicles, archive -----
+    function rigPage(r) {
         const st = rigStatus(r);
         const people = team.members.filter((m) => m.role !== 'owner' && m.role !== 'office' && (m.rig_ids || []).includes(r.id));
         const invites = team.invites.filter((iv) => iv.role !== 'owner' && iv.role !== 'office' && (iv.rig_ids || []).includes(r.id));
         const isOwner = (team.my_role || 'owner') === 'owner';
         const firstRig = isOwner && r.is_default && /^rig\s*1$/i.test(String(r.name).trim());
         const editor = rigEditor(r);
-        const addPanel = el('div', { class: 'tt-add-panel', hidden: true });
-        const foot = el('div', { class: 'tt-card-foot' });
-        const addBtn = btn('Add person to this rig', {
-            kind: 'soft', ic: 'user-plus', cls: 'tt-wide',
-            onclick: () => {
-                addPanel.replaceChildren(addPersonForm({ rig: r, roles: ['manager'], onCancel: () => { addPanel.hidden = true; foot.hidden = false; } }));
-                addPanel.hidden = false;
-                foot.hidden = true;
-                paintIcons();
-                addPanel.querySelector('input')?.focus();
-            }
-        });
-        foot.append(addBtn);
         const editBtn = el('button', {
             type: 'button', class: 'tt-icon-btn', 'aria-label': `Edit ${r.name}`, title: 'Edit rig',
             onclick: () => { editor.hidden = !editor.hidden; editBtn.classList.toggle('is-on', !editor.hidden); }
         }, [icon('pencil')]);
-        return el('div', { class: 'tt-card tt-rig' }, [
-            el('div', { class: 'tt-rig-head' }, [
-                el('span', { class: 'tt-tile' }, [icon('truck')]),
-                el('div', { class: 'tt-rig-txt' }, [
-                    el('strong', { text: r.name }),
-                    el('small', { text: `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` })
+        return [
+            el('div', { class: 'tt-card tt-rig' }, [
+                el('div', { class: 'tt-rig-head' }, [
+                    el('span', { class: 'tt-tile' }, [icon('truck')]),
+                    el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` })]),
+                    isOwner ? editBtn : null
                 ]),
-                isOwner ? editBtn : null
+                el('div', { class: 'tt-rig-meta' }, [pillOf(st.text, `is-${st.cls}`)]),
+                firstRig ? el('p', { class: 'tt-note is-tip' }, [icon('lightbulb'), el('span', { text: 'We made this rig when you signed up. Tap the pencil to change the name to your lorry number.' })]) : null,
+                editor
             ]),
-            el('div', { class: 'tt-rig-meta' }, [pillOf(st.text, `is-${st.cls}`)]),
-            vehiclesLine(r),
-            firstRig ? el('p', { class: 'tt-note is-tip' }, [icon('lightbulb'), el('span', { text: 'We made this rig when you signed up. Tap the pencil to change the name to your lorry number.' })]) : null,
-            editor,
-            el('div', { class: 'tt-list' }, [
-                ...people.map((m) => personItem(m)),
-                ...invites.map((iv) => inviteItem(iv)),
-                people.length || invites.length ? null : el('p', { class: 'tt-empty', text: 'No manager yet. Only you bill on this rig.' })
+            label(`People on ${r.name}`, String(people.length + invites.length)),
+            el('div', { class: 'tt-card' }, [
+                el('div', { class: 'tt-list' }, [
+                    ...people.map((m) => personItem(m, { hideRigs: true })),
+                    ...invites.map((iv) => inviteItem(iv)),
+                    people.length || invites.length ? null : el('p', { class: 'tt-empty', text: 'No manager yet. Only you bill on this rig.' })
+                ])
             ]),
-            foot,
-            addPanel
-        ]);
+            addPersonBlock(['manager'], r),
+            app.openVehicles ? label('This rig') : null,
+            vehiclesLine(r)
+        ];
+    }
+
+    /** "+ Add person" button that opens the one add-person form in place. */
+    function addPersonBlock(roles, rig = null) {
+        const panel = el('div', { class: 'tt-add-panel', hidden: true });
+        const open = el('button', {
+            type: 'button', class: 'tt-dashed tt-addperson',
+            onclick: () => {
+                panel.replaceChildren(addPersonForm({ rig, roles, onCancel: () => { panel.hidden = true; open.hidden = false; } }));
+                panel.hidden = false;
+                open.hidden = true;
+                paintIcons();
+                panel.querySelector('input')?.focus();
+            }
+        }, [icon('user-plus'), el('span', { text: rig ? `Add person to ${rig.name}` : 'Add person' })]);
+        return el('div', {}, [open, panel]);
     }
 
     // Vehicles & machines of this rig (rig units, 11 Dec 2026): one line, tap = the list.
@@ -422,62 +484,16 @@ function openSheet(app) {
         const open = el('button', {
             type: 'button', class: 'tt-dashed',
             onclick: () => { form.hidden = false; open.hidden = true; newName.focus(); }
-        }, [icon('plus'), el('span', { text: 'Add another rig' })]);
+        }, [icon('plus'), el('span', { text: 'Add rig' })]);
         return el('div', {}, [open, form]);
     }
 
-    // ----- office staff: every rig, only what the owner ticks -----
-    function officeCard() {
-        const people = team.members.filter((m) => m.role === 'office');
-        const invites = team.invites.filter((iv) => iv.role === 'office');
-        const panel = el('div', { class: 'tt-add-panel', hidden: true });
-        const foot = el('div', { class: 'tt-card-foot' }, [btn('Add office staff', {
-            ic: 'user-plus', cls: 'tt-wide',
-            onclick: () => {
-                panel.replaceChildren(addPersonForm({ rig: null, roles: ['office'], onCancel: () => { panel.hidden = true; foot.hidden = false; } }));
-                panel.hidden = false;
-                foot.hidden = true;
-                paintIcons();
-                panel.querySelector('input')?.focus();
-            }
-        })]);
-        return el('div', { class: 'tt-card' }, [
-            el('p', { class: 'tt-hint is-top', text: ROLE_INFO.office.text }),
-            el('div', { class: 'tt-list' }, [
-                ...people.map((m) => personItem(m)), ...invites.map((iv) => inviteItem(iv)),
-                people.length || invites.length ? null : el('p', { class: 'tt-empty', text: 'No office staff yet.' })
-            ]),
-            foot, panel
-        ]);
-    }
-
-    // ----- owners / partners -----
-    function ownersCard() {
-        const owners = team.members.filter((m) => m.role === 'owner');
-        const invites = team.invites.filter((iv) => iv.role === 'owner');
-        const panel = el('div', { class: 'tt-add-panel', hidden: true });
-        const foot = el('div', { class: 'tt-card-foot' }, [btn('Add a partner (owner)', {
-            ic: 'user-plus', cls: 'tt-wide',
-            onclick: () => {
-                panel.replaceChildren(addPersonForm({ rig: null, roles: ['owner'], onCancel: () => { panel.hidden = true; foot.hidden = false; } }));
-                panel.hidden = false;
-                foot.hidden = true;
-                paintIcons();
-                panel.querySelector('input')?.focus();
-            }
-        })]);
-        return el('div', { class: 'tt-card' }, [
-            el('p', { class: 'tt-hint is-top', text: 'Full access to every rig, bill, rate and setting. Add only family or business partners.' }),
-            el('div', { class: 'tt-list' }, [...owners.map((m) => personItem(m)), ...invites.map((iv) => inviteItem(iv))]),
-            foot, panel
-        ]);
-    }
-
     // ----- a person (member) -----
-    function personItem(m) {
+    function personItem(m, { hideRigs = false } = {}) {
         const name = `${m.name || m.email || 'Staff'}${m.is_me ? ' (you)' : ''}`;
         const contact = m.phone ? showPhone(m.phone) : m.email || '';
-        const subText = [m.is_creator ? 'Started the company' : '', contact].filter(Boolean).join(' · ');
+        const rigNames = !hideRigs && (m.role === 'manager' || m.role === 'driver') ? team.rigs.filter((r) => !r.archived && (m.rig_ids || []).includes(r.id)).map((r) => r.name).join(', ') : '';
+        const subText = [m.is_creator ? 'Started the company' : '', rigNames, contact].filter(Boolean).join(' · ');
         const pill = pillOf(ROLE_LABEL[m.role] || m.role, `is-${m.role}`);
         // You cannot change yourself here, and nobody else can change the person who started the company.
         if (m.is_me || m.is_creator) return item({ avatar: avatarOf(m.name || m.email), title: name, subText, pill });
@@ -579,6 +595,12 @@ function openSheet(app) {
         const found = el('div', { class: 'tt-found', hidden: true, 'aria-live': 'polite' });
         const sendBtn = btn('Send on WhatsApp', { kind: 'pri', ic: 'send' });
         const perms = roles.includes('office') ? permChecks(DEFAULT_OFFICE_PERMS, `ttNewPerms${uid}`) : null;
+        const liveRigs = team.rigs.filter((r) => !r.archived);
+        // No rig given (People tab): managers pick their rig(s) here; one rig = ticked already.
+        const rigPick = !rig && roles.includes('manager') ? rigChips(team.rigs, liveRigs.length === 1 ? [liveRigs[0].id] : [], `ttNewRigs${uid}`) : null;
+        const rigBlock = rigPick ? el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Which rig?' }), rigPick]) : null;
+        const permBlock = perms ? el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'What can they do?' }), perms]) : null;
+        const showRole = () => { if (rigBlock) rigBlock.hidden = role !== 'manager'; if (permBlock) permBlock.hidden = role !== 'office'; };
         const extra = () => (role === 'office' && perms ? { p_perms: permsOf(perms, `ttNewPerms${uid}`) } : {});
         const setSendLabel = () => { sendBtn.querySelector('span').textContent = byEmail ? 'Send invite' : 'Send on WhatsApp'; };
 
@@ -638,8 +660,10 @@ function openSheet(app) {
             switchBtn.textContent = byEmail ? 'Invite by mobile number instead' : 'Invite by Gmail address instead';
         });
         sendBtn.addEventListener('click', () => {
-            const rigIds = role !== 'manager' || !rig ? [] : [rig.id];
-            const where = rig ? ` on ${rig.name}` : '';
+            const rigIds = role !== 'manager' ? [] : rig ? [rig.id] : checkedIds(rigPick, `ttNewRigs${uid}`);
+            if (role === 'manager' && !rigIds.length) { say('Choose their rig'); return undefined; }
+            const names = team.rigs.filter((r) => rigIds.includes(r.id)).map((r) => r.name).join(', ');
+            const where = names ? ` on ${names}` : '';
             if (byEmail) {
                 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) { say('Enter their Gmail address'); email.focus(); return undefined; }
                 return run(() => rpc('drillrig_invite', { p_company: company, p_email: email.value, p_role: role, p_rig_ids: rigIds, ...extra() }),
@@ -662,16 +686,17 @@ function openSheet(app) {
                 if (win) win.location.href = url; else window.location.href = url;
             }, `Invite sent to ${nameIn.value.trim() || showPhone(v.fullPhone)}${where}. They tap the link, sign in and tap Accept (link works 7 days).`);
         });
+        showRole();
         return el('div', { class: 'tt-form' }, [
             el('div', { class: 'tt-form-head' }, [
-                el('strong', { text: rig ? `Add a manager to ${rig.name}` : roles.includes('office') ? 'Add office staff' : 'Add a partner (owner)' }),
+                el('strong', { text: rig ? `Add a manager to ${rig.name}` : 'Add person' }),
                 el('button', { type: 'button', class: 'tt-icon-btn is-sm', 'aria-label': 'Cancel', onclick: onCancel }, [icon('x')])
             ]),
             phoneBlock, emailBlock,
             roles.length > 1 ? el('span', { class: 'tt-mini', text: 'What will they do?' }) : null,
-            roles.length > 1 ? roleCards(`ttRole${uid}`, roles, role, (r) => { role = r; }) : el('p', { class: 'tt-hint', text: ROLE_INFO[roles[0]].text }),
-            perms ? el('span', { class: 'tt-mini', text: 'What can they do?' }) : null,
-            perms,
+            roles.length > 1 ? roleCards(`ttRole${uid}`, roles, role, (r) => { role = r; showRole(); }) : el('p', { class: 'tt-hint', text: ROLE_INFO[roles[0]].text }),
+            rigBlock,
+            permBlock,
             el('div', { class: 'tt-acts is-two' }, [btn('Cancel', { onclick: onCancel }), sendBtn]),
             switchBtn
         ]);
@@ -693,7 +718,7 @@ function openSheet(app) {
     /** "How to add your staff": 3 steps (open card the first time, a fold after that). */
     function howToSteps(open) {
         const steps = [
-            ['user-plus', 'Add them here', 'On their rig below, tap "Add person to this rig". Type their mobile number and name. They join as Manager of that rig.'],
+            ['user-plus', 'Add them here', 'In People, tap "Add person" (or open a rig and add them there). Type their mobile number and name, and pick their rig.'],
             ['message-circle', 'Send the invite on WhatsApp', 'DrillRig opens WhatsApp with a ready message and link. Tap Send.'],
             ['circle-check', 'They tap Accept', 'They open the link, sign in with their Google account and tap Accept. Their bills then come under your rig, on your phone too.']
         ];
@@ -718,7 +743,7 @@ function openSheet(app) {
             ])),
             el('div', { class: 'tt-example' }, [
                 el('span', { class: 'tt-mini', text: 'Example' }),
-                el('p', { text: 'Murugan manages TN 28 AB 1234. Tap "Add person to this rig", type his mobile and name, Send. He taps the WhatsApp link, signs in and taps Accept. His bills come under TN 28 AB 1234 with "by Murugan" on them, on your phone too. Operators and helpers who do not use the app go in Workers instead.' })
+                el('p', { text: 'Murugan manages TN 28 AB 1234. Open People → Add person, type his mobile and name, pick TN 28 AB 1234, Send. He taps the WhatsApp link, signs in and taps Accept. His bills come under TN 28 AB 1234 with "by Murugan" on them, on your phone too. Operators and helpers who do not use the app go in Workers instead.' })
             ]),
             el('p', { class: 'tt-hint', text: 'Already using DrillRig for their own business? They keep it. After Accept they can switch between the two in Settings; nothing is mixed.' })
         ]);
