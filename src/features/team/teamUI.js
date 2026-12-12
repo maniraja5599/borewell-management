@@ -12,6 +12,7 @@ import { syncNow } from '../../cloud/sync.js';
 import { renewLink, PLANS } from '../../config/plans.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { slot3d } from '../../ui/icons3d.js';
 import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
@@ -172,7 +173,7 @@ export function initTeamUI(app) {
         const rigs = a.rigs.filter((r) => !r.archived);
         const ended = rigs.filter((r) => !r.active).length;
         card.replaceChildren(
-            el('span', { class: 'tt-tile' }, [icon('users')]),
+            slot3d('tt-tile', 'users', 34),
             el('span', { class: 'tt-entry-txt' }, [
                 el('strong', { text: 'Team & Rigs' }),
                 el('small', { text: `${rigs.map((r) => r.name).join(', ') || 'Rig 1'}${ended ? ` · ${ended} need renewal` : ' · add managers & office staff'}` })

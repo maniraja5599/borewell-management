@@ -283,3 +283,6 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 #tab-brand .settings-menu .smr-ic.is-3d svg { width: 30px !important; height: 30px !important; stroke: none; }
 #tab-rates .rmr-ic.is-3d svg { width: 32px !important; height: 32px !important; stroke: none; }
 .ic3d { stroke: none; display: block; }
+.tt-tile.is-3d, .plan-ic.is-3d { background: transparent !important; box-shadow: none !important; }
+.tt-tile.is-3d svg { width: 34px !important; height: 34px !important; }
+.plan-ic.is-3d svg { width: 32px !important; height: 32px !important; }

@@ -2,6 +2,7 @@
 // (the normal save path, so cloud sync sends it again); Delete forever drops it from the bin.
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { openSheet } from '../../ui/sheet.js';
+import { svg3d } from '../../ui/icons3d.js';
 import { readBin, writeBin, addEntries, removeItems, daysLeft, BIN_DAYS } from './binStore.js';
 
 export function binAdd(kind, items) { writeBin(addEntries(readBin(), kind, items)); paintMenuCount(); }
@@ -130,7 +131,7 @@ export function initRecycleBin(app) {
     if (!support || menuRow) return;
     menuRow = el('button', 'set-menu-row set-seg-bin');
     menuRow.type = 'button';
-    menuRow.innerHTML = '<span class="smr-ic"><i data-lucide="trash-2" class="icon-xs"></i></span>'
+    menuRow.innerHTML = '<span class="smr-ic is-3d">' + svg3d('trash-2', 30) + '</span>'
         + '<span class="smr-tx"><strong>Recycle bin <span class="bin-count" hidden></span></strong><small>Deleted bills and customers, 30 days</small></span>'
         + '<span class="smr-chev" aria-hidden="true">›</span>';
     menuRow.addEventListener('click', () => openRecycleBin(app));

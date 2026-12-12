@@ -6,6 +6,7 @@ import { isEarlyAccess, earlyAccessEndLabel, earlyAccessDaysLeft, renewLink } fr
 import { planSummary } from '../team/rigPlan.js';
 import { el } from '../../ui/sheet.js';
 import { icon } from '../../ui/icon.js';
+import { slot3d } from '../../ui/icons3d.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -34,7 +35,7 @@ export function buildPlanCard(app, vehicles = []) {
     const team = document.getElementById('teamCard');
     return el('div', { class: `plan-card${plan.ended.length ? ' is-bad' : ''}`, id: 'planCard' }, [
         el('div', { class: 'plan-head' }, [
-            el('span', { class: 'plan-ic' }, [icon('star')]),
+            slot3d('plan-ic', 'star', 32),
             el('span', { class: 'plan-head-tx' }, [el('strong', { text: `Your plan · ${plural(plan.count, 'rig')}` }), el('small', { text: sub })]),
             headPill
         ]),
