@@ -38,12 +38,25 @@ export function initAdvDiscChips(app) {
                 paint();
                 return;
             }
-            if ($('extraChargesDrawer')?.style.display === 'none') $('extraChargesToggleBtn')?.click();
+            // Each chip opens only its own box (owner, 13 Dec 2026): Advance shows the advance box and
+            // the balance due, Discount only the discount box. Tapping the open one again closes it.
+            const dr = $('extraChargesDrawer');
+            if (!dr) return;
+            const mode = field === 'advancePaidAmount' ? 'advance' : 'discount';
+            const open = dr.style.display !== 'none';
+            if (open && dr.dataset.only === mode) { dr.style.display = 'none'; return; }
+            dr.dataset.only = mode;
+            const head = dr.querySelector('.sheet-head h4 span');
+            if (head) head.textContent = mode === 'advance' ? 'Advance paid' : 'Discount';
+            if (!open) $('extraChargesToggleBtn')?.click();
             setTimeout(() => { input.scrollIntoView({ behavior: 'smooth', block: 'center' }); input.focus(); input.select?.(); }, 80);
         });
         return { b, txt, x, field, label };
     });
     row.append(...chips.map((c) => c.b));
+    // Mark the two boxes so the drawer can show one at a time.
+    $('advancePaidAmount')?.closest('.field-group')?.classList.add('ad-adv-group');
+    $('discountAmount')?.closest('.field-group')?.classList.add('ad-disc-group');
     bar.before(row);
     function paint() {
         // Only once the bill boxes show (a customer is picked): before that the boxes are hidden.

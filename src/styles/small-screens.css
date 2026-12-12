@@ -455,3 +455,10 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .nb-ad-x { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 99px; background: #dcfce7; color: #166534; font-size: 12px; }
 .nb-ad-x[hidden] { display: none; }
 #extraChargesToggleBtn { display: none !important; } /* Advance / Discount chips open its drawer now */
+#extraChargesDrawer[data-only="advance"] .ad-disc-group,
+#extraChargesDrawer[data-only="discount"] .ad-adv-group,
+#extraChargesDrawer[data-only="discount"] #advanceBalanceDueBadge { display: none !important; }
+#extraChargesDrawer[data-only] .ad-adv-group, #extraChargesDrawer[data-only] .ad-disc-group { grid-column: 1 / -1; }
+/* New Bill top bar: Clear in red with a delete icon (owner, 13 Dec 2026) */
+.tb-head-clear, html.ui-v3 .live-clear-btn { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; }
+.tb-head-clear:active, html.ui-v3 .live-clear-btn:active { background: #b91c1c !important; }

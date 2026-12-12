@@ -144,7 +144,7 @@ export function initTopBar(app) {
     const hClear = h('button', 'tb-head-clear');
     hClear.type = 'button';
     hClear.setAttribute('aria-label', 'Clear the bill');
-    hClear.innerHTML = '<i data-lucide="rotate-ccw" class="icon-xs"></i><span>Clear</span>';
+    hClear.innerHTML = '<i data-lucide="trash-2" class="icon-xs"></i><span>Clear</span>';
     hClear.addEventListener('click', (e) => { e.stopPropagation(); clear.click(); });
     hDateRow.append(dateBox, hClear);
     hl.append(hLabel, hName, hInfo);

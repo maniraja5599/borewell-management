@@ -81,6 +81,15 @@ await step('2 typed values reach the bill', async () => {
     await p.screenshot({ path: `${OUT}/b1_entry.png`, fullPage: true });
     const ad = await app(() => ({ chips: [...document.querySelectorAll('#advDiscChips .nb-ad-chip')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()), due: document.getElementById('previewBtnBalanceDue')?.textContent, vis: document.getElementById('previewBtnBalanceDue')?.style.display, oldBtn: getComputedStyle(document.getElementById('extraChargesToggleBtn')).display }));
     check('2f Advance / Discount chips show the amounts; button shows Due ₹63,500', /Advance ₹20,000/.test(ad.chips[0] || '') && /Discount ₹1,000/.test(ad.chips[1] || '') && ad.due === 'Due: ₹63,500' && ad.vis !== 'none' && ad.oldBtn === 'none', ad);
+    const vis = () => app(() => { const v = (id) => { const e = document.getElementById(id); return !!e && e.offsetParent !== null; }; return { adv: v('advancePaidAmount'), disc: v('discountAmount'), due: v('advanceBalanceDueBadge'), head: document.querySelector('#extraChargesDrawer .sheet-head h4 span')?.textContent }; });
+    await app(() => document.querySelectorAll('#advDiscChips .nb-ad-chip')[0].click()); await wait(300);
+    const v1 = await vis();
+    await p.screenshot({ path: `${OUT}/b1_advance_only.png` });
+    await app(() => document.querySelectorAll('#advDiscChips .nb-ad-chip')[1].click()); await wait(300);
+    const v2 = await vis();
+    check('2g Advance chip shows only the advance box (+ due); Discount chip only the discount box', v1.adv && !v1.disc && v1.due && v1.head === 'Advance paid' && v2.disc && !v2.adv && !v2.due && v2.head === 'Discount', { v1, v2 });
+    await app(() => document.querySelectorAll('#advDiscChips .nb-ad-chip')[1].click()); await wait(200);
+    check('2h tapping the open chip again closes it', await app(() => document.getElementById('extraChargesDrawer').style.display === 'none'));
 });
 
 // ---------- 3. preview / receipt ----------
