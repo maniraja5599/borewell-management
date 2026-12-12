@@ -9,6 +9,8 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { svg3d, has3d } from '../../ui/icons3d.js';
+import { canAddRig, openAddRig } from '../team/addRig.js';
 import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
@@ -63,16 +65,22 @@ const plateInput = (id, value, placeholder = 'e.g. TN 45 AB 1234') => input(id, 
 // Vehicles list: All units together, or one rig.
 export function openVehicles(app, { rigId = null } = {}) {
     if (!canSeeVehicles()) { app?.showToast?.('Ask the owner for access to vehicles.'); return; }
-    const rigs = unitRigs();
-    let sel = rigId && rigs.some((r) => r.id === rigId) ? rigId : (rigs.length > 1 ? 'all' : rigs[0].id);
-    const sheet = openSheet({ title: 'Vehicles & machines', sub: '', ic: 'truck', onClose: () => window.removeEventListener('drillrig:vehicles-changed', render) });
+    let rigs = unitRigs();
+    // Owner, 13 Dec 2026: first a clean list (Rig 1, Rig 2 … + Add rig); tap a rig for everything of it.
+    let sel = rigId && rigs.some((r) => r.id === rigId) ? rigId : null;
+    const fromList = !sel;
+    const sheet = openSheet({
+        title: 'Vehicles & machines', sub: '', ic: 'truck',
+        onClose: () => window.removeEventListener('drillrig:vehicles-changed', render),
+        onBack: () => { if (sel && fromList) { sel = null; render(); return true; } return false; }
+    });
 
     function vehicleRow(v, list) {
         const t = typeOf(v, list);
         const reads = t.meters.map((m) => readingText(v[m], m)).filter(Boolean).join(' · ');
         const sub = [v.number, reads].filter(Boolean).join(' · ') || 'No details yet';
         const row = item({
-            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true' }, [icon(t.ic)]),
+            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true', 'data-art': t.ic }, [icon(t.ic)]),
             title: vehicleTitle(v, list),
             subText: sub,
             pill: t.custom ? el('span', { class: 'tt-pill un-own', text: 'own type' }) : null,
@@ -114,35 +122,87 @@ export function openVehicles(app, { rigId = null } = {}) {
         ]);
     }
 
-    function render() {
-        const list = readVehicles();
-        const shown = sel === 'all' ? rigs : rigs.filter((r) => r.id === sel);
+    const rigLabel = (r) => `Rig ${rigs.findIndex((x) => x.id === r.id) + 1}`;
+
+    function rigCard(r, list) {
+        const mine = vehiclesOf(list, r.id).sort((a, b) => order(a) - order(b));
+        const kinds = [...new Set(mine.map((v) => typeOf(v, list).label.replace(' vehicle', '')))];
+        const plate = mine.find((v) => v.type === 'rig' && v.number)?.number || '';
+        const named = r.name && r.name !== rigLabel(r) ? r.name : '';
+        const dueN = papersDue(list, [r.id], todayYmd()).filter((x) => x.state !== 'ok').length;
+        const svcN = servicesDue(list, [r.id]).filter((x) => x.state === 'over' || x.state === 'soon').length;
+        const badge = !mine.length ? el('span', { class: 'un-badge is-setup', text: 'Set up' })
+            : dueN ? el('span', { class: 'un-badge', text: `Papers due ${dueN}` })
+            : svcN ? el('span', { class: 'un-badge', text: `Service ${svcN}` }) : null;
+        return el('button', { type: 'button', class: 'un-rigcard', 'data-rig': r.id, onclick: () => { sel = r.id; render(); sheet.scroller.scrollTo({ top: 0 }); } }, [
+            el('span', { class: 'un-rc-ic', 'data-art': 'truck' }),
+            el('span', { class: 'un-rc-txt' }, [
+                el('strong', { text: rigLabel(r) }),
+                el('small', { text: [named, plate && plate !== named ? plate : ''].filter(Boolean).join(' · ') || 'No number yet' }),
+                el('span', { class: 'un-rc-kinds', text: kinds.length ? kinds.join(' · ') : 'Nothing added yet' })
+            ]),
+            badge,
+            el('span', { class: 'un-rc-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
+        ]);
+    }
+
+    function renderList(list) {
         const count = rigs.reduce((n, r) => n + vehiclesOf(list, r.id).length, 0);
+        sheet.setSub(`${rigs.length} rig${rigs.length === 1 ? '' : 's'} · ${count === 1 ? '1 vehicle / machine' : `${count} vehicles & machines`}`);
+        sheet.body.replaceChildren(...[
+            ...rigs.map((r) => rigCard(r, list)),
+            canAddRig() ? el('button', { type: 'button', class: 'un-addrig', onclick: () => openAddRig(app) }, [el('span', { class: 'un-add-ic', 'data-art': 'plus' }), el('span', { text: 'Add rig' })]) : null,
+            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Tap a rig to add its vehicles, papers and service.' })])
+        ].filter(Boolean));
+        paint3d(sheet.body);
+        paintIcons();
+    }
+
+    function render() {
+        rigs = unitRigs();
+        const list = readVehicles();
+        if (!sel || !rigs.some((r) => r.id === sel)) { sel = null; renderList(list); return; }
+        const shown = rigs.filter((r) => r.id === sel);
+        const count = vehiclesOf(list, sel).length;
         const what = count === 1 ? '1 vehicle / machine' : `${count} vehicles & machines`;
         sheet.setSub(rigs.length > 1 ? `${rigs.length} rigs · ${what}` : what);
-        const dated = papersDue(list, rigs.map((r) => r.id), todayYmd());
+        const dated = papersDue(list, [sel], todayYmd());
         const dueN = dated.filter((x) => x.state !== 'ok').length;
-        const svc = servicesDue(list, rigs.map((r) => r.id));
+        const svc = servicesDue(list, [sel]);
         const svcDue = svc.filter((x) => x.state === 'over' || x.state === 'soon').length;
         // Papers / Service / Value & loan / Readings: small tiles, two in a row (alignment check, 13 Dec 2026).
         const acts = [
-            dated.length ? btn(dueN ? `Papers due · ${dueN}` : 'Papers', { kind: 'soft', ic: 'file-text', cls: 'pp-open', onclick: () => openPapers(app, { rigId: sel === 'all' ? null : sel }) }) : null,
-            svc.length ? btn(svcDue ? `Service · ${svcDue} due` : 'Service', { kind: 'soft', ic: 'wrench', cls: 'pp-open', onclick: () => openService(app, { rigId: sel === 'all' ? null : sel }) }) : null,
-            isOwnerOrLocal() && list.some((v) => !v.unit && !v.deleted) ? btn('Value & loan', { kind: 'soft', ic: 'landmark', cls: 'pp-open', onclick: () => openMoney(app, sel === 'all' ? rigs[0].id : sel) }) : null,
-            rigs.some((r) => serviceVehicles(list, r.id).length) ? btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }) : null
+            dated.length ? btn(dueN ? `Papers due · ${dueN}` : 'Papers', { kind: 'soft', ic: 'file-text', cls: 'pp-open', onclick: () => openPapers(app, { rigId: sel }) }) : null,
+            svc.length ? btn(svcDue ? `Service · ${svcDue} due` : 'Service', { kind: 'soft', ic: 'wrench', cls: 'pp-open', onclick: () => openService(app, { rigId: sel }) }) : null,
+            isOwnerOrLocal() && vehiclesOf(list, sel).length ? btn('Value & loan', { kind: 'soft', ic: 'landmark', cls: 'pp-open', onclick: () => openMoney(app, sel) }) : null,
+            serviceVehicles(list, sel).length ? btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel }) }) : null
         ].filter(Boolean);
+        const r = shown[0];
+        sheet.setSub(`${rigLabel(r)}${r.name && r.name !== rigLabel(r) ? ` · ${r.name}` : ''} · ${what}`);
         sheet.body.replaceChildren(...[
+            fromList ? el('button', { type: 'button', class: 'un-back', onclick: () => { sel = null; render(); } }, [icon('chevron-left'), el('span', { text: 'All rigs' })]) : null,
             acts.length ? el('div', { class: 'un-acts-grid' }, acts) : null,
-            rigs.length > 1 ? chips('unRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], {
-                value: sel, onChange: (k) => { sel = k; render(); }
-            }) : null,
-            ...shown.map((r) => rigBlock(r, list)),
+            rigBlock(r, list),
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'One rig with all its vehicles is one unit. None of this is printed on bills.' })])
         ].filter(Boolean));
+        paint3d(sheet.body);
         paintIcons();
     }
     window.addEventListener('drillrig:vehicles-changed', render);
     render();
+}
+
+// 3D art in place of line icons: [data-art] slots, and the Papers / Service / … tiles.
+function paint3d(root) {
+    root.querySelectorAll('[data-art]').forEach((s) => { if (has3d(s.dataset.art)) { s.innerHTML = svg3d(s.dataset.art, s.classList.contains('un-ic') ? 30 : 36); s.classList.add('is-3d'); } });
+    const head = root.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
+    [head, ...root.querySelectorAll('.un-rig-head .tt-tile')].forEach((t) => { if (t && !t.classList.contains('is-3d')) { t.innerHTML = svg3d('truck', 30); t.classList.add('is-3d'); } });
+    const tileArt = { 'file-text': 'file-text', wrench: 'wrench', landmark: 'landmark', gauge: 'gauge', plus: 'plus' };
+    root.querySelectorAll('.pp-open, .un-rig-acts .tt-btn').forEach((b) => {
+        const ic = b.querySelector('[data-lucide], svg.lucide, i');
+        const name = ic?.getAttribute('data-lucide') || [...(ic?.classList || [])].find((c) => c.startsWith('lucide-'))?.slice(7);
+        if (ic && tileArt[name] && has3d(name)) { const sp = document.createElement('span'); sp.className = 'un-tile3d is-3d'; sp.innerHTML = svg3d(name, 24); ic.replaceWith(sp); }
+    });
 }
 
 const ORDER = ['rig', 'support', 'bike', 'compressor', 'generator'];

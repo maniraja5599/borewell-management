@@ -115,3 +115,20 @@
 .un-acts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .un-acts-grid .pp-open { min-height: 44px; padding: 0 10px; font-size: 13.5px; white-space: normal; text-align: center; line-height: 1.2; }
 .un-acts-grid > .pp-open:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* v2.72.0 Vehicles: clean rig list (Rig 1, Rig 2 …) + Add rig; 3D icons */
+.un-rigcard{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;text-align:left;font:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.un-rigcard:active{background:#f8fafc}
+.un-rc-ic{flex:none;width:48px;height:48px;border-radius:14px;background:#fff7ed;display:inline-flex;align-items:center;justify-content:center}
+.un-rc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.un-rc-txt strong{font:800 16px/1.2 Inter,sans-serif;color:#0f172a}
+.un-rc-txt small{font:600 12px/1.3 Inter,sans-serif;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.un-rc-kinds{font:500 11.5px/1.3 Inter,sans-serif;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.un-badge{flex:none;font:800 10.5px/1 Inter,sans-serif;padding:5px 8px;border-radius:999px;background:#fef3c7;color:#b45309;white-space:nowrap}
+.un-badge.is-setup{background:#dbeafe;color:#1d4ed8}
+.un-rc-chev{flex:none;color:#94a3b8;display:inline-flex}
+.un-addrig{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:12px;border:1.5px dashed #16a34a;border-radius:16px;background:#f0fdf4;color:#15803d;font:800 15px/1 Inter,sans-serif;cursor:pointer}
+.un-add-ic{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center}
+.un-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 10px;padding:6px 10px 6px 6px;border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#15803d;font:700 13px/1 Inter,sans-serif;cursor:pointer}
+.un-ic.is-3d{background:transparent!important}
+.un-tile3d{display:inline-flex;flex:none}

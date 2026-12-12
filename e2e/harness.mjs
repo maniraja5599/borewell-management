@@ -75,6 +75,76 @@ export async function startHarness(label) {
         await wait(800);
     }
 
+    /**
+     * Popup check (owner, 13 Dec 2026: "no button or box may sit on top of another in any popup").
+     * In the topmost popup, every visible button / box is scrolled into view and must be the thing
+     * a finger hits at its centre (nothing on top of it: other button, bar, toast …), must not
+     * overlap a sibling control, and must not stick out past the popup's sides.
+     */
+    async function popupProblems(label = '') {
+        return app((label) => {
+            const pops = [...document.querySelectorAll('.tt-overlay, .tm-overlay, [id$="ModalOverlay"]:not([hidden]), .modal-overlay, .unsaved-overlay, [role="dialog"]')]
+                .filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed')
+                .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; });
+            if (!pops.length) return [`${label}: no popup open`];
+            const pop = pops[pops.length - 1];
+            const box = (pop.querySelector('[role="dialog"], .tt-sheet, .modal, .modal-content, .bottom-sheet') || pop).getBoundingClientRect();
+            const sel = 'button, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), select, textarea, a[href], [role="button"]';
+            const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.opacity !== '0' && e.closest('[hidden]') === null && e.offsetParent !== null; };
+            const ctrls = [...pop.querySelectorAll(sel)].filter(vis).filter((e) => !e.closest('label')?.querySelector('input[type=radio], input[type=checkbox]') || e.matches('button, input, select, textarea'));
+            const out = [];
+            const name = (e) => (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.id || e.className || e.tagName).toString().replace(/\s+/g, ' ').trim().slice(0, 40) || e.tagName;
+            const vw = innerWidth;
+            const scroller = (e) => { let p = e.parentElement; while (p && p !== document.body) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; p = p.parentElement; } return null; };
+            const pinned = (e) => { let p = e; while (p && p !== pop) { const ps = getComputedStyle(p).position; if (ps === 'sticky' || ps === 'fixed') return true; p = p.parentElement; } return false; };
+            for (const c of ctrls) {
+                c.scrollIntoView({ block: 'center', inline: 'nearest' });
+                const r = c.getBoundingClientRect();
+                if (r.left < box.left - 1 || r.right > box.right + 1 || r.right > vw + 1) {
+                    // inside a sideways-scrolling strip is fine
+                    let p = c.parentElement, scrolls = false;
+                    while (p && p !== pop) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth) { scrolls = true; break; } p = p.parentElement; }
+                    if (!scrolls) out.push(`${label}: "${name(c)}" sticks out of the popup (${Math.round(r.left)}–${Math.round(r.right)} of ${Math.round(box.left)}–${Math.round(box.right)})`);
+                }
+                const x = Math.min(Math.max(r.left + r.width / 2, 1), vw - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1);
+                if (r.bottom < 0 || r.top > innerHeight) continue;
+                const hit = document.elementFromPoint(x, y);
+                if (hit?.closest('.toast-container, .app-toast-container')) continue; // a toast goes away by itself
+                if (hit && hit !== c && !c.contains(hit) && !hit.contains(c) && !(c.labels && [...c.labels].some((l) => l.contains(hit)))) {
+                    out.push(`${label}: "${name(c)}" is covered by "${name(hit.closest(sel) || hit)}"`);
+                }
+            }
+            // Scrolled right to the end (and to the top): a box that stays under a pinned bar / head
+            // can never be seen whole.
+            const scs = [...new Set(ctrls.map(scroller).filter(Boolean))];
+            for (const end of [true, false]) {
+                scs.forEach((sc) => { sc.scrollTop = end ? sc.scrollHeight : 0; });
+                for (const c of ctrls) {
+                    if (pinned(c)) continue;
+                    const sc = scroller(c);
+                    if (!sc) continue;
+                    const r = c.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+                    const edgeOk = end ? r.bottom > sr.bottom - 120 : r.top < sr.top + 120; // only the last / first rows
+                    if (!edgeOk || r.bottom > innerHeight || r.top < 0) continue;
+                    for (const yy of [r.top + 3, r.bottom - 3]) {
+                        const hit = document.elementFromPoint(Math.min(r.left + r.width / 2, vw - 1), yy);
+                        if (!hit || hit === c || c.contains(hit) || hit.contains(c) || hit.closest('.toast-container, .app-toast-container')) continue;
+                        if (pinned(hit) || !sc.contains(hit)) { out.push(`${label}: "${name(c)}" stays under "${name(hit.closest(sel) || hit)}" when scrolled to the ${end ? 'end' : 'top'}`); break; }
+                    }
+                }
+            }
+            for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
+                const a = ctrls[i], b = ctrls[j];
+                if (a.contains(b) || b.contains(a)) continue;
+                if (scroller(a) !== scroller(b) || pinned(a) || pinned(b)) continue; // a sticky head over scrolled rows is fine
+                const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+                const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+                if (w > 3 && h > 3) out.push(`${label}: "${name(a)}" and "${name(b)}" overlap (${Math.round(w)}×${Math.round(h)})`);
+            }
+            return [...new Set(out)];
+        }, label);
+    }
+
     async function finish() {
         check('no page errors / native dialogs', errors.length === 0, errors);
         const pass = results.filter((r) => r.ok).length;
@@ -84,5 +154,5 @@ export async function startHarness(label) {
         process.exitCode = pass === results.length ? 0 : 1;
     }
 
-    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub };
+    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems };
 }

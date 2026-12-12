@@ -255,6 +255,9 @@ await step('D Menu → Vehicles', async () => {
     const tile = await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Vehicles/.test(b.textContent))?.textContent.replace(/\s+/g, ' '));
     check('D1 Menu tile "Vehicles" with the count', /Vehicles\s*5 vehicles/.test(tile || ''), tile);
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Vehicles/.test(b.textContent)).click()); await wait(400);
+    const l0 = await app(() => ({ cards: [...document.querySelectorAll('.un-rigcard')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), art: document.querySelectorAll('.un-rigcard .un-rc-ic.is-3d svg').length, vehRows: document.querySelectorAll('.tt-overlay .tt-item').length }));
+    check('D1b first a clean rig list: "Rig 1" card (3D truck), no vehicles yet', l0.cards.length === 1 && /^Rig 1/.test(l0.cards[0]) && l0.art === 1 && l0.vehRows === 0, l0);
+    await app(() => document.querySelector('.un-rigcard').click()); await wait(400);
     const s = await sheetText();
     check('D2 list shows all five with numbers and readings', /TN45AB 1234/.test(s) && /62,300 km/.test(s) && /7,150 hrs/.test(s) && /Water tanker/.test(s) && /own type/.test(s), s.slice(0, 400));
     await p.screenshot({ path: `${OUT}/D2-list.png` });
@@ -265,6 +268,8 @@ await step('D Menu → Vehicles', async () => {
     check('D4 compressor shows hours, not km', await app(() => !document.getElementById('unHrsnew').closest('.tt-field').hidden && document.getElementById('unKmnew').closest('.tt-field').hidden));
     await app(() => document.querySelector('.tt-overlay:last-of-type .tt-head-save')?.click()); await wait(400);
     check('D5 saved: back on the list', /Vehicles & machines/.test(await sheetText()) && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
+    await app(() => history.back()); await wait(400);
+    check('D6a phone back from the rig goes to the rig list', (await app(() => document.querySelectorAll('.un-rigcard').length)) === 1 && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
     await app(() => history.back()); await wait(400);
     check('D6 phone back closes the Vehicles list', (await app(() => document.querySelectorAll('.tt-overlay').length)) === 0);
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));

@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.72.0",
+        "date": "2026-12-13",
+        "headline": "Rigs in a clean list",
+        "items": [
+            {
+                "icon": "truck",
+                "title": "Rig 1, Rig 2 …",
+                "text": "Menu › Vehicles now shows your rigs first. Tap a rig to see and add its vehicles, papers and service. Owners can add a rig from the same screen."
+            }
+        ]
+    },
+    {
         "version": "2.71.0",
         "date": "2026-12-13",
         "headline": "Pick other items in one go",

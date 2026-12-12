@@ -9,7 +9,7 @@ import { rigPlanStatus } from './rigPlan.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess, getRole, hasRigs, onAccessChange, can } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
-import { renewLink, PLANS } from '../../config/plans.js';
+import { renewLink } from '../../config/plans.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
@@ -17,6 +17,7 @@ import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { rewardsCard } from './rewards.js';
+import { openAddRig } from './addRig.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { vehiclesOf, vehicleTitle } from '../units/unitMath.js';
 
@@ -466,27 +467,9 @@ function openSheet(app) {
         ]);
     }
 
+    // One "Add rig" form for Team & Rigs and Vehicles (addRig.js).
     function addRigCard() {
-        const newName = el('input', { type: 'text', id: 'ttNewRig', placeholder: 'e.g. TN 28 AB 1234', maxlength: '60', class: 'tt-input' });
-        const newPrefix = el('input', { type: 'text', id: 'ttNewPrefix', placeholder: 'R2', maxlength: '6', class: 'tt-input tt-prefix' });
-        const price = PLANS.pricePerRigMonthlyInr ? ` Then ₹${PLANS.pricePerRigMonthlyInr}/month per rig.` : '';
-        const form = el('div', { class: 'tt-card tt-form', hidden: true }, [
-            el('div', { class: 'tt-form-head' }, [el('strong', { text: 'Add another rig' })]),
-            el('p', { class: 'tt-hint', text: `Each rig has its own bill numbers and its own subscription. A new rig gets a ${PLANS.trialDays}-day free trial.${price}` }),
-            el('div', { class: 'tt-fields' }, [
-                el('div', { class: 'tt-field' }, [el('label', { for: 'ttNewRig', text: 'Rig name / lorry number' }), newName]),
-                el('div', { class: 'tt-field is-short' }, [el('label', { for: 'ttNewPrefix', text: 'Bill prefix' }), newPrefix])
-            ]),
-            el('div', { class: 'tt-acts is-two' }, [
-                btn('Cancel', { onclick: () => { form.hidden = true; open.hidden = false; } }),
-                btn('Add rig', { kind: 'pri', ic: 'plus', onclick: () => run(() => rpc('drillrig_save_rig', { p_company: company, p_rig: null, p_name: newName.value, p_prefix: newPrefix.value }), 'Rig added with a free trial') })
-            ])
-        ]);
-        const open = el('button', {
-            type: 'button', class: 'tt-dashed',
-            onclick: () => { form.hidden = false; open.hidden = true; newName.focus(); }
-        }, [icon('plus'), el('span', { text: 'Add rig' })]);
-        return el('div', {}, [open, form]);
+        return el('button', { type: 'button', class: 'tt-dashed', onclick: () => openAddRig(app, { onDone: () => load() }) }, [icon('plus'), el('span', { text: 'Add rig' })]);
     }
 
     // ----- a person (member) -----
