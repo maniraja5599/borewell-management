@@ -23,12 +23,12 @@ function saveTools(app, list) {
 const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud yet)
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
-export function openTools(app) {
+export function openTools(app, { add = false } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Bits and hammers')); return; }
     const rigs = visibleRigs().length ? visibleRigs() : [{ id: LOCAL_RIG, name: '' }];
     let rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let tab = 'active';
-    let adding = false;
+    let adding = Boolean(add);
 
     const sheet = openSheet({ title: 'Bits & Hammers', sub: '', ic: 'hammer', onClose: () => window.removeEventListener('drillrig:tools-changed', render) });
 

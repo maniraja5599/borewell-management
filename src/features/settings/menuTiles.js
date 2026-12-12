@@ -11,6 +11,8 @@ import { agentsTotals } from '../agents/agentMath.js';
 import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
 import { buildPlanCard } from './planCard.js';
 import { moneyTileSub } from '../money/moneyUI.js';
+import { stockTileSub, canSeeStock } from '../stock/stockHub.js';
+import { FEATURES } from '../../config/features.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -62,6 +64,7 @@ export function initMenuTiles(app) {
             const rigs = visibleRigs().length;
             tiles.push(tile('users', 'is-blue', 'Team & rigs', a ? `${rigs} rig${rigs === 1 ? '' : 's'} · staff & invites` : 'Add your staff', () => team.click()));
         }
+        if (FEATURES.pipeStock && canSeeStock() && app.openStock) tiles.push(tile('package', 'is-orange', 'Stock', stockTileSub(app), () => app.openStock()));
         if (canSeeVehicles() && app.openVehicles) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
             const rigs = unitRigs().length;

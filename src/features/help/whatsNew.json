@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.67.0",
+        "date": "2026-12-13",
+        "headline": "Stock of each rig in one place",
+        "items": [
+            {
+                "icon": "package",
+                "title": "Menu → Stock",
+                "text": "Casing pipes 7\u2033 and 10\u2033, bits & hammers and this month's diesel (litres per ft drilled) for each rig."
+            },
+            {
+                "icon": "shopping-cart",
+                "title": "Add purchase",
+                "text": "Pick the size, tap + for the number of pipes, see the total and add it to Expenses. Pipes go down by themselves when a final bill is saved."
+            },
+            {
+                "icon": "triangle-alert",
+                "title": "Low stock card",
+                "text": "A card on Bills tells you when a rig's pipe is low."
+            }
+        ]
+    },
+    {
         "version": "2.66.0",
         "date": "2026-12-13",
         "headline": "Pay for your rigs by UPI",

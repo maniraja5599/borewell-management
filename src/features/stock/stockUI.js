@@ -57,8 +57,8 @@ export function initStockUI(app) {
             const saved = isNew ? app.history?.[0] : (app.history || []).find((h) => h.id === app.loadedHistoryBillId);
             const snap = saved?.snapshot;
             const used = { casing1: snap?.pvc7Mode !== 'drill' && Number(snap?.pvc7Length) > 0, casing2: Number(snap?.pvc10Length) > 0 };
-            // The stock page sits in Rig work: no "Pipe stock low" message while that tab is hidden.
-            if (FEATURES.rigWork && can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2)) {
+            // Menu → Stock (3 Stock, Dec 2026) shows the stock again, so the message is back.
+            if (FEATURES.pipeStock && can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2)) {
                 const rigId = multiRig() ? billRigId(saved) : null;
                 const warn = lowStock(summaryFor(app, rigId), stockSettings(app.brand).low).filter((w) => used[w.key]);
                 if (warn.length) {
