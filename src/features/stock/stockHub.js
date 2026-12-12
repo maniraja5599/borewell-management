@@ -15,7 +15,7 @@ import { todayYmd } from '../workers/workersMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
 import { readStock, openPipeStock } from './stockUI.js';
 import { readTools, openTools } from '../tools/toolsUI.js';
-import { toolSummary } from '../tools/toolsMath.js';
+import { toolSummary, shortDate } from '../tools/toolsMath.js';
 import { openCash } from '../cash/cashUI.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, bunkNames } from '../cash/cashMath.js';
 import { dieselMonth, shopNames, lastPipeCost } from './stockHubMath.js';
@@ -80,7 +80,7 @@ export function openStock(app, { rigId: startRig } = {}) {
         const n = names(app);
         const { s, st, low, t, d } = stockFor(app, rigId);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
-        sheet.setSub(rigName || (s.tracking ? `Since ${s.since}` : 'Pipes, bits & hammers, diesel'));
+        sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : 'Pipes, bits & hammers, diesel'));
         const pipe = (key) => {
             const w = low.find((x) => x.key === key);
             const bal = s[key].balance;
