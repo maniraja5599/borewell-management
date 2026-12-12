@@ -138,7 +138,7 @@ export function openSampleBill(app) {
     closeBtn.addEventListener('click', close);
     later.addEventListener('click', close);
     mine.addEventListener('click', () => { close(); startFirstBill(app); });
-    setTimeout(() => mine.focus(), 250);
+    setTimeout(() => { mine.focus({ preventScroll: true }); card.scrollTop = 0; }, 250); // open at the top of the bill, not scrolled to the button
 }
 
 /**

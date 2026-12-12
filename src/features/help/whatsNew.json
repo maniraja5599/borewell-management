@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.65.0",
+        "date": "2026-12-13",
+        "headline": "See your profit",
+        "items": [
+            {
+                "icon": "trending-up",
+                "title": "Money: profit every month",
+                "text": "Menu → Money. Billed, got, to collect, and what you spent on diesel, wages, EMI and papers. Each rig on its own. Only the owner sees it."
+            },
+            {
+                "icon": "file-text",
+                "title": "Sample bill scrolls in one go",
+                "text": "No small box inside the sheet any more."
+            }
+        ]
+    },
+    {
         "version": "2.64.0",
         "date": "2026-12-13",
         "headline": "New 3D icons",

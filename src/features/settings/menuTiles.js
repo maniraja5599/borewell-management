@@ -10,6 +10,7 @@ import { agentsAllowed, getAgents } from '../agents/agentStore.js';
 import { agentsTotals } from '../agents/agentMath.js';
 import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
 import { buildPlanCard } from './planCard.js';
+import { moneyTileSub } from '../money/moneyUI.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -42,6 +43,8 @@ export function initMenuTiles(app) {
     const render = () => {
         renderPlan();
         const tiles = [];
+        const money = app.openMoney ? moneyTileSub(app) : null;
+        if (money) tiles.push(tile('trending-up', 'is-green', 'Money', money, () => app.openMoney()));
         if (isOwnerOrLocal()) {
             const p = app.getActiveRateProfile?.();
             const end = slabLadderEnd(app.rates) || 0;

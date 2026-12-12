@@ -62,7 +62,7 @@
 .ob-links .ob-pdf { font-weight: 700; color: #15803d; }
 
 /* Sample bill = the real A4 paper (same as the PDF), 7 Dec 2026 */
-.ob-a4 { position: relative; max-height: min(58dvh, 520px); overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; -webkit-overflow-scrolling: touch; }
+.ob-a4 { position: relative; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; } /* no inner scroll (owner, 12 Dec: Samsung Ultra showed a box inside the sheet): the whole sheet scrolls */
 .ob-a4 .ob-a4-paper { margin: 0 !important; }
 .ob-a4 .ob-mark { position: sticky; top: 40%; display: block; height: 0; z-index: 2; text-align: center; pointer-events: none; font: 900 46px/0 Inter, sans-serif; letter-spacing: 0.12em; color: rgba(220, 38, 38, 0.12); transform: rotate(-18deg); }
 

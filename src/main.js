@@ -63,6 +63,7 @@ import { initTopBar } from './features/bill/topBar.js';
 import { initReboreBox } from './features/bill/reboreBox.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
 import { initUnits } from './features/units/unitsUI.js';
+import { initMoneyLine } from './features/money/moneyUI.js';
 import { initBackGuard } from './ui/backGuard.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -141,6 +142,7 @@ async function boot() {
         initTeamUI(window.boreBillApp);
         initReferralAutoApply(window.boreBillApp); // owner of a new business that came through ?ref=: save the code once
         initRigWork(window.boreBillApp); // Rig work tab (bottom bar)
+        initMoneyLine(window.boreBillApp); // 1f: owner's Money view + one line on Bills (sets app.openMoney)
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet

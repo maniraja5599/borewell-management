@@ -1,0 +1,103 @@
+// 1f Money view (owner, 13 Dec 2026): profit of a month, for all rigs or one rig.
+// Pure: bills and cash entries in, numbers out. Nothing new is typed — every rupee spent is already
+// a cash entry (expenses, diesel, wages, advances; EMI, papers and service "Paid" add one too).
+//   Billed     = final bills (not quotations) dated in the month
+//   Got        = payments received in the month (on any bill)
+//   To collect = what is still due on the month's bills
+//   Spent      = expense + diesel + wage + advance entries dated in the month
+//   Profit     = Billed − Spent
+// Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
+// money, counted only under All rigs.
+import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
+
+export const SPEND_GROUPS = Object.freeze([
+    { key: 'diesel', label: 'Diesel', ic: '⛽' },
+    { key: 'wages', label: 'Wages & advances', ic: '👷' },
+    { key: 'emi', label: 'Loan EMI', ic: '🏦' },
+    { key: 'service', label: 'Service & spares', ic: '🔧' },
+    { key: 'papers', label: 'Papers (FC, insurance)', ic: '📄' },
+    { key: 'other', label: 'Food & other', ic: '🧾' }
+]);
+const SPEND_TYPES = ['expense', 'diesel', 'wage', 'advance'];
+
+const pad = (n) => String(n).padStart(2, '0');
+export const monthOf = (day) => String(day || '').slice(0, 7);
+export const thisMonth = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+export function addMonths(month, n) {
+    const [y, m] = month.split('-').map(Number);
+    const d = new Date(y, m - 1 + n, 1);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const monthShort = (month) => MONTHS[Number(month.slice(5, 7)) - 1] || month;
+export const monthLong = (month) => `${monthShort(month)} ${month.slice(0, 4)}`;
+
+/** Which spend group a cash entry goes in, or null when it is not money spent. */
+export function groupOf(e) {
+    if (!e || e.deleted || !SPEND_TYPES.includes(e.type) || !(Number(e.amount) > 0)) return null;
+    if (e.type === 'diesel') return 'diesel';
+    if (e.type === 'wage' || e.type === 'advance') return 'wages';
+    const c = String(e.category || '');
+    if (c === 'loan_emi') return 'emi';
+    if (c === 'vehicle_papers') return 'papers';
+    if (c === 'vehicle_service' || c === 'service' || c === 'spares') return 'service';
+    return 'other';
+}
+
+const billRig = (b, defaultRig) => b.rigId || defaultRig || null;
+/** rig: null = all rigs. */
+const billIn = (b, rig, defaultRig) => !b?.deleted && isInvoice(b) && (rig === null || billRig(b, defaultRig) === rig);
+const cashIn = (e, rig) => rig === null || (e.rigId || null) === rig;
+
+/** Payments received in the month on the bills of this rig (date of the payment; old bills: bill day). */
+function gotIn(bills, month, rig, defaultRig) {
+    let got = 0;
+    for (const b of bills) {
+        if (!billIn(b, rig, defaultRig)) continue;
+        if (Array.isArray(b.payments)) {
+            for (const p of b.payments) {
+                const day = String(p?.date || '').slice(0, 10) || billDay(b);
+                if (monthOf(day) === month) got += Number(p?.amount) || 0;
+            }
+        } else if (monthOf(billDay(b)) === month) got += Number(b?.snapshot?.advancePaidAmount) || 0;
+    }
+    return Math.round(got);
+}
+
+/** The month for all rigs (rig null) or one rig. */
+export function moneyFor({ bills = [], cash = [], month, rig = null, defaultRig = null }) {
+    const mine = bills.filter((b) => billIn(b, rig, defaultRig) && monthOf(billDay(b)) === month);
+    const billed = mine.reduce((t, b) => t + totalOf(b), 0);
+    const dues = mine.filter((b) => dueOf(b) > 0);
+    const groups = Object.fromEntries(SPEND_GROUPS.map((g) => [g.key, 0]));
+    for (const e of cash) {
+        const g = groupOf(e);
+        if (g && cashIn(e, rig) && monthOf(e.date) === month) groups[g] += Math.round(Number(e.amount));
+    }
+    const spent = Object.values(groups).reduce((t, n) => t + n, 0);
+    return {
+        month, rig, billed, bores: mine.length,
+        got: gotIn(bills, month, rig, defaultRig),
+        toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map((b) => b.custName || b.id)).size,
+        spent, profit: billed - spent,
+        groups: SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0).sort((a, b) => b.amount - a.amount)
+    };
+}
+
+/** Profit of the last n months ending with `month` (oldest first). */
+export function profitTrend({ bills = [], cash = [], month, rig = null, defaultRig = null, n = 6 }) {
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) {
+        const m = addMonths(month, -i);
+        const x = moneyFor({ bills, cash, month: m, rig, defaultRig });
+        out.push({ month: m, profit: x.profit, billed: x.billed, spent: x.spent });
+    }
+    return out;
+}
+
+/** A short line for the Menu tile / Bills card. */
+export function moneyLine(x) {
+    if (!x.billed && !x.spent) return 'No bills or expenses yet this month';
+    return [`profit ${inr(x.profit)}`, x.toCollect ? `${inr(x.toCollect)} to collect` : ''].filter(Boolean).join(' · ');
+}
+export const inr = (n) => { const v = Math.round(Number(n) || 0); return `${v < 0 ? '−' : ''}₹${Math.abs(v).toLocaleString('en-IN')}`; };
