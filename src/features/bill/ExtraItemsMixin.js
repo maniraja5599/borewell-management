@@ -8,6 +8,10 @@ import { EXTRA_ITEM_UNITS, normalizeExtraItems } from '../../core/slabEngine.js'
 const MAX_ROWS = 12;
 const MAX_PRESETS = 10;
 const MAX_HIDDEN = 40;
+const COMMON_EXTRA_ITEMS = [
+    { name: '8" MS pipe', unit: 'ft' }, { name: 'Collar', unit: 'nos' }, { name: 'End cap', unit: 'nos' },
+    { name: 'Welding', unit: 'nos' }, { name: 'Transport', unit: 'nos' }, { name: 'Motor fitting', unit: 'nos' }
+];
 
 const newRowId = () => 'it_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
 
@@ -151,15 +155,56 @@ export class ExtraItemsMixin {
             if (presetsEl.nextElementSibling !== listEl && listEl.parentNode) listEl.parentNode.insertBefore(presetsEl, listEl);
             const byName = new Map(rows.map((r) => [String(r.name || '').trim().toLowerCase(), r]));
             const presets = this.getExtraItemPresets();
-            presetsEl.innerHTML = presets.length ? `<div class="ei-strip">${presets.map((p) => {
-                const nm = this.escapeHtml(p.name);
-                const on = byName.get(p.name.toLowerCase());
-                return `<span class="ei-chip${on ? ' is-on' : ''}"><button type="button" class="ei-preset ei-add" data-name="${nm}" data-unit="${this.escapeHtml(p.unit)}" data-rate="${p.rate}">＋ ${nm}${on ? ` <b>${Number(on.qty) || ''}</b>` : ''}</button><button type="button" class="ei-chip-x" data-name="${nm}" aria-label="Remove ${nm} from this list" title="Remove from list">✕</button></span>`;
-            }).join('')}</div>` : '';
-            presetsEl.hidden = presets.length === 0;
+            // Owner, 12 Dec 2026: "Add other item" opens small pick boxes (saved + common);
+            // tick some, then "Add". Each added item is its own box below, name editable.
+            const picks = this.extraItemPickList(presets, byName);
+            const sel = this._eiPicked || (this._eiPicked = new Set());
+            const n = [...sel].filter((k) => picks.some((p) => p.key === k)).length;
+            presetsEl.innerHTML = this._eiPickerOpen ? `<div class="ei-pick" id="eiPicker">
+                <div class="ei-pick-head"><span>Tap items to add</span><button type="button" class="ei-pick-close" aria-label="Close">✕</button></div>
+                <div class="ei-pick-grid">${picks.map((p) => {
+                    const nm = this.escapeHtml(p.name);
+                    return `<span class="ei-pk${sel.has(p.key) ? ' is-sel' : ''}${p.onBill ? ' is-on' : ''}"><button type="button" class="ei-pk-btn" data-key="${this.escapeHtml(p.key)}">${sel.has(p.key) ? '✓ ' : ''}${nm}${p.rate ? ` <small>₹${p.rate.toLocaleString('en-IN')}</small>` : ''}</button>${p.saved ? `<button type="button" class="ei-chip-x" data-name="${nm}" aria-label="Remove ${nm} from this list" title="Remove from list">✕</button>` : ''}</span>`;
+                }).join('')}<span class="ei-pk ei-pk-new"><button type="button" class="ei-pk-btn ei-pk-newbtn">＋ New item</button></span></div>
+                <button type="button" class="ei-pick-add" ${n ? '' : 'disabled'}>${n ? `Add ${n} item${n > 1 ? 's' : ''}` : 'Pick items above'}</button>
+            </div>` : '';
+            presetsEl.hidden = !this._eiPickerOpen;
         }
         const addBtn = document.getElementById('addExtraItemBtn');
         if (addBtn) addBtn.disabled = rows.length >= MAX_ROWS;
+    }
+
+    /** Pick boxes: saved items (with last rate) first, then common borewell items. */
+    extraItemPickList(presets, byName) {
+        const hidden = this.hiddenExtraItemNames();
+        const out = presets.map((p) => ({ ...p, key: p.name.toLowerCase(), saved: true }));
+        COMMON_EXTRA_ITEMS.forEach((c) => {
+            const key = c.name.toLowerCase();
+            if (hidden.has(key) || out.some((p) => p.key === key)) return;
+            out.push({ ...c, rate: 0, key, saved: false });
+        });
+        return out.map((p) => ({ ...p, onBill: byName.has(p.key) }));
+    }
+
+    toggleExtraItemPicker(open = !this._eiPickerOpen) {
+        this._eiPickerOpen = open;
+        this._eiPicked = new Set();
+        this.renderExtraItemsUI();
+    }
+
+    addPickedExtraItems() {
+        const byName = new Map(this.getExtraItemRows().map((r) => [String(r.name || '').trim().toLowerCase(), r]));
+        const picks = this.extraItemPickList(this.getExtraItemPresets(), byName).filter((p) => this._eiPicked?.has(p.key));
+        this._eiPickerOpen = false;
+        this._eiPicked = new Set();
+        picks.forEach((p) => {
+            if (byName.has(p.key)) return; // already a box on this bill
+            this.addExtraItemRow({ name: p.name, unit: p.unit, rate: p.rate || 0, qty: 1 });
+        });
+        this.renderExtraItemsUI();
+        // An item with no rate yet: put the cursor on its rate box.
+        const noRate = this.getExtraItemRows().find((r) => !(Number(r.rate) > 0));
+        if (noRate) setTimeout(() => document.querySelector(`.ei-row[data-id="${noRate.id}"] .ei-rate`)?.focus(), 30);
     }
 
     extraItemRowHtml(row) {
@@ -169,7 +214,7 @@ export class ExtraItemsMixin {
         return `
             <div class="ei-row" data-id="${this.escapeHtml(row.id)}">
                 <div class="ei-top">
-                    <input type="text" class="ei-name" data-field="name" value="${this.escapeHtml(row.name || '')}" placeholder="Item name, e.g. 8&quot; MS pipe" maxlength="60" autocomplete="off" aria-label="Item name">
+                    <input type="text" class="ei-name" data-field="name" value="${this.escapeHtml(row.name || '')}" placeholder="Item name, e.g. 8&quot; MS pipe" maxlength="60" autocomplete="off" aria-label="Item name"><span class="ei-pen" aria-hidden="true">✎</span>
                     <strong class="ei-amt">${this.formatINR(this.extraItemRowAmount(row))}</strong>
                     <button type="button" class="ei-del" aria-label="Remove this item" title="Remove">🗑</button>
                 </div>
@@ -212,11 +257,21 @@ export class ExtraItemsMixin {
     setupExtraItemsListeners() {
         const box = document.getElementById('extraItemsBox');
         if (!box) return;
-        document.getElementById('addExtraItemBtn')?.addEventListener('click', () => this.addExtraItemRow());
+        document.getElementById('addExtraItemBtn')?.addEventListener('click', () => this.toggleExtraItemPicker());
         box.addEventListener('click', (e) => {
             const del = e.target.closest('.ei-del');
             if (del) {
                 this.removeExtraItemRow(del.closest('.ei-row')?.dataset.id);
+                return;
+            }
+            if (e.target.closest('.ei-pick-close')) { this.toggleExtraItemPicker(false); return; }
+            if (e.target.closest('.ei-pk-newbtn')) { this.toggleExtraItemPicker(false); this.addExtraItemRow(); return; }
+            if (e.target.closest('.ei-pick-add')) { this.addPickedExtraItems(); return; }
+            const pk = e.target.closest('.ei-pk-btn');
+            if (pk) {
+                const sel = this._eiPicked || (this._eiPicked = new Set());
+                if (sel.has(pk.dataset.key)) sel.delete(pk.dataset.key); else sel.add(pk.dataset.key);
+                this.renderExtraItemsUI();
                 return;
             }
             const chipX = e.target.closest('.ei-chip-x');

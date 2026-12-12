@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.71.0",
+        "date": "2026-12-13",
+        "headline": "Pick other items in one go",
+        "items": [
+            {
+                "icon": "package",
+                "title": "Other items",
+                "text": "Tap ＋ Add other item to see small boxes: your saved items and common ones like Collar or End cap. Tick a few, tap Add. Each item gets its own box, and you can change its name."
+            }
+        ]
+    },
+    {
         "version": "2.70.0",
         "date": "2026-12-13",
         "headline": "Advance and discount in one tap",

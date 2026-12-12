@@ -311,6 +311,17 @@ await step('12c other items + payment discount', async () => {
     await app(() => { const a = window.boreBillApp; a.selectCustomerIntoBill(a.customers[0]); }); await wait(400);
     await typeInto('totalDepth', 100); await wait(300);
     await app(() => document.getElementById('addExtraItemBtn').click()); await wait(300);
+    const pick = await app(() => {
+        const box = document.getElementById('eiPicker');
+        const btns = [...document.querySelectorAll('#eiPicker .ei-pk-btn')];
+        const ms = btns.find((x) => /MS pipe/.test(x.textContent)); const h0 = Math.round(ms?.getBoundingClientRect().height || 0); ms?.click();
+        return { open: !!box && !box.closest('[hidden]'), names: btns.map((x) => x.textContent.trim()), h: h0 };
+    }); await wait(200);
+    const pick2 = await app(() => ({ sel: document.querySelectorAll('#eiPicker .ei-pk.is-sel').length, add: document.querySelector('#eiPicker .ei-pick-add')?.textContent }));
+    check('12c "Add other item" opens small pick boxes (8" MS pipe, Collar, ＋ New item); tick shows "Add 1 item"',
+        pick.open && pick.names.some((n) => /Collar/.test(n)) && pick.names.some((n) => /New item/.test(n)) && pick.h > 0 && pick.h <= 34 && pick2.sel === 1 && /Add 1 item/.test(pick2.add || ''), { pick, pick2 });
+    await app(() => document.querySelector('#eiPicker .ei-pk-btn.ei-pk-newbtn').click()); await wait(300);
+    check('12c "＋ New item" closes the picker and adds one empty box', await app(() => !document.getElementById('eiPicker') && document.querySelectorAll('#extraItemsList .ei-row').length === 1));
     await p.type('#extraItemsList .ei-row .ei-name', '8" MS pipe');
     await p.type('#extraItemsList .ei-row .ei-qty', '40');
     await p.type('#extraItemsList .ei-row .ei-rate', '550'); await wait(400);

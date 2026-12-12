@@ -462,3 +462,24 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 /* New Bill top bar: Clear in red with a delete icon (owner, 13 Dec 2026) */
 .tb-head-clear, html.ui-v3 .live-clear-btn { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; }
 .tb-head-clear:active, html.ui-v3 .live-clear-btn:active { background: #b91c1c !important; }
+
+/* v2.71.0 Other items: small pick boxes (owner: "kutty"), name as an editable title */
+#tab-bill #extraItemsBox .ei-pick{border:1px solid #d1fae5;background:#f8fffb;border-radius:12px;padding:8px;margin:6px 0 8px}
+#tab-bill #extraItemsBox .ei-pick-head{display:flex;justify-content:space-between;align-items:center;font:600 12px/1.2 Inter,sans-serif;color:#475569;margin-bottom:6px}
+#tab-bill #extraItemsBox .ei-pick-close{border:0;background:none;color:#64748b;font:700 13px/1 Inter,sans-serif;padding:4px 6px;cursor:pointer}
+#tab-bill #extraItemsBox .ei-pick-grid{display:flex;flex-wrap:wrap;gap:5px}
+#tab-bill #extraItemsBox .ei-pk{display:inline-flex;align-items:stretch;border:1px solid #cbd5e1;background:#fff;border-radius:8px;overflow:hidden}
+#tab-bill #extraItemsBox .ei-pk-btn{border:0;background:none;padding:5px 8px;min-height:30px;font:600 12.5px/1.1 Inter,sans-serif;color:#0f172a;cursor:pointer;white-space:nowrap}
+#tab-bill #extraItemsBox .ei-pk-btn small{font-weight:500;color:#64748b;margin-left:3px}
+#tab-bill #extraItemsBox .ei-pk .ei-chip-x{border:0;border-left:1px solid #e2e8f0;background:none;min-width:24px;min-height:30px;padding:0 5px;color:#94a3b8;font:700 11px/1 Inter,sans-serif;cursor:pointer}
+#tab-bill #extraItemsBox .ei-pk.is-sel{border-color:#15803d;background:#15803d}
+#tab-bill #extraItemsBox .ei-pk.is-sel .ei-pk-btn,#tab-bill #extraItemsBox .ei-pk.is-sel .ei-pk-btn small,#tab-bill #extraItemsBox .ei-pk.is-sel .ei-chip-x{color:#fff}
+#tab-bill #extraItemsBox .ei-pk.is-on:not(.is-sel){opacity:.5}
+#tab-bill #extraItemsBox .ei-pk-new{border-style:dashed;border-color:#16a34a}
+#tab-bill #extraItemsBox .ei-pk-new .ei-pk-btn{color:#15803d}
+#tab-bill #extraItemsBox .ei-pick-add{display:block;width:100%;margin-top:8px;border:0;border-radius:9px;background:#15803d;color:#fff;font:700 13px/1 Inter,sans-serif;padding:9px;cursor:pointer}
+#tab-bill #extraItemsBox .ei-pick-add:disabled{background:#cbd5e1;color:#64748b;cursor:default}
+#tab-bill #extraItemsBox .ei-row .ei-top{align-items:center}
+#tab-bill #extraItemsBox .ei-row .ei-name{font-weight:700;border:0;border-bottom:1px dashed #cbd5e1;border-radius:0;background:transparent;padding-left:0}
+#tab-bill #extraItemsBox .ei-row .ei-name:focus{border-bottom-color:#15803d;outline:none}
+#tab-bill #extraItemsBox .ei-pen{color:#94a3b8;font-size:12px;margin:0 2px 0 -2px;pointer-events:none}
