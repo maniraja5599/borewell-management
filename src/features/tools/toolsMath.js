@@ -17,18 +17,21 @@ export const TOOL_SIZES = [
 export const NEW_BIT_MM = { '6.5': 165 };
 
 /** Warning limits (owner can change them; saved in the company profile so every phone uses them). */
-export const DEFAULT_LIMITS = Object.freeze({ bitWarnMm: 158, hammerWarnFt: { '6.5': 10000, '9': 15000 } });
+// hammerWarnFt = a hammer's life in feet; bitLifeFt = a bit's; warnPct = warn at this % of life (13 Dec 2026).
+export const DEFAULT_LIMITS = Object.freeze({ bitWarnMm: 158, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 15000 } });
 export function toolLimits(brand) {
     const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
     const h = brand?.hammerWarnFt || {};
     return {
         bitWarnMm: num(brand?.bitWarnMm, DEFAULT_LIMITS.bitWarnMm),
+        bitLifeFt: num(brand?.bitLifeFt, DEFAULT_LIMITS.bitLifeFt),
+        warnPct: Math.min(100, num(brand?.warnPct, DEFAULT_LIMITS.warnPct)),
         hammerWarnFt: { '6.5': num(h['6.5'], DEFAULT_LIMITS.hammerWarnFt['6.5']), '9': num(h['9'], DEFAULT_LIMITS.hammerWarnFt['9']) }
     };
 }
 export const STATUS = { active: 'In use', finished: 'Finished', sold: 'Sold' };
 
-const sizeLabel = (size) => (TOOL_SIZES.find((s) => s.key === size) || { label: `${size}″` }).label;
+const sizeLabel = (size = '6.5') => (TOOL_SIZES.find((s) => s.key === (size || '6.5')) || { label: `${size}″` }).label;
 const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 const money = (v) => {
     if (v === '' || v === null || v === undefined) return null;

@@ -118,8 +118,8 @@ describe('bits are 6.5″ only; warning limits', () => {
         expect(makeTool({ tool: 'hammer', brand: 'Atlas', size: '9', rigId: 'r1' }).tool.size).toBe('9');
     });
     it('defaults: bit 158 mm, hammers 10,000 ft (6.5″) and 15,000 ft (9″ OB); owner values win', () => {
-        expect(toolLimits({})).toEqual({ bitWarnMm: 158, hammerWarnFt: { '6.5': 10000, '9': 15000 } });
-        expect(toolLimits({ bitWarnMm: 155, hammerWarnFt: { '9': 18000 } })).toEqual({ bitWarnMm: 155, hammerWarnFt: { '6.5': 10000, '9': 18000 } });
+        expect(toolLimits({})).toEqual({ bitWarnMm: 158, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 15000 } });
+        expect(toolLimits({ bitWarnMm: 155, hammerWarnFt: { '9': 18000 } })).toEqual({ bitWarnMm: 155, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 18000 } });
         expect(toolLimits({ bitWarnMm: 'abc', hammerWarnFt: { '6.5': -1 } }).bitWarnMm).toBe(158);
     });
 });

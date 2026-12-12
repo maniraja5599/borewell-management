@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.74.0",
+        "date": "2026-12-13",
+        "headline": "Bit and hammer life",
+        "items": [
+            {
+                "icon": "hammer",
+                "title": "Life bar from your bills",
+                "text": "Bits & Hammers now shows how many feet each one has drilled (from the bills on that rig) and how much life is left. When one reaches 85%, Bills and the phone reminder tell you. Finished ones show the cost per foot and which brand lasts longer."
+            }
+        ]
+    },
+    {
         "version": "2.73.0",
         "date": "2026-12-13",
         "headline": "Reminders on your phone",

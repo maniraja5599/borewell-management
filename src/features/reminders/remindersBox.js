@@ -4,7 +4,7 @@
 // Each card keeps its own logic, buttons and "Later" (this only moves and counts them).
 import { el } from '../../ui/sheet.js';
 
-export const ORDER = ['paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'readingsCard', 'unitSetupCard'];
+export const ORDER = ['paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'toolLifeCard', 'readingsCard', 'unitSetupCard'];
 export const TOP = 3;
 
 /** Which of the shown cards stay visible: { shown, extra } given visible ids and "expanded". */

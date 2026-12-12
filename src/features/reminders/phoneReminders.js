@@ -19,11 +19,11 @@ export const KEY = 'drillrig_phone_reminders';
 export const HOURS = [7, 8, 9, 18];
 export const KINDS = [
     ['papers', 'Papers (insurance, FC, permit…)'], ['service', 'Service due'], ['emi', 'Loan EMI'],
-    ['payments', 'Customer payments due'], ['stock', 'Low stock'], ['readings', 'Meter readings']
+    ['payments', 'Customer payments due'], ['stock', 'Low stock, bits & hammers'], ['readings', 'Meter readings']
 ];
 const DEFAULT_KINDS = ['papers', 'service', 'emi', 'payments', 'stock'];
 // Reminder card on Bills → kind of message.
-export const CARD_KIND = { paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', readingsCard: 'readings' };
+export const CARD_KIND = { paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'stock', readingsCard: 'readings' };
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };

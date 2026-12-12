@@ -4,20 +4,24 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { svg3d } from '../../ui/icons3d.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
     TOOL_KINDS, TOOL_SIZES, NEW_BIT_MM, STATUS, toolLimits, makeTool, finishTool, sellTool, reuseTool,
     toolName, toolLine, toolSummary, knownBrands, shortDate
 } from './toolsMath.js';
-import { cachedToolUsage, lastMm, toolWarning } from '../work/workMath.js';
+import { cachedToolUsage, lastMm } from '../work/workMath.js';
+import { toolFeet, lifeInfo, brandStats } from './toolLife.js';
+import { billRigId, multiRig } from '../team/rigFilter.js';
 
 export const readTools = () => storage.getList(STORAGE_KEYS.tools) || [];
 
 function saveTools(app, list) {
-    if (app?.saveToStorage) return app.saveToStorage(STORAGE_KEYS.tools, list);
-    storage.setList(STORAGE_KEYS.tools, list);
-    return true;
+    const ok = app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.tools, list) : (storage.setList(STORAGE_KEYS.tools, list), true);
+    // the Bills "near the end" card listens (the open sheet re-renders itself)
+    if (ok) setTimeout(() => window.dispatchEvent(new CustomEvent('drillrig:tool-saved')), 0);
+    return ok;
 }
 
 const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud yet)
@@ -31,6 +35,7 @@ export function openTools(app, { add = false } = {}) {
     let adding = Boolean(add);
 
     const sheet = openSheet({ title: 'Bits & Hammers', sub: '', ic: 'hammer', onClose: () => window.removeEventListener('drillrig:tools-changed', render) });
+    { const h = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head'); if (h) { h.innerHTML = svg3d('hammer', 30); h.classList.add('is-3d'); } }
 
     function purchaseForm(existing, onDone) {
         const uid = existing ? existing.id.slice(-6) : 'new';
@@ -135,19 +140,25 @@ export function openTools(app, { add = false } = {}) {
         const mm = input('tlLimMm', { type: 'number', inputmode: 'decimal', step: '0.5', min: '50', value: String(l.bitWarnMm) });
         const h65 = input('tlLimH65', { type: 'number', inputmode: 'numeric', step: '500', min: '100', value: String(l.hammerWarnFt['6.5']) });
         const h9 = input('tlLimH9', { type: 'number', inputmode: 'numeric', step: '500', min: '100', value: String(l.hammerWarnFt['9']) });
+        const bl = input('tlLimBit', { type: 'number', inputmode: 'numeric', step: '100', min: '100', value: String(l.bitLifeFt) });
+        const wp = input('tlLimPct', { type: 'number', inputmode: 'numeric', step: '5', min: '50', max: '100', value: String(l.warnPct) });
         return el('details', { class: 'tt-fold tt-card' }, [
-            el('summary', {}, [el('span', { class: 'tt-tile is-grey' }, [icon('bell')]), el('span', { class: 'tt-fold-title', text: 'Warning limits' }), el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])]),
+            el('summary', {}, [el('span', { class: 'tt-tile is-grey' }, [icon('bell')]), el('span', { class: 'tt-fold-title', text: 'Life & warning' }), el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])]),
             el('div', { class: 'tt-fold-body' }, [
+                el('div', { class: 'tt-fields is-half' }, [field('tlLimBit', 'Bit life (ft)', bl), field('tlLimPct', 'Warn at (% of life)', wp)]),
+                el('div', { class: 'tt-fields is-half' }, [field('tlLimH65', '6.5″ hammer life (ft)', h65), field('tlLimH9', '9″ OB hammer life (ft)', h9)]),
+                el('p', { class: 'tt-hint', text: 'After 2 finished of the same brand, its life is worked out from them.' }),
                 field('tlLimMm', 'Warn when a bit is below (mm)', mm, 'New 6.5″ bit = 165 mm'),
-                el('div', { class: 'tt-fields is-half' }, [field('tlLimH65', '6.5″ hammer: warn after (ft)', h65), field('tlLimH9', '9″ OB hammer: warn after (ft)', h9)]),
                 btn('Save limits', {
                     kind: 'pri', ic: 'check',
                     onclick: () => {
                         const pos = (v, d) => (Number(v) > 0 ? Math.round(Number(v) * 2) / 2 : d);
                         app.brand.bitWarnMm = pos(mm.value, l.bitWarnMm);
                         app.brand.hammerWarnFt = { '6.5': Math.round(pos(h65.value, l.hammerWarnFt['6.5'])), '9': Math.round(pos(h9.value, l.hammerWarnFt['9'])) };
+                        app.brand.bitLifeFt = Math.round(pos(bl.value, l.bitLifeFt));
+                        app.brand.warnPct = Math.min(100, Math.max(50, Math.round(pos(wp.value, l.warnPct))));
                         app.saveToStorage(STORAGE_KEYS.brand, app.brand);
-                        sheet.say('Warning limits saved.', true);
+                        sheet.say('Saved.', true); render();
                     }
                 })
             ])
@@ -155,31 +166,47 @@ export function openTools(app, { add = false } = {}) {
     }
 
     let usage = {};
+    let feet = {};
     let limits = toolLimits(app.brand);
+    const info = (t) => lifeInfo(t, readTools(), feet, limits);
 
     /** Feet drilled, bores, latest mm (from the work details on bills). */
     function usageLine(t) {
-        const u = usage[t.id];
-        if (!u) return t.tool === 'bit' ? 'Not used on a bill yet' : 'Not used on a bill yet';
-        const parts = [`${u.feet.toLocaleString('en-IN')} ft`, `${u.bores} bore${u.bores === 1 ? '' : 's'}`];
-        if (t.tool === 'bit') { const mm = lastMm(t, usage); if (mm !== null) parts.push(`now ${mm} mm`); }
-        return parts.join(' · ');
+        const x = info(t);
+        const ftTxt = (n) => n.toLocaleString('en-IN');
+        if (!x.used) return 'No bills on this rig since it was bought';
+        const parts = (t.status || 'active') === 'active'
+            ? [`${ftTxt(x.used)} of ${ftTxt(x.life)} ft`, `${x.bores} bore${x.bores === 1 ? '' : 's'}`]
+            : [`${ftTxt(x.used)} ft`, x.perFt !== null ? `₹${x.perFt}/ft` : null];
+        if (t.tool === 'bit') { const mm = lastMm(t, usage); if (mm !== null && usage[t.id]) parts.push(`now ${mm} mm`); }
+        return parts.filter(Boolean).join(' · ');
+    }
+    // Life bar under the name (in use only).
+    function lifeBar(t) {
+        const x = info(t);
+        const cls = x.pct >= 100 ? 'is-over' : x.warn ? 'is-warn' : 'is-ok';
+        return el('span', { class: `tl-life ${cls}`, title: `${x.pct}% of life` }, [
+            el('span', { class: 'tl-bar' }, [el('span', { class: 'tl-fill', style: `width:${Math.min(100, x.pct)}%` })]),
+            el('b', { text: `${x.pct}%` })
+        ]);
     }
 
     function row(t) {
         const st = t.status || 'active';
         const u = usage[t.id];
         const named = { ...t, firstUsedOn: u?.firstUsedOn || t.firstUsedOn };
-        const warn = st === 'active' ? toolWarning(t, usage, limits) : null;
+        const x = info(t);
+        const warn = st === 'active' && x.warn ? (x.pct >= 100 ? `Past its life (${x.pct}%)` : `${x.pct}% of its life · about ${x.left.toLocaleString('en-IN')} ft left`) : null;
         const extra = st === 'finished' ? `Finished ${shortDate(t.finishedOn)}${t.finishReason ? ` · ${t.finishReason}` : ''}`
             : st === 'sold' ? `Sold ${shortDate(t.soldOn)} for ${inr(t.soldAmount)}${t.buyer ? ` · ${t.buyer}` : ''}` : '';
-        return item({
-            avatar: el('span', { class: `tt-avatar is-tool is-${t.tool}`, 'aria-hidden': 'true' }, [icon(t.tool === 'bit' ? 'drill' : 'hammer')]),
+        const it = item({
+            avatar: (() => { const sp = el('span', { class: `tt-avatar is-tool is-${t.tool} is-3d`, 'aria-hidden': 'true' }); sp.innerHTML = svg3d(t.tool === 'bit' ? 'drill' : 'hammer', 30); return sp; })(),
             title: toolName(named),
             subText: [usageLine(t), toolLine(t), extra].filter(Boolean).join(' · '),
-            pill: warn ? pill('Check', 'is-warn') : pill(st === 'active' ? (t.tool === 'bit' ? 'Bit' : 'Hammer') : STATUS[st], st === 'active' ? 'is-ok' : st === 'sold' ? 'is-muted' : 'is-warn'),
+            pill: warn ? pill('Change soon', 'is-warn') : pill(st === 'active' ? (t.tool === 'bit' ? 'Bit' : 'Hammer') : STATUS[st], st === 'active' ? 'is-ok' : st === 'sold' ? 'is-muted' : 'is-warn'),
             bodyKids: () => [
-                warn ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: t.tool === 'bit' ? `Worn to ${warn}. Time to change it?` : `${warn}. Check or service it.` })]) : null,
+                warn ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: `${warn}. Keep a new ${t.tool} ready.` })]) : null,
+                x.learned ? el('p', { class: 'tt-hint', text: `Life ${x.life.toLocaleString('en-IN')} ft: the average of ${x.learned} finished ${t.brand || ''} ${t.tool}s.` }) : null,
                 t.tool === 'bit' && u?.mm?.length ? el('div', { class: 'tt-block' }, [
                     el('span', { class: 'tt-mini', text: 'Size before each bore' }),
                     el('ol', { class: 'tl-mm' }, u.mm.slice(-12).reverse().map((m) => el('li', {}, [el('span', { text: `${shortDate(m.day)} · #${m.billNo || ''}` }), el('strong', { text: `${m.mm} mm` })])))
@@ -206,10 +233,27 @@ export function openTools(app, { add = false } = {}) {
                 ])
             ]
         });
+        if (st === 'active') it.querySelector('.tt-row-main')?.append(lifeBar(t));
+        return it;
+    }
+
+    function brandCompare(forRig) {
+        const all = readTools();
+        const blocks = [['hammer', '6.5', '6.5″ hammers'], ['hammer', '9', '9″ OB hammers'], ['bit', '6.5', 'Bits']]
+            .map(([k, sz, title]) => [title, brandStats(all, feet, k, sz)]).filter(([, rows]) => rows.length);
+        if (!blocks.length) return null;
+        return el('div', { class: 'tt-card tl-compare' }, [
+            el('div', { class: 'tt-form-head' }, [el('strong', { text: 'Which brand lasts' })]),
+            ...blocks.map(([title, rows]) => el('div', { class: 'tl-cmp' }, [
+                el('div', { class: 'tl-cmp-row is-head' }, [el('span', { text: title }), el('span', { text: 'avg life' }), el('span', { text: '₹ / ft' })]),
+                ...rows.map((r) => el('div', { class: 'tl-cmp-row' }, [el('span', { text: `${r.brand} (${r.n})` }), el('span', { text: `${r.avgFt.toLocaleString('en-IN')} ft` }), el('strong', { text: r.perFt !== null ? `₹${r.perFt}` : '—' })]))
+            ]))
+        ]);
     }
 
     function render() {
         usage = cachedToolUsage(app.history, app._bigListVersion || 0);
+        feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === LOCAL_RIG || !multiRig() || billRigId(b) === t.rigId });
         limits = toolLimits(app.brand);
         const forRig = readTools().filter((t) => (rigId === LOCAL_RIG ? true : t.rigId === rigId));
         const s = toolSummary(forRig);
@@ -237,6 +281,7 @@ export function openTools(app, { add = false } = {}) {
             bits.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, bits.map(row))]) : null,
             hammers.length ? label('Hammers', hammers.length) : null,
             hammers.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, hammers.map(row))]) : null,
+            tab !== 'active' ? brandCompare(forRig) : null,
             !list.length ? el('p', { class: 'tt-empty', text: tab === 'active' ? 'Nothing in use. Add the bits and hammers on this rig.' : tab === 'finished' ? 'No finished bits or hammers.' : 'Nothing sold as scrap yet.' }) : null,
             isOwnerOrLocal() ? limitsFold() : null
         ].filter(Boolean));

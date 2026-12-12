@@ -4,7 +4,7 @@
 //   node e2e/stock.e2e.mjs                               (in another)
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, step, freshCompany, finish } = await startHarness('stock');
+const { p, OUT, check, app, step, freshCompany, finish, popupProblems } = await startHarness('stock');
 const pad = (n) => String(n).padStart(2, '0');
 const d = new Date();
 const M = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -81,6 +81,19 @@ await step('S5 diesel tab saves into Cash', async () => {
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('S5 diesel tab saves into Cash (Rig 2 shows 50 L)', /50 L/.test(t), t.slice(0, 500));
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
+});
+await step('S7 bits & hammers life from bills: bar, near-the-end card', async () => {
+    await app(() => { const a = window.boreBillApp; a.brand.bitLifeFt = 450; a.saveToStorage('borebill_brand', a.brand); window.dispatchEvent(new CustomEvent('drillrig:tool-saved')); }); await wait(200);
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(500);
+    const card = await app(() => { const c = document.getElementById('toolLifeCard'); return c && !c.hidden ? c.innerText.replace(/\s+/g, ' ') : ''; });
+    check('S7a Bills card: bit near the end, 400 of 450 ft (89%), in the Reminders box', /Bit near the end/.test(card) && /400 of 450 ft \(89%\)/.test(card) && await app(() => !!document.getElementById('toolLifeCard')?.closest('#remindersBox')), card);
+    await app(() => document.getElementById('toolLifeCard').click()); await wait(600);
+    const t = await app(() => ({ txt: [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '', bars: [...document.querySelectorAll('.tl-life b')].map((b) => b.textContent) }));
+    check('S7b Bits & Hammers: life bars (bit 89%, hammer 4%), "400 of 450 ft", Change soon', /400 of 450 ft/.test(t.txt) && /400 of 10,000 ft/.test(t.txt) && /Change soon/.test(t.txt) && t.bars.includes('89%') && t.bars.includes('4%'), t);
+    await p.screenshot({ path: `${OUT}/tool-life.png` });
+    const probs = await popupProblems('Bits & Hammers');
+    check('S7c nothing overlapping in Bits & Hammers', probs.length === 0, probs);
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 });
 await step('S6 office without stock tick: no Stock tile, no Bills card', async () => {
     await seed('office');

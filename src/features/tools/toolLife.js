@@ -1,0 +1,82 @@
+// Bits & hammers life (owner picked A on the canvas, 13 Dec 2026): feet come from the bills on the
+// rig — nothing extra to type. Each final bill adds its new feet (a Re-bore: only below the old
+// depth) to every bit and 6.5″ hammer in use on that rig from the day it was bought / first used
+// until it was finished; a 9″ OB hammer adds only the 7″ casing feet.
+// Life: learned from 2+ finished ones of the same kind, size and brand; until then the owner's
+// limits (Bits & Hammers › Limits). Warn at 85% (owner can change).
+import { billDay } from '../stock/stockMath.js';
+
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+/** Feet one final bill adds to a tool of this size (0 for quotations / deleted bills). */
+export function billFeet(bill, size = '6.5') {
+    const s = bill?.snapshot;
+    if (!s || bill.deleted || (s.docType || 'QUOTATION') !== 'INVOICE') return 0;
+    const total = Math.max(0, num(s.totalDepth));
+    const old = s.drillingType === 'repair' ? Math.min(Math.max(0, num(s.oldBoreDepth)), total) : 0;
+    if (size === '9') return Math.max(0, Math.min(num(s.pvc7Length), total) - old);
+    return total - old;
+}
+
+/** Days a tool counts: from bought / first used to finished (or today). */
+const startOf = (t) => t.firstUsedOn || t.purchasedOn || '0000-00-00';
+const endOf = (t) => (t.status === 'active' ? '9999-12-31' : (t.finishedOn || t.soldOn || '9999-12-31'));
+
+/**
+ * Feet and bores per tool id: { [id]: { feet, bores } }.
+ * sameRig(bill, tool) says whether a bill belongs to the tool's rig.
+ */
+export function toolFeet(tools, bills, { sameRig = () => true } = {}) {
+    const out = {};
+    const list = (tools || []).filter(Boolean);
+    for (const t of list) out[t.id] = { feet: 0, bores: 0 };
+    for (const b of Array.isArray(bills) ? bills : []) {
+        if (!b?.snapshot || b.deleted || (b.snapshot.docType || 'QUOTATION') !== 'INVOICE') continue;
+        const day = billDay(b);
+        for (const t of list) {
+            if (day < startOf(t) || day > endOf(t) || !sameRig(b, t)) continue;
+            const ft = billFeet(b, t.tool === 'hammer' ? t.size : '6.5');
+            if (ft <= 0) continue;
+            out[t.id].feet += ft;
+            out[t.id].bores += 1;
+        }
+    }
+    return out;
+}
+
+const key = (t) => `${t.tool}|${t.size || '6.5'}|${String(t.brand || '').trim().toLowerCase()}`;
+const round100 = (n) => Math.round(n / 100) * 100;
+
+/** Life in feet for a tool: learned from 2+ finished of the same kind/size/brand, else the limit. */
+export function lifeOf(tool, tools, feet, limits) {
+    const done = (tools || []).filter((x) => x && x.id !== tool.id && x.status !== 'active' && key(x) === key(tool) && (feet[x.id]?.feet || 0) > 0);
+    if (done.length >= 2) return { ft: round100(done.reduce((s, x) => s + feet[x.id].feet, 0) / done.length), learned: done.length };
+    const ft = tool.tool === 'bit' ? limits.bitLifeFt : (limits.hammerWarnFt[tool.size] || limits.hammerWarnFt['6.5']);
+    return { ft, learned: 0 };
+}
+
+/** Everything the screen needs for one tool. */
+export function lifeInfo(tool, tools, feet, limits) {
+    const used = feet[tool.id]?.feet || 0;
+    const life = lifeOf(tool, tools, feet, limits);
+    const pct = life.ft > 0 ? Math.round((used / life.ft) * 100) : 0;
+    const perFt = used > 0 && num(tool.price) > 0 ? Math.round((num(tool.price) / used) * 100) / 100 : null;
+    return { used, bores: feet[tool.id]?.bores || 0, life: life.ft, learned: life.learned, pct, left: Math.max(0, life.ft - used), perFt, warn: tool.status === 'active' && pct >= limits.warnPct };
+}
+
+/** Brand compare for one kind + size: [{ brand, n, avgFt, perFt }] from finished / sold ones. */
+export function brandStats(tools, feet, kind, size = '6.5') {
+    const m = new Map();
+    for (const t of tools || []) {
+        if (!t || t.tool !== kind || (t.size || '6.5') !== size || t.status === 'active') continue;
+        const ft = feet[t.id]?.feet || 0;
+        if (ft <= 0) continue;
+        const b = String(t.brand || '').trim() || 'No brand';
+        const s = m.get(b.toLowerCase()) || { brand: b, n: 0, ft: 0, price: 0, pricedFt: 0 };
+        s.n += 1; s.ft += ft;
+        if (num(t.price) > 0) { s.price += num(t.price); s.pricedFt += ft; }
+        m.set(b.toLowerCase(), s);
+    }
+    return [...m.values()].map((s) => ({ brand: s.brand, n: s.n, avgFt: round100(s.ft / s.n), perFt: s.pricedFt ? Math.round((s.price / s.pricedFt) * 100) / 100 : null }))
+        .sort((a, b) => (a.perFt ?? 1e9) - (b.perFt ?? 1e9) || b.avgFt - a.avgFt);
+}

@@ -19,6 +19,6 @@ describe('1d-2 phone reminders', () => {
     });
     it('hour text and every card has a kind', () => {
         expect([7, 8, 9, 18, 0, 12].map(hourText)).toEqual(['7 AM', '8 AM', '9 AM', '6 PM', '12 AM', '12 PM']);
-        expect(Object.values(CARD_KIND)).toEqual(['papers', 'service', 'emi', 'payments', 'stock', 'readings']);
+        expect(Object.values(CARD_KIND)).toEqual(['papers', 'service', 'emi', 'payments', 'stock', 'stock', 'readings']);
     });
 });

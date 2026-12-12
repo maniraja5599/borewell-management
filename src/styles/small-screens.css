@@ -511,3 +511,18 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .pr-chips{display:flex;flex-wrap:wrap;gap:6px}
 .pr-chip{padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:700 13px/1 Inter,sans-serif;color:#0f172a;cursor:pointer}
 .pr-chip.is-on{background:#15803d;border-color:#15803d;color:#fff}
+
+/* v2.74.0 bits & hammers life bar, brand compare */
+.tl-life{display:flex;align-items:center;gap:8px;margin-top:6px;width:100%}
+.tl-bar{flex:1;height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.tl-fill{display:block;height:100%;border-radius:999px;background:#16a34a}
+.tl-life.is-warn .tl-fill{background:#d97706}
+.tl-life.is-over .tl-fill{background:#dc2626}
+.tl-life b{flex:none;font:800 12px/1 Inter,sans-serif;color:#334155;min-width:34px;text-align:right}
+.tl-cmp{margin-top:6px}
+.tl-cmp-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 64px;gap:6px;padding:8px 0;border-top:1px solid #f1f5f9;font:600 13px/1.25 Inter,sans-serif;color:#0f172a}
+.tl-cmp-row > :not(:first-child){text-align:right}
+.tl-cmp-row.is-head{font:800 11.5px/1 Inter,sans-serif;color:#64748b;border-top:0}
+.tt-avatar.is-tool.is-3d{background:transparent!important}
+.tt-avatar.is-3d svg.ic3d,.tt-avatar.un-ic.is-3d svg.ic3d{width:34px!important;height:34px!important;max-width:none!important}
+.tt-avatar.is-3d,.tt-avatar.un-ic.is-3d{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center}
