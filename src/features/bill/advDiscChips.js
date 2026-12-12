@@ -46,7 +46,9 @@ export function initAdvDiscChips(app) {
     row.append(...chips.map((c) => c.b));
     bar.before(row);
     function paint() {
-        row.style.display = getComputedStyle(bar).display === 'none' ? 'none' : '';
+        // Only once the bill boxes show (a customer is picked): before that the boxes are hidden.
+        const formShown = $('progCasingSection')?.style.display !== 'none' && $('totalDepth')?.offsetParent !== null;
+        row.style.display = getComputedStyle(bar).display === 'none' || !formShown ? 'none' : '';
         for (const c of chips) {
             const v = num(c.field);
             const locked = c.field === 'advancePaidAmount' && $('advancePaidAmount')?.disabled;
