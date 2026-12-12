@@ -63,6 +63,14 @@ await step('M4 owner: tap Rig 2 shows only Rig 2', async () => {
     await p.screenshot({ path: `${OUT}/money-rig2.png` });
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
 });
+await step('M6 owner with one rig: no rig chips and no stray text', async () => {
+    await app((R1) => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.rigs = a.rigs.filter((r) => r.id === R1); localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); }, R1);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(800);
+    await app(() => window.boreBillApp.openMoney()); await wait(400);
+    const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
+    check('M6 owner with one rig: no rig chips and no stray text', !/null|undefined|All rigs|Each rig/.test(t) && /Profit|Loss/.test(t), t.slice(0, 400));
+    await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
+});
 await step('M5 manager: no Money tile, no Bills line', async () => {
     await seed('manager');
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);

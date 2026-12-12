@@ -30,7 +30,7 @@ export function openMoney(app) {
         const trend = profitTrend({ ...d, month: st.month, rig: st.rig });
         const maxT = Math.max(1, ...trend.map((t) => Math.abs(t.profit)));
         const pct = x.billed ? Math.round((x.profit / x.billed) * 100) : 0;
-        sh.body.replaceChildren(
+        sh.body.replaceChildren(...[
             chips(months.map((m, i) => [m, i === 0 ? monthLong(m) : monthShort(m)]), st.month, (m) => { st.month = m; draw(); }),
             many ? chips([[null, 'All rigs'], ...rigs().map((r) => [r.id, r.name])], st.rig, (r) => { st.rig = r; draw(); }) : null,
             el('div', { class: `mn-profit${x.profit < 0 ? ' is-loss' : ''}` }, [
@@ -70,7 +70,7 @@ export function openMoney(app) {
                 el('p', { class: 'mn-note', text: 'Office expenses (no rig) count only under All rigs.' })
             ]) : null,
             el('p', { class: 'mn-note', text: 'Profit = final bills of the month − money spent (diesel, wages, advances, EMI, papers, service and other expenses).' })
-        );
+        ].filter(Boolean)); // no "null" text for the parts left out (one rig)
     };
     draw();
     return sh;
