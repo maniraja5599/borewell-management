@@ -189,6 +189,9 @@ await step('M EMI card', async () => {
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
     const ec = await app(() => { const c = document.getElementById('emiCard'); return c && !c.hidden ? c.textContent.replace(/\s+/g, ' ') : ''; });
     check('M4 Bills card: "EMI due today" SBI ₹85,000', /EMI due today/.test(ec) && /SBI/.test(ec) && /85,000/.test(ec), ec);
+    const rb = await app(() => { const b = document.getElementById('remindersBox'); if (!b || b.hidden) return null; const shown = [...b.querySelectorAll('.rm-list > *')].filter((c) => !c.hidden && !c.classList.contains('rm-folded')).map((c) => c.id); return { n: b.querySelector('.rm-count').textContent, shown, top: b.getBoundingClientRect().top < document.querySelector('#tab-history .history-list, #historyList')?.getBoundingClientRect().top + 1 }; });
+    check('M4b 1d: EMI card sits in the one Reminders box with a count, max 3 open', rb && rb.shown.includes('emiCard') && Number(rb.n) >= 1 && rb.shown.length <= 3, rb);
+    await p.screenshot({ path: `${OUT}/M4b-reminders.png` });
     await app(() => [...document.querySelectorAll('#emiCard button')].find((b) => /Paid/.test(b.textContent)).click()); await wait(400);
     check('M5 EMI paid: amount filled, Expenses tick ON', (await val('emiAmt')) === '85,000' && (await app(() => document.getElementById('emiExp')?.checked)) === true);
     await p.screenshot({ path: `${OUT}/M5-emi.png` });

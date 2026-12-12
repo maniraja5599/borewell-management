@@ -416,3 +416,14 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .sh-billcard[hidden] { display: none; }
 .sh-bc-tx { flex: 1; min-width: 0; }
 .sh-bc-go { color: #c2410c; white-space: nowrap; }
+
+/* 1d Reminders box (features/reminders/remindersBox.js) */
+.rm-box { margin: 10px 0 12px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; overflow: hidden; }
+.rm-box[hidden] { display: none !important; }
+.rm-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font: 800 14px Inter, sans-serif; color: #0f172a; }
+.rm-head strong { flex: 1; }
+.rm-count { min-width: 22px; padding: 1px 8px; border-radius: 99px; background: #dc2626; color: #fff; font: 800 12px/1.5 Inter, sans-serif; text-align: center; }
+.rm-list > .un-card, .rm-list > .sh-billcard, .rm-list > .pp-card { margin: 0 !important; width: 100% !important; border: 0 !important; border-top: 1px solid #f1f5f9 !important; border-radius: 0 !important; box-shadow: none !important; }
+.rm-list > .rm-folded { display: none !important; }
+.rm-more { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid #f1f5f9; background: #fff; font: 700 13px Inter, sans-serif; color: #15803d; cursor: pointer; }
+.rm-more[hidden] { display: none; }

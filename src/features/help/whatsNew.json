@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.68.0",
+        "date": "2026-12-13",
+        "headline": "All reminders in one box",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "Reminders on Bills",
+                "text": "Papers, service, EMI, low stock and readings now sit in one Reminders box at the top, most urgent first. Tap Show more to see the rest."
+            }
+        ]
+    },
+    {
         "version": "2.67.0",
         "date": "2026-12-13",
         "headline": "Stock of each rig in one place",
