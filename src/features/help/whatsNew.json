@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.73.0",
+        "date": "2026-12-13",
+        "headline": "Reminders on your phone",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "Phone reminders",
+                "text": "Turn it on from Menu › Phone reminders or the Reminders box on Bills. You get one message a day at the time you pick, only when papers, service, EMI, payments or stock need you. Even when the app is closed."
+            }
+        ]
+    },
+    {
         "version": "2.72.0",
         "date": "2026-12-13",
         "headline": "Rigs in a clean list",

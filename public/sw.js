@@ -89,3 +89,27 @@ self.addEventListener('fetch', (event) => {
       })
   );
 });
+
+// Phone reminders (1d-2): one message a day from the server; tap opens Bills with the reminders box.
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data && event.data.text() }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'DrillRig reminders', {
+    body: d.body || 'Something is due. Tap to see it.',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: d.tag || 'drillrig-reminders',
+    renotify: true,
+    data: { url: d.url || './?reminders=1' }
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || './?reminders=1', self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) {
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.postMessage({ type: 'drillrig-open-reminders' }); return c.focus(); }
+    }
+    return self.clients.openWindow(target);
+  }));
+});

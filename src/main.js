@@ -67,6 +67,7 @@ import { initMoneyLine } from './features/money/moneyUI.js';
 import { initPayReminder } from './features/pay/payUI.js';
 import { initStockCard } from './features/stock/stockHub.js';
 import { initRemindersBox } from './features/reminders/remindersBox.js';
+import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initAdvDiscChips } from './features/bill/advDiscChips.js';
 import { initBackGuard } from './ui/backGuard.js';
@@ -153,6 +154,7 @@ async function boot() {
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
         initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
         initRemindersBox(); // 1d: the reminder cards on Bills in one box, most urgent first, top 3 + Show more
+        initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet

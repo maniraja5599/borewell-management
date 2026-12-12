@@ -488,3 +488,26 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 #tab-bill #extraItemsBox .ei-row .ei-unit{padding-left:8px;padding-right:20px;min-width:0;width:100%}
 #tab-bill #extraItemsBox .ei-row .ei-name{flex:0 1 auto;width:auto;min-width:3ch;max-width:calc(100% - 110px);field-sizing:content}
 #tab-bill #extraItemsBox .ei-row .ei-amt{margin-left:auto}
+
+/* v2.73.0 phone reminders: ask card in the reminders box, settings sheet */
+.pr-ask{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:8px 0 2px;padding:10px 12px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:14px}
+.pr-ask[hidden]{display:none}
+.pr-ask-ic{font-size:24px;flex:none}
+.pr-ask-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pr-ask-txt strong{font:800 13.5px/1.2 Inter,sans-serif;color:#0f172a}
+.pr-ask-txt small{font:500 12px/1.35 Inter,sans-serif;color:#475569}
+.pr-ask-acts{display:flex;gap:8px;width:100%}
+.pr-ask-acts .tt-btn{flex:1}
+.pr-gear{margin-left:auto;border:0;background:transparent;color:#15803d;padding:4px 6px;display:inline-flex;cursor:pointer}
+.pr-gear[hidden]{display:none}
+.pr-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-top:1px solid #f1f5f9;background:none;text-align:left;font:700 14px/1.3 Inter,sans-serif;color:#0f172a;cursor:pointer}
+.tt-card > .pr-row:first-child{border-top:0}
+.pr-row > span:first-child{flex:1;min-width:0}
+.pr-sw{flex:none;width:42px;height:24px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .15s}
+.pr-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.pr-row.is-on .pr-sw{background:#15803d}
+.pr-row.is-on .pr-sw::after{left:21px}
+.pr-lbl{font:800 12px/1 Inter,sans-serif;color:#64748b;margin:2px 0 8px}
+.pr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pr-chip{padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:700 13px/1 Inter,sans-serif;color:#0f172a;cursor:pointer}
+.pr-chip.is-on{background:#15803d;border-color:#15803d;color:#fff}

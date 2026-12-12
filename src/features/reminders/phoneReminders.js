@@ -1,0 +1,198 @@
+// 1d-2 Phone reminders (owner picked A on the canvas, 13 Dec 2026): one message a day from our
+// server, only when something is due. The app decides what is due — the same reminder cards it
+// shows on Bills, plus papers that fall due later — and keeps that list on the server with this
+// phone's push address (SQL 0034). The edge function "drillrig-push" sends it at the chosen hour.
+//   initPhoneReminders(app)     ask card in the reminders box, keeps the list fresh, opens on tap
+//   openPhoneReminders(app)     on / off, time, what to send, test message
+// Owner and manager only; each phone turns it on for itself.
+import { getAccess, getRole } from '../../cloud/access.js';
+import { getSupabase } from '../../cloud/auth.js';
+import { el, btn, openSheet } from '../../ui/sheet.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+import { svg3d } from '../../ui/icons3d.js';
+import { todayYmd } from '../workers/workersMath.js';
+import { papersDue, vehicleTitle, shortYmd } from '../units/unitMath.js';
+import { readVehicles, unitRigs } from '../units/unitsUI.js';
+
+export const VAPID_PUBLIC = 'BNEJRhCOYnirrdIdyJCL77GjAjiOJBGO8t0id-adsC8HcJ7dk56K9YtyDfJoz3xw2ni7k1VFeqHDjNbzhsXoGLc';
+export const KEY = 'drillrig_phone_reminders';
+export const HOURS = [7, 8, 9, 18];
+export const KINDS = [
+    ['papers', 'Papers (insurance, FC, permit…)'], ['service', 'Service due'], ['emi', 'Loan EMI'],
+    ['payments', 'Customer payments due'], ['stock', 'Low stock'], ['readings', 'Meter readings']
+];
+const DEFAULT_KINDS = ['papers', 'service', 'emi', 'payments', 'stock'];
+// Reminder card on Bills → kind of message.
+export const CARD_KIND = { paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', readingsCard: 'readings' };
+
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };
+export const hourText = (h) => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
+
+export const supported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const allowed = () => Boolean(getAccess()) && ['owner', 'manager'].includes(getRole() || '');
+
+const addDays = (ymd, n) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/** What the server may send: the shown reminder cards (good for 3 days) + papers due later. */
+export function collectItems(today = todayYmd(), doc = document) {
+    const out = [];
+    for (const [id, kind] of Object.entries(CARD_KIND)) {
+        const c = doc.getElementById(id);
+        if (!c || c.hidden) continue;
+        const title = (c.querySelector('strong')?.textContent || c.textContent || '').replace(/\s+/g, ' ').trim();
+        const text = [...c.querySelectorAll('small')].map((s) => s.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
+        if (title) out.push({ kind, title: title.slice(0, 80), text: text.slice(0, 200), on: today, until: addDays(today, 3) });
+    }
+    try {
+        const list = readVehicles();
+        const rigs = unitRigs().map((r) => r.id);
+        for (const x of papersDue(list, rigs, today)) {
+            if (x.state !== 'ok' || x.days > 120) continue; // due / expired ones are already on the card
+            out.push({
+                kind: 'papers',
+                title: `${x.paper.label.replace(' (fitness)', '')} · ${vehicleTitle(x.v, list)}`.slice(0, 80),
+                text: `Due ${shortYmd(x.paper.till, true)}`,
+                on: addDays(x.paper.till, -15), until: addDays(x.paper.till, 30)
+            });
+            if (out.length >= 30) break;
+        }
+    } catch { /* no vehicles yet */ }
+    return out;
+}
+
+function b64ToBytes(s) {
+    const pad = '='.repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+}
+async function rpc(name, args) {
+    const sb = await getSupabase();
+    const { data, error } = await sb.rpc(name, args);
+    if (error) throw new Error(error.message || 'Request failed');
+    return data;
+}
+
+async function pushItems(force = false) {
+    const s = read();
+    if (!s.on || !s.endpoint || !allowed()) return;
+    const items = collectItems();
+    const sig = JSON.stringify(items);
+    if (!force && sig === s.sig && Date.now() - (s.sentAt || 0) < 6 * 3600 * 1000) return;
+    try {
+        await rpc('drillrig_push_items', { p_company: getAccess().companyId, p_endpoint: s.endpoint, p_items: items });
+        write({ ...read(), sig, sentAt: Date.now() });
+    } catch { /* next time */ }
+}
+
+export async function turnOn(app, { hour = 8, kinds = DEFAULT_KINDS } = {}) {
+    if (!supported()) throw new Error('This phone cannot show reminders from DrillRig. Add DrillRig to the home screen and try again.');
+    if (!allowed()) throw new Error('Sign in as the owner or a manager to get phone reminders.');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error('Notifications are blocked for DrillRig. Allow them in the phone settings, then try again.');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    const r = await rpc('drillrig_push_save', { p_company: getAccess().companyId, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_hour: hour, p_kinds: kinds });
+    if (r && r.ok === false) throw new Error(r.error || 'Could not turn on reminders');
+    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, sig: '' });
+    await pushItems(true);
+    return true;
+}
+
+export async function turnOff() {
+    const s = read();
+    try { if (s.endpoint) await rpc('drillrig_push_off', { p_endpoint: s.endpoint }); } catch { /* ignore */ }
+    try { const reg = await navigator.serviceWorker.ready; await (await reg.pushManager.getSubscription())?.unsubscribe(); } catch { /* ignore */ }
+    write({ ...s, on: false, endpoint: null });
+}
+
+async function sendTest() {
+    const s = read();
+    const sb = await getSupabase();
+    const { data, error } = await sb.functions.invoke('drillrig-push', { body: { mode: 'test', endpoint: s.endpoint } });
+    if (error) throw new Error('Could not send. Check the internet and try again.');
+    if (!data?.ok) throw new Error(data?.error || 'Could not send.');
+}
+
+export function openPhoneReminders(app) {
+    const s = read();
+    let hour = HOURS.includes(s.hour) ? s.hour : 8;
+    let kinds = new Set(Array.isArray(s.kinds) ? s.kinds : DEFAULT_KINDS);
+    const sheet = openSheet({ title: 'Phone reminders', sub: s.on ? `On · ${hourText(hour)}` : 'Off on this phone', ic: 'bell' });
+    const head = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
+    if (head) { head.innerHTML = svg3d('bell', 30); head.classList.add('is-3d'); }
+    const busy = async (fn, ok) => { try { await fn(); if (ok) sheet.say(ok, true); render(); window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); } catch (e) { sheet.say(e.message); } };
+    const save = () => busy(() => turnOn(app, { hour, kinds: [...kinds] }), 'Saved.');
+    const sw = (on, label, onclick) => el('button', { type: 'button', class: `pr-row${on ? ' is-on' : ''}`, role: 'switch', 'aria-checked': String(on), onclick }, [
+        el('span', { text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
+    ]);
+    function render() {
+        const cur = read();
+        sheet.setSub(cur.on ? `On · ${hourText(hour)}` : 'Off on this phone');
+        sheet.body.replaceChildren(...[
+            !supported() ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'This phone cannot show reminders from DrillRig. On iPhone, add DrillRig to the home screen first.' })]) : null,
+            el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone reminders', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : 'Turned on. One message a day when something is due.'))]),
+            cur.on ? el('div', { class: 'tt-card' }, [
+                el('div', { class: 'pr-lbl', text: 'Time' }),
+                el('div', { class: 'pr-chips' }, HOURS.map((h) => el('button', { type: 'button', class: `pr-chip${h === hour ? ' is-on' : ''}`, onclick: () => { hour = h; save(); } }, [hourText(h)])))
+            ]) : null,
+            cur.on ? el('div', { class: 'tt-card' }, [
+                el('div', { class: 'pr-lbl', text: 'What to send' }),
+                ...KINDS.map(([k, label]) => sw(kinds.has(k), label, () => { if (kinds.has(k)) kinds.delete(k); else kinds.add(k); save(); }))
+            ]) : null,
+            cur.on ? btn('Send a test message', { ic: 'send', onclick: () => busy(sendTest, 'Sent. It should show on this phone now.') }) : null,
+            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'One message a day, only when something is due. Each phone turns it on for itself.' })])
+        ].filter(Boolean));
+        paintIcons();
+    }
+    render();
+    return sheet;
+}
+
+const ASK_HIDE_DAYS = 30;
+export function initPhoneReminders(app) {
+    if (typeof document === 'undefined') return;
+    app.openPhoneReminders = () => openPhoneReminders(app);
+    const ask = el('div', { class: 'pr-ask', id: 'phoneRemAsk', hidden: true }, [
+        el('span', { class: 'pr-ask-ic', 'aria-hidden': 'true', text: '🔔' }),
+        el('div', { class: 'pr-ask-txt' }, [el('strong', { text: 'Get these on your phone' }), el('small', { text: 'One message every morning when something is due. Even when the app is closed.' })]),
+        el('div', { class: 'pr-ask-acts' }, [
+            btn('Turn on reminders', { kind: 'pri', onclick: async () => { try { await turnOn(app); app.showToast?.('Phone reminders are on'); } catch (e) { app.showToast?.(e.message); } paintAsk(); } }),
+            btn('Not now', { onclick: () => { write({ ...read(), askHideTill: Date.now() + ASK_HIDE_DAYS * 864e5 }); paintAsk(); } })
+        ])
+    ]);
+    const gear = el('button', { type: 'button', class: 'pr-gear', 'aria-label': 'Phone reminders', title: 'Phone reminders', onclick: () => openPhoneReminders(app) }, [icon('bell-ring')]);
+    function place() {
+        const box = document.getElementById('remindersBox');
+        if (!box) return false;
+        if (!ask.isConnected) box.querySelector('.rm-list')?.insertAdjacentElement('afterend', ask);
+        if (!gear.isConnected) box.querySelector('.rm-head')?.append(gear);
+        return true;
+    }
+    function paintAsk() {
+        if (!place()) return;
+        const s = read();
+        const show = supported() && allowed();
+        gear.hidden = !show;
+        ask.hidden = !show || Boolean(s.on) || (s.askHideTill || 0) > Date.now() || (typeof Notification !== 'undefined' && Notification.permission === 'denied');
+        paintIcons();
+    }
+    // Keep the server's list fresh: when cards change, after sync, and on start.
+    let t = null;
+    const later = () => { clearTimeout(t); t = setTimeout(() => { paintAsk(); pushItems(); }, 1500); };
+    const mo = new MutationObserver(later);
+    setTimeout(() => {
+        for (const id of Object.keys(CARD_KIND)) { const c = document.getElementById(id); if (c) mo.observe(c, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true }); }
+        later();
+    }, 1200);
+    window.addEventListener('drillrig:vehicles-changed', later);
+    window.addEventListener('drillrig:phone-reminders', paintAsk);
+    // Tap on the message: open Bills with the reminders box.
+    const openBox = () => { try { app.switchTab?.('tab-history'); setTimeout(() => document.getElementById('remindersBox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400); } catch { /* ignore */ } };
+    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openBox(); });
+    try {
+        const u = new URL(location.href);
+        if (u.searchParams.get('reminders') === '1') { u.searchParams.delete('reminders'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(openBox, 1500); }
+    } catch { /* ignore */ }
+}
