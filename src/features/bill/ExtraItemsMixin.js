@@ -13,6 +13,8 @@ const COMMON_EXTRA_ITEMS = [
     { name: 'Welding', unit: 'nos' }, { name: 'Transport', unit: 'nos' }, { name: 'Motor fitting', unit: 'nos' }
 ];
 
+// The name box is as wide as its text, so ✎ sits right after the name.
+const nameSize = (v) => Math.min(30, Math.max(8, String(v || '').length + 1));
 const newRowId = () => 'it_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
 
 export class ExtraItemsMixin {
@@ -214,7 +216,7 @@ export class ExtraItemsMixin {
         return `
             <div class="ei-row" data-id="${this.escapeHtml(row.id)}">
                 <div class="ei-top">
-                    <input type="text" class="ei-name" data-field="name" value="${this.escapeHtml(row.name || '')}" placeholder="Item name, e.g. 8&quot; MS pipe" maxlength="60" autocomplete="off" aria-label="Item name"><span class="ei-pen" aria-hidden="true">✎</span>
+                    <input type="text" class="ei-name" data-field="name" size="${nameSize(row.name)}" value="${this.escapeHtml(row.name || '')}" placeholder="Item name, e.g. 8&quot; MS pipe" maxlength="60" autocomplete="off" aria-label="Item name"><span class="ei-pen" aria-hidden="true">✎</span>
                     <strong class="ei-amt">${this.formatINR(this.extraItemRowAmount(row))}</strong>
                     <button type="button" class="ei-del" aria-label="Remove this item" title="Remove">🗑</button>
                 </div>
@@ -301,6 +303,7 @@ export class ExtraItemsMixin {
             if (!field || !rowEl) return;
             const row = this.getExtraItemRows().find((r) => r.id === rowEl.dataset.id);
             if (!row) return;
+            if (field === 'name') e.target.size = nameSize(e.target.value);
             row[field] = field === 'name' || field === 'unit' ? e.target.value : (e.target.value === '' ? '' : Math.max(0, Number(e.target.value) || 0));
             const amtEl = rowEl.querySelector('.ei-amt');
             if (amtEl) amtEl.textContent = this.formatINR(this.extraItemRowAmount(row));

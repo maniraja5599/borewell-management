@@ -483,3 +483,8 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 #tab-bill #extraItemsBox .ei-row .ei-name{font-weight:700;border:0;border-bottom:1px dashed #cbd5e1;border-radius:0;background:transparent;padding-left:0}
 #tab-bill #extraItemsBox .ei-row .ei-name:focus{border-bottom-color:#15803d;outline:none}
 #tab-bill #extraItemsBox .ei-pen{color:#94a3b8;font-size:12px;margin:0 2px 0 -2px;pointer-events:none}
+/* v2.71.1: unit text not cut ("nos"), ✎ right after the name */
+#tab-bill #extraItemsBox .ei-nums{grid-template-columns:auto minmax(68px,78px) auto minmax(0,1fr)}
+#tab-bill #extraItemsBox .ei-unit{padding-left:8px;padding-right:22px;min-width:0;width:100%;text-overflow:clip}
+#tab-bill #extraItemsBox .ei-row .ei-name{flex:0 1 auto;width:auto;max-width:calc(100% - 110px)}
+#tab-bill #extraItemsBox .ei-row .ei-amt{margin-left:auto}
