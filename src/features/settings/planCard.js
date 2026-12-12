@@ -43,7 +43,8 @@ export function buildPlanCard(app, vehicles = []) {
         el('p', { class: 'plan-note', text: 'One charge per rig. Vehicles, papers, service and staff cost nothing extra.' }),
         plan.archived.length ? el('p', { class: 'plan-note is-muted', text: `Archived rigs are not counted: ${plan.archived.map((r) => r.name).join(', ')}` }) : null,
         el('div', { class: 'plan-acts' }, [
-            first ? el('a', { class: 'tt-btn is-pri plan-renew', href: renewLink({ companyName: a.companyName, rigName: first.name, rigId: first.id }), target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: `Renew ${first.name} on WhatsApp` })]) : null,
+            app?.openPay ? el('button', { type: 'button', class: 'tt-btn is-pri plan-pay', onclick: () => app.openPay({ rigId: first?.id || null }) }, [icon('wallet'), el('span', { text: first ? `Pay for ${first.name}` : 'Pay for rigs' })]) : null,
+            first ? el('a', { class: 'tt-btn plan-renew', href: renewLink({ companyName: a.companyName, rigName: first.name, rigId: first.id }), target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: `Renew ${first.name} on WhatsApp` })]) : null,
             team && !team.hidden ? el('button', { type: 'button', class: 'tt-btn is-soft plan-add', onclick: () => team.click() }, [icon('plus'), el('span', { text: 'Add rig' })]) : null,
             el('a', { class: 'tt-btn plan-details', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: 'Details' })
         ])

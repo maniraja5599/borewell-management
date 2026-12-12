@@ -17,6 +17,7 @@ const now = Date.now();
 const iso = (d) => new Date(now + d * 864e5).toISOString();
 const COMPANY = { id: '11111111-1111-4111-8111-111111111111', name: 'Anand borewell', owner_email: 'anand@example.com', rigs: ['free'], members: 1, bills: 31, customers: 9, bytes: 1000, created_at: iso(-20), last_change: iso(-1) };
 const saved = [];
+const decided = [];
 const MOCK = {
     drillrig_admin_whoami: { admin: true },
     drillrig_admin_overview: { businesses: 1, users: 1, rigs: {}, database_bytes: 1e6 },
@@ -33,6 +34,10 @@ const MOCK = {
                       service: { on: true, items: [{ key: 'oil', label: 'Engine oil', meter: 'km', every: 10000, lastAt: 60000 }] } },
                      { id: 'v2', type: 'compressor', name: 'Elgi', hrs: { now: 3100 } }] },
         { rig_id: 'r2', rig_name: 'Rig 2', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(-3), paid_until: null, created_at: iso(-5), vehicle_count: 0, vehicles: [] }
+    ],
+    drillrig_admin_payments: [
+        { id: 7, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }, { id: 'r2', name: 'Rig 2', paid_until: null }],
+          months: 6, amount: 2694, utr: '434512345678', status: 'pending', by_email: 'anand@example.com', created_at: iso(-0.1) }
     ],
     drillrig_admin_coupons: [
         { id: 'c1', code: 'FREE30', kind: 'days', value: 30, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 },
@@ -57,6 +62,7 @@ p.on('request', (r) => {
     const m = u.match(/\/rpc\/([a-z_]+)/);
     if (m) {
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
+        if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
         if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
         return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
     }
@@ -150,7 +156,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
 }
 // Every tab at phone width: nothing scrolls sideways after the compact spacing.
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-for (const tab of ['overview', 'businesses', 'fleet', 'agents', 'users', 'validity', 'coupons', 'referrals', 'log']) {
+for (const tab of ['overview', 'businesses', 'fleet', 'agents', 'users', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
     const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -175,6 +181,14 @@ await app(() => document.querySelector('.rw')?.click()); await wait(500);
 const fs2 = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', ic: document.querySelectorAll('dialog.sheet[open] .fl-ic svg').length }));
 check('rig sheet: each vehicle with 3D icon, km, hours, papers, service', fs2.ic === 2 && /62,300 km/.test(fs2.t) && /3,100 hrs/.test(fs2.t) && /FC \(fitness\)/.test(fs2.t) && /Engine oil: every 10,000 km/.test(fs2.t) && /private to the owner/.test(fs2.t), fs2);
 await shot('phone-tab-fleet-sheet');
+// Payments tab (0033): owner's UTR waiting; Confirm sends ok = true for that payment.
+await p.goto('about:blank');
+await p.goto(`${BASE}/admin.html#tab=payments`, { waitUntil: 'networkidle0' }); await wait(600);
+const pt = await app(() => ({ t: document.body.innerText, badge: document.querySelector('.tabs button[data-tab=payments] .tab-badge')?.textContent }));
+check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '1', pt);
+await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm ·/.test(b.textContent))?.click()); await wait(500);
+check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
+await shot('phone-tab-payments');
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);
 check('admin page cannot zoom or slide sideways', /user-scalable=no/.test(vp) && / clip$/.test(vp), vp);
 await shot('phone-tab-agents');

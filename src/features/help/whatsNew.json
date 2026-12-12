@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.66.0",
+        "date": "2026-12-13",
+        "headline": "Pay for your rigs by UPI",
+        "items": [
+            {
+                "icon": "wallet",
+                "title": "Menu → Your plan → Pay",
+                "text": "Choose rigs and months, pay by UPI, send the 12-digit UTR. Everything stays free till 31 March 2027; the price is shown before 1 March."
+            }
+        ]
+    },
+    {
         "version": "2.65.0",
         "date": "2026-12-13",
         "headline": "See your profit",

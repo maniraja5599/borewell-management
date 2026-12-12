@@ -4,7 +4,12 @@ export const PLANS = {
     pricePerRigMonthlyInr: null,
     trialDays: 30,
     // Renewals are activated by hand for now (see docs/MULTI_RIG_ROLES_DESIGN.md → Subscription).
-    supportWhatsApp: '918300030123'
+    supportWhatsApp: '918300030123',
+    // Option A (owner, 13 Dec 2026): owners pay this UPI, send the 12-digit UTR, the admin confirms.
+    upiId: '8300030123@ybl',
+    upiName: 'DrillRig',
+    // How long, and the saving for paying ahead (percent off the monthly price).
+    periods: [{ months: 1, offPct: 0 }, { months: 6, offPct: 10 }, { months: 12, offPct: 20 }]
 };
 
 /**

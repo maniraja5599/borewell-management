@@ -151,7 +151,7 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'],
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'], ['payments', 'Payments', '💳'],
     ['coupons', 'Coupons', '🎟️'], ['referrals', 'Referrals', '🤝'], ['log', 'Admin log', '📝']];
 let current = new URLSearchParams(location.hash.slice(1)).get('tab') || 'overview';
 if (!TABS.some((t) => t[0] === current)) current = 'overview';
@@ -173,6 +173,12 @@ function paintTabBadges() {
         btn.querySelector('.tab-badge')?.remove();
         if (n) btn.append(h('span', { class: 'tab-badge', title: `${n} expired or ending in 7 days`, text: String(n) }));
     }).catch(() => {});
+    cachedRpc('drillrig_admin_payments', { p_status: 'pending' }).then((rows) => {
+        const btn = root.querySelector('.tabs button[data-tab=payments]');
+        if (!btn) return;
+        btn.querySelector('.tab-badge')?.remove();
+        if (rows?.length) btn.append(h('span', { class: 'tab-badge', title: `${rows.length} payments to check`, text: String(rows.length) }));
+    }).catch(() => {});
 }
 
 let goSeq = 0;
@@ -183,7 +189,7 @@ function go(id) {
     root.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     root.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, businesses, fleet, agents, users, validity, coupons, referrals, log })[id]()
+    ({ overview, businesses, fleet, payments, agents, users, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -1669,6 +1675,45 @@ async function fleet() {
         ]),
         h('div', { class: 'card' }, [h('h2', { text: 'Rigs & vehicles' }), h('div', { class: 'bar' }, [input]), view.el])
     );
+}
+
+/* ---------- payments (0033): owners paid by UPI and sent the UTR; check it in the UPI app, then Confirm ---------- */
+let payStatus = 'pending';
+async function payments() {
+    let rows;
+    try { rows = await cachedRpc('drillrig_admin_payments', { p_status: payStatus }); }
+    catch (e) {
+        if (!isMissing(e) && !/drillrig_admin_payments/.test(e?.message || '')) throw e;
+        body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Payments not installed on the server yet' }),
+            h('p', { class: 'note', text: 'Run supabase/drillrig/0033_payments.sql in the Supabase SQL editor, then tap Refresh.' })]));
+        return;
+    }
+    rows = Array.isArray(rows) ? rows : [];
+    const decide = async (p, ok) => {
+        try {
+            const r = await write('drillrig_admin_confirm_payment', { p_id: p.id, p_ok: ok, p_note: ok ? 'UTR checked' : 'UTR not found' });
+            toast(ok ? `Confirmed · ${r.rigs} rig${r.rigs === 1 ? '' : 's'} paid ${p.months} month${p.months === 1 ? '' : 's'}` : 'Marked not found');
+            paintTabBadges(); go('payments');
+        } catch (e) { toast(e.message); }
+    };
+    const chips = h('div', { class: 'fchips', role: 'group', 'aria-label': 'Filter' }, [['pending', 'To check'], ['confirmed', 'Confirmed'], ['rejected', 'Not found']].map(([k, label]) =>
+        h('button', { type: 'button', class: `fchip${k === payStatus ? ' on' : ''}`, text: label, onclick: () => { payStatus = k; go('payments'); } })));
+    const item = (p) => h('div', { class: 'pay-row' }, [
+        h('div', { class: 'pay-top' }, [h('strong', { text: inr(p.amount) }), h('span', { class: `chip ${p.status === 'confirmed' ? 'ok' : p.status === 'rejected' ? 'bad' : 'warn'}`, text: p.status === 'pending' ? 'To check' : p.status === 'confirmed' ? 'Confirmed' : 'Not found' })]),
+        kv([['Business', h('button', { type: 'button', class: 'link', text: p.company_name, onclick: () => openBusiness(p.company_id) })],
+            ['UTR', h('span', { class: 'pay-utr' }, [h('strong', { text: p.utr }), copyBtn(p.utr)])],
+            ['Rigs', (p.rigs || []).map((g) => `${g.name}${g.paid_until ? ` (paid till ${day(g.paid_until)})` : ''}`).join(', ')],
+            ['Months', num(p.months)], ['Sent by', p.by_email], ['Sent', when(p.created_at)], ['Decided', p.decided_at ? when(p.decided_at) : null], ['Note', p.note]]),
+        p.status === 'pending' ? h('div', { class: 'act-row' }, [
+            h('button', { type: 'button', class: 'btn primary', text: `Confirm · add ${p.months} month${p.months === 1 ? '' : 's'}`, onclick: () => decide(p, true) }),
+            sureButton('Not found', () => decide(p, false))]) : null
+    ]);
+    body.replaceChildren(h('div', { class: 'card' }, [
+        h('h2', { text: 'Payments' }),
+        h('p', { class: 'note', text: `Owners pay ${'8300030123@ybl'} and send the 12-digit UTR. Find the UTR in your UPI app, check the amount, then Confirm: each rig gets the months after its free / paid time.` }),
+        chips,
+        rows.length ? h('div', { class: 'pay-list' }, rows.map(item)) : h('div', { class: 'empty', text: payStatus === 'pending' ? 'Nothing to check' : 'None yet' })
+    ]));
 }
 
 /* ---------- referrals ---------- */
