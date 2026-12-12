@@ -14,7 +14,7 @@ const COMMON_EXTRA_ITEMS = [
 ];
 
 // The name box is as wide as its text, so ✎ sits right after the name.
-const nameSize = (v) => Math.min(30, Math.max(8, String(v || '').length + 1));
+const nameSize = (v) => Math.min(30, Math.max(4, String(v || '').length));
 const newRowId = () => 'it_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
 
 export class ExtraItemsMixin {
