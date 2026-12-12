@@ -9,7 +9,7 @@ import { BIG_LISTS } from '../src/data/bigStore.js';
 import { STORAGE_KEYS } from '../src/data/storage.js';
 
 const KINDS = Object.keys(LIST_KINDS);
-const caps = ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles'];
+const caps = ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets'];
 
 describe('every list kind goes all the way through sync', () => {
     it('the sanitizer, storage and IndexedDB know every kind', () => {
@@ -40,7 +40,7 @@ describe('every list kind goes all the way through sync', () => {
     });
 
     it('the server migration accepts each kind', () => {
-        const sql = readFileSync(new URL('../supabase/drillrig/0030_vehicles.sql', import.meta.url), 'utf8');
+        const sql = readFileSync(new URL('../supabase/drillrig/0031_assets.sql', import.meta.url), 'utf8');
         const line = sql.split(/\r?\n/).find((l) => l.includes('add constraint record_kind_check')) || '';
         for (const k of [...KINDS, 'setting']) expect(line, k).toContain(`'${k}'`);
     });

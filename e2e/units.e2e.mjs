@@ -70,7 +70,7 @@ await step('B guided set-up', async () => {
     await p.screenshot({ path: `${OUT}/B5-extras.png` });
     await clickBtn(/^Next$/); await wait(300);
     const t6 = await sheetText();
-    check('B6 one question per new item (bike first); then 4 papers, 5 service, readings (16)', /Bike/.test(t6) && /Question 4 of 16/.test(t6), t6.slice(0, 120));
+    check('B6 one question per new item (bike first); then 4 papers, 5 service, readings, value, loan (18)', /Bike/.test(t6) && /Question 4 of 18/.test(t6), t6.slice(0, 120));
     await type('unsVkm', '18450');
     await p.keyboard.press('Enter'); await wait(300); // keyboard "next" on the last box = Next
     check('B7 Enter on the last box went to the next question; compressor asks the hour meter', /Compressor/.test(await sheetText()) && !!(await app(() => document.getElementById('unsVhrs'))));
@@ -118,8 +118,22 @@ await step('B guided set-up', async () => {
     check('S7 water tanker service', /Service · Water tanker/.test(await sheetText()));
     await clickBtn(/^Skip/); await wait(300);
     const rq = await sheetText();
-    check('S8 last question: how often to ask readings, "Every month" picked', /How often should we ask for meter readings/.test(rq) && (await app(() => document.querySelector('input[name="unsRead"]:checked')?.value)) === 'month', rq.slice(0, 200));
+    check('S8 how often to ask readings, "Every month" picked', /How often should we ask for meter readings/.test(rq) && (await app(() => document.querySelector('input[name="unsRead"]:checked')?.value)) === 'month', rq.slice(0, 200));
     await clickBtn(/^Next$/); await wait(300);
+    // --- 1e (owner only): value, then loan
+    const vq = await sheetText();
+    check('M1 value question: owner only, one box per vehicle', /What did you pay for each vehicle/.test(vq) && /Only you \(owner\) see this/.test(vq) && (await app(() => document.querySelectorAll('input[id^="unsMV"]').length)) === 5, vq.slice(0, 200));
+    await type('unsMV0', '4200000');
+    await clickBtn(/^Next$/); await wait(300);
+    check('M2 loan question, nothing shown before Yes', /Is there a loan on this rig/.test(await sheetText()) && (await app(() => document.querySelector('.as-loan').hidden)));
+    await pickChip('unsLLoanOn', 'yes'); await wait(100);
+    await type('unsLAmt', '85000');
+    await pickChip('unsLDayC', 'other'); await type('unsLDay', String(new Date().getDate()));
+    await pickChip('unsLBankC', 'SBI');
+    await p.screenshot({ path: `${OUT}/M2-loan.png` });
+    await clickBtn(/^Next$/); await wait(300);
+    const asset = await app(() => (window.boreBillApp.loadFromStorage('borebill_assets', []) || [])[0] || null);
+    check('M3 saved in the owner-only list: ₹42,00,000 + loan ₹85,000 SBI', asset?.values && Object.values(asset.values)[0]?.price === 4200000 && asset.loan?.amount === 85000 && asset.loan.bank === 'SBI', asset);
     const end = await sheetText();
     check('B9 end: ready + skipped list', /is ready/.test(end) && /Rig vehicle · hour meter/.test(end) && /Compressor · hour meter/.test(end) && /Bike · number/.test(end) && /Water tanker · number/.test(end), end.slice(0, 400));
     check('B9b support vehicle filled, not listed as skipped', !/Support vehicle · number/.test(end));
@@ -169,6 +183,20 @@ await step('P papers due', async () => {
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     const pc2 = await app(() => { const c = document.getElementById('paperDueCard'); return c && !c.hidden ? c.textContent : ''; });
     check('P12 card gone after renewing', pc2 === '', pc2);
+});
+
+await step('M EMI card', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
+    const ec = await app(() => { const c = document.getElementById('emiCard'); return c && !c.hidden ? c.textContent.replace(/\s+/g, ' ') : ''; });
+    check('M4 Bills card: "EMI due today" SBI ₹85,000', /EMI due today/.test(ec) && /SBI/.test(ec) && /85,000/.test(ec), ec);
+    await app(() => [...document.querySelectorAll('#emiCard button')].find((b) => /Paid/.test(b.textContent)).click()); await wait(400);
+    check('M5 EMI paid: amount filled, Expenses tick ON', (await val('emiAmt')) === '85,000' && (await app(() => document.getElementById('emiExp')?.checked)) === true);
+    await p.screenshot({ path: `${OUT}/M5-emi.png` });
+    await clickBtn(/^Save$/); await wait(400);
+    const cash = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash', []) || []));
+    check('M6 ₹85,000 in Expenses as "Loan EMI"', cash.some((e) => e.category === 'loan_emi' && e.amount === 85000), cash.length);
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    check('M7 card gone after Paid', await app(() => document.getElementById('emiCard').hidden));
 });
 
 await step('S service due', async () => {
@@ -229,9 +257,9 @@ await step('D Menu → Vehicles', async () => {
     await p.screenshot({ path: `${OUT}/D2-list.png` });
     await clickBtn(/Add vehicle \/ machine/); await wait(400);
     const chipsNow = await app(() => [...document.querySelectorAll('input[name="unTypenew"]')].map((i) => i.value));
-    check('D3 Add offers the own type again', chipsNow.includes('c_water_tanker') && chipsNow.includes('generator'), chipsNow);
-    await pickChip('unTypenew', 'generator'); await wait(100);
-    check('D4 generator shows hours, not km', await app(() => !document.getElementById('unHrsnew').closest('.tt-field').hidden && document.getElementById('unKmnew').closest('.tt-field').hidden));
+    check('D3 Add offers the own type again; no generator (owner, 13 Dec)', chipsNow.includes('c_water_tanker') && chipsNow.includes('compressor') && !chipsNow.includes('generator'), chipsNow);
+    await pickChip('unTypenew', 'compressor'); await wait(100);
+    check('D4 compressor shows hours, not km', await app(() => !document.getElementById('unHrsnew').closest('.tt-field').hidden && document.getElementById('unKmnew').closest('.tt-field').hidden));
     await app(() => document.querySelector('.tt-overlay:last-of-type .tt-head-save')?.click()); await wait(400);
     check('D5 saved: back on the list', /Vehicles & machines/.test(await sheetText()) && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
     await app(() => history.back()); await wait(400);

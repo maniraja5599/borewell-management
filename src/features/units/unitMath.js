@@ -1,5 +1,5 @@
 // Rig units (Dec 2026, phase 1a): one unit = one rig with everything that goes with it —
-// the rig vehicle, support vehicles, bike, compressor, generator or a type the owner makes.
+// the rig vehicle, support vehicles, bike, compressor or a type the owner makes.
 // One charge per unit (owner, 11 Dec 2026): vehicles never change the price.
 // Nothing here goes on the bill PDF (owner, 11 Dec 2026).
 //
@@ -18,10 +18,11 @@ export const BASE_TYPES = Object.freeze([
     { key: 'support', label: 'Support vehicle', ic: 'truck', meters: ['km'], plate: true },
     { key: 'bike', label: 'Bike', ic: 'bike', meters: ['km'], plate: true },
     { key: 'compressor', label: 'Compressor', ic: 'wind', meters: ['hrs'], plate: false },
-    { key: 'generator', label: 'Generator', ic: 'zap', meters: ['hrs'], plate: false }
+    // Not offered any more (owner, 13 Dec 2026); kept only so a generator saved before still shows.
+    { key: 'generator', label: 'Generator', ic: 'zap', meters: ['hrs'], plate: false, hidden: true }
 ]);
 /** Shown as chips in "Anything else with this rig?". */
-export const EXTRA_KEYS = ['bike', 'compressor', 'generator'];
+export const EXTRA_KEYS = ['bike', 'compressor'];
 
 export const METER_TEXT = { km: 'km', hrs: 'hrs' };
 
@@ -39,7 +40,8 @@ export const slugType = (name) => `c_${clean(name, 30).toLowerCase().replace(/[^
 
 /** Every type: built-in ones plus the owner's own (taken from the vehicles that use them). */
 export function allTypes(list = []) {
-    const out = BASE_TYPES.map((t) => ({ ...t, custom: false }));
+    const used = (k) => list.some((v) => v && !v.unit && !v.deleted && v.type === k);
+    const out = BASE_TYPES.filter((t) => !t.hidden || used(t.key)).map((t) => ({ ...t, custom: false }));
     for (const v of list) {
         if (!v || v.unit || v.deleted || !String(v.type || '').startsWith('c_')) continue;
         if (out.some((t) => t.key === v.type)) continue;
@@ -58,7 +60,7 @@ export function typeOf(v, list = []) {
 export function makeType(name, meters = 'none') {
     const label = clean(name, 30);
     if (!label) return { error: 'Type the name of the new type (e.g. Water tanker).' };
-    if (BASE_TYPES.some((t) => t.label.toLowerCase() === label.toLowerCase())) return { error: `"${label}" is already in the list.` };
+    if (BASE_TYPES.some((t) => !t.hidden && t.label.toLowerCase() === label.toLowerCase())) return { error: `"${label}" is already in the list.` };
     const m = meters === 'both' ? ['km', 'hrs'] : meters === 'km' || meters === 'hrs' ? [meters] : [];
     return { type: { key: slugType(label), label, ic: 'cog', meters: m, plate: m.includes('km'), custom: true } };
 }

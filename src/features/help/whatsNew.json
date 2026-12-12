@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.62.0",
+        "date": "2026-12-13",
+        "headline": "Vehicle value and loan EMI reminder",
+        "items": [
+            {
+                "icon": "landmark",
+                "title": "Loan EMI reminder",
+                "text": "Amount, date and bank. A card on Bills 3 days before. Paid puts the amount in Expenses. Only the owner sees it."
+            },
+            {
+                "icon": "lock",
+                "title": "What you paid for each vehicle",
+                "text": "Optional, owner only. Menu → Vehicles → Value & loan. Managers and staff never see these amounts."
+            },
+            {
+                "icon": "list-checks",
+                "title": "Generator removed from the list",
+                "text": "Need one? Add it with + New type."
+            }
+        ]
+    },
+    {
         "version": "2.61.0",
         "date": "2026-12-12",
         "headline": "Your plan: how many rigs",

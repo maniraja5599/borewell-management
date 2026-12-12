@@ -109,3 +109,13 @@ describe('the Bills card', () => {
         expect(remindDate('off', '2026-12-11')).toBeNull();
     });
 });
+
+describe('generator not offered (owner, 13 Dec 2026)', () => {
+    it('hidden unless a generator was saved before; own type "Generator" allowed', async () => {
+        const { allTypes, EXTRA_KEYS, makeType } = await import('../src/features/units/unitMath.js');
+        expect(EXTRA_KEYS).not.toContain('generator');
+        expect(allTypes([]).some((t) => t.key === 'generator')).toBe(false);
+        expect(allTypes([{ id: 'g', rigId: 'r', type: 'generator' }]).some((t) => t.key === 'generator')).toBe(true);
+        expect(makeType('Generator', 'hrs').error).toBeUndefined();
+    });
+});

@@ -103,3 +103,12 @@
 .sv-x svg { width: 16px; height: 16px; }
 .sv-next { margin: 4px 0 0; font: 700 13px/1.4 Inter, sans-serif; color: var(--pp-pri, #15803d); }
 .sv-next:empty { display: none; }
+
+/* 1e value & loan (owner only, 13 Dec 2026) */
+.as-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f3e8ff; color: #7e22ce; font: 700 12px/1.2 Inter, sans-serif; margin-bottom: 6px; }
+.as-badge svg { width: 14px; height: 14px; }
+.as-block { display: flex; flex-direction: column; gap: 8px; }
+.as-loan { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.as-loan[hidden] { display: none; }
+.as-close { width: 100%; margin-top: 8px; }
+#emiCard.is-over { border-color: var(--pp-due-line, #fca5a5); }

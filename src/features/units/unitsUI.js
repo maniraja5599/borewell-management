@@ -17,6 +17,8 @@ import {
 } from './unitMath.js';
 import { setPaperDeps, paperChips, paperBoxes, savePaperBoxes, openPapers, initPapersCard } from './papersUI.js';
 import { setServiceDeps, serviceChips, serviceBoxes, openService, openReadings, initServiceCards } from './serviceUI.js';
+import { setAssetDeps, readAssets, valueBoxes, saveValues, loanBoxes, saveLoan, openMoney, initEmiCard } from './assetUI.js';
+import { assetOf } from './assetMath.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -39,6 +41,7 @@ export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' 
 const canDelete = () => isOwnerOrLocal();
 setPaperDeps({ readVehicles, upsert, unitRigs, canSeeVehicles });
 setServiceDeps({ readVehicles, upsert, unitRigs, canSeeVehicles });
+setAssetDeps({ readVehicles, unitRigs });
 
 const fmtIn = (n) => (n === null || n === undefined ? '' : String(n));
 const meterLabel = (m) => (m === 'km' ? 'Odometer (km)' : 'Hour meter (hrs)');
@@ -123,6 +126,7 @@ export function openVehicles(app, { rigId = null } = {}) {
         sheet.body.replaceChildren(...[
             dated.length ? btn(dueN ? `Papers due · ${dueN}` : 'Papers', { kind: 'soft', ic: 'file-text', cls: 'pp-open', onclick: () => openPapers(app, { rigId: sel === 'all' ? null : sel }) }) : null,
             svc.length ? btn(svcDue ? `Service · ${svcDue} due` : 'Service', { kind: 'soft', ic: 'wrench', cls: 'pp-open', onclick: () => openService(app, { rigId: sel === 'all' ? null : sel }) }) : null,
+            isOwnerOrLocal() && list.some((v) => !v.unit && !v.deleted) ? btn('Value & loan', { kind: 'soft', ic: 'landmark', cls: 'pp-open', onclick: () => openMoney(app, sel === 'all' ? rigs[0].id : sel) }) : null,
             rigs.some((r) => serviceVehicles(list, r.id).length) ? btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }) : null,
             rigs.length > 1 ? chips('unRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], {
                 value: sel, onChange: (k) => { sel = k; render(); }
@@ -336,8 +340,14 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             if (!steps.includes(st) && !v.serviceAsked) steps = [...steps.filter((x) => x !== 'readings'), st, ...(steps.includes('readings') ? ['readings'] : [])];
         }
         if (!steps.includes('readings') && serviceVehicles(list(), rigId).length && !unit()?.answers?.readings) steps = [...steps, 'readings'];
-        // Questions not reached yet keep one order: vehicles, all papers, all service, readings.
-        const kind = (s) => (String(s).startsWith('papers:') ? 1 : String(s).startsWith('service:') ? 2 : s === 'readings' ? 3 : 0);
+        // 1e (owner only): purchase value and loan, asked once at the very end.
+        const money = assetOf(readAssets(), rigId)?.answers || {};
+        if (isOwnerOrLocal() && vehiclesOf(list(), rigId).length) {
+            if (!steps.includes('value') && !money.value) steps = [...steps, 'value'];
+            if (!steps.includes('loan') && !money.loan) steps = [...steps, 'loan'];
+        }
+        // Questions not reached yet keep one order: vehicles, all papers, all service, readings, value, loan.
+        const kind = (s) => (String(s).startsWith('papers:') ? 1 : String(s).startsWith('service:') ? 2 : s === 'readings' ? 3 : s === 'value' ? 4 : s === 'loan' ? 5 : 0);
         steps = [...steps.slice(0, next + 1), ...steps.slice(next + 1).map((s, i) => [s, i]).sort((a, b) => kind(a[0]) - kind(b[0]) || a[1] - b[1]).map((x) => x[0])];
         if (next >= steps.length) { showEnd(); return; }
         idx = next;
@@ -532,6 +542,26 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         ], { onNext: () => setAnswers({ readings: how }) });
     }
 
+    // --- 1e questions (owner only): what was paid for each vehicle; loan EMI reminder
+    function stepValue() {
+        const b = valueBoxes(rigId, 'unsM');
+        frame('What did you pay for each vehicle?', 'Optional. Only you (owner) see this. Used later for net profit and "rig paid back".', [b.node], {
+            onNext: () => { const r = saveValues(app, rigId, b.read()); if (r.error) { sheet.say(r.error); return false; } return true; }
+        });
+    }
+    function stepLoan() {
+        const b = loanBoxes(rigId, 'unsL');
+        frame('Is there a loan on this rig?', 'Only a reminder before the EMI date. No interest or months asked. Only you see this.', [b.node], {
+            onNext: () => {
+                const typed = b.read();
+                if (!typed) return true; // not answered = skip
+                const r = saveLoan(app, rigId, typed);
+                if (r.error) { sheet.say(r.error); return false; }
+                return true;
+            }
+        });
+    }
+
     function renderStep() {
         sheet.say('');
         const s = steps[idx];
@@ -541,6 +571,8 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         else if (String(s).startsWith('papers:')) stepPapers(s.slice(7));
         else if (String(s).startsWith('service:')) stepService(s.slice(8));
         else if (s === 'readings') stepReadings();
+        else if (s === 'value') stepValue();
+        else if (s === 'loan') stepLoan();
         else stepVehicle(s);
     }
 
@@ -648,5 +680,6 @@ export function initUnits(app) {
     render();
     initPapersCard(app);
     initServiceCards(app);
+    initEmiCard(app);
 }
 
