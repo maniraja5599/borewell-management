@@ -27,6 +27,13 @@ const MOCK = {
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a1', name: 'Murugan Broker', phone: '9876543210', place: 'Salem', rule: { type: 'perft', drill: 5 }, given: 2000, bores: 3, billed: 1573330, commission: 6000, due: 40000, last_bill: '2026-12-05', created_at: '2026-11-20' },
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a2', name: 'Selvam', phone: '', place: '', rule: { type: 'none' }, given: 0, bores: 0, billed: 0, commission: 0, due: 0, last_bill: null, created_at: '2026-12-01' }
     ],
+    drillrig_admin_fleet: [
+        { rig_id: 'r1', rig_name: 'Rig 1', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(20), paid_until: null, created_at: iso(-20), vehicle_count: 2,
+          vehicles: [{ id: 'v1', type: 'rig', number: 'TN45AB1234', km: { now: 62300, on: '2026-12-01' }, hrs: { now: 7140 }, papers: [{ key: 'fc', till: iso(5).slice(0, 10) }, { key: 'insurance', till: '2027-12-26' }],
+                      service: { on: true, items: [{ key: 'oil', label: 'Engine oil', meter: 'km', every: 10000, lastAt: 60000 }] } },
+                     { id: 'v2', type: 'compressor', name: 'Elgi', hrs: { now: 3100 } }] },
+        { rig_id: 'r2', rig_name: 'Rig 2', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(-3), paid_until: null, created_at: iso(-5), vehicle_count: 0, vehicles: [] }
+    ],
     drillrig_admin_coupons: [
         { id: 'c1', code: 'FREE30', kind: 'days', value: 30, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 },
         { id: 'c2', code: 'ANAND10', kind: 'percent', value: 10, bonus_days: 15, for_company: COMPANY.id, for_company_name: COMPANY.name, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 }
@@ -143,7 +150,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
 }
 // Every tab at phone width: nothing scrolls sideways after the compact spacing.
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-for (const tab of ['overview', 'businesses', 'agents', 'users', 'validity', 'coupons', 'referrals', 'log']) {
+for (const tab of ['overview', 'businesses', 'fleet', 'agents', 'users', 'validity', 'coupons', 'referrals', 'log']) {
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
     const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -158,6 +165,16 @@ check('agents tab lists agents with billed and business', /Murugan Broker/.test(
 await app(() => document.querySelector('.rw')?.click()); await wait(500);
 const sh = await app(() => document.querySelector('dialog.sheet[open]')?.innerText || '');
 check('agent sheet shows mobile, rule and commission', /9876543210/.test(sh) && /₹5\/ft drilling/.test(sh) && /₹6,000/.test(sh), sh.slice(0, 600));
+await app(() => document.querySelector('dialog.sheet[open]')?.close());
+// Rigs & vehicles tab (0032): every rig with its business; tap one for full vehicle details.
+await p.goto('about:blank');
+await p.goto(`${BASE}/admin.html#tab=fleet`, { waitUntil: 'networkidle0' }); await wait(600);
+const fl = await app(() => document.body.innerText);
+check('fleet tab: rigs registered, vehicles by type, papers due', /Rigs registered\s*2/.test(fl) && /1 Rig vehicle · 1 Compressor/.test(fl) && /Papers due \(15 days\)\s*1/.test(fl) && /TN45AB1234, Elgi/.test(fl) && /Ended/.test(fl), fl.slice(0, 700));
+await app(() => document.querySelector('.rw')?.click()); await wait(500);
+const fs2 = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', ic: document.querySelectorAll('dialog.sheet[open] .fl-ic svg').length }));
+check('rig sheet: each vehicle with 3D icon, km, hours, papers, service', fs2.ic === 2 && /62,300 km/.test(fs2.t) && /3,100 hrs/.test(fs2.t) && /FC \(fitness\)/.test(fs2.t) && /Engine oil: every 10,000 km/.test(fs2.t) && /private to the owner/.test(fs2.t), fs2);
+await shot('phone-tab-fleet-sheet');
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);
 check('admin page cannot zoom or slide sideways', /user-scalable=no/.test(vp) && / clip$/.test(vp), vp);
 await shot('phone-tab-agents');

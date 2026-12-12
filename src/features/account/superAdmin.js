@@ -1,6 +1,7 @@
 // Super admin entry in the app. Shown only when the server says the signed-in Google account is a
 // DrillRig admin (drillrig_admin_whoami, checked against drillrig.admin) — never from the email
 // alone, so nobody else can switch it on. Opens the admin console (admin.html).
+import { svg3d } from '../../ui/icons3d.js';
 import { getSupabase, onAccountChange } from '../../cloud/auth.js';
 
 const CACHE_KEY = 'drillrig_is_admin'; // per account id, so the card shows at once next time (offline too)
@@ -27,7 +28,7 @@ function render(show, summary = '') {
         card.className = 'super-admin-card';
         card.href = './admin.html';
         card.innerHTML = `
-            <span class="sac-ic" aria-hidden="true">🛡️</span>
+            <span class="sac-ic is-3d" aria-hidden="true">${svg3d('shield', 32)}</span>
             <span class="sac-tx"><strong>Super admin</strong><small id="superAdminSub">All businesses, bills, users and rigs</small></span>
             <span class="sac-go" aria-hidden="true">›</span>`;
         const anchor = document.getElementById('accountCard');
@@ -43,7 +44,8 @@ async function loadSummary() {
         if (!data) return '';
         const b = data.businesses ?? data.companies ?? data.total_businesses;
         const bills = data.bills ?? data.bills_in_cloud;
-        return [b != null ? `${b} businesses` : '', bills != null ? `${bills} bills in cloud` : ''].filter(Boolean).join(' · ');
+        const rigs = data.rigs && typeof data.rigs === 'object' ? Object.values(data.rigs).reduce((t, n) => t + (Number(n) || 0), 0) : null;
+        return [b != null ? `${b} businesses` : '', rigs ? `${rigs} rigs` : '', bills != null ? `${bills} bills` : ''].filter(Boolean).join(' · ');
     } catch { return ''; }
 }
 

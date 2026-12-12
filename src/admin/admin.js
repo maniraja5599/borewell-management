@@ -4,6 +4,8 @@
 import { getSupabase, getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../cloud/auth.js';
 import { osOf } from '../cloud/seen.js';
 import { isInstalledApp } from '../platform/appFeel.js';
+import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
+import { svg3d } from '../ui/icons3d.js';
 
 // Installed app: the admin console opens inside the app's own window, and Android reopens an app
 // on its last page, so DrillRig kept opening on admin (10 Dec 2026). Away 10+ minutes → back to
@@ -149,7 +151,7 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'],
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'],
     ['coupons', 'Coupons', '🎟️'], ['referrals', 'Referrals', '🤝'], ['log', 'Admin log', '📝']];
 let current = new URLSearchParams(location.hash.slice(1)).get('tab') || 'overview';
 if (!TABS.some((t) => t[0] === current)) current = 'overview';
@@ -181,7 +183,7 @@ function go(id) {
     root.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     root.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, businesses, agents, users, validity, coupons, referrals, log })[id]()
+    ({ overview, businesses, fleet, agents, users, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -455,7 +457,7 @@ function listView(cfg) {
     }
     function downloadCsv() {
         const cell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-        const text = [cfg.csv.head, ...shown.map(cfg.csv.line)].map((r) => r.map(cell).join(',')).join('\n');
+        const text = [cfg.csv.head, ...shown.flatMap((x) => { const l = cfg.csv.line(x); return Array.isArray(l[0]) ? l : [l]; })].map((r) => r.map(cell).join(',')).join('\n');
         const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })), download: `drillrig-${cfg.csv.name}-${new Date().toISOString().slice(0, 10)}.csv` });
         document.body.append(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -1587,6 +1589,85 @@ async function agents() {
             statTile('Billed', inrS(sum('billed')), `commission ${inrS(sum('commission'))}`, '₹', 'violet')
         ]),
         h('div', { class: 'card' }, [h('h2', { text: 'Agents' }), h('div', { class: 'bar' }, [input]), view.el])
+    );
+}
+
+/* ---------- rigs & vehicles (0032): every rig, its business, dates and vehicles with full details ---------- */
+const plural = (n, one, many = `${one}s`) => `${num(n)} ${Number(n) === 1 ? one : many}`;
+const typeLabel = (v) => BASE_TYPES.find((t) => t.key === v.type)?.label || v.type_name || v.type || 'Vehicle';
+const paperLabel = (k) => PAPER_TYPES.find((t) => t.key === k)?.label || k;
+const daysTo = (d) => Math.round((new Date(`${d}T00:00:00+05:30`) - Date.now()) / DAY_MS);
+const rigState = (r) => {
+    const until = [r.paid_until, r.trial_ends_at].filter(Boolean).map((t) => new Date(t).getTime()).sort((a, b) => b - a)[0];
+    if (!until) return { cls: '', text: 'No end date' };
+    const d = Math.ceil((until - Date.now()) / DAY_MS);
+    return d < 0 ? { cls: 'bad', text: `Ended ${day(until)}` } : { cls: d <= 7 ? 'warn' : 'ok', text: `${r.paid_until ? 'Paid' : 'Trial'} till ${day(until)}` };
+};
+const papersDue = (v) => (v.papers || []).filter((p) => p.till && daysTo(p.till) <= 15);
+function vehicleCard(v) {
+    const meter = (m, unit) => (m?.now != null ? `${num(m.now)} ${unit}${m.on ? ` (${day(m.on)})` : ''}` : null);
+    const ic = h('span', { class: 'fl-ic', 'aria-hidden': 'true' });
+    ic.innerHTML = svg3d('truck', 34);
+    const svc = v.service?.on ? (v.service.items || []).map((x) => `${x.label || x.key}: every ${num(x.every)} ${x.meter || ''}${x.lastAt != null ? `, last at ${num(x.lastAt)}` : ''}`).join(' · ') : (v.service ? 'Off' : null);
+    return h('div', { class: 'fl-veh' }, [
+        h('div', { class: 'fl-vhead' }, [ic, h('div', {}, [h('strong', { text: v.number || v.name || typeLabel(v) }), h('small', { text: [typeLabel(v), v.number && v.name ? v.name : ''].filter(Boolean).join(' · ') })])]),
+        kv([['Km', meter(v.km, 'km')], ['Hours', meter(v.hrs, 'hrs')],
+            ['Papers', (v.papers || []).length ? h('div', { class: 'fl-papers' }, v.papers.map((p) => {
+                const d = p.till ? daysTo(p.till) : null;
+                return h('span', { class: `chip ${d == null ? '' : d < 0 ? 'bad' : d <= 15 ? 'warn' : 'ok'}`, text: `${paperLabel(p.key)} ${p.till ? day(p.till) : '—'}` });
+            })) : null, true],
+            ['Service', svc, true], ['Added', v.created_at ? day(v.created_at) : null], ['Last change', v.updated_at ? when(v.updated_at) : null]])
+    ]);
+}
+async function fleet() {
+    let rows;
+    try { rows = await cachedRpc('drillrig_admin_fleet'); }
+    catch (e) {
+        if (!isMissing(e) && !/drillrig_admin_fleet/.test(e?.message || '')) throw e;
+        body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Rigs & vehicles not installed on the server yet' }),
+            h('p', { class: 'note', text: 'Run supabase/drillrig/0032_admin_fleet.sql in the Supabase SQL editor, then tap Refresh.' })]));
+        return;
+    }
+    rows = Array.isArray(rows) ? rows : [];
+    const rigSheet = (r) => {
+        const st = rigState(r);
+        openSheet({ title: r.rig_name || 'Rig', sub: r.company_name, chips: [h('span', { class: `chip ${st.cls}`, text: st.text })],
+            body: [
+                kv([['Business', h('button', { type: 'button', class: 'link', text: r.company_name, onclick: () => openBusiness(r.company_id) })],
+                    ['Vehicles', num(r.vehicle_count)], ['Rig added', day(r.created_at)], ['Trial ends', r.trial_ends_at ? day(r.trial_ends_at) : '—'], ['Paid till', r.paid_until ? day(r.paid_until) : '—']]),
+                sheetSection('Vehicles', r.vehicles.length ? r.vehicles.map(vehicleCard) : h('div', { class: 'empty', text: 'No vehicles added yet' }), 'Value and loan stay private to the owner.')
+            ] });
+    };
+    const flat = rows.flatMap((r) => r.vehicles.map((v) => ({ ...v, r })));
+    const view = listView({
+        key: 'fleet',
+        filters: [['all', 'All rigs', () => true], ['veh', 'With vehicles', (x) => x.vehicle_count > 0], ['none', 'No vehicles', (x) => !x.vehicle_count],
+            ['papers', 'Papers due', (x) => x.vehicles.some((v) => papersDue(v).length)], ['ended', 'Ended', (x) => rigState(x).cls === 'bad']],
+        sorts: [['veh', 'Most vehicles', byNum((x) => x.vehicle_count)], ['new', 'Newest rig', byNum((x) => new Date(x.created_at).getTime())], ['biz', 'Business A–Z', byText((x) => x.company_name)]],
+        item: (x) => {
+            const st = rigState(x);
+            const due = x.vehicles.reduce((t, v) => t + papersDue(v).length, 0);
+            return rowItem({ name: x.company_name, title: `${x.rig_name} · ${x.company_name}`,
+                sub: x.vehicles.length ? x.vehicles.map((v) => v.number || v.name || typeLabel(v)).join(', ') : 'No vehicles yet',
+                meta: [st.text, due ? `${due} paper${due === 1 ? '' : 's'} due` : ''].filter(Boolean).join(' · '),
+                side: [h('span', { class: `chip ${x.vehicle_count ? 'ok' : ''}`, text: `${x.vehicle_count} 🚚` })], onOpen: () => rigSheet(x) });
+        },
+        csv: { name: 'vehicles', head: ['Business', 'Rig', 'Type', 'Number', 'Name', 'Km', 'Hours', 'Papers'],
+            line: (x) => (x.vehicles.length ? x.vehicles : [{}]).map((v) => [x.company_name, x.rig_name, v.type ? typeLabel(v) : '', v.number || '', v.name || '', v.km?.now ?? '', v.hrs?.now ?? '',
+                (v.papers || []).map((p) => `${paperLabel(p.key)} ${p.till || ''}`).join('; ')]) }
+    });
+    const input = h('input', { type: 'search', placeholder: 'Search rig, business, vehicle number', 'aria-label': 'Search rigs',
+        oninput: () => { const q = input.value.trim().toLowerCase(); view.set(q ? rows.filter((x) => [x.rig_name, x.company_name, ...x.vehicles.map((v) => `${v.number} ${v.name} ${typeLabel(v)}`)].join(' ').toLowerCase().includes(q)) : rows); } });
+    view.set(rows);
+    const byType = {};
+    for (const v of flat) byType[typeLabel(v)] = (byType[typeLabel(v)] || 0) + 1;
+    body.replaceChildren(
+        h('div', { class: 'tiles' }, [
+            statTile('Rigs registered', num(rows.length), `${plural(new Set(rows.map((x) => x.company_id)).size, 'business', 'businesses')} · ${num(rows.filter((x) => rigState(x).cls !== 'bad').length)} running`, '🛠️', 'green'),
+            statTile('Vehicles', num(flat.length), Object.entries(byType).map(([k, n]) => `${n} ${k}`).join(' · ') || 'none yet', '🚚', 'amber'),
+            statTile('Papers due (15 days)', num(flat.reduce((t, v) => t + papersDue(v).length, 0)), `${plural(rows.filter((x) => x.vehicle_count).length, 'rig')} added vehicles`, '📄', 'violet')
+        ]),
+        h('div', { class: 'card' }, [h('h2', { text: 'Rigs & vehicles' }), h('div', { class: 'bar' }, [input]), view.el])
     );
 }
 
