@@ -1,6 +1,6 @@
 // Bottom bar: 3D-style icons (gradients, a darker "side", a soft shadow) in place of the line icons.
 // Static SVG, no user data. Each icon gets its own gradient ids.
-const ICONS = {
+export const NAV_ART = {
     'tab-bill': (id) => `<defs>
 <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4ee"/></linearGradient>
 <radialGradient id="${id}g" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#86efac"/><stop offset=".55" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></radialGradient>
@@ -68,8 +68,8 @@ ${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${17 + c * 10}" y="${28 + 
 let seq = 0;
 export function applyNavIcons3d() {
     document.querySelectorAll('.bottom-nav .b-nav-item[data-tab]').forEach((btn) => {
-        if (btn.classList.contains('b-nav-fab') || btn.dataset.tab === 'tab-brand') return; // plain icons in the new bar
-        const draw = ICONS[btn.dataset.tab];
+        if (btn.classList.contains('b-nav-fab') || btn.dataset.tab === 'tab-brand') return; // Menu: icons3d 'menu' (main.js)
+        const draw = NAV_ART[btn.dataset.tab];
         const slot = btn.querySelector('.b-nav-icon');
         if (!draw || !slot) return;
         const id = `nav3d${++seq}`;

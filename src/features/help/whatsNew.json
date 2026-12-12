@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.64.0",
+        "date": "2026-12-13",
+        "headline": "New 3D icons",
+        "items": [
+            {
+                "icon": "palette",
+                "title": "Same 3D look everywhere",
+                "text": "Menu, Rates and the Menu tab now use the same 3D icons as the bottom bar."
+            }
+        ]
+    },
+    {
         "version": "2.63.0",
         "date": "2026-12-13",
         "headline": "Team & Rigs, simpler",

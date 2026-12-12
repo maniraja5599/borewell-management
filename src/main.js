@@ -48,6 +48,7 @@ import { captureRefCode, initReferralAutoApply } from './features/team/rewards.j
 import { initAnalytics, trackScreen } from './analytics.js';
 import { initComingSoon } from './features/settings/comingSoon.js';
 import { applyNavIcons3d } from './ui/navIcons3d.js';
+import { svg3d, fill3dIcons } from './ui/icons3d.js';
 import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
 import { initAgents } from './features/agents/agentBill.js';
@@ -147,6 +148,8 @@ async function boot() {
         initFirstBillGuide(window.boreBillApp); // New Bill: "Make your first bill" checklist until the first bill
         initComingSoon(); // Settings: "Coming soon" tiles (Expenses, Staff, Stock, Profit & Loss)
         applyNavIcons3d(); // bottom bar: 3D icons
+        { const m = document.querySelector('.bottom-nav .b-nav-item[data-tab="tab-brand"] .b-nav-icon'); if (m) { m.classList.add('is-3d'); m.innerHTML = svg3d('menu', 26); } }
+        fill3dIcons(); // Menu list + Rates list rows
         { const v = document.getElementById('appVersionChip'); if (v) { v.textContent = versionLabel(); if (APP_BUILD_DATE) v.title = `DrillRig ${versionLabel()} · built ${APP_BUILD_DATE}`; } }
         initFitText(); // shrink money amounts that would not fit (narrow / zoomed phones)
         initDesktopKeys(); // computer keyboard: N B C R M to switch, / to search

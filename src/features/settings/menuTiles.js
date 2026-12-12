@@ -4,6 +4,7 @@
 import { isOwnerOrLocal, getAccess, visibleRigs, can, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
+import { has3d, svg3d } from '../../ui/icons3d.js';
 import { slabLadderEnd } from '../../core/slabEngine.js';
 import { agentsAllowed, getAgents } from '../agents/agentStore.js';
 import { agentsTotals } from '../agents/agentMath.js';
@@ -27,8 +28,14 @@ export function initMenuTiles(app) {
     onAccessChange(renderPlan);
     window.addEventListener('drillrig:vehicles-changed', renderPlan);
 
+    const icSlot = (ic, cls) => {
+        if (!has3d(ic)) return el('span', { class: `menu-tile-ic ${cls}` }, [icon(ic)]);
+        const s = el('span', { class: 'menu-tile-ic is-3d' });
+        s.innerHTML = svg3d(ic, 34);
+        return s;
+    };
     const tile = (ic, cls, title, sub, onclick) => el('button', { type: 'button', class: 'menu-tile', onclick }, [
-        el('span', { class: `menu-tile-ic ${cls}` }, [icon(ic)]),
+        icSlot(ic, cls),
         el('span', { class: 'menu-tile-tx' }, [el('strong', { text: title }), el('small', { text: sub })])
     ]);
 

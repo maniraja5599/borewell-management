@@ -40,7 +40,8 @@ export const cspFor = (html) => {
     const hashes = [];
     for (const m of html.matchAll(/<script(?![^>]*src=)([^>]*)>([\s\S]*?)<\/script>/g)) {
         if (/type=["']?application\/ld\+json/i.test(m[1]) || !m[2].trim()) continue;
-        hashes.push(`'sha256-${createHash('sha256').update(m[2]).digest('base64')}'`);
+        // Browsers hash the script text with line ends turned into \n (a Windows checkout has \r\n).
+        hashes.push(`'sha256-${createHash('sha256').update(m[2].replace(/\r\n?/g, '\n')).digest('base64')}'`);
     }
     return csp(hashes);
 };

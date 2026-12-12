@@ -11,7 +11,7 @@ export const COMING_SOON = [
 ];
 
 // 64×64 SVG icons drawn with gradients, a darker "side" and a soft floor shadow so they look 3D.
-const ART = {
+export const ART = {
     vehicles: (id) => `<defs>
 <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient>
 <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
