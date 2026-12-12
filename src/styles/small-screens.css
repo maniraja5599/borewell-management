@@ -427,3 +427,23 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .rm-list > .rm-folded { display: none !important; }
 .rm-more { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid #f1f5f9; background: #fff; font: 700 13px Inter, sans-serif; color: #15803d; cursor: pointer; }
 .rm-more[hidden] { display: none; }
+
+/* First bill card + quick form (features/onboarding/firstBill.js) */
+.fb-card { margin: 10px 0 12px; padding: 12px 14px; border: 1.5px solid #86efac; border-radius: 16px; background: #fff; }
+.fb-card[hidden] { display: none !important; }
+.fb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fb-head strong { font: 800 15px Inter, sans-serif; color: #0f172a; }
+.fb-head small { font: 600 12px Inter, sans-serif; color: #64748b; white-space: nowrap; }
+.fb-bar { height: 6px; margin: 8px 0 4px; border-radius: 9px; background: #e2e8f0; overflow: hidden; }
+.fb-bar span { display: block; height: 100%; border-radius: 9px; background: #15803d; }
+.fb-step { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid #f1f5f9; }
+.fb-num { flex: none; width: 26px; height: 26px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font: 800 12px Inter, sans-serif; color: #fff; background: #cbd5e1; }
+.fb-step.is-done .fb-num { background: #15803d; }
+.fb-step.is-now .fb-num { background: #ea580c; }
+.fb-tx { min-width: 0; }
+.fb-tx strong { display: block; font: 700 13.5px Inter, sans-serif; color: #0f172a; }
+.fb-tx small { display: block; font: 500 12px/1.35 Inter, sans-serif; color: #64748b; }
+.fb-go { width: 100%; justify-content: center; margin-top: 8px; }
+.fb-total { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 4px; padding: 11px 12px; border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; font: 600 12.5px Inter, sans-serif; color: #166534; }
+.fb-total-v { font: 800 20px Inter, sans-serif; color: #15803d; }
+.fb-note { margin: 8px 2px; font: 500 12px/1.45 Inter, sans-serif; color: #64748b; }

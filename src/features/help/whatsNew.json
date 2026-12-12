@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.69.0",
+        "date": "2026-12-13",
+        "headline": "Your first bill in 1 minute",
+        "items": [
+            {
+                "icon": "file-text",
+                "title": "First bill card",
+                "text": "New businesses see 3 simple steps on Bills. Type customer, phone, village, depth and casing, and the bill is ready to check, save and send on WhatsApp."
+            }
+        ]
+    },
+    {
         "version": "2.68.0",
         "date": "2026-12-13",
         "headline": "All reminders in one box",

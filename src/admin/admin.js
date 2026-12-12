@@ -151,7 +151,7 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'], ['payments', 'Payments', '💳'],
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['notstarted', 'Not started', '🌱'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'], ['payments', 'Payments', '💳'],
     ['coupons', 'Coupons', '🎟️'], ['referrals', 'Referrals', '🤝'], ['log', 'Admin log', '📝']];
 let current = new URLSearchParams(location.hash.slice(1)).get('tab') || 'overview';
 if (!TABS.some((t) => t[0] === current)) current = 'overview';
@@ -189,7 +189,7 @@ function go(id) {
     root.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     root.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, businesses, fleet, payments, agents, users, validity, coupons, referrals, log })[id]()
+    ({ overview, businesses, notstarted, fleet, payments, agents, users, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -1049,6 +1049,43 @@ async function users() {
         more.textContent = (rows || []).length >= 200 ? 'Showing the 200 most recent sign-ins (the server’s limit). Search to find others.' : '';
     }
     await load();
+}
+
+/* ---------- not started: owners whose business has no bill yet (owner's pick, 12 Dec 2026) ---------- */
+const WA_FIRST_BILL = 'Hi{name}, this is Mani from DrillRig. Need help making your first borewell bill? Reply here and we will set up your rates for you. It takes 1 minute: https://drillrig.in';
+const waFirstText = (u) => { const f = smsFirstName(u); return WA_FIRST_BILL.replace('{name}', f ? ` ${f}` : ''); };
+function notStartedRows(users) {
+    const owners = (users || []).filter((u) => ownBiz(u).length);
+    const none = owners.filter((u) => ownerBills(u) === 0).sort((a, b) => ms(b.created_at) - ms(a.created_at));
+    return { owners: owners.length, none, made: owners.length - none.length };
+}
+async function notstarted() {
+    const rows = await cachedRpc('drillrig_admin_users', { p_search: null, p_limit: 200 });
+    const { owners, none, made } = notStartedRows(rows);
+    const tile = statTile;
+    const item = (u) => {
+        const biz = ownBiz(u).map((b) => b.name).filter(Boolean).join(', ');
+        const seen = (u.devices || []).length ? `opened ${when(new Date(lastUsed(u)).toISOString())}` : 'app not opened since sign-up';
+        const wa = waLink(u.phone, waFirstText(u));
+        return rowItem({ name: u.name || u.email, title: biz || u.name || u.email || '—',
+            sub: [u.name || u.email, u.phone || 'No mobile'].filter(Boolean).join(' · '),
+            meta: `joined ${when(u.created_at)} · ${seen}`,
+            side: [wa ? h('a', { class: 'btn sm wa-btn', href: wa, target: '_blank', rel: 'noopener', text: 'WhatsApp', onclick: (e) => e.stopPropagation() }) : null,
+                u.phone ? h('a', { class: 'btn sm', href: `tel:${u.phone}`, text: '📞', 'aria-label': 'Call', onclick: (e) => e.stopPropagation() }) : null],
+            onOpen: () => go('users') });
+    };
+    body.replaceChildren(
+        h('div', { class: 'tiles' }, [
+            tile('Owners signed up', num(owners), 'last 200 sign-ins', '🧑‍🔧', 'blue'),
+            tile('No bill yet', num(none.length), owners ? `${Math.round((none.length / owners) * 100)}% of owners` : '', '🌱', 'amber'),
+            tile('Made bills', num(made), '', '🧾', 'green')
+        ]),
+        h('div', { class: 'card' }, [
+            h('h3', { text: 'No bill yet · newest first' }),
+            h('p', { class: 'note', text: 'WhatsApp opens with a ready message offering to set up their rates. Talk to them: ask where they got stuck.' }),
+            rowsOf(none.map(item), 'Everyone has made a bill 🎉')
+        ])
+    );
 }
 
 /* ---------- validity: every rig, how long it can bill, add days ---------- */

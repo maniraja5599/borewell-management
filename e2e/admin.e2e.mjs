@@ -20,6 +20,11 @@ const saved = [];
 const decided = [];
 const MOCK = {
     drillrig_admin_whoami: { admin: true },
+    drillrig_admin_users: [
+        { user_id: 'u1', name: 'Vel Kumar', email: 'vel@example.com', phone: '9876500001', created_at: iso(-2), last_sign_in: iso(-1), devices: [], businesses: [{ name: 'Vel Borewells', role: 'owner', bills: 0 }] },
+        { user_id: 'u2', name: 'Anand', email: 'anand@example.com', phone: '9876500002', created_at: iso(-30), last_sign_in: iso(-1), devices: [], businesses: [{ name: 'Anand Drilling', role: 'owner', bills: 12 }] },
+        { user_id: 'u3', name: 'Staff', email: 'staff@example.com', phone: '', created_at: iso(-3), last_sign_in: iso(-1), devices: [], businesses: [{ name: 'Anand Drilling', role: 'manager', bills: 12 }] }
+    ],
     drillrig_admin_overview: { businesses: 1, users: 1, rigs: {}, database_bytes: 1e6 },
     drillrig_admin_analytics: { error: 'x' },
     drillrig_admin_companies: { total: 1, rows: [COMPANY] },
@@ -156,7 +161,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
 }
 // Every tab at phone width: nothing scrolls sideways after the compact spacing.
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-for (const tab of ['overview', 'businesses', 'fleet', 'agents', 'users', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
+for (const tab of ['overview', 'businesses', 'notstarted', 'fleet', 'agents', 'users', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
     const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -181,6 +186,13 @@ await app(() => document.querySelector('.rw')?.click()); await wait(500);
 const fs2 = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', ic: document.querySelectorAll('dialog.sheet[open] .fl-ic svg').length }));
 check('rig sheet: each vehicle with 3D icon, km, hours, papers, service', fs2.ic === 2 && /62,300 km/.test(fs2.t) && /3,100 hrs/.test(fs2.t) && /FC \(fitness\)/.test(fs2.t) && /Engine oil: every 10,000 km/.test(fs2.t) && /private to the owner/.test(fs2.t), fs2);
 await shot('phone-tab-fleet-sheet');
+// Not started tab: owners with no bill, WhatsApp with the ready message.
+await p.goto('about:blank');
+await p.goto(`${BASE}/admin.html#tab=notstarted`, { waitUntil: 'networkidle0' }); await wait(600);
+const ns = await app(() => ({ t: document.body.innerText, wa: [...document.querySelectorAll('a.wa-btn')].map((a) => a.href) }));
+check('not started tab: 2 owners, 1 without a bill, WhatsApp ready', /Owners signed up\s*2/.test(ns.t) && /No bill yet\s*1/.test(ns.t) && /Vel Borewells/.test(ns.t) && !/Anand Drilling/.test(ns.t.split('No bill yet ·')[1] || '')
+    && ns.wa.length === 1 && ns.wa[0].startsWith('https://wa.me/919876500001?text=Hi%20Vel'), { t: ns.t.slice(0, 500), wa: ns.wa });
+await shot('phone-tab-notstarted-list');
 // Payments tab (0033): owner's UTR waiting; Confirm sends ok = true for that payment.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=payments`, { waitUntil: 'networkidle0' }); await wait(600);
