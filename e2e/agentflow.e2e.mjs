@@ -1,6 +1,8 @@
-// Agent bills end to end, as a user does them (8 Dec 2026): through an agent with no customer and with
-// a customer, each "who pays us?" way, preview, save, Record Payment, the agent account (You gave /
-// You got) and the bill paper. All cloud traffic is blocked.
+// Agent bills end to end, as a user does them: through an agent with no customer and with a customer,
+// preview, save, Record Payment, the agent account (You gave / You got) and the bill paper.
+// Since v2.51.0 there is one way only: the agent pays us the full bill and we give his commission
+// separately (agentFull + owed). The commission is its own card (v2.52), shown once depth is typed;
+// it starts on None but keeps the agent's last ₹ rates. All cloud traffic is blocked.
 import { startHarness, wait } from './harness.mjs';
 
 const { p, OUT, check, app, typeInto, clickId, step, freshCompany, finish } = await startHarness('agentflow');
@@ -20,7 +22,8 @@ const typeSheet = (idPrefix, value) => app((pre, v, ts) => {
 const sheetText = () => app((ts) => eval(ts)?.textContent.replace(/\s+/g, ' ') || '', topSheet);
 const closeSheets = () => app(() => { document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()); });
 const sheetCount = () => app(() => document.querySelectorAll('.tt-sheet').length);
-const cardText = () => app(() => document.getElementById('agentBookingCard')?.textContent.replace(/\s+/g, ' ') || '');
+const commText = () => app(() => { const c = document.getElementById('agentCommissionCard'); return c && !c.hidden ? c.textContent.replace(/\s+/g, ' ') : ''; });
+const pickRule = async (type) => { await pickRadio('agbRule', type); await wait(300); };
 const pickRadio = (name, value) => app((n, v) => { const r = document.querySelector(`input[name="${n}"][value="${v}"]`); if (!r) return false; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); return true; }, name, value);
 const typeCard = (id, v) => app((id, v) => { const i = document.getElementById(id); if (!i) return false; i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); return true; }, id, String(v));
 const bills = () => app(() => window.boreBillApp.history.map((h) => ({ id: h.id, billNo: h.billNo, cust: h.custName, total: h.snapshot?.grandTotal, agent: h.agent || null, pays: (h.payments || []).map((x) => ({ id: x.id, amount: x.amount, mode: x.mode, ac: !!x.agentCommission })) })));
@@ -87,8 +90,11 @@ await step('A agent, no customer, full bill', async () => {
     await app(() => document.querySelector('input[name="agbBooking"][value="agent"]').closest('label').click()); await wait(400);
     check('A2 tapping "Through agent" again: no customer window, no sheet', (await st()).picker === 'none' && (await sheetCount()) === 0, await st());
     const b = await app(() => window.boreBillApp.state.agentBooking);
-    check('A3 starts on Agent · Full bill with his ₹3,000', b.mode === 'agentFull' && b.owed === true && /3,000/.test(await cardText()), b);
+    check('A3 one way only: he pays the full bill, we give commission; no "Who pays us?"; his ₹3,000 kept', b.mode === 'agentFull' && b.owed === true && b.rule?.fixed === 3000 && !(await app(() => !!document.querySelector('input[name="agbWho"], input[name="agbMode"]'))), b);
+    check('A3b commission card waits for depth', (await commText()) === '');
     await typeInto('totalDepth', 300); await typeInto('pvc7Length', 40); await wait(300);
+    await pickRule('fixed');
+    check('A3c commission card: Fixed ₹3,000', /3,000/.test(await commText()), await commText());
     const id = await previewAndSave('A4');
     const x = await billOf(id);
     check('A5 saved: full bill, commission ₹3,000 owed, no "Via agent" payment', x.agent?.mode === 'agentFull' && x.agent.owed && x.agent.commission === 3000 && !x.pays.some((p) => p.ac) && x.due === x.total, x);
@@ -103,7 +109,7 @@ await step('A agent, no customer, full bill', async () => {
     check('A6 Record Payment ₹10,000 UPI with remark: due goes down', y.paid === 10000 && y.due === y.total - 10000 && y.pays.some((p) => p.a === 10000 && p.m === 'UPI' && p.note === 'first'), y);
     muruId = x.agent.id;
     const t = await ledger(muruId);
-    check('A7 his account: bill he must bring + his ₹3,000 commission, one balance', /he pays full bill/.test(t) && /we give separately/.test(t) && /has to give you/.test(t), t.slice(0, 500));
+    check('A7 his account: bill he must bring + his ₹3,000 commission, one balance', /has to give you/.test(t) && /commission so far ₹3,000/.test(t), t.slice(0, 500));
     // You gave him his ₹3,000
     await clickInSheet('You gave ₹'); await wait(300); await typeSheet('agAmt', 3000); await wait(150);
     await clickInSheet('Save: you gave'); await wait(500);
@@ -121,19 +127,19 @@ await step('A agent, no customer, full bill', async () => {
 
 // ---------- B. with customer, Bill − commission ----------
 let billB;
-await step('B agent + customer, bill − commission', async () => {
+await step('B agent + customer, per ft commission', async () => {
     await newBill();
     await customer('Kannan');
     await pickAgent('Selvaraj');
     const s = await st();
     check('B1 customer kept (not "agent\'s customer"); Drilling shown', s.name === 'Kannan' && s.drill === 'block' && s.sheets === 0, s);
     await typeInto('totalDepth', 400); await wait(300);
-    await pickRadio('agbMode', 'agentNet'); await wait(300);
-    check('B2 Bill − commission picked; ₹5/ft × 400 = ₹2,000', (await app(() => window.boreBillApp.state.agentBooking.mode)) === 'agentNet' && /2,000/.test(await cardText()));
+    await pickRule('perft');
+    check('B2 Per ft with his ₹5 kept: ₹5 × 400 ft = ₹2,000', (await app(() => window.boreBillApp.state.agentBooking.rule.type)) === 'perft' && /2,000/.test(await commText()), await commText());
     const id = await previewAndSave('B3');
     billB = id;
     const x = await billOf(id);
-    check('B4 saved with "Via agent" ₹2,000; due = bill − ₹2,000', x.agent?.mode === 'agentNet' && x.pays.some((p) => p.ac && p.a === 2000) && x.due === x.total - 2000, x);
+    check('B4 saved: full bill due from the customer, ₹2,000 commission owed, no "Via agent"', x.agent?.mode === 'agentFull' && x.agent.owed && x.agent.commission === 2000 && !x.pays.some((p) => p.ac) && x.due === x.total, x);
     await pay(id, { chip: 'full', mode: 'Cash' });
     const y = await billOf(id);
     check('B5 Record Payment "Full Due" chip: bill paid', y.due === 0 && y.status === 'paid', y);
@@ -141,17 +147,17 @@ await step('B agent + customer, bill − commission', async () => {
 });
 
 // ---------- C. with customer, Customer pays, advance on New Bill ----------
-await step('C agent + customer, customer pays', async () => {
+await step('C agent + customer, his last rates come back, advance on New Bill', async () => {
     await newBill();
     await customer('Ravi');
     await pickAgent('Selvaraj');
     const b = await app(() => window.boreBillApp.state.agentBooking);
-    check('C1 his last choice comes back (Bill − commission, ₹5/ft)', b.mode === 'agentNet' && b.rule?.drill === 5, b);
-    await pickRadio('agbWho', 'customer'); await wait(300);
+    check('C1 his last ₹5/ft comes back', b.mode === 'agentFull' && b.owed && b.rule?.drill === 5, b);
     await typeInto('totalDepth', 200); await typeInto('advancePaidAmount', 5000); await wait(300);
+    await pickRule('perft');
     const id = await previewAndSave('C2');
     const x = await billOf(id);
-    check('C3 saved: customer pays, ₹1,000 commission owed, advance ₹5,000, no "Via agent"', x.agent?.mode === 'customer' && x.agent.commission === 1000 && x.paid === 5000 && !x.pays.some((p) => p.ac), x);
+    check('C3 saved: ₹1,000 commission owed, advance ₹5,000, no "Via agent"', x.agent?.mode === 'agentFull' && x.agent.commission === 1000 && x.paid === 5000 && !x.pays.some((p) => p.ac), x);
     await pay(id, { amount: 2000, mode: 'Bank' });
     await pay(id, { chip: 'full', mode: 'Cash' });
     const y = await billOf(id);
@@ -160,21 +166,21 @@ await step('C agent + customer, customer pays', async () => {
     check('C5 saved bill pop-up shows the agent row and Paid', /Agent · Selvaraj/.test(paper) && /Paid/i.test(paper), paper.slice(0, 300));
     await app(() => window.boreBillApp.closeBillDetailModal?.()); await wait(200);
     const t = await ledger(selId);
-    check('C6 Selvaraj account: commission ₹1,000 owed, he kept ₹2,000 on Kannan', /You have to give Selvaraj/.test(t) && /1,000/.test(t) && /he keeps ₹2,000/.test(t), t.slice(0, 500));
+    check('C6 Selvaraj account: both bills paid, his commission ₹3,000 (₹2,000 + ₹1,000) to give', /You have to give Selvaraj/.test(t) && /commission so far ₹3,000/.test(t), t.slice(0, 500));
     await closeSheets();
 });
 
 // ---------- D. no customer, Bill − commission, then add the customer later ----------
-await step('D no customer, bill − commission, customer added later', async () => {
+await step('D no customer, customer added later', async () => {
     await newBill();
     await pickAgent('Murugesan');
     const b = await app(() => window.boreBillApp.state.agentBooking);
-    check('D1 Murugesan remembers Full bill · fixed ₹3,000', b.mode === 'agentFull' && b.rule?.type === 'fixed' && b.rule.fixed === 3000, b);
-    await pickRadio('agbMode', 'agentNet'); await wait(300);
+    check('D1 Murugesan remembers his fixed ₹3,000', b.mode === 'agentFull' && b.rule?.fixed === 3000, b);
     await typeInto('totalDepth', 250); await wait(300);
+    await pickRule('fixed');
     const id = await previewAndSave('D2');
     let x = await billOf(id);
-    check('D3 saved in his name with "Via agent" ₹3,000', x.agent?.noName && x.pays.some((p) => p.ac && p.a === 3000), x);
+    check('D3 saved in his name, ₹3,000 commission owed', x.agent?.noName && x.agent.commission === 3000 && x.agent.owed && !x.pays.some((p) => p.ac), x);
     // Edit the bill: real customer now known
     await app((bid) => window.boreBillApp.loadBillFromHistory(bid), id); await wait(600);
     await clickId('saveBillHistoryBtn'); await wait(500); // unlock
@@ -183,7 +189,7 @@ await step('D no customer, bill − commission, customer added later', async () 
     await app(() => { const pop = document.getElementById('billPreviewPopup'); if (pop && !pop.hidden) window.boreBillApp.closeBillPreviewPopup?.(); });
     x = await billOf(id);
     const name = await app((bid) => window.boreBillApp.history.find((h) => h.id === bid).custName, id);
-    check('D4 customer added later: name Palani, agent and "Via agent" kept, total same', name === 'Palani' && !x.agent?.noName && x.agent?.mode === 'agentNet' && x.pays.filter((p) => p.ac).length === 1, { name, x });
+    check('D4 customer added later: name Palani, agent and ₹3,000 commission kept', name === 'Palani' && !x.agent?.noName && x.agent?.mode === 'agentFull' && x.agent.commission === 3000, { name, x });
     await pay(id, { chip: 'full', mode: 'UPI' });
     check('D5 paid in full', (await billOf(id)).due === 0);
 });
