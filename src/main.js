@@ -67,6 +67,7 @@ import { initMoneyLine } from './features/money/moneyUI.js';
 import { initPayReminder } from './features/pay/payUI.js';
 import { initStockCard } from './features/stock/stockHub.js';
 import { initRemindersBox } from './features/reminders/remindersBox.js';
+import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
@@ -156,6 +157,7 @@ async function boot() {
         initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
         initToolLifeCard(window.boreBillApp); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
         initRemindersBox(); // 1d: the reminder cards on Bills in one box, most urgent first, top 3 + Show more
+        initHeaderAlerts(window.boreBillApp); // 🔔 on the Dashboard button while a reminder is new + 📄 papers slide in the top display
         initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)

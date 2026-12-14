@@ -298,6 +298,9 @@ export class ShellListeners {
                 });
                 this.renderCustomerDirectory(document.getElementById('crmSearchInput')?.value || '');
                 this.showToast('📋 Viewing Customers with Outstanding Dues');
+            } else if (idx === 5) {
+                // Papers slide (insurance / FC / permit / tax) -> small sheet with Renewed
+                this.openPapersSlide?.();
             } else if (idx === 2) {
                 // Today Work Summary -> Open Saved Bills History
                 this.switchTab('tab-history');

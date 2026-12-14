@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.75.0",
+        "date": "2026-12-14",
+        "headline": "Reminders at the top",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "🔔 on the Dashboard button",
+                "text": "When there is a new reminder, the Dashboard button at the top turns into a red (expired) or orange bell with the count. Tap it to see the Reminders box; then it goes back to Dashboard. The box has a Dashboard link too."
+            },
+            {
+                "icon": "file-text",
+                "title": "Papers in the top display",
+                "text": "Insurance, FC, permit and road tax that are expired or due within 30 days now come in the moving display at the top. Tap it, then Renewed to enter the new date. It stays until you renew."
+            }
+        ]
+    },
+    {
         "version": "2.74.0",
         "date": "2026-12-13",
         "headline": "Bit and hammer life",

@@ -22,7 +22,9 @@ export function initRemindersBox() {
     const more = el('button', { type: 'button', class: 'rm-more', onclick: () => { expanded = !expanded; paint(); } });
     const list = el('div', { class: 'rm-list' });
     const box = el('section', { class: 'rm-box', id: 'remindersBox', 'aria-label': 'Reminders', hidden: true }, [
-        el('div', { class: 'rm-head' }, [el('span', { class: 'rm-bell', 'aria-hidden': 'true', text: '🔔' }), el('strong', { text: 'Reminders' }), count]),
+        el('div', { class: 'rm-head' }, [el('span', { class: 'rm-bell', 'aria-hidden': 'true', text: '🔔' }), el('strong', { text: 'Reminders' }), count,
+            // The header button turns into 🔔 while something is new, so Dashboard stays one tap away here.
+            el('a', { class: 'rm-dash', id: 'remindersDashLink', href: 'dashboard.html', text: '▦ Dashboard' })]),
         list,
         more
     ]);
@@ -42,8 +44,10 @@ export function initRemindersBox() {
         more.hidden = !extra;
         more.textContent = expanded ? 'Show less' : `Show ${extra} more ›`;
         painting = false;
+        window.dispatchEvent(new CustomEvent('drillrig:reminders-changed')); // 🔔 on the Dashboard button (headerAlerts.js)
     }
     const mo = new MutationObserver(() => { if (!painting) paint(); });
-    for (const c of cards) mo.observe(c, { attributes: true, attributeFilter: ['hidden'] });
+    // hidden = shown or not; childList / text = the card's title changed (e.g. a new paper due).
+    for (const c of cards) mo.observe(c, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true });
     paint();
 }

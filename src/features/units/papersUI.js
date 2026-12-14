@@ -284,3 +284,42 @@ export function initPapersCard(app) {
     app.openPapers = (opts) => openPapers(app, opts);
     render();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Top display slide (owner picked on canvas, 14 Dec 2026): insurance, FC, permit and road tax that
+// are expired or due within 30 days. Not hidden by the card's "Later" — only by renewing, or by
+// "Tomorrow" in the sheet below (that day only). Text + badge: headerAlerts.js.
+export function paperSlideItems(today = todayYmd()) {
+    if (!isOwnerOrLocal()) return [];
+    try { return papersDue(deps.readVehicles(), deps.unitRigs().map((r) => r.id), today); } catch { return []; }
+}
+export const paperListForSlide = () => deps.readVehicles();
+
+/** Tap on the slide with one paper: what it is, how late, and Renewed (the same Renew form). */
+export function openPaperQuick(app, x, { onTomorrow } = {}) {
+    const today = todayYmd();
+    const list = deps.readVehicles();
+    const v = list.find((y) => y.id === x.v.id) || x.v;
+    const p = papersOf(v, list).find((y) => y.key === x.paper.key) || x.paper;
+    const s = paperState(p.till, today);
+    const multi = deps.unitRigs().length > 1;
+    const sheet = openSheet({
+        title: p.label,
+        sub: [v.number || vehicleTitle(v, list), multi ? rigName(v.rigId) : null].filter(Boolean).join(' · '),
+        ic: 'file-text'
+    });
+    const when = paperWhen(p.till, today);
+    sheet.body.append(
+        el('div', { class: `pq-status is-${s.state}` }, [
+            el('strong', { text: when.charAt(0).toUpperCase() + when.slice(1) }),
+            el('small', { text: `${s.state === 'expired' ? 'Was valid till' : 'Valid till'} ${shortYmd(p.till, true)}` })
+        ]),
+        el('div', { class: 'pq-acts' }, [
+            btn('Tomorrow', { ic: 'alarm-clock', onclick: () => { onTomorrow?.(); sheet.close(); app?.showToast?.('OK, we will show it again tomorrow'); } }),
+            btn('Papers', { ic: 'truck', onclick: () => { sheet.close(); openPapers(app, { rigId: v.rigId }); } })
+        ]),
+        btn('Renewed — new date', { kind: 'pri', ic: 'check', cls: 'pq-renew', onclick: () => { sheet.close(); openRenew(app, { vehicleId: v.id, key: p.key }); } })
+    );
+    paintIcons();
+    return sheet;
+}
