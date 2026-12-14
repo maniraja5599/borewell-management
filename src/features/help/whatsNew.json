@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.76.0",
+        "date": "2026-12-14",
+        "headline": "Cleaner top box and Menu",
+        "items": [
+            {
+                "icon": "calendar",
+                "title": "Bill date: Today / Yesterday",
+                "text": "On New Bill the date now says \"Today · 14 Dec\" or \"Yesterday · 13 Dec\". Use ‹ › for one day, or tap the date for the calendar. Clear is the small red 🗑 button."
+            },
+            {
+                "icon": "building-2",
+                "title": "Your business on top of Menu",
+                "text": "Menu now starts with your logo and business name. Tap ✎ to change them. Below: your photo, sync, free days left and Plan: 1 rig (tap it to see your rigs)."
+            }
+        ]
+    },
+    {
         "version": "2.75.0",
         "date": "2026-12-14",
         "headline": "Reminders at the top",

@@ -36,6 +36,7 @@ import { initSetupWizard } from './features/onboarding/setupWizard.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initRigWork } from './features/settings/rigWork.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
+import { initProfileHero } from './features/account/profileHero.js';
 import { initWhatsNew } from './features/help/helpGuide.js';
 import { initWorkCard } from './features/work/workCard.js';
 import { initBillFold } from './features/bill/billFold.js';
@@ -159,6 +160,7 @@ async function boot() {
         initRemindersBox(); // 1d: the reminder cards on Bills in one box, most urgent first, top 3 + Show more
         initHeaderAlerts(window.boreBillApp); // 🔔 on the Dashboard button while a reminder is new + 📄 papers slide in the top display
         initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
+        initProfileHero(window.boreBillApp); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet

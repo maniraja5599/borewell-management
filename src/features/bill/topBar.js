@@ -14,13 +14,20 @@ function h(tag, cls, text) {
     return n;
 }
 
-/** Tag beside the date. days = today minus the bill date (negative = after today). */
-export function dateTag(days) {
-    if (days === 0) return 'TODAY';
-    if (days === 1) return 'YESTERDAY';
-    if (days === -1) return 'TOMORROW';
-    if (days < -1) return `IN ${-days} DAYS`;
-    return '';
+/**
+ * The date text (option A, owner, 14 Dec 2026): "Today · 14 Dec", "Yesterday · 13 Dec",
+ * "Tomorrow · 15 Dec", other days "Sat 6 Dec" (year added when it is not this year).
+ * days = today minus the bill date (negative = after today).
+ */
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function dateLabel(dt, days, thisYear = new Date().getFullYear()) {
+    // Built by hand so every phone shows the same text (locales add commas differently).
+    const short = `${dt.getDate()} ${MO[dt.getMonth()]}${dt.getFullYear() !== thisYear ? ` ${dt.getFullYear()}` : ''}`;
+    if (days === 0) return `Today · ${short}`;
+    if (days === 1) return `Yesterday · ${short}`;
+    if (days === -1) return `Tomorrow · ${short}`;
+    return `${WD[dt.getDay()]} ${short}`;
 }
 
 /** Head box B (owner, 11 Dec 2026): Drilling / Casing / Others lines (zero lines left out). */
@@ -65,25 +72,24 @@ export function initTopBar(app) {
     right.append(preview, clear);
     top.append(left, right);
 
-    // Date (B2, owner's pick, 11 Dec 2026): − / + move one day, tapping the date opens the calendar.
+    // Date (B2, owner's pick, 11 Dec 2026; A, 14 Dec 2026): ‹ / › move one day, tapping the date opens the calendar.
     // It edits the bill's own date box (#billDateInput), so there is one date only. A date after today
     // is allowed (owner, 11 Dec 2026) but shows red with a warning line, and saving asks once.
     const realDate = document.getElementById('billDateInput');
     const dateBox = h('div', 'tb-date');
-    const minus = h('button', 'tb-date-step', '−');
+    const minus = h('button', 'tb-date-step', '‹');
     minus.type = 'button';
     minus.setAttribute('aria-label', 'Day before');
-    const plus = h('button', 'tb-date-step', '+');
+    const plus = h('button', 'tb-date-step', '›');
     plus.type = 'button';
     plus.setAttribute('aria-label', 'Next day');
     const mid = h('label', 'tb-date-mid');
     const dTxt = h('span', 'tb-date-txt');
-    const dTag = h('span', 'tb-date-tag');
     const pick = h('input', 'tb-date-pick');
     pick.type = 'date';
     pick.setAttribute('aria-label', 'Change bill date');
     mid.innerHTML = '<i data-lucide="calendar" class="icon-xs"></i>';
-    mid.append(dTxt, dTag, pick);
+    mid.append(dTxt, pick);
     dateBox.append(minus, mid, plus);
     const warn = h('div', 'tb-date-warn', '⚠ Date is after today. Check before saving.');
     warn.hidden = true;
@@ -117,9 +123,7 @@ export function initTopBar(app) {
         const dt = new Date(y, m - 1, d);
         const [ty, tm, td] = t.split('-').map(Number);
         const days = Math.round((new Date(ty, tm - 1, td) - dt) / 86400000);
-        dTxt.textContent = dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(y !== ty ? { year: 'numeric' } : {}) });
-        dTag.textContent = dateTag(days);
-        dTag.hidden = !dTag.textContent;
+        dTxt.textContent = dateLabel(dt, days, ty);
         dateBox.classList.toggle('is-changed', days > 0);
         dateBox.classList.toggle('is-future', days < 0);
         warn.hidden = !(days < 0);
@@ -144,7 +148,9 @@ export function initTopBar(app) {
     const hClear = h('button', 'tb-head-clear');
     hClear.type = 'button';
     hClear.setAttribute('aria-label', 'Clear the bill');
-    hClear.innerHTML = '<i data-lucide="trash-2" class="icon-xs"></i><span>Clear</span>';
+    hClear.title = 'Clear the bill';
+    // Icon only (owner, 14 Dec 2026): the word made it stick out of the box.
+    hClear.innerHTML = '<i data-lucide="trash-2" class="icon-xs"></i>';
     hClear.addEventListener('click', (e) => { e.stopPropagation(); clear.click(); });
     hDateRow.append(dateBox, hClear);
     hl.append(hLabel, hName, hInfo);

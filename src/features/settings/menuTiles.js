@@ -20,11 +20,13 @@ export function initMenuTiles(app) {
     if (!nav || !app) return;
     const box = el('div', { class: 'menu-tiles', id: 'menuTiles' });
     nav.insertAdjacentElement('beforebegin', box);
-    // "Your plan · N rigs" (owner only) above the tiles: the count the business pays for.
+    // Plan card (owner only) above the tiles — only while a rig needs renewal (owner, 14 Dec 2026:
+    // the card was confusing; the "Plan: N rigs" chip in the profile opens it at other times).
     let plan = null;
     const renderPlan = () => {
         let next = null;
         try { next = buildPlanCard(app, readVehicles()); } catch { next = null; }
+        if (next && !next.classList.contains('is-bad')) next = null;
         if (plan) plan.remove();
         plan = next;
         if (plan) { box.insertAdjacentElement('beforebegin', plan); paintIcons(); }
@@ -45,6 +47,7 @@ export function initMenuTiles(app) {
 
     const render = () => {
         renderPlan();
+        app.renderProfileHero?.(); // company name / logo may have changed
         const tiles = [];
         const money = app.openMoney ? moneyTileSub(app) : null;
         if (money) tiles.push(tile('trending-up', 'is-green', 'Money', money, () => app.openMoney()));

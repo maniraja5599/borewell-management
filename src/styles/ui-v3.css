@@ -937,11 +937,11 @@ html.tb-head-on .tb-head { flex: 1; min-width: 0; display: grid; grid-template-c
 .tb-head-bottom { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.14); padding-top: 6px; }
 .tb-head-date { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 html.ui-v3 .tb-head .tb-date { margin-top: 0; }
-html.ui-v3 .tb-head .tb-date-step { width: 32px; height: 32px; font-size: 16px; }
+html.ui-v3 .tb-head .tb-date-step { width: 34px; height: 32px; font-size: 20px; font-weight: 700; }
 html.ui-v3 .tb-head .tb-date-mid { min-height: 32px; font-size: 12px; gap: 4px; padding: 0 2px; }
 html.ui-v3 .tb-head .tb-date-tag { font-size: 11px; padding: 2px 4px; }
 html.ui-v3 .tb-head .tb-date-warn { font-size: 11px; margin-top: 3px; }
-.tb-head-clear { height: 32px; padding: 0 10px !important; gap: 4px; font: 700 12px/1 Inter, sans-serif; flex: none; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.tb-head-clear { width: 34px; height: 32px; padding: 0 !important; gap: 4px; font: 700 12px/1 Inter, sans-serif; flex: none; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
 .tb-head-clear svg { width: 15px; height: 15px; }
 .tb-head-calc { flex: none; min-width: 128px; max-width: 60%; border: 0; border-left: 1px solid rgba(255,255,255,.18); background: transparent; color: #cbd5e1; padding: 0 0 0 8px; display: flex; flex-direction: column; justify-content: center; gap: 1px; cursor: pointer; text-align: left; font: 600 11px/1.45 Inter, sans-serif; }
 .tb-head-calc:disabled { cursor: default; }

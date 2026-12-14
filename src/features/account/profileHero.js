@@ -1,0 +1,99 @@
+// Menu → profile on top, option P1 (owner's pick, 14 Dec 2026): a green banner with the company
+// logo (or its initials) and name, then the Google photo, name, email and Sign out (the existing
+// account row), then small chips: sync · free days left · "Plan: N rigs".
+// The big "Your plan" card left the Menu (owner: confusing); the Plan chip opens it in a sheet,
+// and the Menu shows the card again only when a rig needs renewal (menuTiles.js).
+import { getAccess, onAccessChange, hasRigs, isOwnerOrLocal } from '../../cloud/access.js';
+import { isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
+import { planSummary } from '../team/rigPlan.js';
+import { buildPlanCard } from '../settings/planCard.js';
+import { readVehicles } from '../units/unitsUI.js';
+import { el, openSheet } from '../../ui/sheet.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const ROLE = { owner: 'Owner', manager: 'Manager', office: 'Office staff', driver: 'Manager' };
+
+/** Initials for a business with no logo: "ANJANEYA BOREWELLS" → "AB". */
+export function initials(name) {
+    const words = String(name || '').trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+    if (!words.length) return '?';
+    return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
+}
+
+/** The chip text for the plan, or null (not the owner / no rigs yet). */
+export function planChip(plan) {
+    if (!plan || !plan.count) return null;
+    if (plan.ended.length) {
+        const first = plan.ended[0]?.rig?.name || 'Rig';
+        return { text: plan.ended.length === 1 ? `${first} — renew` : `${plan.ended.length} rigs — renew`, bad: true };
+    }
+    return { text: `Plan: ${plural(plan.count, 'rig')}`, bad: false };
+}
+
+/** Town for the banner: the last part of the address ("12, Main Rd, Rasipuram" → "Rasipuram"). */
+export function townOf(address) {
+    const parts = String(address || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+    const last = parts[parts.length - 1] || '';
+    return last.replace(/[-\s]*\d{6}$/, '').trim().slice(0, 24);
+}
+
+export function initProfileHero(app) {
+    const card = document.getElementById('accountCard');
+    const signedIn = document.getElementById('accSignedIn');
+    if (!card || !signedIn || !app) return;
+    const hero = el('div', { class: 'acc-hero', id: 'accHero', hidden: true });
+    card.prepend(hero);
+    const chips = el('div', { class: 'acc-chips', id: 'accChips', hidden: true });
+    signedIn.insertAdjacentElement('afterend', chips);
+    const syncBtn = document.getElementById('accSyncBtn');
+
+    const openPlan = () => {
+        const c = buildPlanCard(app, readVehicles());
+        if (!c) return;
+        c.removeAttribute('id');
+        c.classList.add('is-sheet');
+        const sh = openSheet({ title: 'Plan', sub: 'Your rigs and what they cost', ic: 'star' });
+        sh.body.append(c);
+        // Buttons inside (Pay, Add rig) open their own screens: close this one first.
+        c.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => sh.close(), { capture: true }));
+        paintIcons();
+    };
+
+    const render = () => {
+        const on = !signedIn.hidden;
+        card.classList.toggle('has-hero', on);
+        hero.hidden = !on;
+        chips.hidden = !on;
+        if (!on) { hero.replaceChildren(); return; }
+        const a = getAccess();
+        const b = app.brand || {};
+        const ownName = String(b.companyName || '').trim();
+        const name = (ownName && ownName !== app.defaultBrand?.companyName ? ownName : a?.companyName) || ownName || 'Your business';
+        const logo = b.logoDataUrl && (!a || a.role === 'owner')
+            ? el('span', { class: 'acc-hero-logo' }, [el('img', { src: b.logoDataUrl, alt: '' })])
+            : el('span', { class: 'acc-hero-logo is-text', text: initials(name) });
+        const town = townOf(b.address);
+        const sub = [a ? ROLE[a.role] || a.role : null, town].filter(Boolean).join(' · ');
+        const edit = isOwnerOrLocal() && app.switchSettingsView
+            ? el('button', { type: 'button', class: 'acc-hero-edit', 'aria-label': 'Edit company profile', title: 'Company profile', onclick: () => app.switchSettingsView('set-view-company') }, [icon('pencil')])
+            : null;
+        hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null]), edit);
+
+        const kids = [];
+        if (syncBtn) kids.push(syncBtn);
+        if (isEarlyAccess()) {
+            const d = earlyAccessDaysLeft();
+            kids.push(el('a', { class: 'acc-chip is-free', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: `🎁 Free · ${plural(d, 'day')} left` }));
+        }
+        const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
+        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: openPlan, text: `🚜 ${pc.text}` }));
+        chips.replaceChildren(...kids);
+        paintIcons();
+    };
+    onAccessChange(render);
+    window.addEventListener('drillrig:vehicles-changed', render);
+    new MutationObserver(render).observe(signedIn, { attributes: true, attributeFilter: ['hidden'] });
+    app.renderProfileHero = render;
+    render();
+}

@@ -557,3 +557,33 @@ html.role-driver .rm-dash, html.no-reports .rm-dash { display: none; }
 .pq-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .pq-acts .tt-btn, .tt-btn.pq-renew { width: 100%; justify-content: center; }
 .tt-btn.pq-renew { min-height: 48px; background: #16a34a; border-color: #16a34a; color: #fff; font-size: 15px; }
+
+/* Menu profile, option P1 (owner, 14 Dec 2026): green banner with logo + business name,
+   then the account row (photo, name, email, Sign out), then chips. profileHero.js */
+#tab-brand .account-card.has-hero { padding: 0 !important; overflow: hidden; gap: 0; }
+#tab-brand .account-card.has-hero > :not(.acc-hero) { margin-left: 14px !important; margin-right: 14px !important; }
+#tab-brand .account-card.has-hero #accSignedIn { margin-top: 12px !important; grid-template-columns: 44px minmax(0, 1fr) auto; }
+#tab-brand .account-card.has-hero .acc-avatar { width: 44px; height: 44px; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(15,23,42,.18); }
+#tab-brand .account-card.has-hero .acc-company,
+#tab-brand .account-card.has-hero .acc-foot { display: none !important; }
+#tab-brand .account-card.has-hero .acc-msg { margin-top: 0 !important; margin-bottom: 12px !important; color: #64748b !important; font-size: 0.76rem !important; }
+#tab-brand .account-card.has-hero .acc-biz-slot { margin-bottom: 4px; }
+.acc-hero { display: flex; align-items: center; gap: 12px; padding: 14px; background: linear-gradient(135deg, var(--brand-primary-dark, #0b3a1f), var(--brand-primary, #15803d)); color: #fff; position: relative; }
+.acc-hero[hidden] { display: none !important; }
+.acc-hero-logo { flex: none; width: 56px; height: 56px; border-radius: 15px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
+.acc-hero-logo img { width: 100%; height: 100%; object-fit: contain; }
+.acc-hero-logo.is-text { color: #b45309; font: 900 21px/1 Inter, sans-serif; letter-spacing: .5px; }
+.acc-hero-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 40px; }
+.acc-hero-tx strong { font: 900 17px/1.25 Inter, sans-serif; color: #fff; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acc-hero-tx small { font: 600 12.5px/1.3 Inter, sans-serif; color: rgba(255,255,255,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-hero-edit { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(255,255,255,.16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.acc-hero-edit:active { background: rgba(255,255,255,.28); }
+.acc-hero-edit svg { width: 17px; height: 17px; }
+.acc-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 14px; }
+.acc-chips[hidden] { display: none !important; }
+#tab-brand .account-card .acc-chips .acc-sync { margin: 0 !important; min-height: 32px; }
+.acc-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 11px; border-radius: 999px; border: 0; font: 700 12px/1 Inter, sans-serif; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.acc-chip.is-free { background: #fef3c7; color: #92400e; }
+.acc-chip.is-plan { background: #e0f2fe; color: #075985; }
+.acc-chip.is-plan.is-bad { background: #fee2e2; color: #b91c1c; }
+.plan-card.is-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }

@@ -1,4 +1,4 @@
-// Menu → "Your plan" card (owner only, 12 Dec 2026): how many rigs the business pays for (one charge
+// Plan card (Menu while a rig needs renewal; profile chip "Plan: N rigs" opens it) (owner only, 12 Dec 2026): how many rigs the business pays for (one charge
 // per rig = one unit with all its vehicles), each rig with its vehicles and Free / Paid / Ended.
 // Archived rigs are not counted. Numbers come from rigPlan.js, the same as Team & Rigs.
 import { getAccess, hasRigs } from '../../cloud/access.js';
@@ -36,7 +36,7 @@ export function buildPlanCard(app, vehicles = []) {
     return el('div', { class: `plan-card${plan.ended.length ? ' is-bad' : ''}`, id: 'planCard' }, [
         el('div', { class: 'plan-head' }, [
             slot3d('plan-ic', 'star', 32),
-            el('span', { class: 'plan-head-tx' }, [el('strong', { text: `Your plan · ${plural(plan.count, 'rig')}` }), el('small', { text: sub })]),
+            el('span', { class: 'plan-head-tx' }, [el('strong', { text: `Plan: ${plural(plan.count, 'rig')}` }), el('small', { text: sub })]),
             headPill
         ]),
         el('div', { class: 'plan-rows' }, rows),

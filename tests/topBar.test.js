@@ -9,15 +9,15 @@ describe('top bar (option B2)', () => {
     });
 });
 
-import { dateTag } from '../src/features/bill/topBar.js';
+import { dateLabel } from '../src/features/bill/topBar.js';
 import { viewportFor } from '../src/ui/phoneScale.js';
-describe('dateTag', () => {
-    it('names today, yesterday and future days', () => {
-        expect(dateTag(0)).toBe('TODAY');
-        expect(dateTag(1)).toBe('YESTERDAY');
-        expect(dateTag(5)).toBe('');
-        expect(dateTag(-1)).toBe('TOMORROW');
-        expect(dateTag(-3)).toBe('IN 3 DAYS');
+describe('dateLabel (option A)', () => {
+    it('says Today / Yesterday / Tomorrow with the date, other days with the weekday', () => {
+        expect(dateLabel(new Date(2026, 11, 14), 0, 2026)).toBe('Today · 14 Dec');
+        expect(dateLabel(new Date(2026, 11, 13), 1, 2026)).toBe('Yesterday · 13 Dec');
+        expect(dateLabel(new Date(2026, 11, 15), -1, 2026)).toBe('Tomorrow · 15 Dec');
+        expect(dateLabel(new Date(2026, 11, 6), 8, 2026)).toBe('Sun 6 Dec');
+        expect(dateLabel(new Date(2025, 11, 30), 349, 2026)).toBe('Tue 30 Dec 2025');
     });
 });
 describe('viewportFor', () => {
