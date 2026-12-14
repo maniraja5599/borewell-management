@@ -1,0 +1,88 @@
+name: Daily database backup
+
+# Every night ~2:30 AM IST: dump the DrillRig cloud data (schema drillrig + the sign-in users it points
+# to), encrypt it with a password (AES-256) and keep it as a run artifact for 30 days.
+# The repo is public, so the file is ONLY ever stored encrypted. Free plan Supabase has no backups.
+#
+# Needs two repo secrets (Settings → Secrets and variables → Actions), set by the owner:
+#   SUPABASE_DB_URL     Supabase → Connect → "Session pooler" URI, with the database password in it
+#   BACKUP_PASSPHRASE   any long password; without it the backups cannot be opened — keep it safe
+#
+# Restore (on a computer with PostgreSQL 17 tools and gpg):
+#   1. Actions → this workflow → a run → download "drillrig-db-<date>" and unzip
+#   2. gpg --decrypt drillrig-<date>.tar.gpg > b.tar && tar -xf b.tar   (asks for BACKUP_PASSPHRASE)
+#      → work-drillrig.dump (DrillRig tables + rows) and work-auth.dump (sign-in users)
+#   3. pg_restore --list work-drillrig.dump                             (see what is inside)
+#   4. Safest: restore into a NEW empty Supabase project and copy back only what is needed:
+#      pg_restore --no-owner -d "<new db url>" work-drillrig.dump
+
+on:
+  schedule:
+    - cron: '0 21 * * *' # 21:00 UTC = 2:30 AM IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$DB" ] || { echo "::error::Secret SUPABASE_DB_URL is not set"; exit 1; }
+          [ ${#PASS} -ge 12 ] || { echo "::error::Secret BACKUP_PASSPHRASE is missing or shorter than 12 characters"; exit 1; }
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Dump, check, encrypt
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          BIN=/usr/lib/postgresql/17/bin
+          DAY=$(TZ=Asia/Kolkata date +%Y-%m-%d)
+          echo "DAY=$DAY" >> "$GITHUB_ENV"
+          mkdir -p out
+          # 1) DrillRig: tables, functions, policies and all rows. 2) Rows of the sign-in users
+          #    (member rows point to them). The Flutter app's public schema is not included.
+          $BIN/pg_dump "$DB" --format=custom --compress=9 --no-owner --no-privileges --schema=drillrig --file=work-drillrig.dump
+          $BIN/pg_dump "$DB" --format=custom --compress=9 --no-owner --no-privileges --data-only --table=auth.users --table=auth.identities --file=work-auth.dump
+          # Sanity check before keeping it: the main tables must be in the dump.
+          for t in company record member; do
+            $BIN/pg_restore --list work-drillrig.dump | grep -q "TABLE DATA drillrig $t " || { echo "::error::table drillrig.$t missing from the dump"; exit 1; }
+          done
+          tar -cf "work-$DAY.tar" work-drillrig.dump work-auth.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              --output "out/drillrig-$DAY.tar.gpg" "work-$DAY.tar" 3<<<"$PASS"
+          # The plain copies never leave the runner.
+          rm -f work-*.dump "work-$DAY.tar"
+          # Prove the encrypted file opens with the password (to /dev/null).
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "out/drillrig-$DAY.tar.gpg" 3<<<"$PASS" | tar -t
+          ls -la out
+
+      - name: Keep for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: drillrig-db-${{ env.DAY }}
+          path: out/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
