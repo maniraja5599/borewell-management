@@ -88,7 +88,7 @@ export function openStock(app, { rigId: startRig } = {}) {
             const sub = !s.tracking ? 'Tap to add opening stock'
                 : w ? (w.negative ? `short by ${-bal} ft · add the purchase` : `${pipes} pipe${pipes === 1 ? '' : 's'} · low (below ${w.limit} ft)`)
                     : `${pipes} pipe${pipes === 1 ? '' : 's'} · used ${s[key].used.toLocaleString('en-IN')} ft`;
-            return card('cylinder', `Casing pipes ${n[key]}`, sub, s.tracking ? `${bal.toLocaleString('en-IN')} ft` : '—', { warn: Boolean(w), onclick: () => openPipeStock(app) });
+            return card('cylinder', `Casing pipes ${n[key]}`, sub, s.tracking ? `${bal.toLocaleString('en-IN')} ft` : '—', { warn: Boolean(w), onclick: () => openPipeStock(app, { rigId }) });
         };
         const inUse = t.bitsInUse + t.hammersInUse;
         const toolSub = `${t.bitsInUse} bit${t.bitsInUse === 1 ? '' : 's'} · ${t.hammersInUse} hammer${t.hammersInUse === 1 ? '' : 's'} · ${t.finished} finished`;
@@ -100,7 +100,7 @@ export function openStock(app, { rigId: startRig } = {}) {
             }))) : null,
             pipe('casing1'),
             pipe('casing2'),
-            card('hammer', 'Bits & hammers', toolSub, `${inUse} in use`, { onclick: () => openTools(app) }),
+            card('hammer', 'Bits & hammers', toolSub, `${inUse} in use`, { onclick: () => openTools(app, { rigId: toolsRig(rigId) }) }),
             card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { onclick: () => (can('expenses') ? openCash(app) : null) }),
             btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => openPurchase(app, { rigId }) }),
             el('p', { class: 'sh-note', text: 'Pipes go down by themselves when a final bill is saved. Quotations and "Drilling only" never count.' })
@@ -241,7 +241,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes' } = {}
         const tabBar = el('div', { class: 'sh-tabs', role: 'tablist' }, tabs.map(([k, t]) => el('button', {
             type: 'button', role: 'tab', class: `sh-tab${tab === k ? ' is-on' : ''}`, 'aria-selected': String(tab === k), text: t,
             onclick: () => {
-                if (k === 'tools') { sheet.close(); openTools(app, { add: true }); return; }
+                if (k === 'tools') { sheet.close(); openTools(app, { add: true, rigId: toolsRig(rigId) }); return; }
                 tab = k; sheet.say(''); render();
             }
         })));

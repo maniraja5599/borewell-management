@@ -74,10 +74,11 @@ export function initStockUI(app) {
     };
 }
 
-export function openPipeStock(app) {
+export function openPipeStock(app, { rigId: startRig } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Pipe stock')); return; }
     const rigs = rigsToShow();
-    let rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
+    // The rig picked in Stock opens here (15 Dec 2026 fix); else the bill's current rig.
+    let rigId = rigs.some((r) => r.id === startRig) ? startRig : rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let adding = null; // 'purchase' | 'opening' | 'adjust'
     const onChange = () => render();
     const sheet = openSheet({ title: 'Casing pipes', sub: '', ic: 'cylinder', onClose: () => window.removeEventListener('drillrig:stock-changed', onChange) });

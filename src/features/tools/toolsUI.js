@@ -27,10 +27,11 @@ function saveTools(app, list) {
 const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud yet)
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
-export function openTools(app, { add = false } = {}) {
+export function openTools(app, { add = false, rigId: startRig } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Bits and hammers')); return; }
     const rigs = visibleRigs().length ? visibleRigs() : [{ id: LOCAL_RIG, name: '' }];
-    let rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
+    // A rig asked for (Stock's rig chip, a bit's warning card) opens first (15 Dec 2026 fix).
+    let rigId = rigs.some((r) => r.id === startRig) ? startRig : rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let tab = 'active';
     let adding = Boolean(add);
 

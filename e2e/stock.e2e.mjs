@@ -61,6 +61,11 @@ await step('S3 owner: Rig 2 chip shows Rig 2 stock', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet .sh-chip')].find((x) => x.textContent === 'Rig 2').click()); await wait(300);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('S3 owner: Rig 2 chip shows Rig 2 stock', /160 ft/.test(t) && /0 in use/.test(t) && /0 L/.test(t), t.slice(0, 500));
+    // Fix 15 Dec 2026: the card opens the rig picked here, not the bill's current rig (Rig 1).
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')][0].click()); await wait(400);
+    const sub = await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('.tt-head p, .tt-head small')?.textContent || '');
+    check('S3b Rig 2 → Casing pipes opens Rig 2', /^Rig 2/.test(sub), sub);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('.is-close')?.click()); await wait(300);
 });
 await step('S4 Add purchase: size, + + , last cost, total, saves with Expenses', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet button')].find((x) => /Add purchase/.test(x.innerText)).click()); await wait(400);

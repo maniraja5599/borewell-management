@@ -33,7 +33,7 @@ export function initToolLifeCard(app) {
         const what = `${w.tool.tool === 'bit' ? 'Bit' : 'Hammer'} near the end: ${toolName(w.tool)} · ${w.info.used.toLocaleString('en-IN')} of ${w.info.life.toLocaleString('en-IN')} ft (${w.info.pct}%)`;
         const more = near.length > 1 ? ` · +${near.length - 1} more` : '';
         cardEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔩' }), el('span', { class: 'sh-bc-tx', text: `${w.rigName && multiRig() ? `${w.rigName} · ` : ''}${what}${more}` }), el('span', { class: 'sh-bc-go', text: 'Open ›' }));
-        cardEl.onclick = () => openTools(app);
+        cardEl.onclick = () => openTools(app, { rigId: w.tool.rigId });
         cardEl.hidden = false;
     };
     const orig = app.switchTab.bind(app);
