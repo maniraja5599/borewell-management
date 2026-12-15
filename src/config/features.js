@@ -4,11 +4,11 @@ export const FEATURES = {
     // "With pipe / Drilling only" choice on the bill and the low-stock toast after a bill is saved.
     // (The old Bills-tab card stays gone, as decided on 14 Nov.) Off = none of these.
     pipeStock: true,
-    // Work details of a Final Bill (operator, compressor hours, hammers, bits): the row on New Bill,
-    // its page, the row on a saved bill, Rig work → "Work log" and the "bills need work details"
-    // warning. Paused by the owner on 2 Dec 2026 ("ipo venam, sollum pothu vechukalam"). Off = none of
-    // these show and saving never asks for them; work already saved on bills is kept.
-    workDetails: false,
+    // Work details of a saved Final Bill, owner only (back on 15 Dec 2026, owner pick A): hour meter
+    // start / close → hours and ft per hour of new drilling, operator, bit and hammer from Stock,
+    // note. Opens after Save, from the saved bill and from Bills → Reminders (work/workEntry.js).
+    // Never on the customer's bill; never needed to save a bill. Off = all of it hidden.
+    workDetails: true,
     // Rig work tab (attendance & wages, expenses & cash, casing pipe stock, bits & hammers, workers):
     // hidden by the owner on 2 Dec 2026; the bottom bar shows Rates (rate card) in its place and the
     // low pipe-stock message after a save is off. Data is kept. On = the tab comes back (also put

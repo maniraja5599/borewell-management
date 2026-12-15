@@ -67,7 +67,7 @@ describe('work details', () => {
         expect(lastClosing([], 'r1')).toBeNull();
     });
 
-    it('warnings: bit below 158 mm; hammer past its size’s limit', () => {
+    it('warnings: bit below 160 mm; hammer past its size’s limit', () => {
         const limits = toolLimits({});
         const usage = { k1: { feet: 100, mm: [{ mm: 157.5 }] }, h1: { feet: 10000 }, hOB: { feet: 12000 } };
         expect(toolWarning({ id: 'k1', tool: 'bit' }, usage, limits)).toMatch(/157.5 mm/);

@@ -1,12 +1,12 @@
 // Work log (Rig work tab): every Final Bill of this rig with its work details — operator, compressor
 // hours, bit — and the recent ones still missing them on top. Tapping a bill opens it on the bill
-// screen with its Work details page (work/workCard.js, app.openWorkDetails).
+// Work details page (work/workPage.js).
 import { billOnCurrentRig } from '../../cloud/access.js';
+import { openWorkPage, workLine } from '../work/workPage.js';
 import { el, openSheet, pill, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
-import { toolName } from '../tools/toolsMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { addDays } from '../workers/attendanceMath.js';
@@ -23,28 +23,10 @@ export function pendingWorkBills(bills, { today = todayYmd(), onRig = () => true
 }
 export const workLogPending = (app) => pendingWorkBills(app?.history || [], { onRig: (b) => billOnCurrentRig(b) }).length;
 
-/** "Kumar · 9.5 h · KB-1023 164 mm" */
-export function workSummary(work, workers = [], tools = []) {
-    if (!work) return '';
-    const parts = [];
-    const op = workers.find((w) => w.id === work.operatorId);
-    if (op) parts.push(op.name);
-    const a = Number(work.compStart); const b = Number(work.compEnd);
-    if (work.compStart !== null && work.compEnd !== null && work.compStart !== undefined && work.compEnd !== undefined && b >= a) parts.push(`${Math.round((b - a) * 10) / 10} h`);
-    const bit = (work.bits || []).find((x) => x?.toolId);
-    const t = bit && tools.find((x) => x.id === bit.toolId);
-    if (t) parts.push(`${toolName(t)}${bit.mm ? ` ${bit.mm} mm` : ''}`);
-    return parts.join(' · ') || 'Filled';
-}
-
 export function openWorkLog(app) {
     let show = 'needs';
     const sheet = openSheet({ title: 'Work log', sub: 'Operator, compressor and bits on every bore', ic: 'clipboard-list' });
-    const open = (b) => {
-        sheet.close();
-        app.loadBillFromHistory(b.id, false, true);
-        setTimeout(() => app.openWorkDetails?.(), 250);
-    };
+    const open = (b) => openWorkPage(app, b.id, { onSaved: () => render() });
     function render() {
         const today = todayYmd();
         const workers = readWorkers();
@@ -61,7 +43,7 @@ export function openWorkLog(app) {
                 el('span', { class: `tt-avatar is-tool ca-av ${done ? 'is-in' : 'is-expense'}`, 'aria-hidden': 'true' }, [icon(done ? 'check' : 'clipboard-pen')]),
                 el('span', { class: 'tt-row-main' }, [
                     el('strong', { text: `#${b.billNo || ''} · ${b.custName || 'Customer'}` }),
-                    el('small', { text: done ? workSummary(b.work, workers, tools) : [shortDate(dayOf(b)), b.custLocation, `${Number(s.totalDepth) || 0} ft`, s.drillingType === 'repair' ? 're-bore' : 'new bore'].filter(Boolean).join(' · ') })
+                    el('small', { text: done ? workLine(b.work, b.snapshot, workers, tools) : [shortDate(dayOf(b)), b.custLocation, `${Number(s.totalDepth) || 0} ft`, s.drillingType === 'repair' ? 're-bore' : 'new bore'].filter(Boolean).join(' · ') })
                 ]),
                 done ? pill('Done', 'is-ok') : pill('Add details', 'is-warn'),
                 el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])

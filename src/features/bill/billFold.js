@@ -48,7 +48,7 @@ export function initBillFold(app) {
     extras.appendChild(head);
     for (const node of [
         casing.querySelector(':scope > .simple-extras-bar'),
-        $('custGstInlineRow'), $('inlinePriceDrawer'), $('extraChargesDrawer'), $('billNotesDrawer'), $('workCard')
+        $('custGstInlineRow'), $('inlinePriceDrawer'), $('extraChargesDrawer'), $('billNotesDrawer')
     ]) {
         if (node) extras.appendChild(node);
     }

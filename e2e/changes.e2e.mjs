@@ -1,8 +1,7 @@
 // Owner's change list (22 Nov 2026, after v2.10.0), checked in a phone-sized browser:
 //  C1 drilling depth stops at the last slab while typing, message + "Go to Rates"
 //  C2 tapping the top bar (FINAL BILL · amount) opens the preview; the tag shows it can be tapped
-//  C4 workers added on this phone show at once in Work details > Operator
-//  C5 Work details is one row on the bill; the form opens on its own page
+//  C5 no work details form on the bill screen (they come after Save)
 //  C6 first-bill coach: customer -> depth -> Preview -> Save
 //   npm run build && npx vite preview --port 4173 ;  node e2e/changes.e2e.mjs
 import { startHarness, wait } from './harness.mjs';
@@ -76,33 +75,10 @@ await step('C2 the top bar opens the preview; the tag shows an eye and pulses', 
     check('C2 the top bar opens the preview; the tag shows an eye and pulses', /has-preview/.test(tag) && /is-pulsing/.test(tag) && open.open && open.shown && /^5:.*Save/.test(t5), { tag, open, t5 });
 });
 
-// Work details are paused (FEATURES.workDetails = false, 2 Dec 2026): then C5/C4 check they are hidden.
-const workOn = await app(() => !!document.getElementById('workCard'));
-if (!workOn) {
-    await step('C5 Work details paused: no row on the bill, no Work log tile', async () => {
-        const r = await app(() => ({ card: !!document.getElementById('workCard'), open: typeof window.boreBillApp.openWorkDetails }));
-        check('C5 Work details paused: no row on the bill', !r.card && r.open !== 'function', r);
-    });
-}
-if (workOn) await step('C5 Work details is one row on the bill; the form opens on its own page', async () => {
-    const row = await app(() => { const c = document.getElementById('workCard'); return { hidden: c?.hidden, text: c?.innerText.replace(/\s+/g, ' '), selects: c?.querySelectorAll('select').length }; });
-    await app(() => document.querySelector('#workCard .wk-open')?.click());
-    await wait(400);
-    const page = await app(() => ({ title: document.querySelector('.tt-sheet h2')?.textContent, selects: document.querySelectorAll('.tt-sheet select').length, done: !!document.querySelector('.tt-sheet .wk-done') }));
-    await p.screenshot({ path: `${OUT}/c5-work-page.png` });
-    check('C5 Work details is one row on the bill; the form opens on its own page', !row.hidden && /Work details/.test(row.text) && row.selects === 0 && page.title === 'Work details' && page.selects >= 3 && page.done, { row, page });
-});
-
-if (workOn) await step('C4 a worker added on this phone shows at once in Operator (page open)', async () => {
-    const before = await app(() => [...document.querySelector('.tt-sheet select')?.options || []].map((o) => o.textContent));
-    await app(() => window.boreBillApp.saveToStorage('borebill_workers', [{ id: 'w1', name: 'Kumar', code: 'OP-001', type: 'operator', status: 'active', rigId: null, wages: [] }]));
-    await wait(300);
-    const after = await app(() => [...document.querySelector('.tt-sheet select')?.options || []].map((o) => o.textContent));
-    await app(() => { const s = document.querySelector('.tt-sheet select'); s.value = 'w1'; s.dispatchEvent(new Event('change', { bubbles: true })); });
-    await app(() => document.querySelector('.tt-sheet .wk-done')?.click());
-    await wait(300);
-    const row = await app(() => document.querySelector('#workCard .wk-open-txt small')?.textContent);
-    check('C4 a worker added on this phone shows at once in Operator (page open)', /No workers yet/.test(before.join()) && after.some((x) => /Kumar · OP-001/.test(x)) && /Kumar/.test(row || ''), { before, after, row });
+// Work details (15 Dec 2026): not on the bill screen any more — they come after Save (e2e/work.e2e.mjs).
+await step('C5 no work details form on the bill screen', async () => {
+    const r = await app(() => ({ card: !!document.getElementById('workCard'), selects: document.querySelectorAll('#billEditorFormsContainer .wk-select').length }));
+    check('C5 no work details form on the bill screen', !r.card && r.selects === 0, r);
 });
 
 await step('C6c after the first bill is saved the coach is gone', async () => {

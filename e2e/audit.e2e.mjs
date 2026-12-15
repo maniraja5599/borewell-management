@@ -149,12 +149,11 @@ for (const [w, h] of VIEWS) {
         await tab(id);
         await record(name, view);
     }
-    // Final bill with the work details card.
+    // Final bill.
     await tab('tab-bill');
     await app(() => document.querySelector('[data-doc="INVOICE"], #docTypeInvoice, input[value="INVOICE"]')?.click());
     await wait(300);
-    await app(() => document.getElementById('workCard')?.scrollIntoView());
-    await record('New bill - final + work card', view);
+    await record('New bill - final', view);
     // "Bill so far" bar opened (A + B, 7 Dec 2026)
     await app(() => { document.body.classList.remove('keyboard-open'); window.boreBillApp.calculateAndRender(); });
     await wait(250);

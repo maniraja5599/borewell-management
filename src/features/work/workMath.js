@@ -171,3 +171,61 @@ export function cachedToolUsage(bills, version = 0) {
     return value;
 }
 
+
+/**
+ * New drilling on a bill (owner, 15 Dec 2026): a New Bore = its total depth; a Re-bore = only the
+ * feet below the old bore (0 when nothing new was drilled).
+ */
+export function newDrillFeet(snap) {
+    const total = Math.max(0, Number(snap?.totalDepth) || 0);
+    if (snap?.drillingType !== 'repair') return total;
+    return Math.max(0, total - Math.min(total, Math.max(0, Number(snap?.oldBoreDepth) || 0)));
+}
+
+/**
+ * Hour meter hours and feet per hour of one bore.
+ * { hours: number|null, newFt, perHr: number|null } — perHr is 0 when nothing new was drilled.
+ */
+export function boreSpeed(work, snap) {
+    const a = num(work?.compStart);
+    const b = num(work?.compEnd);
+    const hours = a !== null && b !== null && b >= a ? Math.round((b - a) * 10) / 10 : null;
+    const newFt = newDrillFeet(snap);
+    let perHr = null;
+    if (hours !== null) perHr = newFt > 0 && hours > 0 ? Math.round(newFt / hours) : 0;
+    return { hours, newFt, perHr };
+}
+
+/**
+ * Hour meter close of the rig's bore just BEFORE this bill (so filling an old bill late still
+ * starts from the right reading). Falls back to null.
+ */
+export function closingBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
+    const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
+    const mine = keyOf(bill);
+    const rig = rigOf(bill);
+    let best = null;
+    for (const b of bills || []) {
+        if (!b || b.id === bill?.id || b.deleted || !b.work || num(b.work.compEnd) === null) continue;
+        if (rigOf(b) !== rig) continue;
+        const k = keyOf(b);
+        if (k > mine) continue;
+        if (!best || k > best.key) best = { key: k, value: Number(b.work.compEnd) };
+    }
+    return best ? best.value : null;
+}
+
+/** The latest work details on the rig before this bill (to tick the same operator / bit / hammer). */
+export function lastWorkBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
+    const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
+    const mine = keyOf(bill);
+    const rig = rigOf(bill);
+    let best = null;
+    for (const b of bills || []) {
+        if (!b || b.id === bill?.id || b.deleted || !b.work || rigOf(b) !== rig) continue;
+        const k = keyOf(b);
+        if (k > mine) continue;
+        if (!best || k > best.key) best = { key: k, work: b.work };
+    }
+    return best ? best.work : null;
+}

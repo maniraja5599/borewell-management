@@ -1,7 +1,7 @@
 // Menu → "Team & Rigs" (owner, or office staff with "team"; cloud migrations 0003 + 0010 + 0011 (+ 0012)).
 // One page (owner's pick B, 15 Dec 2026): Rigs box (one line per rig: who runs it, bill numbers) →
 // People (everyone, tap a name to change role / rigs / remove) → settings rows (staff payments,
-// offers & referrals, recent activity, archived rigs) → Add person. Tap a rig = its page.
+// managers edit work details, offers & referrals, recent activity, archived rigs) → Add person. Tap a rig = its page.
 // Plan days, vehicle counts and role help are NOT repeated here: the Menu has them.
 // Invited people must Accept (or Reject) in their own app — see invitations.js.
 // Every action is an owner-only server function; this file is only the screen.
@@ -15,6 +15,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { FEATURES } from '../../config/features.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { rewardsCard } from './rewards.js';
 import { openAddRig } from './addRig.js';
@@ -120,6 +121,26 @@ function roleCards(name, roles, value, onChange) {
 }
 
 /** Team page (owners): may staff change a saved payment, and for how long. Company setting, synced. */
+/** Owner: may managers change work details already saved on a bill? (They can always add new ones.) */
+export function workEditCard(app) {
+    const tick = el('input', { type: 'checkbox', id: 'ttWorkEditOn', checked: app.brand?.workEditManagers === true });
+    tick.addEventListener('change', () => {
+        app.brand.workEditManagers = tick.checked;
+        app.saveToStorage(STORAGE_KEYS.brand, app.brand);
+        app.showToast?.(tick.checked ? '✅ Managers can now edit saved work details' : '🔒 Managers can add work details, but only you can change saved ones');
+    });
+    return el('div', { class: 'tt-card' }, [
+        el('label', { class: 'tt-perm' }, [
+            tick,
+            el('span', { class: 'tt-perm-box', 'aria-hidden': 'true' }, [icon('check')]),
+            el('span', { class: 'tt-perm-txt' }, [
+                el('strong', { text: 'Managers can edit work details' }),
+                el('small', { text: 'Managers always add and see work details (hour meter, operator, bit, hammer) of their rig. With this on, they can also change ones already saved.' })
+            ])
+        ])
+    ]);
+}
+
 export function paymentEditCard(app) {
     const cur = paymentEditSettings(app.brand);
     const save = (next) => {
@@ -297,6 +318,7 @@ function openSheet(app) {
                 ]) : null,
                 el('div', { class: 'tt-card tt-folds' }, [
                     isOwner ? payFold() : null,
+                    isOwner && FEATURES.workDetails ? workFold() : null,
                     isOwner ? fold('gift', 'Offers & referrals', [rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } })]) : null,
                     activityFold(),
                     isOwner && archived.length ? archivedFold(archived) : null
@@ -310,6 +332,19 @@ function openSheet(app) {
     }
 
     /** "Staff can change payments" as a settings row; the right side says Off / 24 hrs. */
+    function workFold() {
+        const state = el('span', { class: 'tt-pill' });
+        const paint = () => {
+            const on = app.brand?.workEditManagers === true;
+            state.textContent = on ? 'On' : 'Off';
+            state.className = `tt-pill ${on ? 'is-ok' : 'is-muted'}`;
+        };
+        paint();
+        const d = fold('hard-hat', 'Managers can edit work details', [workEditCard(app)], null, state);
+        d.addEventListener('change', () => setTimeout(paint, 0));
+        return d;
+    }
+
     function payFold() {
         const state = el('span', { class: 'tt-pill' });
         const paint = () => {

@@ -18,7 +18,7 @@ export const NEW_BIT_MM = { '6.5': 165 };
 
 /** Warning limits (owner can change them; saved in the company profile so every phone uses them). */
 // hammerWarnFt = a hammer's life in feet; bitLifeFt = a bit's; warnPct = warn at this % of life (13 Dec 2026).
-export const DEFAULT_LIMITS = Object.freeze({ bitWarnMm: 158, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 15000 } });
+export const DEFAULT_LIMITS = Object.freeze({ bitWarnMm: 160, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 15000 } });
 export function toolLimits(brand) {
     const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
     const h = brand?.hammerWarnFt || {};

@@ -54,6 +54,20 @@ export const HELP_TOPICS = [
         go: 'history', words: 'share pdf send anuppu message'
     },
     {
+        id: 'work', group: 'bill', icon: 'hard-hat', title: 'Work details: hours, operator, bit',
+        short: 'For you and your managers. Never on the customer\'s bill.',
+        steps: [
+            'Save a Final Bill. Tap Add work details under the share buttons.',
+            'Type the hour meter close reading. Start is the last close of this rig.',
+            'You see the hours and ft/hr. Re-bore: only the new drilling below the old bore counts.',
+            'Tick the operator, bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
+            'Tap Save work details. Missing ones show in Bills → Reminders.'
+        ],
+        example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr.',
+        ui: ['Add work details', 'Save work details', '+ Bit changed in this bore'],
+        go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed'
+    },
+    {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',
         short: 'A price before the work. Numbered separately (Q).',
         steps: [

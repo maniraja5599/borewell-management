@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.79.0",
+        "date": "2026-12-15",
+        "headline": "Work details after a bill",
+        "items": [
+            {
+                "icon": "hard-hat",
+                "title": "Work details after a bill",
+                "text": "After you save a Final Bill, tap Add work details. Type the hour meter close (start is the last close). Tick the operator, bit and hammer from Stock. Managers can add them too; to let them change saved ones, switch it on in Team & Rigs. Never on the customer's bill."
+            },
+            {
+                "icon": "gauge",
+                "title": "Feet per hour",
+                "text": "600 ft in 6 hrs = 100 ft/hr. On a re-bore only the new drilling below the old bore counts; no new drilling = hours only, 0 ft/hr."
+            },
+            {
+                "icon": "ruler",
+                "title": "Bit size every bore",
+                "text": "When you pick a bit, its size shows (a new bit 165 mm, then its last size). Use − / + for 0.5 mm after sharpening. Below 160 mm it tells you to change the bit."
+            },
+            {
+                "icon": "keyboard",
+                "title": "Popups stay on screen while typing",
+                "text": "On a phone, typing in a lower box of a popup no longer pushes its title and Save button off the top."
+            }
+        ]
+    },
+    {
         "version": "2.78.0",
         "date": "2026-12-15",
         "headline": "Pick the rig first, see pipe stock",

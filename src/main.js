@@ -38,7 +38,7 @@ import { initRigWork } from './features/settings/rigWork.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
 import { initProfileHero } from './features/account/profileHero.js';
 import { initWhatsNew } from './features/help/helpGuide.js';
-import { initWorkCard } from './features/work/workCard.js';
+import { initWorkEntry } from './features/work/workEntry.js';
 import { initBillFold } from './features/bill/billFold.js';
 import { initBillPreviewPopup } from './features/bill/billPreviewPopup.js';
 import { applyRoleClass } from './cloud/access.js';
@@ -76,6 +76,7 @@ import { initAdvDiscChips } from './features/bill/advDiscChips.js';
 import { initBackGuard } from './ui/backGuard.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
+import { initKbFit } from './ui/kbFit.js';
 import { initSignInGate } from './features/account/signInGate.js';
 import { initTestLogin } from './features/account/testLogin.js';
 import { billFooterEnquiryLink, supportWhatsAppDisplay } from './config/plans.js';
@@ -157,12 +158,13 @@ async function boot() {
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
         initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
         initToolLifeCard(window.boreBillApp); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
+        initKbFit(); // phone keyboard: keep open sheets on screen
+        if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); // work details after a bill (owner): saved screen + Reminders card
         initRemindersBox(); // 1d: the reminder cards on Bills in one box, most urgent first, top 3 + Show more
         initHeaderAlerts(window.boreBillApp); // 🔔 on the Dashboard button while a reminder is new + 📄 papers slide in the top display
         initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         initProfileHero(window.boreBillApp); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
-        if (FEATURES.workDetails) initWorkCard(window.boreBillApp); // Bill screen: work details (operator, compressor, bits, hammers)
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         initFirstBillGuide(window.boreBillApp); // New Bill: "Make your first bill" checklist until the first bill

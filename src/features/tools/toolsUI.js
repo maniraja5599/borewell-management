@@ -99,7 +99,7 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
 
     function finishForm(t) {
         const date = input(`tlFin${t.id.slice(-6)}`, { type: 'date', value: todayYmd() });
-        const reason = input(`tlWhy${t.id.slice(-6)}`, { type: 'text', maxlength: '120', placeholder: t.tool === 'bit' ? 'e.g. below 158 mm' : 'e.g. cracked' });
+        const reason = input(`tlWhy${t.id.slice(-6)}`, { type: 'text', maxlength: '120', placeholder: t.tool === 'bit' ? 'e.g. below 160 mm' : 'e.g. cracked' });
         return el('div', { class: 'tt-form is-inline' }, [
             el('div', { class: 'tt-fields is-half' }, [field(date.id, 'Finished on', date), field(reason.id, 'Why', reason)]),
             btn('Mark finished', {
