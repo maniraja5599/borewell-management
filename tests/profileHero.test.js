@@ -15,8 +15,8 @@ describe('Menu profile banner (P1)', () => {
         expect(townOf('')).toBe('');
     });
     it('plan chip: count, or renew when a rig ended', () => {
-        expect(planChip({ count: 1, ended: [] })).toEqual({ text: 'Plan: 1 rig', bad: false });
-        expect(planChip({ count: 2, ended: [] })).toEqual({ text: 'Plan: 2 rigs', bad: false });
+        expect(planChip({ count: 1, ended: [] })).toEqual({ text: '1 rig', bad: false });
+        expect(planChip({ count: 2, ended: [] })).toEqual({ text: '2 rigs', bad: false });
         expect(planChip({ count: 2, ended: [{ rig: { name: 'Rig 1' } }] })).toEqual({ text: 'Rig 1 — renew', bad: true });
         expect(planChip({ count: 0, ended: [] })).toBe(null);
     });

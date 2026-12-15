@@ -239,12 +239,12 @@ export const HELP_TOPICS = [
         short: 'Let your manager or office staff use DrillRig too.',
         steps: [
             'Tap Menu, then Team & rigs.',
-            'Tap Invite by mobile and send the link on WhatsApp.',
-            'Choose what they can do: manager, office or driver.',
-            'Have more than one rig? Add it here. Each rig gets its own bill numbers.'
+            'Tap Add person, type their mobile number and send the link on WhatsApp.',
+            'Choose what they do: manager (one rig), office staff or owner.',
+            'Have more than one rig? Tap Add rig. Each rig gets its own bill numbers.'
         ],
         example: 'Your office staff Murugan joins as "office": he can make bills but cannot delete them.',
-        ui: ['Team & rigs', 'Invite by mobile'],
+        ui: ['Team & rigs', 'Add person', 'Add rig'],
         go: 'team', words: 'staff team manager office driver rig invite worker'
     },
     {

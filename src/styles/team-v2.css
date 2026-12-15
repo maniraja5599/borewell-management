@@ -49,6 +49,7 @@
 /* ---------- Settings entry (looks like the Settings menu rows) ---------- */
 .team-card.tt-entry { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 66px; padding: 12px 14px; margin: 0; border-radius: 16px; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; text-align: left; font: inherit; cursor: pointer; }
 .team-card.tt-entry[hidden] { display: none; }
+#tab-brand .team-card.tt-entry.is-tiled { display: none !important; }
 .team-card.tt-entry:active { background: #f8fafc; }
 .tt-entry-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .tt-entry-txt strong { font-size: 0.95rem; font-weight: 750; color: #0f172a; }
@@ -482,14 +483,24 @@
 .toast-msg.toast-undo-bar::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #22c55e; transform-origin: left; animation: undoLine 6s linear forwards; }
 @keyframes undoLine { to { transform: scaleX(0); } }
 
-/* Team & Rigs, clean (13 Dec 2026): Rigs | People tabs, one short card per rig, rig page */
-.tt-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tt-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 12px; border: 1px solid var(--pp-line); background: #fff; color: var(--pp-ink); font: 700 14px/1.1 Inter, sans-serif; cursor: pointer; }
-.tt-tab svg { width: 17px; height: 17px; }
-.tt-tab.is-on { background: var(--pp-pri); border-color: var(--pp-pri); color: #fff; }
-.tt-rigrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.tt-rigrow .tt-rig-txt strong { font-size: 16px; }
-.tt-rigrow-who { color: var(--pp-ink) !important; font-weight: 600 !important; }
+/* Team & Rigs, one page (option B, 15 Dec 2026): Rigs box with one line per rig, People, settings rows, Add person */
+.tt-lines { padding: 2px 14px; }
+.tt-rigline { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-top: 1px solid var(--pp-hair); background: none; text-align: left; cursor: pointer; font: inherit; color: var(--pp-ink); text-decoration: none; }
+.tt-rigline:first-child { border-top: 0; }
+.tt-rigline .tt-rig-txt { flex: 1 1 auto; min-width: 0; }
+.tt-rigline .tt-rig-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-rigline .tt-rig-txt strong { font-size: 15.5px; }
+.tt-rigline.is-add { min-height: 50px; gap: 8px; color: var(--pp-pri); font: 700 14.5px/1 Inter, sans-serif; }
+.tt-rigline.is-add svg { width: 17px; height: 17px; }
+.tt-rigline.is-plain { min-height: 52px; }
+.tt-rigline.is-plain > svg { width: 18px; height: 18px; flex: none; color: #334155; }
+.tt-rigline.is-plain .tt-rig-txt strong { font: 700 14.5px/1.3 Inter, sans-serif; }
+.tt-rigline.is-danger, .tt-rigline.is-danger > svg, .tt-rigline.is-danger strong { color: var(--pp-due, #b91c1c) !important; }
+.tt-first { display: flex; flex-direction: column; gap: 4px; border-color: #bbf7d0; background: #f0fdf4; }
+.tt-first strong { font: 700 14.5px/1.3 Inter, sans-serif; color: #064e3b; }
+.tt-first span { font: 500 13px/1.45 Inter, sans-serif; color: #475569; }
+.tt-addperson.is-big { width: 100%; min-height: 50px; font-weight: 700; font-size: 15px; }
+.tt-fold > summary .tt-pill { margin-left: auto; }
 .tt-backrow { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 40px; padding: 0 12px 0 6px; border-radius: 10px; border: 1px solid var(--pp-line); background: #fff; color: var(--pp-pri); font: 700 14px/1 Inter, sans-serif; cursor: pointer; }
 .tt-backrow svg { width: 18px; height: 18px; }
 .tt-card.is-warn { border-color: #fde68a; background: #fffbeb; }

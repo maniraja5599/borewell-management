@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.77.0",
+        "date": "2026-12-15",
+        "headline": "Team & Rigs on one page",
+        "items": [
+            {
+                "icon": "users",
+                "title": "Team & Rigs: one page",
+                "text": "Your rigs, then everyone in your team, then Add person at the bottom. Tap a rig to see who works on it, add a person to it, open its vehicles, renew or archive it."
+            },
+            {
+                "icon": "cloud-check",
+                "title": "Smaller sync chip",
+                "text": "Top of Menu now shows a cloud with the last sync time, like \"6:42 pm\". Green = synced, amber = offline, red = will retry. Tap it to sync now."
+            }
+        ]
+    },
+    {
         "version": "2.76.0",
         "date": "2026-12-14",
         "headline": "Cleaner top box and Menu",

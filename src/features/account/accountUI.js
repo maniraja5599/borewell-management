@@ -9,6 +9,7 @@ import { askWhoYouAre } from './whoAreYou.js';
 import { getAccess, onAccessChange } from '../../cloud/access.js';
 import { isEarlyAccess, earlyAccessEndLabel, earlyAccessDaysLeft } from '../../config/plans.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { syncChipView } from './syncChip.js';
 
 export function initAccountUI(app) {
     // Free Early Access note (dates and discount come from config/plans.js).
@@ -49,12 +50,28 @@ export function initAccountUI(app) {
         const h = Math.round(m / 60);
         return h < 24 ? `${h} hr ago` : `${Math.round(h / 24)} days ago`;
     };
+    // S1 (15 Dec 2026): cloud icon + short time ("6:42 pm"); the long words stay in the tooltip.
+    let syncIcName = '';
     const paintStatus = () => {
-        if (!lastStatus) return;
-        syncBtn.dataset.state = lastStatus.kind;
-        syncText.textContent = lastStatus.kind === 'ok' ? `Synced ${timeAgo(lastStatus.at)}` : lastStatus.text;
+        const st = lastStatus || { kind: 'idle', text: 'Cloud sync starting…' };
+        syncBtn.dataset.state = st.kind;
+        const v = syncChipView(st.kind, st.at);
+        syncText.textContent = v.text;
+        const long = st.kind === 'ok' ? `Synced ${timeAgo(st.at)} — tap to sync now` : st.text;
+        syncBtn.title = long;
+        syncBtn.setAttribute('aria-label', long);
+        if (syncIcName !== v.ic) {
+            syncIcName = v.ic;
+            // lucide swaps the <i> for an <svg> (class kept), so look it up each time
+            const next = icon(v.ic, 'acc-sync-ic');
+            const old = syncBtn.querySelector('.acc-sync-ic');
+            if (old) old.replaceWith(next); else syncText.before(next);
+            syncBtn.querySelector('.acc-sync-dot')?.setAttribute('hidden', ''); // the cloud replaces the dot
+            paintIcons();
+        }
     };
     setInterval(paintStatus, 30000);
+    paintStatus(); // short "Sync" chip before the first sync
 
     // Small cloud badge on the logo (top left): always shows the sync state; tap = sync now.
     // syncing = blue ring turning, ok = green tick, offline = grey, error / paused = red.

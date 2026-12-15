@@ -1,6 +1,7 @@
 // Menu → profile on top, option P1 (owner's pick, 14 Dec 2026): a green banner with the company
 // logo (or its initials) and name, then the Google photo, name, email and Sign out (the existing
 // account row), then small chips: sync · free days left · "Plan: N rigs".
+// 15 Dec 2026 (S1): shorter chips on one line — ☁ 6:42 pm · 🎁 106 days free · 🚜 2 rigs.
 // The big "Your plan" card left the Menu (owner: confusing); the Plan chip opens it in a sheet,
 // and the Menu shows the card again only when a rig needs renewal (menuTiles.js).
 import { getAccess, onAccessChange, hasRigs, isOwnerOrLocal } from '../../cloud/access.js';
@@ -28,7 +29,7 @@ export function planChip(plan) {
         const first = plan.ended[0]?.rig?.name || 'Rig';
         return { text: plan.ended.length === 1 ? `${first} — renew` : `${plan.ended.length} rigs — renew`, bad: true };
     }
-    return { text: `Plan: ${plural(plan.count, 'rig')}`, bad: false };
+    return { text: plural(plan.count, 'rig'), bad: false };
 }
 
 /** Town for the banner: the last part of the address ("12, Main Rd, Rasipuram" → "Rasipuram"). */
@@ -84,10 +85,10 @@ export function initProfileHero(app) {
         if (syncBtn) kids.push(syncBtn);
         if (isEarlyAccess()) {
             const d = earlyAccessDaysLeft();
-            kids.push(el('a', { class: 'acc-chip is-free', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: `🎁 Free · ${plural(d, 'day')} left` }));
+            kids.push(el('a', { class: 'acc-chip is-free', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: `🎁 ${plural(d, 'day')} free`, title: 'Free until the end of Early Access' }));
         }
         const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
-        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: openPlan, text: `🚜 ${pc.text}` }));
+        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: openPlan, text: `🚜 ${pc.text}`, 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }));
         chips.replaceChildren(...kids);
         paintIcons();
     };

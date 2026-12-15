@@ -68,6 +68,8 @@ export function initMenuTiles(app) {
             const rigs = visibleRigs().length;
             tiles.push(tile('users', 'is-blue', 'Team & rigs', a ? `${rigs} rig${rigs === 1 ? '' : 's'} · staff & invites` : 'Add your staff', () => team.click()));
         }
+        // The tile opens Team & Rigs; the big card above it said the same thing twice (owner, 15 Dec 2026).
+        if (team) team.classList.toggle('is-tiled', !team.hidden);
         if (FEATURES.pipeStock && canSeeStock() && app.openStock) tiles.push(tile('package', 'is-orange', 'Stock', stockTileSub(app), () => app.openStock()));
         if (canSeeVehicles() && app.openVehicles) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
@@ -94,4 +96,7 @@ export function initMenuTiles(app) {
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } return r; };
     render();
+    // Team & Rigs card shows / hides with sign-in and access: redraw so the tile (not the card) is the one shown.
+    const teamCard = document.getElementById('teamCard');
+    if (teamCard) new MutationObserver(() => { try { render(); } catch { /* ignore */ } }).observe(teamCard, { attributes: true, attributeFilter: ['hidden'] });
 }

@@ -582,6 +582,16 @@ html.role-driver .rm-dash, html.no-reports .rm-dash { display: none; }
 .acc-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 14px; }
 .acc-chips[hidden] { display: none !important; }
 #tab-brand .account-card .acc-chips .acc-sync { margin: 0 !important; min-height: 32px; }
+/* S1 sync chip (15 Dec 2026): cloud icon + short time; colour = state */
+#tab-brand .account-card .acc-chips .acc-sync { gap: 5px; padding: 0 11px !important; font: 700 12px/1 Inter, sans-serif !important; white-space: nowrap; background: #f1f5f9; color: #475569; }
+.acc-sync .acc-sync-ic { width: 15px; height: 15px; flex: none; }
+#tab-brand .account-card .acc-chips .acc-sync[data-state="ok"] { background: #dcfce7; color: #166534; }
+#tab-brand .account-card .acc-chips .acc-sync[data-state="syncing"] { background: #e0f2fe; color: #075985; }
+#tab-brand .account-card .acc-chips .acc-sync[data-state="offline"] { background: #fef3c7; color: #92400e; }
+#tab-brand .account-card .acc-chips .acc-sync[data-state="error"], #tab-brand .account-card .acc-chips .acc-sync[data-state="blocked"] { background: #fee2e2; color: #b91c1c; }
+.acc-sync[data-state="syncing"] .acc-sync-ic { animation: accSpin 1.2s linear infinite; }
+@keyframes accSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .acc-sync[data-state="syncing"] .acc-sync-ic { animation: none; } }
 .acc-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 11px; border-radius: 999px; border: 0; font: 700 12px/1 Inter, sans-serif; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .acc-chip.is-free { background: #fef3c7; color: #92400e; }
 .acc-chip.is-plan { background: #e0f2fe; color: #075985; }

@@ -211,7 +211,7 @@ await step('P2 plan card after renewal; archived rig not counted; not for a mana
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
     check('P2a all free: no plan card in the Menu', (await planText()) === '');
     const { chip, t } = await chipPlanText();
-    check('P2 all free: chip "Plan: 2 rigs" → sheet: Free, no Renew', /Plan: 2 rigs/.test(chip) && /Plan: 2 rigs/.test(t) && /Free/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), { chip, t });
+    check('P2 all free: chip "🚜 2 rigs" → sheet: Free, no Renew', /🚜 2 rigs$/.test(chip) && /Plan: 2 rigs/.test(t) && /Free/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), { chip, t });
     await p.screenshot({ path: `${OUT}/p2_plan_free.png` });
     await app((r3) => {
         const a = JSON.parse(localStorage.getItem('drillrig_access_v1'));
