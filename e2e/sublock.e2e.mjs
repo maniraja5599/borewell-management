@@ -207,6 +207,18 @@ await step('C1 renewed: everything opens again', async () => {
     check('C1a reports page opens normally', !/Reports are locked/.test(txt), txt.slice(0, 120));
 });
 
+await step('C2 office without the Reports tick cannot open the reports page by its link', async () => {
+    const setRole = (role, perms) => app((role, perms) => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.role = role; a.perms = perms; localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); }, role, perms);
+    await setRole('office', { bills: true });
+    await p.goto(`${BASE}/dashboard.html`, { waitUntil: 'networkidle0' }); await wait(600);
+    const no = await app(() => document.body.innerText);
+    await setRole('office', { bills: true, reports: true });
+    await p.goto(`${BASE}/dashboard.html`, { waitUntil: 'networkidle0' }); await wait(600);
+    const yes = await app(() => document.body.innerText);
+    check('C2 no Reports tick: "Reports are locked … Reports tick"; with the tick: opens', /Reports are locked/.test(no) && /Reports tick/.test(no) && !/Reports are locked/.test(yes), { no: no.slice(0, 160), yes: yes.slice(0, 80) });
+    await setRole('owner', {});
+    await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
+});
 await step('P2 plan card after renewal; archived rig not counted; not for a manager', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
     check('P2a all free: no plan card in the Menu', (await planText()) === '');

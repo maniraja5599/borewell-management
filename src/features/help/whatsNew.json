@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.80.0",
+        "date": "2026-12-15",
+        "headline": "Buy bits and hammers like a bill",
+        "items": [
+            {
+                "icon": "shopping-cart",
+                "title": "One purchase bill",
+                "text": "Stock → Bits & hammers → Add purchase. Tap who you bought from, add each bit and hammer (the last price fills in), then Paid now or Pay later. Paid now goes to Expenses as one entry."
+            },
+            {
+                "icon": "store",
+                "title": "Distributors",
+                "text": "See each distributor: what you bought this year, what you still owe, Pay, Call, New purchase, and who sells the same brand cheaper."
+            },
+            {
+                "icon": "medal",
+                "title": "Best value",
+                "text": "Brands ranked by ₹ per foot from finished bits and hammers, with the cheapest distributor for each."
+            }
+        ]
+    },
+    {
         "version": "2.79.0",
         "date": "2026-12-15",
         "headline": "Work details after a bill",

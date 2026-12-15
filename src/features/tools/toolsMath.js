@@ -61,6 +61,7 @@ export function toolLine(t) {
     if (t.tool === 'hammer' && t.code) parts.push(`No. ${t.code}`);
     if (Number(t.price) > 0) parts.push(`₹${Number(t.price).toLocaleString('en-IN')}`);
     if (t.purchasedOn) parts.push(`bought ${shortDate(t.purchasedOn)}`);
+    if (t.from) parts.push(String(t.from));
     return parts.join(' · ');
 }
 
@@ -70,6 +71,8 @@ export function makeTool(input, { existing = null, tools = [], now = new Date() 
     const size = tool === 'bit' ? '6.5' : (TOOL_SIZES.some((s) => s.key === input?.size) ? input.size : '6.5');
     const brand = String(input?.brand || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     const code = String(input?.code || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 40);
+    // Who it was bought from (distributor). Kept as typed; old tools have none.
+    const from = input?.from === undefined ? String(existing?.from || '') : String(input.from || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     if (tool === 'bit' && !code) return { error: 'Enter the bit’s ID (letters and numbers on the bit).' };
     if (tool === 'hammer' && !brand) return { error: 'Enter the hammer’s brand.' };
     if (code && tools.some((t) => t.id !== existing?.id && t.tool === tool && String(t.code || '').toUpperCase() === code && t.status !== 'sold')) {
@@ -89,12 +92,15 @@ export function makeTool(input, { existing = null, tools = [], now = new Date() 
     const base = existing ? { ...existing } : {
         id: `tool_${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`,
         status: 'active',
-        createdAt: at
+        createdAt: at,
+        // one purchase bill (several tools) and whether it is still to be paid
+        ...(input?.buyId ? { buyId: String(input.buyId).slice(0, 80) } : {}),
+        ...(input?.payLater ? { payLater: true } : {})
     };
     return {
         tool: {
             ...base,
-            tool, size, brand, code,
+            tool, size, brand, code, from,
             newMm,
             price,
             purchasedOn,

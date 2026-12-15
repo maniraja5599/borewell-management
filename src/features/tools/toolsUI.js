@@ -1,8 +1,10 @@
 // Bits & Hammers sheet, per rig: add a purchase (with price), see what is in use, mark one finished
 // (worn out / cracked), sell finished ones as scrap. Owner: everything. Manager: their rigs.
 // Office staff: with the "stock" tick. Only the owner deletes. Logic: toolsMath.js.
+// 15 Dec 2026 (owner pick P1): new purchases are a purchase bill (buyBill.js); a Distributors tab
+// (this year, due, Call / Pay / New purchase, price at each); brands as a best-value medal list.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
@@ -14,10 +16,13 @@ import {
 import { cachedToolUsage, lastMm } from '../work/workMath.js';
 import { toolFeet, lifeInfo, brandStats } from './toolLife.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
+import { openBuyBill, dealersOf, canExpense } from './buyBill.js';
+import { dealerYear, lastPrices, bestValue, initials, nameColor, TOOL_CAT, dealerPhone, setDealerPhone, linkedExpense, takeOffExpense } from './buyMath.js';
+import { makeEntry, PAID_BY, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
 
 export const readTools = () => storage.getList(STORAGE_KEYS.tools) || [];
 
-function saveTools(app, list) {
+export function saveTools(app, list) {
     const ok = app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.tools, list) : (storage.setList(STORAGE_KEYS.tools, list), true);
     // the Bills "near the end" card listens (the open sheet re-renders itself)
     if (ok) setTimeout(() => window.dispatchEvent(new CustomEvent('drillrig:tool-saved')), 0);
@@ -33,7 +38,36 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
     // A rig asked for (Stock's rig chip, a bit's warning card) opens first (15 Dec 2026 fix).
     let rigId = rigs.some((r) => r.id === startRig) ? startRig : rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let tab = 'active';
-    let adding = Boolean(add);
+    let view = 'tools'; // 'tools' | 'dealers'
+    let paying = null; // distributor whose Pay form is open
+    let phoneFor = null; // distributor whose phone the owner is typing
+    const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
+
+    function confirmDelete(t, withExpense) {
+        app.confirmDeleteModal({
+            title: 'Delete this purchase?',
+            subtitle: 'Only if it was added by mistake',
+            itemLabel: toolName(t),
+            message: withExpense
+                ? `${inr(t.price)} also comes off Expenses. Use "Mark finished" for a worn-out one. This cannot be undone.`
+                : 'Use "Mark finished" for a worn-out one. Expenses stay as they are. This cannot be undone.',
+            confirmBtnLabel: 'Delete',
+            onConfirm: () => {
+                if (withExpense) {
+                    const cash = readCash();
+                    const e = linkedExpense(cash, t);
+                    if (e) {
+                        const r = takeOffExpense(e, t.price);
+                        const next = r.remove ? cash.filter((x) => x.id !== e.id) : cash.map((x) => (x.id === e.id ? r.entry : x));
+                        if (!app.saveToStorage(STORAGE_KEYS.cash, next)) return;
+                    }
+                }
+                saveTools(app, readTools().filter((x) => x.id !== t.id));
+                sheet.say(`${toolName(t)} deleted${withExpense ? ` · ${inr(t.price)} off Expenses` : ''}.`, true);
+                render();
+            }
+        });
+    }
 
     const sheet = openSheet({ title: 'Bits & Hammers', sub: '', ic: 'hammer', onClose: () => window.removeEventListener('drillrig:tools-changed', render) });
     { const h = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head'); if (h) { h.innerHTML = svg3d('hammer', 30); h.classList.add('is-3d'); } }
@@ -49,7 +83,13 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
         const mm = input(`tlMm${uid}`, { type: 'number', inputmode: 'decimal', min: '50', max: '400', step: '0.5', value: existing ? (existing.newMm ?? '') : NEW_BIT_MM['6.5'] });
         const price = input(`tlPrice${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 9500', value: existing?.price ?? '' });
         const date = input(`tlDate${uid}`, { type: 'date', value: existing?.purchasedOn || todayYmd() });
-        const note = input(`tlNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional (shop name, bill no.)', value: existing?.note || '' });
+        const note = input(`tlNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional (bill no.)', value: existing?.note || '' });
+        const fromList = `tlFroms${uid}`;
+        // A Pay-later item stays with its distributor: changing it would move the due away from
+        // the payments already made (audit 15 Dec 2026).
+        const fromLocked = Boolean(existing?.payLater && existing?.from);
+        const from = input(`tlFrom${uid}`, { type: 'text', maxlength: '60', placeholder: 'Distributor', value: existing?.from || '', list: fromList, disabled: fromLocked });
+        const froms = el('datalist', { id: fromList }, dealersOf(app).map((d) => el('option', { value: d })));
         // One ID box for both: "Bit ID" (needed) or "Hammer number" (optional).
         const codeField = field(`tlCode${uid}`, 'Bit ID', code, 'Letters and numbers written on the bit');
         const codeLabel = codeField.querySelector('label');
@@ -74,7 +114,7 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
                 const list = readTools();
                 const res = makeTool({
                     tool: kind, size, code: code.value, brand: brand.value, newMm: kind === 'bit' ? mm.value : null,
-                    price: price.value, purchasedOn: date.value, note: note.value, rigId
+                    price: price.value, purchasedOn: date.value, note: note.value, from: from.value, rigId
                 }, { existing, tools: list });
                 if (res.error) { err.hidden = false; err.textContent = res.error; return; }
                 const next = existing ? list.map((t) => (t.id === existing.id ? res.tool : t)) : [res.tool, ...list];
@@ -89,11 +129,12 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
             existing ? null : seg(`tlKind${uid}`, TOOL_KINDS, kind, (v) => { kind = v; showKind(); }),
             sizeBlock,
             kindBlock,
-            field(`tlBrand${uid}`, 'Brand', brand), brands,
+            field(`tlBrand${uid}`, 'Brand (company)', brand), brands,
+            field(`tlFrom${uid}`, 'Bought from', from, fromLocked ? 'Bought on Pay later: stays with this distributor.' : undefined), froms,
             el('div', { class: 'tt-fields is-half' }, [field(`tlPrice${uid}`, 'Price (₹)', price), field(`tlDate${uid}`, 'Bought on', date)]),
             field(`tlNote${uid}`, 'Note', note),
             err,
-            el('div', { class: 'tt-acts is-two' }, [existing ? null : btn('Cancel', { onclick: () => { adding = false; render(); } }), save])
+            el('div', { class: 'tt-acts' }, [save])
         ]);
     }
 
@@ -222,14 +263,25 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
                     }) : null,
                     isOwnerOrLocal() ? btn('Delete', {
                         kind: 'danger', ic: 'trash-2',
-                        onclick: () => app.confirmDeleteModal({
-                            title: 'Delete this purchase?',
-                            subtitle: 'Only if it was added by mistake',
-                            itemLabel: toolName(t),
-                            message: 'Its price comes out of your expenses. Use "Mark finished" for a worn-out one. This cannot be undone.',
-                            confirmBtnLabel: 'Delete',
-                            onConfirm: () => { saveTools(app, readTools().filter((x) => x.id !== t.id)); render(); }
-                        })
+                        onclick: (ev) => {
+                            // In a Paid-now bill? Ask first, right here in the open row: with the expense, or only here (owner Q5).
+                            if (!(linkedExpense(readCash(), t) && Number(t.price) > 0)) { confirmDelete(t, false); return; }
+                            const delBtn = ev.currentTarget;
+                            const body = delBtn.closest('.tt-item-body');
+                            if (!body || body.querySelector('.tl-delask')) return;
+                            const e = linkedExpense(readCash(), t);
+                            const ask = el('div', { class: 'tt-card tl-delask' }, [
+                                el('p', { text: `${inr(t.price)} of this went to Expenses${e?.note ? ` (${e.note})` : ''}. Delete it from Expenses too?` }),
+                                el('div', { class: 'tt-acts is-two' }, [
+                                    btn('Only here', { onclick: () => confirmDelete(t, false) }),
+                                    btn('Delete with expense', { kind: 'danger', ic: 'trash-2', onclick: () => confirmDelete(t, true) })
+                                ]),
+                                btn('Cancel', { cls: 'tt-wide', onclick: () => { ask.remove(); delBtn.hidden = false; } })
+                            ]);
+                            delBtn.hidden = true;
+                            body.append(ask);
+                            paintIcons();
+                        }
                     }) : null
                 ])
             ]
@@ -238,18 +290,122 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
         return it;
     }
 
-    function brandCompare(forRig) {
+    // Best value (owner pick B): brands from finished ones, lowest ₹ per foot first, with medals
+    // and the distributor that sells that brand cheapest.
+    function bestValueCard() {
         const all = readTools();
-        const blocks = [['hammer', '6.5', '6.5″ hammers'], ['hammer', '9', '9″ OB hammers'], ['bit', '6.5', 'Bits']]
-            .map(([k, sz, title]) => [title, brandStats(all, feet, k, sz)]).filter(([, rows]) => rows.length);
+        const blocks = [['bit', '6.5', '6.5″ bits'], ['hammer', '6.5', '6.5″ hammers'], ['hammer', '9', '9″ OB hammers']]
+            .map(([k, sz, title]) => [title, bestValue(brandStats(all, feet, k, sz), all, k, sz)]).filter(([, rows]) => rows.length);
         if (!blocks.length) return null;
-        return el('div', { class: 'tt-card tl-compare' }, [
-            el('div', { class: 'tt-form-head' }, [el('strong', { text: 'Which brand lasts' })]),
-            ...blocks.map(([title, rows]) => el('div', { class: 'tl-cmp' }, [
-                el('div', { class: 'tl-cmp-row is-head' }, [el('span', { text: title }), el('span', { text: 'avg life' }), el('span', { text: '₹ / ft' })]),
-                ...rows.map((r) => el('div', { class: 'tl-cmp-row' }, [el('span', { text: `${r.brand} (${r.n})` }), el('span', { text: `${r.avgFt.toLocaleString('en-IN')} ft` }), el('strong', { text: r.perFt !== null ? `₹${r.perFt}` : '—' })]))
+        const medal = ['🥇', '🥈', '🥉'];
+        return el('div', { class: 'tt-card tl-best' }, [
+            el('div', { class: 'tt-form-head' }, [el('strong', { text: 'Best value' })]),
+            el('p', { class: 'tt-hint', text: 'From finished ones: feet drilled and ₹ per foot.' }),
+            ...blocks.map(([title, rows]) => el('div', { class: 'tl-best-b' }, [
+                el('div', { class: 'tl-best-h', text: title }),
+                ...rows.map((r, i) => el('div', { class: 'tl-best-r' }, [
+                    el('span', { class: 'tl-medal', 'aria-hidden': 'true', text: medal[i] || '' }),
+                    el('span', { class: 'tl-best-t' }, [
+                        el('b', { text: r.brand }),
+                        el('small', { text: [`${r.avgFt.toLocaleString('en-IN')} ft avg`, `${r.n} finished`, r.cheapest ? `cheapest at ${r.cheapest}` : null].filter(Boolean).join(' · ') })
+                    ]),
+                    r.perFt !== null ? pill(`₹${r.perFt}/ft`, i === 0 ? 'is-ok' : i === rows.length - 1 && rows.length > 2 ? 'is-bad' : 'is-warn') : pill('no price', 'is-muted')
+                ]))
             ]))
         ]);
+    }
+
+    // ---- Distributors tab
+    function savePhone(name, phone) {
+        const r = setDealerPhone(readTools(), name, phone);
+        if (r.error) { sheet.say(r.error); return false; }
+        return saveTools(app, r.tools);
+    }
+    const phoneOf = (name) => dealerPhone(readTools(), name);
+
+    function payForm(name, due) {
+        const amt = input('tlPayAmt', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(due), 'aria-label': 'Amount paid' });
+        const date = input('tlPayDate', { type: 'date', value: todayYmd(), max: todayYmd(), 'aria-label': 'Paid on' });
+        let by = 'cash';
+        const chips = el('div', { class: 'sh-chips is-wrap' });
+        const paintChips = () => chips.replaceChildren(...PAID_BY.map((p) => el('button', { type: 'button', class: `sh-chip${p.key === by ? ' is-dark' : ''}`, text: p.label, onclick: () => { by = p.key; paintChips(); } })));
+        paintChips();
+        return el('div', { class: 'tt-form is-inline' }, [
+            el('div', { class: 'tt-fields is-half' }, [field('tlPayAmt', 'Paid (₹)', amt), field('tlPayDate', 'Paid on', date)]),
+            chips,
+            el('div', { class: 'tt-acts is-two' }, [
+                btn('Cancel', { onclick: () => { paying = null; render(); } }),
+                btn('Save payment', {
+                    kind: 'pri', ic: 'check',
+                    onclick: () => {
+                        if (Number(amt.value) > due) { sheet.say(`That is more than the due (${inr(due)}).`); return; }
+                        const e = makeEntry({ type: 'expense', category: TOOL_CAT.key, amount: amt.value, paidBy: by, date: date.value, note: `Due paid · ${name}`, rigId: null },
+                            { me: currentUser() || LOCAL_HOLDER, cats: [...categories(app.brand), TOOL_CAT] });
+                        if (e.error) { sheet.say(e.error); return; }
+                        if (!app.saveToStorage(STORAGE_KEYS.cash, [{ ...e.entry, dealer: name, dealerPay: true }, ...(storage.getList(STORAGE_KEYS.cash) || [])])) return;
+                        paying = null;
+                        sheet.say(`${inr(e.entry.amount)} paid to ${name}. In Expenses.`, true);
+                        render();
+                    }
+                })
+            ])
+        ]);
+    }
+
+    function dealersView() {
+        const names = dealersOf(app);
+        const tools = readTools();
+        const cash = storage.getList(STORAGE_KEYS.cash) || [];
+        const money = canExpense();
+        if (!names.length) {
+            return [el('p', { class: 'tt-empty', text: 'No distributors yet. Tap Add purchase and choose who you bought from.' })];
+        }
+        const cards = names.map((name) => {
+            const y = dealerYear(name, { tools, cash });
+            const phone = phoneOf(name);
+            const line = [y.bits ? `${y.bits} bit${y.bits === 1 ? '' : 's'}` : null, y.hammers ? `${y.hammers} hammer${y.hammers === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
+            return el('div', { class: 'tt-card tl-dl' }, [
+                el('div', { class: 'tl-dl-h' }, [
+                    el('span', { class: 'bb-ini', style: `background:${nameColor(name)}`, text: initials(name) }),
+                    el('span', { class: 'tl-dl-t' }, [el('b', { text: name }), el('small', { text: `This year: ${line || 'nothing'}${money && y.total ? ` · ${inr(y.total)}` : ''}` })]),
+                    money ? (y.due > 0 ? pill(`Due ${inr(y.due)}`, 'is-warn') : pill('No due', 'is-ok')) : null
+                ]),
+                el('div', { class: 'tl-dl-acts' }, [
+                    phone ? el('a', { class: 'tt-btn', href: `tel:${phone}` }, [icon('phone'), el('span', { text: 'Call' })])
+                        : btn('Phone', { ic: 'phone', onclick: () => { phoneFor = name; render(); } }),
+                    phone ? el('button', { type: 'button', class: 'tt-btn tl-dl-edit', 'aria-label': `Change ${name} phone`, onclick: () => { phoneFor = name; render(); } }, [icon('pencil')]) : null,
+                    money && y.due > 0 ? btn('Pay', { ic: 'indian-rupee', onclick: () => { paying = name; render(); } }) : null,
+                    btn('New purchase', { kind: 'pri', ic: 'plus', onclick: () => openBuyBill(app, { rigId, dealer: name, feet, onSaved: render }) })
+                ]),
+                phoneFor === name ? (() => {
+                    const ph = input('tlDlPhone', { type: 'tel', inputmode: 'tel', maxlength: '15', placeholder: '10-digit mobile', value: phone, 'aria-label': `${name} phone` });
+                    return el('div', { class: 'tt-form is-inline' }, [field('tlDlPhone', `${name} phone`, ph), el('div', { class: 'tt-acts is-two' }, [
+                        btn('Cancel', { onclick: () => { phoneFor = null; render(); } }),
+                        btn('Save', { kind: 'pri', ic: 'check', onclick: () => { if (!savePhone(name, ph.value)) return; phoneFor = null; sheet.say(''); render(); } })
+                    ])]);
+                })() : null,
+                paying === name ? payForm(name, y.due) : null
+            ]);
+        });
+        // Price at each distributor, per brand (bits first)
+        const priceCards = [];
+        for (const [kind, size, what] of [['bit', '6.5', 'bit'], ['hammer', '6.5', '6.5″ hammer'], ['hammer', '9', '9″ OB hammer']]) {
+            for (const b of knownBrands(tools, kind)) {
+                const rows = lastPrices(tools, { kind, size, brand: b }).filter((r) => r.dealer);
+                if (rows.length < 2) continue;
+                const max = Math.max(...rows.map((r) => r.price));
+                priceCards.push(el('div', { class: 'tt-card tl-pr' }, [
+                    el('div', { class: 'tt-form-head' }, [el('strong', { text: `${b} ${what} — price at each` })]),
+                    ...rows.map((r, i) => el('div', { class: 'tl-pr-r' }, [
+                        el('span', { class: 'tl-pr-n', text: r.dealer }),
+                        el('span', { class: 'tl-pr-bar' }, [el('i', { class: i === 0 ? 'is-best' : '', style: `width:${Math.max(8, Math.round((r.price / max) * 100))}%` })]),
+                        el('b', { text: inr(r.price) }),
+                        i === 0 ? el('span', { class: 'tl-pr-best', text: 'BEST' }) : el('span', { class: 'tl-pr-best is-blank' })
+                    ]))
+                ]));
+            }
+        }
+        return [...cards, ...priceCards];
     }
 
     function render() {
@@ -269,26 +425,31 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
         ];
         const bits = list.filter((t) => t.tool === 'bit');
         const hammers = list.filter((t) => t.tool === 'hammer');
-        sheet.body.replaceChildren(...[
-            rigs.length > 1 ? seg('tlRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; adding = false; render(); }) : null,
+        const top = [
+            seg('tlView', [{ key: 'tools', label: 'Bits & hammers' }, { key: 'dealers', label: 'Distributors' }], view, (v) => { view = v; paying = null; phoneFor = null; sheet.say(''); render(); }),
+            rigs.length > 1 && view === 'tools' ? seg('tlRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; render(); }) : null
+        ];
+        const addBtn = btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'tt-wide', onclick: () => openBuyBill(app, { rigId, feet, onSaved: render }) });
+        sheet.body.replaceChildren(...(view === 'dealers' ? [...top, ...dealersView(), addBtn] : [
+            ...top,
             el('div', { class: 'tt-card tt-stats' }, [
                 el('div', {}, [el('small', { text: 'Bought this month' }), el('strong', { text: inr(s.boughtThisMonth) })]),
                 el('div', {}, [el('small', { text: 'Scrap sold' }), el('strong', { text: inr(s.scrapTotal) })])
             ]),
-            adding ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-form-head' }, [el('strong', { text: 'New purchase' })]), purchaseForm(null, () => { adding = false; })])
-                : btn('Add purchase', { kind: 'soft', ic: 'plus', cls: 'tt-wide', onclick: () => { adding = true; render(); } }),
+            addBtn,
             seg('tlTab', tabs, tab, (v) => { tab = v; render(); }),
             bits.length ? label('Bits', bits.length) : null,
             bits.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, bits.map(row))]) : null,
             hammers.length ? label('Hammers', hammers.length) : null,
             hammers.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, hammers.map(row))]) : null,
-            tab !== 'active' ? brandCompare(forRig) : null,
             !list.length ? el('p', { class: 'tt-empty', text: tab === 'active' ? 'Nothing in use. Add the bits and hammers on this rig.' : tab === 'finished' ? 'No finished bits or hammers.' : 'Nothing sold as scrap yet.' }) : null,
+            bestValueCard(),
             isOwnerOrLocal() ? limitsFold() : null
-        ].filter(Boolean));
+        ]).filter(Boolean));
         paintIcons();
     }
 
     window.addEventListener('drillrig:tools-changed', render);
     render();
+    if (add) openBuyBill(app, { rigId, feet, onSaved: render });
 }

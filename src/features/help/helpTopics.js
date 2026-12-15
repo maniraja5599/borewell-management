@@ -68,6 +68,21 @@ export const HELP_TOPICS = [
         go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed'
     },
     {
+        id: 'buy-bits', group: 'money', icon: 'shopping-cart', title: 'Buy bits and hammers (purchase bill)',
+        short: 'Who you bought from, what, the price. Pay now or later.',
+        steps: [
+            'Menu → Stock → Bits & hammers → Add purchase.',
+            'Tap who you bought from (or New distributor).',
+            'Tap + Bit: pick the brand, type the Bit ID. The last price fills in. Add & next bit for more bits.',
+            'Tap + Hammer for a hammer. Remove a wrong one with ✕.',
+            'Choose Paid now (goes to Expenses) or Pay later, then tap Save bill.',
+            'Distributors tab: what you owe each one, Pay, Call, and who sells cheaper.'
+        ],
+        example: '2 Mission bits at ₹9,200 + one 9″ Atlas hammer at ₹41,000 from Balaji Traders, Pay later = ₹59,400 owed to Balaji. Pay ₹9,400 → ₹50,000 left.',
+        ui: ['Add purchase', 'Add & next bit', 'Pay later', 'Save bill', 'Distributors', 'Best value'],
+        go: null, words: 'bit hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
+    },
+    {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',
         short: 'A price before the work. Numbered separately (Q).',
         steps: [
