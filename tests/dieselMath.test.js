@@ -1,0 +1,125 @@
+import { describe, it, expect } from 'vitest';
+import {
+    RIG_TANK, tankOf, feedsOf, warnLitres, cleanTank, dieselBill, fillsOf, boresOf, useRate,
+    tankLevel, tankRoom, dieselMonths, notMarked
+} from '../src/features/stock/dieselMath.js';
+import { makeEntry } from '../src/features/cash/cashMath.js';
+
+const rig = { id: 'v_rig', rigId: 'r1', type: 'rig' };
+const sup = { id: 'v_sup', rigId: 'r1', type: 'support', tank: { size: 3000, warn: { by: 'l', v: 500 }, feeds: 'compressor' } };
+const D = (id, date, litres, vehicleId, t = '10:00') => ({ id, type: 'diesel', date, litres, rate: 94.5, amount: Math.round(litres * 94.5), vehicleId, rigId: 'r1', createdAt: `${date}T${t}:00Z` });
+const B = (date, start, end, ft = 500, t = '18:00') => ({ id: `b${date}${t}`, rigId: 'r1', billDate: date, createdAt: `${date}T${t}:00Z`, snapshot: { docType: 'INVOICE', totalDepth: ft }, work: start === null ? null : { compStart: start, compEnd: end } });
+
+describe('tank', () => {
+    it('rig lorry starts at 400 L, others only when typed, bikes never', () => {
+        expect(tankOf(rig).size).toBe(RIG_TANK);
+        expect(tankOf({ id: 'x', type: 'support' })).toBeNull();
+        expect(tankOf(sup)).toEqual({ size: 3000, warn: { by: 'l', v: 500 }, feeds: 'compressor' });
+        expect(tankOf({ id: 'b', type: 'bike', tank: { size: 10 } })).toBeNull();
+        expect(tankOf(rig).warn).toEqual({ by: 'pct', v: 20 });
+    });
+    it('what the tank runs', () => {
+        expect(feedsOf(rig)).toBe('self');
+        expect(feedsOf({ type: 'support' })).toBe('compressor');
+        expect(feedsOf({ type: 'support', tank: { feeds: 'self' } })).toBe('self');
+    });
+    it('warn level in % or litres', () => {
+        expect(warnLitres(tankOf(rig))).toBe(80);
+        expect(warnLitres(tankOf(sup))).toBe(500);
+    });
+    it('cleanTank checks the vehicle page', () => {
+        expect(cleanTank({ size: '' })).toEqual({ tank: null });
+        expect(cleanTank({ size: '3,000', warnBy: 'pct', warnV: 10, feeds: 'self' }, { type: 'support' })).toEqual({ tank: { size: 3000, warn: { by: 'pct', v: 10 }, feeds: 'self' } });
+        expect(cleanTank({ size: 400, warnBy: 'pct', warnV: 15 }, { type: 'rig' }).tank.warn.v).toBe(20);
+        expect(cleanTank({ size: 400, warnBy: 'l', warnV: 500 }, { type: 'rig' }).error).toMatch(/less than the tank/);
+        expect(cleanTank({ size: 400, warnBy: 'l', warnV: 60 }, { type: 'rig' }).tank).toEqual({ size: 400, warn: { by: 'l', v: 60 }, feeds: 'self' });
+        expect(cleanTank({ size: 5 }).error).toMatch(/litres/);
+        expect(cleanTank({ size: 300, feeds: 'self' }, { type: 'compressor' }).tank.feeds).toBe('compressor');
+    });
+});
+
+describe('money', () => {
+    it('discount per litre: only the net goes to Expenses', () => {
+        expect(dieselBill(2000, 94.5, 1.5)).toEqual({ gross: 189000, off: 3000, pay: 186000, perL: 93 });
+        const r = makeEntry({ type: 'diesel', litres: 2000, rate: 94.5, disc: 1.5, vehicleId: 'v_sup', date: '2026-12-10', rigId: 'r1' }, { now: new Date('2026-12-15T10:00:00Z') });
+        expect(r.entry.amount).toBe(186000);
+        expect(r.entry.disc).toBe(1.5);
+        expect(r.entry.vehicleId).toBe('v_sup');
+        expect(makeEntry({ type: 'diesel', litres: 10, rate: 90, disc: 95 }).error).toMatch(/discount/);
+        const plain = makeEntry({ type: 'diesel', litres: 10, rate: 90, date: '2026-12-10' }, { now: new Date('2026-12-15T10:00:00Z') }).entry;
+        expect(plain.disc).toBeUndefined();
+        expect(plain.vehicleId).toBeUndefined();
+        expect(plain.amount).toBe(900);
+    });
+});
+
+describe('level', () => {
+    const bores = boresOf([
+        B('2026-12-02', 100, 104), B('2026-12-03', 104, 110), B('2026-12-05', 110, 114),
+        B('2026-12-08', 114, 120), B('2026-12-09', null, null)
+    ]);
+    it('bores: hours from the hour meter, none when not noted', () => {
+        expect(bores.map((b) => b.hours)).toEqual([4, 6, 4, 6, null]);
+        expect(boresOf([{ ...B('2026-12-02', 1, 2), snapshot: { docType: 'QUOTATION' } }])).toEqual([]);
+    });
+    it('no fill yet → none; one fill → learning', () => {
+        expect(tankLevel(sup, { cash: [], bores }).state).toBe('none');
+        const one = tankLevel(sup, { cash: [D('d1', '2026-12-10', 2000, 'v_sup')], bores, today: '2026-12-15' });
+        expect(one.state).toBe('learning');
+        expect(one.level).toBe(2000);
+        expect(one.boresLeft).toBeNull();
+    });
+    it('compressor tank: litres per hour from fill to fill', () => {
+        // 1,000 L in on 1 Dec, 20 hrs of bores, then 1,000 L more on 9 Dec morning → 50 L/hr.
+        const cash = [D('d1', '2026-12-01', 1000, 'v_sup'), D('d2', '2026-12-09', 1000, 'v_sup', '06:00')];
+        const r = useRate(fillsOf(cash, 'v_sup'), bores, { feeds: 'compressor', today: '2026-12-15' });
+        expect(r.perHr).toBe(50);
+        expect(r.avgHrs).toBe(5);
+        const lv = tankLevel(sup, { cash, bores, today: '2026-12-15' });
+        // 1000 − (4+6+4+6)×50 = 0 → +1000 → 9 Dec bore without a reading = avg 5 hrs (250) → 750
+        expect(lv.level).toBe(750);
+        expect(lv.since).toBe(1);
+        expect(lv.state).toBe('ok');
+        expect(lv.boresLeft).toBe(3);
+    });
+    it('rig lorry: litres per bore, capped at the tank size, low below the warn level', () => {
+        const cash = [D('d1', '2026-12-01', 300, 'v_rig'), D('d2', '2026-12-07', 300, 'v_rig')];
+        const lv = tankLevel(rig, { cash, bores, today: '2026-12-15' });
+        expect(lv.rate.perBore).toBe(100);
+        // 300 − 300 = 0 → +300 → 2 bores = 100 → low (below 80? no: 100)
+        expect(lv.level).toBe(100);
+        expect(lv.state).toBe('ok');
+        const lv2 = tankLevel(rig, { cash, bores: [...bores, ...boresOf([B('2026-12-10', 120, 125)])], today: '2026-12-15' });
+        expect(lv2.level).toBe(0);
+        expect(lv2.state).toBe('low');
+        expect(tankLevel(rig, { cash: [D('a', '2026-12-01', 900, 'v_rig')], bores: [] }).level).toBe(400);
+    });
+    it('learning with bores after the fill → level not known', () => {
+        const lv = tankLevel(sup, { cash: [D('d1', '2026-12-04', 1000, 'v_sup')], bores, today: '2026-12-15' });
+        expect(lv.state).toBe('learning');
+        expect(lv.level).toBeNull();
+    });
+    it('room for a new fill and the over-tank warning', () => {
+        const cash = [D('d1', '2026-12-01', 300, 'v_rig'), D('d2', '2026-12-07', 300, 'v_rig')];
+        const lv = tankLevel(rig, { cash, bores, today: '2026-12-15' });
+        expect(tankRoom(lv, 250)).toEqual({ room: 300, over: false });
+        expect(tankRoom(lv, 400)).toEqual({ room: 300, over: true });
+        expect(tankRoom({ tank: null }, 999).over).toBe(false);
+        // editing an entry leaves itself out
+        expect(tankLevel(rig, { cash, bores, skipId: 'd2', today: '2026-12-15' }).state).toBe('learning');
+    });
+});
+
+describe('months and not marked', () => {
+    it('per month: litres, bores, per bore, per hour', () => {
+        const fills = fillsOf([D('d1', '2026-12-01', 1000, 'v_sup'), D('d0', '2026-11-20', 500, 'v_sup')], 'v_sup');
+        const bores = boresOf([B('2026-12-02', 0, 10), B('2026-12-03', 10, 20), B('2026-11-21', 0, 5)]);
+        const m = dieselMonths(fills, bores, { today: '2026-12-15', months: 2, feeds: 'compressor' });
+        expect(m[0]).toEqual({ month: '2026-12', litres: 1000, bores: 2, hours: 20, perBore: 500, perHr: 50 });
+        expect(m[1]).toEqual({ month: '2026-11', litres: 500, bores: 1, hours: 5, perBore: 500, perHr: 100 });
+    });
+    it('old diesel without a vehicle', () => {
+        const cash = [D('a', '2026-12-01', 10, undefined), D('b', '2026-12-01', 10, 'v_rig'), { ...D('c', '2026-12-01', 10, undefined), rigId: 'r2' }];
+        expect(notMarked(cash, 'r1').map((e) => e.id)).toEqual(['a']);
+    });
+});

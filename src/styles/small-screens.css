@@ -367,7 +367,7 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 /* 3 Stock (features/stock/stockHub.js) */
 .sh-chips { display: flex; gap: 6px; margin: 0 0 10px; overflow-x: auto; }
 .sh-chips.is-wrap { flex-wrap: wrap; overflow: visible; margin-bottom: 4px; }
-.sh-chip { padding: 7px 13px; border: 1px solid #e2e8f0; border-radius: 99px; background: #fff; font: 700 12.5px Inter, sans-serif; color: #0f172a; cursor: pointer; white-space: nowrap; }
+.sh-chip { min-height: 34px; padding: 7px 13px; border: 1px solid #e2e8f0; border-radius: 99px; background: #fff; font: 700 12.5px Inter, sans-serif; color: #0f172a; cursor: pointer; white-space: nowrap; }
 .sh-chip.is-on { background: #15803d; border-color: #15803d; color: #fff; }
 .sh-chip.is-dark { background: #0f172a; border-color: #0f172a; color: #fff; }
 .sh-card { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 8px; padding: 11px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; }
@@ -416,6 +416,52 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .sh-billcard[hidden] { display: none; }
 .sh-bc-tx { flex: 1; min-width: 0; }
 .sh-bc-go { color: #c2410c; white-space: nowrap; }
+
+/* Diesel per vehicle (features/stock/dieselForm.js, dieselUI.js) */
+.df-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.df-two .sh-lab { margin-top: 10px; }
+.df-veh .sh-chip { white-space: nowrap; }
+.df-tank { margin: 4px 2px 0; font: 600 12px Inter, sans-serif; color: #166534; }
+.df-tank[hidden] { display: none; }
+.df-link { min-height: 32px; padding: 0 4px; border: 0; background: none; font: 700 12px Inter, sans-serif; color: #15803d; text-decoration: underline; cursor: pointer; }
+.df-warn { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; }
+.df-warn[hidden] { display: none; }
+.df-warn strong { display: block; font: 800 13px Inter, sans-serif; color: #b91c1c; }
+.df-warn small { display: block; margin-top: 2px; font: 600 12px/1.45 Inter, sans-serif; color: #7f1d1d; }
+.df-warn-acts { display: flex; gap: 6px; margin-top: 8px; }
+.df-warn-acts .tt-btn { flex: 1; justify-content: center; }
+.df-warn .sh-toggle { border-top-color: #fecaca; }
+.df-off { color: #b45309; }
+.df-per { display: block; margin-top: 4px; font: 600 11.5px Inter, sans-serif; color: #166534; }
+.df-acts { display: flex; gap: 8px; margin-top: 10px; }
+.df-acts .tt-btn { flex: 1; justify-content: center; }
+.df-acts .df-save { flex: 2; margin: 0; }
+.df-save:disabled { opacity: .45; }
+.df-tanks { margin: -2px 0 8px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; overflow: hidden; }
+.df-trow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-top: 1px solid #f1f5f9; background: #fff; text-align: left; cursor: pointer; }
+.df-trow:first-child { border-top: 0; }
+.df-trow.is-low { background: #fff7f7; }
+.df-tem { flex: none; font-size: 20px; line-height: 1; }
+.df-ttx { flex: 1; min-width: 0; }
+.df-ttx strong { display: block; font: 800 13px/1.3 Inter, sans-serif; color: #0f172a; }
+.df-ttx small { display: block; font: 500 11.5px/1.35 Inter, sans-serif; color: #64748b; }
+.df-bar { display: block; height: 7px; margin: 5px 0 3px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+.df-bar i { display: block; height: 100%; border-radius: 99px; }
+.df-bar.is-ok i { background: #16a34a; }
+.df-bar.is-warn i { background: #f59e0b; }
+.df-bar.is-bad i { background: #dc2626; }
+.df-bar.is-big { height: 10px; margin: 0 0 10px; }
+.df-low { flex: none; padding: 3px 8px; border-radius: 99px; background: #fee2e2; font: 800 11px Inter, sans-serif; color: #991b1b; }
+.df-chev { flex: none; font: 800 16px Inter, sans-serif; color: #94a3b8; }
+.df-big { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.df-big > div { flex: 1; min-width: 0; }
+.df-big strong { display: block; font: 800 20px Inter, sans-serif; color: #0f172a; }
+.df-big small { font: 600 12px Inter, sans-serif; color: #64748b; }
+.df-how { margin: 0 2px 6px; font: 500 12px/1.45 Inter, sans-serif; color: #334155; }
+.df-tbl { width: 100%; border-collapse: collapse; font: 600 12px Inter, sans-serif; color: #334155; }
+.df-tbl th { text-align: left; padding: 6px 4px; border-bottom: 2px solid #e2e8f0; font: 800 10.5px Inter, sans-serif; letter-spacing: .3px; color: #64748b; text-transform: uppercase; }
+.df-tbl td { padding: 7px 4px; border-bottom: 1px solid #f1f5f9; }
+.df > .tt-input { margin-top: 6px; }
 
 /* 1d Reminders box (features/reminders/remindersBox.js) */
 .rm-box { margin: 10px 0 12px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; overflow: hidden; }

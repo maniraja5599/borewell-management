@@ -6,7 +6,8 @@
 // List 'vehicles' (sync kind 'vehicle', server 0030) holds two kinds of records:
 //   vehicle  { id, rigId, type, typeName?, meters?, name, number, km {now,on}?, hrs {now,on}?, createdAt, updatedAt,
 //              papers? [{ key, label, till, history? [{ till, renewedOn, amount? }] }], papersAsked?   (1b, 12 Dec 2026)
-//              service? { on, items [{ key, label, meter, every, last? {at,on}, history? }] }, serviceAsked? }   (1c)
+//              service? { on, items [{ key, label, meter, every, last? {at,on}, history? }] }, serviceAsked?   (1c)
+//              tank? { size, warn { by 'pct'|'l', v }, feeds 'self'|'compressor' } }   (diesel per vehicle, Dec 2026)
 //   set-up   { id: 'unit_<rigId>', rigId, unit: true, answers { support, extras }, remindAt?, remindOff?, updatedAt }
 // Pure functions only: no DOM, no storage.
 
@@ -102,6 +103,7 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
     if (existing?.papersAsked) v.papersAsked = true;
     if (existing?.service) v.service = existing.service;
     if (existing?.serviceAsked) v.serviceAsked = true;
+    if (existing?.tank) v.tank = existing.tank; // diesel tank (stock/dieselMath.js), saved by its own box
     if (custom) {
         v.typeName = clean(t.label, 30) || 'Other';
         v.meters = (t.meters || []).filter((m) => m === 'km' || m === 'hrs');

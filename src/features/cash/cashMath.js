@@ -1,7 +1,7 @@
 // Expenses, diesel and cash in hand. Each money entry is a record (kind 'cash', migration 0016):
 //
 //   type 'expense'   money spent: category (Spares, Food, Bike, Service, ...), paid from cash or UPI / bank
-//   type 'diesel'    litres × rate per litre = amount; bunk name (or "from a vehicle")
+//   type 'diesel'    litres × (rate − disc per litre) = amount; bunk name (or "from a vehicle"); vehicleId = whose tank
 //   type 'in'        cash given to this person (by the owner, the office or someone else)
 //   type 'handover'  cash handed to the owner or the office; it leaves the person's cash only after
 //                    the receiver ticks "Received ✓"
@@ -123,11 +123,18 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         const rate = numIn(input?.rate);
         if (Number.isNaN(rate) || (rate !== null && (rate < 0 || rate > 500))) return { error: 'Enter the rate per litre (for example 92.50).' };
         if (source === 'bunk' && !(rate > 0)) return { error: 'Enter the rate per litre (for example 92.50).' };
+        // Discount per litre (Dec 2026, owner 3-A): only the net "You pay" goes to Expenses / Money.
+        const disc = numIn(input?.disc);
+        if (Number.isNaN(disc) || (disc !== null && (disc < 0 || (rate > 0 && disc >= rate)))) return { error: 'The discount must be less than the rate per litre.' };
         out.litres = r2(litres);
         out.rate = rate ? r2(rate) : null;
-        out.amount = rate ? Math.round(litres * rate) : 0;
+        if (rate && disc > 0) out.disc = r2(disc);
+        out.amount = rate ? Math.round(litres * (rate - (out.disc || 0))) : 0;
         out.source = source;
         out.bunk = text(input?.bunk, 60);
+        // Which vehicle's tank it went into (diesel per vehicle, Dec 2026). None = "Not marked".
+        const veh = text(input?.vehicleId, 120);
+        if (veh) out.vehicleId = veh;
         out.paidBy = out.amount > 0 && PAID_BY.some((p) => p.key === input?.paidBy) ? input.paidBy : (out.amount > 0 ? 'cash' : null);
     } else {
         const amount = numIn(input?.amount);
@@ -165,7 +172,7 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         createdAt: at
     };
     // Old fields of another type do not stay behind when the type changes.
-    for (const k of ['category', 'categoryLabel', 'paidBy', 'litres', 'rate', 'source', 'bunk', 'from', 'fromName', 'to', 'toName', 'workerId', 'workerName']) delete base[k];
+    for (const k of ['category', 'categoryLabel', 'paidBy', 'litres', 'rate', 'disc', 'vehicleId', 'source', 'bunk', 'from', 'fromName', 'to', 'toName', 'workerId', 'workerName']) delete base[k];
     return { entry: { ...base, ...out, rigId: input?.rigId || null, updatedAt: at } };
 }
 
@@ -340,7 +347,8 @@ export function entryTitle(e) {
 export function entryLine(e) {
     const parts = [];
     if (e.type === 'diesel') {
-        if (e.rate) parts.push(`₹${Number(e.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/L`);
+        const r2s = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (e.rate) parts.push(`₹${r2s(e.rate)}/L${e.disc ? ` − ₹${r2s(e.disc)} off` : ''}`);
         parts.push(e.source === 'vehicle' ? `from a vehicle${e.bunk ? ` (${e.bunk})` : ''}` : (e.bunk || 'bunk'));
     }
     if (['expense', 'diesel', 'advance', 'wage'].includes(e.type) && e.paidBy && e.paidBy !== 'cash') parts.push(`paid by ${e.paidBy === 'upi' ? 'UPI' : 'bank'}`);

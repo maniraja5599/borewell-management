@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.81.0",
+        "date": "2026-12-16",
+        "headline": "Diesel for each vehicle",
+        "items": [
+            {
+                "icon": "fuel",
+                "title": "Pick the vehicle",
+                "text": "Add purchase → Diesel: tap the vehicle the diesel went into. Type a discount per litre if the bunk gives one. Only \"You pay\" goes to Expenses."
+            },
+            {
+                "icon": "gauge",
+                "title": "Tank left",
+                "text": "Stock shows about how much diesel is left in each tank. Compressor diesel is counted per hour from the hour meter in work details. Set the tank size in Menu → Vehicles."
+            },
+            {
+                "icon": "bell",
+                "title": "Low diesel alert",
+                "text": "Below 10%, 20%, 30% or the litres you choose, a card shows in Reminders and on the phone. It goes away after the next fill."
+            }
+        ]
+    },
+    {
         "version": "2.80.0",
         "date": "2026-12-15",
         "headline": "Buy bits and hammers like a bill",
@@ -208,7 +230,7 @@
             {
                 "icon": "package",
                 "title": "Menu → Stock",
-                "text": "Casing pipes 7\u2033 and 10\u2033, bits & hammers and this month's diesel (litres per ft drilled) for each rig."
+                "text": "Casing pipes 7″ and 10″, bits & hammers and this month's diesel (litres per ft drilled) for each rig."
             },
             {
                 "icon": "shopping-cart",

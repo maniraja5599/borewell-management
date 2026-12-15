@@ -81,7 +81,7 @@ await step('S4 Add purchase: size, + + , last cost, total, saves with Expenses',
 await step('S5 diesel tab saves into Cash', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet button')].find((x) => /Add purchase/.test(x.innerText)).click()); await wait(400);
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Diesel').click()); await wait(200);
-    await p.type('#shLit', '50');
+    await p.type('[id^="dfLit"]', '50');
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /Save diesel/.test(x.innerText)).click()); await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('S5 diesel tab saves into Cash (Rig 2 shows 50 L)', /50 L/.test(t), t.slice(0, 500));

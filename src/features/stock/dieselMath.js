@@ -1,0 +1,191 @@
+// Diesel per vehicle (Dec 2026, owner answers 1-B, 2 "litres too", 3-A, 4-A on the DieselNB board).
+//   tank on a vehicle record: vehicle.tank = { size, warn: { by: 'pct' | 'l', v }, feeds: 'self' | 'compressor' }
+//     rig lorry starts at 400 L; any other vehicle has a tank only when its size is typed.
+//     feeds 'compressor' = this tank runs the compressor (support lorry): its use is worked out
+//     per HOUR from the compressor hour meter in work details (bill.work.compStart / compEnd).
+//     feeds 'self' = the lorry's own diesel: worked out per BORE.
+//   diesel entries (Cash, type 'diesel') carry vehicleId = whose tank. Old entries: "Not marked".
+// How full: start from the first fill (the tank holds what was put in, never more than its size),
+// then each final bill of the rig takes its usual share, each fill adds (up to the tank size).
+// "Usual share" is learned fill-to-fill: litres put in between the first and the last fill of the
+// last 90 days ÷ compressor hours (or bores) between them. Needs 2 fills; before that: "learning".
+// Pure functions only.
+
+export const RIG_TANK = 400;
+export const WARN_PCTS = [10, 20, 30];
+export const DEFAULT_WARN = Object.freeze({ by: 'pct', v: 20 });
+const WINDOW_DAYS = 90;
+
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const r1 = (n) => Math.round(n * 10) / 10;
+const ymd = (v) => { const d = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; };
+const addDays = (d, n) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+
+/** Vehicles that can be filled (no bikes). */
+export const fillable = (v) => Boolean(v) && !v.unit && !v.deleted && v.type !== 'bike';
+
+/** What this tank runs: the compressor or the vehicle itself. */
+export function feedsOf(v) {
+    if (v?.tank?.feeds === 'self' || v?.tank?.feeds === 'compressor') return v.tank.feeds;
+    return v?.type === 'support' || v?.type === 'compressor' ? 'compressor' : 'self';
+}
+
+/** The tank of a vehicle, or null when none is set (rig lorry: 400 L until changed). */
+export function tankOf(v) {
+    if (!fillable(v)) return null;
+    const size = num(v.tank?.size) > 0 ? num(v.tank.size) : v.type === 'rig' ? RIG_TANK : 0;
+    if (!size) return null;
+    const w = v.tank?.warn;
+    const warn = w && (w.by === 'pct' || w.by === 'l') && num(w.v) > 0 ? { by: w.by, v: num(w.v) } : { ...DEFAULT_WARN };
+    return { size, warn, feeds: feedsOf(v) };
+}
+
+/** Litres below which the tank is "low". */
+export const warnLitres = (t) => (t ? (t.warn.by === 'l' ? t.warn.v : Math.round((t.size * t.warn.v) / 100)) : 0);
+
+/** Check what the vehicle page collected. size '' = no tank. Returns { tank } (null = none) or { error }. */
+export function cleanTank(input, { type } = {}) {
+    const raw = String(input?.size ?? '').replace(/,/g, '').trim();
+    if (!raw) return { tank: null };
+    const size = Number(raw);
+    if (!Number.isFinite(size) || size < 10 || size > 20000) return { error: 'Tank size should be in litres, for example 400.' };
+    const by = input?.warnBy === 'l' ? 'l' : 'pct';
+    let v = Number(String(input?.warnV ?? '').replace(/,/g, ''));
+    if (by === 'pct') v = WARN_PCTS.includes(v) ? v : DEFAULT_WARN.v;
+    else if (!Number.isFinite(v) || v <= 0 || v >= size) return { error: `Warn below: type the litres, less than the tank (${Math.round(size).toLocaleString('en-IN')} L).` };
+    const feeds = type === 'rig' ? 'self' : type === 'compressor' ? 'compressor' : (input?.feeds === 'self' ? 'self' : 'compressor');
+    return { tank: { size: Math.round(size), warn: { by, v: Math.round(v) }, feeds } };
+}
+
+/** Net amount: litres × (rate − discount per litre). */
+export function dieselBill(litres, rate, disc = 0) {
+    const l = Math.max(0, num(litres));
+    const r = Math.max(0, num(rate));
+    const d = Math.max(0, Math.min(num(disc), r));
+    return { gross: Math.round(l * r), off: Math.round(l * d), pay: Math.round(l * (r - d)), perL: Math.round((r - d) * 100) / 100 };
+}
+
+const key = (day, stamp) => `${day}|${String(stamp || '')}`;
+
+/** Diesel entries put into one vehicle, oldest first: [{ id, at, day, litres }]. */
+export function fillsOf(cash, vehicleId, { skipId = null } = {}) {
+    return (Array.isArray(cash) ? cash : [])
+        .filter((e) => e && !e.deleted && e.type === 'diesel' && e.vehicleId === vehicleId && e.id !== skipId && ymd(e.date) && num(e.litres) > 0)
+        .map((e) => ({ id: e.id, day: ymd(e.date), at: key(ymd(e.date), e.createdAt), litres: num(e.litres) }))
+        .sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Final bills of a rig as bores, oldest first: [{ at, day, hours (null = not noted), ft }]. */
+export function boresOf(bills, { rigId = null, rigOf = (b) => b?.rigId || null } = {}) {
+    return (Array.isArray(bills) ? bills : [])
+        .filter((b) => b && !b.deleted && b.snapshot?.docType === 'INVOICE' && (!rigId || rigOf(b) === rigId) && ymd(b.billDate || b.createdAt))
+        .map((b) => {
+            const s = b.work?.compStart;
+            const e = b.work?.compEnd;
+            const ok = s !== null && s !== undefined && e !== null && e !== undefined && Number.isFinite(Number(s)) && Number.isFinite(Number(e)) && Number(e) >= Number(s);
+            const day = ymd(b.billDate || b.createdAt);
+            return { at: key(day, b.createdAt), day, hours: ok ? r1(Number(e) - Number(s)) : null, ft: Math.max(0, num(b.snapshot?.totalDepth)) };
+        })
+        .sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Usual use, learned fill-to-fill: { perHr, perBore, avgHrs } (null when not known yet). */
+export function useRate(fills, bores, { feeds = 'self', today } = {}) {
+    const from = today ? addDays(today, -WINDOW_DAYS) : '';
+    let f = fills.filter((x) => x.day >= from);
+    if (f.length < 2) f = fills;
+    const none = { perHr: null, perBore: null, avgHrs: null };
+    if (f.length < 2) return none;
+    const first = f[0];
+    const last = f[f.length - 1];
+    const used = f.slice(0, -1).reduce((s, x) => s + x.litres, 0);
+    const between = bores.filter((b) => b.at > first.at && b.at <= last.at);
+    if (!between.length || used <= 0) return none;
+    const withH = between.filter((b) => b.hours !== null && b.hours > 0);
+    const hrs = withH.reduce((s, b) => s + b.hours, 0);
+    const avgHrs = withH.length ? hrs / withH.length : null;
+    const perBore = r1(used / between.length);
+    if (feeds !== 'compressor' || !avgHrs) return { perHr: null, perBore, avgHrs: avgHrs ? r1(avgHrs) : null };
+    // Bores without a reading count as an average one.
+    const allHrs = hrs + (between.length - withH.length) * avgHrs;
+    return { perHr: r1(used / allHrs), perBore, avgHrs: r1(avgHrs) };
+}
+
+/** What one bore takes from this tank (null = not known). */
+function takes(b, rate) {
+    if (rate.perHr && b.hours !== null && b.hours > 0) return rate.perHr * b.hours;
+    if (rate.perHr && rate.avgHrs) return rate.perHr * rate.avgHrs;
+    return rate.perBore;
+}
+
+/**
+ * How full the tank of one vehicle is.
+ * Returns { tank, state: 'none' | 'learning' | 'ok' | 'low', level, pct, lastFill, since, rate, boresLeft, warnAt }
+ *   none      no fill saved with this vehicle yet
+ *   learning  one fill only (or no bores between fills): level = what is known after the last fill
+ */
+export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null } = {}) {
+    const tank = tankOf(vehicle);
+    const fills = fillsOf(cash, vehicle?.id, { skipId });
+    const base = { tank, state: 'none', level: null, pct: null, lastFill: fills[fills.length - 1] || null, since: 0, rate: { perHr: null, perBore: null, avgHrs: null }, boresLeft: null, warnAt: warnLitres(tank) };
+    if (!fills.length) return base;
+    const cap = (n) => Math.max(0, tank ? Math.min(tank.size, n) : n);
+    const rate = useRate(fills, bores, { feeds: tank?.feeds || feedsOf(vehicle), today });
+    const last = fills[fills.length - 1];
+    const since = bores.filter((b) => b.at > last.at).length;
+    const known = rate.perBore !== null;
+    let level = cap(fills[0].litres);
+    if (known) {
+        const events = [...fills.slice(1).map((f) => ({ at: f.at, add: f.litres })), ...bores.filter((b) => b.at > fills[0].at).map((b) => ({ at: b.at, bore: b }))]
+            .sort((a, b) => a.at.localeCompare(b.at) || (a.add ? -1 : 1));
+        for (const ev of events) level = ev.add ? cap(level + ev.add) : cap(level - (takes(ev.bore, rate) || 0));
+    } else {
+        // Not learned yet = no bore ran between the fills: they simply add up (to the tank size).
+        for (const f of fills.slice(1)) level = cap(level + f.litres);
+    }
+    level = Math.round(level);
+    const per = takes({ hours: null }, rate);
+    const out = {
+        ...base,
+        state: known ? 'ok' : 'learning',
+        level,
+        pct: tank ? Math.round((level / tank.size) * 100) : null,
+        since,
+        rate,
+        boresLeft: known && per > 0 ? Math.floor(level / per) : null
+    };
+    if (known && tank && level < out.warnAt) out.state = 'low';
+    if (!known && since) { out.level = null; out.pct = null; } // bores ran after the fill and we cannot say how much they took
+    return out;
+}
+
+/** Room left for a new fill: { room, over } for the typed litres. room null = not known. */
+export function tankRoom(info, litres) {
+    const l = num(litres);
+    if (!info?.tank) return { room: null, over: false };
+    const room = info.level === null ? info.tank.size : Math.max(0, info.tank.size - info.level);
+    return { room: Math.floor(room), over: l > 0 && l > room + 0.5 };
+}
+
+/** Per month for the last `months` months: [{ month, litres, bores, hours, perBore, perHr }]. */
+export function dieselMonths(fills, bores, { today, months = 3, feeds = 'self' } = {}) {
+    const out = [];
+    const d = new Date(`${(today || '2026-01-01').slice(0, 7)}-01T00:00:00Z`);
+    for (let i = 0; i < months; i++) {
+        const m = d.toISOString().slice(0, 7);
+        const litres = fills.filter((f) => f.day.startsWith(m)).reduce((s, f) => s + f.litres, 0);
+        const bs = bores.filter((b) => b.day.startsWith(m));
+        const hours = r1(bs.reduce((s, b) => s + (b.hours || 0), 0));
+        out.push({
+            month: m, litres: Math.round(litres), bores: bs.length, hours,
+            perBore: bs.length && litres ? Math.round(litres / bs.length) : null,
+            perHr: feeds === 'compressor' && hours > 0 && litres ? r1(litres / hours) : null
+        });
+        d.setUTCMonth(d.getUTCMonth() - 1);
+    }
+    return out;
+}
+
+/** Diesel entries of a rig with no vehicle (saved before per-vehicle tanks, or "Other"). */
+export const notMarked = (cash, rigId = null) => (Array.isArray(cash) ? cash : [])
+    .filter((e) => e && !e.deleted && e.type === 'diesel' && !e.vehicleId && (!rigId || e.rigId === rigId));

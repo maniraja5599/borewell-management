@@ -81,19 +81,21 @@ await step('A4 food ₹500 in cash lowers the cash; spares ₹2,000 by UPI does 
 });
 
 await step('A5 diesel: litres × rate shown as you type; bunk name saved', async () => {
+    // Diesel has one form for the whole app now (stock/dieselForm.js).
     await clickText('Diesel');
-    await typeInto('caLitndiesel', '50');
-    await typeInto('caRatendiesel', '92.5');
-    const total = await app(() => document.querySelector('.ca-total')?.textContent || '');
-    await typeInto('caBunkndiesel', 'IOC Mohanur');
-    await clickText('Add');
+    await typeInto('dfLitn', '50');
+    await typeInto('dfRaten', '92.5');
+    const total = await app(() => document.querySelector('.df-total .sh-total-m strong')?.textContent || '');
+    await clickText('+ New');
+    await typeInto('dfBunkn', 'IOC Mohanur');
+    await app(() => document.querySelector('.df-save').click());
     await wait(200);
-    check('A5 diesel: litres × rate shown as you type; bunk name saved', total === 'Total ₹4,625' && (await balance()) === '₹4,875' && /IOC Mohanur/.test(await sheetText()), [total, await balance()]);
+    check('A5 diesel: litres × rate shown as you type; bunk name saved', total === '₹4,625' && (await balance()) === '₹4,875' && /IOC Mohanur/.test(await sheetText()), [total, await balance()]);
 });
 
 await step('A6 the next diesel suggests the old bunk name', async () => {
     await clickText('Diesel');
-    const opts = await app(() => [...document.querySelectorAll('#caBunksndiesel option')].map((o) => o.value));
+    const opts = await app(() => [...document.querySelectorAll('.df .sh-chip')].map((o) => o.textContent.trim()));
     await clickText('Cancel');
     check('A6 the next diesel suggests the old bunk name', opts.includes('IOC Mohanur'), opts);
 });

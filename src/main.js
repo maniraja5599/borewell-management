@@ -70,6 +70,7 @@ import { initStockCard } from './features/stock/stockHub.js';
 import { initRemindersBox } from './features/reminders/remindersBox.js';
 import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
+import { initDieselCard } from './features/stock/dieselUI.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initAdvDiscChips } from './features/bill/advDiscChips.js';
@@ -158,6 +159,7 @@ async function boot() {
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
         initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
         initToolLifeCard(window.boreBillApp); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
+        initDieselCard(window.boreBillApp); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
         initKbFit(); // phone keyboard: keep open sheets on screen
         if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); // work details after a bill (owner): saved screen + Reminders card
         initRemindersBox(); // 1d: the reminder cards on Bills in one box, most urgent first, top 3 + Show more

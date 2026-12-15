@@ -21,6 +21,7 @@ import { setPaperDeps, paperChips, paperBoxes, savePaperBoxes, openPapers, initP
 import { setServiceDeps, serviceChips, serviceBoxes, openService, openReadings, initServiceCards } from './serviceUI.js';
 import { setAssetDeps, readAssets, valueBoxes, saveValues, loanBoxes, saveLoan, openMoney, initEmiCard } from './assetUI.js';
 import { assetOf } from './assetMath.js';
+import { RIG_TANK, WARN_PCTS, DEFAULT_WARN, cleanTank } from '../stock/dieselMath.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -250,6 +251,43 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         paperBox.replaceChildren(el('span', { class: 'tt-mini', text: 'Papers (valid till) · optional' }), papers.node);
         paintIcons();
     }
+    // Diesel tank (Dec 2026): size, warn below (10 / 20 / 30 % or litres), what it runs.
+    const tankBox = el('div', { class: 'tt-block un-tank' });
+    const t0 = existing?.tank || null;
+    let warnBy = t0?.warn?.by === 'l' ? 'l' : 'pct';
+    let warnPct = t0?.warn?.by === 'pct' && WARN_PCTS.includes(t0.warn.v) ? t0.warn.v : DEFAULT_WARN.v;
+    let feeds = t0?.feeds || null;
+    const tankSize = numInput(`unTank${uid}`, t0?.size ?? (existing?.type === 'rig' || (!existing && type === 'rig') ? RIG_TANK : null), 'e.g. 3000');
+    const warnL = numInput(`unTankL${uid}`, t0?.warn?.by === 'l' ? t0.warn.v : null, 'e.g. 500');
+    let tankType = null;
+    function paintTank() {
+        const t = cur();
+        if (tankType === t.key) return;
+        tankType = t.key;
+        tankBox.hidden = t.key === 'bike';
+        if (t.key === 'bike') return;
+        if (t.key === 'rig' && !tankSize.value) tankSize.value = String(RIG_TANK);
+        if (!feeds) feeds = t.key === 'support' || t.key === 'compressor' ? 'compressor' : 'self';
+        const warnRow = () => {
+            const opts = [...WARN_PCTS.map((p) => ({ key: String(p), label: `${p}%` })), { key: 'l', label: 'Litres' }];
+            return chips(`unTankW${uid}`, opts, { value: warnBy === 'l' ? 'l' : String(warnPct), onChange: (k) => {
+                if (k === 'l') warnBy = 'l'; else { warnBy = 'pct'; warnPct = Number(k); }
+                lField.hidden = warnBy !== 'l';
+                if (warnBy === 'l') warnL.focus();
+            } });
+        };
+        const lField = field(`unTankL${uid}`, 'Warn below (litres)', warnL);
+        lField.hidden = warnBy !== 'l';
+        tankBox.replaceChildren(...[
+            el('span', { class: 'tt-mini', text: '⛽ Diesel tank' }),
+            field(`unTank${uid}`, 'Tank size (litres)', tankSize, t.key === 'rig' ? 'Rig lorry: 400 L unless you change it' : 'Leave empty if you do not fill diesel in it'),
+            el('span', { class: 'tt-mini', text: 'Warn when diesel is below' }),
+            warnRow(),
+            lField,
+            t.key === 'rig' || t.key === 'compressor' ? null : el('span', { class: 'tt-mini', text: 'Diesel in this tank is used by' }),
+            t.key === 'rig' || t.key === 'compressor' ? null : chips(`unTankF${uid}`, [{ key: 'self', label: 'This lorry' }, { key: 'compressor', label: 'Compressor' }], { value: feeds, onChange: (k) => { feeds = k; } })
+        ].filter(Boolean));
+    }
     const newBox = el('div', { class: 'un-newtype', hidden: true });
     const cur = () => (newType && newType.key === type ? newType : types.find((t) => t.key === type) || typeOf({ type }, readVehicles()));
 
@@ -261,6 +299,7 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         number.placeholder = t.plate ? 'e.g. TN 45 AB 1234' : 'If it has one';
         paintPapers();
         paintService();
+        paintTank();
     }
     function paintTypes() {
         const opts = [...types, ...(newType && !types.some((t) => t.key === newType.key) ? [newType] : [])]
@@ -326,14 +365,21 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
                     if (sr.error) { sheet.say(sr.error); return; }
                     veh = sr.vehicle;
                 }
+                if (t.key !== 'bike') {
+                    const tk = cleanTank({ size: tankSize.value, warnBy, warnV: warnBy === 'l' ? warnL.value : warnPct, feeds }, { type: t.key });
+                    if (tk.error) { sheet.say(tk.error); return; }
+                    veh = { ...veh };
+                    if (tk.tank) veh.tank = tk.tank; else delete veh.tank;
+                }
                 if (!upsert(app, [veh])) return;
+                window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
                 app?.showToast?.(`${vehicleTitle(veh, readVehicles())} ${existing ? 'saved' : 'added'}`);
                 sheet.close();
-                onDone?.(res.vehicle);
+                onDone?.(veh);
             }
         }
     });
-    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField, paperBox, serviceBox);
+    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField, tankBox, paperBox, serviceBox);
     paintTypes();
     paintFields();
 }

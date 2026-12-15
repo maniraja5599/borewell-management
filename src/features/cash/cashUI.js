@@ -11,8 +11,9 @@ import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
     PAID_BY, FROM, TO, LOCAL_HOLDER, categories, addCategory, renameCategory, removeCategory, makeEntry, markReceived,
-    undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers, spendSummary, bunkNames, entryTitle, entryLine, inr
+    undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers, spendSummary, entryTitle, entryLine, inr
 } from './cashMath.js';
+import { dieselEditor } from '../stock/dieselForm.js';
 
 export const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 function saveCash(app, list) {
@@ -76,12 +77,24 @@ export function openCash(app, { start = null } = {}) {
 
     // ------------------------------------------------------------------ forms
     function entryForm(type, existing, onDone) {
+        // Diesel has ONE form for the whole app (stock/dieselForm.js: vehicle, discount, tank check).
+        if (type === 'diesel') {
+            return el('div', { class: 'tt-form' }, [dieselEditor(app, {
+                rigId: existing ? existing.rigId : rigIdOf(place), existing, withSource: true,
+                say: (t) => sheet.say(t),
+                onCancel: existing ? null : () => { adding = null; render(); },
+                onSaved: (e) => {
+                    onDone?.();
+                    sheet.say(`${entryTitle(e)}${e.amount ? ` · ${inr(e.amount)}` : ''} ${existing ? 'saved' : 'added'}.`, true);
+                    render();
+                }
+            })]);
+        }
         const uid = existing ? existing.id.slice(-6) : `n${type}`;
         const cats = categories(app.brand);
         const v = existing || {};
         let category = v.category || cats[0]?.key;
         let paidBy = v.paidBy || 'cash';
-        let source = v.source || 'bunk';
         let from = v.from || 'owner';
         let to = v.to || 'owner';
         const amount = input(`caAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: 'e.g. 500', value: v.amount ?? '' });
@@ -89,37 +102,11 @@ export function openCash(app, { start = null } = {}) {
         const note = input(`caNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: v.note || '' });
         const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
         const kids = [];
-        let litres;
-        let rate;
-        let bunk;
         let name;
         if (type === 'expense') {
             kids.push(el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'What for' }), seg(`caCat${uid}`, cats, category, (k) => { category = k; })]));
             kids.push(el('div', { class: 'tt-fields is-half' }, [field(amount.id, 'Amount (₹)', amount), field(date.id, 'Date', date)]));
             kids.push(el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg(`caPaid${uid}`, PAID_BY, paidBy, (k) => { paidBy = k; })]));
-        } else if (type === 'diesel') {
-            litres = input(`caLit${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: 'e.g. 50', value: v.litres ?? '' });
-            rate = input(`caRate${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: 'e.g. 92.50', value: v.rate ?? '' });
-            const listId = `caBunks${uid}`;
-            bunk = input(`caBunk${uid}`, { type: 'text', maxlength: '60', list: listId, placeholder: 'Type 1–2 letters to pick', value: v.bunk || '' });
-            const total = el('strong', { class: 'ca-total' });
-            const showTotal = () => {
-                const l = Number(litres.value);
-                const r = Number(rate.value);
-                total.textContent = l > 0 && r > 0 ? `Total ${inr(l * r)}` : source === 'vehicle' ? 'No cost (from a vehicle)' : 'Total —';
-            };
-            litres.addEventListener('input', showTotal);
-            rate.addEventListener('input', showTotal);
-            const bunkField = field(bunk.id, 'Bunk name', bunk);
-            const bunkLabel = bunkField.querySelector('label');
-            const showSource = () => { bunkLabel.textContent = source === 'vehicle' ? 'Which vehicle' : 'Bunk name'; showTotal(); };
-            kids.push(seg(`caSrc${uid}`, [{ key: 'bunk', label: 'From a bunk' }, { key: 'vehicle', label: 'From a vehicle' }], source, (k) => { source = k; showSource(); }));
-            kids.push(el('div', { class: 'tt-fields is-half' }, [field(litres.id, 'Litres', litres), field(rate.id, '₹ per litre', rate)]));
-            kids.push(total);
-            kids.push(bunkField, el('datalist', { id: listId }, bunkNames(readCash()).map((b) => el('option', { value: b }))));
-            kids.push(field(date.id, 'Date', date));
-            kids.push(el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg(`caPaid${uid}`, PAID_BY, paidBy, (k) => { paidBy = k; })]));
-            showSource();
         } else if (type === 'in') {
             name = input(`caName${uid}`, { type: 'text', maxlength: '80', placeholder: 'Optional', value: v.fromName || '' });
             kids.push(el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Who gave it' }), seg(`caFrom${uid}`, FROM, from, (k) => { from = k; })]));
@@ -137,8 +124,7 @@ export function openCash(app, { start = null } = {}) {
             kind: 'pri', ic: 'check',
             onclick: () => {
                 const res = makeEntry({
-                    type, date: date.value, note: note.value, amount: amount.value, category, paidBy, source,
-                    litres: litres?.value, rate: rate?.value, bunk: bunk?.value,
+                    type, date: date.value, note: note.value, amount: amount.value, category, paidBy,
                     from, fromName: type === 'in' ? name.value : '', to, toName: type === 'handover' ? name.value : '',
                     rigId: existing ? existing.rigId : rigIdOf(place)
                 }, { existing, me: me(), cats });
