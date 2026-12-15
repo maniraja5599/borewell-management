@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.78.0",
+        "date": "2026-12-15",
+        "headline": "Pick the rig first, see pipe stock",
+        "items": [
+            {
+                "icon": "truck",
+                "title": "Which rig? at the top of New Bill",
+                "text": "With 2 or more rigs, a new bill starts with a big card for each rig. Tap one and it becomes a small bar with the rig's name. Tap Change to pick again."
+            },
+            {
+                "icon": "package",
+                "title": "Pipe stock under 7\" and 10\" casing",
+                "text": "Each casing box shows the rig's pipe stock, like \"Stock 340 → 280 ft\". Red means the rig does not have enough pipe. Quotations and Drilling only take no pipe."
+            }
+        ]
+    },
+    {
         "version": "2.77.0",
         "date": "2026-12-15",
         "headline": "Team & Rigs on one page",

@@ -6,6 +6,7 @@ import {
 } from '../../cloud/access.js';
 import { renewLink, isEarlyAccess } from '../../config/plans.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { initRigPickBox, rigBoxNeeded } from './rigPickBox.js';
 
 function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -83,7 +84,8 @@ export function initRigBar(app) {
         if (!hasRigs()) { btn.hidden = true; banner.hidden = true; return; }
         const rigs = visibleRigs();
         const rig = getCurrentRig();
-        btn.hidden = !rig || (rigs.length < 2 && rig.active);
+        // 2+ rigs: "Which rig?" box at the top of the form (rigPickBox.js) is the one place to pick.
+        btn.hidden = !rig || rigBoxNeeded() || (rigs.length < 2 && rig.active);
         if (rig) {
             btn.replaceChildren(icon('truck'), el('span', { text: rig.name }), icon('chevron-down', 'icon-xs rig-chip-caret'));
             btn.setAttribute('aria-label', `Rig: ${rig.name}. Change rig`);
@@ -119,6 +121,14 @@ export function initRigBar(app) {
     };
 
     btn.addEventListener('click', () => openPicker(app));
+    initRigPickBox(app, {
+        statusOf: (r) => (r && !r.active ? 'Subscription ended · old bills only' : ''),
+        sub: (r) => {
+            const prefix = r.is_default ? (app.brand?.billPrefix || r.bill_prefix) : r.bill_prefix;
+            const stock = app.rigStockText?.(r.id) || '';
+            return [prefix ? `Bills ${prefix}` : '', stock].filter(Boolean).join(' · ');
+        }
+    });
     onAccessChange(() => {
         render();
         if (!app.loadedHistoryBillId) { try { app.syncAutoBillNumber?.(true); } catch { /* ignore */ } }

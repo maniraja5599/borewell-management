@@ -15,6 +15,7 @@ import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings, stockUsage, feetAndPipes, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
+import { initBillStockLines } from './billStockLine.js';
 
 export const readStock = () => storage.getList(STORAGE_KEYS.stock) || [];
 const saveStock = (app, list) => (app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.stock, list) : (storage.setList(STORAGE_KEYS.stock, list), true));
@@ -46,6 +47,7 @@ export function pipeStockLine(app) {
 
 export function initStockUI(app) {
     initCasingMode(app);
+    initBillStockLines(app, { readStock, names }); // "Stock 340 → 280 ft" under the casing cards
     // After a final bill is saved: warn when that rig's casing stock is low or negative.
     const origSaveBill = app.saveCurrentBillToHistory?.bind(app);
     if (!origSaveBill) return;
