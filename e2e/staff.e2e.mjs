@@ -125,12 +125,13 @@ await step('S6 Bits & hammers purchase: + Bit opens a small popup on top; Add to
 });
 await step('S7 Work details: + New bit → purchase popup → Save → the new bit is picked', async () => {
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
-    await app(() => document.getElementById('workDueCard').click()); await wait(500);
+    await app(() => document.getElementById('workDueCard').click()); await wait(500); // → Work log (owner 7-A)
+    await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /Add details/.test(b.innerText)).click()); await wait(500);
     const add = await app(() => [...document.querySelectorAll('.tt-sheet button.wkp-chip.is-add')].map((b) => b.innerText.trim()));
     check('S7a chips "New bit" and "New hammer" in Work details', add.includes('New bit') && add.includes('New hammer'), add);
     await app(() => [...document.querySelectorAll('.tt-sheet button.wkp-chip.is-add')].find((b) => b.innerText.trim() === 'New bit').click()); await wait(500);
     const h = await sheets();
-    check('S7b purchase bill opens with "Add a bit" on top', h.join('|') === 'Work details|New purchase|Add a bit', h);
+    check('S7b purchase bill opens with "Add a bit" on top', h.join('|') === 'Work log|Work details|New purchase|Add a bit', h);
     await type('#bbCode', 'KB-3001');
     await type('#bbPrice', '9000');
     await clickIn(/^Add to bill$/); await wait(300);

@@ -26,7 +26,9 @@ export function toolLimits(brand) {
         bitWarnMm: num(brand?.bitWarnMm, DEFAULT_LIMITS.bitWarnMm),
         bitLifeFt: num(brand?.bitLifeFt, DEFAULT_LIMITS.bitLifeFt),
         warnPct: Math.min(100, num(brand?.warnPct, DEFAULT_LIMITS.warnPct)),
-        hammerWarnFt: { '6.5': num(h['6.5'], DEFAULT_LIMITS.hammerWarnFt['6.5']), '9': num(h['9'], DEFAULT_LIMITS.hammerWarnFt['9']) }
+        hammerWarnFt: { '6.5': num(h['6.5'], DEFAULT_LIMITS.hammerWarnFt['6.5']), '9': num(h['9'], DEFAULT_LIMITS.hammerWarnFt['9']) },
+        // Service a hammer every N ft (owner 5-B, 16 Dec 2026). Empty by default = no reminder (owner pick 8).
+        hammerServiceFt: num(brand?.hammerServiceFt, null)
     };
 }
 export const STATUS = { active: 'In use', finished: 'Finished', sold: 'Sold' };

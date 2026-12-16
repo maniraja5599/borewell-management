@@ -16,6 +16,9 @@ import { stockTileSub, canSeeStock } from '../stock/stockHub.js';
 import { FEATURES } from '../../config/features.js';
 import { openStaff, staffTileSub, STAFF_KEYS } from '../workers/staffPage.js';
 import { openCash, myCashLine } from '../cash/cashUI.js';
+import { openWorkLog, workLogPending } from '../rigwork/workLog.js';
+import { canWork } from '../work/workPage.js';
+import { STORAGE_KEYS } from '../../data/storage.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -75,6 +78,11 @@ export function initMenuTiles(app) {
         // Staff and Expenses & cash (owner Q2-A, Q3-A, 16 Dec 2026): were only in the hidden Rig work tab.
         if (can('workers')) tiles.push(tile('hard-hat', 'is-blue', 'Staff', staffTileSub(), () => openStaff(app)));
         if (can('expenses')) tiles.push(tile('wallet', 'is-green', 'Expenses & cash', myCashLine(app), () => openCash(app)));
+        // Work log (owner pick 4, 16 Dec 2026): every Final bill with its work details.
+        if (FEATURES.workDetails && canWork()) {
+            const n = workLogPending(app);
+            tiles.push(tile('file-text', 'is-amber', 'Work log', n ? `${n} bill${n === 1 ? ' needs' : 's need'} details` : 'Every bore · operator, hours, bit', () => openWorkLog(app)));
+        }
         if (FEATURES.pipeStock && canSeeStock() && app.openStock) tiles.push(tile('package', 'is-orange', 'Stock', stockTileSub(app), () => app.openStock()));
         if (canSeeVehicles() && app.openVehicles) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
@@ -101,7 +109,7 @@ export function initMenuTiles(app) {
     // The Staff / Expenses lines change while their popups are open over the Menu.
     const onTab = () => { if (document.getElementById('tab-brand')?.classList.contains('active') && box.isConnected) { try { render(); } catch { /* ignore */ } } };
     for (const ev of ['attendance', 'workers', 'cash']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
-    window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key)) onTab(); });
+    window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key) || e.detail?.key === STORAGE_KEYS.history) onTab(); });
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } return r; };
     render();

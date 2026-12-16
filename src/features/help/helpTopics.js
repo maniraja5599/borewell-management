@@ -58,15 +58,15 @@ export const HELP_TOPICS = [
         short: 'For you and your managers. Never on the customer\'s bill.',
         steps: [
             'Save a Final Bill. Tap Add work details under the share buttons.',
-            'Type the hour meter close reading. Start is the last close of this rig.',
+            'Type the compressor hour meter close reading. Start is the last close of this rig. Only the owner can change Start.',
             'You see the hours and ft/hr. Re-bore: only the new drilling below the old bore counts.',
-            'Tick the operator, bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
+            'Tick the operator (only workers added as Operator in Staff; + Add operator adds one), bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
             'A new bit not in Stock yet? Tap + New bit (or + New hammer): the purchase opens. After Save bill it is ticked here.',
-            'Tap Save work details. Missing ones show in 🔔 Notifications (top bar).'
+            'Tap Save work details. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr.',
-        ui: ['Add work details', 'Save work details', '+ Bit changed in this bore', 'New bit', 'New hammer'],
-        go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed'
+        ui: ['Add work details', 'Save work details', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Compressor hour meter', 'Add operator', 'Work log'],
+        go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed work log start locked'
     },
     {
         id: 'buy-bits', group: 'money', icon: 'shopping-cart', title: 'Buy bits and hammers (purchase bill)',
@@ -82,6 +82,20 @@ export const HELP_TOPICS = [
         example: '2 Mission bits at ₹9,200 + one 9″ Atlas hammer at ₹41,000 from Balaji Traders, Pay later = ₹59,400 owed to Balaji. Pay ₹9,400 → ₹50,000 left.',
         ui: ['Add purchase', 'Add to bill', 'Add & next bit', 'Pay later', 'Save bill', 'Distributors', 'Best value'],
         go: null, words: 'bit hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
+    },
+    {
+        id: 'tool-care', group: 'money', icon: 'wrench', title: 'Hammer service and bit sharpening',
+        short: 'Note each hammer service and bit sharpening. A reminder when a hammer is due.',
+        steps: [
+            'Menu → Stock → Bits & hammers. Tap a hammer: you see the feet since its last service.',
+            'Tap Serviced: date, what was done (Piston, Chuck, O-rings, Foot valve or a note) and the cost. The cost goes to Expenses · Service.',
+            'Tap a bit → Sharpened: date, the size after sharpening (− / + 0.5 mm) and the cost. Work details starts the bit from this size.',
+            'Want a reminder? Life, service & warning → Service a hammer every (ft). Empty = no reminder.',
+            'When a hammer is due, it shows "Service due" and a card in 🔔 Notifications (and on the phone if Phone alerts are on). It goes away after Serviced.'
+        ],
+        example: 'Service every 2,000 ft. Mission hammer drilled 2,100 ft since 2 Dec → Service due. Piston changed for ₹4,500 → Serviced → 0 ft since the last service.',
+        ui: ['Serviced', 'Sharpened', 'Hammer serviced', 'Bit sharpened', 'Service a hammer every (ft)', 'Service due', 'Life, service & warning'],
+        go: null, words: 'hammer service piston chuck o-ring foot valve repair bit sharpen sharpening grinding regrind mm maintenance reminder due'
     },
     {
         id: 'diesel-tank', group: 'money', icon: 'fuel', title: 'Diesel for each vehicle (tank left, low alert)',

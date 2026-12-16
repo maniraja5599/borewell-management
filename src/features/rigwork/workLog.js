@@ -1,7 +1,9 @@
-// Work log (Rig work tab): every Final Bill of this rig with its work details — operator, compressor
-// hours, bit — and the recent ones still missing them on top. Tapping a bill opens it on the bill
-// Work details page (work/workPage.js).
-import { billOnCurrentRig } from '../../cloud/access.js';
+// Work log (Menu tile, owner pick 4 + 7-A, 16 Dec 2026): every Final Bill (all rigs this person sees) with its
+// work details — operator, compressor hours, ft/hr, bit — and the ones still missing them on top.
+// The Bills 🔔 card "N bills need work details · Fill ›" opens it. Tapping a bill opens its
+// Work details page (work/workPage.js). Totals per operator / compressor / bit stay on the Dashboard.
+import { rigById } from '../../cloud/access.js';
+import { multiRig, billRigId } from '../team/rigFilter.js';
 import { openWorkPage, workLine } from '../work/workPage.js';
 import { el, openSheet, pill, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -12,28 +14,35 @@ import { todayYmd } from '../workers/workersMath.js';
 import { addDays } from '../workers/attendanceMath.js';
 
 const RECENT_DAYS = 30;
+/** Bills before this day never ask for work details (it came back on this day). */
+export const WORK_FROM = '2026-12-15';
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
 const dayOf = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
 
-/** Final bills of the current rig from the last 30 days without work details (pure enough to test). */
+/** Final bills from the last 30 days (and from WORK_FROM) without work details, newest first. */
 export function pendingWorkBills(bills, { today = todayYmd(), onRig = () => true } = {}) {
     const since = addDays(today, -RECENT_DAYS);
-    return (bills || []).filter((b) => b && isFinal(b) && onRig(b) && !b.work && dayOf(b) >= since && dayOf(b) <= today)
+    return (bills || []).filter((b) => b && !b.deleted && isFinal(b) && onRig(b) && !b.work && dayOf(b) >= since && dayOf(b) >= WORK_FROM && dayOf(b) <= today)
         .sort((a, b) => dayOf(b).localeCompare(dayOf(a)));
 }
-export const workLogPending = (app) => pendingWorkBills(app?.history || [], { onRig: (b) => billOnCurrentRig(b) }).length;
+/** Same count as the Bills 🔔 card (every rig this person sees). */
+export const workLogPending = (app) => pendingWorkBills(app?.history || []).length;
 
+let openLog = null;
 export function openWorkLog(app) {
+    if (openLog?.body.isConnected) return openLog;
     let show = 'needs';
-    const sheet = openSheet({ title: 'Work log', sub: 'Operator, compressor and bits on every bore', ic: 'clipboard-list' });
+    const sheet = openSheet({ title: 'Work log', sub: multiRig() ? 'Every Final bill · all rigs' : 'Every Final bill', ic: 'clipboard-list', onClose: () => { openLog = null; } });
+    openLog = sheet;
     const open = (b) => openWorkPage(app, b.id, { onSaved: () => render() });
     function render() {
         const today = todayYmd();
         const workers = readWorkers();
         const tools = readTools();
-        const finals = (app.history || []).filter((b) => b && isFinal(b) && billOnCurrentRig(b))
+        const finals = (app.history || []).filter((b) => b && !b.deleted && isFinal(b))
             .sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         const needs = pendingWorkBills(finals, { today });
+        if (show === 'needs' && !needs.length) show = 'month';
         const month = finals.filter((b) => dayOf(b).startsWith(today.slice(0, 7)));
         const list = show === 'needs' ? needs : show === 'month' ? month : finals.slice(0, 100);
         const row = (b) => {
@@ -42,7 +51,7 @@ export function openWorkLog(app) {
             return el('div', { class: 'tt-item wl-row' }, [el('button', { type: 'button', class: 'tt-row', onclick: () => open(b) }, [
                 el('span', { class: `tt-avatar is-tool ca-av ${done ? 'is-in' : 'is-expense'}`, 'aria-hidden': 'true' }, [icon(done ? 'check' : 'clipboard-pen')]),
                 el('span', { class: 'tt-row-main' }, [
-                    el('strong', { text: `#${b.billNo || ''} · ${b.custName || 'Customer'}` }),
+                    el('strong', { text: `#${b.billNo || ''} · ${b.custName || 'Customer'}${multiRig() ? ` · ${rigById(billRigId(b))?.name || 'Rig'}` : ''}` }),
                     el('small', { text: done ? workLine(b.work, b.snapshot, workers, tools) : [shortDate(dayOf(b)), b.custLocation, `${Number(s.totalDepth) || 0} ft`, s.drillingType === 'repair' ? 're-bore' : 'new bore'].filter(Boolean).join(' · ') })
                 ]),
                 done ? pill('Done', 'is-ok') : pill('Add details', 'is-warn'),
@@ -58,4 +67,5 @@ export function openWorkLog(app) {
         paintIcons();
     }
     render();
+    return sheet;
 }

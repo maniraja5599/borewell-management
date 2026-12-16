@@ -15450,6 +15450,9 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 .wkp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .wkp-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .wkp-field small { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+.wkp-lockwrap { position: relative; display: block; }
+.wkp-lockwrap > svg, .wkp-lockwrap > i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-muted); pointer-events: none; }
+.wkp-lockwrap > .wkp-num.is-locked { padding-left: 30px; background: var(--bg-muted, #f1f5f9); color: var(--text-secondary); }
 .wkp-num { width: 100%; min-height: 46px; font-size: 17px !important; font-weight: 800; box-sizing: border-box; }
 .wkp-hint { margin: 6px 0 0; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
 .wkp-result { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f0fdf4; border: 1.5px solid #86efac; color: #166534; text-align: center; display: flex; flex-direction: column; gap: 1px; }
@@ -15610,3 +15613,12 @@ html.kb-fit .bb-foot { position: static; box-shadow: none; }
 .sf-row-t strong { font: 800 14px/1.25 Inter, sans-serif; color: #0f172a; }
 .sf-row-t small { font: 600 12px/1.3 Inter, sans-serif; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-chev { color: #94a3b8; font: 700 20px/1 Inter, sans-serif; }
+
+/* Bits & Hammers upkeep: hammer Serviced / bit Sharpened (owner 5-B, 16 Dec 2026) */
+.tc-care { display: flex; flex-direction: column; gap: 6px; }
+.tc-since { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--bg-muted, #f1f5f9); font-size: 12.5px; font-weight: 700; color: var(--text-secondary); }
+.tc-since.is-due { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.tc-list li { align-items: center; }
+.tc-del { width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-muted); border-radius: 8px; margin-left: 4px; }
+.tc-del svg { width: 15px; height: 15px; }
+.tc-list li > span:first-child { flex: 1; min-width: 0; }

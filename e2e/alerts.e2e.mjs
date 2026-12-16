@@ -49,6 +49,7 @@ await step('H2 insurance expired: red slide, 🔔 1 red, red line on Bills', asy
     await p.screenshot({ path: `${OUT}/H2-390.png`, clip: { x: 0, y: 0, width: 390, height: 120 } });
     await p.setViewport({ width: 360, height: 760, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(400);
     check('H5 slide text fits at 360 px', (await state()).fits);
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300); // New Bill has no 🔔 ⊞ (owner pick B)
     const bb = await app(() => ['headerBellBtn', 'headerDashboardBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.right <= innerWidth]; }));
     check('H6 🔔 and ⊞ are 38–40 px squares inside the screen at 360 px', bb.every((x) => x[0] >= 36 && x[0] <= 41 && x[1] >= 36 && x[1] <= 41 && x[2]), bb);
     await p.screenshot({ path: `${OUT}/H5-360.png`, clip: { x: 0, y: 0, width: 411, height: 120 } });
@@ -56,6 +57,13 @@ await step('H2 insurance expired: red slide, 🔔 1 red, red line on Bills', asy
 });
 await step('H7 tap 🔔 → Notifications page over the screen, NEW tag; seen → line plain', async () => {
     await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(300);
+    const nb = await app(() => ['headerBellBtn', 'headerDashboardBtn', 'openBrandTabBtn'].map((id) => getComputedStyle(document.getElementById(id).closest('.header-controls, .brand-identity-mini')).display));
+    const head = await app(() => Math.round(document.querySelector('.tb-head').getBoundingClientRect().width));
+    check('H6b New Bill: no logo, 🔔 or ⊞; bill box uses the width (owner pick B)', nb.every((d) => d === 'none') && head >= 360, { nb, head });
+    await app(() => window.boreBillApp.switchTab('tab-customers')); await wait(300);
+    const st = await app(() => getComputedStyle(document.getElementById('headerBellBtn')).display);
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
+    check('H6c other tabs keep 🔔', st !== 'none', st);
     const url0 = p.url();
     await app(() => document.getElementById('headerBellBtn').click()); await wait(700);
     const o = await sheetOpen();

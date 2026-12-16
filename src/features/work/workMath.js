@@ -127,7 +127,11 @@ export function toolUsage(bills) {
 /** The bit's latest measured size: last work entry, else its new size. */
 export function lastMm(tool, usage) {
     const m = usage?.[tool?.id]?.mm;
-    return m && m.length ? m[m.length - 1].mm : (num(tool?.newMm) ?? null);
+    const used = m && m.length ? m[m.length - 1] : null;
+    // Sharpened on or after its last bore (Bits & Hammers → Sharpened, 16 Dec 2026): that size counts.
+    const sh = (tool?.sharpens || []).filter((x) => x && num(x.mmAfter) !== null).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
+    if (sh && (!used || String(sh.date) >= String(used.day))) return num(sh.mmAfter);
+    return used ? used.mm : (num(tool?.newMm) ?? null);
 }
 
 /** The rig's last compressor closing reading (for the next bore's start), skipping one bill (being edited). */

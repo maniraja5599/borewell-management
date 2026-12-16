@@ -5,7 +5,7 @@
 // and "Later": this only orders and counts them, and lends the list to the page while it is open.
 import { el } from '../../ui/sheet.js';
 
-export const ORDER = ['storageCard', 'paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'toolLifeCard', 'dieselLowCard', 'workDueCard', 'readingsCard', 'unitSetupCard'];
+export const ORDER = ['storageCard', 'paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'toolLifeCard', 'hammerServiceCard', 'dieselLowCard', 'workDueCard', 'readingsCard', 'unitSetupCard'];
 
 /** The shown cards, most urgent first. */
 export function orderShown(visibleIds) {

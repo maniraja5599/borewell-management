@@ -53,7 +53,8 @@ const state = () => app(() => {
         locked: ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents', 'bills', 'team'].filter((k) => html.contains(`no-${k}`)),
         banner: banner && !banner.hidden ? banner.innerText.replace(/\s+/g, ' ').trim() : '',
         renew: !!banner?.querySelector('.rig-renew-btn[href*="wa.me"]'),
-        dashBtn: vis(document.getElementById('headerDashboardBtn'))
+        // New Bill hides 🔔 ⊞ for room (owner pick B, 16 Dec 2026): look at it as on the other tabs.
+        dashBtn: (() => { const nb = html.contains('tb-head-on'); html.remove('tb-head-on'); const v = vis(document.getElementById('headerDashboardBtn')); if (nb) html.add('tb-head-on'); return v; })()
     };
 });
 const tiles = async () => {

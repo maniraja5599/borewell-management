@@ -7,6 +7,7 @@ import { toolLimits, toolName } from './toolsMath.js';
 import { toolFeet, lifeInfo } from './toolLife.js';
 import { readTools, openTools } from './toolsUI.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
+import { hammersDue } from './toolCare.js';
 
 /** The tools to warn about, most worn first: [{ tool, info, rigName }]. */
 export function toolsNearEnd(tools, bills, limits, rigs = []) {
@@ -24,7 +25,25 @@ export function initToolLifeCard(app) {
     if (!anchor) return;
     const cardEl = el('button', { type: 'button', class: 'sh-billcard', id: 'toolLifeCard', hidden: true });
     anchor.insertAdjacentElement('afterend', cardEl);
+    // Hammer service due (owner 5-B, 16 Dec 2026): only when the owner set "every N ft".
+    const svcEl = el('button', { type: 'button', class: 'sh-billcard', id: 'hammerServiceCard', hidden: true });
+    cardEl.insertAdjacentElement('afterend', svcEl);
+    const renderSvc = () => {
+        svcEl.hidden = true;
+        if (!can('stock')) return;
+        const every = toolLimits(app.brand).hammerServiceFt;
+        const due = hammersDue(readTools(), app.history || [], every, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+        if (!due.length) return;
+        const w = due[0];
+        const rn = multiRig() ? visibleRigs().find((r) => r.id === w.tool.rigId)?.name : '';
+        svcEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔧' }),
+            el('span', { class: 'sh-bc-tx', text: `${rn ? `${rn} · ` : ''}Hammer service due: ${toolName(w.tool)} · ${w.since.toLocaleString('en-IN')} ft since ${w.last ? 'the last service' : 'it was bought'}${due.length > 1 ? ` · +${due.length - 1} more` : ''}` }),
+            el('span', { class: 'sh-bc-go', text: 'Open ›' }));
+        svcEl.onclick = () => openTools(app, { rigId: w.tool.rigId });
+        svcEl.hidden = false;
+    };
     const render = () => {
+        try { renderSvc(); } catch { /* ignore */ }
         cardEl.hidden = true;
         if (!can('stock')) return;
         const near = toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs());

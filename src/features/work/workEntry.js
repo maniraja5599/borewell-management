@@ -1,21 +1,19 @@
 // Where Work details open (owner pick A, 15 Dec 2026) — owner and managers, Final Bills only:
 //  • right after a bill is saved: "🔒 Add work details" under the share buttons;
-//  • Bills → Reminders: "N bills need work details" (bills from the day this started, last 30 days);
+//  • Bills → Reminders: "N bills need work details" (bills from the day this started, last 30 days) → Work log;
 //  • the saved bill's pop-up (BillDetailMixin) opens the same page.
 // The page itself: workPage.js.
 import { el } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { onAccessChange } from '../../cloud/access.js';
 import { openWorkPage, workLine, canWork, canEditWork, takesWork } from './workPage.js';
-import { pendingWorkBills } from '../rigwork/workLog.js';
+import { pendingWorkBills, openWorkLog, WORK_FROM } from '../rigwork/workLog.js';
 
-/** Bills before this day never ask for work details (it came back on this day). */
-export const WORK_FROM = '2026-12-15';
-const dayOf = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
+export { WORK_FROM };
 
-/** Final bills that still need work details, newest first. */
+/** Final bills that still need work details, newest first (the same list as Work log → Needs details). */
 export function workDue(bills) {
-    return pendingWorkBills(bills || []).filter((b) => !b.deleted && dayOf(b) >= WORK_FROM);
+    return pendingWorkBills(bills || []);
 }
 
 export function initWorkEntry(app) {
@@ -37,7 +35,7 @@ export function initWorkEntry(app) {
             el('span', { class: 'wkp-after-ic', 'aria-hidden': 'true' }, [icon('hard-hat')]),
             el('span', { class: 'wkp-after-tx' }, [
                 el('strong', { text: done ? 'Work details' : 'Add work details' }),
-                el('small', { text: done ? workLine(bill.work, bill.snapshot) : 'Hour meter · operator · bit · hammer' })
+                el('small', { text: done ? workLine(bill.work, bill.snapshot) : 'Compressor hours · operator · bit · hammer' })
             ]),
             el('span', { class: 'wkp-after-go', text: done ? (canEditWork(app, bill) ? 'Edit' : 'View') : 'Add ›' })
         );
@@ -58,7 +56,7 @@ export function initWorkEntry(app) {
             el('span', { class: 'sh-bc-tx', text: `${list.length} bill${list.length === 1 ? ' needs' : 's need'} work details` }),
             el('span', { class: 'sh-bc-go', text: 'Fill ›' })
         );
-        due.onclick = () => openWorkPage(app, list[0].id);
+        due.onclick = () => openWorkLog(app); // owner pick 7-A: the whole list, not only the newest
     }
 
     const paint = () => { try { paintAfter(); paintDue(); } catch (e) { console.warn('[work]', e); } };

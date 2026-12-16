@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.86.0",
+        "date": "2026-12-16",
+        "headline": "🛠️ Work details, Work log, hammer service",
+        "items": [
+            {
+                "icon": "hard-hat",
+                "title": "Work details",
+                "text": "Compressor hour meter: Start fills from the last close and only the owner can change it. Operator shows only workers added as Operator in Staff."
+            },
+            {
+                "icon": "file-text",
+                "title": "Work log",
+                "text": "Menu → Work log: every Final bill with operator, hours, ft/hr and bit. 🔔 Fill opens it."
+            },
+            {
+                "icon": "wrench",
+                "title": "Hammer service, bit sharpening",
+                "text": "Bits & hammers: Serviced for a hammer, Sharpened for a bit (cost to Expenses). Set Service a hammer every (ft) for a reminder."
+            },
+            {
+                "icon": "receipt",
+                "title": "More room on New Bill",
+                "text": "The bill box at the top uses the full width. 🔔 and Dashboard are on the other tabs."
+            }
+        ]
+    },
+    {
         "version": "2.85.0",
         "date": "2026-12-16",
         "headline": "👷 Staff and Expenses in Menu",

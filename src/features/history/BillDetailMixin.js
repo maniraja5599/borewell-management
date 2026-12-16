@@ -58,7 +58,7 @@ export class BillDetailMixin {
         };
         // Work details row under the status card (operator · hours · ft/hr · bit) — owner and managers.
         const showWork = isInvoice && FEATURES.workDetails && canWork();
-        let workText = 'Hour meter, operator, bit, hammer';
+        let workText = 'Compressor hours, operator, bit, hammer';
         if (showWork && item.work) {
             try { workText = workLine(item.work, snap); } catch { workText = 'Filled'; }
         }
@@ -128,7 +128,7 @@ export class BillDetailMixin {
                 onSaved: (rec) => {
                     const row = document.getElementById('bdmWorkRow');
                     if (!row) return;
-                    row.querySelector('small').textContent = rec.work ? workLine(rec.work, rec.snapshot) : 'Hour meter, operator, bit, hammer';
+                    row.querySelector('small').textContent = rec.work ? workLine(rec.work, rec.snapshot) : 'Compressor hours, operator, bit, hammer';
                     row.querySelector('.sbv-work-go').textContent = rec.work ? (canEditWork(this, rec) ? 'Edit' : 'View') : 'Add';
                 }
             });

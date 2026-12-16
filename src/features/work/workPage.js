@@ -85,6 +85,9 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         note: ''
     };
     const startWasAuto = !old && d.compStart !== '';
+    // Start is locked for managers once it has a value: the last close on this rig, or what is saved
+    // (owner pick 2-A, 16 Dec 2026). Only the owner changes it. First bore on a rig: anyone types it.
+    const startLocked = !isOwnerOrLocal() && (old ? (old.compStart !== null && old.compStart !== undefined && old.compStart !== '') : startWasAuto);
     let showHm2 = !!(d.hammer2Id || d.hammerChangeFt !== '');
 
     const ro = !canEditWork(app, bill0);
@@ -151,8 +154,9 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         const keepPicked = (opts, id) => (id && !opts.some((o) => o.value === id)
             ? [...opts, { value: id, label: chipName(readTools().find((t) => t.id === id) || { tool: 'bit', code: 'Old' }), sub: 'finished' }] : opts);
 
-        const workers = readWorkers().filter((w) => w && w.status !== 'left' && onRig(w))
-            .sort((a, b) => (a.type === 'operator' ? 0 : 1) - (b.type === 'operator' ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
+        // Only workers added as Operator in Staff (owner, 16 Dec 2026).
+        const workers = readWorkers().filter((w) => w && w.status !== 'left' && (w.type || 'operator') === 'operator' && onRig(w))
+            .sort((a, b) => String(a.name).localeCompare(String(b.name)));
         let opOpts = workers.map((w) => ({ value: w.id, label: w.name }));
         if (d.operatorId && !opOpts.some((o) => o.value === d.operatorId)) {
             const w = readWorkers().find((x) => x.id === d.operatorId);
@@ -160,8 +164,9 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         }
 
         // ---- hour meter
-        const cs = numIn(d.compStart, { step: '0.1', placeholder: 'Start', 'aria-label': 'Hour meter start' });
-        const ce = numIn(d.compEnd, { step: '0.1', placeholder: 'Close', 'aria-label': 'Hour meter close' });
+        const cs = numIn(d.compStart, { step: '0.1', placeholder: 'Start', 'aria-label': 'Compressor hour meter start' });
+        const ce = numIn(d.compEnd, { step: '0.1', placeholder: 'Close', 'aria-label': 'Compressor hour meter close' });
+        if (startLocked) { cs.readOnly = true; cs.classList.add('is-locked'); cs.setAttribute('aria-readonly', 'true'); }
         const result = el('div', { class: 'wkp-result', 'aria-live': 'polite' });
         const paintResult = () => {
             const sp = boreSpeed({ compStart: d.compStart === '' ? null : d.compStart, compEnd: d.compEnd === '' ? null : d.compEnd }, snap);
@@ -189,7 +194,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         // ---- operator (+ add a name right here)
         const opWrap = el('div', {});
         const drawOps = () => opWrap.replaceChildren(chips(opOpts, d.operatorId, (v) => { d.operatorId = v; }, {
-            addLabel: 'Add', onAdd: () => {
+            addLabel: 'Add operator', onAdd: () => {
                 const inp = el('input', { type: 'text', class: 'tt-input', maxlength: '80', placeholder: 'Operator name', 'aria-label': 'New operator name' });
                 const add = () => {
                     const all = readWorkers();
@@ -272,15 +277,17 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         const noTools = !list.length;
         sheet.body.replaceChildren(...[
             el('section', { class: 'wkp-card' }, [
-                lbl('Hour meter'),
+                lbl('Compressor hour meter'),
                 el('div', { class: 'wkp-two' }, [
-                    el('label', { class: 'wkp-field' }, [el('small', { text: 'Start' }), cs]),
+                    el('label', { class: `wkp-field${startLocked ? ' is-locked' : ''}` }, [el('small', { text: 'Start' }), startLocked ? el('span', { class: 'wkp-lockwrap' }, [icon('lock'), cs]) : cs]),
                     el('label', { class: 'wkp-field' }, [el('small', { text: 'Close' }), ce])
                 ]),
-                startWasAuto ? el('p', { class: 'wkp-hint', text: 'Start = last close on this rig. Change it if needed.' }) : null,
+                startLocked ? el('p', { class: 'wkp-hint', text: startWasAuto ? 'Start = last close on this rig. Only the owner can change it.' : 'Only the owner can change Start.' })
+                    : startWasAuto ? el('p', { class: 'wkp-hint', text: 'Start = last close on this rig. Change it if needed.' }) : null,
                 result
             ]),
-            el('section', { class: 'wkp-card' }, [lbl('Operator'), opWrap]),
+            el('section', { class: 'wkp-card' }, [lbl('Operator'), opWrap,
+                opOpts.length ? null : el('p', { class: 'wkp-hint', text: 'Only workers added as Operator in Staff show here.' })]),
             el('section', { class: 'wkp-card' }, [
                 lbl('Bit', el('small', { text: 'from Stock' })),
                 ...bitBlocks,
@@ -308,8 +315,8 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         if (idx < 0) { sheet.close(); return; }
         const bill = app.history[idx];
         const s = bill.snapshot || {};
-        const a = Number(d.compStart); const b = Number(d.compEnd);
-        if (d.compStart !== '' && d.compEnd !== '' && b < a) { sheet.say('Hour meter close is less than the start.'); return; }
+        if (startLocked) d.compStart = old ? old.compStart : (closingBefore(app.history, bill0, { rigOf }) ?? ''); // never changed by a manager
+        if (d.compStart !== '' && d.compEnd !== '' && Number(d.compEnd) < Number(d.compStart)) { sheet.say('Compressor hour meter close is less than the start.'); return; }
         const repair = s.drillingType === 'repair';
         const work = cleanWork({
             ...(old || {}),

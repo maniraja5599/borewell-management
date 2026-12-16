@@ -24,7 +24,7 @@ export const KINDS = [
 ];
 const DEFAULT_KINDS = ['papers', 'service', 'emi', 'payments', 'stock'];
 // Reminder card on Bills → kind of message.
-export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'stock', dieselLowCard: 'stock', readingsCard: 'readings' };
+export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'stock', hammerServiceCard: 'service', dieselLowCard: 'stock', readingsCard: 'readings' };
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };

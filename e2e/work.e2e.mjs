@@ -45,26 +45,26 @@ await step('W1 save a final bill → "Add work details" under the share buttons'
     await clickId('openBillPreviewBtn'); await wait(700);
     await clickId('saveBillHistoryBtn'); await wait(1000);
     const r = await app(() => { const b = document.getElementById('workAfterSave'); return { shown: !!b && !b.hidden && b.offsetParent !== null, txt: b?.innerText || '', saved: window.boreBillApp.history.length }; });
-    check('W1 save a final bill → "Add work details" under the share buttons', r.shown && /Add work details/.test(r.txt) && /Hour meter · operator · bit · hammer/.test(r.txt) && r.saved === 2, r);
+    check('W1 save a final bill → "Add work details" under the share buttons', r.shown && /Add work details/.test(r.txt) && /Compressor hours · operator · bit · hammer/.test(r.txt) && r.saved === 2, r);
     await p.screenshot({ path: `${OUT}/w1-saved.png` });
 });
 await step('W2 page: start = last close, Selvam / KB-1031 / hammer ticked', async () => {
     await app(() => document.getElementById('workAfterSave').click()); await wait(500);
     const s = await sheet();
-    const start = await app(() => document.querySelector('.tt-sheet input[aria-label="Hour meter start"]')?.value);
+    const start = await app(() => document.querySelector('.tt-sheet input[aria-label="Compressor hour meter start"]')?.value);
     check('W2 page: start = last close, Selvam / KB-1031 / hammer ticked', s.title === 'Work details' && start === '1248.5' && s.checked.includes('Selvam') && s.checked.includes('KB-1031') && s.checked.some((x) => /Mission/.test(x))
         && /Start = last close/.test(s.txt) && /600 ft new drilling/.test(s.txt) && /Not on the customer/.test(s.txt), { start, s });
     const mm = await app(() => document.querySelector('.tt-sheet input[aria-label="Bit size in mm"]')?.value);
     check('W2b bit size starts at 165 mm (new bit)', mm === '165', mm);
 });
 await step('W3 close 1254.5 → 6 hrs · 100 ft/hr; less than start → red', async () => {
-    await setNum('Hour meter close', 1254.5); await wait(150);
+    await setNum('Compressor hour meter close', 1254.5); await wait(150);
     let r = await app(() => document.querySelector('.tt-sheet .wkp-result')?.innerText.replace(/\s+/g, ' '));
     check('W3a 600 ft in 6 hrs = 100 ft/hr', /6 hrs · 100 ft\/hr/.test(r), r);
-    await setNum('Hour meter close', 1240); await wait(150);
+    await setNum('Compressor hour meter close', 1240); await wait(150);
     r = await app(() => ({ t: document.querySelector('.tt-sheet .wkp-result')?.innerText, c: document.querySelector('.tt-sheet .wkp-result')?.className }));
     check('W3b close below start: red warning', /less than start/.test(r.t) && /is-bad/.test(r.c), r);
-    await setNum('Hour meter close', 1254.5); await wait(150);
+    await setNum('Compressor hour meter close', 1254.5); await wait(150);
     await p.screenshot({ path: `${OUT}/w3-page.png` });
 });
 await step('W4 add operator Raju right there; bit changed at 350 ft to KB-1023; save', async () => {
@@ -108,9 +108,9 @@ await step('W6 re-bore with no new drilling: hours only, 0 ft/hr', async () => {
     }, T); await wait(500);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
     const s = await sheet();
-    const start = await app(() => document.querySelector('.tt-sheet input[aria-label="Hour meter start"]')?.value);
+    const start = await app(() => document.querySelector('.tt-sheet input[aria-label="Compressor hour meter start"]')?.value);
     check('W6a start = Ravi bill close 1254.5; "No new drilling"', start === '1254.5' && /No new drilling/.test(s.txt), { start, t: s.txt.slice(0, 300) });
-    await setNum('Hour meter close', 1257); await wait(150);
+    await setNum('Compressor hour meter close', 1257); await wait(150);
     const r = await app(() => document.querySelector('.tt-sheet .wkp-result')?.innerText.replace(/\s+/g, ' '));
     check('W6b 2.5 hrs · 0 ft/hr (no new drilling)', /2\.5 hrs · 0 ft\/hr \(no new drilling\)/.test(r), r);
     await app(() => [...document.querySelectorAll('.tt-sheet .tt-btn')].find((b) => /Save work details/.test(b.innerText)).click()); await wait(500);
@@ -131,13 +131,23 @@ await step('W7 Bills → Reminders: bills without work details', async () => {
     const c = await app(() => { const x = document.getElementById('workDueCard'); return { shown: !!x && !x.hidden, txt: x?.innerText.replace(/\s+/g, ' '), inBox: !!x?.closest('#remindersBox') }; });
     check('W7a "1 bill need(s) work details" (not quotations, not before 15 Dec), in Reminders', c.shown && /^🛠️\s*1 bill needs work details/.test(c.txt) && c.inBox, c);
     await app(() => document.getElementById('workDueCard').click()); await wait(400);
+    const log = await sheet();
+    check('W7b tap → Work log (owner 7-A): SM-103 under Needs details', log.title === 'Work log' && /Needs details \(1\)/.test(log.txt) && /SM-103/.test(log.txt) && !/SM-80/.test(log.txt), log.txt.slice(0, 200));
+    await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /SM-103/.test(b.innerText)).click()); await wait(400);
     const s = await sheet();
-    check('W7b tap → that bill\'s work page', /SM-103/.test(s.txt), s.txt.slice(0, 120));
+    check('W7b2 tap the bill → its work page on top', s.title === 'Work details' && /SM-103/.test(s.txt), s.txt.slice(0, 120));
     await app(() => [...document.querySelectorAll('.tt-sheet .wkp-chip')].find((x) => /Kumar/.test(x.innerText)).click());
-    await setNum('Hour meter close', 1261); await wait(100);
+    await setNum('Compressor hour meter close', 1261); await wait(100);
     await app(() => [...document.querySelectorAll('.tt-sheet .tt-btn')].find((b) => /Save work details/.test(b.innerText)).click()); await wait(500);
     const hidden = await app(() => document.getElementById('workDueCard').hidden);
     check('W7c filled → card gone', hidden === true);
+    const lg = await sheet();
+    check('W7d Work log behind it now shows This month (nothing needs details)', lg?.title === 'Work log' && /SM-103/.test(lg.txt) && /Done/.test(lg.txt), lg?.txt.slice(0, 200));
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(500);
+    const tile = await app(() => [...document.querySelectorAll('.menu-tile')].find((t) => /Work log/.test(t.innerText))?.innerText.replace(/\s+/g, ' '));
+    check('W7e Menu has a Work log tile', /Work log Every bore · operator, hours, bit/.test(tile || ''), tile);
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
 });
 await step('W9 manager: adds new, views saved; edits only when the owner allows', async () => {
     await app(() => {
@@ -148,20 +158,21 @@ await step('W9 manager: adds new, views saved; edits only when the owner allows'
     await app(() => { window.boreBillApp.brand.workEditManagers = false; window.boreBillApp.openBillDetailModal('nw1'); }); await wait(400);
     const go = await app(() => document.querySelector('#bdmWorkRow .sbv-work-go')?.textContent);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    const ro = await app(() => ({ note: !!document.querySelector('.tt-sheet .wkp-ro'), dis: document.querySelector('.tt-sheet input[aria-label="Hour meter close"]')?.disabled, save: [...document.querySelectorAll('.tt-sheet .tt-btn')].some((b) => /Save work details/.test(b.innerText)) }));
+    const ro = await app(() => ({ note: !!document.querySelector('.tt-sheet .wkp-ro'), dis: document.querySelector('.tt-sheet input[aria-label="Compressor hour meter close"]')?.disabled, save: [...document.querySelectorAll('.tt-sheet .tt-btn')].some((b) => /Save work details/.test(b.innerText)) }));
     check('W9a manager, saved work: View only', role === 'manager' && go === 'View' && ro.note && ro.dis && !ro.save, { role, go, ro });
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await app(() => { window.boreBillApp.closeBillDetailModal?.(); window.boreBillApp.brand.workEditManagers = true; window.boreBillApp.openBillDetailModal('nw1'); }); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    const ed = await app(() => ({ dis: document.querySelector('.tt-sheet input[aria-label="Hour meter close"]')?.disabled, save: [...document.querySelectorAll('.tt-sheet .tt-btn')].some((b) => /Save work details/.test(b.innerText)) }));
+    const ed = await app(() => ({ dis: document.querySelector('.tt-sheet input[aria-label="Compressor hour meter close"]')?.disabled, save: [...document.querySelectorAll('.tt-sheet .tt-btn')].some((b) => /Save work details/.test(b.innerText)) }));
     check('W9b owner switched it on: manager can edit', !ed.dis && ed.save, ed);
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await app(() => { window.boreBillApp.closeBillDetailModal?.(); window.boreBillApp.brand.workEditManagers = false; window.boreBillApp.openBillDetailModal('q1'); });
     await app(() => window.boreBillApp.closeBillDetailModal?.());
     await app((T) => { const a = window.boreBillApp; a.history.unshift({ id: 'nw2', billNo: 'SM-104', billDate: T, createdAt: `${T}T23:59:30Z`, custName: 'New2', snapshot: { docType: 'INVOICE', totalDepth: 400 }, payments: [] }); a.openBillDetailModal('nw2'); }, T); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    const add = await app(() => ({ dis: document.querySelector('.tt-sheet input[aria-label="Hour meter close"]')?.disabled, save: [...document.querySelectorAll('.tt-sheet .tt-btn')].some((b) => /Save work details/.test(b.innerText)) }));
+    const add = await app(() => { const st = document.querySelector('.tt-sheet input[aria-label="Compressor hour meter start"]'); return { dis: document.querySelector('.tt-sheet input[aria-label="Compressor hour meter close"]')?.disabled, save: [...document.querySelectorAll('.tt-sheet .tt-btn')].some((b) => /Save work details/.test(b.innerText)), start: st?.value, locked: st?.readOnly, hint: document.querySelector('.tt-sheet .wkp-hint')?.textContent }; });
     check('W9c manager can always add new work details', !add.dis && add.save, add);
+    check('W9d manager: Start = last close, locked; "Only the owner can change it." (owner 2-A)', add.start !== '' && add.locked === true && /Only the owner can change it/.test(add.hint || ''), add);
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await app(() => window.boreBillApp.closeBillDetailModal?.());
     await app(() => localStorage.removeItem('drillrig_access_v1'));
