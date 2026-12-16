@@ -45,3 +45,8 @@
 @media (prefers-reduced-motion: reduce) {
     .tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog { animation: none !important; }
 }
+
+/* A popup is open (html.popup-open, src/ui/scrollLock.js): the page behind it does not scroll
+   (owner 16 Dec 2026). The popup's own list still scrolls. (No overscroll-behavior on the popup's
+   children: on a chip row it stopped a swipe from scrolling the popup's list.) */
+html.popup-open, html.popup-open body { overflow: hidden !important; }

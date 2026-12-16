@@ -57,6 +57,7 @@ import { initCustSuggest } from './features/customers/custSuggest.js';
 import { initAppFeel } from './platform/appFeel.js';
 import { initCustSearchFocus } from './features/bill/custSearchFocus.js';
 import { initUnsavedGuards } from './ui/unsavedGuard.js';
+import { initScrollLock } from './ui/scrollLock.js';
 import { initLiveBill } from './features/bill/liveBill.js';
 import { initDeskBill } from './features/bill/deskBill.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
@@ -119,6 +120,7 @@ async function boot() {
         initRigBar(window.boreBillApp);
         if (FEATURES.pipeStock) initStockUI(window.boreBillApp);
         if (FEATURES.agents) initAgents(window.boreBillApp); // agents / brokers: New Bill booking, Customers → Agents
+        initScrollLock(); // popup open = the page behind it does not scroll (16 Dec 2026)
         initAppFeel(); // installed app: long press = no browser link menu / word selection
         initCustSuggest(window.boreBillApp); // Add Customer: name / mobile / place suggestions
         initCustSearchFocus(); // phones: customer search moves to the top while typing

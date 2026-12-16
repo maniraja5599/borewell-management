@@ -1,7 +1,7 @@
 {
   "name": "drillrig-borewell-billing",
   "private": true,
-  "version": "2.83.1",
+  "version": "2.83.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "e2e:buybill": "node e2e/buybill.e2e.mjs",
     "e2e:diesel": "node e2e/diesel.e2e.mjs",
     "e2e:storage": "node e2e/storage.e2e.mjs",
+    "e2e:popupscroll": "node e2e/popupscroll.e2e.mjs",
     "e2e:all": "node e2e/run-all.mjs",
     "e2e": "node e2e/billing.e2e.mjs && node e2e/rates.e2e.mjs && node e2e/report.e2e.mjs && node e2e/signin.e2e.mjs && node e2e/cash.e2e.mjs && node e2e/attendance.e2e.mjs && node e2e/pipes.e2e.mjs && node e2e/changes.e2e.mjs && node e2e/audit.e2e.mjs && node e2e/agents.e2e.mjs && node e2e/sublock.e2e.mjs && node e2e/welcome.e2e.mjs && node e2e/help.e2e.mjs && node e2e/units.e2e.mjs && node e2e/admin.e2e.mjs",
     "e2e:help": "node e2e/help.e2e.mjs",
