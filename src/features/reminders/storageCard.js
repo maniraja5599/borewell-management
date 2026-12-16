@@ -7,7 +7,7 @@
 // The cloud line: signed in and nothing waiting → safe in the cloud; signed in with changes still
 // on the phone only → keep the app open with the internet on; not signed in or never synced (test login) → not in the cloud.
 import { el } from '../../ui/sheet.js';
-import { getAccess } from '../../cloud/access.js';
+import { getAccess, can, isOwnerOrLocal } from '../../cloud/access.js';
 import { unsyncedCount, getSyncInfo } from '../../cloud/sync.js';
 import { storage } from '../../data/storage.js';
 
@@ -37,7 +37,7 @@ export function smallUsed(ls) {
 let failed = false;
 let paint = null;
 /** A save on this phone failed (storage error handler / saveToStorage). */
-export function markStorageFailed() { failed = true; setTimeout(() => paint?.(), 0); }
+export function markStorageFailed() { failed = true; setTimeout(() => paint?.(true), 0); }
 
 /** Does writing still fail? A 20 kB check write in localStorage, and changes still waiting for IndexedDB. */
 function stillFailing() {
@@ -65,8 +65,17 @@ export function initStorageCard(app) {
     const cardEl = el('button', { type: 'button', class: 'sh-billcard st-full', id: 'storageCard', hidden: true });
     anchor.insertAdjacentElement('beforebegin', cardEl);
     let busy = false;
-    paint = async () => {
-        if (busy) return;
+    let again = false; // asked while busy: paint once more after
+    let unsentAt = 0;
+    let unsentN = 0;
+    // Changes not in the cloud yet: counting them goes through every record, so at most every 30 s
+    // (the card can stay for days at 90 %); a failed save counts again at once.
+    const unsentNow = (fresh) => {
+        if (fresh || Date.now() - unsentAt > 30000) { unsentN = unsyncedCount(app); unsentAt = Date.now(); }
+        return unsentN;
+    };
+    paint = async (fresh = false) => {
+        if (busy) { again = true; return; }
         busy = true;
         try {
             if (failed && !stillFailing()) failed = false; // saves work again
@@ -74,7 +83,7 @@ export function initStorageCard(app) {
             // In the cloud only when sync runs for this phone and has finished once (the test login and
             // a phone that never synced are not).
             const signedIn = Boolean(getAccess() && getSyncInfo()?.lastSyncAt);
-            const unsent = (failed || pct >= NEAR * 100) && signedIn ? unsyncedCount(app) : 0;
+            const unsent = (failed || pct >= NEAR * 100) && signedIn ? unsentNow(fresh) : 0;
             const w = storageWarn({ failed, pct, signedIn, unsent });
             if (!w) { cardEl.hidden = true; return; }
             cardEl.classList.toggle('is-full', w.level === 'full');
@@ -83,9 +92,14 @@ export function initStorageCard(app) {
                 el('span', { class: 'sh-bc-tx' }, [el('strong', { text: w.title }), el('small', { text: w.text })]),
                 el('span', { class: 'sh-bc-go', text: 'Backup ›' })
             );
-            cardEl.onclick = () => { app.switchTab('tab-brand'); setTimeout(() => app.switchSettingsView?.('set-view-vault'), 50); };
+            // Backup only for those who have it in the Menu (owner, Bills tick); others get the Menu.
+            const backup = can('bills') || isOwnerOrLocal();
+            cardEl.onclick = () => { app.switchTab('tab-brand'); if (backup) setTimeout(() => app.switchSettingsView?.('set-view-vault'), 50); };
             cardEl.hidden = false;
-        } catch { /* ignore */ } finally { busy = false; }
+        } catch { /* ignore */ } finally {
+            busy = false;
+            if (again) { again = false; setTimeout(() => paint(true), 0); }
+        }
     };
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const res = orig(tabId, ...rest); if (tabId === 'tab-history') paint(); return res; };

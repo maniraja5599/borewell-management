@@ -56,4 +56,10 @@ await step('ST6 nearly full (95 %) → amber "Phone storage 95% full"', async ()
     check('ST6 amber card "Phone storage 95% full" with the cloud line', c.shown && !c.red && /Phone storage 95% full/.test(c.text) && /download a backup soon/.test(c.text), c);
     await p.screenshot({ path: `${OUT}/ST6-near.png` });
 });
+await step('ST7 360 px phone: the card fits (no text cut, nothing off the screen)', async () => {
+    await p.setViewport({ width: 360, height: 760, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await bills(); await wait(700);
+    const f = await app(() => { const c = document.getElementById('storageCard'); const r = c.getBoundingClientRect(); return { right: r.right <= innerWidth, wide: document.documentElement.scrollWidth <= innerWidth, h: Math.round(r.height) }; });
+    check('ST7 card inside 360 px, page not wider than the screen', f.right && f.wide && f.h > 40, f);
+    await p.screenshot({ path: `${OUT}/ST7-360.png` });
+});
 await finish();
