@@ -14575,6 +14575,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 .signin-gate .cs-ticker:hover .cs-tk-track,
 .signin-gate .cs-ticker:focus-within .cs-tk-track { animation-play-state: paused; }
 @keyframes csTicker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.signin-gate .cs-ticker.is-still .cs-tk-track { animation: none; }
 .signin-gate .cs-tk-group { display: flex; gap: 8px; padding-right: 8px; }
 .signin-gate .cs-tk-chip {
     display: inline-flex;
@@ -15533,8 +15534,9 @@ html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog){
 .bb-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 4px; }
 .bb-add .tt-btn { justify-content: center; border: 1.5px dashed #86efac; background: #f0fdf4; color: #166534; }
 .bb-form { margin: 2px 0 8px; padding: 10px; border: 1.5px solid #86efac; border-radius: 14px; background: #fff; }
-.bb-form-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.bb-form-h strong { font: 800 13px Inter, sans-serif; color: #0f172a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* + Bit / + Hammer: the form is a small popup of its own now (owner Q1-A, 16 Dec 2026). */
+.bb-form.is-pop { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.bb-form.is-pop .tt-acts { margin-top: 14px; }
 .bb-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 4px; }
 .bb-bt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 9px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
 .bb-bt.is-on { border: 2px solid #15803d; background: #f0fdf4; padding: 7.5px 8.5px; }
@@ -15584,9 +15586,27 @@ html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog){
 .tl-dl-acts { flex-wrap: wrap; }
 .tl-dl-acts:has(> :nth-child(3)) > .is-pri { flex-basis: 100%; order: -1; }
 /* while an item is being typed (or the keyboard is up) the total bar must not cover Add */
-.bb-foot.is-static, html.kb-fit .bb-foot { position: static; box-shadow: none; }
+html.kb-fit .bb-foot { position: static; box-shadow: none; }
 .tl-dl-acts > .tl-dl-edit { flex: 0 0 44px; padding: 0; }
 .tl-dl-acts:has(> :nth-child(3)):not(:has(> :nth-child(4))):has(> .tl-dl-edit) > .is-pri { flex-basis: auto; order: 0; }
 .tl-delask { margin-top: 8px; border-color: #fecaca; background: #fff7f7; }
 .tl-delask p { margin: 0 0 8px; font: 600 12.5px/1.45 Inter, sans-serif; color: #7f1d1d; }
 .tt-item-body .tt-btn[hidden] { display: none; }
+
+/* Menu → Staff popup (owner Q2-A, 16 Dec 2026): today, Mark attendance, then three rows. */
+.sf-today { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-radius: 18px; background: #052e16; color: #fff; padding: 14px; box-shadow: 0 8px 20px rgba(5, 46, 22, .2); }
+.sf-stat { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sf-stat small { font: 700 12px/1.2 Inter, sans-serif; color: #bbf7d0; }
+.sf-stat strong { font: 800 24px/1 var(--pp-head, 'Plus Jakarta Sans', Inter, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-stat strong span { font-size: 15px; color: #bbf7d0; }
+.sf-note { font: 600 12px/1.25 Inter, sans-serif; color: #fde68a; }
+.sf-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.sf-bar span { display: block; height: 100%; background: #4ade80; border-radius: inherit; }
+.tt-btn.sf-mark { margin-top: 12px; min-height: 48px; font-size: 15px; }
+.sf-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.sf-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; font-family: Inter, sans-serif; }
+.sf-row:active { background: #f8fafc; }
+.sf-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sf-row-t strong { font: 800 14px/1.25 Inter, sans-serif; color: #0f172a; }
+.sf-row-t small { font: 600 12px/1.3 Inter, sans-serif; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-chev { color: #94a3b8; font: 700 20px/1 Inter, sans-serif; }

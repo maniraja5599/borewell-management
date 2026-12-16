@@ -300,8 +300,8 @@ await step('12b coming soon', async () => {
             sideScroll: document.documentElement.scrollWidth > innerWidth
         };
     });
-    check('12b Settings shows 2 "Coming soon" tiles (Vehicles and Stock are live) with 3D icons; each opens WhatsApp', c.shown && c.names.join('|') === 'Staff|Profit & Loss'
-        && c.links && c.art && c.badges === 2 && !c.sideScroll, c);
+    check('12b Settings shows 1 "Coming soon" tile (Vehicles, Stock and Staff are live) with a 3D icon; it opens WhatsApp', c.shown && c.names.join('|') === 'Profit & Loss'
+        && c.links && c.art && c.badges === 1 && !c.sideScroll, c);
 });
 
 // ---------- 12c. other items in the casing card + discount while recording a payment ----------

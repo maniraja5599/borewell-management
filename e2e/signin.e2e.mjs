@@ -20,6 +20,7 @@ const gate = () => app(() => {
         legal: [...g.querySelectorAll('.sg-legal a')].map((a) => a.getAttribute('href')),
         soon: [...g.querySelectorAll('.sg-hero #signInComingSoon .cs-tk-group:not([aria-hidden]) .cs-tk-chip')].map((a) => ({ name: a.querySelector('.cs-tk-name').textContent, wa: a.href.startsWith('https://wa.me/918300030123?text='), art: !!a.querySelector('svg linearGradient, svg radialGradient') })),
         soonLoop: g.querySelectorAll('#signInComingSoon .cs-tk-group[aria-hidden="true"] .cs-tk-chip[tabindex="-1"]').length,
+        still: g.querySelector('#signInComingSoon')?.classList.contains('is-still') && getComputedStyle(g.querySelector('#signInComingSoon .cs-tk-track')).animationName === 'none',
         caps: [...g.querySelectorAll('.sg-slider .sg-cap')].map((c) => c.textContent),
         dots: g.querySelectorAll('.sg-slider .sg-dot').length,
         buttonOnScreen: (g.querySelector('#signInGateButton')?.getBoundingClientRect().bottom || 1e9) <= innerHeight,
@@ -47,9 +48,9 @@ await step('S1 new phone', async () => {
     const slid = await app(() => ({ cur: [...document.querySelectorAll('#signInGate .sg-dot')].findIndex((d) => d.getAttribute('aria-current') === 'true'),
         x: getComputedStyle(document.querySelector('#signInGate .sg-slides')).transform }));
     check('S1 tapping the 3rd dot shows the WhatsApp slide', slid.cur === 2 && slid.x !== 'none', slid);
-    check('S1 "Coming soon" strip under the title: 2 chips with 3D icons (Stock is live), each opens WhatsApp; Google button still on the first screen',
-        g && g.soon.map((t) => t.name).join('|') === 'Staff|Profit & Loss' && g.soon.every((t) => t.wa && t.art) && g.soonLoop === 2 && g.buttonOnScreen,
-        g && { soon: g.soon, loop: g.soonLoop, onScreen: g.buttonOnScreen });
+    check('S1 "Coming soon" strip under the title: 1 chip (Stock and Staff are live) with a 3D icon, standing still, opens WhatsApp; Google button still on the first screen',
+        g && g.soon.map((t) => t.name).join('|') === 'Profit & Loss' && g.soon.every((t) => t.wa && t.art) && g.soonLoop === 0 && g.still && g.buttonOnScreen,
+        g && { soon: g.soon, loop: g.soonLoop, still: g.still, onScreen: g.buttonOnScreen });
     await p.screenshot({ path: `${OUT}/s1_gate.png` });
 });
 

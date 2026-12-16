@@ -34,7 +34,7 @@ export function attendanceLine() {
     return s.unmarked === active.length ? `Today not marked · ${active.length} working` : `Today ${s.present + s.half} at work · ${s.unmarked} not marked`;
 }
 
-export function openAttendance(app) {
+export function openAttendance(app, { tab: startTab = 'day' } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Attendance')); return; }
     const rigs = visibleRigs();
     const officeToo = isOwnerOrLocal() || getRole() === 'office';
@@ -42,7 +42,11 @@ export function openAttendance(app) {
         ? [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo ? [{ key: OFFICE, label: 'Office' }] : [])]
         : [{ key: LOCAL, label: '' }];
     let place = places.some((p) => p.key === getCurrentRig()?.id) ? getCurrentRig().id : places[0].key;
-    let tab = 'day';
+    // Nobody working here (e.g. all workers are in the Office): open where the workers are, so
+    // "Mark attendance today" in Menu → Staff never lands on an empty list (phone test, 16 Dec 2026).
+    const hasWorkers = (key) => readWorkers().some((w) => w && isActive(w) && (key === LOCAL || (key === OFFICE ? !w.rigId : w.rigId === key)));
+    if (!hasWorkers(place)) place = places.find((p) => hasWorkers(p.key))?.key || place;
+    let tab = startTab === 'wages' ? 'wages' : 'day';
     let date = todayYmd();
     let open = null; // worker id with an open money form: `${id}:advance` | `${id}:wage`
     let expanded = null; // worker row kept open across redraws

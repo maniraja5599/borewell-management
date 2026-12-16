@@ -61,10 +61,11 @@ export const HELP_TOPICS = [
             'Type the hour meter close reading. Start is the last close of this rig.',
             'You see the hours and ft/hr. Re-bore: only the new drilling below the old bore counts.',
             'Tick the operator, bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
+            'A new bit not in Stock yet? Tap + New bit (or + New hammer): the purchase opens. After Save bill it is ticked here.',
             'Tap Save work details. Missing ones show in 🔔 Notifications (top bar).'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr.',
-        ui: ['Add work details', 'Save work details', '+ Bit changed in this bore'],
+        ui: ['Add work details', 'Save work details', '+ Bit changed in this bore', 'New bit', 'New hammer'],
         go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed'
     },
     {
@@ -73,13 +74,13 @@ export const HELP_TOPICS = [
         steps: [
             'Menu → Stock → Bits & hammers → Add purchase.',
             'Tap who you bought from (or New distributor).',
-            'Tap + Bit: pick the brand, type the Bit ID. The last price fills in. Add & next bit for more bits.',
+            'Tap + Bit: a small box opens. Pick the brand, type the Bit ID. The last price fills in. Tap Add to bill (or Add & next bit for more bits).',
             'Tap + Hammer for a hammer. Remove a wrong one with ✕.',
             'Choose Paid now (goes to Expenses) or Pay later, then tap Save bill.',
             'Distributors tab: what you owe each one, Pay, Call, and who sells cheaper.'
         ],
         example: '2 Mission bits at ₹9,200 + one 9″ Atlas hammer at ₹41,000 from Balaji Traders, Pay later = ₹59,400 owed to Balaji. Pay ₹9,400 → ₹50,000 left.',
-        ui: ['Add purchase', 'Add & next bit', 'Pay later', 'Save bill', 'Distributors', 'Best value'],
+        ui: ['Add purchase', 'Add to bill', 'Add & next bit', 'Pay later', 'Save bill', 'Distributors', 'Best value'],
         go: null, words: 'bit hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
     },
     {
@@ -96,6 +97,31 @@ export const HELP_TOPICS = [
         example: 'Support lorry tank 3,000 L. 2,000 L at ₹94.50 with ₹1.50 off → You pay ₹1,86,000 (₹93.00 per litre). Compressor uses about 35 L per hour.',
         ui: ['Into which vehicle?', 'Discount', 'You pay', 'Litres are right, save anyway', 'Tank now', 'Tank settings', 'Diesel tank'],
         go: null, words: 'diesel fuel tank litre litres bunk discount vehicle lorry compressor low alert hour meter per hour per bore'
+    },
+    {
+        id: 'staff-wages', group: 'money', icon: 'hard-hat', title: 'Staff: attendance and wages',
+        short: 'Who came to work today, advances and what you owe each one.',
+        steps: [
+            'Tap Menu, then Staff. You see who is at work today and the wages to pay.',
+            'Tap Mark attendance today. Tap each person: present, half day or absent. All present marks everyone at once.',
+            'Tap Wages & advances: Give advance or Pay for each person. It comes out of your cash in hand.',
+            'Tap Workers to add a new operator, driver or helper and their wage per day.'
+        ],
+        example: 'Kumar ₹900 a day, Ravi ₹600, Selvam ₹700, all present today = ₹2,200 wages for the day.',
+        ui: ['Staff', 'Mark attendance today', 'All present', 'Wages & advances', 'Give advance', 'Workers'],
+        go: null, words: 'staff worker workers attendance present absent half day wages salary advance coolie labour operator driver helper payroll'
+    },
+    {
+        id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses and cash in hand',
+        short: 'Diesel, food, repairs: what was spent and the cash with you.',
+        steps: [
+            'Tap Menu, then Expenses & cash.',
+            'Tap Expense, pick the type, type the amount. Diesel has its own button.',
+            'Cash in hand shows what is with you. Hand over gives cash to the owner.'
+        ],
+        example: 'Cash in hand ₹10,000. Food ₹1,200 and a repair ₹1,440 → ₹7,360 left.',
+        ui: ['Expenses & cash', 'Expense', 'Cash in hand', 'Hand over'],
+        go: null, words: 'expense expenses cash spent kharcha food repair diesel petty cash hand over'
     },
     {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',

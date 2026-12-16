@@ -34,6 +34,8 @@ export class StorageMixin {
                 storage.setList(key, data, changed);
             }
             else storage.setRaw(key, JSON.stringify(data));
+            // One event for every saved list, so open screens (Staff popup, Menu lines) can redraw.
+            try { window.dispatchEvent(new CustomEvent('drillrig:saved', { detail: { key } })); } catch { /* ignore */ }
             return true;
         } catch (e) {
             this.showToast('⚠️ Storage full — NOT saved! Download a backup, then remove old bills or use a smaller logo.');

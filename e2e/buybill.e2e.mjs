@@ -50,35 +50,35 @@ await step('B1 Stock → Bits & hammers → Add purchase opens the purchase bill
     const t = await top();
     check('B1 purchase bill: FROM cards Balaji Traders + Sri Murugan, + Bit / + Hammer, Paid now / Pay later', /New purchase/.test(t) && /Balaji Traders/.test(t) && /Sri Murugan/.test(t) && /Bit/.test(t) && /Pay later/.test(t), t.slice(0, 500));
 });
-await step('B1b + Hammer opened but nothing typed → Save bill adds nothing', async () => {
+await step('B1b + Hammer opens a small popup on top; Cancel adds nothing', async () => {
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][1].click()); await wait(300);
-    await app(() => document.querySelector('.bb-go').click()); await wait(300);
-    const r = await app(() => ({ items: document.querySelectorAll('.bb-it').length, open: !!document.querySelector('.bb-form'), txt: [...document.querySelectorAll('.tt-sheet')].pop().innerText, toast: window.__toasts.length }));
-    check('B1b no hammer added, "Tap Add to put the hammer in the bill.", still open', r.items === 0 && r.open && /Tap Add to put the hammer in the bill\./.test(r.txt) && r.toast === 0, { ...r, txt: r.txt.slice(0, 200) });
-    await app(() => document.querySelector('.bb-form-h .bb-x').click()); await wait(200);
+    const pop = await app(() => document.querySelector('.tt-sheet.bb-item-sheet h2')?.textContent || '');
+    await clickIn(/^Cancel$/); await wait(300);
+    const r = await app(() => ({ items: document.querySelectorAll('.bb-it').length, pop: !!document.querySelector('.bb-item-sheet'), bill: !!document.querySelector('.bb-add'), toast: window.__toasts.length }));
+    check('B1b "Add a hammer" popup; Cancel → closed, no hammer, bill still open', pop === 'Add a hammer' && r.items === 0 && !r.pop && r.bill && r.toast === 0, { pop, ...r });
 });
 await step('B2 Balaji → + Bit: Mission, last price 9,200 filled; Add & next bit keeps price', async () => {
     await app(() => [...document.querySelectorAll('.bb-dc')].find((x) => /Balaji/.test(x.innerText)).click()); await wait(200);
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][0].click()); await wait(300);
-    const f = await app(() => ({ price: document.getElementById('bbPrice').value, on: document.querySelector('.bb-bt.is-on')?.innerText || '', head: document.querySelector('.bb-form-h')?.innerText || '' }));
-    check('B2a Mission ticked, "Last ₹9,200 here", price 9200, "from Balaji Traders"', /Mission/.test(f.on) && /9,200 here/.test(f.on) && f.price === '9200' && /from Balaji Traders/.test(f.head), f);
+    const f = await app(() => ({ price: document.getElementById('bbPrice').value, on: document.querySelector('.bb-bt.is-on')?.innerText || '', head: document.querySelector('.bb-item-sheet .tt-head')?.innerText || '' }));
+    check('B2a Mission ticked, "Last ₹9,200 here", price 9200, "From Balaji Traders"', /Mission/.test(f.on) && /9,200 here/.test(f.on) && f.price === '9200' && /From Balaji Traders/.test(f.head), f);
     await type('#bbCode', 'kb-31');
     await clickIn(/^Add & next bit$/); await wait(300);
     const g = await app(() => ({ items: document.querySelectorAll('.bb-it').length, code: document.getElementById('bbCode')?.value, price: document.getElementById('bbPrice')?.value, foc: document.activeElement?.id }));
     check('B2b 1 item, Bit ID empty and focused, price kept', g.items === 1 && g.code === '' && g.price === '9200' && g.foc === 'bbCode', g);
     await type('#bbCode', 'KB-31');
-    await clickIn(/^Add$/); await wait(300);
+    await clickIn(/^Add to bill$/); await wait(300);
     const err = await top();
     check('B2c same Bit ID twice in one bill: refused', /KB-31 is already in your list/.test(err), err.slice(0, 200));
     await type('#bbCode', 'KB-32');
-    await clickIn(/^Add$/); await wait(300);
+    await clickIn(/^Add to bill$/); await wait(300);
     check('B2d 2 bits in the bill', await app(() => document.querySelectorAll('.bb-it').length) === 2);
 });
 await step('B3 + Hammer 9″ Atlas 41,000 → total ₹59,400', async () => {
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][1].click()); await wait(300);
     await pick(/^9″/); await wait(200);
     await type('#bbPrice', '41000');
-    await clickIn(/^Add$/); await wait(300);
+    await clickIn(/^Add to bill$/); await wait(300);
     const t = await app(() => ({ n: document.querySelectorAll('.bb-it').length, tot: document.querySelector('.bb-foot-t b')?.textContent, sub: document.querySelector('.bb-foot-t span')?.textContent, rows: [...document.querySelectorAll('.bb-it-t b')].map((b) => b.textContent) }));
     check('B3 3 items, Atlas hammer 9″ OB, total ₹59,400, "2 bits, 1 hammer"', t.n === 3 && t.tot === '₹59,400' && /2 bits, 1 hammer/.test(t.sub) && t.rows.some((r) => /Atlas hammer 9″/.test(r)), t);
     await p.screenshot({ path: `${OUT}/bill.png` });
@@ -109,9 +109,10 @@ await step('B6 Sri Murugan → New purchase → 1 bit paid now → one Expenses 
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][0].click()); await wait(300);
     const price = await app(() => document.getElementById('bbPrice').value);
     await type('#bbCode', 'KB-40');
+    await clickIn(/^Add to bill$/); await wait(300);
     await app(() => document.querySelector('.bb-go').click()); await wait(500);
     const toast = await app(() => window.__toasts.pop() || '');
-    check('B6 Sri Murugan picked, price 9500 from last time, typed bit added on Save, "1 bit saved · ₹9,500 in Expenses"', /Sri Murugan/.test(on) && price === '9500' && /1 bit saved · ₹9,500 in Expenses/.test(toast), { on, price, toast });
+    check('B6 Sri Murugan picked, price 9500 from last time, bit added, "1 bit saved · ₹9,500 in Expenses"', /Sri Murugan/.test(on) && price === '9500' && /1 bit saved · ₹9,500 in Expenses/.test(toast), { on, price, toast });
 });
 await step('B7 Bits & hammers: Best value medals; bit row shows the distributor', async () => {
     await pick(/^Bits & hammers$/); await wait(300);
@@ -141,7 +142,7 @@ await step('B8 office with only the Stock tick: no due, no Expenses switch', asy
     await clickIn(/^Add purchase$/); await wait(300);
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][0].click()); await wait(200);
     await type('#bbCode', 'KB-77');
-    await clickIn(/^Add$/); await wait(200);
+    await clickIn(/^Add to bill$/); await wait(200);
     const sw = await app(() => !!document.querySelector('.tt-sheet .sh-toggle'));
     check('B8 office (stock only): no Due / No due, no Expenses switch', !/Due/.test(t) && !/No due/.test(t) && !sw, { t: t.slice(0, 300), sw });
 });

@@ -1,6 +1,9 @@
 // Bits & hammers purchase bill (owner pick P1, canvas BitDealer2, 15 Dec 2026):
 // FROM (distributor cards) → ITEMS (+ Bit / + Hammer, brand tiles, price filled from the last
 // one) → Paid now / Pay later → total bar → Save bill. Logic: buyMath.js.
+// + Bit / + Hammer open a small popup on top (owner pick Q1-A, canvas StaffBits, 16 Dec 2026)
+// instead of a form inside the list. Work details can open this bill straight at that popup
+// (start: 'bit' | 'hammer', Q1-B) and pick the new tool when it is saved.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, currentUser } from '../../cloud/access.js';
 import { el, btn, input, seg, openSheet } from '../../ui/sheet.js';
@@ -21,10 +24,11 @@ export const canExpense = () => isOwnerOrLocal() || can('expenses');
 /** Distributors for chips / cards (bits & hammers + the owner's saved list). */
 export const dealersOf = (app) => dealerNames({ tools: readTools(), saved: app?.brand?.dealers || [] });
 
-export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet = {}, onSaved } = {}) {
+export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet = {}, onSaved, start = null } = {}) {
     let dealer = startDealer || '';
     let items = [];
-    let adding = null; // 'bit' | 'hammer' | null
+    let adding = null; // 'bit' | 'hammer' | null — the item popup is open
+    let itemSheet = null;
     let payLater = false;
     let toExp = canExpense();
     // item form state
@@ -56,7 +60,35 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
         newBrandIn.hidden = true;
         const p = suggestPrice(readTools(), { kind: adding, size: adding === 'bit' ? '6.5' : hSize, brand: b, dealer });
         if (p && (!priceIn.value || priceAuto)) { priceIn.value = String(p); priceAuto = true; }
-        render();
+        paintItem();
+    }
+
+    /** The small "Add a bit / hammer" popup on top of the bill. */
+    function openItem(kind) {
+        if (itemSheet) return;
+        adding = kind;
+        brand = knownBrands(readTools(), kind)[0] || '';
+        codeIn.value = '';
+        priceIn.value = '';
+        priceAuto = false;
+        newBrandIn.hidden = true;
+        itemSheet = openSheet({
+            title: kind === 'bit' ? 'Add a bit' : 'Add a hammer',
+            sub: dealer ? `From ${dealer}` : 'Bits & hammers', ic: kind === 'bit' ? 'drill' : 'hammer',
+            onClose: () => {
+                itemSheet = null; adding = null; brand = ''; priceIn.value = ''; priceAuto = false; codeIn.value = '';
+                mmIn.value = String(NEW_BIT_MM['6.5']);
+                render();
+            }
+        });
+        itemSheet.body.closest('.tt-sheet')?.classList.add('bb-item-sheet');
+        if (brand) pickBrand(brand); else paintItem();
+        if (kind === 'bit') setTimeout(() => codeIn.focus(), 60);
+    }
+    function paintItem() {
+        if (!itemSheet) return;
+        itemSheet.body.replaceChildren(itemForm());
+        paintIcons();
     }
 
     function dealerCards() {
@@ -85,7 +117,7 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     }
 
     function itemRow(x, i) {
-        const name = x.tool === 'bit' ? `${x.brand || 'Bit'} bit · ${x.code}` : `${x.brand} hammer ${TOOL_SIZES.find((s) => s.key === x.size)?.label || ''}`;
+        const name = x.tool === 'bit' ? `${x.brand ? `${x.brand} bit` : 'Bit'} · ${x.code}` : `${x.brand} hammer ${TOOL_SIZES.find((s) => s.key === x.size)?.label || ''}`;
         const sub = x.tool === 'bit' ? `${x.newMm || NEW_BIT_MM['6.5']} mm · 6.5″` : (x.code ? `No. ${x.code}` : 'No number');
         return el('div', { class: 'bb-it' }, [
             el('span', { class: 'bb-bl', style: `background:${nameColor(x.brand || x.tool)}`, text: String(x.brand || x.tool).slice(0, 3).toUpperCase() }),
@@ -114,14 +146,12 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
         if (typedBrand) { newBrandIn.hidden = false; newBrandIn.value = brand; }
         codeIn.placeholder = kind === 'bit' ? 'e.g. KB-1031' : 'If it has one';
         codeIn.setAttribute('aria-label', kind === 'bit' ? 'Bit ID' : 'Hammer number');
-        const head = `+ ${kind === 'bit' ? 'Bit' : 'Hammer'}${dealer ? ` — from ${dealer}` : ''}`;
-        return el('div', { class: 'bb-form' }, [
-            el('div', { class: 'bb-form-h' }, [el('strong', { text: head }), el('button', { type: 'button', class: 'bb-x', 'aria-label': 'Close', onclick: () => { adding = null; render(); } }, [icon('x')])]),
+        return el('div', { class: 'bb-form is-pop' }, [
             kind === 'hammer' ? seg('bbHSize', TOOL_SIZES, hSize, (v) => { hSize = v; if (brand) pickBrand(brand); }) : null,
             el('div', { class: 'sh-lab', text: 'BRAND' }),
             el('div', { class: 'bb-bts' }, [
                 ...brands.map(tile),
-                el('button', { type: 'button', class: `bb-bt is-new${typedBrand || !newBrandIn.hidden ? ' is-on' : ''}`, onclick: () => { brand = ''; newBrandIn.hidden = false; newBrandIn.value = ''; render(); newBrandIn.focus(); } }, [el('b', { text: '+ New brand' })])
+                el('button', { type: 'button', class: `bb-bt is-new${typedBrand || !newBrandIn.hidden ? ' is-on' : ''}`, onclick: () => { brand = ''; newBrandIn.hidden = false; newBrandIn.value = ''; paintItem(); newBrandIn.focus(); } }, [el('b', { text: '+ New brand' })])
             ]),
             newBrandIn,
             el('div', { class: 'bb-row' }, [
@@ -131,8 +161,8 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
             kind === 'bit' ? el('label', { class: 'bb-f is-mm' }, [el('span', { text: 'New size (mm)' }), mmIn]) : null,
             priceAuto && brand ? el('p', { class: 'bb-hint', text: `Price filled from your last ${brand} ${kind}. Change it if it is different.` }) : null,
             el('div', { class: 'tt-acts is-two' }, [
-                kind === 'bit' ? btn('Add & next bit', { onclick: () => addItem(true) }) : btn('Cancel', { onclick: () => { adding = null; render(); } }),
-                btn('Add', { kind: 'pri', ic: 'plus', onclick: () => addItem(false) })
+                kind === 'bit' ? btn('Add & next bit', { onclick: () => addItem(true) }) : btn('Cancel', { onclick: () => itemSheet?.close() }),
+                btn('Add to bill', { kind: 'pri', ic: 'plus', onclick: () => addItem(false) })
             ])
         ]);
     }
@@ -149,14 +179,15 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
             newMm: kind === 'bit' ? mmIn.value : null, price: priceIn.value
         };
         const r = checkItem(item, { dealer, date: dateIn.value, rigId: rigId || 'local', tools: readTools(), items: items.map((x) => ({ ...x, status: 'active' })) });
-        if (r.error) { sheet.say(r.error); return; }
-        sheet.say('');
+        if (r.error) { itemSheet?.say(r.error); return; }
         items.push({ tool: r.tool.tool, size: r.tool.size, brand: r.tool.brand, code: r.tool.code, newMm: r.tool.newMm, price: r.tool.price });
         codeIn.value = '';
-        if (!next) { adding = null; brand = ''; priceIn.value = ''; priceAuto = false; mmIn.value = String(NEW_BIT_MM['6.5']); }
         markChanged();
+        if (!next) { itemSheet?.close(); return; } // closing draws the bill again
         render();
-        if (next) setTimeout(() => codeIn.focus(), 30);
+        paintItem();
+        itemSheet?.say(`Added ${r.tool.code || 'the bit'} · ${items.length} in the bill`, true);
+        setTimeout(() => codeIn.focus(), 30);
     }
 
     const totalEl = el('b', {});
@@ -173,9 +204,9 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
             ...dealerCards(),
             lab('ITEMS', el('span', { class: 'bb-date' }, [dateIn])),
             ...items.map(itemRow),
-            adding ? itemForm() : el('div', { class: 'bb-add' }, [
-                btn('Bit', { kind: 'soft', ic: 'plus', onclick: () => { adding = 'bit'; brand = knownBrands(readTools(), 'bit')[0] || ''; if (brand) pickBrand(brand); else render(); setTimeout(() => codeIn.focus(), 30); } }),
-                btn('Hammer', { kind: 'soft', ic: 'plus', onclick: () => { adding = 'hammer'; brand = knownBrands(readTools(), 'hammer')[0] || ''; codeIn.value = ''; if (brand) pickBrand(brand); else render(); } })
+            el('div', { class: 'bb-add' }, [
+                btn('Bit', { kind: 'soft', ic: 'plus', onclick: () => openItem('bit') }),
+                btn('Hammer', { kind: 'soft', ic: 'plus', onclick: () => openItem('hammer') })
             ]),
             el('div', { class: 'sh-lab', text: 'PAYMENT' }),
             el('div', { class: 'sh-tabs bb-pay', role: 'radiogroup' }, [['now', 'Paid now'], ['later', 'Pay later']].map(([k, t]) => el('button', {
@@ -184,7 +215,7 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
             }))),
             payLater ? el('p', { class: 'bb-hint', text: dealer ? `Added to what you owe ${dealer}. Pay it from Bits & hammers → Distributors.` : 'Choose who you bought from above.' })
                 : canExpense() && billTotal(items) > 0 ? el('button', { type: 'button', class: `sh-toggle${toExp ? ' is-on' : ''}`, 'aria-pressed': String(toExp), onclick: () => { toExp = !toExp; render(); } }, [el('span', { class: 'sh-sw', 'aria-hidden': 'true' }), el('span', { text: 'Also add to Expenses (paid in cash)' })]) : null,
-            el('div', { class: `bb-foot${adding ? ' is-static' : ''}` }, [
+            el('div', { class: 'bb-foot' }, [
                 el('div', { class: 'bb-foot-t' }, [totalEl, totalSub]),
                 el('button', { type: 'button', class: 'bb-go', onclick: () => saveBill() }, [icon('check'), el('span', { text: 'Save bill' })])
             ]),
@@ -196,14 +227,8 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     }
 
     function saveBill() {
-        // An item the user typed (ID or own price) but did not Add yet: add it first. A form that was
-        // only opened (brand / price filled in by the app) is not an item (audit 15 Dec 2026).
-        if (adding && (codeIn.value.trim() || (priceIn.value.trim() && !priceAuto))) {
-            const before = items.length;
-            addItem(false);
-            if (items.length === before) return;
-        }
-        if (adding && !items.length) { sheet.say(`Tap Add to put the ${adding} in the bill.`); return; }
+        // The item popup covers the bill, so an item is always Added (or the popup closed) first.
+        if (itemSheet) return;
         const tools = readTools();
         const res = makeBuy({ dealer, date: dateIn.value, items, payLater, rigId: rigId || 'local' }, { tools });
         if (res.error) { sheet.say(res.error); return; }
@@ -237,5 +262,6 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     }
 
     render();
+    if (start === 'bit' || start === 'hammer') openItem(start);
     return sheet;
 }

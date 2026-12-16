@@ -4,8 +4,8 @@
 import { comingSoonVoteLink } from '../../config/plans.js';
 
 export const COMING_SOON = [
-    // Vehicles left this list on 13 Dec 2026 (Menu → Vehicles), Stock on 16 Dec 2026 (Menu → Stock).
-    { key: 'staff', title: 'Staff', sub: 'Attendance & wages', ask: 'staff management' },
+    // Vehicles left this list on 13 Dec 2026 (Menu → Vehicles), Stock and Staff on 16 Dec 2026
+    // (Menu → Stock, Menu → Staff). ART.staff stays: the Menu's Staff tile uses it.
     { key: 'pnl', title: 'Profit & Loss', sub: 'Profit on every bore', ask: 'the profit & loss report' }
 ];
 
@@ -90,7 +90,10 @@ export function buildComingSoonTicker({ id = 'signInComingSoon' } = {}, doc = do
     wrap.setAttribute('aria-label', 'Coming soon to DrillRig');
     wrap.innerHTML = '<span class="cs-tk-label">Coming soon</span><div class="cs-tk-viewport"><div class="cs-tk-track"></div></div>';
     const track = wrap.querySelector('.cs-tk-track');
-    for (let copy = 0; copy < 2; copy++) {
+    // One feature left: it stands still (a single chip going round looks broken).
+    const still = COMING_SOON.length < 2;
+    if (still) wrap.classList.add('is-still');
+    for (let copy = 0; copy < (still ? 1 : 2); copy++) {
         const group = doc.createElement('div');
         group.className = 'cs-tk-group';
         if (copy) group.setAttribute('aria-hidden', 'true');

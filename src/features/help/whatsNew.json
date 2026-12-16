@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.85.0",
+        "date": "2026-12-16",
+        "headline": "👷 Staff and Expenses in Menu",
+        "items": [
+            {
+                "icon": "hard-hat",
+                "title": "Staff",
+                "text": "Menu → Staff: who is at work today, wages to pay, Mark attendance today, Wages & advances and Workers. Your old entries are all there."
+            },
+            {
+                "icon": "wallet",
+                "title": "Expenses & cash",
+                "text": "Menu → Expenses & cash: cash in hand, + Expense, + Diesel and this month's spending."
+            },
+            {
+                "icon": "shopping-cart",
+                "title": "Bits and hammers easier",
+                "text": "In a purchase, + Bit opens a small box on top. In Work details, + New bit buys one and ticks it on the bore."
+            }
+        ]
+    },
+    {
         "version": "2.84.0",
         "date": "2026-12-16",
         "headline": "🔔 Notifications",

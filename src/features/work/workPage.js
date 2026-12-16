@@ -4,16 +4,19 @@
 // ticked) with the bit's size in mm (starts at its last size, new bit 165 mm, − / + 0.5 mm; warns
 // below the owner's limit, default 160 mm), "+ Bit changed" / "+ Hammer changed" at a depth, a note.
 // Opens from the "Bill saved" screen, the saved bill's pop-up and the Bills reminder card.
+// "+ New bit" / "+ New hammer" chips open the purchase bill at its Add popup; the new tool is
+// picked here when the bill is saved (owner pick Q1-B, 16 Dec 2026).
 // Saved on the bill as bill.work (workMath.cleanWork) — the same data the old form saved, so old
 // fields (9″ OB hammer, water, bit mm) are kept when present.
 import { STORAGE_KEYS } from '../../data/storage.js';
-import { isOwnerOrLocal, getRole } from '../../cloud/access.js';
+import { isOwnerOrLocal, getRole, can } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { makeWorker } from '../workers/workersMath.js';
 import { readTools } from '../tools/toolsUI.js';
+import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
 import { cleanWork, checkWork, boreSpeed, closingBefore, lastWorkBefore, cachedToolUsage, lastMm, halfMm } from './workMath.js';
@@ -116,6 +119,24 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         }));
         if (onAdd) wrap.appendChild(el('button', { type: 'button', class: 'wkp-chip is-add', onclick: onAdd }, [icon('plus'), el('span', { text: addLabel || 'Add' })]));
         return wrap;
+    }
+
+    // "+ New bit" / "+ New hammer": buy it now (purchase bill on top), then it is picked here.
+    const canBuy = !ro && can('stock');
+    function buyChip(kind, pick) {
+        if (!canBuy) return {};
+        return {
+            addLabel: kind === 'bit' ? 'New bit' : 'New hammer',
+            onAdd: () => openBuyBill(app, {
+                rigId: billRigId(bill0) || null, start: kind,
+                onSaved: (res) => {
+                    const t = (res?.tools || []).find((x) => x.tool === kind);
+                    if (t) pick(t.id);
+                    render();
+                    sheet.body.dispatchEvent(new Event('change', { bubbles: true })); // "changes not saved"
+                }
+            })
+        };
     }
 
     function render() {
@@ -227,7 +248,8 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
             return el('div', { class: `wkp-sub${i ? ' is-change' : ''}` }, [
                 i ? el('div', { class: 'wkp-at' }, [el('span', { text: 'Changed at' }), at, el('span', { text: 'ft' }),
                     ro ? null : el('button', { type: 'button', class: 'wkp-link is-danger', text: 'Remove', onclick: () => { d.bits.splice(i, 1); render(); } })]) : null,
-                bitOpts.length || b.toolId ? chips(keepPicked(bitOpts, b.toolId), b.toolId, (v) => { b.toolId = v; b.mm = startMm(v); drawMm(); paintIcons(); }) : el('p', { class: 'wkp-empty', text: 'No bits in Stock for this rig yet.' }),
+                bitOpts.length || b.toolId || canBuy ? chips(keepPicked(bitOpts, b.toolId), b.toolId, (v) => { b.toolId = v; b.mm = startMm(v); drawMm(); paintIcons(); },
+                    buyChip('bit', (id) => { b.toolId = id; b.mm = startMm(id); })) : el('p', { class: 'wkp-empty', text: 'No bits in Stock for this rig yet.' }),
                 mmBox
             ]);
         });
@@ -240,7 +262,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
             hm2 = el('div', { class: 'wkp-sub is-change' }, [
                 el('div', { class: 'wkp-at' }, [el('span', { text: 'Changed at' }), at, el('span', { text: 'ft' }),
                     el('button', { type: 'button', class: 'wkp-link is-danger', text: 'Remove', onclick: () => { d.hammer2Id = ''; d.hammerChangeFt = ''; showHm2 = false; render(); } })]),
-                chips(keepPicked(hammerOpts, d.hammer2Id), d.hammer2Id, (v) => { d.hammer2Id = v; })
+                chips(keepPicked(hammerOpts, d.hammer2Id), d.hammer2Id, (v) => { d.hammer2Id = v; }, buyChip('hammer', (id) => { d.hammer2Id = id; }))
             ]);
         }
 
@@ -266,10 +288,10 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
             ]),
             el('section', { class: 'wkp-card' }, [
                 lbl('Hammer', el('small', { text: 'from Stock' })),
-                hammerOpts.length || d.hammerId ? chips(keepPicked(hammerOpts, d.hammerId), d.hammerId, (v) => { d.hammerId = v; }) : el('p', { class: 'wkp-empty', text: 'No hammers in Stock for this rig yet.' }),
+                hammerOpts.length || d.hammerId || canBuy ? chips(keepPicked(hammerOpts, d.hammerId), d.hammerId, (v) => { d.hammerId = v; }, buyChip('hammer', (id) => { d.hammerId = id; })) : el('p', { class: 'wkp-empty', text: 'No hammers in Stock for this rig yet.' }),
                 hm2 || (ro ? null : el('button', { type: 'button', class: 'wkp-link', text: '+ Hammer changed in this bore', onclick: () => { showHm2 = true; render(); } }))
             ]),
-            noTools ? el('button', { type: 'button', class: 'wkp-link', text: 'Add bits & hammers in Stock ›', onclick: () => app.openStock?.() }) : null,
+            noTools && !canBuy ? el('button', { type: 'button', class: 'wkp-link', text: 'Add bits & hammers in Stock ›', onclick: () => app.openStock?.() }) : null,
             el('section', { class: 'wkp-card' }, [lbl('Note'), note]),
             ro ? el('p', { class: 'wkp-ro' }, [icon('eye'), el('span', { text: 'View only. The owner can let managers edit saved work details (Team & Rigs).' })]) : null,
             el('p', { class: 'wkp-lock' }, [icon('lock'), el('span', { text: 'Not on the customer’s bill.' })]),
