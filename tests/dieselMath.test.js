@@ -121,6 +121,8 @@ describe('months and not marked', () => {
     it('old diesel without a vehicle', () => {
         const cash = [D('a', '2026-12-01', 10, undefined), D('b', '2026-12-01', 10, 'v_rig'), { ...D('c', '2026-12-01', 10, undefined), rigId: 'r2' }];
         expect(notMarked(cash, 'r1').map((e) => e.id)).toEqual(['a']);
+        // a deleted vehicle's diesel is "Not marked" too
+        expect(notMarked(cash, 'r1', new Set(['v_other'])).map((e) => e.id)).toEqual(['a', 'b']);
     });
 });
 

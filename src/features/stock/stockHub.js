@@ -210,7 +210,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     function dieselForm() {
         if (!can('expenses')) return [el('p', { class: 'sh-note', text: 'Diesel is entered in Expenses. Ask the owner to give you the Expenses tick.' })];
         return [dieselEditor(app, {
-            rigId, vehicleId,
+            rigId: cashRig(rigId), vehicleId, // one rig: Stock is "the whole company", the money entry gets the rig
             say: (t) => sheet.say(t),
             onSaved: (e) => {
                 sheet.close();

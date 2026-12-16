@@ -43,7 +43,10 @@ export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support'
 export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, onSaved, onCancel, say } = {}) {
     const v = existing || {};
     const vRig = existing ? existing.rigId : rigId;
-    let vehicles = rigVehicles(vRig);
+    // No rig in a company with rigs = an Office entry: it stays Office and goes into no tank.
+    const office = !vRig && visibleRigs().length > 0;
+    const vehiclesNow = () => (office ? [] : rigVehicles(vRig));
+    let vehicles = vehiclesNow();
     const lastVeh = readCash().find((e) => e?.type === 'diesel' && e.vehicleId && vehicles.some((x) => x.id === e.vehicleId))?.vehicleId;
     let vehicleId = existing ? (v.vehicleId || '') : (vehicles.some((x) => x.id === startVeh) ? startVeh : lastVeh || vehicles[0]?.id || '');
     let source = v.source || 'bunk';
@@ -128,7 +131,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     rateIn.oninput = discIn.oninput = update;
 
     function paint() {
-        vehicles = rigVehicles(vRig); // a tank size changed from the warning shows at once
+        vehicles = vehiclesNow(); // a tank size changed from the warning shows at once
         const bunks = bunkNames(readCash()).slice(0, 4);
         bunkIn.hidden = !bunk || bunks.includes(bunk);
         if (!bunkIn.hidden) bunkIn.value = bunk;
@@ -173,7 +176,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         if (saveBtn.disabled) return;
         const res = makeEntry({
             type: 'diesel', litres: litIn.value, rate: rateIn.value, disc: source === 'bunk' ? discIn.value : '', source, bunk,
-            paidBy, date: dateIn.value, note: noteIn.value, vehicleId, rigId: existing ? existing.rigId : cashRig(rigId)
+            paidBy, date: dateIn.value, note: noteIn.value, vehicleId: office ? '' : vehicleId, rigId: existing ? existing.rigId : rigId
         }, { existing, me: currentUser() || LOCAL_HOLDER });
         if (res.error) { say?.(res.error); return; }
         const cur = readCash();

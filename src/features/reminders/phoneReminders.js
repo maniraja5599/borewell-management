@@ -40,7 +40,8 @@ export function collectItems(today = todayYmd(), doc = document) {
     for (const [id, kind] of Object.entries(CARD_KIND)) {
         const c = doc.getElementById(id);
         if (!c || c.hidden) continue;
-        const title = (c.querySelector('strong')?.textContent || c.textContent || '').replace(/\s+/g, ' ').trim();
+        // Small Bills cards (low pipes, bit near the end, diesel low) keep their text in .sh-bc-tx: not the icon or "Stock ›".
+        const title = (c.querySelector('strong')?.textContent || c.querySelector('.sh-bc-tx')?.textContent || c.textContent || '').replace(/\s+/g, ' ').trim();
         const text = [...c.querySelectorAll('small')].map((s) => s.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
         if (title) out.push({ kind, title: title.slice(0, 80), text: text.slice(0, 200), on: today, until: addDays(today, 3) });
     }

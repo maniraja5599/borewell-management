@@ -270,7 +270,9 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         tankBox.hidden = t.key === 'bike';
         if (t.key === 'bike') return;
         if (t.key === 'rig' && !tankSize.value) tankSize.value = String(RIG_TANK);
-        if (!feeds) feeds = t.key === 'support' || t.key === 'compressor' ? 'compressor' : 'self';
+        // Switched away from Rig lorry before saving: the 400 L start was only for the rig lorry.
+        else if (t.key !== 'rig' && !t0 && tankSize.value === String(RIG_TANK)) tankSize.value = '';
+        if (!t0?.feeds) feeds = t.key === 'support' || t.key === 'compressor' ? 'compressor' : 'self';
         const warnRow = () => {
             const opts = [...WARN_PCTS.map((p) => ({ key: String(p), label: `${p}%` })), { key: 'l', label: 'Litres' }];
             return chips(`unTankW${uid}`, opts, { value: warnBy === 'l' ? 'l' : String(warnPct), onChange: (k) => {

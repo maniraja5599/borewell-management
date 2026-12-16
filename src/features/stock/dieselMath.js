@@ -221,6 +221,7 @@ export function dieselMonths(fills, bores, { today, months = 3, feeds = 'self' }
     return out;
 }
 
-/** Diesel entries of a rig with no vehicle (saved before per-vehicle tanks, or "Other"). */
-export const notMarked = (cash, rigId = null) => (Array.isArray(cash) ? cash : [])
-    .filter((e) => e && !e.deleted && e.type === 'diesel' && !e.vehicleId && (!rigId || e.rigId === rigId));
+/** Diesel entries of a rig in no tank: no vehicle (saved before per-vehicle tanks, or "Other"),
+ *  or a vehicle that was deleted since (known = ids of the vehicles there are now). */
+export const notMarked = (cash, rigId = null, known = null) => (Array.isArray(cash) ? cash : [])
+    .filter((e) => e && !e.deleted && e.type === 'diesel' && (!e.vehicleId || (known && !known.has(e.vehicleId))) && (!rigId || e.rigId === rigId));

@@ -19,8 +19,17 @@ const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const lit = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} L`;
 const monthLabel = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' });
 
-/** Level of one vehicle's tank right now. */
-export const levelOf = (app, v) => tankLevel(v, { cash: readCash(), bores: rigBores(app, v.rigId), today: todayYmd() });
+/** Level of one vehicle's tank right now. memo: share one rig's bores and the cash list between
+ *  the vehicles of one screen (big bill books: the bills are gone through once per rig, not per tank). */
+export function levelOf(app, v, memo = null) {
+    if (!memo) return tankLevel(v, { cash: readCash(), bores: rigBores(app, v.rigId), today: todayYmd() });
+    memo.cash ??= readCash();
+    // No fill and no "Tank now" for this vehicle yet: nothing to count, skip the bills.
+    if (!(v.tankReads?.length) && !memo.cash.some((e) => e?.vehicleId === v.id && !e.deleted)) return tankLevel(v, { cash: [], bores: [] });
+    memo.bores ??= new Map();
+    if (!memo.bores.has(v.rigId)) memo.bores.set(v.rigId, rigBores(app, v.rigId));
+    return tankLevel(v, { cash: memo.cash, bores: memo.bores.get(v.rigId), today: todayYmd() });
+}
 
 /** Short use text: "~35 L per hr" / "~45 L per bore" / "" */
 function useText(lv) {
@@ -40,8 +49,9 @@ export function tankRows(app, rigId, { onOpen } = {}) {
     const vs = rigVehicles(rigId).filter((v) => tankOf(v) || fillsOf(readCash(), v.id).length);
     if (!vs.length) return null;
     const list = readVehicles();
+    const memo = {};
     return el('div', { class: 'df-tanks' }, vs.map((v) => {
-        const lv = levelOf(app, v);
+        const lv = levelOf(app, v, memo);
         const pct = lv.pct === null ? 0 : Math.max(0, Math.min(100, lv.pct));
         const tone = lv.state === 'low' ? 'is-bad' : pct < 40 ? 'is-warn' : 'is-ok';
         const sub = [lv.tank ? `Tank ${lit(lv.tank.size)}` : 'Tank size not set', useText(lv) || (lv.state === 'learning' ? 'learning (needs 2 fills)' : '')].filter(Boolean).join(' · ');
@@ -84,7 +94,7 @@ export function openTank(app, v0, { onAdd } = {}) {
             ? `Uses about ${lv.rate.perHr} L per hour of the compressor (hour meter in work details) · about ${Math.round(lv.rate.perHr * (lv.rate.avgHrs || 0))} L per bore`
             : lv.rate.perBore ? `Uses about ${Math.round(lv.rate.perBore)} L per bore${feeds === 'compressor' ? ' (add the hour meter in work details to count per hour)' : ''}`
                 : 'Learning: after 2 fills with bores in between it knows how much a bore takes.';
-        const old = notMarked(readCash(), multiRig() ? vehicleRig(v.rigId) : null).length;
+        const old = notMarked(readCash(), multiRig() ? vehicleRig(v.rigId) : null, new Set(readVehicles().filter((x) => !x.deleted).map((x) => x.id))).length;
         sheet.body.replaceChildren(...[
             el('div', { class: 'tt-card df-big' }, [
                 el('span', { class: 'df-tem', 'aria-hidden': 'true', text: vehEmoji(v) }),
@@ -133,9 +143,10 @@ export function openTank(app, v0, { onAdd } = {}) {
 export function lowTanks(app) {
     const out = [];
     const rigs = unitRigs();
+    const memo = {};
     for (const v of readVehicles()) {
         if (!tankOf(v) || !rigs.some((r) => r.id === v.rigId)) continue;
-        const lv = levelOf(app, v);
+        const lv = levelOf(app, v, memo);
         if (lv.state === 'low') out.push({ v, lv, rigName: rigs.find((r) => r.id === v.rigId)?.name || '' });
     }
     return out.sort((a, b) => (a.lv.pct ?? 0) - (b.lv.pct ?? 0));
