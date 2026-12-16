@@ -183,7 +183,7 @@ export function phoneRow(app, repaint) {
     return el('div', { class: 'nt-phone is-off' }, [ic,
         el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Off' }), el('small', { text: 'A message on this phone when something is due, even when DrillRig is closed.' })]),
         btn('Turn on', { kind: 'pri', onclick: async () => {
-            try { await turnOn(app); app.showToast?.('Phone alerts are on'); } catch (e) { app.showToast?.(e.message); }
+            try { await turnOn(app); app.showToast?.('Phone alerts are on'); } catch (e) { app.showToast?.(`⚠️ ${e.message}`); }
             window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); repaint?.();
         } })]);
 }
