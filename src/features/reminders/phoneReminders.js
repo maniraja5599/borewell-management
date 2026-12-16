@@ -2,7 +2,8 @@
 // server, only when something is due. The app decides what is due — the same reminder cards it
 // shows on Bills, plus papers that fall due later — and keeps that list on the server with this
 // phone's push address (SQL 0034). The edge function "drillrig-push" sends it at the chosen hour.
-//   initPhoneReminders(app)     ask card in the reminders box, keeps the list fresh, opens on tap
+//   initPhoneReminders(app)     keeps the list fresh; a tap on the message opens the Notifications page
+//   phoneRow(app)               the Phone alerts row on the Notifications page
 //   openPhoneReminders(app)     on / off, time, what to send, test message
 // Owner and manager only; each phone turns it on for itself.
 import { getAccess, getRole } from '../../cloud/access.js';
@@ -151,49 +152,51 @@ export function openPhoneReminders(app) {
     return sheet;
 }
 
-const ASK_HIDE_DAYS = 30;
+/**
+ * The "📱 Phone alerts" row on top of the Notifications page (owner 3-A, 16 Dec 2026): Off → Turn on;
+ * On → "On · 8 AM · Change ›" (this page: time, what to send, test). null when this login cannot
+ * get them (not signed in as the owner or a manager).
+ */
+export function phoneRow(app, repaint) {
+    if (!allowed()) return null;
+    const s = read();
+    const ic = el('span', { class: 'nt-ph-ic', 'aria-hidden': 'true', text: '📱' });
+    if (!supported()) {
+        return el('div', { class: 'nt-phone' }, [ic, el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Not on this phone' }), el('small', { text: 'On iPhone, add DrillRig to the home screen first.' })])]);
+    }
+    if (s.on) {
+        return el('button', { type: 'button', class: 'nt-phone is-on', onclick: () => openPhoneReminders(app) }, [ic,
+            el('div', { class: 'nt-ph-tx' }, [el('strong', { text: `Phone alerts · On · ${hourText(HOURS.includes(s.hour) ? s.hour : 8)}` })]),
+            el('span', { class: 'nt-ph-go', text: 'Change ›' })]);
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+        return el('div', { class: 'nt-phone' }, [ic, el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Blocked' }), el('small', { text: 'Allow notifications for DrillRig in the phone settings, then come back.' })])]);
+    }
+    return el('div', { class: 'nt-phone is-off' }, [ic,
+        el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Off' }), el('small', { text: 'A message on this phone when something is due, even when DrillRig is closed.' })]),
+        btn('Turn on', { kind: 'pri', onclick: async () => {
+            try { await turnOn(app); app.showToast?.('Phone alerts are on'); } catch (e) { app.showToast?.(e.message); }
+            window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); repaint?.();
+        } })]);
+}
+
 export function initPhoneReminders(app) {
     if (typeof document === 'undefined') return;
     app.openPhoneReminders = () => openPhoneReminders(app);
-    const ask = el('div', { class: 'pr-ask', id: 'phoneRemAsk', hidden: true }, [
-        el('span', { class: 'pr-ask-ic', 'aria-hidden': 'true', text: '🔔' }),
-        el('div', { class: 'pr-ask-txt' }, [el('strong', { text: 'Get these on your phone' }), el('small', { text: 'One message every morning when something is due. Even when the app is closed.' })]),
-        el('div', { class: 'pr-ask-acts' }, [
-            btn('Turn on reminders', { kind: 'pri', onclick: async () => { try { await turnOn(app); app.showToast?.('Phone reminders are on'); } catch (e) { app.showToast?.(e.message); } paintAsk(); } }),
-            btn('Not now', { onclick: () => { write({ ...read(), askHideTill: Date.now() + ASK_HIDE_DAYS * 864e5 }); paintAsk(); } })
-        ])
-    ]);
-    const gear = el('button', { type: 'button', class: 'pr-gear', 'aria-label': 'Phone reminders', title: 'Phone reminders', onclick: () => openPhoneReminders(app) }, [icon('bell-ring')]);
-    function place() {
-        const box = document.getElementById('remindersBox');
-        if (!box) return false;
-        if (!ask.isConnected) box.querySelector('.rm-list')?.insertAdjacentElement('afterend', ask);
-        if (!gear.isConnected) box.querySelector('.rm-head')?.append(gear);
-        return true;
-    }
-    function paintAsk() {
-        if (!place()) return;
-        const s = read();
-        const show = supported() && allowed();
-        gear.hidden = !show;
-        ask.hidden = !show || Boolean(s.on) || (s.askHideTill || 0) > Date.now() || (typeof Notification !== 'undefined' && Notification.permission === 'denied');
-        paintIcons();
-    }
     // Keep the server's list fresh: when cards change, after sync, and on start.
     let t = null;
-    const later = () => { clearTimeout(t); t = setTimeout(() => { paintAsk(); pushItems(); }, 1500); };
+    const later = () => { clearTimeout(t); t = setTimeout(() => { pushItems(); }, 1500); };
     const mo = new MutationObserver(later);
     setTimeout(() => {
         for (const id of Object.keys(CARD_KIND)) { const c = document.getElementById(id); if (c) mo.observe(c, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true }); }
         later();
     }, 1200);
     window.addEventListener('drillrig:vehicles-changed', later);
-    window.addEventListener('drillrig:phone-reminders', paintAsk);
-    // Tap on the message: open Bills with the reminders box.
-    const openBox = () => { try { app.switchTab?.('tab-history'); setTimeout(() => document.getElementById('remindersBox')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400); } catch { /* ignore */ } };
-    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openBox(); });
+    // Tap on the message: the Notifications page.
+    const openPage = () => { try { app.openNotifications?.(); } catch { /* ignore */ } };
+    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(); });
     try {
         const u = new URL(location.href);
-        if (u.searchParams.get('reminders') === '1') { u.searchParams.delete('reminders'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(openBox, 1500); }
+        if (u.searchParams.get('reminders') === '1') { u.searchParams.delete('reminders'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(openPage, 1500); }
     } catch { /* ignore */ }
 }

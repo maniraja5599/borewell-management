@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.84.0",
+        "date": "2026-12-16",
+        "headline": "🔔 Notifications",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "Its own bell at the top",
+                "text": "Tap 🔔 next to Dashboard: the Notifications page opens with all your reminders. The number shows how many; red means something is expired or overdue."
+            },
+            {
+                "icon": "smartphone",
+                "title": "Phone alerts on the same page",
+                "text": "Turn phone alerts on or off at the top of the Notifications page. A tap on a DrillRig message on the phone opens this page too."
+            },
+            {
+                "icon": "list",
+                "title": "Bills is cleaner",
+                "text": "Bills shows one line, \"🔔 2 reminders ›\", in place of the big box."
+            }
+        ]
+    },
+    {
         "version": "2.83.0",
         "date": "2026-12-16",
         "headline": "Phone storage warning",

@@ -55,7 +55,7 @@ export function initWorkEntry(app) {
         if (!list.length) return;
         due.replaceChildren(
             el('span', { 'aria-hidden': 'true', text: '🛠️' }),
-            el('span', { class: 'sh-bc-tx', text: `${list.length} bill${list.length === 1 ? '' : 's'} need work details` }),
+            el('span', { class: 'sh-bc-tx', text: `${list.length} bill${list.length === 1 ? ' needs' : 's need'} work details` }),
             el('span', { class: 'sh-bc-go', text: 'Fill ›' })
         );
         due.onclick = () => openWorkPage(app, list[0].id);

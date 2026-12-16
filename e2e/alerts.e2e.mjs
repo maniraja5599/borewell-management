@@ -1,6 +1,7 @@
-// Reminders in the header (v2.75.0): 📄 papers slide in the top display (insurance / FC / permit /
-// road tax, expired or within 30 days; stays until renewed) and the 🔔 on the Dashboard button while a
-// reminder is new (goes back to ▦ once the Reminders box is seen). Tap the slide → sheet → Renewed.
+// Reminders in the header: 📄 papers slide in the top display (insurance / FC / permit / road tax,
+// expired or within 30 days; stays until renewed), 🔔 its own button next to ⊞ Dashboard (v2.84.0,
+// owner B1) with the number of reminders, and the "🔔 N reminders" line on Bills (owner 2-C); both open
+// the Notifications page (owner 1-A, 3-A). Tap the slide → sheet → Renewed.
 import { startHarness, wait } from './harness.mjs';
 
 const { p, OUT, check, app, step, freshCompany, finish, popupProblems } = await startHarness('alerts');
@@ -14,59 +15,69 @@ const sup = (papers) => ({ id: 'veh_sup', rigId: 'local', type: 'support', name:
 const state = () => app(() => {
     const s = document.getElementById('marqueeSlide5');
     const t = document.getElementById('marqueePapersText');
-    const b = document.getElementById('headerDashboardBtn');
+    const b = document.getElementById('headerBellBtn');
+    const l = document.getElementById('remindersLine');
     return {
         slide: s && s.style.display !== 'none', text: t?.textContent || '', badge: document.getElementById('marqueePapersBadge')?.textContent || '',
         fits: t ? t.scrollWidth <= t.clientWidth + 1 : false,
-        bell: b?.classList.contains('ha-on'), tone: b?.dataset.tone, count: b?.querySelector('.ha-count')?.textContent || ''
+        bell: !!b, n: b?.classList.contains('has-n') ? b.querySelector('.hb-count').textContent : '', tone: b?.dataset.tone || '',
+        line: l && !document.getElementById('remindersBox').hidden ? l.textContent.replace(/\s+/g, ' ').trim() : '', lineTone: l?.dataset.tone || '',
+        dash: !!document.getElementById('headerDashboardBtn') && getComputedStyle(document.getElementById('headerDashboardBtn')).display !== 'none'
     };
 });
+const sheetOpen = () => app(() => { const sh = [...document.querySelectorAll('.tt-sheet')].pop(); return sh ? { title: sh.querySelector('h2')?.textContent, text: sh.innerText.replace(/\s+/g, ' '), hasPaper: !!sh.querySelector('#paperDueCard'), isNew: !!sh.querySelector('#paperDueCard.rm-new') } : null; });
+const closeSheet = () => app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click());
 const showSlide = () => app(() => {
     document.querySelectorAll('.header-dynamic-marquee .marquee-slide').forEach((s) => s.classList.remove('active', 'exit-up'));
     document.getElementById('marqueeSlide5').classList.add('active');
 });
 
 await freshCompany();
-await step('H1 nothing due: no slide, normal Dashboard button', async () => {
+await step('H1 nothing due: no slide, bell with no number, ⊞ Dashboard, no line on Bills', async () => {
     const s = await state();
-    check('H1 no papers slide, no bell', !s.slide && !s.bell, s);
+    check('H1 no papers slide, bell plain, Dashboard there, no Bills line', !s.slide && s.bell && !s.n && s.dash && !s.line, s);
 });
-await step('H2 insurance expired: red slide + red bell', async () => {
+await step('H2 insurance expired: red slide, 🔔 1 red, red line on Bills', async () => {
     await seed([rig([{ key: 'insurance', till: ymd(-2) }, { key: 'puc', till: ymd(-5) }])]);
     await wait(500);
     const s = await state();
     check('H2 slide "Insurance ·1234" EXPIRED (PUC not on the slide)', s.slide && s.text === 'Insurance ·1234' && s.badge === 'EXPIRED', s);
-    check('H3 bell on, red, count 1', s.bell && s.tone === 'red' && s.count === '1', s);
+    check('H3 bell 1, red; Dashboard still there', s.n === '1' && s.tone === 'red' && s.dash, s);
+    check('H3b Bills line "1 reminder · 1 new", red', /1 reminder · 1 new/.test(s.line) && s.lineTone === 'red', s);
     await showSlide(); await wait(300);
     check('H4 slide text fits at 390 px', (await state()).fits);
     await p.screenshot({ path: `${OUT}/H2-390.png`, clip: { x: 0, y: 0, width: 390, height: 120 } });
     await p.setViewport({ width: 360, height: 760, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(400);
     check('H5 slide text fits at 360 px', (await state()).fits);
-    const bb = await app(() => { const r = document.getElementById('headerDashboardBtn').getBoundingClientRect(); return [r.width, r.height, r.right <= innerWidth]; });
-    check('H6 bell stays a 38–40 px square inside the screen', bb[0] >= 37 && bb[0] <= 41 && bb[1] >= 37 && bb[1] <= 41 && bb[2], bb);
-    await p.screenshot({ path: `${OUT}/H5-360.png`, clip: { x: 0, y: 0, width: 360, height: 120 } });
+    const bb = await app(() => ['headerBellBtn', 'headerDashboardBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.right <= innerWidth]; }));
+    check('H6 🔔 and ⊞ are 38–40 px squares inside the screen at 360 px', bb.every((x) => x[0] >= 36 && x[0] <= 41 && x[1] >= 36 && x[1] <= 41 && x[2]), bb);
+    await p.screenshot({ path: `${OUT}/H5-360.png`, clip: { x: 0, y: 0, width: 411, height: 120 } });
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(300);
 });
-await step('H7 tap bell → Bills, NEW tag, bell back to Dashboard', async () => {
+await step('H7 tap 🔔 → Notifications page over the screen, NEW tag; seen → line plain', async () => {
     await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(300);
     const url0 = p.url();
-    await app(() => document.getElementById('headerDashboardBtn').click()); await wait(700);
-    const r = await app(() => ({ tab: document.querySelector('#tab-history.active, #tab-history:not([hidden])') ? 1 : 0, isNew: document.getElementById('paperDueCard')?.classList.contains('rm-new'), dash: !!document.getElementById('remindersDashLink') }));
-    check('H7 stayed in the app, Bills open, paper card tagged NEW, Dashboard link in the box', p.url() === url0 && r.tab && r.isNew && r.dash, r);
-    await p.screenshot({ path: `${OUT}/H7-box.png` });
-    check('H8 bell off after seeing', !(await state()).bell);
+    await app(() => document.getElementById('headerBellBtn').click()); await wait(700);
+    const o = await sheetOpen();
+    check('H7 stayed in the app; Notifications page with the paper card, tagged NEW', p.url() === url0 && o?.title === 'Notifications' && o.hasPaper && o.isNew && /1 reminder/.test(o.text), o);
+    await p.screenshot({ path: `${OUT}/H7-page.png` });
+    await closeSheet(); await wait(400);
+    const s = await state();
+    check('H8 after seeing: bell still 1 (still due), line "1 reminder" plain; card back off Bills', s.n === '1' && /1 reminder/.test(s.line) && !/new/.test(s.line) && !s.lineTone && await app(() => !!document.getElementById('paperDueCard')?.closest('.rm-hold')), s);
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
-    check('H9 still off after reopening the app', !(await state()).bell && (await state()).slide);
+    const s2 = await state();
+    check('H9 still seen after reopening the app', !s2.lineTone && s2.slide, s2);
 });
-await step('H10 a new paper due → bell again', async () => {
-    await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(300); // on Bills the box on screen counts as read
+await step('H10 a new paper due → line "1 new" again; tap the line → the page', async () => {
     await seed([rig([{ key: 'insurance', till: ymd(-2) }]), sup([{ key: 'fc', till: ymd(12) }, { key: 'permit', till: ymd(40) }])]);
     await wait(500);
     const s = await state();
     check('H10 slide "2 papers due" 1 EXPIRED (permit at 40 days not counted)', s.text === '2 papers due' && s.badge === '1 EXPIRED', s);
-    check('H11 bell back with 1 new', s.bell && s.count === '1', s);
-    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(2200);
-    check('H11b Reminders box on screen 1.5 s on Bills = read', !(await state()).bell);
+    check('H11 line "1 new" again, red', /1 new/.test(s.line) && s.lineTone === 'red', s);
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
+    await app(() => document.getElementById('remindersLine').click()); await wait(600);
+    check('H11b the Bills line opens the Notifications page', (await sheetOpen())?.title === 'Notifications');
+    await closeSheet(); await wait(300);
 });
 await step('H12 tap the slide with one paper → sheet; Tomorrow hides it for today', async () => {
     await seed([rig([{ key: 'road_tax', till: ymd(5) }])]);

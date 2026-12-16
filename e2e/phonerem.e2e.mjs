@@ -64,4 +64,21 @@ await step('R8 manager has it, office does not', async () => {
     const o = await tileText();
     check('R8 manager: tile; office: no tile', /Phone reminders/.test(m) && !o, { m, o });
 });
+await step('R9 Notifications page (🔔): Phone alerts row Off → Turn on → On · 8 AM; office has no row', async () => {
+    await as('owner'); calls.length = 0;
+    await app(() => document.getElementById('headerBellBtn').click()); await wait(600);
+    const off = await app(() => document.querySelector('.tt-sheet .nt-phone')?.innerText.replace(/\s+/g, ' ') || '');
+    check('R9a page has "Phone alerts · Off" with Turn on', /Phone alerts · Off/.test(off) && /Turn on/.test(off), off);
+    await app(() => document.querySelector('.tt-sheet .nt-phone .tt-btn').click()); await wait(1200);
+    const on = await app(() => document.querySelector('.tt-sheet .nt-phone')?.innerText.replace(/\s+/g, ' ') || '');
+    check('R9b turned on (address saved), row now "Phone alerts · On · 8 AM · Change ›"', calls.some((c) => c[0] === 'save') && /Phone alerts · On · 8 AM/.test(on) && /Change/.test(on), { on, calls: calls.map((c) => c[0]) });
+    await p.screenshot({ path: `${OUT}/R9-page.png` });
+    await app(() => document.querySelector('.tt-sheet .nt-phone').click()); await wait(500);
+    check('R9c Change › opens the Phone reminders page', await app(() => [...document.querySelectorAll('.tt-sheet h2')].some((h) => h.textContent === 'Phone reminders')));
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    await as('office');
+    await app(() => document.getElementById('headerBellBtn').click()); await wait(600);
+    const o = await app(() => ({ row: !!document.querySelector('.tt-sheet .nt-phone'), title: document.querySelector('.tt-sheet h2')?.textContent }));
+    check('R9d office: Notifications page, no Phone alerts row', o.title === 'Notifications' && !o.row, o);
+});
 await finish();

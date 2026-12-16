@@ -129,7 +129,7 @@ await step('W7 Bills → Reminders: bills without work details', async () => {
         a.switchTab('tab-history');
     }, T); await wait(500);
     const c = await app(() => { const x = document.getElementById('workDueCard'); return { shown: !!x && !x.hidden, txt: x?.innerText.replace(/\s+/g, ' '), inBox: !!x?.closest('#remindersBox') }; });
-    check('W7a "1 bill need(s) work details" (not quotations, not before 15 Dec), in Reminders', c.shown && /^🛠️ 1 bill need work details/.test(c.txt) && c.inBox, c);
+    check('W7a "1 bill need(s) work details" (not quotations, not before 15 Dec), in Reminders', c.shown && /^🛠️\s*1 bill needs work details/.test(c.txt) && c.inBox, c);
     await app(() => document.getElementById('workDueCard').click()); await wait(400);
     const s = await sheet();
     check('W7b tap → that bill\'s work page', /SM-103/.test(s.txt), s.txt.slice(0, 120));

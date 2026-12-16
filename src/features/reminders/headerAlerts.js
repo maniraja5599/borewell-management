@@ -1,15 +1,15 @@
-// Reminders in the header (owner picked on canvas, 14 Dec 2026):
-//  • 🔔 on the Dashboard button: when a reminder in the Reminders box is NEW, the ▦ button turns
-//    into a red (expired / overdue) or amber bell with the count. It stays until the box has been
-//    seen (bell tapped, or the box on screen for a moment); then ▦ Dashboard comes back. Only a new
-//    reminder, or one that turns expired / overdue, brings the bell back.
+// Reminders in the header:
+//  • 🔔 its own button in the top bar, next to ⊞ Dashboard (owner B1, 16 Dec 2026): the number of
+//    reminders, red when one is expired / overdue, else amber; it shakes when one is new. Tap → the
+//    Notifications page (notifPage.js). The line on Bills ("🔔 2 reminders · 1 new ›", owner 2-C)
+//    opens the same page; it is red / amber only while something is new. Opening the page = seen.
 //  • 📄 papers slide in the top display: insurance, FC, permit and road tax expired or due within
 //    30 days. Stays every day until renewed ("Tomorrow" in its sheet hides it for today).
 // The cards themselves (and their logic) stay in their own files; this only reads them.
 import { todayYmd } from '../workers/workersMath.js';
 import { paperSlideItems, paperListForSlide, openPaperQuick, openPapers } from '../units/papersUI.js';
 import { vehicleTitle } from '../units/unitMath.js';
-import { ORDER } from './remindersBox.js';
+import { ORDER, shownIds } from './remindersBox.js';
 import { onAccessChange } from '../../cloud/access.js';
 
 export const SLIDE_PAPERS = ['insurance', 'fc', 'permit', 'road_tax'];
@@ -78,37 +78,58 @@ function shownCards() {
 
 export function initHeaderAlerts(app) {
     if (typeof document === 'undefined') return;
-    const btnEl = document.getElementById('headerDashboardBtn');
+    const dash = document.getElementById('headerDashboardBtn');
     const slide = document.getElementById('marqueeSlide5');
 
-    // ── 🔔 on the Dashboard button ──
-    let bell = null; let count = null; let lab = null; let shown = 0;
-    if (btnEl) {
-        bell = document.createElement('b'); bell.className = 'ha-bell'; bell.textContent = '🔔'; bell.setAttribute('aria-hidden', 'true');
-        count = document.createElement('b'); count.className = 'ha-count';
-        lab = document.createElement('b'); lab.className = 'ha-label'; lab.textContent = 'Alerts';
-        btnEl.append(bell, lab, count);
+    // ── 🔔 its own button in the top bar, next to ⊞ Dashboard (owner B1, 16 Dec 2026) ──
+    // Number = reminders now; red when one is expired / overdue, else amber; shakes when one is new.
+    // Tap → Notifications page. ⊞ stays Dashboard always.
+    let bellBtn = null; let count = null; let shown = 0;
+    if (dash) {
+        count = document.createElement('b'); count.className = 'hb-count';
+        bellBtn = document.createElement('button');
+        bellBtn.type = 'button'; bellBtn.id = 'headerBellBtn'; bellBtn.className = 'header-dashboard-btn header-bell-btn';
+        bellBtn.innerHTML = '<b class="hb-ic" aria-hidden="true">🔔</b>';
+        bellBtn.append(count);
+        dash.insertAdjacentElement('beforebegin', bellBtn);
+        bellBtn.addEventListener('click', () => app.openNotifications?.());
+    }
+    // The line on Bills (owner 2-C): "🔔 2 reminders · 1 new ›" where the Reminders box was.
+    const box = document.getElementById('remindersBox');
+    const line = box ? document.createElement('button') : null;
+    if (line) {
+        line.type = 'button'; line.className = 'rm-line'; line.id = 'remindersLine';
+        line.addEventListener('click', () => app.openNotifications?.());
+        box.prepend(line);
     }
     const paintBell = () => {
-        if (!btnEl) return;
+        const all = shownIds();
         const cards = shownCards();
         const sigs = alertSigs(cards);
         const fresh = unseenSigs(sigs, readSeen());
-        const on = fresh.length > 0;
-        const red = cards.some((c) => c.urgent && fresh.includes(alertSigs([c])[0]));
-        btnEl.classList.toggle('ha-on', on);
-        btnEl.dataset.tone = red ? 'red' : 'amber';
-        count.textContent = String(fresh.length);
-        btnEl.setAttribute('aria-label', on ? `${fresh.length} new reminder${fresh.length === 1 ? '' : 's'}` : 'Owner Executive Dashboard');
-        btnEl.title = on ? 'New reminders — tap to see' : 'Owner Executive Dashboard';
-        if (on && fresh.length > shown) {
-            btnEl.classList.remove('ha-shake');
-            void btnEl.offsetWidth;
-            btnEl.classList.add('ha-shake');
+        const red = cards.some((c) => c.urgent);
+        const tone = !all.length ? '' : red ? 'red' : 'amber';
+        if (bellBtn) {
+            bellBtn.dataset.tone = tone;
+            bellBtn.classList.toggle('has-n', all.length > 0);
+            count.textContent = String(all.length);
+            const label = all.length ? `Notifications: ${all.length} reminder${all.length === 1 ? '' : 's'}${fresh.length ? `, ${fresh.length} new` : ''}` : 'Notifications';
+            bellBtn.setAttribute('aria-label', label); bellBtn.title = label;
+            if (fresh.length > shown) { bellBtn.classList.remove('ha-shake'); void bellBtn.offsetWidth; bellBtn.classList.add('ha-shake'); }
         }
-        shown = on ? fresh.length : 0;
+        shown = fresh.length;
+        if (line) {
+            box.hidden = !all.length;
+            line.dataset.tone = fresh.length ? tone : '';
+            line.replaceChildren(
+                Object.assign(document.createElement('span'), { className: 'rm-line-ic', textContent: '🔔' }),
+                Object.assign(document.createElement('span'), { className: 'rm-line-tx', textContent: `${all.length} reminder${all.length === 1 ? '' : 's'}${fresh.length ? ` · ${fresh.length} new` : ''}` }),
+                Object.assign(document.createElement('span'), { className: 'rm-line-go', textContent: '›' })
+            );
+        }
     };
     let tagTimer = 0;
+    // Seen = the Notifications page was opened: new cards get a NEW tag there for 30 s.
     const markSeen = () => {
         const cards = shownCards();
         const sigs = alertSigs(cards);
@@ -121,26 +142,6 @@ export function initHeaderAlerts(app) {
         paintBell();
     };
     app.markRemindersSeen = markSeen;
-    btnEl?.addEventListener('click', (e) => {
-        if (!btnEl.classList.contains('ha-on')) return; // normal: open the dashboard
-        e.preventDefault();
-        app.switchTab?.('tab-history');
-        requestAnimationFrame(() => {
-            const box = document.getElementById('remindersBox');
-            box?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-            markSeen();
-        });
-    });
-    // Seen on Bills too: the box on screen for 1.5 s counts as read.
-    const box = document.getElementById('remindersBox');
-    if (box && typeof IntersectionObserver === 'function') {
-        let t = 0;
-        new IntersectionObserver((es) => {
-            const vis = es.some((x) => x.isIntersecting && x.intersectionRatio >= 0.5) && document.visibilityState === 'visible';
-            clearTimeout(t);
-            if (vis && btnEl?.classList.contains('ha-on')) t = setTimeout(markSeen, 1500);
-        }, { threshold: [0, 0.5] }).observe(box);
-    }
     window.addEventListener('drillrig:reminders-changed', paintBell);
 
     // ── 📄 papers slide ──

@@ -61,7 +61,7 @@ export const HELP_TOPICS = [
             'Type the hour meter close reading. Start is the last close of this rig.',
             'You see the hours and ft/hr. Re-bore: only the new drilling below the old bore counts.',
             'Tick the operator, bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
-            'Tap Save work details. Missing ones show in Bills → Reminders.'
+            'Tap Save work details. Missing ones show in 🔔 Notifications (top bar).'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr.',
         ui: ['Add work details', 'Save work details', '+ Bit changed in this bore'],
@@ -91,7 +91,7 @@ export const HELP_TOPICS = [
             'Menu → Stock → Add purchase → Diesel: tap the vehicle, type litres, rate and the discount per litre if any. Only "You pay" goes to Expenses.',
             'More litres than the tank can take shows a red box: Make it the right litres, Change tank size, or tick Litres are right.',
             'Stock shows about how much is left in each tank (compressor: per hour from the hour meter in work details). Not right? Tap the tank → Tank now and type what is in it.',
-            'When a tank goes below the warn level, a card shows in Reminders (and on the phone if reminders are on). It goes away after the next fill.'
+            'When a tank goes below the warn level, a card shows in 🔔 Notifications (and on the phone if Phone alerts are on). It goes away after the next fill.'
         ],
         example: 'Support lorry tank 3,000 L. 2,000 L at ₹94.50 with ₹1.50 off → You pay ₹1,86,000 (₹93.00 per litre). Compressor uses about 35 L per hour.',
         ui: ['Into which vehicle?', 'Discount', 'You pay', 'Litres are right, save anyway', 'Tank now', 'Tank settings', 'Diesel tank'],
