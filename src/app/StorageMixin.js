@@ -37,6 +37,7 @@ export class StorageMixin {
             return true;
         } catch (e) {
             this.showToast('⚠️ Storage full — NOT saved! Download a backup, then remove old bills or use a smaller logo.');
+            try { window.dispatchEvent(new CustomEvent('drillrig:storage-failed')); } catch { /* ignore */ } // Bills card (storageCard.js)
             return false;
         }
     }

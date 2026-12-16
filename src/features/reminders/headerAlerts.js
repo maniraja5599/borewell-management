@@ -60,7 +60,7 @@ export function alertSigs(cards) {
     return (cards || []).map((c) => `${c.id}|${c.key}|${c.urgent ? 'r' : 'a'}`);
 }
 export const unseenSigs = (sigs, seen) => sigs.filter((s) => !(seen || []).includes(s));
-export const URGENT_RE = /expired|overdue|\bover\b|\blate\b|past its life|ended/i;
+export const URGENT_RE = /expired|overdue|\bover\b|\blate\b|past its life|ended|not saved/i;
 
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') || []; } catch { return []; } };
 const writeSeen = (a) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(a.slice(0, 40))); } catch { /* ignore */ } };

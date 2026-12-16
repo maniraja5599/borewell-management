@@ -11,6 +11,7 @@ describe('1d reminders box', () => {
     });
     it('nothing to show = nothing', () => {
         expect(splitShown([], false)).toEqual({ all: [], shown: [], extra: 0 });
-        expect(ORDER[0]).toBe('paperDueCard');
+        expect(ORDER[0]).toBe('storageCard'); // phone storage full comes first
+        expect(ORDER[1]).toBe('paperDueCard');
     });
 });

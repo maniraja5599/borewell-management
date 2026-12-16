@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.83.0",
+        "date": "2026-12-16",
+        "headline": "Phone storage warning",
+        "items": [
+            {
+                "icon": "hard-drive",
+                "title": "Phone storage full",
+                "text": "If the phone has no room to save, a red card comes first in Reminders and in the phone message. It says if your data is safe in the cloud. It warns early at 90% full."
+            }
+        ]
+    },
+    {
         "version": "2.82.0",
         "date": "2026-12-16",
         "headline": "Tank now",

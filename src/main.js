@@ -71,6 +71,7 @@ import { initRemindersBox } from './features/reminders/remindersBox.js';
 import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
+import { initStorageCard } from './features/reminders/storageCard.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initAdvDiscChips } from './features/bill/advDiscChips.js';
@@ -108,6 +109,7 @@ async function boot() {
         setStorageErrorHandler((e) => {
             console.error('Save failed:', e);
             window.boreBillApp?.showToast('⚠️ Could not save to this phone — storage may be full. Download a backup now.');
+            try { window.dispatchEvent(new CustomEvent('drillrig:storage-failed')); } catch { /* ignore */ } // Bills card (storageCard.js)
         });
         // "Made with DrillRig" line on the bill: opens WhatsApp to the DrillRig team.
         const footerLink = document.getElementById('rcptDrillrigLink');
@@ -159,6 +161,7 @@ async function boot() {
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
         initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
         initToolLifeCard(window.boreBillApp); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
+        initStorageCard(window.boreBillApp); // phone storage full / nearly full: in the Reminders box (→ 🔔, phone), says if the data is safe in the cloud
         initDieselCard(window.boreBillApp); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
         initKbFit(); // phone keyboard: keep open sheets on screen
         if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); // work details after a bill (owner): saved screen + Reminders card
@@ -170,7 +173,7 @@ async function boot() {
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         initFirstBillGuide(window.boreBillApp); // New Bill: "Make your first bill" checklist until the first bill
-        initComingSoon(); // Settings: "Coming soon" tiles (Expenses, Staff, Stock, Profit & Loss)
+        initComingSoon(); // Settings: "Coming soon" tiles (Staff, Profit & Loss)
         applyNavIcons3d(); // bottom bar: 3D icons
         { const m = document.querySelector('.bottom-nav .b-nav-item[data-tab="tab-brand"] .b-nav-icon'); if (m) { m.classList.add('is-3d'); m.innerHTML = svg3d('menu', 26); } }
         fill3dIcons(); // Menu list + Rates list rows

@@ -418,6 +418,12 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .sh-billcard[hidden] { display: none; }
 .sh-bc-tx { flex: 1; min-width: 0; }
 .sh-bc-go { color: #c2410c; white-space: nowrap; }
+/* Phone storage card (features/reminders/storageCard.js): title + the cloud line; red when a save failed */
+.st-full .sh-bc-tx strong { display: block; }
+.st-full .sh-bc-tx small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: #7c2d12; }
+.st-full.is-full { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.st-full.is-full .sh-bc-go { color: #b91c1c; }
+.st-full.is-full .sh-bc-tx small { color: #7f1d1d; }
 
 /* Diesel per vehicle (features/stock/dieselForm.js, dieselUI.js) */
 .df-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

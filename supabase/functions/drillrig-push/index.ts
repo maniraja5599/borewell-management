@@ -15,7 +15,8 @@ const istNow = () => new Date(Date.now() + 330 * 60000);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 function message(items: Item[], kinds: string[], today: string) {
-    const due = items.filter((x) => x && x.title && kinds.includes(String(x.kind)) && (!x.on || x.on <= today) && (!x.until || x.until >= today));
+    // "Phone storage full" (kind storage, 16 Dec 2026) always goes: there is no switch for it.
+    const due = items.filter((x) => x && x.title && (x.kind === 'storage' || kinds.includes(String(x.kind))) && (!x.on || x.on <= today) && (!x.until || x.until >= today));
     if (!due.length) return null;
     const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
     if (due.length === 1) return { title: cut(due[0].title!, 60), body: cut(due[0].text || 'Open DrillRig to see it.', 180), n: 1 };

@@ -131,6 +131,7 @@ function writeLocal(app, local, changed) {
 
 function status(kind, text, extra = {}) {
     ctx?.onStatus?.({ kind, text, at: Date.now(), ...extra });
+    try { window.dispatchEvent(new CustomEvent('drillrig:sync-status', { detail: { kind } })); } catch { /* ignore */ } // storage card: "safe in the cloud" yet?
 }
 
 async function rpc(name, args) {
