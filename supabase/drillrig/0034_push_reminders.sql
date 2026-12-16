@@ -104,4 +104,7 @@ commit;
 --   select cron.schedule('drillrig-push-hourly', '0 * * * *', $$ select net.http_post(
 --       url := 'https://xfmienkhenkykgljprsk.supabase.co/functions/v1/drillrig-push',
 --       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-key', (select cron_key from drillrig.push_config where id = 1)),
---       body := '{"mode":"cron"}'::jsonb) $$);
+--       body := '{"mode":"cron"}'::jsonb,
+--       timeout_milliseconds := 30000) $$);
+--   (30 s wait, set 16 Dec 2026 with cron.alter_job: the function takes 5-6 s, and pg_net's default
+--   5 s logged every hourly run as "timed out" although the messages went out.)
