@@ -68,11 +68,19 @@ function b64ToBytes(s) {
     const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
 }
+// The raw database text ("permission denied for function ...") must never reach the user (audit 16 Dec 2026)
+export function plainRpcError(error) {
+    const t = `${error?.message || ''} ${error?.code || ''} ${error?.status || ''}`.toLowerCase();
+    if (/permission denied|jwt|not authenticated|unauthori|42501|pgrst30|\b401\b|\b403\b/.test(t)) return 'Please sign in again, then try.';
+    if (/failed to fetch|network|load failed|timeout|offline/.test(t)) return 'Could not reach DrillRig. Check the internet and try again.';
+    return 'Could not save on this phone. Try again.';
+}
 async function rpc(name, args) {
     const sb = await getSupabase();
-    const { data, error } = await sb.rpc(name, args);
-    if (error) throw new Error(error.message || 'Request failed');
-    return data;
+    let res;
+    try { res = await sb.rpc(name, args); } catch (e) { throw new Error(plainRpcError(e)); }
+    if (res.error) throw new Error(plainRpcError(res.error));
+    return res.data;
 }
 
 async function pushItems(force = false) {
