@@ -154,4 +154,19 @@ describe('Tank now (typed by hand)', () => {
         expect(lv.state).toBe('low'); // below 80 L (20 %)
         expect(tankLevel(addRead({ ...rig }, 200, { now: new Date('2026-12-09T09:00:00Z'), day: '2026-12-09' }).vehicle, { cash: [], bores }).level).toBe(200);
     });
+    it('learns the use from two Tank now readings when there is only one fill', () => {
+        const one = [D('d1', '2026-12-01', 300, 'v_rig')];
+        let v = addRead(rig, 380, { now: new Date('2026-12-01T12:00:00Z'), day: '2026-12-01' }).vehicle;
+        v = addRead(v, 80, { now: new Date('2026-12-06T09:00:00Z'), day: '2026-12-06' }).vehicle;
+        // 380 − 80 = 300 L over 3 bores (2, 3, 5 Dec) = 100 L per bore
+        const lv = tankLevel(v, { cash: one, bores, today: '2026-12-15' });
+        expect(lv.rate.perBore).toBe(100);
+        expect(lv.state).not.toBe('learning');
+        expect(lv.level).toBe(0); // 80 − 100 (8 Dec), never below 0
+        // a fill between the readings counts as used too: 380 + 300 − 80 = 600 L / 3 bores
+        const r = useRate([{ at: '2026-12-04T10:00:00Z', day: '2026-12-04', litres: 300 }], bores, { reads: readsOf(v), today: '2026-12-15' });
+        expect(r.perBore).toBe(200);
+        // fills first: two fills keep the fill-to-fill answer
+        expect(useRate(fillsOf(cash, 'v_rig'), bores, { reads: readsOf(v), today: '2026-12-15' }).perBore).toBe(150);
+    });
 });

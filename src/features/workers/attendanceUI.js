@@ -137,7 +137,7 @@ export function openAttendance(app) {
                     onclick: () => {
                         const res = makeEntry({ type, workerId: w.id, workerName: workerLabel(w), amount: amount.value, date: day.value, paidBy, note: note.value, rigId: w.rigId || null }, { me: me() });
                         if (res.error) { err.hidden = false; err.textContent = res.error; return; }
-                        save(app, STORAGE_KEYS.cash, [res.entry, ...readCash()]);
+                        if (!save(app, STORAGE_KEYS.cash, [res.entry, ...readCash()])) return; // storage full: the app says so
                         open = null;
                         sheet.say(`${type === 'advance' ? 'Advance' : 'Wages'} ${inr(res.entry.amount)} to ${w.name} saved.`, true);
                         render();

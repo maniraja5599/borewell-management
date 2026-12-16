@@ -58,6 +58,10 @@ describe('entries', () => {
         const v = mk({ type: 'diesel', litres: 20, source: 'vehicle', bunk: 'Lorry' });
         expect(v).toMatchObject({ amount: 0, rate: null, paidBy: null, source: 'vehicle' });
         expect(cashEffect(v)).toBe(0);
+        // a rate typed (or left from the last fill) never charges diesel taken from a vehicle
+        const v2 = mk({ type: 'diesel', litres: 20, rate: 94, disc: 1, paidBy: 'cash', source: 'vehicle', bunk: 'Rig lorry' });
+        expect(v2).toMatchObject({ amount: 0, rate: null, paidBy: null });
+        expect(cashEffect(v2)).toBe(0);
     });
 
     it('cash in from someone else needs a name; a changed type drops old fields', () => {
@@ -136,6 +140,7 @@ describe('cash in hand', () => {
     it('bunk names, most used first; titles', () => {
         const list = [mk({ type: 'diesel', litres: 1, rate: 90, bunk: 'IOC Mohanur' }), mk({ type: 'diesel', litres: 1, rate: 90, bunk: 'ioc mohanur' }), mk({ type: 'diesel', litres: 1, rate: 90, bunk: 'HP Namakkal' })];
         expect(bunkNames(list)).toEqual(['IOC Mohanur', 'HP Namakkal']);
+        expect(bunkNames([...list, mk({ type: 'diesel', litres: 5, source: 'vehicle', bunk: 'Rig lorry' })])).toEqual(['IOC Mohanur', 'HP Namakkal']);
         expect(entryTitle(list[0])).toBe('Diesel · 1 L');
         expect(entryLine(list[0])).toBe('₹90.00/L · IOC Mohanur');
         expect(entryTitle(mk({ type: 'in', amount: 5, from: 'other', fromName: 'Kumar' }))).toBe('Cash received from Kumar');

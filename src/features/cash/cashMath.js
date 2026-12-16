@@ -120,11 +120,12 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         const litres = numIn(input?.litres);
         if (litres === null || Number.isNaN(litres) || litres <= 0 || litres > 5000) return { error: 'Enter the litres (for example 50).' };
         const source = input?.source === 'vehicle' ? 'vehicle' : 'bunk';
-        const rate = numIn(input?.rate);
+        // Diesel taken from a vehicle cost nothing now (it was paid when that vehicle was filled).
+        const rate = source === 'vehicle' ? null : numIn(input?.rate);
         if (Number.isNaN(rate) || (rate !== null && (rate < 0 || rate > 500))) return { error: 'Enter the rate per litre (for example 92.50).' };
         if (source === 'bunk' && !(rate > 0)) return { error: 'Enter the rate per litre (for example 92.50).' };
         // Discount per litre (Dec 2026, owner 3-A): only the net "You pay" goes to Expenses / Money.
-        const disc = numIn(input?.disc);
+        const disc = source === 'vehicle' ? null : numIn(input?.disc);
         if (Number.isNaN(disc) || (disc !== null && (disc < 0 || (rate > 0 && disc >= rate)))) return { error: 'The discount must be less than the rate per litre.' };
         out.litres = r2(litres);
         out.rate = rate ? r2(rate) : null;
@@ -324,7 +325,7 @@ export function bunkNames(entries) {
     const n = new Map();
     for (const e of entries || []) {
         const b = text(e?.bunk, 60);
-        if (!b || e.type !== 'diesel') continue;
+        if (!b || e.type !== 'diesel' || e.source === 'vehicle') continue; // a vehicle's name is not a bunk
         const k = b.toLowerCase();
         const cur = n.get(k) || { name: b, count: 0 };
         cur.count += 1;

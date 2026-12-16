@@ -51,7 +51,8 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     let vehicleId = existing ? (v.vehicleId || '') : (vehicles.some((x) => x.id === startVeh) ? startVeh : lastVeh || vehicles[0]?.id || '');
     let source = v.source || 'bunk';
     let paidBy = v.paidBy || 'cash';
-    let bunk = v.bunk || bunkNames(readCash())[0] || '';
+    let bunk = v.source === 'vehicle' ? '' : (v.bunk || bunkNames(readCash())[0] || '');
+    let fromVeh = v.source === 'vehicle' ? (v.bunk || '') : ''; // "From a vehicle": which one (no cost)
     let sure = false; // "Litres are right, save anyway"
     const lastRate = readCash().find((e) => e?.type === 'diesel' && Number(e.rate) > 0)?.rate || '';
     const uid = existing ? existing.id.slice(-6) : 'n';
@@ -61,7 +62,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     const dateIn = input(`dfDate${uid}`, { type: 'date', value: v.date || todayYmd(), max: todayYmd() });
     const noteIn = input(`dfNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: v.note || '' });
     const bunkIn = input(`dfBunk${uid}`, { type: 'text', maxlength: '60', placeholder: source === 'vehicle' ? 'Which vehicle it came from' : 'Bunk name' });
-    bunkIn.oninput = () => { bunk = bunkIn.value.trim(); };
+    bunkIn.oninput = () => { if (source === 'vehicle') fromVeh = bunkIn.value.trim(); else bunk = bunkIn.value.trim(); };
 
     const root = el('div', { class: 'df' });
     const lab = (t) => el('div', { class: 'sh-lab', text: t });
@@ -82,8 +83,8 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
 
     function update() {
         const l = Number(litIn.value) || 0;
-        const r = Number(rateIn.value) || 0;
-        const d = Math.max(0, Number(discIn.value) || 0);
+        const r = source === 'vehicle' ? 0 : Number(rateIn.value) || 0;
+        const d = source === 'vehicle' ? 0 : Math.max(0, Number(discIn.value) || 0);
         const b = dieselBill(l, r, d);
         // tank line + warning
         const x = info();
@@ -94,7 +95,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
             const now = level === null ? `Tank ${lit(tank.size)}` : `Tank ${lit(tank.size)} · about ${lit(level)} in it`;
             tankLine.textContent = l > 0 && level !== null ? `${now} → after ${lit(Math.min(tank.size, level + l))}` : now;
             const room = tankRoom(x.lv, l);
-            if (room.over && source === 'bunk') {
+            if (room.over) {
                 blocked = !sure;
                 warnBox.hidden = false;
                 warnBox.replaceChildren(
@@ -132,11 +133,14 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
 
     function paint() {
         vehicles = vehiclesNow(); // a tank size changed from the warning shows at once
-        const bunks = bunkNames(readCash()).slice(0, 4);
-        bunkIn.hidden = !bunk || bunks.includes(bunk);
-        if (!bunkIn.hidden) bunkIn.value = bunk;
-        bunkIn.placeholder = source === 'vehicle' ? 'Which vehicle it came from' : 'Bunk name';
         const list = readVehicles();
+        const isVeh = source === 'vehicle';
+        // Bunk: the bunks used before. From a vehicle: the rig's other vehicles (no cost, no rate).
+        const bunks = isVeh ? vehicles.filter((x) => x.id !== vehicleId).map((x) => vehLabel(x, list)) : bunkNames(readCash()).slice(0, 4);
+        const cur = isVeh ? fromVeh : bunk;
+        bunkIn.hidden = !cur || bunks.includes(cur);
+        if (!bunkIn.hidden) bunkIn.value = cur;
+        bunkIn.placeholder = isVeh ? 'Which vehicle it came from' : 'Bunk name';
         root.replaceChildren(...[
             withSource ? el('div', { class: 'sh-chips' }, [
                 chip('From a bunk', source === 'bunk', () => { source = 'bunk'; paint(); }),
@@ -148,21 +152,22 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
                 chip('Other', !vehicleId, () => { vehicleId = ''; sure = false; paint(); })
             ]) : null,
             tankLine,
-            el('div', { class: 'df-two' }, [
-                el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])]),
-                el('div', {}, [lab('RATE ₹ / LITRE'), box([el('span', { class: 'sh-rs', text: '₹' }), rateIn])])
-            ]),
+            isVeh ? el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])])
+                : el('div', { class: 'df-two' }, [
+                    el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])]),
+                    el('div', {}, [lab('RATE ₹ / LITRE'), box([el('span', { class: 'sh-rs', text: '₹' }), rateIn])])
+                ]),
             warnBox,
             source === 'bunk' ? lab('DISCOUNT ₹ / LITRE (OPTIONAL)') : null,
             source === 'bunk' ? box([el('span', { class: 'sh-rs', text: '₹' }), discIn]) : null,
             lab(source === 'vehicle' ? 'FROM WHICH VEHICLE' : 'BUNK'),
             el('div', { class: 'sh-chips is-wrap' }, [
-                ...bunks.map((x) => chip(x, x === bunk, () => { bunk = x; paint(); })),
-                chip('+ New', Boolean(bunk) && !bunks.includes(bunk), () => { bunkIn.hidden = false; bunkIn.focus(); })
+                ...bunks.map((x) => chip(x, x === cur, () => { if (isVeh) fromVeh = x; else bunk = x; paint(); })),
+                chip(isVeh ? '+ Other' : '+ New', Boolean(cur) && !bunks.includes(cur), () => { bunkIn.hidden = false; bunkIn.focus(); })
             ]),
             bunkIn,
-            lab('PAID BY'),
-            el('div', { class: 'sh-chips is-wrap' }, PAID_BY.map((p) => chip(p.label, p.key === paidBy, () => { paidBy = p.key; paint(); }))),
+            isVeh ? null : lab('PAID BY'),
+            isVeh ? null : el('div', { class: 'sh-chips is-wrap' }, PAID_BY.map((p) => chip(p.label, p.key === paidBy, () => { paidBy = p.key; paint(); }))),
             lab('DATE'), box([dateIn]),
             lab('NOTE'), box([noteIn]),
             totalBox,
@@ -175,7 +180,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     function doSave() {
         if (saveBtn.disabled) return;
         const res = makeEntry({
-            type: 'diesel', litres: litIn.value, rate: rateIn.value, disc: source === 'bunk' ? discIn.value : '', source, bunk,
+            type: 'diesel', litres: litIn.value, rate: source === 'bunk' ? rateIn.value : '', disc: source === 'bunk' ? discIn.value : '', source, bunk: source === 'bunk' ? bunk : fromVeh,
             paidBy, date: dateIn.value, note: noteIn.value, vehicleId: office ? '' : vehicleId, rigId: existing ? existing.rigId : rigId
         }, { existing, me: currentUser() || LOCAL_HOLDER });
         if (res.error) { say?.(res.error); return; }

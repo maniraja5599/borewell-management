@@ -20,7 +20,9 @@ import { toolSummary, shortDate } from '../tools/toolsMath.js';
 import { openCash } from '../cash/cashUI.js';
 import { makeEntry, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
 import { dieselEditor, cashRig } from './dieselForm.js';
-import { tankRows } from './dieselUI.js';
+import { tankRows, lowTanks } from './dieselUI.js';
+import { toolsNearEnd } from '../tools/toolLifeCard.js';
+import { toolLimits } from '../tools/toolsMath.js';
 import { dieselMonth, shopNames, lastPipeCost } from './stockHubMath.js';
 
 const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
@@ -58,6 +60,9 @@ export function stockTileSub(app) {
         low += x.low.length;
         if (c1 === null && x.s.tracking) c1 = x.s.casing1.balance;
     }
+    // the same things the Bills cards warn about: bits / hammers near the end, diesel tanks low
+    try { low += toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs()).length; } catch { /* ignore */ }
+    try { low += lowTanks(app).length; } catch { /* ignore */ }
     const n = names(app);
     if (low) return `⚠ ${low} low · pipes, bits, diesel`;
     return c1 !== null ? `${n.casing1} ${c1.toLocaleString('en-IN')} ft · bits, diesel` : 'Pipes, bits & hammers, diesel';
@@ -201,10 +206,10 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
             exp = e.entry;
         }
         if (!save(app, STORAGE_KEYS.stock, [res.entry, ...readStock()])) return;
-        if (exp) save(app, STORAGE_KEYS.cash, [exp, ...readCash()]);
+        const expOk = !exp || save(app, STORAGE_KEYS.cash, [exp, ...readCash()]);
         window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
         sheet.close();
-        app?.showToast?.(`${count} × ${n[size]} pipe added${exp ? ` · ${inr(exp.amount)} in Expenses` : ''}`);
+        app?.showToast?.(`${count} × ${n[size]} pipe added${!expOk ? ' · ⚠️ the expense was NOT saved (storage full): add it in Expenses' : exp ? ` · ${inr(exp.amount)} in Expenses` : ''}`);
     }
 
     function dieselForm() {

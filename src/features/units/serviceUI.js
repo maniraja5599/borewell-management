@@ -263,12 +263,13 @@ export function openServiceDone(app, { vehicleId, key }) {
                         entry = e.entry;
                     }
                     if (!deps.upsert(app, [res.vehicle])) return;
+                    let expOk = true;
                     if (entry) {
                         const list = [entry, ...readCash()];
-                        if (app?.saveToStorage) app.saveToStorage(STORAGE_KEYS.cash, list); else storage.setList(STORAGE_KEYS.cash, list);
+                        if (app?.saveToStorage) expOk = app.saveToStorage(STORAGE_KEYS.cash, list); else storage.setList(STORAGE_KEYS.cash, list);
                     }
                     sheet.close();
-                    app?.showToast?.(`Saved. Next at ${fmt(res.next)} ${it.meter}${entry ? ` · ${inr(entry.amount)} added to Expenses` : ''}`);
+                    app?.showToast?.(`Saved. Next at ${fmt(res.next)} ${it.meter}${!expOk ? ' · ⚠️ the expense was NOT saved (storage full): add it in Expenses' : entry ? ` · ${inr(entry.amount)} added to Expenses` : ''}`);
                 }
             })
         ])

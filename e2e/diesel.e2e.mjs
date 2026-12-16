@@ -108,6 +108,14 @@ await step('D7 Expenses & cash: diesel shows the discount, amount is the net; sa
     await clickIn(/^Diesel$/); await wait(300);
     const f = await app(() => ({ src: !!document.querySelector('.tt-sheet .df') && /From a bunk/.test(document.querySelector('.df').innerText), veh: document.querySelectorAll('.df-veh .sh-chip').length }));
     check('D7b Cash → Diesel uses the same form: From a bunk / From a vehicle + vehicle chips', f.src && f.veh === 3, f);
+    // From a vehicle: no rate, no discount, no paid by; saved with no cost (the rate of the last fill is not used)
+    await clickIn(/^From a vehicle$/); await wait(300);
+    const fv = await app(() => document.querySelector('.tt-sheet .df').innerText);
+    check('D7c From a vehicle: no RATE / DISCOUNT / PAID BY, "No cost", vehicle chips under FROM WHICH VEHICLE', !/RATE ₹/i.test(fv) && !/DISCOUNT/i.test(fv) && !/PAID BY/i.test(fv) && /No cost/.test(fv) && /FROM WHICH VEHICLE/i.test(fv), fv.slice(0, 600));
+    await type('[id^="dfLit"]', '20'); await wait(200);
+    await app(() => document.querySelector('.tt-sheet .df-save').click()); await wait(600);
+    const after = await top();
+    check('D7d saved: "from a vehicle" in the list and no money for it', /from a vehicle/i.test(after) && !/1,890|1,860/.test(after), after.slice(0, 900));
     await closeAll();
 });
 await step('D8 Tank settings: warn in litres (must be less than the tank), saved', async () => {

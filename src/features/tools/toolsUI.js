@@ -339,7 +339,14 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
                     kind: 'pri', ic: 'check',
                     onclick: () => {
                         if (Number(amt.value) > due) { sheet.say(`That is more than the due (${inr(due)}).`); return; }
-                        const e = makeEntry({ type: 'expense', category: TOOL_CAT.key, amount: amt.value, paidBy: by, date: date.value, note: `Due paid · ${name}`, rigId: null },
+                        // The payment goes to a rig, never "no rig" (= Office: the server refuses that from a
+                        // manager, and rig profit would miss it): the rig of this distributor's latest Pay-later
+                        // purchase that this person can see, else the rig open here.
+                        const key = name.trim().toLowerCase();
+                        const owed = readTools().filter((t) => t?.payLater && String(t.from || '').trim().toLowerCase() === key && visibleRigs().some((r) => r.id === t.rigId))
+                            .sort((a, b) => String(b.purchasedOn || '').localeCompare(String(a.purchasedOn || '')));
+                        const payRig = owed[0]?.rigId || rigId;
+                        const e = makeEntry({ type: 'expense', category: TOOL_CAT.key, amount: amt.value, paidBy: by, date: date.value, note: `Due paid · ${name}`, rigId: payRig === LOCAL_RIG ? null : payRig },
                             { me: currentUser() || LOCAL_HOLDER, cats: [...categories(app.brand), TOOL_CAT] });
                         if (e.error) { sheet.say(e.error); return; }
                         if (!app.saveToStorage(STORAGE_KEYS.cash, [{ ...e.entry, dealer: name, dealerPay: true }, ...(storage.getList(STORAGE_KEYS.cash) || [])])) return;

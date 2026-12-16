@@ -54,7 +54,7 @@ export function tankRows(app, rigId, { onOpen } = {}) {
         const lv = levelOf(app, v, memo);
         const pct = lv.pct === null ? 0 : Math.max(0, Math.min(100, lv.pct));
         const tone = lv.state === 'low' ? 'is-bad' : pct < 40 ? 'is-warn' : 'is-ok';
-        const sub = [lv.tank ? `Tank ${lit(lv.tank.size)}` : 'Tank size not set', useText(lv) || (lv.state === 'learning' ? 'learning (needs 2 fills)' : '')].filter(Boolean).join(' · ');
+        const sub = [lv.tank ? `Tank ${lit(lv.tank.size)}` : 'Tank size not set', useText(lv) || (lv.state === 'learning' ? 'learning (needs 2 fills or 2 Tank now)' : '')].filter(Boolean).join(' · ');
         return el('button', { type: 'button', class: `df-trow${lv.state === 'low' ? ' is-low' : ''}`, 'data-veh': v.id, onclick: () => (onOpen ? onOpen(v) : openTank(app, v)) }, [
             el('span', { class: 'df-tem', 'aria-hidden': 'true', text: vehEmoji(v) }),
             el('span', { class: 'df-ttx' }, [
@@ -93,7 +93,7 @@ export function openTank(app, v0, { onAdd } = {}) {
         const how = lv.rate.perHr
             ? `Uses about ${lv.rate.perHr} L per hour of the compressor (hour meter in work details) · about ${Math.round(lv.rate.perHr * (lv.rate.avgHrs || 0))} L per bore`
             : lv.rate.perBore ? `Uses about ${Math.round(lv.rate.perBore)} L per bore${feeds === 'compressor' ? ' (add the hour meter in work details to count per hour)' : ''}`
-                : 'Learning: after 2 fills with bores in between it knows how much a bore takes.';
+                : 'Learning: after 2 fills (or 2 Tank now) with bores in between it knows how much a bore takes.';
         const old = notMarked(readCash(), multiRig() ? vehicleRig(v.rigId) : null, new Set(readVehicles().filter((x) => !x.deleted).map((x) => x.id))).length;
         sheet.body.replaceChildren(...[
             el('div', { class: 'tt-card df-big' }, [

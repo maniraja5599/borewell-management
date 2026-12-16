@@ -8,7 +8,7 @@
 // How full: start from the first fill (the tank holds what was put in, never more than its size),
 // then each final bill of the rig takes its usual share, each fill adds (up to the tank size).
 // "Usual share" is learned fill-to-fill: litres put in between the first and the last fill of the
-// last 90 days ÷ compressor hours (or bores) between them. Needs 2 fills; before that: "learning".
+// last 90 days ÷ compressor hours (or bores) between them. Needs 2 fills (or 2 "Tank now" readings: first + fills between − second); before that: "learning".
 // "Tank now" (owner 2-A, 16 Dec 2026): a reading typed by hand (vehicle.tankReads) sets the level
 // at that moment; the count goes on from there.
 // Pure functions only.
@@ -92,17 +92,35 @@ export function boresOf(bills, { rigId = null, rigOf = (b) => b?.rigId || null }
 }
 
 /** Usual use, learned fill-to-fill: { perHr, perBore, avgHrs } (null when not known yet). */
-export function useRate(fills, bores, { feeds = 'self', today } = {}) {
+export function useRate(fills, bores, { feeds = 'self', today, reads = [] } = {}) {
     const from = today ? addDays(today, -WINDOW_DAYS) : '';
     let f = fills.filter((x) => x.day >= from);
     if (f.length < 2) f = fills;
     const none = { perHr: null, perBore: null, avgHrs: null };
-    if (f.length < 2) return none;
-    const first = f[0];
-    const last = f[f.length - 1];
-    const used = f.slice(0, -1).reduce((s, x) => s + x.litres, 0);
-    const between = bores.filter((b) => b.at > first.at && b.at <= last.at);
-    if (!between.length || used <= 0) return none;
+    if (f.length >= 2) {
+        // Fill to fill: what went in at every fill but the last was used by the bores in between.
+        const first = f[0];
+        const last = f[f.length - 1];
+        const used = f.slice(0, -1).reduce((s, x) => s + x.litres, 0);
+        const got = rateOf(used, bores.filter((b) => b.at > first.at && b.at <= last.at), feeds);
+        if (got) return got;
+    }
+    // Two "Tank now" readings: first reading + fills in between − second reading.
+    let r = reads.filter((x) => x.day >= from);
+    if (r.length < 2) r = reads;
+    if (r.length >= 2) {
+        const a = r[0];
+        const b = r[r.length - 1];
+        const used = a.litres + fills.filter((x) => x.at > a.at && x.at <= b.at).reduce((s, x) => s + x.litres, 0) - b.litres;
+        const got = rateOf(used, bores.filter((x) => x.at > a.at && x.at <= b.at), feeds);
+        if (got) return got;
+    }
+    return none;
+}
+
+/** Litres used over these bores → { perHr, perBore, avgHrs } (null = can't tell). */
+function rateOf(used, between, feeds) {
+    if (!between.length || !(used > 0)) return null;
     const withH = between.filter((b) => b.hours !== null && b.hours > 0);
     const hrs = withH.reduce((s, b) => s + b.hours, 0);
     const avgHrs = withH.length ? hrs / withH.length : null;
@@ -136,7 +154,7 @@ export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null
     };
     if (!fills.length && !reads.length) return base;
     const cap = (n) => Math.max(0, tank ? Math.min(tank.size, n) : n);
-    const rate = useRate(fills, bores, { feeds: tank?.feeds || feedsOf(vehicle), today });
+    const rate = useRate(fills, bores, { feeds: tank?.feeds || feedsOf(vehicle), today, reads });
     const known = rate.perBore !== null;
     // Start at the first fill or the first "Tank now"; then fills add, bores take, "Tank now" sets.
     const events = [

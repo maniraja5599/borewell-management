@@ -160,4 +160,25 @@ await step('B9 manager adds the distributor phone → Call', async () => {
     const href = await app(() => [...document.querySelectorAll('.tl-dl')].find((x) => /Balaji/.test(x.innerText))?.querySelector('a[href^="tel:"]')?.getAttribute('href'));
     check('B9 manager: short number refused, then Call → tel:9876543210', /10-digit/.test(bad) && href === 'tel:9876543210', { href });
 });
+await step('B10 manager pays a distributor → the payment is on the rig (shows in their Expenses), not "no rig"', async () => {
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    await seed('manager');
+    await app((R1) => {
+        const a = window.boreBillApp;
+        const t = { id: 'tpl', tool: 'bit', code: 'KB-90', brand: 'Mission', from: 'Balaji Traders', status: 'active', rigId: R1, purchasedOn: new Date().toISOString().slice(0, 10), price: 9000, payLater: true };
+        a.saveToStorage('borebill_tools', [t]);
+    }, R1);
+    await wait(300);
+    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await pick(/^Distributors$/); await wait(300);
+    await app(() => { const c = [...document.querySelectorAll('.tl-dl')].find((x) => /Balaji/.test(x.innerText)); [...c.querySelectorAll('button')].find((b) => /^Pay$/.test(b.innerText.trim())).click(); }); await wait(300);
+    await type('#tlPayAmt', '4000');
+    await clickIn(/^Save payment$/); await wait(400);
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Diesel/.test(x.innerText)).click()); await wait(500);
+    const t = await top();
+    check('B10 manager Expenses (Rig 1) lists "Due paid · Balaji Traders" ₹4,000', /Due paid · Balaji Traders/.test(t) && /4,000/.test(t), t.slice(0, 700));
+});
 await finish();

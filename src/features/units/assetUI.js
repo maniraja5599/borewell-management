@@ -195,12 +195,13 @@ export function openEmiPaid(app, rigId) {
                         entry = e.entry;
                     }
                     if (!saveAsset(app, r.asset)) return;
+                    let expOk = true;
                     if (entry) {
                         const list = [entry, ...readCash()];
-                        if (app?.saveToStorage) app.saveToStorage(STORAGE_KEYS.cash, list); else storage.setList(STORAGE_KEYS.cash, list);
+                        if (app?.saveToStorage) expOk = app.saveToStorage(STORAGE_KEYS.cash, list); else storage.setList(STORAGE_KEYS.cash, list);
                     }
                     sheet.close();
-                    app?.showToast?.(`EMI saved${entry ? ` · ${inr(entry.amount)} added to Expenses` : ''}`);
+                    app?.showToast?.(`EMI saved${!expOk ? ' · ⚠️ the expense was NOT saved (storage full): add it in Expenses' : entry ? ` · ${inr(entry.amount)} added to Expenses` : ''}`);
                 }
             })
         ])
