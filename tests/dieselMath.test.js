@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     RIG_TANK, tankOf, feedsOf, warnLitres, cleanTank, dieselBill, fillsOf, boresOf, useRate,
-    tankLevel, tankRoom, dieselMonths, notMarked
+    tankLevel, tankRoom, dieselMonths, notMarked, addRead, readsOf
 } from '../src/features/stock/dieselMath.js';
 import { makeEntry } from '../src/features/cash/cashMath.js';
 
@@ -121,5 +121,35 @@ describe('months and not marked', () => {
     it('old diesel without a vehicle', () => {
         const cash = [D('a', '2026-12-01', 10, undefined), D('b', '2026-12-01', 10, 'v_rig'), { ...D('c', '2026-12-01', 10, undefined), rigId: 'r2' }];
         expect(notMarked(cash, 'r1').map((e) => e.id)).toEqual(['a']);
+    });
+});
+
+describe('Tank now (typed by hand)', () => {
+    const bores = boresOf([B('2026-12-02', 100, 104), B('2026-12-03', 104, 110), B('2026-12-05', 110, 114), B('2026-12-08', 114, 120)]);
+    const cash = [D('d1', '2026-12-01', 300, 'v_rig'), D('d2', '2026-12-04', 300, 'v_rig')];
+    it('checks the litres', () => {
+        expect(addRead(rig, '').error).toMatch(/litres/);
+        expect(addRead(rig, 500).error).toMatch(/holds 400 L/);
+        const r = addRead(rig, '250', { now: new Date('2026-12-06T09:00:00Z'), day: '2026-12-06' });
+        expect(r.vehicle.tankReads).toEqual([{ day: '2026-12-06', at: '2026-12-06T09:00:00.000Z', litres: 250 }]);
+        expect(readsOf(r.vehicle)[0].litres).toBe(250);
+    });
+    it('sets the level at that moment; bores after it count down', () => {
+        // learned 150 L per bore (300 L for 2 bores); level without the reading: 0 + 300 − 150 − 150 = 0
+        expect(tankLevel(rig, { cash, bores, today: '2026-12-15' }).level).toBe(0);
+        const v = addRead(rig, 250, { now: new Date('2026-12-06T09:00:00Z'), day: '2026-12-06' }).vehicle;
+        const lv = tankLevel(v, { cash, bores, today: '2026-12-15' });
+        expect(lv.level).toBe(100); // 250 − 150 (8 Dec)
+        expect(lv.since).toBe(1);
+        expect(lv.lastRead.litres).toBe(250);
+    });
+    it('makes a level known again while still learning', () => {
+        const one = [D('d1', '2026-12-01', 300, 'v_rig')];
+        expect(tankLevel(rig, { cash: one, bores, today: '2026-12-15' }).level).toBeNull();
+        const v = addRead(rig, 60, { now: new Date('2026-12-09T09:00:00Z'), day: '2026-12-09' }).vehicle;
+        const lv = tankLevel(v, { cash: one, bores, today: '2026-12-15' });
+        expect(lv.level).toBe(60);
+        expect(lv.state).toBe('low'); // below 80 L (20 %)
+        expect(tankLevel(addRead({ ...rig }, 200, { now: new Date('2026-12-09T09:00:00Z'), day: '2026-12-09' }).vehicle, { cash: [], bores }).level).toBe(200);
     });
 });

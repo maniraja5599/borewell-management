@@ -1,7 +1,8 @@
 // Diesel per vehicle (Dec 2026, owner 1-B / 2 litres too / 3-A / 4-A) in a phone-sized browser:
 // low-diesel card on Bills, tank lines in Stock, Add purchase → Diesel (vehicle, over-tank warning,
 // discount → only "You pay" in Expenses), card goes after the fill, tank settings (warn in litres),
-// compressor per hour from the hour meter, Cash → Diesel is the same form, old entries "Not marked".
+// compressor per hour from the hour meter, Cash → Diesel is the same form, old entries "Not marked",
+// Tank now typed by hand (owner 2-A).
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/diesel.e2e.mjs                              (in another)
 import { startHarness, wait } from './harness.mjs';
@@ -125,6 +126,24 @@ await step('D8 Tank settings: warn in litres (must be less than the tank), saved
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.tt-head-save').click()); await wait(500);
     const t = await top();
     check('D8c tank sheet: "Low alert below 120 L"', /Low alert below 120 L/.test(t), t.slice(0, 600));
+    await closeAll();
+});
+await step('D10 Tank now (owner 2-A): typed by hand sets the level', async () => {
+    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await app(() => document.querySelectorAll('.df-trow')[0].click()); await wait(400);
+    await clickIn(/^Tank now$/); await wait(300);
+    await type('#dfNow', '500');
+    await app(() => document.querySelector('.df-now-save').click()); await wait(300);
+    const bad = await top();
+    check('D10a 500 L in a 400 L tank refused', /The tank holds 400 L/.test(bad), bad.slice(0, 200));
+    await type('#dfNow', '150');
+    await app(() => document.querySelector('.df-now-save').click()); await wait(500);
+    const t = await top();
+    const toast = await app(() => window.__toasts.pop() || '');
+    check('D10b "about 150 L", "You set 150 L … (Tank now)", toast', /about 150 L/.test(t) && /You set 150 L on .* \(Tank now\)/.test(t) && /150 L in the tank now/.test(toast), { t: t.slice(0, 400), toast });
+    const probs = await popupProblems('Diesel');
+    check('D10c nothing overlapping in the tank sheet', probs.length === 0, probs);
+    await p.screenshot({ path: `${OUT}/tanknow.png` });
     await closeAll();
 });
 await step('D9 manager sees the tanks too (4-A)', async () => {

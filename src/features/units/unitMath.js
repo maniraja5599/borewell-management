@@ -104,6 +104,7 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
     if (existing?.service) v.service = existing.service;
     if (existing?.serviceAsked) v.serviceAsked = true;
     if (existing?.tank) v.tank = existing.tank; // diesel tank (stock/dieselMath.js), saved by its own box
+    if (Array.isArray(existing?.tankReads)) v.tankReads = existing.tankReads; // "Tank now" readings
     if (custom) {
         v.typeName = clean(t.label, 30) || 'Other';
         v.meters = (t.meters || []).filter((m) => m === 'km' || m === 'hrs');

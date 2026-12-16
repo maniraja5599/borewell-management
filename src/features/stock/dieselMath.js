@@ -9,6 +9,8 @@
 // then each final bill of the rig takes its usual share, each fill adds (up to the tank size).
 // "Usual share" is learned fill-to-fill: litres put in between the first and the last fill of the
 // last 90 days ÷ compressor hours (or bores) between them. Needs 2 fills; before that: "learning".
+// "Tank now" (owner 2-A, 16 Dec 2026): a reading typed by hand (vehicle.tankReads) sets the level
+// at that moment; the count goes on from there.
 // Pure functions only.
 
 export const RIG_TANK = 400;
@@ -127,36 +129,69 @@ function takes(b, rate) {
 export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null } = {}) {
     const tank = tankOf(vehicle);
     const fills = fillsOf(cash, vehicle?.id, { skipId });
-    const base = { tank, state: 'none', level: null, pct: null, lastFill: fills[fills.length - 1] || null, since: 0, rate: { perHr: null, perBore: null, avgHrs: null }, boresLeft: null, warnAt: warnLitres(tank) };
-    if (!fills.length) return base;
+    const reads = readsOf(vehicle);
+    const base = {
+        tank, state: 'none', level: null, pct: null, lastFill: fills[fills.length - 1] || null, lastRead: reads[reads.length - 1] || null,
+        since: 0, rate: { perHr: null, perBore: null, avgHrs: null }, boresLeft: null, warnAt: warnLitres(tank)
+    };
+    if (!fills.length && !reads.length) return base;
     const cap = (n) => Math.max(0, tank ? Math.min(tank.size, n) : n);
     const rate = useRate(fills, bores, { feeds: tank?.feeds || feedsOf(vehicle), today });
-    const last = fills[fills.length - 1];
-    const since = bores.filter((b) => b.at > last.at).length;
     const known = rate.perBore !== null;
-    let level = cap(fills[0].litres);
-    if (known) {
-        const events = [...fills.slice(1).map((f) => ({ at: f.at, add: f.litres })), ...bores.filter((b) => b.at > fills[0].at).map((b) => ({ at: b.at, bore: b }))]
-            .sort((a, b) => a.at.localeCompare(b.at) || (a.add ? -1 : 1));
-        for (const ev of events) level = ev.add ? cap(level + ev.add) : cap(level - (takes(ev.bore, rate) || 0));
-    } else {
-        // Not learned yet = no bore ran between the fills: they simply add up (to the tank size).
-        for (const f of fills.slice(1)) level = cap(level + f.litres);
+    // Start at the first fill or the first "Tank now"; then fills add, bores take, "Tank now" sets.
+    const events = [
+        ...fills.map((f) => ({ at: f.at, add: f.litres, k: 0 })),
+        ...reads.map((r) => ({ at: r.at, set: r.litres, k: 1 })),
+        ...bores.map((b) => ({ at: b.at, bore: b, k: 2 }))
+    ].sort((x, y) => x.at.localeCompare(y.at) || x.k - y.k);
+    const startAt = events.find((e) => e.k !== 2).at;
+    let level = 0;
+    let sure = true; // false once a bore ran that we cannot count yet
+    let started = false;
+    let since = 0;
+    for (const ev of events) {
+        if (ev.at < startAt) continue;
+        if (ev.k === 1) { level = cap(ev.set); sure = true; started = true; since = 0; continue; }
+        if (ev.k === 0) { level = cap(level + ev.add); started = true; since = 0; continue; }
+        if (!started) continue;
+        since += 1;
+        const t = takes(ev.bore, rate);
+        if (t === null) sure = false; else level = cap(level - t);
     }
     level = Math.round(level);
     const per = takes({ hours: null }, rate);
     const out = {
         ...base,
         state: known ? 'ok' : 'learning',
-        level,
-        pct: tank ? Math.round((level / tank.size) * 100) : null,
+        level: sure ? level : null,
+        pct: sure && tank ? Math.round((level / tank.size) * 100) : null,
         since,
         rate,
-        boresLeft: known && per > 0 ? Math.floor(level / per) : null
+        boresLeft: sure && known && per > 0 ? Math.floor(level / per) : null
     };
-    if (known && tank && level < out.warnAt) out.state = 'low';
-    if (!known && since) { out.level = null; out.pct = null; } // bores ran after the fill and we cannot say how much they took
+    if (out.level !== null && tank && level < out.warnAt && (known || base.lastRead)) out.state = 'low';
     return out;
+}
+
+/** "Tank now" readings typed by hand, oldest first: [{ at, day, litres }]. */
+export function readsOf(vehicle) {
+    return (Array.isArray(vehicle?.tankReads) ? vehicle.tankReads : [])
+        .filter((r) => r && ymd(r.day) && Number.isFinite(Number(r.litres)) && Number(r.litres) >= 0)
+        .map((r) => ({ at: key(ymd(r.day), r.at), day: ymd(r.day), litres: Number(r.litres) }))
+        .sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Add a "Tank now" reading to a vehicle (keeps the last 10). Returns { vehicle } or { error }. */
+export function addRead(vehicle, litres, { now = new Date(), day } = {}) {
+    const t = tankOf(vehicle);
+    const raw = String(litres ?? '').replace(/,/g, '').trim();
+    const l = Number(raw);
+    if (!raw || !Number.isFinite(l) || l < 0) return { error: 'Type the litres in the tank now, for example 250.' };
+    if (t && l > t.size) return { error: `The tank holds ${Math.round(t.size).toLocaleString('en-IN')} L. Type less, or change the tank size.` };
+    const at = now.toISOString();
+    const read = { day: day || at.slice(0, 10), at, litres: Math.round(l) };
+    const list = [...(Array.isArray(vehicle?.tankReads) ? vehicle.tankReads : []), read].slice(-10);
+    return { vehicle: { ...vehicle, tankReads: list, updatedAt: at } };
 }
 
 /** Room left for a new fill: { room, over } for the typed litres. room null = not known. */

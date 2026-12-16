@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.82.0",
+        "date": "2026-12-16",
+        "headline": "Tank now",
+        "items": [
+            {
+                "icon": "gauge",
+                "title": "Tank now",
+                "text": "Stock → tap a tank → Tank now: type how much diesel is in the tank. The count goes on from that, so the app stays right."
+            }
+        ]
+    },
+    {
         "version": "2.81.0",
         "date": "2026-12-16",
         "headline": "Diesel for each vehicle",

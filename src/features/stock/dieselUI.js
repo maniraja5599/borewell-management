@@ -1,17 +1,18 @@
 // Diesel in Stock (Dec 2026, DieselNB board section 3; owner answers 1-B, 2, 4-A):
 //   tankRows(app, rigId)   one line per vehicle with a tank: about how much is left, bar, per bore / per hour
-//   openTank(app, v)       one tank: level, how it is worked out, last 3 months, Add diesel, Tank settings
+//   openTank(app, v)       one tank: level, how it is worked out, last 3 months, Tank now (typed by hand,
+//                          owner 2-A), Add diesel, Tank settings
 //   initDieselCard(app)    Bills card "diesel low" in the Reminders box (→ 🔔 and the phone message)
 // Everyone who sees Stock sees the tanks (4-A). Levels are "about": see dieselMath.js.
-import { el, btn, openSheet } from '../../ui/sheet.js';
+import { el, btn, input, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { can, onAccessChange } from '../../cloud/access.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { multiRig } from '../team/rigFilter.js';
-import { readVehicles, unitRigs, openVehicleEditor } from '../units/unitsUI.js';
-import { tankOf, tankLevel, fillsOf, dieselMonths, notMarked, warnLitres } from './dieselMath.js';
+import { readVehicles, unitRigs, openVehicleEditor, putVehicle } from '../units/unitsUI.js';
+import { tankOf, tankLevel, fillsOf, dieselMonths, notMarked, warnLitres, addRead } from './dieselMath.js';
 import { rigVehicles, rigBores, vehLabel, vehEmoji, vehicleRig } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -29,7 +30,7 @@ function useText(lv) {
 }
 function stateText(lv) {
     if (lv.state === 'none') return 'No diesel saved for it yet';
-    if (lv.level === null) return `Filled ${lit(lv.lastFill.litres)} on ${shortDate(lv.lastFill.day)} · ${lv.since} bore${lv.since === 1 ? '' : 's'} since`;
+    if (lv.level === null) return lv.lastFill ? `Filled ${lit(lv.lastFill.litres)} on ${shortDate(lv.lastFill.day)} · ${lv.since} bore${lv.since === 1 ? '' : 's'} since` : 'Not known · tap Tank now';
     const left = lv.boresLeft === 0 ? ' · fill now' : lv.boresLeft !== null ? ` · ${lv.boresLeft} bore${lv.boresLeft === 1 ? '' : 's'}` : '';
     return `about ${lit(lv.level)}${left}`;
 }
@@ -59,6 +60,18 @@ export function tankRows(app, rigId, { onOpen } = {}) {
 /** One tank: level, how it is worked out, months, Add diesel, Tank settings. */
 export function openTank(app, v0, { onAdd } = {}) {
     const sheet = openSheet({ title: 'Diesel', ic: 'fuel', onClose: () => window.removeEventListener('drillrig:stock-changed', render) });
+    let asking = false; // the "Tank now" box is open
+    const nowIn = input('dfNow', { type: 'number', inputmode: 'decimal', min: '0', step: '1', placeholder: 'e.g. 250' });
+    function saveNow(v) {
+        const r = addRead(v, nowIn.value, { day: todayYmd() });
+        if (r.error) { sheet.say(r.error); return; }
+        if (!putVehicle(app, r.vehicle)) return;
+        asking = false;
+        nowIn.value = '';
+        sheet.say('');
+        app?.showToast?.(`${vehLabel(v)}: ${lit(r.vehicle.tankReads[r.vehicle.tankReads.length - 1].litres)} in the tank now`);
+        window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
+    }
     function render() {
         const v = readVehicles().find((x) => x.id === v0.id) || v0;
         const lv = levelOf(app, v);
@@ -83,7 +96,17 @@ export function openTank(app, v0, { onAdd } = {}) {
             ]),
             lv.level !== null && lv.tank ? el('span', { class: `df-bar is-big ${lv.state === 'low' ? 'is-bad' : pct < 40 ? 'is-warn' : 'is-ok'}` }, [el('i', { style: `width:${pct}%` })]) : null,
             el('p', { class: 'df-how', text: how }),
-            lv.lastFill ? el('p', { class: 'df-how', text: `Last fill ${lit(lv.lastFill.litres)} on ${shortDate(lv.lastFill.day)} · ${lv.since} bore${lv.since === 1 ? '' : 's'} since` }) : null,
+            lv.lastFill ? el('p', { class: 'df-how', text: `Last fill ${lit(lv.lastFill.litres)} on ${shortDate(lv.lastFill.day)}${lv.lastRead && lv.lastRead.at > lv.lastFill.at ? '' : ` · ${lv.since} bore${lv.since === 1 ? '' : 's'} since`}` }) : null,
+            lv.lastRead && (!lv.lastFill || lv.lastRead.at > lv.lastFill.at) ? el('p', { class: 'df-how', text: `You set ${lit(lv.lastRead.litres)} on ${shortDate(lv.lastRead.day)} (Tank now) · ${lv.since} bore${lv.since === 1 ? '' : 's'} since` }) : null,
+            asking ? el('div', { class: 'df-now' }, [
+                el('div', { class: 'sh-lab', text: 'HOW MUCH IS IN THE TANK NOW?' }),
+                el('div', { class: 'sh-box' }, [nowIn, el('small', { class: 'sh-hint', text: lv.tank ? `L of ${lit(lv.tank.size)}` : 'L' })]),
+                el('small', { class: 'df-per', text: 'Look at the tank or the gauge. The count goes on from this.' }),
+                el('div', { class: 'df-acts' }, [
+                    btn('Cancel', { onclick: () => { asking = false; sheet.say(''); render(); } }),
+                    btn('Save', { kind: 'pri', ic: 'check', cls: 'df-now-save', onclick: () => saveNow(v) })
+                ])
+            ]) : null,
             lv.tank ? el('p', { class: 'df-how', text: `Low alert below ${lit(warnLitres(lv.tank))}${lv.tank.warn.by === 'pct' ? ` (${lv.tank.warn.v}%)` : ''}: Reminders on Bills and the phone message.` }) : null,
             el('div', { class: 'sh-lab', text: 'LAST 3 MONTHS' }),
             el('table', { class: 'df-tbl' }, [
@@ -95,6 +118,7 @@ export function openTank(app, v0, { onAdd } = {}) {
             ]),
             old ? el('p', { class: 'sh-note', text: `${old} older diesel entr${old === 1 ? 'y has' : 'ies have'} no vehicle ("Not marked"): still in Expenses and Money, not in any tank.` }) : null,
             el('div', { class: 'df-acts' }, [
+                btn('Tank now', { kind: 'soft', ic: 'gauge', onclick: () => { asking = true; render(); nowIn.focus(); } }),
                 btn('Tank settings', { kind: 'soft', ic: 'settings', onclick: () => openVehicleEditor(app, { rigId: v.rigId, existing: v, onDone: render }) }),
                 can('expenses') ? btn('Add diesel', { kind: 'pri', ic: 'plus', onclick: () => { sheet.close(); onAdd ? onAdd(v) : app.openPurchase?.({ rigId: multiRig() ? v.rigId : null, tab: 'diesel', vehicleId: v.id }); } }) : null
             ].filter(Boolean))

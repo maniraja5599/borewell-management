@@ -38,6 +38,9 @@ function upsert(app, records) {
     return saveVehicles(app, next);
 }
 
+/** Save one vehicle record (e.g. a "Tank now" reading from Stock → Diesel). */
+export const putVehicle = (app, v) => upsert(app, [v]);
+
 export const unitRigs = () => (visibleRigs().length ? visibleRigs() : [{ id: LOCAL_RIG, name: 'Rig 1' }]);
 const rigName = (rigId) => unitRigs().find((r) => r.id === rigId)?.name || 'Rig 1';
 export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' || (getRole() === 'office' && can('stock'));

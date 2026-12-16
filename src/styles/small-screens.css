@@ -399,6 +399,8 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .sh-step-v small { font: 600 12px Inter, sans-serif; color: #64748b; }
 .sh-box { display: flex; align-items: center; gap: 6px; padding: 2px 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
 .sh-box .tt-input { flex: 1; min-width: 0; border: 0; padding: 9px 0; background: transparent; font: 700 15px Inter, sans-serif; box-shadow: none; }
+.sh-box .tt-input:focus { box-shadow: none; border: 0; }
+.sh-box:focus-within { border-color: #15803d; box-shadow: 0 0 0 3px #dcfce7; }
 .sh-rs { font: 700 15px Inter, sans-serif; color: #0f172a; }
 .sh-hint { font: 500 11px Inter, sans-serif; color: #94a3b8; white-space: nowrap; }
 #shShop, #shBunk { margin-top: 6px; }
@@ -436,6 +438,9 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .df-acts { display: flex; gap: 8px; margin-top: 10px; }
 .df-acts .tt-btn { flex: 1; justify-content: center; }
 .df-acts .df-save { flex: 2; margin: 0; }
+.df-acts { flex-wrap: wrap; }
+.df-acts:has(> :nth-child(3)) > .is-pri { flex-basis: 100%; order: -1; }
+.df-now { margin: 4px 0 10px; padding: 4px 12px 12px; border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; }
 .df-save:disabled { opacity: .45; }
 .df-tanks { margin: -2px 0 8px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; overflow: hidden; }
 .df-trow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-top: 1px solid #f1f5f9; background: #fff; text-align: left; cursor: pointer; }

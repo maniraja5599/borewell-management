@@ -90,11 +90,11 @@ export const HELP_TOPICS = [
             'Support lorry: choose if its diesel is used by the lorry or the compressor.',
             'Menu → Stock → Add purchase → Diesel: tap the vehicle, type litres, rate and the discount per litre if any. Only "You pay" goes to Expenses.',
             'More litres than the tank can take shows a red box: Make it the right litres, Change tank size, or tick Litres are right.',
-            'Stock shows about how much is left in each tank. Compressor diesel is counted per hour from the hour meter in work details.',
+            'Stock shows about how much is left in each tank (compressor: per hour from the hour meter in work details). Not right? Tap the tank → Tank now and type what is in it.',
             'When a tank goes below the warn level, a card shows in Reminders (and on the phone if reminders are on). It goes away after the next fill.'
         ],
         example: 'Support lorry tank 3,000 L. 2,000 L at ₹94.50 with ₹1.50 off → You pay ₹1,86,000 (₹93.00 per litre). Compressor uses about 35 L per hour.',
-        ui: ['Into which vehicle?', 'Discount', 'You pay', 'Litres are right, save anyway', 'Tank settings', 'Diesel tank'],
+        ui: ['Into which vehicle?', 'Discount', 'You pay', 'Litres are right, save anyway', 'Tank now', 'Tank settings', 'Diesel tank'],
         go: null, words: 'diesel fuel tank litre litres bunk discount vehicle lorry compressor low alert hour meter per hour per bore'
     },
     {
