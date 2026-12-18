@@ -15,6 +15,25 @@ describe('pipes by count', () => {
         expect(makeStockEntry({ type: 'purchase', date: '2026-11-20', casing1Pipes: 9000 }).error).toMatch(/5,000/);
     });
 
+    it('a purchase needs a cost per pipe (no ₹0 purchases, owner 18 Dec 2026)', () => {
+        expect(makeStockEntry({ type: 'purchase', date: '2026-11-20', casing1Pipes: 5 }).error).toMatch(/cost per pipe/);
+        expect(makeStockEntry({ type: 'purchase', date: '2026-11-20', casing1Pipes: 5, cost1: 2400, casing2Pipes: 2 }).error).toMatch(/cost per pipe/);
+        // only the size bought needs a price
+        expect(makeStockEntry({ type: 'purchase', date: '2026-11-20', casing1Pipes: 5, cost1: 2400 }).entry.amount).toBe(12000);
+        // opening and adjustment have no price
+        expect(makeStockEntry({ type: 'opening', date: '2026-11-20', casing1Pipes: 5 }).entry).toBeTruthy();
+    });
+
+    it('opening stock of 0 only when asked ("No pipes on the rig now")', () => {
+        expect(makeStockEntry({ type: 'opening', date: '2026-11-20', casing1Pipes: 0, casing2Pipes: 0 }).error).toMatch(/at least one/);
+        const z = makeStockEntry({ type: 'opening', date: '2026-11-20', casing1Pipes: 0, casing2Pipes: 0, zeroOk: true }).entry;
+        expect(z).toMatchObject({ type: 'opening', casing1Ft: 0, casing2Ft: 0 });
+        expect(makeStockEntry({ type: 'purchase', date: '2026-11-20', casing1Pipes: 0, casing2Pipes: 0, zeroOk: true }).error).toMatch(/at least one/);
+        const s = stockSummary({ entries: [z], bills: [] });
+        expect(s.tracking).toBe(true);
+        expect(s.since).toBe('2026-11-20');
+    });
+
     it('opening stock has no cost; pipe length can be changed; adjustments are in feet', () => {
         const op = makeStockEntry({ type: 'opening', date: '2026-11-01', casing1Pipes: 5, pipeFt: 18 }).entry;
         expect(op).toMatchObject({ casing1Ft: 90, casing2Ft: 0, casing1Pipes: 5 });

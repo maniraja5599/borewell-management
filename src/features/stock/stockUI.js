@@ -85,14 +85,19 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
     const onChange = () => render();
     const sheet = openSheet({ title: 'Casing pipes', sub: '', ic: 'cylinder', onClose: () => window.removeEventListener('drillrig:stock-changed', onChange) });
 
-    function entryForm(type) {
+    // first: the purchase door when pipes were never counted — count the opening stock first
+    // (owner, 18 Dec 2026), then the purchase form opens.
+    function entryForm(type, { first = false } = {}) {
         const st = stockSettings(app.brand);
         const n = names(app);
         const uid = type;
         const date = input(`psDate${uid}`, { type: 'date', value: todayYmd(), max: todayYmd() });
         const note = input(`psNote${uid}`, { type: 'text', maxlength: '200', placeholder: type === 'adjust' ? 'Reason (cut, damaged, returned)' : 'Supplier, bill no. (optional)' });
         const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
-        const kids = [];
+        const kids = first ? [el('div', { class: 'sh-open' }, [
+            el('strong', { text: 'First, how many pipes are on the rig now?' }),
+            el('small', { text: 'Count them once. Then purchases add to it and final bills take out by themselves.' })
+        ])] : [];
         let a1;
         let a2;
         let cost1;
@@ -123,23 +128,29 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         };
         [a1, a2, cost1, cost2].filter(Boolean).forEach((x) => x.addEventListener('input', show));
         show();
+        if (type === 'purchase') {
+            // a purchase cannot be dated before the counting started
+            const since = summaryFor(app, rigId).since;
+            if (since) { date.min = since; if (date.value < since) date.value = since; }
+        }
+        if (first) date.disabled = true; // the count is of today
         kids.push(el('div', { class: 'tt-fields is-half' }, [field(date.id, 'Date', date), field(note.id, 'Note', note)]), err);
+        const saveIt = (zero = false) => {
+            const res = makeStockEntry(type === 'adjust'
+                ? { type, date: date.value, casing1Ft: a1.value, casing2Ft: a2.value, note: note.value, rigId }
+                : { type, date: date.value, casing1Pipes: zero ? 0 : a1.value || 0, casing2Pipes: zero ? 0 : a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: st.pipeFt, note: note.value, rigId, zeroOk: zero });
+            if (res.error) { err.hidden = false; err.textContent = first && !zero ? 'Enter the pipes on the rig now (or tap "No pipes on the rig now").' : res.error; return; }
+            if (!saveStock(app, [res.entry, ...readStock()])) return;
+            adding = first ? 'purchase' : null;
+            sheet.say(first ? `${zero ? 'Pipes start at 0' : 'Opening stock saved'}. Now add the purchase.` : `${STOCK_TYPES[type]} saved${res.entry.amount ? ` · ${inr(res.entry.amount)}` : ''}.`, true);
+            render();
+        };
         return el('div', { class: 'tt-form' }, [...kids, el('div', { class: 'tt-acts is-two' }, [
             btn('Cancel', { onclick: () => { adding = null; render(); } }),
-            btn(type === 'purchase' ? 'Add purchase' : type === 'opening' ? 'Save opening stock' : 'Save adjustment', {
-                kind: 'pri', ic: 'check',
-                onclick: () => {
-                    const res = makeStockEntry(type === 'adjust'
-                        ? { type, date: date.value, casing1Ft: a1.value, casing2Ft: a2.value, note: note.value, rigId }
-                        : { type, date: date.value, casing1Pipes: a1.value || 0, casing2Pipes: a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: st.pipeFt, note: note.value, rigId });
-                    if (res.error) { err.hidden = false; err.textContent = res.error; return; }
-                    if (!saveStock(app, [res.entry, ...readStock()])) return;
-                    adding = null;
-                    sheet.say(`${STOCK_TYPES[type]} saved${res.entry.amount ? ` · ${inr(res.entry.amount)}` : ''}.`, true);
-                    render();
-                }
+            btn(first ? 'Save and add the purchase ›' : type === 'purchase' ? 'Add purchase' : type === 'opening' ? 'Save opening stock' : 'Save adjustment', {
+                kind: 'pri', ic: first ? null : 'check', onclick: () => saveIt(false)
             })
-        ])]);
+        ]), first ? btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => saveIt(true) }) : null].filter(Boolean));
     }
 
     function entryRow(e) {
@@ -240,7 +251,10 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                 acts(s.tracking ? 'adjust' : 'opening', s.tracking ? 'Adjustment' : 'Opening stock', s.tracking ? 'pencil' : 'package'),
                 s.tracking ? acts('opening', 'Opening stock', 'package') : null
             ]),
-            adding ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-form-head' }, [el('strong', { text: STOCK_TYPES[adding] })]), entryForm(adding)]) : null,
+            adding ? el('div', { class: 'tt-card' }, [
+                el('div', { class: 'tt-form-head' }, [el('strong', { text: adding === 'purchase' && !s.tracking ? STOCK_TYPES.opening : STOCK_TYPES[adding] })]),
+                adding === 'purchase' && !s.tracking ? entryForm('opening', { first: true }) : entryForm(adding)
+            ]) : null,
             s.entries.length ? label('Stock entries', s.entries.length) : null,
             s.entries.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, s.entries.slice(0, 40).map(entryRow))]) : null,
             usage.length ? label('Used on bills', usage.length) : null,

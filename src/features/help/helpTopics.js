@@ -61,7 +61,7 @@ export const HELP_TOPICS = [
             'Type the compressor hour meter close reading. Start is the last close of this rig. Only the owner can change Start. You see the hours and ft/hr (re-bore: only the new drilling below the old bore counts).',
             'Tick the operator (only workers added as Operator in Staff; + Add operator adds one), bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
             'A new bit not in Stock yet? Tap + New bit (or + New hammer): the purchase opens. After Save bill it is ticked here.',
-            'Tap Save work details. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.',
+            'Tap Save work details at the bottom. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.',
             'The close reading also moves the compressor hour meter in Menu → Vehicles, and its service countdown with it. No compressor there yet? One is added, with compressor service every 500 hrs and engine service every 250 hrs. Update readings does not ask these hours.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr. Last compressor service at 1,000 hrs, close 1,460 → after Save: ⚠️ Compressor 1,460 hrs · Compressor service in 40 hrs.',
@@ -105,7 +105,7 @@ export const HELP_TOPICS = [
             'Support lorry: choose if its diesel is used by the lorry or the compressor.',
             'Menu → Stock → Add purchase → Diesel: tap the vehicle, type litres, rate and the discount per litre if any. Only "You pay" goes to Expenses.',
             'More litres than the tank can take shows a red box: Make it the right litres, Change tank size, or tick Litres are right.',
-            'Stock shows about how much is left in each tank (compressor: per hour from the hour meter in work details). Not right? Tap the tank → Tank now and type what is in it.',
+            'Stock → Diesel shows about how much is left in each tank (compressor: per hour from the hour meter in work details). Not right? Tap the tank → Tank now and type what is in it.',
             'When a tank goes below the warn level, a card shows in 🔔 Notifications (and on the phone if Phone alerts are on). It goes away after the next fill.'
         ],
         example: 'Support lorry tank 3,000 L. 2,000 L at ₹94.50 with ₹1.50 off → You pay ₹1,86,000 (₹93.00 per litre). Compressor uses about 35 L per hour.',
@@ -126,16 +126,34 @@ export const HELP_TOPICS = [
         go: null, words: 'staff worker workers attendance present absent half day wages salary advance coolie labour operator driver helper payroll'
     },
     {
-        id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses and cash in hand',
-        short: 'Diesel, food, repairs: what was spent and the cash with you.',
+        id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses: tap a picture, type the amount',
+        short: 'Diesel, wages, food, service: tap the picture, type the amount, Save.',
         steps: [
-            'Tap Menu, then Expenses & cash.',
-            'Tap Expense, pick the type, type the amount. Diesel has its own button.',
-            'Cash in hand shows what is with you. Hand over gives cash to the owner.'
+            'Tap Menu, then Expenses. The top shows what was spent this month: Diesel, Wages, Other.',
+            'Tap a picture: Diesel, Wages, Service, Food, Transport or Other. Type the amount on the keypad. Cash and today are already picked (tap UPI or the date to change). Tap Save.',
+            'Diesel opens the diesel form (vehicle, litres, rate). Wages opens Wages & advances. Other: pick Spares, Bike or your own type first.',
+            'Tap an entry under Recent to change it. The owner can delete a wrong one.',
+            'Owner: give cash to a manager from Staff → Give cash. Each person\'s cash is shown there.',
+            'Manager: the top shows Company cash with you. Tap Give cash back to owner; the owner ticks Received ✓ in Expenses.'
         ],
-        example: 'Cash in hand ₹10,000. Food ₹1,200 and a repair ₹1,440 → ₹7,360 left.',
-        ui: ['Expenses & cash', 'Expense', 'Cash in hand', 'Hand over'],
-        go: null, words: 'expense expenses cash spent kharcha food repair diesel petty cash hand over'
+        example: 'Owner gives Murugan ₹20,000. He pays Food ₹1,200 and Service ₹6,500 → Company cash with you ₹12,300. He gives back ₹2,000 → ₹10,300 after the owner ticks Received ✓.',
+        ui: ['Expenses', 'Spent in', 'Recent', 'How much?', 'Company cash with you', 'Give cash back to owner', 'Give cash', 'Received ✓'],
+        go: null, words: 'expense expenses cash spent kharcha food repair service transport diesel wages petty cash hand over give cash back keypad'
+    },
+    {
+        id: 'pipe-stock', group: 'money', icon: 'cylinder', title: 'Stock: pipes, other items, pipe report',
+        short: 'Pipes on the rig, end caps and MS pipe, and what was used each month.',
+        steps: [
+            'Tap Menu, then Stock. Casing pipes show how many pipes are left (feet under it).',
+            'First purchase: it asks How many pipes are on the rig now? Count them once (or tap No pipes on the rig now). Then type the purchase; the cost per pipe is needed.',
+            'Final bills take pipes out by themselves. Quotations and Drilling only do not.',
+            'Other items: tap Add stock, pick the item (End cap, MS pipe …) and type how many. Final bills with that item take it out. Collar and welding are work: never counted.',
+            'Pipe report: bought, used in bills, per bore and left now, for this month or the last 3 months.',
+            'Diesel: tap it to see each tank, this month\'s litres and ₹, and every fill.'
+        ],
+        example: '40 pipes on the rig + 5 bought = 45. A bill with 120 ft of 7" pipe (20 ft each) takes 6 → 39 left.',
+        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Save and add the purchase', 'No pipes on the rig now'],
+        go: null, words: 'stock pipe pipes casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills'
     },
     {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',

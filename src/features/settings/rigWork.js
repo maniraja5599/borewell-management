@@ -84,7 +84,7 @@ export function initRigWork(app) {
             const wages = readWorkers().filter(isActive).reduce((s, w) => s + payNow(w, readAttendance(), readCash()).toPay, 0);
             tiles.push(tile('calendar-check', 'is-att', 'Attendance & wages', `${attendanceLine()}${wages ? ` · ${inr(wages)} to pay` : ''}`, () => openAttendance(app)));
         }
-        if (can('expenses')) tiles.push(tile('wallet', 'is-cash', 'Expenses & cash', myCashLine(app), () => openCash(app)));
+        if (can('expenses')) tiles.push(tile('wallet', 'is-cash', 'Expenses', myCashLine(app), () => openCash(app)));
         if (can('bills') && FEATURES.workDetails) {
             const pending = workLogPending(app);
             tiles.push(tile('clipboard-list', 'is-tools', 'Work log', pending ? `${pending} to fill` : 'Operator, compressor, bits per bore', () => openWorkLog(app), pending > 0));

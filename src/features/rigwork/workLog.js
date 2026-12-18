@@ -52,9 +52,10 @@ export function openWorkLog(app) {
                 el('span', { class: `tt-avatar is-tool ca-av ${done ? 'is-in' : 'is-expense'}`, 'aria-hidden': 'true' }, [icon(done ? 'check' : 'clipboard-pen')]),
                 el('span', { class: 'tt-row-main' }, [
                     el('strong', { text: `#${b.billNo || ''} · ${b.custName || 'Customer'}${multiRig() ? ` · ${rigById(billRigId(b))?.name || 'Rig'}` : ''}` }),
-                    el('small', { text: done ? workLine(b.work, b.snapshot, workers, tools) : [shortDate(dayOf(b)), b.custLocation, `${Number(s.totalDepth) || 0} ft`, s.drillingType === 'repair' ? 're-bore' : 'new bore'].filter(Boolean).join(' · ') })
+                    el('small', { text: done ? workLine(b.work, b.snapshot, workers, tools) : [shortDate(dayOf(b)), b.custLocation, `${Number(s.totalDepth) || 0} ft`, s.drillingType === 'repair' ? 're-bore' : 'new bore'].filter(Boolean).join(' · ') }),
+                    // under the text, so the customer's name shows in full (owner, 18 Dec 2026)
+                    el('span', { class: 'wl-pill' }, [done ? pill('Done', 'is-ok') : pill('Add details', 'is-warn')])
                 ]),
-                done ? pill('Done', 'is-ok') : pill('Add details', 'is-warn'),
                 el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
             ])]);
         };

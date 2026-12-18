@@ -56,14 +56,17 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
     const titleId = `sh${Math.random().toString(36).slice(2, 8)}`;
     const closeBtn = el('button', { type: 'button', class: 'tt-icon-btn is-close', 'aria-label': 'Close' }, [icon('x')]);
     const delBtn = onDelete ? el('button', { type: 'button', class: 'tt-icon-btn is-del', 'aria-label': 'Delete', title: 'Delete' }, [icon('trash-2')]) : null;
-    const saveBtn = save ? el('button', { type: 'button', class: 'tt-head-save' }, [icon('check'), el('span', { text: save.text || 'Save' })]) : null;
+    // save.head === false: no Save in the head (the form has its own big Save at the bottom), but closing
+    // after a change still asks "Save your changes?" (Work details, owner pick B, 18 Dec 2026).
+    const headSave = Boolean(save) && save.head !== false;
+    const saveBtn = headSave ? el('button', { type: 'button', class: 'tt-head-save' }, [icon('check'), el('span', { text: save.text || 'Save' })]) : null;
     const dirtyEl = save ? el('small', { class: 'tt-dirty', hidden: true, text: '● Changes not saved' }) : null;
-    const sheetEl = el('div', { class: `tt-sheet${save ? ' is-form' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, [
+    const sheetEl = el('div', { class: `tt-sheet${headSave ? ' is-form' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, [
         el('div', { class: 'tt-head' }, [
-            save ? closeBtn : el('span', { class: 'tt-tile is-head' }, [icon(ic)]),
+            headSave ? closeBtn : el('span', { class: 'tt-tile is-head' }, [icon(ic)]),
             el('div', { class: 'tt-head-txt' }, [el('h2', { id: titleId, text: title }), subEl, dirtyEl]),
             delBtn,
-            save ? saveBtn : closeBtn
+            headSave ? saveBtn : closeBtn
         ]),
         scroller
     ]);

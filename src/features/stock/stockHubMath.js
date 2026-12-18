@@ -1,6 +1,6 @@
 // Stock hub maths (3 Stock, Dec 2026): diesel of a month per rig (from Cash → Diesel, option A:
 // only what is bought), feet drilled on final bills, shops and last price of earlier pipe purchases.
-import { billDay } from './stockMath.js';
+import { billDay, stockSummary, usesPipe7, PIPE_FT } from './stockMath.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -56,4 +56,65 @@ export function lastPipeCost(entries, key) {
     const list = (entries || []).filter((e) => e?.type === 'purchase' && num(e[cost]) > 0)
         .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     return list.length ? num(list[0][cost]) : 0;
+}
+
+/**
+ * Pipe report of one month (owner, 18 Dec 2026): pipes bought (count, ₹), pipes used on final
+ * bills (feet ÷ pipe length) and on how many bores, pipes per bore, and pipes left now — per size.
+ * { bought: { pipes, amount }, used: { pipes, bores }, perBore, left: { pipes }, size: { casing1, casing2 } }
+ */
+export function pipeReport({ entries = [], bills = [], month, rigId = null, rigOf = (x) => x?.rigId || null, pipeFt = PIPE_FT } = {}) {
+    const onRig = (x) => !rigId || rigOf(x) === rigId;
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const size = {
+        casing1: { bought: 0, amount: 0, usedFt: 0, used: 0, left: 0 },
+        casing2: { bought: 0, amount: 0, usedFt: 0, used: 0, left: 0 }
+    };
+    for (const e of Array.isArray(entries) ? entries : []) {
+        if (!e || e.type !== 'purchase' || !onRig(e) || !String(e.date || '').startsWith(month)) continue;
+        const ft = (k) => num(e[`${k}Ft`]);
+        for (const [k, pk, ck] of [['casing1', 'casing1Pipes', 'cost1'], ['casing2', 'casing2Pipes', 'cost2']]) {
+            const pipes = e[pk] !== undefined ? num(e[pk]) : ft(k) / (num(e.pipeFt) || pipeFt);
+            size[k].bought += pipes;
+            size[k].amount += pipes * num(e[ck]);
+        }
+    }
+    let bores = 0;
+    for (const b of Array.isArray(bills) ? bills : []) {
+        if (!b || b.deleted || (b.snapshot?.docType || 'QUOTATION') !== 'INVOICE' || !onRig(b)) continue;
+        if (!billDay(b).startsWith(month)) continue;
+        const f1 = usesPipe7(b.snapshot) ? Math.max(0, num(b.snapshot?.pvc7Length)) : 0;
+        const f2 = Math.max(0, num(b.snapshot?.pvc10Length));
+        if (f1 || f2) bores++;
+        size.casing1.usedFt += f1;
+        size.casing2.usedFt += f2;
+    }
+    const s = stockSummary({ entries, bills, rigId, rigOf });
+    for (const k of ['casing1', 'casing2']) {
+        size[k].bought = r1(size[k].bought);
+        size[k].amount = Math.round(size[k].amount);
+        size[k].used = r1(size[k].usedFt / pipeFt);
+        size[k].left = s.tracking ? Math.floor(Math.max(0, s[k].balance) / pipeFt) : null;
+    }
+    const used = r1(size.casing1.used + size.casing2.used);
+    return {
+        month,
+        tracking: s.tracking,
+        bought: { pipes: r1(size.casing1.bought + size.casing2.bought), amount: size.casing1.amount + size.casing2.amount },
+        used: { pipes: used, bores },
+        perBore: bores ? r1(used / bores) : null,
+        left: { pipes: s.tracking ? size.casing1.left + size.casing2.left : null },
+        size
+    };
+}
+
+/** The last n months, newest first: ['2026-12', '2026-11', …]. */
+export function lastMonths(today, n = 4) {
+    const [y, m] = String(today).slice(0, 7).split('-').map(Number);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+        const d = new Date(Date.UTC(y, m - 1 - i, 1));
+        out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+    }
+    return out;
 }

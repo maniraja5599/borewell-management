@@ -518,6 +518,18 @@ export function rigCompressor(list, rigId) {
 }
 
 /**
+ * First Work details on a rig (no bill has a close reading yet): Start = the compressor's hour meter
+ * in Vehicles, if that reading is not from after the bore's day. Else null. (owner, 18 Dec 2026)
+ */
+export function meterStartFrom(v, day) {
+    const n = num(v?.hrs?.now);
+    if (n === null) return null;
+    const on = String(v.hrs.on || '');
+    if (on && day && on > day) return null;
+    return n;
+}
+
+/**
  * Work details saved with a compressor close reading. Returns { vehicle, changed, created }:
  * vehicle null when the reading is empty; changed false when nothing needs saving.
  */

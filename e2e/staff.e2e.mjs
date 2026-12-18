@@ -40,9 +40,9 @@ await step('S1 Menu: Staff and Expenses & cash tiles with live lines', async () 
     await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(400);
     const t = await tiles();
     const staff = t.find((x) => /^Staff/.test(x)) || '';
-    const exp = t.find((x) => /^Expenses & cash/.test(x)) || '';
+    const exp = t.find((x) => /^Expenses/.test(x)) || '';
     check('S1 Staff tile "1/3 today · ₹900 to pay"', /1\/3 today · ₹900 to pay/.test(staff), t);
-    check('S1b Expenses & cash tile', !!exp, t);
+    check('S1b Expenses tile', !!exp, t);
     check('S1c order: Staff, Expenses & cash, then Stock', t.findIndex((x) => /^Staff/.test(x)) < t.findIndex((x) => /^Expenses/.test(x)) && t.findIndex((x) => /^Expenses/.test(x)) < t.findIndex((x) => /^Stock/.test(x)), t);
     const soon = await app(() => [...document.querySelectorAll('#comingSoonCard .cs-name')].map((x) => x.textContent));
     check('S1d Coming soon: only Profit & Loss', soon.join('|') === 'Profit & Loss', soon);
@@ -83,9 +83,9 @@ await step('S4 Wages & advances row opens the Wages tab; Workers row opens Worke
     await closeAll(); await wait(200);
 });
 await step('S5 Expenses & cash tile opens the Expenses & cash page', async () => {
-    await tapTile(/^Expenses & cash/); await wait(400);
+    await tapTile(/^Expenses/); await wait(400);
     const h = await sheets();
-    check('S5 Expenses & cash page', h.join('|') === 'Expenses & cash', h);
+    check('S5 Expenses page', h.join('|') === 'Expenses', h);
     await closeAll(); await wait(200);
 });
 await step('S6 Bits & hammers purchase: + Bit opens a small popup on top; Add to bill closes it', async () => {

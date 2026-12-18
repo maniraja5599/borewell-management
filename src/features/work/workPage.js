@@ -21,7 +21,7 @@ import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
 import { cleanWork, checkWork, boreSpeed, closingBefore, lastWorkBefore, cachedToolUsage, lastMm, halfMm } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
-import { compressorFromWork, compressorStatus } from '../units/unitMath.js';
+import { compressorFromWork, compressorStatus, rigCompressor, meterStartFrom } from '../units/unitMath.js';
 
 const LOCAL_RIG = 'local';
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
@@ -88,6 +88,18 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
     const lastBit = prev ? [...(prev.bits || [])].reverse().find((b) => b?.toolId)?.toolId : '';
     const lastHammer = prev ? (prev.hammer2Id || prev.hammerId) : '';
 
+    // First bore with work details on this rig: Start comes from the compressor in Vehicles.
+    const fromVehicles = () => {
+        if (!canSeeVehicles()) return null;
+        if ((app.history || []).some((b) => b && !b.deleted && b.work && b.work.compEnd !== null && b.work.compEnd !== undefined && b.work.compEnd !== '' && rigOf(b) === rig)) return null;
+        const rigs = unitRigs();
+        if (!rigs.length) return null;
+        const want = billRigId(bill0);
+        const rid = rigs.some((r) => r.id === want) ? want : rigs[0].id;
+        return meterStartFrom(rigCompressor(readVehicles(), rid), String(bill0.billDate || bill0.createdAt || '').slice(0, 10));
+    };
+    const lastClose = old ? null : closingBefore(app.history, bill0, { rigOf });
+    const vehStart = old || lastClose !== null ? null : fromVehicles();
     // What the page holds (strings, like the inputs).
     const d = old ? {
         compStart: old.compStart ?? '', compEnd: old.compEnd ?? '',
@@ -96,7 +108,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         bits: (old.bits || []).length ? old.bits.map((b) => ({ ...b })) : [{ toolId: '' }],
         note: old.note || ''
     } : {
-        compStart: closingBefore(app.history, bill0, { rigOf }) ?? '', compEnd: '',
+        compStart: lastClose ?? vehStart ?? '', compEnd: '',
         operatorId: prev?.operatorId || '',
         hammerId: keepActive(lastHammer, 'hammer') || firstOf('hammer'), hammerChangeFt: '', hammer2Id: '',
         bits: [{ toolId: keepActive(lastBit, 'bit') || firstOf('bit') }],
@@ -123,7 +135,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         title: 'Work details',
         sub: `#${bill0.billNo || ''} · ${bill0.custName || 'Customer'} · ${Number(snap.totalDepth) || 0} ft`,
         ic: 'hard-hat',
-        save: ro ? null : { text: 'Save', onSave: () => save() }
+        save: ro ? null : { text: 'Save', head: false, onSave: () => save() } // one Save: the big one at the bottom (owner pick B)
     });
 
     const numIn = (value, attrs) => el('input', { type: 'number', inputmode: 'decimal', class: 'tt-input wkp-num', value: value ?? '', ...attrs });
@@ -300,7 +312,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
                     el('label', { class: `wkp-field${startLocked ? ' is-locked' : ''}` }, [el('small', { text: 'Start' }), startLocked ? el('span', { class: 'wkp-lockwrap' }, [icon('lock'), cs]) : cs]),
                     el('label', { class: 'wkp-field' }, [el('small', { text: 'Close' }), ce])
                 ]),
-                startLocked ? el('p', { class: 'wkp-hint', text: startWasAuto ? 'Start = last close on this rig. Only the owner can change it.' : 'Only the owner can change Start.' })
+                startLocked ? el('p', { class: 'wkp-hint', text: startWasAuto ? (vehStart !== null ? 'Start = compressor hours in Vehicles. Only the owner can change it.' : 'Start = last close on this rig. Only the owner can change it.') : 'Only the owner can change Start.' })
                     : startWasAuto ? el('p', { class: 'wkp-hint', text: 'Start = last close on this rig. Change it if needed.' }) : null,
                 result
             ]),
@@ -333,7 +345,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         if (idx < 0) { sheet.close(); return; }
         const bill = app.history[idx];
         const s = bill.snapshot || {};
-        if (startLocked) d.compStart = old ? old.compStart : (closingBefore(app.history, bill0, { rigOf }) ?? ''); // never changed by a manager
+        if (startLocked) d.compStart = old ? old.compStart : (lastClose ?? vehStart ?? ''); // never changed by a manager
         if (d.compStart !== '' && d.compEnd !== '' && Number(d.compEnd) < Number(d.compStart)) { sheet.say('Compressor hour meter close is less than the start.'); return; }
         const repair = s.drillingType === 'repair';
         const work = cleanWork({

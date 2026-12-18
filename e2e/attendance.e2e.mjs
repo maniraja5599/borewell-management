@@ -123,13 +123,13 @@ await step('T6 an inactive worker with money still open is listed', async () => 
     check('T6 an inactive worker with money still open is listed', /Inactive, money still open/i.test(txt) && /Old Muthu/.test(txt), txt.slice(-300));
 });
 
-await step('T7 Expenses & cash: the advance and wages came out of cash in hand', async () => {
+await step('T7 Expenses: the advance and wages count as Wages this month', async () => {
     await closeSheet();
-    await openRow('Expenses & cash');
-    const bal = await app(() => document.querySelector('.ca-bal')?.textContent);
+    await openRow('Expenses');
+    const wages = await app(() => [...document.querySelectorAll('.ex-mini > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim())[1] || '');
     const txt = await sheetText();
     await closeSheet();
-    check('T7 Expenses & cash: the advance and wages came out of cash in hand', bal === '−₹900' && /Wages & advances/i.test(txt) && /Advance to Kumar/.test(txt), { bal });
+    check('T7 Expenses: Wages ₹900 and "Advance to Kumar" in Recent', wages === 'Wages ₹900' && /Advance to Kumar/.test(txt), { wages, txt: txt.slice(0, 400) });
 });
 
 await step('T8 Workers: "Make inactive" and pay cycle in the form; inactive leaves the day list', async () => {

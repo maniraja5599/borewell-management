@@ -90,3 +90,15 @@ describe('Update readings skips work-details hours', () => {
         expect(readingsDue([unit, rig, auto], R, '2026-12-18')).toBe(true);
     });
 });
+
+describe('meterStartFrom: first Work details Start from Vehicles (owner, 18 Dec 2026)', () => {
+    it('uses the compressor hours when the reading is not after the bore day', async () => {
+        const { meterStartFrom } = await import('../src/features/units/unitMath.js');
+        expect(meterStartFrom({ hrs: { now: 1254.5, on: '2026-12-10' } }, '2026-12-18')).toBe(1254.5);
+        expect(meterStartFrom({ hrs: { now: 1254.5, on: '2026-12-18' } }, '2026-12-18')).toBe(1254.5);
+        expect(meterStartFrom({ hrs: { now: 1300, on: '2026-12-20' } }, '2026-12-18')).toBe(null);
+        expect(meterStartFrom({ hrs: { now: 900 } }, '2026-12-18')).toBe(900);
+        expect(meterStartFrom({ hrs: {} }, '2026-12-18')).toBe(null);
+        expect(meterStartFrom(null, '2026-12-18')).toBe(null);
+    });
+});

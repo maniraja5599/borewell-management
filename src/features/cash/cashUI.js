@@ -1,12 +1,19 @@
-// "Expenses & cash" sheet (Settings → Rig work). Everyone who may use it sees their own cash in hand
-// at the top, updated with every entry. Add an expense, diesel, cash received or a hand-over; take a
-// customer payment (it goes on the bill and into the cash). The owner / office ticks hand-overs
-// "Received ✓", sees everyone's cash and edits the expense categories. Logic: cashMath.js.
+// Expenses (Menu → Expenses; owner picked C on the canvas, 18 Dec 2026): tap a picture, type the
+// amount, Save.
+//   Owner / office: "Spent in <month>" (Diesel · Wages · Other), six tiles (Diesel, Wages, Service, Food,
+//   Transport, Other), hand-overs waiting for "Received ✓", the entries (tap one to change it) and the
+//   categories. Cash given to staff and each person's cash are on the Staff page (staffPage.js).
+//   Staff (manager / driver): "Company cash with you", the tiles and "Give cash back to owner".
+// A tile opens the amount keypad (ui/amountPad.js): Cash and today are already picked. Diesel opens the
+// one diesel form (stock/dieselForm.js). Wages opens Attendance & wages (the one place wages are paid).
+// Old entries are not changed. Logic: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses".
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText, getAccess } from '../../cloud/access.js';
+import { getSupabase } from '../../cloud/auth.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { openAmountPad } from '../../ui/amountPad.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
@@ -14,6 +21,7 @@ import {
     undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers, spendSummary, entryTitle, entryLine, inr
 } from './cashMath.js';
 import { dieselEditor } from '../stock/dieselForm.js';
+import { openAttendance } from '../workers/attendanceUI.js';
 
 export const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 function saveCash(app, list) {
@@ -41,11 +49,29 @@ function periodRange(key, today = todayYmd()) {
     return { start: '', end: '9999-12-31' };
 }
 
-/** My cash in hand right now (for the Settings row). */
+/** Menu tile line: owner / office "Spent in Dec ₹X"; staff "Cash with you ₹X". */
 export function myCashLine(app) {
-    const b = cashBook(readCash(), app?.history || [], me().id);
-    return b.lines.length ? `Cash in hand ${inr(b.balance)}${b.pendingCount ? ` · ${inr(b.pending)} waiting` : ''}` : 'Expenses, diesel, cash in hand';
+    const all = readCash();
+    if (isReceiver()) {
+        const s = spendSummary(all, periodRange('this'));
+        return s.count ? `Spent in ${monthShort()} ${inr(s.total)}` : 'Diesel, wages, food, service …';
+    }
+    const b = cashBook(all, app?.history || [], me().id);
+    return b.lines.length ? `Cash with you ${inr(b.balance)}${b.pendingCount ? ` · ${inr(b.pending)} waiting` : ''}` : 'Diesel, wages, food, service …';
 }
+const monthShort = () => new Date().toLocaleString('en-IN', { month: 'short' });
+const monthLong = () => new Date().toLocaleString('en-IN', { month: 'long' });
+
+/** The six pictures (owner, 18 Dec 2026). cat: the expense category a tile saves to. */
+const TILES = [
+    { key: 'diesel', label: 'Diesel', emoji: '⛽', ic: 'fuel' },
+    { key: 'wages', label: 'Wages', emoji: '👷', ic: 'hard-hat', cat: { key: 'wages', label: 'Wages' } },
+    { key: 'service', label: 'Service', emoji: '🔧', ic: 'wrench', cat: { key: 'service', label: 'Service' } },
+    { key: 'food', label: 'Food', emoji: '🍛', ic: 'utensils', cat: { key: 'food', label: 'Food' } },
+    { key: 'transport', label: 'Transport', emoji: '🚚', ic: 'truck', cat: { key: 'transport', label: 'Transport' } },
+    { key: 'other', label: 'Other', emoji: '➕', ic: 'plus' }
+];
+const TILE_CATS = new Set(['wages', 'service', 'food', 'transport']);
 
 export function openCash(app, { start = null } = {}) {
     if (!can('expenses')) { app?.showToast?.(lockedText('Expenses')); return; }
@@ -55,16 +81,13 @@ export function openCash(app, { start = null } = {}) {
         ? [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(isReceiver() ? [{ key: OFFICE, label: 'Office' }] : [])]
         : [{ key: LOCAL, label: '' }];
     let place = places.some((p) => p.key === getCurrentRig()?.id) ? getCurrentRig().id : places[0].key;
-    let adding = ['expense', 'diesel', 'in', 'handover'].includes(start) ? start : null; // 'expense' | 'diesel' | 'in' | 'handover' | 'collect'
     let period = 'this';
     let shown = 40;
 
-    // Old bills without a rig belong to the first rig.
-    const defaultRigId = (rigs.find((r) => r.is_default) || rigs[0])?.id || null;
     const rigIdOf = (p) => (p === OFFICE || p === LOCAL ? null : p);
     const placeName = (rigId) => (rigId ? (rigs.find((r) => r.id === rigId)?.name || 'Rig') : (rigs.length ? 'Office' : ''));
     const onChange = () => render();
-    const sheet = openSheet({ title: 'Expenses & cash', sub: '', ic: 'wallet', onClose: () => window.removeEventListener('drillrig:cash-changed', onChange) });
+    const sheet = openSheet({ title: 'Expenses', sub: '', ic: 'wallet', onClose: () => window.removeEventListener('drillrig:cash-changed', onChange) });
 
     function upsert(entry) {
         const list = readCash();
@@ -82,7 +105,7 @@ export function openCash(app, { start = null } = {}) {
             return el('div', { class: 'tt-form' }, [dieselEditor(app, {
                 rigId: existing ? existing.rigId : rigIdOf(place), existing, withSource: true,
                 say: (t) => sheet.say(t),
-                onCancel: existing ? null : () => { adding = null; render(); },
+                onCancel: null,
                 onSaved: (e) => {
                     onDone?.();
                     sheet.say(`${entryTitle(e)}${e.amount ? ` · ${inr(e.amount)}` : ''} ${existing ? 'saved' : 'added'}.`, true);
@@ -136,61 +159,91 @@ export function openCash(app, { start = null } = {}) {
             }
         });
         return el('div', { class: 'tt-form' }, [...kids, el('div', { class: 'tt-acts is-two' }, [
-            existing ? null : btn('Cancel', { onclick: () => { adding = null; render(); } }), save
+            save
         ])]);
     }
 
-    /** Take a payment on an unpaid bill of this rig: opens the normal payment window. */
-    function collectList() {
-        const rigId = rigIdOf(place);
-        const bills = (app.history || []).filter((b) => b && b.snapshot?.docType === 'INVOICE'
-            && (!rigs.length || (b.rigId || defaultRigId) === rigId)
-            && (app.isBillItemUnpaid ? app.isBillItemUnpaid(b) : true))
-            .sort((a, b) => String(b.billDate || '').localeCompare(String(a.billDate || '')))
-            .slice(0, 30);
-        if (!bills.length) return el('p', { class: 'tt-empty', text: 'No unpaid bills on this rig.' });
-        return el('div', { class: 'tt-card' }, [
-            el('p', { class: 'ca-note', text: 'Pick the bill. Choose Cash in the payment window: it is added to the bill and to your cash in hand.' }),
-            el('div', { class: 'tt-list' }, bills.map((b) => item({
-                avatar: el('span', { class: 'tt-avatar is-tool ca-av is-in', 'aria-hidden': 'true' }, [icon('indian-rupee')]),
-                title: b.custName || 'Customer',
-                subText: `Due ${inr(app.getBillPendingAmount ? app.getBillPendingAmount(b) : 0)} · #${b.billNo || ''} · ${shortDate(String(b.billDate || '').slice(0, 10))}`,
-                pill: btn('Collect', {
-                    kind: 'soft', ic: 'hand-coins',
-                    onclick: () => { sheet.close(); adding = null; app.openRecordPaymentModal?.(b.id); }
-                })
-            })))
-        ]);
+    // ------------------------------------------------------------------ add (tiles)
+    const cashChanged = () => window.dispatchEvent(new CustomEvent('drillrig:cash-changed'));
+    /** One expense from the keypad. Returns an error text, or nothing when saved. */
+    function saveExpense(v, cats) {
+        const res = makeEntry({ type: 'expense', category: v.category, amount: v.amount, paidBy: v.paidBy, date: v.date, note: v.note, rigId: rigIdOf(place) }, { me: me(), cats });
+        if (res.error) return res.error;
+        if (!upsert(res.entry)) return 'Could not save. Try again.';
+        sheet.say(`${entryTitle(res.entry)} · ${inr(res.entry.amount)} added.`, true);
+        render();
+        cashChanged();
+        return null;
+    }
+    function openTile(t) {
+        const where = placeName(rigIdOf(place));
+        if (t.key === 'diesel') {
+            const d = openSheet({ title: 'Diesel', sub: where, ic: 'fuel' });
+            d.body.replaceChildren(dieselEditor(app, {
+                rigId: rigIdOf(place), withSource: true,
+                say: (x) => d.say(x),
+                onCancel: () => d.close(),
+                onSaved: (e) => { d.close(); sheet.say(`${entryTitle(e)}${e.amount ? ` · ${inr(e.amount)}` : ''} added.`, true); render(); cashChanged(); }
+            }));
+            paintIcons();
+            return;
+        }
+        // Wages are paid in Attendance & wages (it knows each worker's days and advances).
+        if (t.key === 'wages' && can('workers')) { openAttendance(app, { tab: 'wages' }); return; }
+        const own = categories(app.brand);
+        if (t.key === 'other') {
+            // Other: the company's other categories (Spares, Bike, … and Other)
+            const cats = own.filter((c) => !TILE_CATS.has(c.key));
+            openAmountPad({ title: 'Other', sub: `${where ? `${where} · ` : ''}pick what it was for`, ic: 'plus', cats, cat: 'other', onSave: (v) => saveExpense(v, own) });
+            return;
+        }
+        const cat = own.find((c) => c.key === t.cat.key) || t.cat;
+        openAmountPad({ title: cat.label, sub: `${where ? `${where} · ` : ''}paid in cash`, ic: t.ic, cat: cat.key, onSave: (v) => saveExpense(v, [...own, t.cat]) });
+    }
+    function giveBack() {
+        openAmountPad({
+            title: 'Give cash back', sub: 'to the owner', ic: 'arrow-up-right', paid: false, saveText: 'Give',
+            onSave: (v) => {
+                const res = makeEntry({ type: 'handover', to: 'owner', amount: v.amount, date: v.date, note: v.note, rigId: rigIdOf(place) }, { me: me() });
+                if (res.error) return res.error;
+                if (!upsert(res.entry)) return 'Could not save. Try again.';
+                sheet.say(`${inr(res.entry.amount)} given back. It leaves your cash when the owner ticks "Received ✓".`, true);
+                render();
+                cashChanged();
+                return null;
+            }
+        });
     }
 
     // ------------------------------------------------------------------ parts
-    function myCashCard(list) {
-        const b = cashBook(list, app.history || [], me().id);
-        return el('div', { class: 'tt-card ca-cash' }, [
-            el('div', { class: 'ca-cash-top' }, [
-                el('small', { text: rigs.length ? 'Your cash in hand' : 'Cash in hand' }),
-                el('strong', { class: `ca-bal${b.balance < 0 ? ' is-neg' : ''}`, text: inr(b.balance) })
-            ]),
-            el('div', { class: 'tt-stats ca-stats' }, [
-                el('div', {}, [el('small', { text: 'Received' }), el('strong', { text: inr(b.received) })]),
-                el('div', {}, [el('small', { text: 'From customers' }), el('strong', { text: inr(b.collected) })]),
-                el('div', {}, [el('small', { text: 'Spent (cash)' }), el('strong', { text: inr(b.spent) })]),
-                el('div', {}, [el('small', { text: 'Handed over' }), el('strong', { text: inr(b.handedOver) })])
-            ]),
-            b.pendingCount ? el('p', { class: 'wk-warn' }, [icon('clock'), el('span', { text: `${inr(b.pending)} handed over, waiting for "Received ✓". Still counted in your cash.` })]) : null,
-            b.balance < 0 ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: 'Spent more than you had. Add the cash you received.' })]) : null
+    function hero(all) {
+        if (isReceiver()) {
+            const s = spendSummary(all, { rigId: place === LOCAL ? null : place, ...periodRange('this') });
+            const wages = s.byCategory.find((c) => c.key === 'wages')?.amount || 0;
+            const diesel = s.diesel.amount;
+            const mini = (t, v) => el('div', {}, [el('small', { text: t }), el('strong', { text: inr(v) })]);
+            return el('div', { class: 'tt-card ex-hero' }, [
+                el('small', { text: `Spent in ${monthLong()}` }),
+                el('strong', { class: 'ex-big', text: inr(s.total) }),
+                el('div', { class: 'ex-mini' }, [mini('Diesel', diesel), mini('Wages', wages), mini('Other', s.total - diesel - wages)])
+            ]);
+        }
+        const b = cashBook(all, app.history || [], me().id);
+        return el('div', { class: 'tt-card ex-hero is-staff' }, [
+            el('small', { text: 'Company cash with you' }),
+            el('strong', { class: `ex-big ca-bal${b.balance < 0 ? ' is-neg' : ''}`, text: inr(b.balance) }),
+            el('p', { class: 'ex-line', text: [`Got ${inr(b.received)} from owner`, b.collected ? `from customers ${inr(b.collected)}` : '', `spent ${inr(b.spent)}`, `gave back ${inr(b.handedOver)}`].filter(Boolean).join(' · ') }),
+            b.pendingCount ? el('p', { class: 'wk-warn' }, [icon('clock'), el('span', { text: `${inr(b.pending)} given back, waiting for the owner's "Received ✓". Still counted with you.` })]) : null,
+            b.balance < 0 ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: 'Spent more than you had. Ask the owner to add the cash given to you.' })]) : null
         ]);
     }
-
-    function actions() {
-        const a = (key, text, ic) => btn(text, { kind: adding === key ? 'pri' : 'soft', ic, onclick: () => { adding = adding === key ? null : key; render(); } });
-        return el('div', { class: 'ca-acts' }, [
-            a('expense', 'Expense', 'receipt'),
-            a('diesel', 'Diesel', 'fuel'),
-            a('in', 'Cash received', 'arrow-down-left'),
-            a('handover', 'Hand over', 'arrow-up-right'),
-            can('bills') && rigs.length && place !== OFFICE ? a('collect', 'Customer payment', 'hand-coins') : null
-        ]);
+    function tiles() {
+        return [
+            el('div', { class: 'sh-lab', text: 'ADD · TAP ONE' }),
+            el('div', { class: 'ex-tiles' }, TILES.map((t) => el('button', { type: 'button', class: 'ex-tile', 'data-tile': t.key, onclick: () => openTile(t) }, [
+                el('span', { class: 'ex-em', 'aria-hidden': 'true', text: t.emoji }), el('span', { text: t.label })
+            ])))
+        ];
     }
 
     function waiting(list) {
@@ -205,31 +258,6 @@ export function openCash(app, { start = null } = {}) {
                 onclick: () => { upsert(markReceived(e, me())); sheet.say(`${inr(e.amount)} from ${e.holderName || 'them'} received.`, true); render(); }
             })
         })))])];
-    }
-
-    function everyone(list) {
-        const hs = holders(list, app.history || [], null).filter((h) => h.id !== me().id && (h.balance || h.pending));
-        if (!hs.length) return [];
-        return [label('Cash with your team', hs.length), el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, hs.map((h) => item({
-            avatar: el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (h.name || '?').charAt(0).toUpperCase() }),
-            title: h.name,
-            subText: h.pendingCount ? `${inr(h.pending)} handed over, not ticked yet` : 'Cash in hand',
-            pill: pill(inr(h.balance), h.balance < 0 ? 'is-warn' : 'is-ok')
-        })))])];
-    }
-
-    function summaryCard(list) {
-        const r = periodRange(period);
-        const s = spendSummary(list, { rigId: place === LOCAL ? null : place, ...r });
-        const max = Math.max(1, ...s.byCategory.map((c) => c.amount));
-        return el('div', { class: 'tt-card ca-sum' }, [
-            el('div', { class: 'ca-sum-top' }, [el('small', { text: `Spent${placeName(rigIdOf(place)) ? ` · ${placeName(rigIdOf(place))}` : ''}` }), el('strong', { text: inr(s.total) })]),
-            s.diesel.count ? el('p', { class: 'ca-note', text: `Diesel ${s.diesel.litres.toLocaleString('en-IN')} L${s.diesel.rate ? ` · avg ₹${s.diesel.rate}/L` : ''}` }) : null,
-            s.byCategory.length ? el('div', { class: 'ca-bars' }, s.byCategory.map((c) => el('div', { class: 'ca-bar' }, [
-                el('div', { class: 'ca-bar-head' }, [el('span', { text: `${c.label} (${c.count})` }), el('strong', { text: inr(c.amount) })]),
-                el('div', { class: 'ca-track' }, [el('div', { style: `width:${Math.max(2, (c.amount / max) * 100)}%` })])
-            ]))) : el('p', { class: 'tt-empty', text: 'Nothing spent in this period.' })
-        ]);
     }
 
     function row(e) {
@@ -307,21 +335,17 @@ export function openCash(app, { start = null } = {}) {
         const r = periodRange(period);
         const here = all.filter((e) => (place === LOCAL ? true : place === OFFICE ? !e.rigId : e.rigId === place) && e.date >= r.start && e.date <= r.end)
             .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-        const b = cashBook(all, app.history || [], me().id);
-        sheet.setSub(`${placeName(rigIdOf(place)) ? `${placeName(rigIdOf(place))} · ` : ''}cash in hand ${inr(b.balance)}`);
+        const where = placeName(rigIdOf(place));
+        sheet.setSub(isReceiver() ? (where || 'Tap what you spent on') : `${me().name || 'You'}${where ? ` · ${where}` : ''}`);
         sheet.body.replaceChildren(...[
-            places.length > 1 ? seg('caPlace', places, place, (v) => { place = v; adding = adding === 'collect' && v === OFFICE ? null : adding; shown = 40; render(); }) : null,
-            myCashCard(all),
-            actions(),
-            adding === 'collect' ? collectList()
-                : adding ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-form-head' }, [el('strong', { text: { expense: 'New expense', diesel: 'Diesel', in: 'Cash received', handover: 'Hand over cash' }[adding] })]), entryForm(adding, null, () => { adding = null; })])
-                    : null,
+            places.length > 1 ? seg('caPlace', places, place, (v) => { place = v; shown = 40; render(); }) : null,
+            hero(all),
+            ...tiles(),
+            !isReceiver() ? btn('Give cash back to owner', { kind: 'soft', ic: 'arrow-up-right', cls: 'tt-wide ex-back', onclick: giveBack }) : null,
             ...(isReceiver() ? waiting(all) : []),
-            ...(isReceiver() ? everyone(all) : []),
+            label(period === 'this' ? 'Recent' : 'Entries', here.length || null),
             seg('caPeriod', PERIODS, period, (v) => { period = v; shown = 40; render(); }),
-            summaryCard(all),
-            here.length ? label('Entries', here.length) : null,
-            here.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, here.slice(0, shown).map(row))]) : el('p', { class: 'tt-empty', text: 'No entries in this period.' }),
+            here.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, here.slice(0, shown).map(row))]) : el('p', { class: 'tt-empty', text: 'Nothing yet. Tap a picture above.' }),
             here.length > shown ? btn(`Show ${Math.min(40, here.length - shown)} more`, { cls: 'tt-wide', onclick: () => { shown += 40; render(); } }) : null,
             isOwnerOrLocal() ? categoriesFold() : null
         ].filter(Boolean));
@@ -334,4 +358,80 @@ export function openCash(app, { start = null } = {}) {
     if (adopted) saveCash(app, adopted);
     window.addEventListener('drillrig:cash-changed', onChange);
     render();
+    // "+ Expense" / "+ Diesel" shortcuts open their picture straight away
+    if (start === 'diesel') openTile(TILES[0]);
+    else if (start === 'expense') openTile(TILES[TILES.length - 1]);
+}
+
+// ---------------------------------------------------------------------- Staff page: cash with each person
+// Owner picked C (18 Dec 2026): the owner gives cash from Staff and sees each person's cash there.
+// "Give cash" = a 'cash received from owner' entry in that person's name, on their rig (managers only
+// see entries of their own rigs). Who: owner / office with "expenses", signed in with rigs.
+
+/** Team members who can hold company cash: [{ id, name, rigId }] (managers / office; needs the cloud). */
+async function loadTeam() {
+    const a = getAccess();
+    if (!a?.companyId) return [];
+    try {
+        const sb = await getSupabase();
+        const { data, error } = await sb.rpc('drillrig_team', { p_company: a.companyId });
+        if (error || !data) return [];
+        const rigIds = new Set(visibleRigs().map((r) => r.id));
+        return (data.members || []).filter((m) => m && !m.is_me && m.role !== 'owner' && m.user_id)
+            .map((m) => ({ id: m.user_id, name: m.name || m.email || 'Staff', rigId: (m.rig_ids || []).find((r) => rigIds.has(r)) || null }));
+    } catch { return []; }
+}
+
+/** Give cash to one person: keypad → entry. */
+export function openGiveCash(app, person, { onDone } = {}) {
+    openAmountPad({
+        title: `Give cash to ${person.name}`, sub: 'Company cash, from the owner', ic: 'hand-coins', paid: false, saveText: 'Give',
+        onSave: (v) => {
+            const from = getRole() === 'office' ? 'office' : 'owner';
+            const res = makeEntry({ type: 'in', from, amount: v.amount, date: v.date, note: v.note, rigId: person.rigId || null }, { me: { id: person.id, name: person.name } });
+            if (res.error) return res.error;
+            if (!saveCash(app, [res.entry, ...readCash()])) return 'Could not save. Try again.';
+            window.dispatchEvent(new CustomEvent('drillrig:cash-changed'));
+            app?.showToast?.(`${inr(res.entry.amount)} given to ${person.name}`);
+            onDone?.();
+            return null;
+        }
+    });
+}
+
+/** The "Company cash with staff" part of the Staff page, or null when it does not apply. */
+export function staffCashPart(app) {
+    if (!can('expenses') || !isReceiver() || !visibleRigs().length) return null;
+    const myId = me().id;
+    const hs = holders(readCash(), app.history || [], null).filter((h) => h.id !== myId && h.id !== LOCAL_HOLDER.id);
+    const lastRig = (id) => readCash().find((e) => e && e.holderId === id && e.rigId)?.rigId || null;
+    const wrap = el('div', { class: 'sf-cash' });
+    const give = btn('Give cash', { kind: 'soft', ic: 'hand-coins', cls: 'tt-wide sf-give', onclick: async () => {
+        give.disabled = true;
+        const team = await loadTeam();
+        give.disabled = false;
+        const people = new Map();
+        for (const m of team) people.set(m.id, m);
+        for (const h of hs) if (!people.has(h.id)) people.set(h.id, { id: h.id, name: h.name, rigId: lastRig(h.id) });
+        const list = [...people.values()].filter((p) => p.rigId);
+        if (!list.length) { app?.showToast?.('Add a manager in Team & Rigs first.'); return; }
+        if (list.length === 1) { openGiveCash(app, list[0]); return; }
+        const pick = openSheet({ title: 'Give cash to', ic: 'hand-coins' });
+        pick.body.replaceChildren(el('div', { class: 'sf-rows' }, list.map((p) => el('button', { type: 'button', class: 'sf-row', onclick: () => { pick.close(); openGiveCash(app, p); } }, [
+            el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (p.name || '?').charAt(0).toUpperCase() }),
+            el('span', { class: 'sf-row-t' }, [el('strong', { text: p.name }), el('small', { text: visibleRigs().find((r) => r.id === p.rigId)?.name || '' })]),
+            el('span', { class: 'sf-chev', 'aria-hidden': 'true', text: '›' })
+        ]))));
+    } });
+    wrap.replaceChildren(...[
+        label('Company cash with staff', hs.length || null),
+        hs.length ? el('div', { class: 'tt-card' }, hs.map((h) => el('div', { class: 'sf-cash-row' }, [
+            el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (h.name || '?').charAt(0).toUpperCase() }),
+            el('span', { class: 'sf-row-t' }, [el('strong', { text: h.name }), el('small', { text: h.pendingCount ? `${inr(h.pending)} given back, tick it in Expenses` : 'Cash with them now' })]),
+            pill(inr(h.balance), h.balance < 0 ? 'is-warn' : 'is-ok'),
+            btn('Give', { kind: 'soft', cls: 'sf-give-one', onclick: () => openGiveCash(app, { id: h.id, name: h.name, rigId: lastRig(h.id) }) })
+        ]))) : el('p', { class: 'sh-note', text: 'No cash with anyone yet. Give cash to a manager for diesel, food and other spends.' }),
+        give
+    ]);
+    return wrap;
 }

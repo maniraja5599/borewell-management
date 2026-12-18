@@ -1,13 +1,14 @@
 // Staff popup (Menu → 👷 Staff, owner pick Q2-A, canvas StaffBits, 16 Dec 2026).
 // Today at work x / y and wages to pay, a big "Mark attendance today" button, then rows:
-// Attendance, Wages & advances, Workers. Everything behind the rows is the same Attendance &
+// Attendance, Wages & advances, Workers, then (owner) company cash with each manager + Give cash.
+// Everything behind the rows is the same Attendance &
 // wages page and Workers page the old Rig work tab opened (one editor per value).
 import { can } from '../../cloud/access.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { readWorkers, openWorkers } from './workersUI.js';
 import { openAttendance, readAttendance } from './attendanceUI.js';
-import { readCash } from '../cash/cashUI.js';
+import { readCash, staffCashPart } from '../cash/cashUI.js';
 import { daySummary, isActive, payNow } from './attendanceMath.js';
 import { todayYmd } from './workersMath.js';
 import { inr } from '../cash/cashMath.js';
@@ -78,8 +79,10 @@ export function openStaff(app) {
                 row('calendar-check', 'is-att', 'Attendance', 'Present · half day · absent, by day', () => openAttendance(app)),
                 row('wallet', 'is-cash', 'Wages & advances', 'Pay, advance, what is left per person', () => openAttendance(app, { tab: 'wages' })),
                 row('hard-hat', 'is-workers', 'Workers', s.active ? `${s.active} · operators, drivers, helpers` : 'Operators, drivers, helpers', () => openWorkers(app))
-            ])
-        ]);
+            ]),
+            // company cash with each manager + Give cash (Expenses C, owner 18 Dec 2026)
+            staffCashPart(app)
+        ].filter(Boolean));
         paintIcons();
     }
     render();

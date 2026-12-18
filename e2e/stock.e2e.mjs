@@ -52,7 +52,7 @@ await step('S2 owner: Menu Stock tile opens Stock with 4 cards', async () => {
     const has = await app(() => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => /^Stock/.test(x.innerText)); if (b) b.click(); return !!b && !!b.querySelector('.is-3d svg'); });
     await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
-    check('S2 owner: Menu Stock tile opens Stock with 4 cards', has && /340 ft/.test(t) && /20 ft/.test(t) && /2 in use/.test(t) && /200 L/.test(t) && /0\.5 L per ft/.test(t), t.slice(0, 600));
+    check("S2 owner: Menu Stock tile opens Stock: pipes big (17 pipes / 340 ft), tools, diesel", has && /17 pipes/.test(t) && /340 ft/.test(t) && /20 ft/.test(t) && /2 in use/.test(t) && /200 L/.test(t) && /0\.5 L\/ft/.test(t), t.slice(0, 600));
     const fits = await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].every((e) => e.scrollWidth <= e.clientWidth + 1));
     check('S2b cards fit the phone width', fits);
     await p.screenshot({ path: `${OUT}/stock-rig1.png` });

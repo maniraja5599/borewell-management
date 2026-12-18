@@ -56,6 +56,9 @@ await step('W2 page: start = last close, Selvam / KB-1031 / hammer ticked', asyn
         && /Start = last close/.test(s.txt) && /600 ft new drilling/.test(s.txt) && /Not on the customer/.test(s.txt), { start, s });
     const mm = await app(() => document.querySelector('.tt-sheet input[aria-label="Bit size in mm"]')?.value);
     check('W2b bit size starts at 165 mm (new bit)', mm === '165', mm);
+    // One Save (owner pick B, 18 Dec 2026): only the big bottom button, the head has only ✕
+    const saves = await app(() => ({ head: !!document.querySelector('.tt-sheet .tt-head-save'), close: !!document.querySelector('.tt-sheet .tt-head .is-close'), bottom: [...document.querySelectorAll('.tt-sheet .tt-btn')].filter((b) => /Save/.test(b.innerText)).length }));
+    check('W2c one Save: no Save in the head (✕ only), one Save work details at the bottom', !saves.head && saves.close && saves.bottom === 1, saves);
 });
 await step('W3 close 1254.5 → 6 hrs · 100 ft/hr; less than start → red', async () => {
     await setNum('Compressor hour meter close', 1254.5); await wait(150);

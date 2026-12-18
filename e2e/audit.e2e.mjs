@@ -195,15 +195,17 @@ for (const [w, h] of VIEWS) {
     await app(() => document.querySelector('.tt-sheet details.tt-fold')?.setAttribute('open', ''));
     await expandRows(1);
     await record('Casing pipes - entries + settings', view);
-    await openRow('Expenses & cash'); await record('Expenses & cash', view);
-    for (const b of ['Expense', 'Diesel', 'Cash received', 'Hand over']) {
-        await app((b) => [...document.querySelectorAll('.ca-acts button')].find((x) => x.textContent.trim() === b)?.click(), b);
-        await wait(200);
-        await record(`Expenses & cash - ${b} form`, view);
+    await openRow('Expenses'); await record('Expenses', view);
+    for (const b of ['food', 'other', 'diesel']) {
+        await app((b) => document.querySelector(`.ex-tile[data-tile="${b}"]`)?.click(), b);
+        await wait(250);
+        await record(`Expenses - ${b} popup`, view);
+        await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click());
+        await wait(250);
     }
     await app(() => document.querySelector('.tt-sheet details.tt-fold')?.setAttribute('open', ''));
     await expandRows(2);
-    await record('Expenses & cash - entries + categories', view);
+    await record('Expenses - entries + categories', view);
     await openRow('Attendance & wages'); await record('Attendance - day', view);
     await app(() => { const r = document.querySelector('input[name="atTab"][value="wages"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
     await wait(200);
@@ -236,7 +238,7 @@ for (const [t, id] of [['tab-bill', 'quickCustSearchInput'], ['tab-customers', '
 // ------------------------------------------------------------------ every harmless button in the sheets
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 const skip = /delete|remove|clear|sign out|close/i;
-for (const sheet of ['Workers', 'Bits & Hammers', 'Casing pipes', 'Expenses & cash', 'Attendance & wages']) {
+for (const sheet of ['Workers', 'Bits & Hammers', 'Casing pipes', 'Expenses', 'Attendance & wages']) {
     await openRow(sheet);
     await expandRows(3);
     const n = await app(() => document.querySelectorAll('.tt-sheet button').length);

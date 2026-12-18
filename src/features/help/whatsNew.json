@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.89.0",
+        "date": "2026-12-18",
+        "headline": "👛 Easy Expenses and a better Stock",
+        "items": [
+            {
+                "icon": "wallet",
+                "title": "Expenses: tap a picture",
+                "text": "Diesel, Wages, Service, Food, Transport, Other. Type the amount on the keypad and Save. Cash and today are already picked. Give cash to a manager from Staff."
+            },
+            {
+                "icon": "cylinder",
+                "title": "Pipes counted right",
+                "text": "Stock shows pipes left (45 pipes). The first purchase asks how many pipes are on the rig now, and every purchase needs the cost per pipe."
+            },
+            {
+                "icon": "package",
+                "title": "Other items, diesel and a pipe report",
+                "text": "Count End caps and MS pipe too. Diesel opens its own page with tanks and fills. Pipe report: bought, used, per bore, each month."
+            },
+            {
+                "icon": "hard-hat",
+                "title": "Work details: one Save",
+                "text": "Only the big Save work details button at the bottom. Work log shows names in full, and Start comes from Vehicles the first time."
+            }
+        ]
+    },
+    {
         "version": "2.88.0",
         "date": "2026-12-18",
         "headline": "🔔 Today's reminders when you open the app",

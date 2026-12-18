@@ -77,7 +77,7 @@ export function initMenuTiles(app) {
         if (team) team.classList.toggle('is-tiled', !team.hidden);
         // Staff and Expenses & cash (owner Q2-A, Q3-A, 16 Dec 2026): were only in the hidden Rig work tab.
         if (can('workers')) tiles.push(tile('hard-hat', 'is-blue', 'Staff', staffTileSub(), () => openStaff(app)));
-        if (can('expenses')) tiles.push(tile('wallet', 'is-green', 'Expenses & cash', myCashLine(app), () => openCash(app)));
+        if (can('expenses')) tiles.push(tile('wallet', 'is-green', 'Expenses', myCashLine(app), () => openCash(app)));
         // Work log (owner pick 4, 16 Dec 2026): every Final bill with its work details.
         if (FEATURES.workDetails && canWork()) {
             const n = workLogPending(app);

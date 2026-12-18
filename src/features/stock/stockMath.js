@@ -102,8 +102,9 @@ export function lowStock(summary, thresholds = {}) {
  * A new stock entry from form values. Returns { entry } or { error }.
  * Opening / purchase: give pipe counts (casing1Pipes, casing2Pipes) and the cost per pipe;
  * feet = pipes × pipeFt. Adjustment (or an old caller): feet directly, minus to remove.
+ * A purchase needs a cost per pipe for each size bought.
  */
-export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes, casing2Pipes, cost1, cost2, pipeFt = PIPE_FT, note, rigId }, now = new Date()) {
+export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes, casing2Pipes, cost1, cost2, pipeFt = PIPE_FT, note, rigId, zeroOk = false }, now = new Date()) {
     if (!STOCK_TYPES[type]) return { error: 'Choose opening stock, purchase or adjustment.' };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return { error: 'Choose a date.' };
     const byPipes = type !== 'adjust' && (casing1Pipes !== undefined || casing2Pipes !== undefined);
@@ -119,7 +120,8 @@ export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes,
     const c2 = byPipes ? pipes2 * pipeFt : Number(casing2Ft || 0);
     if (!Number.isFinite(c1) || !Number.isFinite(c2)) return { error: 'Feet must be numbers.' };
     if (type !== 'adjust' && (c1 < 0 || c2 < 0)) return { error: 'Feet cannot be negative (use Adjustment to reduce stock).' };
-    if (!c1 && !c2) return { error: 'Enter feet for at least one casing size.' };
+    // zeroOk: "No pipes on the rig now (start at 0)" — an opening stock of 0 just starts the count.
+    if (!c1 && !c2 && !(zeroOk && type === 'opening')) return { error: 'Enter feet for at least one casing size.' };
     if (Math.abs(c1) > 100000 || Math.abs(c2) > 100000) return { error: 'That is more than 1,00,000 ft — please check.' };
     const entry = {
         id: `stk_${now.getTime()}_${Math.floor(Math.random() * 1e6)}`,
@@ -136,6 +138,8 @@ export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes,
         if (type === 'purchase') {
             const p1 = pipes1 ? price(cost1) : 0;
             const p2 = pipes2 ? price(cost2) : 0;
+            // A purchase always has a price (owner, 18 Dec 2026: no ₹0 purchases).
+            if ((pipes1 && !p1) || (pipes2 && !p2)) return { error: 'Enter the cost per pipe.' };
             Object.assign(entry, { cost1: p1, cost2: p2, amount: pipes1 * p1 + pipes2 * p2 });
         }
     }

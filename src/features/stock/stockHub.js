@@ -16,14 +16,19 @@ import { todayYmd } from '../workers/workersMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
 import { readStock, openPipeStock } from './stockUI.js';
 import { readTools, openTools } from '../tools/toolsUI.js';
+import { openBuyBill } from '../tools/buyBill.js';
+import { toolFeet } from '../tools/toolLife.js';
 import { toolSummary, shortDate } from '../tools/toolsMath.js';
-import { openCash } from '../cash/cashUI.js';
 import { makeEntry, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
-import { dieselEditor, cashRig } from './dieselForm.js';
-import { tankRows, lowTanks } from './dieselUI.js';
+import { dieselEditor, cashRig, rigVehicles } from './dieselForm.js';
+import { lowTanks } from './dieselUI.js';
+import { tankOf } from './dieselMath.js';
+import { openDieselPage } from './dieselPage.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
 import { toolLimits } from '../tools/toolsMath.js';
-import { dieselMonth, shopNames, lastPipeCost } from './stockHubMath.js';
+import { dieselMonth, shopNames, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
+import { itemsFor, openOtherItems } from './otherItemsUI.js';
+import { qtyText } from './otherStockMath.js';
 
 const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -58,6 +63,7 @@ export function stockTileSub(app) {
     for (const r of rigList()) {
         const x = stockFor(app, r.id);
         low += x.low.length;
+        try { low += itemsFor(app, r.id).low.length; } catch { /* ignore */ }
         if (c1 === null && x.s.tracking) c1 = x.s.casing1.balance;
     }
     // the same things the Bills cards warn about: bits / hammers near the end, diesel tanks low
@@ -89,18 +95,24 @@ export function openStock(app, { rigId: startRig } = {}) {
         const { s, st, low, t, d } = stockFor(app, rigId);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
         sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : 'Pipes, bits & hammers, diesel'));
+        // Pipes are the big number, feet small (owner, 18 Dec 2026: pipes are counted, not feet).
         const pipe = (key) => {
             const w = low.find((x) => x.key === key);
             const bal = s[key].balance;
             const pipes = Math.floor(Math.max(0, bal) / st.pipeFt);
-            const sub = !s.tracking ? 'Tap to add opening stock'
-                : w ? (w.negative ? `short by ${-bal} ft · add the purchase` : `${pipes} pipe${pipes === 1 ? '' : 's'} · low (below ${w.limit} ft)`)
-                    : `${pipes} pipe${pipes === 1 ? '' : 's'} · used ${s[key].used.toLocaleString('en-IN')} ft`;
-            return card('cylinder', `Casing pipes ${n[key]}`, sub, s.tracking ? `${bal.toLocaleString('en-IN')} ft` : '—', { warn: Boolean(w), onclick: () => openPipeStock(app, { rigId }) });
+            const ft = `${bal.toLocaleString('en-IN')} ft`;
+            const sub = !s.tracking ? 'Tap to count the pipes on the rig'
+                : w ? (w.negative ? `short by ${-bal} ft · add the purchase` : `low · below ${Math.ceil(w.limit / st.pipeFt)} pipes · ${ft}`)
+                    : `${ft} · used ${s[key].used.toLocaleString('en-IN')} ft`;
+            return card('cylinder', `Casing pipes ${n[key]}`, sub, s.tracking ? `${pipes} pipe${pipes === 1 ? '' : 's'}` : '—', { warn: Boolean(w), onclick: () => openPipeStock(app, { rigId }) });
         };
+        const it = itemsFor(app, rigId);
+        const itemSub = it.list.length ? it.list.slice(0, 3).map((x) => `${x.name} ${qtyText(x.balance, x.unit)}`).join(' · ') : 'End cap, MS pipe … · tap to start';
+        const rep = pipeReport({ entries: readStock(), bills: app.history || [], month: month(), rigId, rigOf: billRigId, pipeFt: st.pipeFt });
         const inUse = t.bitsInUse + t.hammersInUse;
         const toolSub = `${t.bitsInUse} bit${t.bitsInUse === 1 ? '' : 's'} · ${t.hammersInUse} hammer${t.hammersInUse === 1 ? '' : 's'} · ${t.finished} finished`;
-        const dSub = d.litres ? `${inr(d.amount)}${d.perFt !== null ? ` · ${d.perFt} L per ft drilled` : d.rate ? ` · ₹${d.rate}/L` : ''}` : 'This month · none yet';
+        const tanks = rigVehicles(rigId).filter((v) => tankOf(v)).length;
+        const dSub = [tanks ? `${tanks} tank${tanks === 1 ? '' : 's'}` : '', d.litres ? `${inr(d.amount)}` : 'none bought yet', d.perFt !== null ? `${d.perFt} L/ft` : ''].filter(Boolean).join(' · ');
         sheet.body.replaceChildren(...[
             rigs.length > 1 ? el('div', { class: 'sh-chips', role: 'radiogroup' }, rigs.map((r) => el('button', {
                 type: 'button', class: `sh-chip${r.id === rigId ? ' is-on' : ''}`, 'aria-pressed': String(r.id === rigId), text: r.name,
@@ -108,12 +120,56 @@ export function openStock(app, { rigId: startRig } = {}) {
             }))) : null,
             pipe('casing1'),
             pipe('casing2'),
+            card('package', 'Other items', it.low.length ? `${it.low.length} low · ${itemSub}` : itemSub, it.list.length ? `${it.list.length} item${it.list.length === 1 ? '' : 's'}` : '—', { warn: it.low.length > 0, onclick: () => openOtherItems(app, { rigId, rigName }) }),
             card('hammer', 'Bits & hammers', toolSub, `${inUse} in use`, { onclick: () => openTools(app, { rigId: toolsRig(rigId) }) }),
-            card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { onclick: () => (can('expenses') ? openCash(app) : null) }),
-            tankRows(app, rigId),
+            // Diesel opens its own page: tanks, this month, fills (owner, 18 Dec 2026)
+            card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { warn: lowTanks(app).some((x) => !rigId || x.v.rigId === rigId), onclick: () => openDieselPage(app, { rigId }) }),
+            el('button', { type: 'button', class: 'sh-report', onclick: () => openPipeReport(app, { rigId, rigName }) }, [
+                el('span', { class: 'sh-report-t', text: `📊 Pipe report · ${monthName()}` }),
+                el('small', { text: rep.bought.pipes || rep.used.pipes
+                    ? `Bought ${rep.bought.pipes} pipe${rep.bought.pipes === 1 ? '' : 's'} ${inr(rep.bought.amount)} · used ${rep.used.pipes}${rep.perBore !== null ? ` · ${rep.perBore} per bore` : ''}`
+                    : 'Bought, used in bills, per bore, left' }),
+                el('span', { class: 'sh-report-go', 'aria-hidden': 'true', text: '›' })
+            ]),
             btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => openPurchase(app, { rigId }) }),
-            el('p', { class: 'sh-note', text: 'Pipes go down by themselves when a final bill is saved. Quotations and "Drilling only" never count.' })
+            el('p', { class: 'sh-note', text: 'Pipes and other items go down by themselves when a final bill is saved. Quotations and "Drilling only" never count.' })
         ].filter(Boolean));
+        paintIcons();
+    }
+    window.addEventListener('drillrig:stock-changed', render);
+    render();
+}
+
+/** Pipe report of a month (owner, 18 Dec 2026): bought, used in bills, per bore, left now; by size. */
+export function openPipeReport(app, { rigId = null, rigName = '' } = {}) {
+    const months = lastMonths(todayYmd(), 4);
+    let m = months[0];
+    const label = (ym, long = false) => new Date(`${ym}-01T00:00:00Z`).toLocaleString('en-IN', { month: long ? 'long' : 'short', timeZone: 'UTC' });
+    const sheet = openSheet({ title: 'Pipe report', ic: 'bar-chart-3', onClose: () => window.removeEventListener('drillrig:stock-changed', render) });
+    function render() {
+        const n = names(app);
+        const st = stockSettings(app.brand);
+        const r = pipeReport({ entries: readStock(), bills: app.history || [], month: m, rigId, rigOf: billRigId, pipeFt: st.pipeFt });
+        sheet.setSub([label(m, true), rigName].filter(Boolean).join(' · '));
+        const stat = (t, big, small = '') => el('div', { class: 'dp-stat' }, [el('small', { text: t }), el('strong', { text: big }), small ? el('small', { text: small }) : null].filter(Boolean));
+        const pp = (x) => `${x.toLocaleString('en-IN')} pipe${x === 1 ? '' : 's'}`;
+        sheet.body.replaceChildren(...[
+            el('div', { class: 'sh-chips', role: 'radiogroup' }, months.map((ym) => el('button', {
+                type: 'button', class: `sh-chip${ym === m ? ' is-on' : ''}`, 'aria-pressed': String(ym === m), text: label(ym), onclick: () => { m = ym; render(); }
+            }))),
+            el('div', { class: 'dp-stats is-two' }, [
+                stat('Bought', pp(r.bought.pipes), inr(r.bought.amount)),
+                stat('Used in bills', pp(r.used.pipes), `${r.used.bores} bore${r.used.bores === 1 ? '' : 's'}`),
+                stat('Per bore', r.perBore !== null ? pp(r.perBore) : '—'),
+                stat('Left now', r.left.pipes !== null ? pp(r.left.pipes) : '—', r.left.pipes !== null ? `${n.casing1}: ${r.size.casing1.left} · ${n.casing2}: ${r.size.casing2.left}` : 'pipes not counted yet')
+            ]),
+            el('div', { class: 'sh-lab', text: 'BY SIZE' }),
+            el('div', { class: 'dp-fills' }, ['casing1', 'casing2'].map((k) => el('div', { class: 'dp-fill' }, [
+                el('span', { class: 'dp-tx' }, [el('strong', { text: n[k] }), el('small', { text: `bought ${r.size[k].bought} · used ${r.size[k].used}` })]),
+                el('span', { class: 'dp-amt' }, [el('b', { text: inr(r.size[k].amount) })])
+            ]))),
+            el('p', { class: 'sh-note', text: 'Used = casing feet on final bills ÷ pipe length. Quotations and "Drilling only" are not counted.' })
+        ]);
         paintIcons();
     }
     window.addEventListener('drillrig:stock-changed', render);
@@ -146,8 +202,42 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     ]);
     const toggle = (on, text, onFlip) => el('button', { type: 'button', class: `sh-toggle${on ? ' is-on' : ''}`, 'aria-pressed': String(on), onclick: onFlip }, [el('span', { class: 'sh-sw', 'aria-hidden': 'true' }), el('span', { text })]);
 
+    // Opening stock first (owner, 18 Dec 2026): when pipes were never counted on this rig, a
+    // purchase first asks how many are on the rig now — else a purchase would start the count at 0
+    // and the next bills would show a false "short by". Example: 40 on the rig + 5 bought = 45.
+    const opening = { casing1: 0, casing2: 0 };
+    function openingAsk() {
+        const stepper = (key) => el('div', { class: 'sh-step' }, [
+            el('button', { type: 'button', class: 'sh-step-b', 'aria-label': `One less ${n[key]} pipe`, text: '−', onclick: () => { opening[key] = Math.max(0, opening[key] - 1); render(); } }),
+            el('span', { class: 'sh-step-v' }, [el('b', { text: String(opening[key]) }), el('small', { text: ` pipe${opening[key] === 1 ? '' : 's'} · ${(opening[key] * st.pipeFt).toLocaleString('en-IN')} ft` })]),
+            el('button', { type: 'button', class: 'sh-step-b', 'aria-label': `One more ${n[key]} pipe`, text: '+', onclick: () => { opening[key] = Math.min(5000, opening[key] + 1); render(); } })
+        ]);
+        const saveOpening = (zero) => {
+            const res = makeStockEntry({ type: 'opening', date: todayYmd(), casing1Pipes: zero ? 0 : opening.casing1, casing2Pipes: zero ? 0 : opening.casing2, pipeFt: st.pipeFt, note: 'Counted before the first purchase', rigId, zeroOk: zero });
+            if (res.error) { sheet.say(zero ? res.error : 'Count the pipes with + (or tap "No pipes on the rig now").'); return; }
+            if (!save(app, STORAGE_KEYS.stock, [res.entry, ...readStock()])) return;
+            window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
+            sheet.say(zero ? 'Pipes start at 0. Now add the purchase.' : 'Opening stock saved. Now add the purchase.', true);
+            render();
+        };
+        return [
+            el('div', { class: 'sh-open' }, [
+                el('strong', { text: 'First, how many pipes are on the rig now?' }),
+                el('small', { text: 'Count them once. Then purchases add to it and final bills take out by themselves.' })
+            ]),
+            lab(`${n.casing1} PIPES ON THE RIG NOW`), stepper('casing1'),
+            lab(`${n.casing2} PIPES ON THE RIG NOW`), stepper('casing2'),
+            btn('Save and add the purchase ›', { kind: 'pri', cls: 'sh-add', onclick: () => saveOpening(false) }),
+            btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => saveOpening(true) })
+        ];
+    }
+
     function pipesForm() {
         const s = stockSummary({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId });
+        if (!s.tracking) return openingAsk();
+        // a purchase cannot be dated before the counting started
+        dateIn.min = s.since;
+        if (dateIn.value < s.since) dateIn.value = s.since;
         const low = lowStock(s, st.low);
         const cost = Math.max(0, Math.round(Number(costIn.value) || 0));
         const total = cost * count;
@@ -191,6 +281,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
 
     function savePipes() {
         const cost = Math.max(0, Math.round(Number(costIn.value) || 0));
+        if (!cost) { sheet.say('Enter the cost per pipe.'); costIn.focus(); return; } // owner, 18 Dec 2026: no ₹0 purchases
         const res = makeStockEntry({
             type: 'purchase', date: dateIn.value,
             casing1Pipes: size === 'casing1' ? count : 0, casing2Pipes: size === 'casing2' ? count : 0,
@@ -229,7 +320,13 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
         const tabBar = el('div', { class: 'sh-tabs', role: 'tablist' }, tabs.map(([k, t]) => el('button', {
             type: 'button', role: 'tab', class: `sh-tab${tab === k ? ' is-on' : ''}`, 'aria-selected': String(tab === k), text: t,
             onclick: () => {
-                if (k === 'tools') { sheet.close(); openTools(app, { add: true, rigId: toolsRig(rigId) }); return; }
+                // Straight to the bits & hammers purchase; closing it goes back to Stock (owner, 18 Dec 2026).
+                if (k === 'tools') {
+                    sheet.close();
+                    const feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+                    openBuyBill(app, { rigId: toolsRig(rigId), feet, onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
+                    return;
+                }
                 tab = k; sheet.say(''); render();
             }
         })));

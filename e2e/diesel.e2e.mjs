@@ -46,6 +46,11 @@ const top = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.i
 const clickIn = (re) => app((src) => { const r = new RegExp(src); const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button, a, label')].find((x) => r.test(x.innerText.trim())); if (b) b.click(); return !!b; }, re.source);
 const type = async (sel, v) => { await app((sel, v) => { const i = [...document.querySelectorAll(sel)].pop(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, sel, v); };
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+// Stock → Diesel card opens the Diesel page with the tanks (owner, 18 Dec 2026)
+const openDiesel = async () => {
+    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Diesel ·/.test(x.innerText)).click()); await wait(400);
+};
 
 await freshCompany();
 await step('D1 rig lorry ran dry (100 L per bore × 3 bores) → "diesel low" card in Reminders', async () => {
@@ -55,7 +60,7 @@ await step('D1 rig lorry ran dry (100 L per bore × 3 bores) → "diesel low" ca
     check('D1 card "Rig lorry · 1234 diesel low: about 0 L … +1 more", inside the Reminders box', !c.hidden && /Rig lorry · 1234 diesel low: about 0 L/.test(c.txt) && /\+1 more/.test(c.txt) && c.inBox, c);
 });
 await step('D2 Stock: one line per tank — rig lorry Low, support lorry per hour from the hour meter', async () => {
-    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await openDiesel();
     const rows = await app(() => [...document.querySelectorAll('.df-trow')].map((r) => r.innerText.replace(/\s+/g, ' ')));
     check('D2a 2 tank lines', rows.length === 2, rows);
     check('D2b rig lorry: Low, "Tank 400 L · ~100 L per bore"', /Rig lorry · 1234/.test(rows[0]) && /Low/.test(rows[0]) && /Tank 400 L · ~100 L per bore/.test(rows[0]), rows[0]);
@@ -96,16 +101,18 @@ await step('D5 discount ₹1.50 per litre → You pay ₹37,200, only that goes 
 await step('D6 after the fill the low card goes away; Stock shows about 400 L', async () => {
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     const card = await app(() => document.getElementById('dieselLowCard')?.innerText || '');
-    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await openDiesel();
     const row = await app(() => document.querySelector('.df-trow')?.innerText.replace(/\s+/g, ' ') || '');
     // the support lorry (compressor) is also empty in this seed: the card moves on to it
     check('D6 card no longer about the rig lorry (now the support lorry), rig lorry "about 400 L · 4 bores"', !/Rig lorry/.test(card) && /Support lorry · 5678 diesel low/.test(card) && /about 400 L · 4 bores/.test(row), { card, row });
 });
-await step('D7 Expenses & cash: diesel shows the discount, amount is the net; same form (vehicle chips + From a bunk)', async () => {
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Diesel/.test(x.innerText)).click()); await wait(500);
+await step('D7 Expenses: diesel shows the discount, amount is the net; same form (vehicle chips + From a bunk)', async () => {
+    await closeAll();
+    await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(300);
+    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => /^\s*Expenses/.test(x.innerText)).click()); await wait(500);
     const t = await top();
     check('D7a Expenses list: "₹94.50/L − ₹1.50 off", −₹37,200', /₹94\.50\/L − ₹1\.50 off/.test(t) && /37,200/.test(t), t.slice(0, 900));
-    await clickIn(/^Diesel$/); await wait(300);
+    await app(() => document.querySelector('.ex-tile[data-tile="diesel"]').click()); await wait(400);
     const f = await app(() => ({ src: !!document.querySelector('.tt-sheet .df') && /From a bunk/.test(document.querySelector('.df').innerText), veh: document.querySelectorAll('.df-veh .sh-chip').length }));
     check('D7b Cash → Diesel uses the same form: From a bunk / From a vehicle + vehicle chips', f.src && f.veh === 3, f);
     // From a vehicle: no rate, no discount, no paid by; saved with no cost (the rate of the last fill is not used)
@@ -119,7 +126,7 @@ await step('D7 Expenses & cash: diesel shows the discount, amount is the net; sa
     await closeAll();
 });
 await step('D8 Tank settings: warn in litres (must be less than the tank), saved', async () => {
-    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await openDiesel();
     await app(() => document.querySelectorAll('.df-trow')[0].click()); await wait(400);
     await clickIn(/^Tank settings$/); await wait(400);
     const box = await app(() => document.querySelector('.un-tank')?.innerText || '');
@@ -137,7 +144,7 @@ await step('D8 Tank settings: warn in litres (must be less than the tank), saved
     await closeAll();
 });
 await step('D10 Tank now (owner 2-A): typed by hand sets the level', async () => {
-    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await openDiesel();
     await app(() => document.querySelectorAll('.df-trow')[0].click()); await wait(400);
     await clickIn(/^Tank now$/); await wait(300);
     await type('#dfNow', '500');
@@ -156,9 +163,9 @@ await step('D10 Tank now (owner 2-A): typed by hand sets the level', async () =>
 });
 await step('D9 manager sees the tanks too (4-A)', async () => {
     await seed('manager');
-    await app(() => window.boreBillApp.openStock()); await wait(400);
+    await openDiesel();
     const n = await app(() => document.querySelectorAll('.df-trow').length);
-    check('D9 manager: 2 tank lines in Stock', n === 2, n);
+    check('D9 manager: 2 tank lines in Stock → Diesel', n === 2, n);
     await closeAll();
 });
 await finish();

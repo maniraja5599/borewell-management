@@ -177,8 +177,9 @@ await step('B10 manager pays a distributor → the payment is on the rig (shows 
     await type('#tlPayAmt', '4000');
     await clickIn(/^Save payment$/); await wait(400);
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
-    await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Diesel/.test(x.innerText)).click()); await wait(500);
+    // Menu → Expenses (Expenses C, 18 Dec 2026: the Stock diesel card opens the Diesel page now)
+    await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(300);
+    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile, #rigWorkCard .rw-row')].find((x) => /^\s*Expenses/.test(x.innerText)).click()); await wait(500);
     const t = await top();
     check('B10 manager Expenses (Rig 1) lists "Due paid · Balaji Traders" ₹4,000', /Due paid · Balaji Traders/.test(t) && /4,000/.test(t), t.slice(0, 700));
 });
