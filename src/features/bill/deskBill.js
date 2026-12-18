@@ -56,9 +56,19 @@ export function initDeskBill(app) {
     const slot = el('div', 'dbp-slot');
     slot.setAttribute('aria-hidden', 'true');
     tab.append(slot, panel);
+    // The header on top grew (bill summary box, 147 px on a computer): start the panel just under it,
+    // whatever its height, so the total at the top of the panel is never hidden behind it.
+    const header = document.getElementById('appTopHeaderWrap') || document.querySelector('.app-header');
     const place = () => {
         const b = slot.getBoundingClientRect();
         if (b.width > 0) { panel.style.left = `${Math.round(b.left)}px`; panel.style.width = `${Math.round(b.width)}px`; }
+        let top = 12;
+        if (header && /sticky|fixed/.test(getComputedStyle(header).position)) {
+            const hb = header.getBoundingClientRect().bottom;
+            if (hb > 0) top = Math.round(hb) + 12;
+        }
+        panel.style.top = `${top}px`;
+        panel.style.maxHeight = `${Math.max(240, window.innerHeight - top - 16)}px`;
     };
 
     const fit = () => {
@@ -115,5 +125,16 @@ export function initDeskBill(app) {
     new MutationObserver(later).observe(tab, { attributes: true, attributeFilter: ['class'] });
     mq.addEventListener?.('change', later);
     window.addEventListener('resize', later);
+    // Any size change (window, side menu, scrollbar, header, the column itself) moves the panel and
+    // fits the paper again; window 'resize' alone missed some and left the panel over the form.
+    if (typeof ResizeObserver === 'function') {
+        const keep = () => {
+            if (panel.hidden) return;
+            place();
+            fit();
+        };
+        const ro = new ResizeObserver(keep);
+        [document.documentElement, tab, slot, paperBox, header].forEach((n) => n && ro.observe(n));
+    }
     later();
 }

@@ -324,7 +324,7 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .mn-rig small { font: 500 11px Inter, sans-serif; color: #64748b; }
 .mn-rig > b { font: 800 13px Inter, sans-serif; color: #15803d; }
 .mn-rig > b.is-loss { color: #b91c1c; }
-.mn-billsline { display: flex; align-items: center; gap: 10px; width: calc(100% - 24px); margin: 8px 12px; padding: 9px 12px; border: 1px solid #bbf7d0; border-radius: 12px; background: #ecfdf5; color: #14532d; font: 700 13px/1.35 Inter, sans-serif; text-align: left; cursor: pointer; }
+.mn-billsline { display: flex; align-items: center; gap: 10px; width: 100%; margin: 8px 0; padding: 9px 12px; border: 1px solid #bbf7d0; border-radius: 12px; background: #ecfdf5; color: #14532d; font: 700 13px/1.35 Inter, sans-serif; text-align: left; cursor: pointer; }
 .mn-billsline[hidden] { display: none; }
 .mn-bl-ic svg { display: block; }
 .mn-bl-tx { flex: 1; min-width: 0; }
