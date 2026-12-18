@@ -58,8 +58,7 @@ export const HELP_TOPICS = [
         short: 'For you and your managers. Never on the customer\'s bill.',
         steps: [
             'Save a Final Bill. Tap Add work details under the share buttons.',
-            'Type the compressor hour meter close reading. Start is the last close of this rig. Only the owner can change Start.',
-            'You see the hours and ft/hr. Re-bore: only the new drilling below the old bore counts.',
+            'Type the compressor hour meter close reading. Start is the last close of this rig. Only the owner can change Start. You see the hours and ft/hr (re-bore: only the new drilling below the old bore counts).',
             'Tick the operator (only workers added as Operator in Staff; + Add operator adds one), bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
             'A new bit not in Stock yet? Tap + New bit (or + New hammer): the purchase opens. After Save bill it is ticked here.',
             'Tap Save work details. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.',
