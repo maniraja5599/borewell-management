@@ -376,6 +376,19 @@ export const HELP_TOPICS = [
         go: null, words: 'install play store app download home screen icon'
     },
     {
+        id: 'reminders', group: 'phone', icon: 'bell', title: 'Reminders and Notifications',
+        short: 'Papers, service, EMI, low stock: shown when you open the app, and in 🔔.',
+        steps: [
+            'Once a day, when you open the app, "Today\'s reminders" shows what is due: urgent ones in red, the rest in orange.',
+            'Tap a row (e.g. Open papers) to do it now, or Open all to see every reminder in 🔔 Notifications.',
+            'Later closes it for today. It shows again the same day only when a new reminder comes.',
+            'It waits while sign-in or another popup is open, so only one shows at a time. 🔔 at the top always has the full list.'
+        ],
+        example: 'Morning, you open DrillRig: Today\'s reminders shows "1 paper needs attention · Insurance expired 2 days ago". Tap Open papers, renew it. Open the app again at noon: no popup.',
+        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications'],
+        go: null, words: 'reminder reminders notification notifications bell alert due popup open papers insurance service emi'
+    },
+    {
         id: 'offline', group: 'phone', icon: 'wifi-off', title: 'No signal at the site',
         short: 'Bills save on the phone and go up when signal comes.',
         steps: [

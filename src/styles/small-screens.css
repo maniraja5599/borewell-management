@@ -655,3 +655,22 @@ button.nt-phone { cursor: pointer; }
 .acc-chip.is-plan { background: #e0f2fe; color: #075985; }
 .acc-chip.is-plan.is-bad { background: #fee2e2; color: #b91c1c; }
 .plan-card.is-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+
+/* "Today's reminders" on open (openReminders.js, owner 18 Dec 2026) */
+.or-rows { display: flex; flex-direction: column; gap: 8px; }
+.or-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e5e7eb; border-left: 4px solid #d97706; border-radius: 12px; background: #fff; color: #0f172a; text-align: left; font: inherit; cursor: pointer; }
+.or-row.is-red { border-left-color: #dc2626; }
+.or-ic { width: 34px; height: 34px; flex: none; border-radius: 10px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.or-row.is-red .or-ic { background: #fee2e2; color: #b91c1c; }
+.or-ic > * { width: 20px !important; height: 20px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; display: flex; align-items: center; justify-content: center; color: inherit !important; }
+.or-ic svg { width: 20px; height: 20px; }
+.or-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.or-tx strong { font: 800 14px/1.25 Inter, sans-serif; }
+.or-tx small { font: 500 12px/1.35 Inter, sans-serif; color: #64748b; overflow-wrap: anywhere; }
+.or-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #dc2626; color: #fff; font: 800 10px/1.4 Inter, sans-serif; vertical-align: 1px; }
+.or-go { flex: none; max-width: 40%; padding: 6px 10px; border-radius: 9px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d; font: 700 12.5px/1.2 Inter, sans-serif; text-align: center; }
+.or-more { display: block; width: 100%; margin-top: 8px; padding: 6px 0; border: 0; background: none; color: #15803d; font: 700 13px Inter, sans-serif; cursor: pointer; }
+.or-acts { display: flex; gap: 10px; margin-top: 12px; }
+.or-acts .tt-btn { flex: 1; min-height: 46px; }
+.or-acts .or-all { flex: 1.4; }
+.or-note { margin: 10px 0 2px; text-align: center; font: 500 11.5px/1.4 Inter, sans-serif; color: #64748b; }

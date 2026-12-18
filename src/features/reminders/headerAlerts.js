@@ -66,6 +66,13 @@ const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) 
 const writeSeen = (a) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(a.slice(0, 40))); } catch { /* ignore */ } };
 const laterTill = () => { try { return localStorage.getItem(LATER_KEY) || ''; } catch { return ''; } };
 
+/** The reminder cards on show now, most urgent first, with their 'new since the 🔔 page' mark (openReminders.js). */
+export function reminderCards() {
+    const cards = shownCards();
+    const fresh = unseenSigs(alertSigs(cards), readSeen());
+    return cards.map((c) => ({ ...c, sig: alertSigs([c])[0], fresh: fresh.includes(alertSigs([c])[0]) }));
+}
+
 function shownCards() {
     return ORDER.map((id) => document.getElementById(id))
         .filter((c) => c && !c.hidden && c.id !== 'unitSetupCard') // set-up is a to-do, not a reminder

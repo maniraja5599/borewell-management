@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.88.0",
+        "date": "2026-12-18",
+        "headline": "🔔 Today's reminders when you open the app",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "What is due, once a day",
+                "text": "Open the app and see papers, service, EMI and low stock due today. Tap a row to do it, or Open all for 🔔 Notifications."
+            },
+            {
+                "icon": "layers",
+                "title": "One popup at a time",
+                "text": "It waits for sign-in or any other popup, then shows. Later closes it for today; a new reminder shows it again."
+            },
+            {
+                "icon": "monitor",
+                "title": "Computer: live bill fixed",
+                "text": "On a computer the live bill on the right stays beside the form and fits the screen, also when editing a saved bill."
+            }
+        ]
+    },
+    {
         "version": "2.87.0",
         "date": "2026-12-18",
         "headline": "🌀 Compressor hour meter from work details",

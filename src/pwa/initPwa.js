@@ -1,5 +1,6 @@
 import { storage, STORAGE_KEYS } from '../data/storage.js';
 import { renderIosInstallGuide } from './iosInstallGuide.js';
+import { anyPopupOpen } from '../ui/scrollLock.js';
 
 export function initPWAAndZoomLock() {
     // 1. Prevent Multi-Touch Pinch-to-Zoom on Mobile
@@ -121,6 +122,8 @@ export function initPWAAndZoomLock() {
             };
             return (
                 !!window.__drillrigSetupBusy ||
+                !!window.__drillrigRemindersPending ||
+                anyPopupOpen() || // any app popup on screen (Today's reminders, What's new, sheets)
                 isVisible('.signin-gate') ||
                 isVisible('#profilePromptOverlay.show') ||
                 isVisible('.sw-overlay.show') ||

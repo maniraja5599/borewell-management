@@ -71,6 +71,7 @@ import { initStockCard } from './features/stock/stockHub.js';
 import { initRemindersBox } from './features/reminders/remindersBox.js';
 import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initNotifPage } from './features/reminders/notifPage.js';
+import { initOpenReminders } from './features/reminders/openReminders.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
 import { initStorageCard } from './features/reminders/storageCard.js';
@@ -171,6 +172,7 @@ async function boot() {
         initRemindersBox(); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         initNotifPage(window.boreBillApp); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         initHeaderAlerts(window.boreBillApp); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide
+        initOpenReminders(window.boreBillApp); // "Today's reminders" popup once a day on open, after other popups, before What's new
         initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         initProfileHero(window.boreBillApp); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
