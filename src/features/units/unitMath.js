@@ -501,6 +501,60 @@ export function serviceDone(v, key, { at, on, amount = null, done = [], note = '
     return { vehicle: out, next: reading + it.every };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Compressor hour meter from work details (owner, 18 Dec 2026: 1-A auto update, 2-B make the
+// compressor when the rig has none, 3-A show its service status on save, 4-A do not ask its
+// hours in Update readings). The close reading of a bore moves the rig's compressor meter up
+// (never down); such a meter carries src 'work'. Saved bills are not changed.
+
+export const WORK_HRS = 'work';
+/** Is this meter filled from work details (so Update readings does not ask it)? */
+export const isWorkMeter = (v, m) => m === 'hrs' && v?.type === 'compressor' && v?.hrs?.src === WORK_HRS;
+
+/** The rig's compressor (oldest first when there are more), or null. */
+export function rigCompressor(list, rigId) {
+    return vehiclesOf(list, rigId).filter((v) => v.type === 'compressor')
+        .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))[0] || null;
+}
+
+/**
+ * Work details saved with a compressor close reading. Returns { vehicle, changed, created }:
+ * vehicle null when the reading is empty; changed false when nothing needs saving.
+ */
+export function compressorFromWork(list, rigId, close, { now = new Date(), id = null } = {}) {
+    const n = num(close);
+    if (n === null || !rigId) return { vehicle: null, changed: false, created: false };
+    let v = rigCompressor(list, rigId);
+    let created = false;
+    if (!v) {
+        const made = makeVehicle({ rigId, type: 'compressor' }, { list, now, id });
+        if (made.error) return { vehicle: null, changed: false, created: false };
+        v = setService(made.vehicle, { on: true, items: defaultServices('compressor') }, { now }).vehicle;
+        created = true;
+    }
+    const cur = v.hrs;
+    if (cur && n < cur.now) return { vehicle: v, changed: created, created };
+    if (cur && n === cur.now && cur.src === WORK_HRS) return { vehicle: v, changed: created, created };
+    return { vehicle: { ...v, hrs: { now: n, on: localYmd(now), src: WORK_HRS }, updatedAt: now.toISOString() }, changed: true, created };
+}
+
+/**
+ * One line for the compressor after work details are saved, e.g.
+ * "Compressor 1,460 hrs · Engine service in 40 hrs". warn: a service is soon or over.
+ */
+export function compressorStatus(v) {
+    if (!v?.hrs) return null;
+    const head = `Compressor ${fmtN(v.hrs.now)} hrs`;
+    const items = v.service?.on ? (v.service.items || []) : [];
+    if (!items.length) return { text: head, warn: false };
+    const rank = { over: 0, soon: 1, none: 2, ok: 3 };
+    const frac = (x) => (x.left === null ? 9 : x.left / x.item.every);
+    const top = items.map((item) => ({ item, ...serviceState(v, item) }))
+        .sort((a, b) => rank[a.state] - rank[b.state] || frac(a) - frac(b))[0];
+    if (top.state === 'none') return { text: `${head} · Add its last service in Vehicles`, warn: false };
+    return { text: `${head} · ${top.item.label} ${serviceWhen(v, top.item)}`, warn: top.state === 'over' || top.state === 'soon' };
+}
+
 /** New meter readings (Update readings). Lower than the last one = error unless force. */
 export function setReading(v, meter, value, { now = new Date(), force = false } = {}) {
     const n = num(value);
@@ -511,10 +565,17 @@ export function setReading(v, meter, value, { now = new Date(), force = false } 
     return { vehicle: { ...v, [meter]: { now: n, on: localYmd(now) }, updatedAt: now.toISOString() } };
 }
 
+/** The meters Update readings asks: [{ v, m }] (not a compressor's hours that come from work details). */
+export function readingRows(list, rigId) {
+    const out = [];
+    for (const v of serviceVehicles(list, rigId)) for (const m of typeOf(v, list).meters) if (!isWorkMeter(v, m)) out.push({ v, m });
+    return out;
+}
+
 /** Last day the readings of a rig were updated (newest meter date), or null. */
 export function lastReadOn(list, rigId) {
     let last = null;
-    for (const v of vehiclesOf(list, rigId)) for (const m of ['km', 'hrs']) if (v[m]?.on && (!last || v[m].on > last)) last = v[m].on;
+    for (const v of vehiclesOf(list, rigId)) for (const m of ['km', 'hrs']) if (v[m]?.on && !isWorkMeter(v, m) && (!last || v[m].on > last)) last = v[m].on;
     return last;
 }
 
@@ -523,7 +584,7 @@ export function readingsDue(list, rigId, today) {
     const unit = unitOf(list, rigId);
     const how = unit?.answers?.readings;
     if (how !== 'week' && how !== 'month') return false;
-    if (!serviceVehicles(list, rigId).length) return false;
+    if (!readingRows(list, rigId).length) return false;
     if (unit.readLater && today < unit.readLater) return false;
     const last = lastReadOn(list, rigId);
     if (!last) return true;

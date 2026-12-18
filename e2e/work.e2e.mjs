@@ -88,12 +88,21 @@ await step('W4 add operator Raju right there; bit changed at 350 ft to KB-1023; 
     await app(() => { const i = document.querySelector('.tt-sheet input[aria-label="Bit changed at feet"]'); i.value = '350'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await app(() => { const blk = document.querySelector('.tt-sheet .wkp-sub.is-change'); [...blk.querySelectorAll('.wkp-chip')].find((c) => /KB-1023/.test(c.innerText)).click(); }); await wait(100);
     await p.screenshot({ path: `${OUT}/w4-change.png` });
+    await app(() => {
+        const a = window.boreBillApp; window.__toasts = [];
+        if (!a.__toastWrapped) { const o = a.showToast.bind(a); a.showToast = (m, ...r) => { window.__toasts.push(String(m)); return o(m, ...r); }; a.__toastWrapped = true; }
+    });
     await app(() => [...document.querySelectorAll('.tt-sheet .tt-btn')].find((b) => /Save work details/.test(b.innerText)).click()); await wait(500);
     const w = await app(() => window.boreBillApp.history.find((b) => b.custName === 'Ravi')?.work);
     const raju = await app(() => JSON.parse(localStorage.getItem('borebill_workers') || '[]').find((x) => x.name === 'Raju') || window.boreBillApp && null);
     check('W4b saved on the bill: Raju, 1248.5 → 1254.5, bits KB-1031 then KB-1023 at 350 ft, hammer', w && w.compStart === 1248.5 && w.compEnd === 1254.5 && w.bits.length === 2 && w.bits[0].toolId === 'b2' && w.bits[0].mm === 160.5 && w.bits[1].toolId === 'b1' && w.bits[1].mm === 165 && w.bits[1].atFt === 350 && w.hammerId === 'h1' && !!w.operatorId, { w, raju });
     const after = await app(() => document.getElementById('workAfterSave')?.innerText.replace(/\s+/g, ' '));
     check('W4c card now shows Raju · 6 hrs · 100 ft/hr · KB-1031 +1', /Raju · 6 hrs · 100 ft\/hr · KB-1031 \+1/.test(after), after);
+    const comp = await app(() => ({ list: (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).filter((v) => v.type === 'compressor'), toasts: window.__toasts }));
+    const c = comp.list[0];
+    check('W4d no compressor yet → one is added: hour meter 1,254.5 from work details, 500 / 250 hrs service on; toast says so',
+        comp.list.length === 1 && c.hrs?.now === 1254.5 && c.hrs?.src === 'work' && c.service?.on && c.service.items.map((x) => x.every).join() === '500,250'
+        && comp.toasts.some((t) => t === '✅ Work details saved · Compressor 1,254.5 hrs · Add its last service in Vehicles'), comp);
 });
 await step('W5 not on the customer bill', async () => {
     const t = await app(() => (document.getElementById('billReceiptPreviewWrapper')?.innerText || '') + (window.boreBillApp.lastResult ? JSON.stringify(window.boreBillApp.history.find((b) => b.custName === 'Ravi').snapshot) : ''));

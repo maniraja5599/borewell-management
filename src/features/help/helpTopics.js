@@ -62,11 +62,12 @@ export const HELP_TOPICS = [
             'You see the hours and ft/hr. Re-bore: only the new drilling below the old bore counts.',
             'Tick the operator (only workers added as Operator in Staff; + Add operator adds one), bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
             'A new bit not in Stock yet? Tap + New bit (or + New hammer): the purchase opens. After Save bill it is ticked here.',
-            'Tap Save work details. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.'
+            'Tap Save work details. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.',
+            'The close reading also moves the compressor hour meter in Menu → Vehicles, and its service countdown with it. No compressor there yet? One is added, with compressor service every 500 hrs and engine service every 250 hrs. Update readings does not ask these hours.'
         ],
-        example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr.',
+        example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr. Last compressor service at 1,000 hrs, close 1,460 → after Save: ⚠️ Compressor 1,460 hrs · Compressor service in 40 hrs.',
         ui: ['Add work details', 'Save work details', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Compressor hour meter', 'Add operator', 'Work log'],
-        go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed work log start locked'
+        go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed work log start locked compressor service engine service due'
     },
     {
         id: 'buy-bits', group: 'money', icon: 'shopping-cart', title: 'Buy bits and hammers (purchase bill)',

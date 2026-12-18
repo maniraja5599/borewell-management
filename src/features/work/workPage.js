@@ -20,12 +20,30 @@ import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
 import { cleanWork, checkWork, boreSpeed, closingBefore, lastWorkBefore, cachedToolUsage, lastMm, halfMm } from './workMath.js';
+import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
+import { compressorFromWork, compressorStatus } from '../units/unitMath.js';
 
 const LOCAL_RIG = 'local';
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
 const n1 = (v) => (Math.round(Number(v) * 10) / 10).toLocaleString('en-IN');
 
 /** Who may see / fill work details: the owner (or a phone without sign-in) and managers (owner, 15 Dec 2026). */
+/**
+ * The close reading moves the rig's compressor hour meter up (owner, 18 Dec 2026); a rig without a
+ * compressor gets one (500 / 250 hrs service on). Only people who may change vehicles (owner,
+ * manager, office with Stock). Returns its status line for the toast, or null.
+ */
+function compressorMeter(app, bill, work) {
+    if (!work || work.compEnd === null || work.compEnd === undefined || !canSeeVehicles()) return null;
+    const rigs = unitRigs();
+    const want = billRigId(bill);
+    const rigId = rigs.some((r) => r.id === want) ? want : rigs[0].id;
+    const res = compressorFromWork(readVehicles(), rigId, work.compEnd);
+    if (!res.vehicle) return null;
+    if (res.changed && !putVehicle(app, res.vehicle)) return null;
+    return compressorStatus(res.vehicle);
+}
+
 export const canWork = () => isOwnerOrLocal() || ['manager', 'driver'].includes(getRole());
 /** May this person change the work details already saved on a bill? Owner: yes. Manager: only when
  *  the owner switched on "Managers can edit work details" (Team & Rigs). Adding new ones: always. */
@@ -338,11 +356,13 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         app.history[idx] = rec;
         app.saveToStorage(STORAGE_KEYS.history, app.history, []);
         sheet.close();
+        const comp = compressorMeter(app, rec, work);
         const low = (work?.bits || []).filter((x) => x.toolId && x.mm !== null && x.mm < limits.bitWarnMm);
         if (low.length) {
             const t = toolById(low[low.length - 1].toolId);
             app.showToast?.(`⚠️ Bit ${t ? chipName(t) : ''} is ${low[low.length - 1].mm} mm — below ${limits.bitWarnMm} mm. Time to change it?`);
-        } else app.showToast?.(work ? '✅ Work details saved' : 'Work details cleared');
+        } else if (comp) app.showToast?.(`${comp.warn ? '⚠️' : '✅'} Work details saved · ${comp.text}`);
+        else app.showToast?.(work ? '✅ Work details saved' : 'Work details cleared');
         onSaved?.(rec);
         app.onWorkSaved?.(rec);
     }

@@ -16,8 +16,8 @@ import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
     LOCAL_RIG, EVERY_CHOICES, typeOf, servicesOf, serviceKey, serviceState, serviceWhen, servicesDue, serviceDone,
-    setReading, readingsDue, lastReadOn, vehicleTitle, serviceVehicles, unitOf, makeUnit, remindDate,
-    readingText, shortYmd
+    setReading, readingsDue, lastReadOn, vehicleTitle, unitOf, makeUnit, remindDate,
+    readingText, shortYmd, readingRows
 } from './unitMath.js';
 
 let deps = { readVehicles: () => [], upsert: () => false, unitRigs: () => [{ id: LOCAL_RIG, name: 'Rig 1' }], canSeeVehicles: () => true };
@@ -285,12 +285,10 @@ export function openReadings(app, { rigId } = {}) {
     const rid = rigId && rigs.some((r) => r.id === rigId) ? rigId : rigs[0].id;
     const list0 = deps.readVehicles();
     const rows = [];
-    for (const v of serviceVehicles(list0, rid)) {
-        for (const m of typeOf(v, list0).meters) {
-            const id = `rd${rows.length}`;
-            const box = numBox(id, '', v[m] ? String(v[m].now) : (m === 'km' ? 'km now' : 'hrs now'));
-            rows.push({ v, m, id, box });
-        }
+    for (const { v, m } of readingRows(list0, rid)) { // a compressor's hours come from work details: not asked
+        const id = `rd${rows.length}`;
+        const box = numBox(id, '', v[m] ? String(v[m].now) : (m === 'km' ? 'km now' : 'hrs now'));
+        rows.push({ v, m, id, box });
     }
     const warned = new Set();
     const sheet = openSheet({ title: `Update readings · ${rigName(rid)}`, sub: 'Km and hour meters today', ic: 'gauge' });

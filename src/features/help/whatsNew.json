@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.87.0",
+        "date": "2026-12-18",
+        "headline": "🌀 Compressor hour meter from work details",
+        "items": [
+            {
+                "icon": "gauge",
+                "title": "Compressor service by itself",
+                "text": "The close reading in Work details moves your compressor's hour meter. After Save you see e.g. Compressor 1,460 hrs · Compressor service in 40 hrs."
+            },
+            {
+                "icon": "truck",
+                "title": "Compressor added for you",
+                "text": "No compressor in Vehicles yet? One is added, with service every 500 hrs and engine service every 250 hrs. Add its last service there."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "Fewer readings to type",
+                "text": "Update readings no longer asks the compressor hours that come from Work details."
+            }
+        ]
+    },
+    {
         "version": "2.86.0",
         "date": "2026-12-16",
         "headline": "🛠️ Work details, Work log, hammer service",
