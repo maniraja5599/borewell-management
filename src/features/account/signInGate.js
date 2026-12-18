@@ -9,6 +9,7 @@ import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { versionLabel } from '../../config/version.js';
 import { buildComingSoonTicker } from '../settings/comingSoon.js';
 import { pendingJoinCode } from '../team/joinLink.js';
+import { svg3d } from '../../ui/icons3d.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
@@ -104,7 +105,7 @@ function art3d(name, size = 52) {
     return span;
 }
 
-// ---------- Hero slides: four 3D-icon pictures that slide by themselves ----------
+// ---------- Hero slides: five 3D-icon pictures that slide by themselves ----------
 // Static SVG strings, no user data. Gradient ids are prefixed per slide so they never clash.
 const FONT = `font-family="Inter, sans-serif"`;
 const JK = `font-family="'Plus Jakarta Sans', Inter, sans-serif"`;
@@ -276,11 +277,61 @@ ${row(142, 'Selvi', '600 ft · Salem', 'Paid', false)}
 ${sparkle(150, 22, 6, '#fde68a', 0.9)}`;
 }
 
+/** A Menu 3D icon (same art as the Menu tiles), placed at x,y inside a slide. */
+const menuIcon = (name, x, y, size) => svg3d(name, size).replace('<svg class="ic3d"', `<svg x="${x}" y="${y}"`).replace(' aria-hidden="true"', '');
+
+/**
+ * 3D borewell air compressor (the yellow-box kind on rigs, owner asked for one like an XRV 1200):
+ * yellow canopy with louvers, gauge panel, exhaust, air valve + hose, dark skid. Generic, no brand. 64x64.
+ */
+function compressorArt(id) {
+    return `<defs>
+<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#eab308"/></linearGradient>
+<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ca8a04"/><stop offset="1" stop-color="#854d0e"/></linearGradient>
+</defs>
+<ellipse cx="31" cy="58.5" rx="27" ry="3" fill="#0f1a14" opacity=".2"/>
+<rect x="20" y="5" width="4.4" height="12" rx="1.2" fill="#475569"/><rect x="19" y="4" width="6.4" height="2.6" rx="1.2" fill="#1f2937"/>
+<path d="M6 22 16 14h40l-10 8z" fill="#fef08a"/>
+<path d="M46 22 56 14v27l-10 8z" fill="url(#${id}s)"/>
+<rect x="6" y="22" width="40" height="27" rx="1.5" fill="url(#${id}f)"/>
+<g fill="#a16207" opacity=".75"><rect x="10" y="27" width="17" height="1.8" rx=".9"/><rect x="10" y="31" width="17" height="1.8" rx=".9"/><rect x="10" y="35" width="17" height="1.8" rx=".9"/><rect x="10" y="39" width="17" height="1.8" rx=".9"/><rect x="10" y="43" width="17" height="1.8" rx=".9"/></g>
+<g fill="#713f12" opacity=".55"><path d="M48.5 24.5 53.5 20.5v2.2l-5 4z"/><path d="M48.5 30 53.5 26v2.2l-5 4z"/><path d="M48.5 35.5 53.5 31.5v2.2l-5 4z"/></g>
+<rect x="30.5" y="26" width="12" height="12" rx="2" fill="#1f2937"/>
+<circle cx="36.5" cy="32" r="4" fill="#f8fafc"/><path d="M36.5 32l2.4-2.2" stroke="#dc2626" stroke-width="1.3" stroke-linecap="round"/>
+<rect x="31.5" y="40.5" width="10" height="3.6" rx="1.2" fill="#15803d"/>
+<rect x="6" y="49" width="40" height="5" rx="1" fill="#1f2937"/><path d="M46 49 56 41v5l-10 8z" fill="#111827"/>
+<circle cx="52" cy="40" r="2.6" fill="#dc2626"/><path d="M52.5 42.5c5 3 6 8 2.5 13" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="8" y="23.6" width="16" height="1.6" rx=".8" fill="#fff" opacity=".55"/>`;
+}
+const compressorAt = (id, x, y, size) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 64 64">${compressorArt(id)}</svg>`;
+
+/** Slide 5 (owner pick 18 Dec 2026, option B): the rig lorry + compressor, with Stock, Diesel, Staff and Compressor chips. */
+function slideRig(id) {
+    const chip = (x, y, art, title, sub, warn) => `<g transform="translate(${x} ${y})">
+<rect x="0" y="3" width="122" height="44" rx="13" fill="#052e16" opacity=".55"/>
+<rect x="0" y="0" width="122" height="44" rx="13" fill="#fff"/>
+${art}
+${txt(41, 19, 10.5, 800, '#0f1a14', title)}${txt(41, 33, 8.4, 700, warn ? '#c2410c' : '#15803d', sub)}</g>`;
+    const dash = (d) => `<path d="${d}" fill="none" stroke="#facc15" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round" opacity=".85"/>`;
+    return `<defs>${glow(id)}</defs>
+<ellipse cx="160" cy="108" rx="150" ry="100" fill="url(#${id}glow)"/>
+${dash('M96 42C112 58 118 70 122 84')}${dash('M224 42C212 58 200 72 186 86')}${dash('M96 170C108 160 114 154 118 150')}${dash('M224 170C232 162 236 158 238 152')}
+<ellipse cx="138" cy="156" rx="76" ry="7" fill="#000" opacity=".35"/>
+<image href="signin-rig.webp" x="56" y="62" width="150" height="96" preserveAspectRatio="xMidYMax meet"/>
+${compressorAt(`${id}cp`, 192, 86, 76)}
+${chip(0, 6, menuIcon('package', 5, 6, 32), 'Stock', '120 pipes left')}
+${chip(198, 6, menuIcon('fuel', 5, 6, 32), 'Diesel', 'Tank · 1200 L')}
+${chip(0, 164, menuIcon('hard-hat', 5, 6, 32), 'Staff', '6 at work today')}
+${chip(198, 164, compressorAt(`${id}cs`, 4, 5, 34), 'Compressor', 'Service in 40 hrs', true)}
+${sparkle(160, 22, 6, '#fde68a', 0.9)}${sparkle(160, 204, 4, '#fff', 0.6)}`;
+}
+
 const HERO_SLIDES = [
     { key: 'bill', caption: 'Type the feet. Get the full bill.', art: slideBill },
     { key: 'rates', caption: 'Rates, casing & bata, done for you', art: slideRates },
     { key: 'whatsapp', caption: 'Send the bill on WhatsApp', art: slideWhatsApp },
-    { key: 'dues', caption: 'See who still owes you', art: slideDues }
+    { key: 'dues', caption: 'See who still owes you', art: slideDues },
+    { key: 'rig', caption: 'Your whole rig, on one phone', art: slideRig }
 ];
 
 /** The hero: slides (picture + one line each) and dots. startHeroSlider makes it move. */

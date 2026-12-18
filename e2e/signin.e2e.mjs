@@ -43,7 +43,16 @@ await step('S1 new phone', async () => {
     check('S1 a new phone sees "Sign in to start" over the whole app, with 3 reasons and Terms/Privacy links',
         g && g.covers && g.topmost && g.title === 'Sign in to start' && g.points === 3 && g.legal.join() === './terms.html,./privacy.html', g);
     check('S1 Google blocked → a clear message and a "Try again" button', g && /Google|internet/i.test(g.msg) && g.retry, g);
-    check('S1 top picture is 4 slides with a line each and dots', g && g.caps.length === 4 && g.dots === 4 && g.caps[0] === 'Type the feet. Get the full bill.', g && { caps: g.caps, dots: g.dots });
+    check('S1 top picture is 5 slides with a line each and dots', g && g.caps.length === 5 && g.dots === 5 && g.caps[0] === 'Type the feet. Get the full bill.', g && { caps: g.caps, dots: g.dots });
+    await app(() => document.querySelectorAll('#signInGate .sg-dot')[4].click()); await wait(700);
+    const rig = await app(() => {
+        const s = document.querySelector('#signInGate .sg-slide-rig');
+        const t = s ? [...s.querySelectorAll('text')].map((x) => x.textContent).join('|') : '';
+        return { cap: s?.querySelector('.sg-cap')?.textContent, shown: s?.getAttribute('aria-hidden') === 'false', t, img: !!s?.querySelector('image[href="signin-rig.webp"]'), icons: s ? s.querySelectorAll('svg svg').length : 0 };
+    });
+    check('S1 5th slide: rig + compressor with Stock, Diesel 1200 L, Staff and Compressor chips (no Papers)',
+        rig.cap === 'Your whole rig, on one phone' && rig.shown && rig.img && rig.icons === 5 && /Stock/.test(rig.t) && /1200 L/.test(rig.t) && /Staff/.test(rig.t) && /Compressor/.test(rig.t) && !/Papers/.test(rig.t), rig);
+    await p.screenshot({ path: `${OUT}/s1_slide5.png` });
     await app(() => document.querySelectorAll('#signInGate .sg-dot')[2].click()); await wait(700);
     const slid = await app(() => ({ cur: [...document.querySelectorAll('#signInGate .sg-dot')].findIndex((d) => d.getAttribute('aria-current') === 'true'),
         x: getComputedStyle(document.querySelector('#signInGate .sg-slides')).transform }));
