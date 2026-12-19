@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.92.0",
+        "date": "2026-12-19",
+        "headline": "🔩 New pictures for bit, hammer and Stock",
+        "items": [
+            {
+                "icon": "hammer",
+                "title": "Real bit and hammer",
+                "text": "The bit now looks like a button bit and the hammer like a DTH hammer, everywhere in the app: Bits & hammers, Stock and the purchase bill."
+            },
+            {
+                "icon": "package",
+                "title": "Stock has its own picture",
+                "text": "Stock on the Menu now shows a hammer, a bit and a pipe. The box picture is only for Other items."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "Work log clipboard",
+                "text": "Work log on the Menu now shows a clipboard with ticks, the same as the Work log page. The sheet picture is only for Papers."
+            }
+        ]
+    },
+    {
         "version": "2.91.0",
         "date": "2026-12-19",
         "headline": "🧱 Casing pipes page is clearer",

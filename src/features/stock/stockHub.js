@@ -78,7 +78,7 @@ export function openStock(app, { rigId: startRig } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Stock')); return; }
     const rigs = rigList();
     let rigId = rigs.some((r) => r.id === startRig) ? startRig : rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
-    const sheet = openSheet({ title: 'Stock', ic: 'package', onClose: () => window.removeEventListener('drillrig:stock-changed', render) });
+    const sheet = openSheet({ title: 'Stock', ic: 'stock', onClose: () => window.removeEventListener('drillrig:stock-changed', render) });
 
     const card = (art, title, sub, val, { warn = false, onclick } = {}) => {
         const ic = el('span', { class: 'sh-ic', 'aria-hidden': 'true' });

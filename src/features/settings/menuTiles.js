@@ -81,9 +81,9 @@ export function initMenuTiles(app) {
         // Work log (owner pick 4, 16 Dec 2026): every Final bill with its work details.
         if (FEATURES.workDetails && canWork()) {
             const n = workLogPending(app);
-            tiles.push(tile('file-text', 'is-amber', 'Work log', n ? `${n} bill${n === 1 ? ' needs' : 's need'} details` : 'Every bore · operator, hours, bit', () => openWorkLog(app)));
+            tiles.push(tile('clipboard-list', 'is-amber', 'Work log', n ? `${n} bill${n === 1 ? ' needs' : 's need'} details` : 'Every bore · operator, hours, bit', () => openWorkLog(app)));
         }
-        if (FEATURES.pipeStock && canSeeStock() && app.openStock) tiles.push(tile('package', 'is-orange', 'Stock', stockTileSub(app), () => app.openStock()));
+        if (FEATURES.pipeStock && canSeeStock() && app.openStock) tiles.push(tile('stock', 'is-orange', 'Stock', stockTileSub(app), () => app.openStock()));
         if (canSeeVehicles() && app.openVehicles) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
             const rigs = unitRigs().length;

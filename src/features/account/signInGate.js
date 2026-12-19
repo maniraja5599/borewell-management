@@ -319,7 +319,7 @@ ${dash('M96 42C112 58 118 70 122 84')}${dash('M224 42C212 58 200 72 186 86')}${d
 <ellipse cx="138" cy="156" rx="76" ry="7" fill="#000" opacity=".35"/>
 <image href="signin-rig.webp" x="56" y="62" width="150" height="96" preserveAspectRatio="xMidYMax meet"/>
 ${compressorAt(`${id}cp`, 192, 86, 76)}
-${chip(0, 6, menuIcon('package', 5, 6, 32), 'Stock', '120 pipes left')}
+${chip(0, 6, menuIcon('stock', 5, 6, 32), 'Stock', '120 pipes left')}
 ${chip(198, 6, menuIcon('fuel', 5, 6, 32), 'Diesel', 'Tank · 1200 L')}
 ${chip(0, 164, menuIcon('hard-hat', 5, 6, 32), 'Staff', '6 at work today')}
 ${chip(198, 164, compressorAt(`${id}cs`, 4, 5, 34), 'Compressor', 'Service in 40 hrs', true)}
