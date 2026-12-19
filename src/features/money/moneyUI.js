@@ -4,11 +4,12 @@ import { isOwnerOrLocal, visibleRigs, onAccessChange } from '../../cloud/access.
 import { el, openSheet } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readCash } from '../cash/cashUI.js';
+import { readTools } from '../tools/toolsUI.js';
 import { moneyFor, profitTrend, moneyLine, thisMonth, addMonths, monthShort, monthLong, inr } from './moneyMath.js';
 
 const defaultRig = () => (visibleRigs().find((r) => r.is_default) || visibleRigs()[0])?.id || null;
 const rigs = () => visibleRigs();
-const data = (app) => ({ bills: app?.history || [], cash: readCash(), defaultRig: defaultRig() });
+const data = (app) => ({ bills: app?.history || [], cash: readCash(), tools: readTools(), defaultRig: defaultRig() });
 export const canSeeMoney = () => isOwnerOrLocal();
 
 function chips(items, on, pick) {
@@ -36,7 +37,7 @@ export function openMoney(app) {
             el('div', { class: `mn-profit${x.profit < 0 ? ' is-loss' : ''}` }, [
                 el('small', { text: `${x.profit < 0 ? 'Loss' : 'Profit'} · ${monthLong(st.month)}` }),
                 el('strong', { text: inr(x.profit) }),
-                el('span', { text: `Billed ${inr(x.billed)} − Spent ${inr(x.spent)}${x.billed && x.profit > 0 ? ` · ${pct}% of billed` : ''}` })
+                el('span', { text: `Billed ${inr(x.billed)} − Spent ${inr(x.spent)}${x.refunds ? ` + Refunds ${inr(x.refunds)}` : ''}${x.billed && x.profit > 0 ? ` · ${pct}% of billed` : ''}` })
             ]),
             el('div', { class: 'mn-boxes' }, [
                 box('Billed', inr(x.billed), '', `${x.bores} bore${x.bores === 1 ? '' : 's'}`),

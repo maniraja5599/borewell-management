@@ -20,7 +20,10 @@ export function billFeet(bill, size = '6.5') {
 
 /** Days a tool counts: from bought / first used to finished (or today). */
 const startOf = (t) => t.firstUsedOn || t.purchasedOn || '0000-00-00';
-const endOf = (t) => (t.status === 'active' ? '9999-12-31' : (t.finishedOn || t.soldOn || '9999-12-31'));
+// Kept in godown / at the dealer / handed to the office: no feet from that day (owner 19 Dec 2026).
+const endOf = (t) => (t.status === 'active' ? '9999-12-31' : (t.pausedOn || t.finishedOn || t.soldOn || '9999-12-31'));
+// Days it was out of use before (godown, dealer) and came back: those bills do not count.
+const inPause = (t, day) => (t.pauses || []).some((p) => p && day >= p.from && day < p.to);
 
 /**
  * Feet and bores per tool id: { [id]: { feet, bores } }.
@@ -34,7 +37,7 @@ export function toolFeet(tools, bills, { sameRig = () => true } = {}) {
         if (!b?.snapshot || b.deleted || (b.snapshot.docType || 'QUOTATION') !== 'INVOICE') continue;
         const day = billDay(b);
         for (const t of list) {
-            if (day < startOf(t) || day > endOf(t) || !sameRig(b, t)) continue;
+            if (day < startOf(t) || day > endOf(t) || inPause(t, day) || !sameRig(b, t)) continue;
             const ft = billFeet(b, t.tool === 'hammer' ? t.size : '6.5');
             if (ft <= 0) continue;
             out[t.id].feet += ft;
@@ -49,6 +52,8 @@ const round100 = (n) => Math.round(n / 100) * 100;
 
 /** Life in feet for a tool: learned from 2+ finished of the same kind/size/brand, else the limit. */
 export function lifeOf(tool, tools, feet, limits) {
+    // Hammer: the owner's number (10,000 ft), kept simple (owner 19 Dec 2026).
+    if (tool.tool === 'hammer') return { ft: limits.hammerWarnFt[tool.size] || limits.hammerWarnFt['6.5'], learned: 0 };
     const done = (tools || []).filter((x) => x && x.id !== tool.id && x.status !== 'active' && key(x) === key(tool) && (feet[x.id]?.feet || 0) > 0);
     if (done.length >= 2) return { ft: round100(done.reduce((s, x) => s + feet[x.id].feet, 0) / done.length), learned: done.length };
     const ft = tool.tool === 'bit' ? limits.bitLifeFt : (limits.hammerWarnFt[tool.size] || limits.hammerWarnFt['6.5']);
@@ -61,7 +66,10 @@ export function lifeInfo(tool, tools, feet, limits) {
     const life = lifeOf(tool, tools, feet, limits);
     const pct = life.ft > 0 ? Math.round((used / life.ft) * 100) : 0;
     const perFt = used > 0 && num(tool.price) > 0 ? Math.round((num(tool.price) / used) * 100) / 100 : null;
-    return { used, bores: feet[tool.id]?.bores || 0, life: life.ft, learned: life.learned, pct, left: Math.max(0, life.ft - used), perFt, warn: tool.status === 'active' && pct >= limits.warnPct };
+    // Owner 19 Dec 2026: a hammer warns when it has run its feet (10,000 ft, owner can change); a bit
+    // warns by its size only (workMath.toolWarning), never by feet.
+    const warn = tool.status === 'active' && tool.tool === 'hammer' && pct >= 100;
+    return { used, bores: feet[tool.id]?.bores || 0, life: life.ft, learned: life.learned, pct, left: Math.max(0, life.ft - used), perFt, warn };
 }
 
 /** Brand compare for one kind + size: [{ brand, n, avgFt, perFt }] from finished / sold ones. */

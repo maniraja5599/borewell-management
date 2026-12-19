@@ -607,8 +607,8 @@ button.nt-phone { cursor: pointer; }
 /* 🔔 its own button next to ⊞ Dashboard + 📄 papers slide (features/reminders/headerAlerts.js) */
 .header-bell-btn { position: relative; overflow: visible; padding: 0 !important; justify-content: center; cursor: pointer; }
 .header-bell-btn .hb-ic { font-size: 18px; line-height: 1; filter: grayscale(.2); }
-.header-bell-btn .hb-count { display: none; position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; background: #d97706; color: #fff; font: 900 11.5px/19px Inter, sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-.header-bell-btn.has-n .hb-count { display: block; }
+.header-bell-btn .hb-count { display: none; position: absolute; top: -6px; right: -6px; z-index: 1; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #d97706; color: #fff; font: 800 11px/1 Inter, -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; align-items: center; justify-content: center; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); pointer-events: none; } /* flex-centred, not line-height: iPhone (iOS PWA) put the number off-centre (owner 19 Dec 2026) */
+.header-bell-btn.has-n .hb-count { display: flex; }
 .header-bell-btn[data-tone="red"] .hb-count { background: #dc2626; }
 .header-bell-btn.ha-shake { animation: haShake .3s ease-in-out 2; }
 @keyframes haShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }

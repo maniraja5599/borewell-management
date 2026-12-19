@@ -127,7 +127,16 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
     /** A bit's size to start from: what this bill had, else its last measured size, else new size / 165. */
     const startMm = (id) => {
         const t = toolById(id);
-        return t ? (lastMm(t, usage) ?? NEW_BIT_MM['6.5']) : '';
+        return t ? (lastMm(t, usage) ?? limits.newBitMm ?? NEW_BIT_MM['6.5']) : '';
+    };
+    /** The bit's size at its point before this bill (owner 19 Dec 2026: show the change, ask nothing). */
+    const prevPoint = (id) => {
+        const t = toolById(id);
+        if (!t) return null;
+        const day = String(bill0?.billDate || bill0?.createdAt || '').slice(0, 10) || '9999-12-31';
+        const m = (usage[id]?.mm || []).filter((x) => x.billNo !== bill0?.billNo && x.day <= day);
+        const last = m[m.length - 1];
+        return last ? { mm: last.mm, billNo: last.billNo } : (Number(t.newMm) > 0 ? { mm: Number(t.newMm), billNo: null } : null);
     };
     for (const b of d.bits) if (b.toolId && (b.mm === null || b.mm === undefined || b.mm === '')) b.mm = startMm(b.toolId);
 
@@ -242,20 +251,26 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         }));
         drawOps();
 
-        /** Bit size before drilling: − / + 0.5 mm (sharpening changes it every time). */
+        /** Bit size at this point: − / + 0.5 mm. The app shows the change from the point before (no questions). */
         function mmStepper(b) {
             const val = numIn(b.mm, { step: '0.5', 'aria-label': 'Bit size in mm' });
             val.classList.add('wkp-mm');
             const warn = el('p', { class: 'wkp-mmwarn', hidden: true });
+            const prev = prevPoint(b.toolId);
+            const change = el('p', { class: 'wkp-mmchg' });
             const paint = () => {
                 const m = halfMm(b.mm);
-                const low = m !== null && m < limits.bitWarnMm;
+                // Owner 19 Dec 2026: warn AT the owner's size too (160 is not the end; a light warning only).
+                const low = m !== null && m <= limits.bitWarnMm;
                 warn.hidden = !low;
-                warn.textContent = low ? `Bit is ${m} mm — below ${limits.bitWarnMm} mm. Time to change it?` : '';
+                warn.textContent = low ? `Bit is ${m} mm: at your warning size (${limits.bitWarnMm} mm). You can keep using it.` : '';
                 val.classList.toggle('is-low', low);
+                const c = m !== null && prev ? Math.round((m - prev.mm) * 2) / 2 : null;
+                change.hidden = !prev;
+                change.textContent = prev ? `${prev.billNo ? `Last point (#${prev.billNo})` : 'New'}: ${prev.mm} mm${c === null ? '' : c === 0 ? ' · same size' : ` · change ${c > 0 ? '+' : '−'}${Math.abs(c)} mm`}` : '';
             };
             const step = (dx) => {
-                const base = halfMm(b.mm) ?? NEW_BIT_MM['6.5'];
+                const base = halfMm(b.mm) ?? limits.newBitMm ?? NEW_BIT_MM['6.5'];
                 b.mm = halfMm(base + dx);
                 val.value = String(b.mm);
                 paint();
@@ -268,7 +283,8 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
             if (ro) { val.disabled = true; minus.disabled = true; plus.disabled = true; }
             paint();
             return el('div', {}, [
-                el('div', { class: 'wkp-mmrow' }, [el('span', { class: 'wkp-mmlbl', text: 'Size before drilling' }), el('div', { class: 'wkp-mmbox' }, [minus, val, el('span', { text: 'mm' }), plus])]),
+                el('div', { class: 'wkp-mmrow' }, [el('span', { class: 'wkp-mmlbl', text: 'Size at this point' }), el('div', { class: 'wkp-mmbox' }, [minus, val, el('span', { text: 'mm' }), plus])]),
+                change,
                 warn
             ]);
         }
@@ -289,6 +305,16 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
             ]);
         });
 
+        // Hammer past its feet (owner 19 Dec 2026: 10,000 ft): a light warning, it can still be used.
+        const hmWarn = el('p', { class: 'wkp-mmwarn', hidden: true });
+        function paintHmWarn() {
+            const t = toolById(d.hammerId);
+            const max = t ? (limits.hammerWarnFt[t.size || '6.5'] || limits.hammerWarnFt['6.5']) : 0;
+            const ran = t ? (feet[t.id]?.feet || 0) : 0;
+            hmWarn.hidden = !(t && max > 0 && ran >= max);
+            hmWarn.textContent = hmWarn.hidden ? '' : `This hammer has run ${ran.toLocaleString('en-IN')} ft: past ${max.toLocaleString('en-IN')} ft. You can keep using it.`;
+        }
+        paintHmWarn();
         // ---- hammer
         let hm2 = null;
         if (showHm2) {
@@ -325,7 +351,8 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
             ]),
             el('section', { class: 'wkp-card' }, [
                 lbl('Hammer', el('small', { text: 'from Stock' })),
-                hammerOpts.length || d.hammerId || canBuy ? chips(keepPicked(hammerOpts, d.hammerId), d.hammerId, (v) => { d.hammerId = v; }, buyChip('hammer', (id) => { d.hammerId = id; })) : el('p', { class: 'wkp-empty', text: 'No hammers in Stock for this rig yet.' }),
+                hammerOpts.length || d.hammerId || canBuy ? chips(keepPicked(hammerOpts, d.hammerId), d.hammerId, (v) => { d.hammerId = v; paintHmWarn(); }, buyChip('hammer', (id) => { d.hammerId = id; paintHmWarn(); })) : el('p', { class: 'wkp-empty', text: 'No hammers in Stock for this rig yet.' }),
+                hmWarn,
                 hm2 || (ro ? null : el('button', { type: 'button', class: 'wkp-link', text: '+ Hammer changed in this bore', onclick: () => { showHm2 = true; render(); } }))
             ]),
             noTools && !canBuy ? el('button', { type: 'button', class: 'wkp-link', text: 'Add bits & hammers in Stock ›', onclick: () => app.openStock?.() }) : null,
@@ -369,10 +396,10 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         app.saveToStorage(STORAGE_KEYS.history, app.history, []);
         sheet.close();
         const comp = compressorMeter(app, rec, work);
-        const low = (work?.bits || []).filter((x) => x.toolId && x.mm !== null && x.mm < limits.bitWarnMm);
+        const low = (work?.bits || []).filter((x) => x.toolId && x.mm !== null && x.mm <= limits.bitWarnMm);
         if (low.length) {
             const t = toolById(low[low.length - 1].toolId);
-            app.showToast?.(`⚠️ Bit ${t ? chipName(t) : ''} is ${low[low.length - 1].mm} mm — below ${limits.bitWarnMm} mm. Time to change it?`);
+            app.showToast?.(`⚠️ Bit ${t ? chipName(t) : ''} is ${low[low.length - 1].mm} mm: at your warning size (${limits.bitWarnMm} mm). You can keep using it.`);
         } else if (comp) app.showToast?.(`${comp.warn ? '⚠️' : '✅'} Work details saved · ${comp.text}`);
         else app.showToast?.(work ? '✅ Work details saved' : 'Work details cleared');
         onSaved?.(rec);

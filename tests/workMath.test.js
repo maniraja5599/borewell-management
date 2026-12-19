@@ -72,6 +72,9 @@ describe('work details', () => {
         const usage = { k1: { feet: 100, mm: [{ mm: 157.5 }] }, h1: { feet: 10000 }, hOB: { feet: 12000 } };
         expect(toolWarning({ id: 'k1', tool: 'bit' }, usage, limits)).toMatch(/157.5 mm/);
         expect(toolWarning({ id: 'k9', tool: 'bit', newMm: 165 }, usage, limits)).toBeNull();
+        // owner 19 Dec 2026: AT the warning size warns too; the owner can set 158 or 155
+        expect(toolWarning({ id: 'k2', tool: 'bit' }, { k2: { mm: [{ mm: 160 }] } }, limits)).toMatch(/160 mm/);
+        expect(toolWarning({ id: 'k2', tool: 'bit' }, { k2: { mm: [{ mm: 159 }] } }, toolLimits({ bitWarnMm: 155 }))).toBeNull();
         expect(toolWarning({ id: 'h1', tool: 'hammer', size: '6.5' }, usage, limits)).toMatch(/past 10,000/);
         expect(toolWarning({ id: 'hOB', tool: 'hammer', size: '9' }, usage, limits)).toBeNull(); // 15,000 for 9″ OB
     });

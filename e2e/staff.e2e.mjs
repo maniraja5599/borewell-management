@@ -90,7 +90,7 @@ await step('S5 Expenses & cash tile opens the Expenses & cash page', async () =>
 });
 await step('S6 Bits & hammers purchase: + Bit opens a small popup on top; Add to bill closes it', async () => {
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await clickIn(/^Add purchase$/); await wait(400);
     await app(() => [...document.querySelectorAll('.bb-dc')].find((x) => /Balaji/.test(x.innerText)).click()); await wait(200);
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][0].click()); await wait(400);

@@ -109,8 +109,8 @@ export function openStock(app, { rigId: startRig } = {}) {
         const it = itemsFor(app, rigId);
         const itemSub = it.list.length ? it.list.slice(0, 3).map((x) => `${x.name} ${qtyText(x.balance, x.unit)}`).join(' · ') : 'End cap, MS pipe … · tap to start';
         const rep = pipeReport({ entries: readStock(), bills: app.history || [], month: month(), rigId, rigOf: billRigId, pipeFt: st.pipeFt });
-        const inUse = t.bitsInUse + t.hammersInUse;
-        const toolSub = `${t.bitsInUse} bit${t.bitsInUse === 1 ? '' : 's'} · ${t.hammersInUse} hammer${t.hammersInUse === 1 ? '' : 's'} · ${t.finished} finished`;
+        let near = [];
+        try { near = toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs()); } catch { /* ignore */ }
         const tanks = rigVehicles(rigId).filter((v) => tankOf(v)).length;
         const dSub = [tanks ? `${tanks} tank${tanks === 1 ? '' : 's'}` : '', d.litres ? `${inr(d.amount)}` : 'none bought yet', d.perFt !== null ? `${d.perFt} L/ft` : ''].filter(Boolean).join(' · ');
         sheet.body.replaceChildren(...[
@@ -121,7 +121,16 @@ export function openStock(app, { rigId: startRig } = {}) {
             pipe('casing1'),
             pipe('casing2'),
             card('package', 'Other items', it.low.length ? `${it.low.length} low · ${itemSub}` : itemSub, it.list.length ? `${it.list.length} item${it.list.length === 1 ? '' : 's'}` : '—', { warn: it.low.length > 0, onclick: () => openOtherItems(app, { rigId, rigName }) }),
-            card('hammer', 'Bits & hammers', toolSub, `${inUse} in use`, { onclick: () => openTools(app, { rigId: toolsRig(rigId) }) }),
+            // Bits and Hammers apart (owner 19 Dec 2026): each opens its own page.
+            ...['bit', 'hammer'].map((k) => {
+                const tr = toolsRig(rigId);
+                const mine = readTools().filter((x) => x && x.tool === k && (!tr || tr === 'local' || x.rigId === tr));
+                const c = (st) => mine.filter((x) => (x.status || 'active') === st).length;
+                const warnN = near.filter((x) => x.tool.tool === k && (!tr || tr === 'local' || x.tool.rigId === tr)).length;
+                const sub = [warnN ? (k === 'bit' ? `${warnN} at warning size` : `${warnN} past its feet`) : null, c('dealer') ? `${c('dealer')} at dealer` : null,
+                    c('godown') ? `${c('godown')} in godown` : null, c('office') ? `${c('office')} at office` : null].filter(Boolean).join(' · ') || (mine.length ? 'Tap to see each one' : `No ${k}s yet · tap to add`);
+                return card(k === 'bit' ? 'drill' : 'hammer', k === 'bit' ? 'Bits' : 'Hammers', sub, `${c('active')} in use`, { warn: warnN > 0, onclick: () => openTools(app, { rigId: tr, kind: k }) });
+            }),
             // Diesel opens its own page: tanks, this month, fills (owner, 18 Dec 2026)
             card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { warn: lowTanks(app).some((x) => !rigId || x.v.rigId === rigId), onclick: () => openDieselPage(app, { rigId }) }),
             el('button', { type: 'button', class: 'sh-report', onclick: () => openPipeReport(app, { rigId, rigName }) }, [

@@ -52,7 +52,7 @@ await step('S2 owner: Menu Stock tile opens Stock with 4 cards', async () => {
     const has = await app(() => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => /^Stock/.test(x.innerText)); if (b) b.click(); return !!b && !!b.querySelector('.is-3d svg'); });
     await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
-    check("S2 owner: Menu Stock tile opens Stock: pipes big (17 pipes / 340 ft), tools, diesel", has && /17 pipes/.test(t) && /340 ft/.test(t) && /20 ft/.test(t) && /2 in use/.test(t) && /200 L/.test(t) && /0\.5 L\/ft/.test(t), t.slice(0, 600));
+    check("S2 owner: Menu Stock tile opens Stock: pipes big (17 pipes / 340 ft), tools, diesel", has && /17 pipes/.test(t) && /340 ft/.test(t) && /20 ft/.test(t) && /Bits[\s\S]*1 in use[\s\S]*Hammers[\s\S]*1 in use/.test(t) && /200 L/.test(t) && /0\.5 L\/ft/.test(t), t.slice(0, 600));
     const fits = await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].every((e) => e.scrollWidth <= e.clientWidth + 1));
     check('S2b cards fit the phone width', fits);
     await p.screenshot({ path: `${OUT}/stock-rig1.png` });
@@ -87,17 +87,26 @@ await step('S5 diesel tab saves into Cash', async () => {
     check('S5 diesel tab saves into Cash (Rig 2 shows 50 L)', /50 L/.test(t), t.slice(0, 500));
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
 });
-await step('S7 bits & hammers life from bills: bar, near-the-end card', async () => {
-    await app(() => { const a = window.boreBillApp; a.brand.bitLifeFt = 450; a.saveToStorage('borebill_brand', a.brand); window.dispatchEvent(new CustomEvent('drillrig:tool-saved')); }); await wait(200);
+await step('S7 bit at its warning size, hammer past its feet: Bills card, Bits page, Stock cards (owner 19 Dec 2026)', async () => {
+    await app(() => {
+        const a = window.boreBillApp;
+        a.brand.hammerWarnFt = { '6.5': 400, '9': 400 }; a.saveToStorage('borebill_brand', a.brand);
+        a.saveToStorage('borebill_tools', (a.loadFromStorage('borebill_tools', []) || []).map((t) => (t.id === 't1' ? { ...t, newMm: 160 } : t)));
+        window.dispatchEvent(new CustomEvent('drillrig:tool-saved'));
+    }); await wait(200);
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(500);
     const card = await app(() => { const c = document.getElementById('toolLifeCard'); return c && !c.hidden ? c.innerText.replace(/\s+/g, ' ') : ''; });
-    check('S7a Bills card: bit near the end, 400 of 450 ft (89%), in the Reminders box', /Bit near the end/.test(card) && /400 of 450 ft \(89%\)/.test(card) && await app(() => !!document.getElementById('toolLifeCard')?.closest('#remindersBox')), card);
+    check('S7a Bills card: "Bit at your warning size … 160 mm", in the Reminders box', /Bit at your warning size/.test(card) && /160 mm/.test(card) && await app(() => !!document.getElementById('toolLifeCard')?.closest('#remindersBox')), card);
     await app(() => document.getElementById('toolLifeCard').click()); await wait(600);
-    const t = await app(() => ({ txt: [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '', bars: [...document.querySelectorAll('.tl-life b')].map((b) => b.textContent) }));
-    check('S7b Bits & Hammers: life bars (bit 89%, hammer 4%), "400 of 450 ft", Change soon', /400 of 450 ft/.test(t.txt) && /400 of 10,000 ft/.test(t.txt) && /Change soon/.test(t.txt) && t.bars.includes('89%') && t.bars.includes('4%'), t);
+    const t = await app(() => ({ title: [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('h2')?.textContent, txt: [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '', bars: [...document.querySelectorAll('.tl-life b')].map((b) => b.textContent) }));
+    check('S7b opens Bits (only bits): mm bar "160", "Warning size" tag, no hammer', t.title === 'Bits' && /Warning size/.test(t.txt) && t.bars.includes('160') && !/Hammer/.test(t.txt.split('Distributors')[1] || ''), t);
     await p.screenshot({ path: `${OUT}/tool-life.png` });
-    const probs = await popupProblems('Bits & Hammers');
-    check('S7c nothing overlapping in Bits & Hammers', probs.length === 0, probs);
+    const probs = await popupProblems('Bits');
+    check('S7c nothing overlapping in Bits', probs.length === 0, probs);
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove())); await wait(200);
+    await app(() => window.boreBillApp.openStock()); await wait(500);
+    const cards = await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].map((c) => c.innerText.replace(/\s+/g, ' ')));
+    check('S7d Stock: a Bits card ("1 at warning size") and a Hammers card ("1 past its feet")', cards.some((c) => /^Bits/.test(c) && /1 at warning size/.test(c)) && cards.some((c) => /^Hammers/.test(c) && /1 past its feet/.test(c)) && !cards.some((c) => /Bits & hammers/.test(c)), cards);
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 });
 await step('S6 office without stock tick: no Stock tile, no Bills card', async () => {

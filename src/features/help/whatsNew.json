@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.93.0",
+        "date": "2026-12-19",
+        "headline": "🔩 Bits and hammers: start to end",
+        "items": [
+            {
+                "icon": "drill",
+                "title": "Bits and Hammers apart",
+                "text": "Stock now has a Bits card and a Hammers card. Each bit shows its size at every point and the change, e.g. 164.5 → 163.5 mm (−1)."
+            },
+            {
+                "icon": "bell",
+                "title": "Your warning size",
+                "text": "Pick 160, 158, 155 or your own size. At that size you get a light warning; the bit stays in use till you end it."
+            },
+            {
+                "icon": "truck",
+                "title": "Send to dealer",
+                "text": "Crack, damage or bottom cut? Send to dealer. It waits as Pending till the dealer repairs it, gives money back (shows in Money) or says no."
+            },
+            {
+                "icon": "hammer",
+                "title": "Hammer kept simple",
+                "text": "A warning after 10,000 ft. Kept in godown, handed over to office or ended: it leaves the Work details list."
+            }
+        ]
+    },
+    {
         "version": "2.92.0",
         "date": "2026-12-19",
         "headline": "🔩 New pictures for bit, hammer and Stock",

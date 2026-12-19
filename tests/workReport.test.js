@@ -58,7 +58,7 @@ describe('work report', () => {
         const bit = r.tools.active.find((t) => t.id === 'k1');
         expect(bit).toMatchObject({ feet: 1480, periodFeet: 740, bores: 2, newMm: 165, nowMm: 157, wearMm: 8 });
         expect(bit.costPerFt).toBe(Math.round((18000 / 1480) * 10) / 10);
-        expect(bit.warning).toMatch(/below 160/);
+        expect(bit.warning).toMatch(/at your warning size \(160 mm\)/);
         expect(r.tools.active[0].id).toBe('k1'); // warnings first
         expect(r.tools.warnings).toBe(1);
         expect(toolReportLine(bit)).toMatch(/740 ft in this period · 1,480 ft in all · 2 bores · 165 → 157 mm · ₹12.2\/ft/);

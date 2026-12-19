@@ -26,7 +26,7 @@ describe('bits & hammers life (A: feet from bills)', () => {
         expect([x.life, x.pct, x.left, x.warn]).toEqual([10000, 13, 8700, false]);
         expect(lifeInfo(tools[1], tools, f, L).perFt).toBeCloseTo(15.83, 2);
     });
-    it('life learned from 2 finished of the same brand; warn at 85%; brand compare cheapest per foot first', () => {
+    it('hammer life = the owner’s feet (10,000 ft, owner 19 Dec 2026), warn only when past it; brand compare cheapest per foot first', () => {
         const tools = [
             { id: 'a', tool: 'hammer', size: '6.5', brand: 'Mission', status: 'finished', price: 36000 },
             { id: 'b', tool: 'hammer', size: '6.5', brand: 'mission', status: 'sold', price: 40000 },
@@ -35,7 +35,10 @@ describe('bits & hammers life (A: feet from bills)', () => {
         ];
         const f = { a: { feet: 10000 }, b: { feet: 12000 }, c: { feet: 6000 }, d: { feet: 9500, bores: 20 } };
         const x = lifeInfo(tools[3], tools, f, L);
-        expect([x.life, x.learned, x.pct, x.warn]).toEqual([11000, 2, 86, true]);
+        expect([x.life, x.learned, x.pct, x.warn]).toEqual([10000, 0, 95, false]);
+        expect(lifeInfo(tools[3], tools, { ...f, d: { feet: 10200 } }, L).warn).toBe(true);
+        // a bit never warns by feet (only by its size)
+        expect(lifeInfo({ id: 'k', tool: 'bit', status: 'active' }, [], { k: { feet: 99999 } }, L).warn).toBe(false);
         expect(brandStats(tools, f, 'hammer', '6.5')).toEqual([{ brand: 'Mission', n: 2, avgFt: 11000, perFt: 3.45 }, { brand: 'Numa', n: 1, avgFt: 6000, perFt: 5 }]);
     });
 });

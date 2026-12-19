@@ -1,6 +1,6 @@
 // v2.86.0 (owner picks 16 Dec 2026) in a phone-sized browser:
 //   Bits & Hammers: hammer "Serviced" (parts, cost → Expenses · Service), "service every N ft"
-//   (empty = no reminder) → "Service due" tag + Bills 🔔 card; bit "Sharpened" → Work details starts
+//   (empty = no reminder) → "Service due" tag + Bills 🔔 card; bit: no "Sharpened" (owner 19 Dec 2026); Work details starts
 //   from the new size. Work details: "Compressor hour meter", only Operator workers.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/care.e2e.mjs                                (in another)
@@ -17,9 +17,9 @@ const type = (sel, v) => app((sel, v) => { const i = [...document.querySelectorA
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 const openRow = (re) => app((src) => { const r = [...document.querySelectorAll('.tt-sheet .tt-item .tt-row')].find((x) => new RegExp(src).test(x.innerText)); r?.click(); return !!r; }, re.source);
 const rowBody = (re) => app((src) => [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => new RegExp(src).test(x.querySelector('.tt-row').innerText))?.innerText || '', re.source);
-const openBits = async () => {
+const openBits = async (kind = 'Hammers') => {
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await app((k) => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => new RegExp(`^${k}`).test(x.innerText.trim())).click(), kind); await wait(500);
 };
 
 await freshCompany();
@@ -54,10 +54,10 @@ await step('C2 set "Service a hammer every 2,000 ft" → Service due tag + Bills
     await app(() => document.querySelector('.tt-sheet details.tt-fold summary')?.click()); await wait(200);
     const lbl = await app(() => [...document.querySelectorAll('.tt-sheet details.tt-fold summary')].map((s) => s.innerText.trim()));
     await type('#tlLimSvc', '2000');
-    await clickIn(/^Save limits$/); await wait(500);
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('details.tt-fold button')].find((b) => /^Save$/.test(b.innerText.trim())).click()); await wait(500);
     const pill = await app(() => [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /Mission/.test(x.querySelector('.tt-row').innerText))?.querySelector('.tt-row').innerText);
     const card = await app(() => { const c = document.getElementById('hammerServiceCard'); return { hidden: c?.hidden, txt: c?.innerText.replace(/\s+/g, ' ') }; });
-    check('C2 "Life, service & warning" saved: hammer tagged "Service due"', lbl.some((x) => /Life, service & warning/.test(x)) && /Service due/.test(pill || ''), { lbl, pill });
+    check('C2 "Hammer feet & service" saved: hammer tagged "Service due"', lbl.some((x) => /Hammer feet & service/.test(x)) && /Service due/.test(pill || ''), { lbl, pill });
     check('C2b Bills card "Hammer service due: … 2,100 ft since it was bought"', card.hidden === false && /Hammer service due: 6\.5″ Mission.* · 2,100 ft since it was bought/.test(card.txt), card);
 });
 await step('C3 Serviced popup: Piston + ₹4,500 → saved, Expenses · Service, due gone', async () => {
@@ -65,7 +65,7 @@ await step('C3 Serviced popup: Piston + ₹4,500 → saved, Expenses · Service,
     await app(() => { const it = [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /Mission/.test(x.querySelector('.tt-row').innerText)); if (it.querySelector('.tt-item-body').hidden) it.querySelector('.tt-row').click(); }); await wait(200);
     await app(() => { const it = [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /Mission/.test(x.querySelector('.tt-row').innerText)); [...it.querySelectorAll('.tt-item-body button')].find((b) => /^Serviced$/.test(b.innerText.trim())).click(); }); await wait(400);
     const h = await sheets();
-    check('C3 "Hammer serviced" popup on top of Bits & Hammers', h[h.length - 1] === 'Hammer serviced', h);
+    check('C3 "Hammer serviced" popup on top of Hammers', h[h.length - 1] === 'Hammer serviced', h);
     const probs = await popupProblems('Hammer serviced');
     check('C3b nothing overlapping in the popup', probs.length === 0, probs);
     await clickIn(/^Save$/); await wait(300);
@@ -81,23 +81,18 @@ await step('C3 Serviced popup: Piston + ₹4,500 → saved, Expenses · Service,
     const b = await rowBody(/Mission/);
     check('C3f hammer: "0 ft since the last service", Services list with Piston ₹4,500', /0 ft since the last service/.test(b) && /Piston/.test(b) && /₹4,500/.test(b), b.slice(0, 600));
 });
-await step('C4 bit Sharpened → 165 mm; Work details starts the bit from 165 mm', async () => {
-    await openRow(/KB-1023/); await wait(200);
-    await app(() => { const it = [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /KB-1023/.test(x.querySelector('.tt-row').innerText)); if (it.querySelector('.tt-item-body').hidden) it.querySelector('.tt-row').click(); }); await wait(200);
-    await app(() => { const it = [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /KB-1023/.test(x.querySelector('.tt-row').innerText)); [...it.querySelectorAll('.tt-item-body button')].find((b) => /^Sharpened$/.test(b.innerText.trim())).click(); }); await wait(400);
-    const mm0 = await app(() => document.getElementById('tcMm')?.value);
-    check('C4 "Bit sharpened" popup starts at its size now (161 mm)', mm0 === '161', mm0);
-    await app(() => { for (let i = 0; i < 8; i++) [...document.querySelectorAll('.tt-sheet button[aria-label="Plus 0.5 mm"]')].pop().click(); });
-    await type('#tcCost', '350');
-    await clickIn(/^Save$/); await wait(600);
-    const exp = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash', []) || [])[0]);
-    check('C4b ₹350 in Expenses · Service "Bit sharpening · KB-1023 · 165 mm"', exp?.amount === 350 && exp.category === 'service' && /Bit sharpening · KB-1023 · 165 mm/.test(exp.note), exp);
+await step('C4 Bits page: no "Sharpened" (owner 19 Dec 2026); Work details starts the bit from its last point', async () => {
+    await closeAll();
+    await openBits('Bits');
+    const dbg = await app(() => { const it = [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /KB-1023/.test(x.querySelector('.tt-row')?.innerText || '')); if (!it) return 'no item: ' + [...document.querySelectorAll('.tt-sheet h2')].map((h) => h.textContent).join('|'); const r = it.querySelector('.tt-row'); if (r.getAttribute('aria-expanded') !== 'true') r.click(); return r.getAttribute('aria-expanded'); }); await wait(300);
+    const b = await rowBody(/KB-1023/);
+    check('C4 bit KB-1023: no Sharpened button, Start to end: Point 2 · −2 mm · 161 mm', !/Sharpened/.test(b) && /Start to end/i.test(b) && /−2 mm/.test(b) && /161 mm/.test(b), { dbg, b: b.slice(0, 700) });
     await closeAll();
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     await app(() => window.boreBillApp.openBillDetailModal('f3')); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(500);
     const w = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { mm: s.querySelector('input[aria-label="Bit size in mm"]')?.value, txt: s.innerText, ops: [...s.querySelectorAll('.wkp-chip')].map((c) => c.innerText.split('\n')[0].trim()), start: s.querySelector('input[aria-label="Compressor hour meter start"]')?.value }; });
-    check('C4c Work details: bit KB-1023 starts at 165 mm (sharpened after its last bore)', w.mm === '165', w.mm);
+    check('C4c Work details: bit KB-1023 starts at 161 mm (its last point)', w.mm === '161', w.mm);
     check('C4d "Compressor hour meter", Start 1015 = last close', /COMPRESSOR HOUR METER/i.test(w.txt) && w.start === '1015', { start: w.start });
     check('C4e Operator chips: only Operators (Kumar, Selvam), not the helper Ravi; "Add operator"', w.ops.includes('Kumar') && w.ops.includes('Selvam') && !w.ops.includes('Ravi') && w.ops.includes('Add operator'), w.ops);
     await closeAll();

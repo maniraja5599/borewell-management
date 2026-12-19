@@ -104,7 +104,7 @@ describe('bits and hammers', () => {
             { tool: 'bit', status: 'sold', rigId: 'r1', price: 8000, purchasedOn: '2026-11-05', soldAmount: 1000 },
             { tool: 'bit', status: 'active', rigId: 'r2', price: 9000, purchasedOn: '2026-11-02' }
         ];
-        expect(toolSummary(tools, { rigId: 'r1', month: '2026-11' })).toEqual({ bitsInUse: 1, hammersInUse: 1, finished: 0, sold: 1, boughtThisMonth: 17000, scrapTotal: 1000 });
+        expect(toolSummary(tools, { rigId: 'r1', month: '2026-11' })).toEqual({ bitsInUse: 1, hammersInUse: 1, finished: 0, godown: 0, dealer: 0, office: 0, sold: 1, boughtThisMonth: 17000, scrapTotal: 1000 });
         expect(toolSummary(tools, { month: '2026-11' }).bitsInUse).toBe(2);
         expect(knownBrands([{ brand: 'Mission' }, { brand: 'Atlas' }, { brand: 'Mission' }])).toEqual(['Mission', 'Atlas']);
     });
@@ -118,8 +118,8 @@ describe('bits are 6.5″ only; warning limits', () => {
         expect(makeTool({ tool: 'hammer', brand: 'Atlas', size: '9', rigId: 'r1' }).tool.size).toBe('9');
     });
     it('defaults: bit 160 mm, hammers 10,000 ft (6.5″) and 15,000 ft (9″ OB); owner values win', () => {
-        expect(toolLimits({})).toEqual({ bitWarnMm: 160, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 15000 }, hammerServiceFt: null });
-        expect(toolLimits({ bitWarnMm: 155, hammerWarnFt: { '9': 18000 } })).toEqual({ bitWarnMm: 155, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 18000 }, hammerServiceFt: null });
+        expect(toolLimits({})).toEqual({ bitWarnMm: 160, newBitMm: 165, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 15000 }, hammerServiceFt: null });
+        expect(toolLimits({ bitWarnMm: 155, hammerWarnFt: { '9': 18000 } })).toEqual({ bitWarnMm: 155, newBitMm: 165, bitLifeFt: 2500, warnPct: 85, hammerWarnFt: { '6.5': 10000, '9': 18000 }, hammerServiceFt: null });
         expect(toolLimits({ bitWarnMm: 'abc', hammerWarnFt: { '6.5': -1 } }).bitWarnMm).toBe(160);
     });
 });

@@ -5,7 +5,8 @@
 //   Got        = payments received in the month (on any bill)
 //   To collect = what is still due on the month's bills
 //   Spent      = expense + diesel + wage + advance entries dated in the month
-//   Profit     = Billed − Spent
+//   Refunds    = money back from a dealer for a bit (Bits › At dealer › Refund, owner 19 Dec 2026)
+//   Profit     = Billed − Spent + Refunds
 // Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
 // money, counted only under All rigs.
 import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
@@ -65,7 +66,7 @@ function gotIn(bills, month, rig, defaultRig) {
 }
 
 /** The month for all rigs (rig null) or one rig. */
-export function moneyFor({ bills = [], cash = [], month, rig = null, defaultRig = null }) {
+export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null, defaultRig = null }) {
     const mine = bills.filter((b) => billIn(b, rig, defaultRig) && monthOf(billDay(b)) === month);
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
     const dues = mine.filter((b) => dueOf(b) > 0);
@@ -75,21 +76,27 @@ export function moneyFor({ bills = [], cash = [], month, rig = null, defaultRig 
         if (g && cashIn(e, rig) && monthOf(e.date) === month) groups[g] += Math.round(Number(e.amount));
     }
     const spent = Object.values(groups).reduce((t, n) => t + n, 0);
+    // Dealer refunds for bits dated in the month (on the bit's record; its price stays the same).
+    let refunds = 0;
+    for (const t of tools) {
+        if (!t || t.deleted || (rig !== null && t.rigId !== rig)) continue;
+        for (const r of t.dealerLog || []) if (r && r.result === 'refund' && monthOf(r.resultOn) === month) refunds += Math.round(Number(r.amount) || 0);
+    }
     return {
         month, rig, billed, bores: mine.length,
         got: gotIn(bills, month, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map((b) => b.custName || b.id)).size,
-        spent, profit: billed - spent,
+        spent, refunds, profit: billed - spent + refunds,
         groups: SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0).sort((a, b) => b.amount - a.amount)
     };
 }
 
 /** Profit of the last n months ending with `month` (oldest first). */
-export function profitTrend({ bills = [], cash = [], month, rig = null, defaultRig = null, n = 6 }) {
+export function profitTrend({ bills = [], cash = [], tools = [], month, rig = null, defaultRig = null, n = 6 }) {
     const out = [];
     for (let i = n - 1; i >= 0; i--) {
         const m = addMonths(month, -i);
-        const x = moneyFor({ bills, cash, month: m, rig, defaultRig });
+        const x = moneyFor({ bills, cash, tools, month: m, rig, defaultRig });
         out.push({ month: m, profit: x.profit, billed: x.billed, spent: x.spent });
     }
     return out;

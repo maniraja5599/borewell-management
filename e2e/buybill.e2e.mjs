@@ -45,7 +45,7 @@ await freshCompany();
 await step('B1 Stock → Bits & hammers → Add purchase opens the purchase bill with distributor cards', async () => {
     await seed('owner');
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await clickIn(/^Add purchase$/); await wait(400);
     const t = await top();
     check('B1 purchase bill: FROM cards Balaji Traders + Sri Murugan, + Bit / + Hammer, Paid now / Pay later', /New purchase/.test(t) && /Balaji Traders/.test(t) && /Sri Murugan/.test(t) && /Bit/.test(t) && /Pay later/.test(t), t.slice(0, 500));
@@ -115,7 +115,7 @@ await step('B6 Sri Murugan → New purchase → 1 bit paid now → one Expenses 
     check('B6 Sri Murugan picked, price 9500 from last time, bit added, "1 bit saved · ₹9,500 in Expenses"', /Sri Murugan/.test(on) && price === '9500' && /1 bit saved · ₹9,500 in Expenses/.test(toast), { on, price, toast });
 });
 await step('B7 Bits & hammers: Best value medals; bit row shows the distributor', async () => {
-    await pick(/^Bits & hammers$/); await wait(300);
+    await pick(/^Bits$/); await wait(300);
     const t = await top();
     check('B7 Best value with 🥇 KB / 🥈 Mission, cheapest at Balaji', /Best value/.test(t) && /🥇/.test(t) && /cheapest at Balaji Traders/.test(t), t.slice(-500));
     await pick(/^In use/); await wait(200);
@@ -136,7 +136,7 @@ await step('B8 office with only the Stock tick: no due, no Expenses switch', asy
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await seed('office', { stock: true });
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await pick(/^Distributors$/); await wait(300);
     const t = await top();
     await clickIn(/^Add purchase$/); await wait(300);
@@ -150,7 +150,7 @@ await step('B9 manager adds the distributor phone → Call', async () => {
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await seed('manager');
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await pick(/^Distributors$/); await wait(300);
     await app(() => { const c = [...document.querySelectorAll('.tl-dl')].find((x) => /Balaji/.test(x.innerText)); [...c.querySelectorAll('button')].find((b) => /^Phone$/.test(b.innerText.trim())).click(); }); await wait(300);
     await type('#tlDlPhone', '12345');
@@ -171,7 +171,7 @@ await step('B10 manager pays a distributor → the payment is on the rig (shows 
     }, R1);
     await wait(300);
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /Bits & hammers/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await pick(/^Distributors$/); await wait(300);
     await app(() => { const c = [...document.querySelectorAll('.tl-dl')].find((x) => /Balaji/.test(x.innerText)); [...c.querySelectorAll('button')].find((b) => /^Pay$/.test(b.innerText.trim())).click(); }); await wait(300);
     await type('#tlPayAmt', '4000');

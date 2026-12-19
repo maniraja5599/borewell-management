@@ -134,6 +134,51 @@ export function lastMm(tool, usage) {
     return used ? used.mm : (num(tool?.newMm) ?? null);
 }
 
+/**
+ * A bit's life, start to end (owner 19 Dec 2026): bought, every point (bill, feet, size used and
+ * the change from the point before), old size notes, dealer visits. Oldest first.
+ * points = toolPoints(bills)[bit.id]. No "sharpen": the app only compares sizes.
+ */
+export function bitHistory(tool, points = []) {
+    const ev = [];
+    if (tool?.purchasedOn || tool?.newMm) ev.push({ kind: 'bought', day: tool.purchasedOn || '', mm: num(tool.newMm), price: num(tool.price) });
+    for (const s of tool?.sharpens || []) if (s && num(s.mmAfter) !== null) ev.push({ kind: 'size', day: s.date, mm: num(s.mmAfter) });
+    for (const p of points) ev.push({ kind: 'point', day: p.day, billNo: p.billNo, ft: p.ft, mm: p.mm });
+    for (const d of tool?.dealerLog || []) {
+        ev.push({ kind: 'sent', day: d.sentOn, problem: d.problem, to: d.to, mm: d.mm });
+        if (d.result) ev.push({ kind: d.result, day: d.resultOn, amount: num(d.amount) });
+    }
+    const order = { bought: 0, size: 1, point: 2, sent: 3, repaired: 4, rejected: 4, refund: 4 };
+    ev.sort((a, b) => String(a.day).localeCompare(String(b.day)) || order[a.kind] - order[b.kind]);
+    let prev = null; let n = 0;
+    for (const e of ev) {
+        if (e.kind === 'point') {
+            n += 1; e.n = n;
+            e.change = e.mm !== null && e.mm !== undefined && prev !== null ? Math.round((e.mm - prev) * 2) / 2 : null;
+        }
+        if ((e.kind === 'point' || e.kind === 'bought' || e.kind === 'size') && e.mm !== null && e.mm !== undefined) prev = e.mm;
+    }
+    return ev;
+}
+
+/** Each bit's points: { [toolId]: [{ day, billNo, ft, mm }] } in bill-date order (one row per bill). */
+export function toolPoints(bills) {
+    const out = {};
+    const list = (bills || []).filter((b) => b && b.work && !b.deleted && isFinal(b))
+        .sort((a, b) => billDay(a).localeCompare(billDay(b)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    for (const b of list) {
+        const per = {};
+        for (const seg of boreSegments(b)) {
+            if (seg.kind !== 'bit') continue;
+            const x = per[seg.toolId] || (per[seg.toolId] = { day: billDay(b), billNo: b.billNo, ft: 0, mm: null });
+            x.ft += Math.max(0, seg.to - seg.from);
+            if (x.mm === null && seg.mm !== null && seg.mm !== undefined) x.mm = seg.mm;
+        }
+        for (const [id, x] of Object.entries(per)) (out[id] || (out[id] = [])).push({ ...x, ft: Math.round(x.ft) });
+    }
+    return out;
+}
+
 /** The rig's last compressor closing reading (for the next bore's start), skipping one bill (being edited). */
 export function lastClosing(bills, rigId, { exceptId = null, rigOf = (b) => b.rigId || null } = {}) {
     let best = null;
@@ -151,7 +196,7 @@ export function toolWarning(tool, usage, limits) {
     if (!tool) return null;
     if (tool.tool === 'bit') {
         const mm = lastMm(tool, usage);
-        if (mm !== null && mm < limits.bitWarnMm) return `${mm} mm — below ${limits.bitWarnMm} mm`;
+        if (mm !== null && mm <= limits.bitWarnMm) return `${mm} mm — at your warning size (${limits.bitWarnMm} mm)`;
         return null;
     }
     const feet = usage?.[tool.id]?.feet || 0;

@@ -72,7 +72,7 @@ export const HELP_TOPICS = [
         id: 'buy-bits', group: 'money', icon: 'shopping-cart', title: 'Buy bits and hammers (purchase bill)',
         short: 'Who you bought from, what, the price. Pay now or later.',
         steps: [
-            'Menu → Stock → Bits & hammers → Add purchase.',
+            'Menu → Stock → Bits (or Hammers) → Add purchase.',
             'Tap who you bought from (or New distributor).',
             'Tap + Bit: a small box opens. Pick the brand, type the Bit ID. The last price fills in. Tap Add to bill (or Add & next bit for more bits).',
             'Tap + Hammer for a hammer. Remove a wrong one with ✕.',
@@ -84,18 +84,18 @@ export const HELP_TOPICS = [
         go: null, words: 'bit hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
     },
     {
-        id: 'tool-care', group: 'money', icon: 'wrench', title: 'Hammer service and bit sharpening',
-        short: 'Note each hammer service and bit sharpening. A reminder when a hammer is due.',
+        id: 'tool-care', group: 'money', icon: 'wrench', title: 'Bit life and hammer service',
+        short: 'Each bit\'s size from start to end, dealer returns, hammer feet and service.',
         steps: [
-            'Menu → Stock → Bits & hammers. Tap a hammer: you see the feet since its last service.',
-            'Tap Serviced: date, what was done (Piston, Chuck, O-rings, Foot valve or a note) and the cost. The cost goes to Expenses · Service.',
-            'Tap a bit → Sharpened: date, the size after sharpening (− / + 0.5 mm) and the cost. Work details starts the bit from this size.',
-            'Want a reminder? Life, service & warning → Service a hammer every (ft). Empty = no reminder.',
-            'When a hammer is due, it shows "Service due" and a card in 🔔 Notifications (and on the phone if Phone alerts are on). It goes away after Serviced.'
+            'Menu → Stock → Bits (or Hammers). Tap a bit: Start to end shows its size at each point and the change, e.g. 164.5 → 163.5 mm (−1).',
+            'Bit warning size: tap Bit warning size → 160, 158, 155 or Other. At that size Work details shows a light warning. The bit stays in use till you end it.',
+            'Ending a bit: Send to dealer (Crack, Button crack, Damage, Bottom cut, Other) waits as Pending. Dealer answer: Repaired and given back, Refund money (goes to income) or Not accepted. Also Kept in godown, Life over, Sold as scrap.',
+            'A hammer warns after 10,000 ft (change it in Hammer feet & service). End it with Kept in godown, Handed over to office, Life over or Sold as scrap. Then it is not in the Work details list.',
+            'Tap a hammer → Serviced: date, what was done (Piston, Chuck, O-rings, Foot valve or a note) and the cost (to Expenses · Service). Want a reminder? Service a hammer every (ft).'
         ],
-        example: 'Service every 2,000 ft. Mission hammer drilled 2,100 ft since 2 Dec → Service due. Piston changed for ₹4,500 → Serviced → 0 ft since the last service.',
-        ui: ['Serviced', 'Sharpened', 'Hammer serviced', 'Bit sharpened', 'Service a hammer every (ft)', 'Service due', 'Life, service & warning'],
-        go: null, words: 'hammer service piston chuck o-ring foot valve repair bit sharpen sharpening grinding regrind mm maintenance reminder due'
+        example: 'New bit 165 mm. Point 1: 164.5 mm, point 2: 163.5 mm (−1). Crack at 161 mm → Send to dealer → Pending. Dealer gives ₹3,000 back → Refund money → +₹3,000 in Money.',
+        ui: ['Bit warning size', 'Send to dealer', 'Refund money', 'Kept in godown', 'Serviced', 'Hammer serviced', 'Service a hammer every (ft)', 'Service due', 'Hammer feet & service'],
+        go: null, words: 'hammer service piston chuck o-ring foot valve repair bit sharpen sharpening size mm warning 160 158 155 dealer replacement refund crack damage bottom cut godown office scrap life over maintenance reminder due'
     },
     {
         id: 'diesel-tank', group: 'money', icon: 'fuel', title: 'Diesel for each vehicle (tank left, low alert)',
