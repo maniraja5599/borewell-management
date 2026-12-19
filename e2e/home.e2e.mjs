@@ -1,5 +1,6 @@
-// Home = Dashboard (owner 19 Dec 2026: D buttons in the B look, N2 bar, Home after the first bill,
-// bottom bar Home · Bills · + New Bill · Rates · Menu, Customers as a Menu tile).
+// Home = Dashboard (owner 19 Dec 2026: N2 bar, Home after the first bill, bottom bar Home · Bills ·
+// + New Bill · Rates · Menu, Customers as a Menu tile). v3: To collect card, month list with bars,
+// Balance (Got − Spent) next to last month, Stock & tools rows with bars; no question sentences.
 //   npm run build && npx vite preview --port 4173   then   node e2e/home.e2e.mjs
 import { startHarness, wait } from './harness.mjs';
 
@@ -14,7 +15,7 @@ const navOn = () => app(() => document.querySelector('.b-nav-item.active')?.data
 const top = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '');
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 const homeOn = async () => { await app(() => localStorage.removeItem('drillrig_home_start_off')); await p.reload({ waitUntil: 'networkidle0' }); await wait(1200); };
-const ask = (re) => app((src) => { const b = [...document.querySelectorAll('#tab-home .hm-q')].find((x) => new RegExp(src).test(x.innerText)); b?.click(); return !!b; }, re.source);
+const ask = (re) => app((src) => { const b = [...document.querySelectorAll('#tab-home .hm-li, #tab-home .hm-due, #tab-home .hm-bal')].find((x) => new RegExp(src, 'i').test(x.innerText.trim())); b?.click(); return !!b; }, re.source);
 
 await step('H1 new business (no bill yet): the app opens on New Bill, not Home', async () => {
     await freshCompany();
@@ -24,7 +25,7 @@ await step('H1 new business (no bill yet): the app opens on New Bill, not Home',
     check('H1b bottom bar: Home · Bills · New Bill · Rates · Menu (no Customers)', JSON.stringify(nav) === JSON.stringify(['Home', 'Bills', 'New Bill', 'Rates', 'Menu']), nav);
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(300);
     const t = await app(() => document.getElementById('tab-home').innerText);
-    check('H1c Home before the first bill: only "Make your first bill" + New Bill', /Make your first bill/.test(t) && /New Bill/.test(t) && !/Who owes/.test(t), t);
+    check('H1c Home before the first bill: only "Make your first bill" + New Bill', /Make your first bill/.test(t) && /New Bill/.test(t) && !/To collect/i.test(t), t);
 });
 
 await step('H2 after bills: the app opens on Home', async () => {
@@ -43,40 +44,54 @@ await step('H2 after bills: the app opens on Home', async () => {
     await homeOn();
     check('H2 opens on Home, Home lit in the bottom bar', await active() === 'tab-home' && await navOn() === 'tab-home', { tab: await active(), nav: await navOn() });
     const t = await app(() => document.getElementById('tab-home').innerText.replace(/\s+/g, ' '));
-    check('H2b month, 3 boxes Profit · To collect · Spent', /PROFIT/i.test(t) && /TO COLLECT/i.test(t) && /SPENT/i.test(t) && /₹1\.87L/.test(t), t.slice(0, 400));
-    check('H2c questions: Who owes · Where did money go · How much work · Month by month, + New Bill', /Who owes me money\? ₹1,87,000/.test(t) && /3 customers · 1 over 90 days/.test(t) && /Where did money go\? ₹20,000/.test(t) && /Diesel the most: ₹18,000/.test(t) && /How much work\?/.test(t) && /Month by month/.test(t) && /\+ New Bill/.test(t), t);
+    check('H2b To collect card: ₹1,87,000 · 3 customers · 1 over 90 days', /TO COLLECT · ALL BILLS ₹1,87,000 3 customers · 1 over 90 days/i.test(t), t.slice(0, 400));
+    check('H2c month list: Billed ₹1,00,000 · Got ₹60,000 · Spent ₹20,000 (Most: Diesel ₹18,000)', /Billed ₹1,00,000/.test(t) && /Got ₹60,000/.test(t) && /Spent ₹20,000/.test(t) && /Most: Diesel ₹18,000/.test(t), t);
+    check('H2d Balance = Got − Spent ₹40,000, with last month next to it', /BALANCE · \w{3} ₹40,000/i.test(t) && /LAST MONTH · \w{3} ₹/i.test(t), t);
+    check('H2e Stock & tools rows with bars: Diesel · Pipes · Bits · Hammer; no question sentences', /STOCK & TOOLS/i.test(t) && /Diesel/.test(t) && /Pipes 7/.test(t) && /Bits \d+ in use/.test(t) && /Hammer/.test(t) && !/Who owes|Where did money go|How much work/.test(t), t);
+    check('H2f bars drawn (Billed / Got / Spent)', await app(() => document.querySelectorAll('#tab-home .hm-mcard .hm-bar').length) === 3);
     const note = await app(() => ({ bar: document.querySelector('#tab-home .hm-note')?.innerText || '', bell: document.querySelector('#headerBellBtn .hb-count')?.textContent, ids: [...document.querySelectorAll('#remindersBox [id]')].filter((c) => !c.hidden).map((c) => c.id) }));
-    check('H2d N2 bar on top = the reminder the bell counts', !!note.bar && note.bell === '1', note);
+    check('H2g N2 bar on top = the reminder the bell counts', !!note.bar && note.bell === '1', note);
     await p.screenshot({ path: `${OUT}/home-411.png` });
 });
 
 await step('H3 See: who owes, oldest first, Call', async () => {
-    await ask(/Who owes/); await wait(400);
+    await ask(/To collect/i); await wait(400);
     const t = await top();
     const rows = await app(() => [...document.querySelectorAll('.tt-sheet .hm-row strong')].map((x) => x.textContent));
     const call = await app(() => document.querySelector('.tt-sheet .hm-call')?.getAttribute('href'));
     check('H3 Who owes: Murugan (oldest) first, then Selvi, Kumar; aging chips; Call → tel:', rows.join() === 'Murugan,Selvi,Kumar' && /90\+ days ₹85K/.test(t) && /31–90 days ₹62K/.test(t) && call === 'tel:+919842712345', { rows, call, t: t.slice(0, 300) });
-    const probs = await popupProblems('Who owes me money?');
+    const probs = await popupProblems('To collect');
     check('H3b nothing overlapping', probs.length === 0, probs);
     await closeAll();
 });
 
 await step('H4 See: where money went, work, month by month', async () => {
-    await ask(/Where did money go/); await wait(400);
+    await ask(/^Spent/); await wait(400);
     let t = await top();
     check('H4 Spent ₹20,000: Diesel ₹18,000 · 90%', /₹20,000/.test(t) && /Diesel/.test(t) && /₹18,000 · 90%/.test(t), t.slice(0, 300));
     await closeAll();
-    await ask(/How much work/); await wait(400);
+    await ask(/^Billed/); await wait(400);
     t = await top();
     check('H4b this month: 2 bores, 1,000 ft, ₹100 per ft, diesel ₹18 per ft', /Bores\s*2/i.test(t) && /1,000 ft/.test(t) && /₹100/.test(t) && /₹18/.test(t), t.slice(0, 300));
     await closeAll();
-    await ask(/Month by month/); await wait(400);
+    await ask(/Balance/i); await wait(400);
     const cols = await app(() => document.querySelectorAll('.tt-sheet .hm-col').length);
     check('H4c 6 months in the chart', cols === 6, cols);
     await app(() => [...document.querySelectorAll('.tt-sheet .hm-mrow')][1].click()); await wait(400);
     const month = await app(() => document.querySelector('#tab-home .hm-month strong')?.textContent);
     check('H4d tap last month → Home shows that month', !!month && !month.includes(String(new Date().toLocaleString('en', { month: 'short' }))), month);
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(300);
+});
+
+await step('H4e Stock rows open their pages', async () => {
+    await ask(/^Diesel/); await wait(500);
+    const t = await top();
+    check('H4e Diesel row → Diesel page', /Diesel/.test(t), t.slice(0, 120));
+    await closeAll();
+    await ask(/^Hammer/); await wait(500);
+    const h = await top();
+    check('H4f Hammer row → Hammers page', /Hammer/.test(h), h.slice(0, 120));
+    await closeAll();
 });
 
 await step('H5 ◀ ▶ month; ▶ off on this month', async () => {

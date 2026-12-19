@@ -208,23 +208,24 @@ export const HELP_TOPICS = [
     },
     {
         id: 'home', group: 'money', icon: 'house', title: 'Home: your business at a glance',
-        short: 'Profit, money to collect, spends and work, in plain questions.',
+        short: 'Money to collect, this month, balance, diesel, pipes, bits and hammer.',
         steps: [
             'Tap Home at the bottom. After your first bill the app opens here.',
             'The bar on top shows the most important reminder. +more opens 🔔 Notifications.',
-            '◀ ▶ changes the month. Boxes: Profit, To collect, Spent.',
-            'Tap See on a question: Who owes me money? · Where did money go? · How much work? · Month by month.',
-            'Tap + New Bill to make a bill. Customers is now in the Menu.'
+            'To collect: money still due on all bills. Tap it to see who owes, oldest first, with Call.',
+            '◀ ▶ changes the month: Billed, Got, Spent. Balance = Got − Spent, with last month next to it.',
+            'Stock & tools: diesel tank, pipes left, smallest bit size, hammer feet left. Tap a row to open it.',
+            'Tap + New Bill to make a bill. Customers is in the Menu.'
         ],
-        example: 'December: Billed ₹9,80,000 − Spent ₹6,10,500 = Profit ₹3,69,500. Who owes me money? ₹4,85,200 → See → Murugan ₹85,000 · 95 days old → Call.',
-        ui: ['Home', 'Who owes me money?', 'Where did money go?', 'How much work?', 'Month by month', 'See', 'To collect'],
+        example: 'December: Got ₹6,20,000 − Spent ₹4,10,000 = Balance ₹2,10,000 · Last month ₹1,80,000 ▲ ₹30K. Hammer: 3,800 ft left.',
+        ui: ['Home', 'To collect', 'Billed', 'Got', 'Spent', 'Balance', 'Last month', 'Stock & tools'],
         go: 'home', words: 'home dashboard profit loss labam nastam pending due to collect month analytics report summary diesel per ft spent expenses'
     },
     {
         id: 'due', group: 'money', icon: 'wallet', title: 'Who still owes money',
         short: 'See every unpaid bill and customer balance.',
         steps: [
-            'Tap Home → Who owes me money? → See: everyone who owes, oldest first, with Call.',
+            'Tap Home → To collect: everyone who owes, oldest first, with Call.',
             'Or tap Bills and choose Pending Due, or Menu → Customers.',
             'Tap a customer to send a reminder on WhatsApp.'
         ],

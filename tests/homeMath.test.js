@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasFirstBill, daysSince, duesSummary, workFor, billedTrend, shortInr } from '../src/features/home/homeMath.js';
+import { hasFirstBill, daysSince, duesSummary, workFor, billedTrend, shortInr, balanceOf, pctOf, bitPct, barTone } from '../src/features/home/homeMath.js';
 import { addMonths } from '../src/features/money/moneyMath.js';
 
 const bill = (id, day, total, paid, extra = {}) => ({
@@ -56,5 +56,33 @@ describe('Home: work and months', () => {
 describe('Home: short money for the boxes', () => {
     it.each([[372500, '₹3.73L'], [485200, '₹4.85L'], [100000, '₹1L'], [72000, '₹72K'], [1500, '₹1.5K'], [950, '₹950'], [-42000, '−₹42K'], [0, '₹0'], [12500000, '₹1.25Cr']])('%s → %s', (n, s) => {
         expect(shortInr(n)).toBe(s);
+    });
+});
+
+describe('Home v3 bars and balance (owner 19 Dec 2026)', () => {
+    it('balance = got − spent', () => {
+        expect(balanceOf({ got: 60000, spent: 20000 })).toBe(40000);
+        expect(balanceOf({ got: 0, spent: 5000 })).toBe(-5000);
+        expect(balanceOf(null)).toBe(0);
+    });
+    it('pctOf clamps 0..100, null without a whole', () => {
+        expect(pctOf(50, 200)).toBe(25);
+        expect(pctOf(300, 200)).toBe(100);
+        expect(pctOf(-5, 200)).toBe(0);
+        expect(pctOf(5, 0)).toBeNull();
+    });
+    it('bitPct: 165 = full, 160 = empty, null when size not known', () => {
+        expect(bitPct(165)).toBe(100);
+        expect(bitPct(162.5)).toBe(50);
+        expect(bitPct(160)).toBe(0);
+        expect(bitPct(158)).toBe(0);
+        expect(bitPct(null)).toBeNull();
+        expect(bitPct(162, 165, 158)).toBe(57);
+    });
+    it('barTone: red ≤20, amber <40, else green', () => {
+        expect(barTone(10)).toBe('is-red');
+        expect(barTone(30)).toBe('is-amber');
+        expect(barTone(80)).toBe('is-green');
+        expect(barTone(null)).toBe('');
     });
 });

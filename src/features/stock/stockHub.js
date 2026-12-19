@@ -42,7 +42,7 @@ const monthName = () => new Date().toLocaleString('en-IN', { month: 'long' });
 export const canSeeStock = () => can('stock');
 
 /** null = whole company (one rig / no cloud), else each visible rig. */
-function rigList() {
+export function rigList() {
     if (!multiRig()) return [{ id: null, name: '' }];
     return visibleRigs().map((r) => ({ id: r.id, name: r.name }));
 }

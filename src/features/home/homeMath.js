@@ -83,3 +83,24 @@ export function shortInr(n) {
     if (a >= 1000) return `${s}₹${(a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, '')}K`;
     return `${s}₹${a}`;
 }
+
+/** Balance of a month = money got − money spent (owner 19 Dec 2026, "B"). */
+export const balanceOf = (m) => Math.round((Number(m?.got) || 0) - (Number(m?.spent) || 0));
+
+/** 0–100 for a bar; null when the whole is unknown. */
+export function pctOf(part, whole) {
+    const w = Number(whole) || 0;
+    if (w <= 0) return null;
+    return Math.max(0, Math.min(100, Math.round(((Number(part) || 0) / w) * 100)));
+}
+
+/** Bit life left as a bar: new size (165) = 100%, warning size (160) = 0%. */
+export function bitPct(mm, newMm = 165, warnMm = 160) {
+    if (mm === null || mm === undefined || !Number.isFinite(Number(mm))) return null;
+    const span = Number(newMm) - Number(warnMm);
+    if (span <= 0) return Number(mm) > Number(warnMm) ? 100 : 0;
+    return Math.max(0, Math.min(100, Math.round(((Number(mm) - Number(warnMm)) / span) * 100)));
+}
+
+/** Colour of a "left" bar: red at/under 20%, amber under 40%, else green. */
+export const barTone = (leftPct) => (leftPct === null ? '' : leftPct <= 20 ? 'is-red' : leftPct < 40 ? 'is-amber' : 'is-green');

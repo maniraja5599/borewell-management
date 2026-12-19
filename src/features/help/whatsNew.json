@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.95.0",
+        "date": "2026-12-19",
+        "headline": "🏠 Home: numbers, not questions",
+        "items": [
+            {
+                "icon": "wallet",
+                "title": "To collect on top",
+                "text": "Money still due on all bills, always on top. Tap it to see who owes and Call."
+            },
+            {
+                "icon": "trending-up",
+                "title": "Balance of the month",
+                "text": "Billed, Got and Spent with small bars. Balance = Got − Spent, with last month next to it."
+            },
+            {
+                "icon": "fuel",
+                "title": "Stock & tools",
+                "text": "Diesel tank, pipes left, smallest bit size and hammer feet left, each with a bar. Tap to open."
+            }
+        ]
+    },
+    {
         "version": "2.94.0",
         "date": "2026-12-19",
         "headline": "🏠 New Home: your business at a glance",
