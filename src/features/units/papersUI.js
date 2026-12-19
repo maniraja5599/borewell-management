@@ -317,7 +317,7 @@ export function openPaperQuick(app, x, { onTomorrow } = {}) {
         ]),
         el('div', { class: 'pq-acts' }, [
             btn('Tomorrow', { ic: 'alarm-clock', onclick: () => { onTomorrow?.(); sheet.close(); app?.showToast?.('OK, we will show it again tomorrow'); } }),
-            btn('Papers', { ic: 'truck', onclick: () => { sheet.close(); openPapers(app, { rigId: v.rigId }); } })
+            btn('Papers', { ic: 'file-text', onclick: () => { sheet.close(); openPapers(app, { rigId: v.rigId }); } })
         ]),
         btn('Renewed — new date', { kind: 'pri', ic: 'check', cls: 'pq-renew', onclick: () => { sheet.close(); openRenew(app, { vehicleId: v.id, key: p.key }); } })
     );

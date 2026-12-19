@@ -10,16 +10,19 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet, item, label, pill, countBox } from '../../ui/sheet.js';
+import { el, btn, field, input, seg, openSheet, item, label, countBox } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
-import { stockSummary, lowStock, makeStockEntry, stockSettings, stockUsage, feetAndPipes, STOCK_TYPES } from './stockMath.js';
+import { stockSummary, lowStock, makeStockEntry, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
 import { initBillStockLines } from './billStockLine.js';
 
 export const readStock = () => storage.getList(STORAGE_KEYS.stock) || [];
 const saveStock = (app, list) => (app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.stock, list) : (storage.setList(STORAGE_KEYS.stock, list), true));
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+/** "19 Dec" this year, "19 Dec 2025" for another year. */
+const dayText = (ymd) => { const t = shortDate(ymd); return t.endsWith(` ${todayYmd().slice(0, 4)}`) ? t.slice(0, -5) : t; };
+const pipesText = (ft, pipeFt) => { const p = Math.floor(Math.max(0, ft) / pipeFt); return `${p} pipe${p === 1 ? '' : 's'}`; };
 const names = (app) => ({ casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' });
 
 /** Rigs to show: none (single-user / one rig → company-wide), or each visible rig. */
@@ -186,19 +189,25 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         ]), first ? btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => saveIt(true) }) : null].filter(Boolean));
     }
 
+    // Rows in short lines, pipes first (owner, 19 Dec 2026): nothing cut off at 360 px.
     function entryRow(e) {
         const n = names(app);
-        const part = (key, ftKey, pipesKey, costKey) => {
+        const part = (key, ftKey, pipesKey) => {
             const f = Number(e[ftKey]) || 0;
             if (!f) return '';
-            const p = Number(e[pipesKey]) || 0;
-            return `${n[key]} ${f > 0 && e.type === 'adjust' ? '+' : ''}${f.toLocaleString('en-IN')} ft${p ? ` (${p} pipe${p === 1 ? '' : 's'}${e[costKey] ? ` × ${inr(e[costKey])}` : ''})` : ''}`;
+            const pf = Number(e.pipeFt) || stockSettings(app.brand).pipeFt;
+            // "Count again" saves feet only: show whole pipes too (−2 pipes · −40 ft)
+            const p = Number(e[pipesKey]) || (e.type === 'adjust' && f % pf === 0 ? f / pf : 0);
+            const sign = f > 0 && e.type === 'adjust' ? '+' : '';
+            return `${n[key]}: ${p ? `${sign}${p} pipe${Math.abs(p) === 1 ? '' : 's'} · ` : ''}${sign}${f.toLocaleString('en-IN')} ft`;
         };
+        const counted = e.type === 'adjust' && e.note === 'Counted again';
+        const kind = e.type === 'opening' ? 'Opening count' : counted ? 'Count again' : (STOCK_TYPES[e.type] || e.type);
         return item({
-            avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type === 'adjust' ? 'handover' : e.type === 'purchase' ? 'in' : 'diesel'}`, 'aria-hidden': 'true' }, [icon(e.type === 'adjust' ? 'pencil' : e.type === 'purchase' ? 'shopping-cart' : 'package')]),
-            title: `${STOCK_TYPES[e.type] || e.type} · ${shortDate(e.date)}`,
-            subText: [part('casing1', 'casing1Ft', 'casing1Pipes', 'cost1'), part('casing2', 'casing2Ft', 'casing2Pipes', 'cost2'), e.note].filter(Boolean).join(' · '),
-            pill: e.amount ? pill(inr(e.amount), 'is-muted') : null,
+            cls: 'ps-entry',
+            avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type === 'adjust' ? 'handover' : e.type === 'purchase' ? 'in' : 'diesel'}`, 'aria-hidden': 'true' }, [icon(e.type === 'adjust' && !counted ? 'pencil' : e.type === 'purchase' ? 'shopping-cart' : 'cylinder')]),
+            title: `${kind} · ${dayText(e.date)}`,
+            subText: [part('casing1', 'casing1Ft', 'casing1Pipes'), part('casing2', 'casing2Ft', 'casing2Pipes'), e.amount ? inr(e.amount) : '', e.note && e.note !== 'Counted again' ? e.note : ''].filter(Boolean).join('\n'),
             icons: { what: 'stock entry', edit: Boolean(STOCK_TYPES[e.type]), del: isOwnerOrLocal() },
             bodyKids: () => [STOCK_TYPES[e.type] ? entryForm(e.type, { existing: e, onCancel: () => render() }) : null, isOwnerOrLocal() ? el('div', { class: 'tt-acts' }, [btn('Delete', {
                 kind: 'danger', ic: 'trash-2',
@@ -259,18 +268,22 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         const s = summaryFor(app, rigId);
         const warn = lowStock(s, st.low);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
-        sheet.setSub(`${rigName ? `${rigName} · ` : ''}${s.tracking ? `${n.casing1} ${s.casing1.balance} ft · ${n.casing2} ${s.casing2.balance} ft` : 'Not started yet'}`);
+        sheet.setSub(`${rigName ? `${rigName} · ` : ''}${s.tracking ? `${n.casing1}: ${pipesText(s.casing1.balance, st.pipeFt)} · ${n.casing2}: ${pipesText(s.casing2.balance, st.pipeFt)}` : 'Not started yet'}`);
         const box = (key) => {
             const w = warn.find((x) => x.key === key);
             return el('div', { class: `ps-box${w ? (w.negative ? ' is-neg' : ' is-low') : ''}` }, [
                 el('small', { text: n[key] }),
-                el('strong', { text: s.tracking ? `${s[key].balance.toLocaleString('en-IN')} ft` : '—' }),
-                el('span', { text: s.tracking ? feetAndPipes(s[key].balance, st.pipeFt).replace(/^[^(]*\(|\)$/g, '') : 'not tracked' }),
-                s.tracking ? el('em', { text: `In ${s[key].in.toLocaleString('en-IN')} · used ${s[key].used.toLocaleString('en-IN')} ft` }) : null
+                // pipes big, ft small: the same as the Stock card (owner, 19 Dec 2026)
+                el('strong', { text: s.tracking ? pipesText(s[key].balance, st.pipeFt) : '—' }),
+                el('span', { text: s.tracking ? `${s[key].balance.toLocaleString('en-IN')} ft` : 'not tracked' }),
+                s.tracking ? el('em', { text: `Came in ${s[key].in.toLocaleString('en-IN')} ft · used ${s[key].used.toLocaleString('en-IN')} ft` }) : null
             ]);
         };
         const usage = s.tracking ? stockUsage({ bills: app.history || [], since: s.since, rigId, rigOf: billRigId, limit: 15 }) : [];
-        const acts = (key, text, ic) => btn(text, { kind: adding === key ? 'pri' : 'soft', ic, onclick: () => { adding = adding === key ? null : key; render(); } });
+        // each button says when to use it (owner, 19 Dec 2026: Count again vs Adjustment)
+        const acts = (key, text, ic, hint) => el('button', { type: 'button', class: `tt-btn ps-act ${adding === key || key === 'purchase' ? 'is-pri' : 'is-soft'}`, 'aria-pressed': String(adding === key), onclick: () => { adding = adding === key ? null : key; render(); } }, [
+            icon(ic), el('span', { class: 'ps-act-txt' }, [el('span', { class: 'ps-act-t', text }), el('small', { text: hint })])
+        ]);
         sheet.body.replaceChildren(...[
             rigs.length > 1 ? seg('psRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; adding = null; render(); }) : null,
             el('div', { class: 'tt-card ps-stock' }, [
@@ -282,11 +295,11 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             ]),
             // never counted: one door, "Count pipes on the rig"; then Purchase, Count again, Adjustment
             !s.tracking
-                ? (adding ? null : btn('Count pipes on the rig', { kind: 'pri', ic: 'package', cls: 'tt-wide ps-count', onclick: () => { adding = 'opening'; render(); } }))
-                : el('div', { class: 'ca-acts' }, [
-                    acts('purchase', 'Purchase', 'shopping-cart'),
-                    acts('count', 'Count again', 'package'),
-                    acts('adjust', 'Adjustment', 'pencil')
+                ? (adding ? null : btn('Count pipes on the rig', { kind: 'pri', ic: 'cylinder', cls: 'tt-wide ps-count', onclick: () => { adding = 'opening'; render(); } }))
+                : el('div', { class: 'ps-acts' }, [
+                    acts('purchase', 'Purchase', 'shopping-cart', 'Bought new pipes'),
+                    acts('count', 'Count again', 'cylinder', 'You counted the pipes on the rig'),
+                    acts('adjust', 'Adjustment', 'pencil', 'Pipe cut, damaged, given or returned')
                 ]),
             adding ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'tt-form-head' }, [el('strong', { text: adding === 'count' ? 'Count again' : adding === 'opening' ? 'Count pipes on the rig' : STOCK_TYPES[adding] })]),

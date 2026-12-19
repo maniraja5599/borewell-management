@@ -32,7 +32,7 @@ export function initWorkEntry(app) {
         const done = !!bill.work;
         after.classList.toggle('is-done', done);
         after.replaceChildren(
-            el('span', { class: 'wkp-after-ic', 'aria-hidden': 'true' }, [icon('hard-hat')]),
+            el('span', { class: 'wkp-after-ic', 'aria-hidden': 'true' }, [icon('clipboard-list')]),
             el('span', { class: 'wkp-after-tx' }, [
                 el('strong', { text: done ? 'Work details' : 'Add work details' }),
                 el('small', { text: done ? workLine(bill.work, bill.snapshot) : 'Compressor hours · operator · bit · hammer' })

@@ -54,7 +54,7 @@ export const HELP_TOPICS = [
         go: 'history', words: 'share pdf send anuppu message'
     },
     {
-        id: 'work', group: 'bill', icon: 'hard-hat', title: 'Work details: hours, operator, bit',
+        id: 'work', group: 'bill', icon: 'clipboard-list', title: 'Work details: hours, operator, bit',
         short: 'For you and your managers. Never on the customer\'s bill.',
         steps: [
             'Save a Final Bill. Tap Add work details under the share buttons.',

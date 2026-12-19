@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.91.0",
+        "date": "2026-12-19",
+        "headline": "🧱 Casing pipes page is clearer",
+        "items": [
+            {
+                "icon": "cylinder",
+                "title": "Pipes big, ft small",
+                "text": "The Casing pipes page now shows 60 pipes big and 1,200 ft under it, the same as the Stock card. Stock entries show each line in full: no more cut-off words."
+            },
+            {
+                "icon": "package",
+                "title": "Which button to press",
+                "text": "Purchase, Count again and Adjustment now each say when to use them: bought new pipes, you counted the pipes, or pipe cut, damaged, given or returned."
+            },
+            {
+                "icon": "star",
+                "title": "One picture for one thing",
+                "text": "Each thing has the same picture everywhere: the pipe picture on Stock is also on the Casing pipes page, and the same for diesel, bits & hammers, staff and more."
+            }
+        ]
+    },
+    {
         "version": "2.90.0",
         "date": "2026-12-19",
         "headline": "📦 Stock is easier to fill in",

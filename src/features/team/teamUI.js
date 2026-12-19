@@ -340,7 +340,7 @@ function openSheet(app) {
             state.className = `tt-pill ${on ? 'is-ok' : 'is-muted'}`;
         };
         paint();
-        const d = fold('hard-hat', 'Managers can edit work details', [workEditCard(app)], null, state);
+        const d = fold('clipboard-list', 'Managers can edit work details', [workEditCard(app)], null, state);
         d.addEventListener('change', () => setTimeout(paint, 0));
         return d;
     }

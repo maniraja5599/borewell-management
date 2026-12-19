@@ -10,12 +10,12 @@ const { p, DL, check, app, typeInto, clickId, step, freshCompany, finish } = awa
 
 const sheetText = () => app(() => document.querySelector('.tt-sheet')?.innerText || '');
 const clickText = (t, scope = '.tt-sheet') => app((t, scope) => {
-    const b = [...document.querySelectorAll(`${scope} button`)].find((x) => x.offsetParent !== null && x.textContent.trim() === t);
+    const b = [...document.querySelectorAll(`${scope} button`)].find((x) => x.offsetParent !== null && (x.querySelector('.ps-act-t') || x).textContent.trim() === t);
     if (!b) return false;
     b.click();
     return true;
 }, t, scope);
-const boxes = () => app(() => [...document.querySelectorAll('.ps-box strong')].map((x) => x.textContent));
+const boxes = () => app(() => [...document.querySelectorAll('.ps-box span')].map((x) => x.textContent));
 async function openPipes() {
     await app(() => { document.querySelector('.tt-sheet .is-close')?.click(); window.boreBillApp.switchTab('tab-brand', false, false); });
     await wait(300);
@@ -68,7 +68,7 @@ await step('P3 purchase: pipes × cost per pipe, total shown, stock goes up', as
     await clickText('Add purchase');
     await wait(200);
     const txt = await sheetText();
-    check('P3 purchase: pipes × cost per pipe, total shown, stock goes up', /total ₹12,000/.test(total || '') && (await boxes())[0] === '300 ft' && /5 pipes × ₹2,400/.test(txt), { total, boxes: await boxes() });
+    check('P3 purchase: pipes × cost per pipe, total shown, stock goes up', /total ₹12,000/.test(total || '') && (await boxes())[0] === '300 ft' && /5 pipes · 100 ft\n₹12,000/.test(txt), { total, boxes: await boxes() });
 });
 
 await step('P4 bill: "Drilling only" charges ₹200/ft with its own name; "With pipe" goes back to ₹400', async () => {

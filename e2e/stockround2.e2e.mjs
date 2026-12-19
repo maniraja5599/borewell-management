@@ -55,7 +55,7 @@ await step('X2 cost per pipe is needed; then 40 + 5 = 45 pipes, the big number',
 
 await step('X3 Casing pipes page: a purchase without a cost is refused too', async () => {
     await card(/Casing pipes 7/); await wait(400);
-    await app(() => [...document.querySelectorAll('.ca-acts button')].find((x) => x.textContent.trim() === 'Purchase')?.click()); await wait(300);
+    await app(() => [...document.querySelectorAll('.ps-acts button')].find((x) => x.querySelector('.ps-act-t')?.textContent.trim() === 'Purchase')?.click()); await wait(300);
     await setVal('#psA1purchase', '2'); await setVal('#psC1purchase', '');
     await clickIn(/^Add purchase$/); await wait(200);
     const msg = await app(() => [...document.querySelectorAll('.tt-form .tt-msg')].find((m) => !m.hidden)?.textContent || '');

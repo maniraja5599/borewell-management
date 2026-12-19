@@ -71,19 +71,19 @@ await step('B1 Casing pipes page, new rig: only "Count pipes on the rig"', async
     check('B1d nothing overlapping', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/page-count.png` });
     await clickIn(/^Save the count$/); await wait(400);
-    const btns2 = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.innerText.trim()));
+    const btns2 = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.innerText.trim().split('\n')[0]));
     check('B1e after counting: Purchase, Count again, Adjustment', ['Purchase', 'Count again', 'Adjustment'].every((x) => btns2.includes(x)), btns2);
     check('B1f 600 ft on the page', /600 ft/.test(await top()), (await top()).slice(0, 200));
 });
 
 await step('B2 Count again saves the difference (not a second opening)', async () => {
-    await clickIn(/^Count again$/); await wait(300);
+    await clickIn(/^Count again\b/); await wait(300);
     check('B2a starts at what the app has: 30', await val('#psA1count') === '30', await val('#psA1count'));
     await typeBox('#psA1count', 28);
     await clickIn(/^Save the count$/); await wait(400);
     const t = await top();
-    check('B2b 28 pipes = 560 ft now; an adjustment of -40 ft saved', /560 ft/.test(t) && /Adjustment/.test(t) && /-40 ft/.test(t), t.slice(0, 500));
-    await clickIn(/^Count again$/); await wait(300);
+    check('B2b 28 pipes = 560 ft now; the row says Count again: -2 pipes · -40 ft', /560 ft/.test(t) && /Count again · /.test(t) && /-2 pipes · -40 ft/.test(t), t.slice(0, 500));
+    await clickIn(/^Count again\b/); await wait(300);
     await clickIn(/^Save the count$/); await wait(200);
     check('B2c same count → "nothing to change"', /nothing to change/.test(await top()), (await top()).slice(0, 200));
 });

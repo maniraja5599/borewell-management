@@ -3,6 +3,7 @@
 import { icon, paintIcons } from './icon.js';
 import { askSaveChanges, formSnapshot } from './unsavedGuard.js';
 import { pushBack } from './backGuard.js';
+import { has3d, svg3d } from './icons3d.js';
 
 export function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -74,6 +75,17 @@ export function seg(name, options, value, onChange) {
  * allowed): ✕ / 🗑 / Save then sit in the head, always on top, and closing after a change
  * asks "Save your changes?" (owner, 7 Dec 2026). onSave must close the sheet when it worked.
  */
+/**
+ * The popup's head picture: the same 3D picture as its tile on Menu / Stock when there is one
+ * (owner, 19 Dec 2026: one logo for one thing everywhere), else the line icon.
+ */
+function headTile(ic) {
+    if (ic === 'plus' || !has3d(ic)) return el('span', { class: 'tt-tile is-head' }, [icon(ic)]);
+    const s = el('span', { class: 'tt-tile is-head is-3d', 'aria-hidden': 'true' });
+    s.innerHTML = svg3d(ic, 30);
+    return s;
+}
+
 export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, onDelete = null, onBack = null } = {}) {
     const before = document.activeElement;
     const body = el('div', { class: 'tt-content' });
@@ -90,7 +102,7 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
     const dirtyEl = save ? el('small', { class: 'tt-dirty', hidden: true, text: '● Changes not saved' }) : null;
     const sheetEl = el('div', { class: `tt-sheet${headSave ? ' is-form' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, [
         el('div', { class: 'tt-head' }, [
-            headSave ? closeBtn : el('span', { class: 'tt-tile is-head' }, [icon(ic)]),
+            headSave ? closeBtn : headTile(ic),
             el('div', { class: 'tt-head-txt' }, [el('h2', { id: titleId, text: title }), subEl, dirtyEl]),
             delBtn,
             headSave ? saveBtn : closeBtn

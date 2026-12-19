@@ -77,7 +77,7 @@ export function openStaff(app) {
                 : btn('Add workers', { kind: 'pri', ic: 'plus', cls: 'tt-wide sf-mark', onclick: () => openWorkers(app) }),
             el('div', { class: 'sf-rows' }, [
                 row('calendar-check', 'is-att', 'Attendance', 'Present · half day · absent, by day', () => openAttendance(app)),
-                row('wallet', 'is-cash', 'Wages & advances', 'Pay, advance, what is left per person', () => openAttendance(app, { tab: 'wages' })),
+                row('indian-rupee', 'is-cash', 'Wages & advances', 'Pay, advance, what is left per person', () => openAttendance(app, { tab: 'wages' })),
                 row('hard-hat', 'is-workers', 'Workers', s.active ? `${s.active} · operators, drivers, helpers` : 'Operators, drivers, helpers', () => openWorkers(app))
             ]),
             // company cash with each manager + Give cash (Expenses C, owner 18 Dec 2026)

@@ -134,7 +134,7 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
     const sheet = openSheet({
         title: 'Work details',
         sub: `#${bill0.billNo || ''} · ${bill0.custName || 'Customer'} · ${Number(snap.totalDepth) || 0} ft`,
-        ic: 'hard-hat',
+        ic: 'clipboard-list', // Work details = Work log's picture; hard-hat is for people
         save: ro ? null : { text: 'Save', head: false, onSave: () => save() } // one Save: the big one at the bottom (owner pick B)
     });
 

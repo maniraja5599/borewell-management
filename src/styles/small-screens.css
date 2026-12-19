@@ -757,3 +757,13 @@ button.nt-phone { cursor: pointer; }
 .tt-rowacts .tt-icon-btn { width: 40px; height: 40px; }
 .tt-rowacts .tt-ra-del { color: #b91c1c; border-color: #fecaca; background: #fff5f5; }
 .tt-item.has-icons .tt-row .tt-chev { display: none; }
+
+/* Casing pipes page (owner, 19 Dec 2026): stock entry rows in short lines, nothing cut off */
+.ps-entry .tt-row-main small { white-space: pre-line !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.45; }
+.ps-entry .tt-row { align-items: flex-start; }
+/* Purchase / Count again / Adjustment: full width, one hint line each */
+.ps-acts { display: flex; flex-direction: column; gap: 8px; }
+.ps-acts .ps-act { width: 100%; min-height: 60px; justify-content: flex-start; text-align: left; gap: 12px; padding: 10px 14px; }
+.ps-act-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ps-act-t { font-weight: 700; font-size: 16px; }
+.ps-act small { font: 500 13px/1.3 Inter, sans-serif; opacity: .85; white-space: normal; }
