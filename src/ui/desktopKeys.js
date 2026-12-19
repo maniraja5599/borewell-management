@@ -1,7 +1,7 @@
 // Keyboard shortcuts for computers (9 Dec 2026). Only when a real keyboard + mouse is used on a wide
 // screen, never while typing in a box or when a popup is open. They only click the existing menu
 // buttons / focus the existing search boxes, so nothing here changes bills or data.
-const KEYS = { n: 'tab-bill', b: 'tab-history', c: 'tab-customers', r: 'tab-rates', m: 'tab-brand' };
+const KEYS = { h: 'tab-home', n: 'tab-bill', b: 'tab-history', c: 'tab-customers', r: 'tab-rates', m: 'tab-brand' };
 const SEARCH = { 'tab-history': 'historySearchInput', 'tab-customers': 'crmSearchInput', 'tab-bill': 'quickCustSearchInput' };
 const wide = () => window.matchMedia('(min-width: 1100px) and (pointer: fine)').matches;
 

@@ -38,7 +38,7 @@ export class ShellMixin {
         });
         // Rates has its own button in the bottom bar now; without one, Menu stays highlighted there.
         const hasOwnButton = !!document.querySelector(`.b-nav-item[data-tab="${tabId}"]`);
-        const navTab = tabId === 'tab-rates' && !hasOwnButton ? 'tab-brand' : tabId;
+        const navTab = (tabId === 'tab-rates' || tabId === 'tab-customers') && !hasOwnButton ? 'tab-brand' : tabId; // Customers: a Menu tile (19 Dec 2026)
         document.querySelectorAll('.b-nav-item').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === navTab);
         });

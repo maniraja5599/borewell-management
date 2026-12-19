@@ -6,7 +6,7 @@ import pkg from '../package.json';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const GO = [null, 'bill', 'sample', 'history', 'customers', 'agents', 'rates', 'company', 'theme', 'backup', 'support', 'team', 'rates-slabs', 'rates-casing', 'rates-items'];
+const GO = [null, 'home', 'bill', 'sample', 'history', 'customers', 'agents', 'rates', 'company', 'theme', 'backup', 'support', 'team', 'rates-slabs', 'rates-casing', 'rates-items'];
 
 describe('help topics', () => {
     it('every topic is complete and in a known group, with a known "Show me"', () => {

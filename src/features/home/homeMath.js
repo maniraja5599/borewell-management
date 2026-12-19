@@ -1,0 +1,85 @@
+// Home (Dashboard) numbers (owner 19 Dec 2026, canvas "Dashboard options": D in the B look).
+// Pure: bills and cash in, figures out. The Home page and its "See" pages read these.
+import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
+import { monthOf, groupOf } from '../money/moneyMath.js';
+
+const DAY = 86400000;
+const live = (b) => b && !b.deleted && !b.isSample && !b.sample;
+
+/** Home shows only after the first bill is saved (owner: first bill → Dashboard). */
+export function hasFirstBill(bills) {
+    return (bills || []).some(live);
+}
+
+/** Whole days from a 'YYYY-MM-DD' day to today (0 when unknown or in the future). */
+export function daysSince(day, today) {
+    const a = Date.parse(`${String(day || '').slice(0, 10)}T00:00:00Z`);
+    const b = Date.parse(`${String(today).slice(0, 10)}T00:00:00Z`);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+    return Math.max(0, Math.round((b - a) / DAY));
+}
+
+/**
+ * Who owes money, on every final bill (not only this month): one row per customer, oldest
+ * due first, plus how old the money is: 0–30 days, 31–90 days, over 90 days.
+ */
+export function duesSummary(bills, today) {
+    const by = new Map();
+    const buckets = { fresh: 0, mid: 0, old: 0 };
+    for (const b of bills || []) {
+        if (!live(b) || !isInvoice(b)) continue;
+        const due = dueOf(b);
+        if (due <= 0) continue;
+        const day = billDay(b);
+        const days = daysSince(day, today);
+        if (days > 90) buckets.old += due; else if (days > 30) buckets.mid += due; else buckets.fresh += due;
+        const name = String(b.custName || '').trim() || 'No name';
+        const phone = String(b.custPhone || '').trim();
+        const key = `${name.toLowerCase()}|${phone.replace(/\D/g, '').slice(-10)}`;
+        const row = by.get(key) || { name, phone, place: String(b.custLocation || '').trim(), custId: b.customerId || null, due: 0, bills: 0, days: 0, billIds: [] };
+        row.due += due; row.bills += 1; row.days = Math.max(row.days, days); row.billIds.push(b.id);
+        if (!row.phone && phone) row.phone = phone;
+        if (!row.custId && b.customerId) row.custId = b.customerId;
+        by.set(key, row);
+    }
+    const customers = [...by.values()].sort((a, b) => b.days - a.days || b.due - a.due);
+    const total = customers.reduce((t, c) => t + c.due, 0);
+    return { total, customers, count: customers.length, over90: customers.filter((c) => c.days > 90).length, buckets };
+}
+
+/** Work in a month: bores (final bills), feet, ₹ per ft, diesel ₹ per ft. */
+export function workFor({ bills = [], cash = [], month }) {
+    const mine = (bills || []).filter((b) => live(b) && isInvoice(b) && monthOf(billDay(b)) === month);
+    const feet = Math.round(mine.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0));
+    const billed = mine.reduce((t, b) => t + totalOf(b), 0);
+    let diesel = 0;
+    for (const e of cash || []) if (groupOf(e) === 'diesel' && monthOf(e.date) === month) diesel += Math.round(Number(e.amount) || 0);
+    return {
+        bores: mine.length, feet, billed, diesel,
+        avgDepth: mine.length ? Math.round(feet / mine.length) : 0,
+        perFt: feet ? Math.round(billed / feet) : 0,
+        dieselPerFt: feet && diesel ? Math.round(diesel / feet) : 0
+    };
+}
+
+/** Billed and bores per month, oldest first (for people who do not see profit). */
+export function billedTrend(bills, month, n = 6, addMonths) {
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) {
+        const m = addMonths(month, -i);
+        const mine = (bills || []).filter((b) => live(b) && isInvoice(b) && monthOf(billDay(b)) === m);
+        out.push({ month: m, billed: mine.reduce((t, b) => t + totalOf(b), 0), bores: mine.length });
+    }
+    return out;
+}
+
+/** "₹4.85L", "₹72K", "₹950": short money for the three boxes. */
+export function shortInr(n) {
+    const v = Math.round(Number(n) || 0);
+    const s = v < 0 ? '−' : '';
+    const a = Math.abs(v);
+    if (a >= 10000000) return `${s}₹${(a / 10000000).toFixed(a >= 100000000 ? 1 : 2).replace(/\.?0+$/, '')}Cr`;
+    if (a >= 100000) return `${s}₹${(a / 100000).toFixed(2).replace(/\.?0+$/, '')}L`;
+    if (a >= 1000) return `${s}₹${(a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, '')}K`;
+    return `${s}₹${a}`;
+}

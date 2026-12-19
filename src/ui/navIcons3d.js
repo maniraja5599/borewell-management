@@ -1,6 +1,18 @@
 // Bottom bar: 3D-style icons (gradients, a darker "side", a soft shadow) in place of the line icons.
 // Static SVG, no user data. Each icon gets its own gradient ids.
 export const NAV_ART = {
+    // Home (Dashboard, 19 Dec 2026): a house with a green roof and a small rising bar chart on its wall.
+    'tab-home': (id) => `<defs>
+<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4ee"/></linearGradient>
+<linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+</defs>
+<ellipse cx="32" cy="60" rx="22" ry="2.6" fill="#0f1a14" opacity=".16"/>
+<path d="M13 30h38v26a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z" fill="#94a3b8" transform="translate(1.5 1.5)"/>
+<path d="M13 30h38v26a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z" fill="url(#${id}w)"/>
+<path d="M6 32 32 9l26 23" fill="none" stroke="#14532d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2)"/>
+<path d="M6 32 32 9l26 23" fill="none" stroke="url(#${id}r)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<g><rect x="19" y="46" width="6" height="8" rx="1.5" fill="#86efac"/><rect x="28" y="41" width="6" height="13" rx="1.5" fill="#22c55e"/><rect x="37" y="36" width="6" height="18" rx="1.5" fill="#15803d"/></g>
+<ellipse cx="22" cy="20" rx="5" ry="2" fill="#fff" opacity=".45" transform="rotate(-40 22 20)"/>`,
     'tab-bill': (id) => `<defs>
 <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4ee"/></linearGradient>
 <radialGradient id="${id}g" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#86efac"/><stop offset=".55" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></radialGradient>

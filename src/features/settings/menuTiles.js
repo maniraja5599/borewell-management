@@ -56,6 +56,8 @@ export function initMenuTiles(app) {
         const tiles = [];
         const money = app.openMoney ? moneyTileSub(app) : null;
         if (money) tiles.push(tile('trending-up', 'is-green', 'Money', money, () => app.openMoney()));
+        // Customers: out of the bottom bar into the Menu (owner pick A, 19 Dec 2026: Home took its place).
+        { const n = (app.customers || []).length; tiles.push(tile('users', 'is-blue', 'Customers', n ? `${n} customer${n === 1 ? '' : 's'} · dues, bores, call` : 'Your customers and their dues', () => app.switchTab('tab-customers'))); }
         if (isOwnerOrLocal()) {
             const p = app.getActiveRateProfile?.();
             const end = slabLadderEnd(app.rates) || 0;

@@ -207,11 +207,25 @@ export const HELP_TOPICS = [
         go: 'history', words: 'payment paid received kaasu panam collect money balance mode upi gpay remark note'
     },
     {
+        id: 'home', group: 'money', icon: 'house', title: 'Home: your business at a glance',
+        short: 'Profit, money to collect, spends and work, in plain questions.',
+        steps: [
+            'Tap Home at the bottom. After your first bill the app opens here.',
+            'The bar on top shows the most important reminder. +more opens 🔔 Notifications.',
+            '◀ ▶ changes the month. Boxes: Profit, To collect, Spent.',
+            'Tap See on a question: Who owes me money? · Where did money go? · How much work? · Month by month.',
+            'Tap + New Bill to make a bill. Customers is now in the Menu.'
+        ],
+        example: 'December: Billed ₹9,80,000 − Spent ₹6,10,500 = Profit ₹3,69,500. Who owes me money? ₹4,85,200 → See → Murugan ₹85,000 · 95 days old → Call.',
+        ui: ['Home', 'Who owes me money?', 'Where did money go?', 'How much work?', 'Month by month', 'See', 'To collect'],
+        go: 'home', words: 'home dashboard profit loss labam nastam pending due to collect month analytics report summary diesel per ft spent expenses'
+    },
+    {
         id: 'due', group: 'money', icon: 'wallet', title: 'Who still owes money',
         short: 'See every unpaid bill and customer balance.',
         steps: [
-            'Tap Bills and choose Pending Due.',
-            'Or tap Customers: each customer shows what they still owe.',
+            'Tap Home → Who owes me money? → See: everyone who owes, oldest first, with Call.',
+            'Or tap Bills and choose Pending Due, or Menu → Customers.',
             'Tap a customer to send a reminder on WhatsApp.'
         ],
         example: 'Ravi has two bores, ₹15,000 and ₹5,000 still due: his row shows ₹20,000 due.',
@@ -234,7 +248,7 @@ export const HELP_TOPICS = [
         id: 'customers', group: 'people', icon: 'users', title: 'Customers',
         short: 'Every customer with their bores and balance.',
         steps: [
-            'Tap Customers at the bottom.',
+            'Tap Menu → Customers.',
             'Search by name, mobile or village.',
             'Tap a customer to see all their bores, payments and balance.'
         ],
@@ -246,7 +260,7 @@ export const HELP_TOPICS = [
         id: 'agents', group: 'people', icon: 'handshake', title: 'Agents / brokers',
         short: 'His commission, advance and money: one clear balance.',
         steps: [
-            'Tap Customers, then Agents at the top. Add the agent, his mobile and his commission: ₹ per ft, and an Extra ₹ per bore if you give one.',
+            'Tap Menu → Customers, then Agents at the top. Add the agent, his mobile and his commission: ₹ per ft, and an Extra ₹ per bore if you give one.',
             'On New Bill, pick the agent for that bore. No customer yet? The bill goes in his name; add the customer later.',
             'The agent pays you the full bill; you give his commission separately (You gave ₹). Type the depth and pipes, then the Agent commission card shows: None, or Per ft (his last rates come back, other items too).',
             'Open his account: one number shows who has to give whom.',

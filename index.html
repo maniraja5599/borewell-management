@@ -266,6 +266,9 @@
         <!-- ====================================================================
              TAB 1: NEW BILL / SLAB CALCULATOR
              ==================================================================== -->
+        <!-- Home = Dashboard (owner 19 Dec 2026): filled by src/features/home/homePage.js -->
+        <section class="tab-panel" id="tab-home" aria-label="Home"></section>
+
         <section class="tab-panel active" id="tab-bill">
             <!-- Saved Bill View-Only / Edit Mode Banner (Visible only when a saved bill is opened) -->
             <div class="saved-bill-mode-banner" id="savedBillModeBanner" style="display: none;">
@@ -2961,18 +2964,17 @@
     </div>
 
     <!-- ==================== BOTTOM NAVIGATION BAR (LUCIDE ICONS) ==================== -->
-    <!-- Most-used only: Bills · Customers · + New Bill (centre) · Rates · Menu.
+    <!-- Home · Bills · + New Bill (centre) · Rates · Menu (owner 19 Dec 2026, pick A: Customers moved to a Menu tile).
          (22 Nov 2026 it was Rig work in the 4th place; 2 Dec 2026 the owner put the rate card there.) -->
     <nav class="bottom-nav nav-v2" aria-label="Main">
+        <button type="button" class="b-nav-item" data-tab="tab-home">
+            <span class="b-nav-icon"><i data-lucide="house"></i></span>
+            <span class="b-nav-label">Home</span>
+        </button>
         <button type="button" class="b-nav-item" data-tab="tab-history">
             <span class="b-nav-icon"><i data-lucide="receipt"></i></span>
             <span class="b-nav-label" data-i18n="navHistory">Bills</span>
             <span class="b-nav-badge" id="navHistoryCount">0</span>
-        </button>
-        <button type="button" class="b-nav-item" data-tab="tab-customers">
-            <span class="b-nav-icon"><i data-lucide="users"></i></span>
-            <span class="b-nav-label" data-i18n="navCustomers">Customers</span>
-            <span class="b-nav-badge" id="navCustomerCount">0</span>
         </button>
         <button type="button" class="b-nav-item b-nav-fab active" data-tab="tab-bill" aria-label="New Bill">
             <span class="b-nav-icon"><i data-lucide="plus"></i></span>

@@ -44,6 +44,7 @@ export function newsToShow({ seen, current, bills, list = WHATS_NEW }) {
 function go(app, where) {
     const settings = (view) => { app.switchTab('tab-brand'); setTimeout(() => app.switchSettingsView?.(view), 50); };
     switch (where) {
+        case 'home': app.switchTab('tab-home'); break;
         case 'bill': app.switchTab('tab-bill'); break;
         case 'sample': app.switchTab('tab-bill'); setTimeout(() => openSampleBill(app), 250); break;
         case 'history': app.switchTab('tab-history'); break;

@@ -72,6 +72,7 @@ import { initRemindersBox } from './features/reminders/remindersBox.js';
 import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initNotifPage } from './features/reminders/notifPage.js';
 import { initOpenReminders } from './features/reminders/openReminders.js';
+import { initHome } from './features/home/homePage.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
 import { initStorageCard } from './features/reminders/storageCard.js';
@@ -147,7 +148,7 @@ async function boot() {
         try {
             const url = new URL(window.location.href);
             const t = url.searchParams.get('tab');
-            if (t && ['bill', 'history', 'customers', 'rates', 'brand'].includes(t)) {
+            if (t && ['home', 'bill', 'history', 'customers', 'rates', 'brand'].includes(t)) {
                 window.boreBillApp.switchTab(`tab-${t}`);
                 url.searchParams.delete('tab');
                 window.history.replaceState(null, '', url.pathname + url.search + url.hash);
@@ -176,6 +177,7 @@ async function boot() {
         initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         initProfileHero(window.boreBillApp); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
+        initHome(window.boreBillApp); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)
         initBillPreviewPopup(window.boreBillApp); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         initFirstBillGuide(window.boreBillApp); // New Bill: "Make your first bill" checklist until the first bill

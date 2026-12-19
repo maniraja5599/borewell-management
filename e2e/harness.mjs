@@ -68,7 +68,8 @@ export async function startHarness(label) {
             localStorage.clear();
             localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1'); localStorage.setItem('drillrig_whats_new_seen', '99.0.0');
             localStorage.setItem('drillrig_signin_gate_skip', '1'); // tests cannot sign in to Google
-            localStorage.setItem('drillrig_open_reminders_off', '1'); // "Today's reminders" on open: only e2e/openrem tests it
+            localStorage.setItem('drillrig_open_reminders_off', '1'); localStorage.setItem('drillrig_home_start_off', '1'); // start on New Bill: only e2e/home tests Home on open
+            // "Today's reminders" on open: only e2e/openrem tests it
             localStorage.setItem('drillrig_pwa_prompt_dismissed_at', String(Date.now()));
             localStorage.setItem('borebill_brand', JSON.stringify({ companyName: 'Sri Murugan Borewells', phones: '+91 9842712345', billPrefix: 'SM', nextBillSeq: 101, nextQuoteSeq: 101, upiId: 'murugan@okaxis', upiName: 'Sri Murugan Borewells', address: 'Namakkal' }));
         });

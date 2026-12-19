@@ -1,6 +1,7 @@
 import { storage, STORAGE_KEYS } from '../data/storage.js';
 import { renderIosInstallGuide } from './iosInstallGuide.js';
 import { anyPopupOpen } from '../ui/scrollLock.js';
+import { isFirstDay } from '../features/onboarding/firstDay.js';
 
 export function initPWAAndZoomLock() {
     // 1. Prevent Multi-Touch Pinch-to-Zoom on Mobile
@@ -202,6 +203,8 @@ export function initPWAAndZoomLock() {
 
         const pollAndTrigger = () => {
             if (isStandalone || recentlyDismissed()) return;
+            // A brand-new user's first day: welcome and first bill only; Install waits till day 2 (owner 19 Dec 2026).
+            if (isFirstDay()) return;
             if (!isLoggedIn()) {
                 // Check again in 2 seconds for login
                 setTimeout(pollAndTrigger, 2000);

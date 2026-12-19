@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.94.0",
+        "date": "2026-12-19",
+        "headline": "🏠 New Home: your business at a glance",
+        "items": [
+            {
+                "icon": "house",
+                "title": "Home opens first",
+                "text": "After your first bill the app opens on Home: Profit, To collect and Spent for the month. ◀ ▶ changes the month."
+            },
+            {
+                "icon": "circle-help",
+                "title": "Ask with one tap",
+                "text": "Who owes me money? Where did money go? How much work? Month by month. Tap See for the full page."
+            },
+            {
+                "icon": "bell",
+                "title": "Top reminder",
+                "text": "The most important reminder stays on top of Home. +more opens all of them."
+            },
+            {
+                "icon": "users",
+                "title": "Customers moved to Menu",
+                "text": "The bottom bar is now Home · Bills · New Bill · Rates · Menu. Customers is a Menu tile."
+            }
+        ]
+    },
+    {
         "version": "2.93.0",
         "date": "2026-12-19",
         "headline": "🔩 Bits and hammers: start to end",

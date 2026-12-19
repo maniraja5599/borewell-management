@@ -221,7 +221,7 @@ await step('8 quotation then convert', async () => {
     check('8 pick the saved customer from the customer cards', (await app(() => window.boreBillApp.state.custName)) === 'Ravi Kumar', picked);
     await app(() => document.querySelector('#docTypePills [data-doc="QUOTATION"]')?.click()); await wait(300);
     // Leave and come back with the quotation half-typed: it must stay a quotation.
-    await app(() => document.querySelector('.b-nav-item[data-tab="tab-customers"]')?.click()); await wait(200);
+    await app(() => window.boreBillApp.switchTab('tab-customers')); await wait(200);
     await app(() => document.querySelector('.b-nav-item[data-tab="tab-bill"]')?.click()); await wait(300);
     await typeInto('totalDepth', 300); await wait(300);
     const qNo = await app(() => document.getElementById('billNoInput').value);
