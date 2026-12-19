@@ -8,12 +8,12 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, currentUser, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet } from '../../ui/sheet.js';
+import { el, btn, field, input, seg, openSheet, rowIcons } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import { LOCAL_RIG, vehicleTitle, vehiclesOf } from './unitMath.js';
 import {
-    assetOf, setValues, setLoan, emiDue, payEmi, closeLoan, bankNames, shortDay, DAY_CHOICES, BEFORE_CHOICES, EMI_CAT
+    assetOf, setValues, setLoan, emiDue, payEmi, unpayLastEmi, closeLoan, bankNames, shortDay, DAY_CHOICES, BEFORE_CHOICES, EMI_CAT
 } from './assetMath.js';
 
 let deps = { readVehicles: () => [], unitRigs: () => [{ id: LOCAL_RIG, name: 'Rig 1' }] };
@@ -130,7 +130,20 @@ export function openMoney(app, rigId) {
             el('h3', { class: 'un-q', text: 'What did you pay for each vehicle?' }),
             vals.node,
             el('h3', { class: 'un-q', text: 'Loan EMI reminder' }),
-            live ? el('p', { class: 'un-qsub', text: `${live.bank || 'Loan'} · ₹${fmt(live.amount)} on the ${live.day}${last ? ` · last paid ${shortDay(last.on)}` : ''}` }) : null,
+            live ? el('p', { class: 'un-qsub', text: `${live.bank || 'Loan'} · ₹${fmt(live.amount)} on the ${live.day}` }) : null,
+            live && last ? el('div', { class: 'as-lastpaid' }, [
+                el('span', { text: `Last EMI paid ${shortDay(last.on)} · ₹${fmt(last.amount)}` }),
+                rowIcons({ what: 'EMI paid', onDelete: () => app?.confirmDeleteModal?.({
+                    title: 'Take back this EMI paid?', subtitle: 'Only if it was marked by mistake',
+                    itemLabel: `${shortDay(last.on)} · ₹${fmt(last.amount)}`,
+                    message: 'The month shows as due again. Its expense stays in Expenses: delete it there if needed.', confirmBtnLabel: 'Take back',
+                    onConfirm: () => {
+                        const r = unpayLastEmi(assetOf(readAssets(), rigId), rigId);
+                        if (r.error) { sheet.say(r.error); return; }
+                        if (saveAsset(app, r.asset)) app?.showToast?.('EMI paid taken back');
+                    }
+                }) })
+            ]) : null,
             loan.node,
             live ? btn('Loan closed (stop reminders)', { cls: 'as-close', ic: 'circle-check', onclick: () => {
                 if (!saveAsset(app, closeLoan(a, rigId, todayYmd()).asset)) return;

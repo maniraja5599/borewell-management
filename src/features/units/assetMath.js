@@ -115,6 +115,13 @@ export function payEmi(asset, rigId, { month, on, amount }, now = new Date()) {
     return { asset: makeAsset(rigId, { loan: { ...loan, paid } }, asset, now) };
 }
 
+/** Take back the last "EMI paid" (owner pressed it by mistake). The month is due again. */
+export function unpayLastEmi(asset, rigId, now = new Date()) {
+    const loan = asset?.loan;
+    if (!loan?.paid?.length) return { error: 'No EMI marked paid.' };
+    return { asset: makeAsset(rigId, { loan: { ...loan, paid: loan.paid.slice(1) } }, asset, now), removed: loan.paid[0] };
+}
+
 /** Loan finished: no more reminders; what was paid stays. */
 export function closeLoan(asset, rigId, today, now = new Date()) {
     if (!asset?.loan) return { asset };

@@ -268,6 +268,7 @@ export function openCash(app, { start = null } = {}) {
             title: entryTitle(e),
             subText: [shortDate(e.date), !mine ? e.holderName : '', entryLine(e)].filter(Boolean).join(' · '),
             pill: pill(amt, e.type === 'in' ? 'is-ok' : e.type === 'handover' && !e.receivedAt ? 'is-warn' : 'is-muted'),
+            icons: { what: 'entry', edit: e.type !== 'advance' && e.type !== 'wage' && mayEdit(e) && !e.receivedAt, del: isOwnerOrLocal() },
             bodyKids: () => [
                 e.type === 'advance' || e.type === 'wage' ? el('p', { class: 'ca-note', text: 'Given from Attendance & wages. The owner can delete it here if it was a mistake.' })
                     : mayEdit(e) && !e.receivedAt ? entryForm(e.type, e, null) : el('p', { class: 'ca-note', text: e.receivedAt

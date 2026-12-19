@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.90.0",
+        "date": "2026-12-19",
+        "headline": "📦 Stock is easier to fill in",
+        "items": [
+            {
+                "icon": "cylinder",
+                "title": "Type the number",
+                "text": "40 pipes on the rig? Tap the number and type 40. The − and + buttons still change it by one. The same box is used for pipes and other items."
+            },
+            {
+                "icon": "package",
+                "title": "One first step for pipes",
+                "text": "A new rig shows only Count pipes on the rig. After that: Purchase, Count again (the difference is saved) and Adjustment."
+            },
+            {
+                "icon": "shopping-cart",
+                "title": "Other items in Add purchase",
+                "text": "Buy End caps or MS pipe from Add purchase › Other items, with the cost per piece. Bits & hammers purchase has one Save bill at the bottom."
+            },
+            {
+                "icon": "pencil",
+                "title": "Edit and delete on each row",
+                "text": "Saved rows now show ✏️ to edit and 🗑 to delete: Expenses, diesel fills, stock, other items, workers, bits & hammers, services and EMI paid. Only the owner sees 🗑."
+            }
+        ]
+    },
+    {
         "version": "2.89.0",
         "date": "2026-12-18",
         "headline": "👛 Easy Expenses and a better Stock",

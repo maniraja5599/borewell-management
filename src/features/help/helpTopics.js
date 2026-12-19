@@ -145,14 +145,14 @@ export const HELP_TOPICS = [
         short: 'Pipes on the rig, end caps and MS pipe, and what was used each month.',
         steps: [
             'Tap Menu, then Stock. Casing pipes show how many pipes are left (feet under it).',
-            'First purchase: it asks How many pipes are on the rig now? Count them once (or tap No pipes on the rig now). Then type the purchase; the cost per pipe is needed.',
+            'First time: Count pipes on the rig (or tap No pipes on the rig now). Tap the number and type it; − and + change it by one. Then Add purchase adds what you buy (cost per pipe needed). Count again saves the difference.',
             'Final bills take pipes out by themselves. Quotations and Drilling only do not.',
-            'Other items: tap Add stock, pick the item (End cap, MS pipe …) and type how many. Final bills with that item take it out. Collar and welding are work: never counted.',
+            'Other items: Add purchase › Other items (or Other items › Add stock), pick the item (End cap, MS pipe …), type how many and the cost. Final bills with that item take it out. Collar and welding are work: never counted.',
             'Pipe report: bought, used in bills, per bore and left now, for this month or the last 3 months.',
             'Diesel: tap it to see each tank, this month\'s litres and ₹, and every fill.'
         ],
         example: '40 pipes on the rig + 5 bought = 45. A bill with 120 ft of 7" pipe (20 ft each) takes 6 → 39 left.',
-        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Save and add the purchase', 'No pipes on the rig now'],
+        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Count pipes on the rig', 'Count again', 'No pipes on the rig now'],
         go: null, words: 'stock pipe pipes casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills'
     },
     {

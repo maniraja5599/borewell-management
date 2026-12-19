@@ -52,10 +52,10 @@ await step('P1 Settings → Rig work shows Casing pipes; not started yet', async
 });
 
 await step('P2 opening stock by pipe count: 10 × 7″ and 2 × 10″ = 200 ft / 40 ft', async () => {
-    await clickText('Opening stock');
+    await clickText('Count pipes on the rig');
     await typeInto('psA1opening', '10');
     await typeInto('psA2opening', '2');
-    await clickText('Save opening stock');
+    await clickText('Save the count');
     await wait(200);
     check('P2 opening stock by pipe count: 10 × 7″ and 2 × 10″ = 200 ft / 40 ft', (await boxes()).join('|') === '200 ft|40 ft', await boxes());
 });

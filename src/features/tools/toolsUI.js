@@ -7,7 +7,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
-import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { el, btn, field, input, seg, openSheet, item, label, pill, rowIcons } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
     TOOL_KINDS, TOOL_SIZES, NEW_BIT_MM, STATUS, toolLimits, makeTool, finishTool, sellTool, reuseTool,
@@ -322,11 +322,11 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
         const recLine = (r) => el('li', {}, [
             el('span', { text: hammer ? `${careDay(r.date)} · ${[...(r.parts || []), r.note].filter(Boolean).join(', ') || 'Service'}` : `${careDay(r.date)} · → ${r.mmAfter} mm` }),
             el('strong', { text: r.cost ? inr(r.cost) : '' }),
-            isOwnerOrLocal() ? el('button', { type: 'button', class: 'tc-del', 'aria-label': 'Remove this entry', onclick: () => {
+            isOwnerOrLocal() ? rowIcons({ what: hammer ? 'service' : 'sharpening', onDelete: () => {
                 saveTools(app, readTools().map((x) => (x.id === t.id ? removeCare(x, r.id) : x)));
                 sheet.say(`Removed. ${r.cashId ? 'Its expense stays in Expenses: delete it there if needed.' : ''}`.trim(), true);
                 render();
-            } }, [icon('x')]) : null
+            } }) : null
         ]);
         return el('div', { class: 'tt-block tc-care' }, [
             hammer && st === 'active' ? el('p', { class: `tc-since${due ? ' is-due' : ''}` }, [
@@ -362,6 +362,7 @@ export function openTools(app, { add = false, rigId: startRig } = {}) {
             avatar: (() => { const sp = el('span', { class: `tt-avatar is-tool is-${t.tool} is-3d`, 'aria-hidden': 'true' }); sp.innerHTML = svg3d(t.tool === 'bit' ? 'drill' : 'hammer', 30); return sp; })(),
             title: toolName(named),
             subText: [usageLine(t), toolLine(t), extra].filter(Boolean).join(' · '),
+            icons: { what: t.tool, edit: st === 'active', del: isOwnerOrLocal() },
             pill: warn ? pill('Change soon', 'is-warn') : (t.tool === 'hammer' && st === 'active' && limits.hammerServiceFt > 0 && feetSinceService(t, app.history, { sameRig }) >= limits.hammerServiceFt) ? pill('Service due', 'is-warn') : pill(st === 'active' ? (t.tool === 'bit' ? 'Bit' : 'Hammer') : STATUS[st], st === 'active' ? 'is-ok' : st === 'sold' ? 'is-muted' : 'is-warn'),
             bodyKids: () => [
                 warn ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: `${warn}. Keep a new ${t.tool} ready.` })]) : null,

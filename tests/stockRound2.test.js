@@ -109,3 +109,22 @@ describe('diesel page fills', () => {
         expect(monthFills(cash, { month: '2026-12' }).length).toBe(3);
     });
 });
+
+describe('Other items purchase cost (19 Dec 2026)', () => {
+    it('a purchase keeps the cost per piece and the amount; opening / count change never do', () => {
+        const buy = makeItemEntry({ kind: 'purchase', name: 'End cap', unit: 'nos', qty: 5, cost: '300', day: '2026-12-19' }).entry;
+        expect(buy.cost).toBe(300);
+        expect(buy.amount).toBe(1500);
+        const op = makeItemEntry({ kind: 'opening', name: 'End cap', unit: 'nos', qty: 10, cost: 300, day: '2026-12-19' }).entry;
+        expect(op.cost).toBeUndefined();
+        expect(op.amount).toBeUndefined();
+        const noCost = makeItemEntry({ kind: 'purchase', name: 'End cap', unit: 'nos', qty: 5, day: '2026-12-19' }).entry;
+        expect(noCost.cost).toBeUndefined();
+    });
+    it('the cost does not change the count', () => {
+        const op = makeItemEntry({ kind: 'opening', name: 'End cap', unit: 'nos', qty: 10, day: '2026-12-01' }).entry;
+        const buy = makeItemEntry({ kind: 'purchase', name: 'End cap', unit: 'nos', qty: 5, cost: 300, day: '2026-12-05' }).entry;
+        const [it] = itemStock({ entries: [op, buy], bills: [], month: '2026-12' });
+        expect(it.balance).toBe(15);
+    });
+});

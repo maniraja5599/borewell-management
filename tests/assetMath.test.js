@@ -1,7 +1,7 @@
 // Phase 1e (13 Dec 2026): purchase value + loan EMI reminder (owner only).
 import { describe, it, expect } from 'vitest';
 import {
-    assetId, assetOf, makeAsset, setValues, valueTotal, setLoan, emiDate, nextEmiMonth, emiDue, payEmi, closeLoan, bankNames
+    assetId, assetOf, makeAsset, setValues, valueTotal, setLoan, emiDate, nextEmiMonth, emiDue, payEmi, unpayLastEmi, closeLoan, bankNames
 } from '../src/features/units/assetMath.js';
 
 const R = 'rig-1';
@@ -46,6 +46,15 @@ describe('loan reminder', () => {
         const p = payEmi(a, R, { month: '2027-01', on: '2027-01-05', amount: 85000 }).asset;
         const changed = setLoan(p, R, { on: true, amount: 90000, day: 10, bank: 'SBI' }, '2027-01-20').asset;
         expect(changed.loan).toMatchObject({ amount: 90000, startMonth: '2027-01', paid: [{ month: '2027-01' }] });
+    });
+    it('take back the last EMI paid: that month is due again', () => {
+        const a = loan().asset;
+        expect(unpayLastEmi(a, R).error).toBeTruthy();
+        const p = payEmi(a, R, { month: '2027-01', on: '2027-01-05', amount: 85000 }).asset;
+        const back = unpayLastEmi(p, R, NOW);
+        expect(back.removed).toMatchObject({ month: '2027-01', amount: 85000 });
+        expect(back.asset.loan.paid).toEqual([]);
+        expect(emiDue(back.asset, '2027-01-09')).toMatchObject({ month: '2027-01', over: true });
     });
     it('bank chips: usual ones + own names, no repeats', () => {
         const a = makeAsset(R, { loan: { on: true, bank: 'Cholamandalam' } });

@@ -109,6 +109,7 @@ export function openWorkers(app) {
             title: workerLabel(w),
             subText: sub,
             pill: left ? pill('Inactive', 'is-muted') : pill(w.code ? w.code.slice(0, 2) : t.prefix, `is-${w.type}`),
+            icons: { what: 'worker', edit: true, del: isOwnerOrLocal() },
             bodyKids: () => [
                 form(w),
                 el('div', { class: 'tt-acts' }, [

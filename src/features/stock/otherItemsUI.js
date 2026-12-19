@@ -8,7 +8,7 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal } from '../../cloud/access.js';
 import { billRigId } from '../team/rigFilter.js';
-import { el, btn, input, openSheet } from '../../ui/sheet.js';
+import { el, btn, input, openSheet, countBox, rowIcons } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -65,38 +65,60 @@ export function openOtherItems(app, { rigId = null, rigName = '' } = {}) {
     render();
 }
 
-/** Pick an item and how many. First time for an item: how many are on the rig now. */
-function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null }) {
+/** "End cap" → "end caps", for "How many end caps …" (19 Dec 2026). */
+const many = (it) => (it.unit === 'ft' ? `feet of ${it.name}` : /s$/i.test(it.name) ? it.name : `${it.name}s`);
+const unitText = (u) => (u === 'ft' ? 'ft' : u === 'set' ? 'sets' : 'nos');
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+/** The cost per piece of an item's last purchase (to fill in the next one). */
+const lastItemCost = (key) => readStock().find((e) => e?.type === 'item' && e.kind === 'purchase' && itemKey(e.key || e.name) === key && Number(e.cost) > 0)?.cost || '';
+
+/**
+ * Pick an item and how many (one form: Other items › Add stock, the item page and Add purchase ›
+ * Other items all use it). First time for an item: how many are on the rig now.
+ * `withCancel: false` hides Cancel (Add purchase has its own ✕).
+ */
+export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, withCancel = true }) {
     const items = pickable(app, counted);
     let key = fixedKey || null;
-    const qtyIn = input('oiQty', { type: 'number', inputmode: 'decimal', min: '0', step: '1', placeholder: 'e.g. 10' });
+    let qty = 0;
     const dateIn = input('oiDate', { type: 'date', value: todayYmd(), max: todayYmd() });
+    const costIn = input('oiCost', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'Optional' });
+    const totalEl = el('strong');
     const box = el('div', { class: 'oi-add' });
+    const showTotal = () => { const c = Math.max(0, Number(costIn.value) || 0); totalEl.textContent = c && qty ? `${qty} × ${inr(c)} = ${inr(c * qty)}` : ''; };
+    costIn.addEventListener('input', showTotal);
     const paint = () => {
         const it = items.find((x) => x.key === key);
         const isNew = it && !counted.some((c) => c.key === key);
         const since = counted.find((c) => c.key === key)?.since;
         if (since) { dateIn.min = since; if (dateIn.value < since) dateIn.value = since; } else dateIn.removeAttribute('min');
+        if (it && !isNew && !costIn.value) costIn.value = String(lastItemCost(key));
+        // type the number (owner, 19 Dec 2026), − / + for one more or less
+        const q = it ? countBox('oiQty', { value: qty, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: isNew ? `${many(it)} on the rig now` : `${many(it)} bought`, onChange: (v) => { qty = v; showTotal(); } }) : null;
         box.replaceChildren(...[
             fixedKey ? null : el('div', { class: 'sh-lab', text: 'WHICH ITEM' }),
             fixedKey ? null : items.length
-                ? el('div', { class: 'sh-chips is-wrap' }, items.map((x) => el('button', { type: 'button', class: `sh-chip${x.key === key ? ' is-dark' : ''}`, text: x.name, onclick: () => { key = x.key; sheet.say(''); paint(); } })))
+                ? el('div', { class: 'sh-chips is-wrap' }, items.map((x) => el('button', { type: 'button', class: `sh-chip${x.key === key ? ' is-dark' : ''}`, text: x.name, onclick: () => { key = x.key; qty = 0; costIn.value = ''; sheet.say(''); paint(); } })))
                 : el('p', { class: 'sh-note', text: 'Add your items in Rates › Other items first (End cap, MS pipe …).' }),
-            it ? el('div', { class: 'sh-lab', text: isNew ? `HOW MANY ${it.name.toUpperCase()} ARE ON THE RIG NOW?` : `HOW MANY ${it.name.toUpperCase()} BOUGHT?` }) : null,
-            it ? el('div', { class: 'sh-box' }, [qtyIn, el('small', { class: 'sh-hint', text: it.unit === 'ft' ? 'ft' : it.unit === 'set' ? 'sets' : 'nos' })]) : null,
+            it ? el('div', { class: 'sh-lab', text: isNew ? `HOW MANY ${many(it).toUpperCase()} ARE ON THE RIG NOW?` : `HOW MANY ${many(it).toUpperCase()} BOUGHT?` }) : null,
+            q ? q.el : null,
             it && isNew ? el('small', { class: 'df-per', text: 'Count them once. Then add what you buy; final bills take out by themselves.' }) : null,
+            it && !isNew ? el('div', { class: 'sh-lab', text: `COST PER ${it.unit === 'ft' ? 'FT' : it.unit === 'set' ? 'SET' : 'PIECE'}` }) : null,
+            it && !isNew ? el('div', { class: 'sh-box' }, [el('span', { class: 'sh-rs', text: '₹' }), costIn]) : null,
+            it && !isNew ? el('div', { class: 'oi-total' }, [totalEl]) : null,
             it && !isNew ? el('div', { class: 'sh-lab', text: 'DATE' }) : null,
             it && !isNew ? el('div', { class: 'sh-box' }, [dateIn]) : null,
             el('div', { class: 'df-acts' }, [
-                btn('Cancel', { onclick: () => { sheet.say(''); onDone(); } }),
-                it ? btn(isNew ? 'Save' : 'Save stock', { kind: 'pri', ic: 'check', cls: 'oi-save', onclick: () => saveIt(it, isNew) }) : null
+                withCancel ? btn('Cancel', { onclick: () => { sheet.say(''); onDone(); } }) : null,
+                it ? btn(isNew ? 'Save' : 'Save stock', { kind: 'pri', ic: 'check', cls: 'oi-save', onclick: () => saveIt(it, isNew, q) }) : null
             ].filter(Boolean))
         ].filter(Boolean));
+        showTotal();
         paintIcons();
     };
-    const saveIt = (it, isNew) => {
-        const res = makeItemEntry({ kind: isNew ? 'opening' : 'purchase', name: it.name, unit: it.unit, qty: qtyIn.value, day: isNew ? todayYmd() : dateIn.value, rigId });
-        if (res.error) { sheet.say(res.error); qtyIn.focus(); return; }
+    const saveIt = (it, isNew, q) => {
+        const res = makeItemEntry({ kind: isNew ? 'opening' : 'purchase', name: it.name, unit: it.unit, qty: q.input.value === '' ? '' : q.value(), cost: isNew ? 0 : costIn.value, day: isNew ? todayYmd() : dateIn.value, rigId });
+        if (res.error) { sheet.say(res.error); q.input.focus(); return; }
         if (!save(app, [res.entry, ...readStock()])) return;
         sheet.say(`${it.name}: ${isNew ? `${qtyText(res.entry.qty, it.unit)} on the rig now` : `${qtyText(res.entry.qty, it.unit)} added`}.`, true);
         changed();
@@ -110,8 +132,37 @@ function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null }) {
 export function openItem(app, { rigId = null, key }) {
     const sheet = openSheet({ title: 'Other items', ic: 'package', onClose: () => window.removeEventListener('drillrig:stock-changed', render) });
     let mode = null; // 'add' | 'count'
-    const countIn = input('oiCount', { type: 'number', inputmode: 'decimal', min: '0', step: '1' });
+    let countBx = null; // countBox of "How many are there now?"
+    let editId = null; // ✏️ on an entry (19 Dec 2026): that entry's small form is open
     const lowIn = input('oiLow', { type: 'number', inputmode: 'decimal', min: '0', step: '1', placeholder: 'e.g. 5' });
+
+    /** ✏️ an entry: how many (and the cost of a purchase), the date. Saves over the same entry. */
+    function entryEdit(e, it) {
+        const minus = e.kind === 'adjust';
+        const q = minus
+            ? { input: input(`oiEq${e.id.slice(-6)}`, { type: 'number', inputmode: 'decimal', step: 'any', value: String(e.qty), 'aria-label': 'Count change' }) }
+            : countBox(`oiEq${e.id.slice(-6)}`, { value: e.qty, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: 'How many' });
+        const cost = e.kind === 'purchase' ? input(`oiEc${e.id.slice(-6)}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: e.cost ? String(e.cost) : '', placeholder: 'Optional' }) : null;
+        const day = input(`oiEd${e.id.slice(-6)}`, { type: 'date', value: e.day, max: todayYmd() });
+        const saveEdit = () => {
+            const res = makeItemEntry({ kind: e.kind, name: e.name || it.name, unit: e.unit || it.unit, qty: q.input.value === '' ? '' : Number(q.input.value), cost: cost?.value, day: day.value, rigId: e.rigId, note: e.note });
+            if (res.error) { sheet.say(res.error); return; }
+            const next = { ...res.entry, id: e.id, createdAt: e.createdAt || res.entry.createdAt, editedAt: new Date().toISOString() };
+            if (!save(app, readStock().map((x) => (x.id === e.id ? next : x)))) return;
+            editId = null;
+            sheet.say('Entry changed.', true);
+            changed();
+        };
+        return el('div', { class: 'oi-add oi-edit' }, [
+            el('div', { class: 'sh-lab', text: minus ? 'COUNT CHANGE (MINUS TAKES OUT)' : 'HOW MANY' }),
+            minus ? el('div', { class: 'sh-box' }, [q.input]) : q.el,
+            cost ? el('div', { class: 'sh-lab', text: 'COST PER PIECE' }) : null,
+            cost ? el('div', { class: 'sh-box' }, [el('span', { class: 'sh-rs', text: '₹' }), cost]) : null,
+            el('div', { class: 'sh-lab', text: 'DATE' }),
+            el('div', { class: 'sh-box' }, [day]),
+            el('div', { class: 'df-acts' }, [btn('Cancel', { onclick: () => { editId = null; render(); } }), btn('Save changes', { kind: 'pri', ic: 'check', cls: 'oi-edit-save', onclick: saveEdit })])
+        ].filter(Boolean));
+    }
 
     function render() {
         const { list } = itemsFor(app, rigId);
@@ -121,8 +172,8 @@ export function openItem(app, { rigId = null, key }) {
         lowIn.value = lows[key] ? String(lows[key]) : '';
         sheet.setSub(it.name);
         const saveCount = () => {
-            const real = Number(countIn.value);
-            if (countIn.value === '' || !Number.isFinite(real) || real < 0) { sheet.say('Enter how many are there now.'); return; }
+            if (!countBx || countBx.input.value === '') { sheet.say('Enter how many are there now.'); return; }
+            const real = countBx.value();
             const res = makeItemEntry({ kind: 'adjust', name: it.name, unit: it.unit, qty: Math.round((real - it.balance) * 10) / 10, day: todayYmd(), rigId, note: 'Counted' });
             if (res.error) { sheet.say(res.error); return; }
             if (!save(app, [res.entry, ...readStock()])) return;
@@ -149,27 +200,31 @@ export function openItem(app, { rigId = null, key }) {
             mode === 'add' ? addForm(app, { rigId, sheet, counted: list, fixedKey: key, onDone: () => { mode = null; render(); } }) : null,
             mode === 'count' ? el('div', { class: 'oi-add' }, [
                 el('div', { class: 'sh-lab', text: 'HOW MANY ARE THERE NOW?' }),
-                el('div', { class: 'sh-box' }, [countIn]),
+                (countBx = countBox('oiCount', { value: Math.max(0, it.balance), max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: 'How many are there now' })).el,
                 el('small', { class: 'df-per', text: 'Count them on the rig. The difference is saved (damaged, lost or found).' }),
                 el('div', { class: 'df-acts' }, [btn('Cancel', { onclick: () => { mode = null; sheet.say(''); render(); } }), btn('Save', { kind: 'pri', ic: 'check', cls: 'oi-count-save', onclick: saveCount })])
             ]) : null,
             !mode ? el('div', { class: 'df-acts' }, [
-                btn('Count now', { kind: 'soft', ic: 'pencil', onclick: () => { mode = 'count'; countIn.value = ''; render(); countIn.focus(); } }),
+                btn('Count now', { kind: 'soft', ic: 'pencil', onclick: () => { mode = 'count'; render(); countBx?.input.focus(); } }),
                 btn('Add stock', { kind: 'pri', ic: 'plus', onclick: () => { mode = 'add'; render(); } })
             ]) : null,
             // the warn level is in the company profile: the owner sets it (like the pipe alert levels)
             isOwnerOrLocal() ? el('div', { class: 'sh-lab', text: 'WARN WHEN BELOW' }) : null,
             isOwnerOrLocal() ? el('div', { class: 'sh-box' }, [lowIn, btn('Save', { kind: 'soft', cls: 'oi-low-save', onclick: saveLow })]) : null,
             el('div', { class: 'sh-lab', text: 'ENTRIES' }),
-            el('div', { class: 'dp-fills' }, it.entries.slice(0, 40).map((e) => el('div', { class: 'dp-fill' }, [
-                el('span', { class: 'dp-tx' }, [el('strong', { text: `${ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}` }), e.note ? el('small', { text: e.note }) : null]),
+            el('div', { class: 'dp-fills' }, it.entries.slice(0, 40).flatMap((e) => [el('div', { class: 'dp-fill' }, [
+                el('span', { class: 'dp-tx' }, [el('strong', { text: `${ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}` }), e.amount || e.note ? el('small', { text: [e.amount ? `${qtyText(e.qty, it.unit)} × ${inr(e.cost)} = ${inr(e.amount)}` : '', e.note].filter(Boolean).join(' · ') }) : null]),
                 el('span', { class: 'dp-amt' }, [el('b', { text: `${e.kind === 'adjust' && e.qty > 0 ? '+' : ''}${qtyText(e.qty, it.unit)}` })]),
-                isOwnerOrLocal() ? el('button', { type: 'button', class: 'oi-del', 'aria-label': 'Delete this entry', text: '✕', onclick: () => app.confirmDeleteModal?.({
-                    title: 'Delete this entry?', subtitle: 'Only if it was added by mistake', itemLabel: `${it.name} · ${ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}`,
-                    message: 'The count changes at once.', confirmBtnLabel: 'Delete',
-                    onConfirm: () => { save(app, readStock().filter((x) => x.id !== e.id)); changed(); }
-                }) }) : null
-            ].filter(Boolean))))
+                rowIcons({
+                    what: 'entry',
+                    onEdit: () => { editId = editId === e.id ? null : e.id; sheet.say(''); render(); },
+                    onDelete: isOwnerOrLocal() ? () => app.confirmDeleteModal?.({
+                        title: 'Delete this entry?', subtitle: 'Only if it was added by mistake', itemLabel: `${it.name} · ${ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}`,
+                        message: 'The count changes at once.', confirmBtnLabel: 'Delete',
+                        onConfirm: () => { save(app, readStock().filter((x) => x.id !== e.id)); changed(); }
+                    }) : null
+                })
+            ].filter(Boolean)), editId === e.id ? entryEdit(e, it) : null].filter(Boolean)))
         ].filter(Boolean));
         paintIcons();
     }

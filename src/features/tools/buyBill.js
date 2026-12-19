@@ -49,7 +49,8 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
 
     const sheet = openSheet({
         title: 'New purchase', sub: 'Bits & hammers', ic: 'shopping-cart',
-        save: { text: 'Save', onSave: () => saveBill() }
+        // one Save (owner, 19 Dec 2026, like Work details): only the bottom "Save bill"; the head has ✕
+        save: { text: 'Save', head: false, onSave: () => saveBill() }
     });
 
     const lab = (t, extra) => el('div', { class: 'sh-lab bb-lab' }, [el('span', { text: t }), extra || null]);

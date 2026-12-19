@@ -381,7 +381,9 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .btn.sh-add, .sh-add { width: 100%; justify-content: center; margin: 6px 0 4px; }
 .sh-note { margin: 8px 2px; font: 500 11.5px/1.45 Inter, sans-serif; color: #64748b; }
 .sh-tabs { display: flex; gap: 4px; margin: 0 0 6px; padding: 4px; border-radius: 12px; background: #eef2f7; }
-.sh-tab { flex: 1; min-width: 0; padding: 8px 2px; border: 0; border-radius: 9px; background: transparent; font: 700 12.5px Inter, sans-serif; color: #64748b; cursor: pointer; }
+.sh-tab { flex: 1; min-width: 0; padding: 8px 2px; border: 0; border-radius: 9px; background: transparent; font: 700 12.5px Inter, sans-serif; line-height: 1.2; color: #64748b; cursor: pointer; }
+.sh-tabs:has(.sh-tab:nth-child(4)) .sh-tab { font-size: 11.5px; padding: 7px 1px; }
+.oi-total { min-height: 4px; margin: 6px 2px 0; font: 700 13px Inter, sans-serif; color: #166534; }
 .sh-tab.is-on { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .sh-lab { margin: 12px 2px 5px; font: 700 11.5px Inter, sans-serif; letter-spacing: .3px; color: #64748b; }
 .sh-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -397,6 +399,12 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 .sh-step-v { flex: 1; text-align: center; }
 .sh-step-v b { font: 800 20px Inter, sans-serif; color: #0f172a; }
 .sh-step-v small { font: 600 12px Inter, sans-serif; color: #64748b; }
+/* countBox (19 Dec 2026): the number is a box you can type in */
+.sh-step-v:has(.sh-step-in) { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; min-width: 0; }
+.sh-step .sh-step-in { width: 80px; flex: none; margin: 0; padding: 6px 4px; text-align: center; font: 800 20px Inter, sans-serif; color: #0f172a; border: 2px solid #86efac; border-radius: 10px; background: #f0fdf4; -moz-appearance: textfield; appearance: textfield; }
+.sh-step .sh-step-in:focus { outline: none; border-color: #15803d; box-shadow: 0 0 0 3px #dcfce7; }
+.sh-step .sh-step-in::-webkit-outer-spin-button, .sh-step .sh-step-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sh-step-v:has(.sh-step-in) small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sh-open { margin: 4px 0 6px; padding: 12px 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; }
 .sh-open strong { display: block; font: 800 15px Inter, sans-serif; color: #0f172a; }
 .sh-open small { display: block; margin-top: 4px; font: 600 12.5px Inter, sans-serif; color: #78350f; line-height: 1.4; }
@@ -742,3 +750,10 @@ button.nt-phone { cursor: pointer; }
 .sf-cash-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid #f1f5f9; }
 .sf-cash-row:first-child { border-top: 0; }
 .sf-cash-row .sf-row-t { flex: 1; min-width: 0; }
+/* ✏️ / 🗑 on saved rows (owner, 19 Dec 2026) */
+.tt-item-top { display: flex; align-items: center; gap: 6px; }
+.tt-item-top > .tt-row { flex: 1; min-width: 0; }
+.tt-rowacts { display: inline-flex; gap: 6px; flex: none; }
+.tt-rowacts .tt-icon-btn { width: 40px; height: 40px; }
+.tt-rowacts .tt-ra-del { color: #b91c1c; border-color: #fecaca; background: #fff5f5; }
+.tt-item.has-icons .tt-row .tt-chev { display: none; }

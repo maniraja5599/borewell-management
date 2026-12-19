@@ -2,7 +2,7 @@
 //   casing pipes 7″ / 10″ (stock entries + final bills, stockMath.js), bits & hammers (toolsUI),
 //   diesel of this month (option A: only what is bought in Cash → Diesel; litres per ft drilled),
 //   and under it each vehicle's tank: about how much is left (dieselUI.js, Dec 2026).
-// "+ Add purchase": tabs Pipes / Bit / hammer / Diesel. Pipes: size cards, − / + count, cost per
+// "+ Add purchase": tabs Pipes / Other items / Bit / hammer / Diesel. Pipes: size cards, − / + count, cost per
 // pipe (last price shown), shop chips, date, total + "Also add to Expenses". Bits: opens the Bits &
 // hammers purchase form. Diesel: litres × rate into Cash (as Cash → Diesel does).
 // Bills card when a rig's pipe is low. Who: anyone with "stock" (owner, managers their rigs).
@@ -10,7 +10,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser, onAccessChange } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { paintIcons } from '../../ui/icon.js';
-import { el, btn, input, openSheet } from '../../ui/sheet.js';
+import { el, btn, input, openSheet, countBox } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
@@ -27,7 +27,7 @@ import { openDieselPage } from './dieselPage.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
 import { toolLimits } from '../tools/toolsMath.js';
 import { dieselMonth, shopNames, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
-import { itemsFor, openOtherItems } from './otherItemsUI.js';
+import { itemsFor, openOtherItems, addForm as itemAddForm } from './otherItemsUI.js';
 import { qtyText } from './otherStockMath.js';
 
 const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
@@ -206,12 +206,14 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     // purchase first asks how many are on the rig now — else a purchase would start the count at 0
     // and the next bills would show a false "short by". Example: 40 on the rig + 5 bought = 45.
     const opening = { casing1: 0, casing2: 0 };
+    const pipesText = (c) => `pipe${c === 1 ? '' : 's'} · ${(c * st.pipeFt).toLocaleString('en-IN')} ft`;
     function openingAsk() {
-        const stepper = (key) => el('div', { class: 'sh-step' }, [
-            el('button', { type: 'button', class: 'sh-step-b', 'aria-label': `One less ${n[key]} pipe`, text: '−', onclick: () => { opening[key] = Math.max(0, opening[key] - 1); render(); } }),
-            el('span', { class: 'sh-step-v' }, [el('b', { text: String(opening[key]) }), el('small', { text: ` pipe${opening[key] === 1 ? '' : 's'} · ${(opening[key] * st.pipeFt).toLocaleString('en-IN')} ft` })]),
-            el('button', { type: 'button', class: 'sh-step-b', 'aria-label': `One more ${n[key]} pipe`, text: '+', onclick: () => { opening[key] = Math.min(5000, opening[key] + 1); render(); } })
-        ]);
+        // type the count (owner, 19 Dec 2026: 40 pipes = type 40, not 40 taps); − / + for one more or less
+        const stepper = (key) => countBox(`shOpen_${key}`, {
+            value: opening[key], max: 5000, after: pipesText, label: `${n[key]} pipes on the rig now`,
+            lessLabel: `One less ${n[key]} pipe`, moreLabel: `One more ${n[key]} pipe`,
+            onChange: (v) => { opening[key] = v; }
+        }).el;
         const saveOpening = (zero) => {
             const res = makeStockEntry({ type: 'opening', date: todayYmd(), casing1Pipes: zero ? 0 : opening.casing1, casing2Pipes: zero ? 0 : opening.casing2, pipeFt: st.pipeFt, note: 'Counted before the first purchase', rigId, zeroOk: zero });
             if (res.error) { sheet.say(zero ? res.error : 'Count the pipes with + (or tap "No pipes on the rig now").'); return; }
@@ -239,9 +241,18 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
         dateIn.min = s.since;
         if (dateIn.value < s.since) dateIn.value = s.since;
         const low = lowStock(s, st.low);
-        const cost = Math.max(0, Math.round(Number(costIn.value) || 0));
-        const total = cost * count;
-        const after = (s.tracking ? s[size].balance : 0) + count * st.pipeFt;
+        // the total line follows the count and the cost as they are typed (no re-render, keeps the keyboard open)
+        const totR = el('span');
+        const totAfter = el('span');
+        const totM = el('strong');
+        const totals = () => {
+            const cost = Math.max(0, Math.round(Number(costIn.value) || 0));
+            totR.textContent = `${count} × ${inr(cost)}`;
+            totAfter.textContent = `Stock after: ${((s.tracking ? s[size].balance : 0) + count * st.pipeFt).toLocaleString('en-IN')} ft`;
+            totM.textContent = inr(cost * count);
+        };
+        costIn.oninput = totals;
+        totals();
         const sizeCard = (key) => {
             const w = low.find((x) => x.key === key);
             return el('button', { type: 'button', class: `sh-size${size === key ? ' is-on' : ''}`, 'aria-pressed': String(size === key), onclick: () => { size = key; setCost(); render(); } }, [
@@ -258,11 +269,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
             lab('SIZE'),
             el('div', { class: 'sh-sizes' }, [sizeCard('casing1'), sizeCard('casing2')]),
             lab('HOW MANY PIPES'),
-            el('div', { class: 'sh-step' }, [
-                el('button', { type: 'button', class: 'sh-step-b', 'aria-label': 'One less', text: '−', onclick: () => { count = Math.max(1, count - 1); render(); } }),
-                el('span', { class: 'sh-step-v' }, [el('b', { text: String(count) }), el('small', { text: ` pipe${count === 1 ? '' : 's'} · ${(count * st.pipeFt).toLocaleString('en-IN')} ft` })]),
-                el('button', { type: 'button', class: 'sh-step-b', 'aria-label': 'One more', text: '+', onclick: () => { count = Math.min(5000, count + 1); render(); } })
-            ]),
+            countBox('shCount', { value: count, min: 1, max: 5000, after: pipesText, label: 'How many pipes', onChange: (v) => { count = v; totals(); } }).el,
             lab('COST PER PIPE'),
             box([el('span', { class: 'sh-rs', text: '₹' }), costIn, last ? el('small', { class: 'sh-hint', text: `last time ${inr(last)}` }) : null]),
             lab('SHOP'),
@@ -271,9 +278,9 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
             lab('DATE'),
             box([dateIn]),
             el('div', { class: 'sh-total' }, [
-                el('div', { class: 'sh-total-r' }, [el('span', { text: `${count} × ${inr(cost)}` }), el('span', { text: `Stock after: ${after.toLocaleString('en-IN')} ft` })]),
-                el('div', { class: 'sh-total-m' }, [el('b', { text: 'Total' }), el('strong', { text: inr(total) })]),
-                canExpense() && total > 0 ? toggle(toExp, 'Also add to Expenses (paid in cash)', () => { toExp = !toExp; render(); }) : null
+                el('div', { class: 'sh-total-r' }, [totR, totAfter]),
+                el('div', { class: 'sh-total-m' }, [el('b', { text: 'Total' }), totM]),
+                canExpense() ? toggle(toExp, 'Also add to Expenses (paid in cash)', () => { toExp = !toExp; render(); }) : null
             ]),
             btn('Save purchase', { kind: 'pri', ic: 'check', cls: 'sh-add', onclick: savePipes })
         ];
@@ -315,8 +322,14 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
         })];
     }
 
+    // Other items (End cap, MS pipe …) in Add purchase too (owner, 19 Dec 2026): the same form as
+    // Stock › Other items › Add stock; after a save it stays open for the next item.
+    function itemsForm() {
+        return [itemAddForm(app, { rigId, sheet, counted: itemsFor(app, rigId).list, withCancel: false, onDone: () => render() })];
+    }
+
     function render() {
-        const tabs = [['pipes', 'Pipes', 'cylinder'], ['tools', 'Bit / hammer', 'hammer'], ['diesel', 'Diesel', 'fuel']];
+        const tabs = [['pipes', 'Pipes', 'cylinder'], ['items', 'Other items', 'package'], ['tools', 'Bit / hammer', 'hammer'], ['diesel', 'Diesel', 'fuel']];
         const tabBar = el('div', { class: 'sh-tabs', role: 'tablist' }, tabs.map(([k, t]) => el('button', {
             type: 'button', role: 'tab', class: `sh-tab${tab === k ? ' is-on' : ''}`, 'aria-selected': String(tab === k), text: t,
             onclick: () => {
@@ -330,7 +343,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
                 tab = k; sheet.say(''); render();
             }
         })));
-        sheet.body.replaceChildren(tabBar, ...(tab === 'diesel' ? dieselForm() : pipesForm()).filter(Boolean));
+        sheet.body.replaceChildren(tabBar, ...(tab === 'diesel' ? dieselForm() : tab === 'items' ? itemsForm() : pipesForm()).filter(Boolean));
         paintIcons();
     }
     render();

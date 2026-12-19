@@ -21,7 +21,7 @@ export const isWork = (name) => WORK_RE.test(String(name || ''));
 export const isItemEntry = (e) => e?.type === 'item' && Boolean(itemKey(e.key || e.name));
 
 /** A new item stock entry. qty: whole or decimal (ft items), minus only for 'adjust'. */
-export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note }, now = new Date()) {
+export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note, cost }, now = new Date()) {
     if (!ITEM_KINDS[kind]) return { error: 'Choose bought or count change.' };
     const n = String(name || '').trim().slice(0, 60);
     if (!n) return { error: 'Choose the item.' };
@@ -46,6 +46,9 @@ export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note 
         createdAt: now.toISOString()
     };
     if (rigId) entry.rigId = rigId;
+    // a purchase may carry its cost per piece (optional, 19 Dec 2026): amount = qty × cost
+    const c = Math.round(Number(cost) || 0);
+    if (kind === 'purchase' && c > 0) { entry.cost = c; entry.amount = Math.round(c * entry.qty); }
     return { entry };
 }
 

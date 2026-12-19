@@ -4,9 +4,10 @@
 //   FILLS       this month's diesel entries, newest first
 //   + Add diesel → the one diesel form (Stock → Add purchase → Diesel). The money still goes to
 //   Expenses, as before. Nothing is stored here: it only reads Cash and Vehicles.
-import { el, btn, openSheet } from '../../ui/sheet.js';
+import { el, btn, openSheet, rowIcons } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
-import { can, visibleRigs } from '../../cloud/access.js';
+import { can, visibleRigs, isOwnerOrLocal, getRole, currentUser } from '../../cloud/access.js';
+import { LOCAL_HOLDER } from '../cash/cashMath.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -14,11 +15,26 @@ import { billRigId, multiRig } from '../team/rigFilter.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { dieselMonth } from './stockHubMath.js';
 import { tankRows } from './dieselUI.js';
-import { vehLabel, vehEmoji } from './dieselForm.js';
+import { vehLabel, vehEmoji, dieselEditor } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const lit = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} L`;
+const saveCash = (app, list) => (app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.cash, list) : (storage.setList(STORAGE_KEYS.cash, list), true));
+/** The same rule as Expenses: the owner / office, or the person who added it (not after it was received). */
+const mayEdit = (e) => can('expenses') && (isOwnerOrLocal() || getRole() === 'office' || (!e.receivedAt && e.holderId === (currentUser() || LOCAL_HOLDER).id));
+
+/** ✏️ a fill: the ONE diesel form, filled in (19 Dec 2026). */
+function editFill(app, e) {
+    const sh = openSheet({ title: 'Edit diesel', sub: shortDate(e.date), ic: 'fuel' });
+    sh.body.replaceChildren(dieselEditor(app, {
+        rigId: e.rigId, existing: e, withSource: true,
+        say: (t) => sh.say(t),
+        onCancel: () => sh.close(),
+        onSaved: (x) => { sh.close(); app?.showToast?.(`Diesel saved · ${lit(x.litres)}${x.amount ? ` · ${inr(x.amount)}` : ''}`); }
+    }));
+    paintIcons();
+}
 
 /** This month's diesel entries of a rig (null = all), newest first. */
 export function monthFills(cash, { month, rigId = null } = {}) {
@@ -59,8 +75,21 @@ export function openDieselPage(app, { rigId = null } = {}) {
                         el('strong', { text: `${shortDate(e.date)} · ${v ? vehLabel(v, vehicles) : 'Not marked'}` }),
                         e.bunk || e.note ? el('small', { text: e.bunk || e.note }) : null
                     ]),
-                    el('span', { class: 'dp-amt' }, [el('b', { text: lit(e.litres) }), el('small', { text: e.amount ? inr(e.amount) : 'no cost' })])
-                ]);
+                    el('span', { class: 'dp-amt' }, [el('b', { text: lit(e.litres) }), el('small', { text: e.amount ? inr(e.amount) : 'no cost' })]),
+                    rowIcons({
+                        what: 'diesel fill',
+                        onEdit: mayEdit(e) ? () => editFill(app, e) : null,
+                        onDelete: isOwnerOrLocal() ? () => app.confirmDeleteModal?.({
+                            title: 'Delete this diesel fill?', subtitle: 'Only if it was added by mistake',
+                            itemLabel: `${shortDate(e.date)} · ${lit(e.litres)}${e.amount ? ` · ${inr(e.amount)}` : ''}`,
+                            message: 'It also comes off Expenses and the tank. This cannot be undone.', confirmBtnLabel: 'Delete',
+                            onConfirm: () => {
+                                saveCash(app, readCash().filter((x) => x.id !== e.id));
+                                window.dispatchEvent(new CustomEvent('drillrig:diesel-changed'));
+                            }
+                        }) : null
+                    })
+                ].filter(Boolean));
             })) : el('p', { class: 'sh-note', text: `No diesel saved in ${monthName} yet.` }),
             can('expenses')
                 ? btn('Add diesel', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => { sheet.close(); app.openPurchase?.({ rigId, tab: 'diesel' }); } })

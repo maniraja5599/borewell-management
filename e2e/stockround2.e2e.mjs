@@ -70,7 +70,7 @@ await step('X4 Other items: pick from Rates › Other items (work is not offered
     check('X4a End cap offered, Welding (work) not', chips.includes('End cap') && !chips.includes('Welding'), chips);
     await app(() => [...document.querySelectorAll('.oi-add .sh-chip')].find((c) => c.textContent.trim() === 'End cap').click()); await wait(200);
     const t = await top();
-    check('X4b first time: "HOW MANY END CAP ARE ON THE RIG NOW?"', /HOW MANY END CAP ARE ON THE RIG NOW\?/.test(t), t.slice(0, 400));
+    check('X4b first time: "HOW MANY END CAPS ARE ON THE RIG NOW?"', /HOW MANY END CAPS ARE ON THE RIG NOW\?/.test(t), t.slice(0, 400));
     await setVal('#oiQty', '10');
     await app(() => document.querySelector('.oi-save').click()); await wait(400);
     await app((TODAY) => {

@@ -71,8 +71,8 @@ await step('S4 Add purchase: size, + + , last cost, total, saves with Expenses',
     await app(() => [...document.querySelectorAll('.tt-sheet button')].find((x) => /Add purchase/.test(x.innerText)).click()); await wait(400);
     await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); s.querySelector('.sh-step-b[aria-label="One more"]').click(); }); await wait(150);
     await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); s.querySelector('.sh-step-b[aria-label="One more"]').click(); }); await wait(150);
-    const t = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().innerText);
-    check('S4a form: 3 pipes, last time ₹1,820, total ₹5,460, stock after', /3\s*pipes · 60 ft/.test(t) && /last time ₹1,820/.test(t) && /₹5,460/.test(t) && /Stock after: 220 ft/.test(t) && /KPN Traders/.test(t) && /Also add to Expenses/.test(t), t.slice(0, 700));
+    const t = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return `${s.querySelector('#shCount')?.value} ${s.innerText}`; });
+    check('S4a form: 3 pipes, last time ₹1,820, total ₹5,460, stock after', /^3 /.test(t) && /pipes · 60 ft/.test(t) && /last time ₹1,820/.test(t) && /₹5,460/.test(t) && /Stock after: 220 ft/.test(t) && /KPN Traders/.test(t) && /Also add to Expenses/.test(t), t.slice(0, 700));
     await p.screenshot({ path: `${OUT}/stock-add.png` });
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /Save purchase/.test(x.innerText)).click()); await wait(500);
     const after = await app(() => document.querySelector('.tt-sheet')?.innerText || '');

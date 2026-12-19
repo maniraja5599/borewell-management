@@ -10,7 +10,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { el, btn, field, input, seg, openSheet, item, label, pill, countBox } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings, stockUsage, feetAndPipes, STOCK_TYPES } from './stockMath.js';
@@ -85,14 +85,16 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
     const onChange = () => render();
     const sheet = openSheet({ title: 'Casing pipes', sub: '', ic: 'cylinder', onClose: () => window.removeEventListener('drillrig:stock-changed', onChange) });
 
-    // first: the purchase door when pipes were never counted — count the opening stock first
-    // (owner, 18 Dec 2026), then the purchase form opens.
-    function entryForm(type, { first = false } = {}) {
+    // first: pipes never counted on this rig — the only door is "Count pipes on the rig" (owner,
+    // 19 Dec 2026: Purchase used to open an "Opening stock" form, confusing). Purchase shows after.
+    // existing: ✏️ on a stock entry (owner, 19 Dec 2026) opens this same form filled in; saving
+    // replaces that entry (same id), so the stock and the cloud copy change with it.
+    function entryForm(type, { first = false, existing = null, onCancel = null } = {}) {
         const st = stockSettings(app.brand);
         const n = names(app);
-        const uid = type;
-        const date = input(`psDate${uid}`, { type: 'date', value: todayYmd(), max: todayYmd() });
-        const note = input(`psNote${uid}`, { type: 'text', maxlength: '200', placeholder: type === 'adjust' ? 'Reason (cut, damaged, returned)' : 'Supplier, bill no. (optional)' });
+        const uid = existing ? `e${String(existing.id).slice(-6)}` : type;
+        const date = input(`psDate${uid}`, { type: 'date', value: existing?.date || todayYmd(), max: todayYmd() });
+        const note = input(`psNote${uid}`, { type: 'text', maxlength: '200', value: existing?.note || '', placeholder: type === 'adjust' ? 'Reason (cut, damaged, returned)' : type === 'purchase' ? 'Supplier, bill no. (optional)' : 'Optional' });
         const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
         const kids = first ? [el('div', { class: 'sh-open' }, [
             el('strong', { text: 'First, how many pipes are on the rig now?' }),
@@ -104,17 +106,26 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         let cost2;
         const total = el('strong', { class: 'ca-total' });
         if (type === 'adjust') {
-            a1 = input(`psA1${uid}`, { type: 'number', inputmode: 'decimal', step: '1', placeholder: 'e.g. -8' });
-            a2 = input(`psA2${uid}`, { type: 'number', inputmode: 'decimal', step: '1', placeholder: '0' });
+            a1 = input(`psA1${uid}`, { type: 'number', inputmode: 'decimal', step: '1', placeholder: 'e.g. -8', value: existing ? String(existing.casing1Ft || '') : '' });
+            a2 = input(`psA2${uid}`, { type: 'number', inputmode: 'decimal', step: '1', placeholder: '0', value: existing ? String(existing.casing2Ft || '') : '' });
             kids.push(el('p', { class: 'ca-note', text: 'In feet. A minus number takes pipe out (cut, damaged, returned).' }));
             kids.push(el('div', { class: 'tt-fields is-half' }, [field(a1.id, `${n.casing1} feet`, a1), field(a2.id, `${n.casing2} feet`, a2)]));
         } else {
-            a1 = input(`psA1${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: '0' });
-            a2 = input(`psA2${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: '0' });
-            kids.push(el('div', { class: 'tt-fields is-half' }, [field(a1.id, `${n.casing1} pipes`, a1), field(a2.id, `${n.casing2} pipes`, a2)]));
+            // one count box everywhere (owner, 19 Dec 2026): type the number, − / + beside it
+            const pipesText = (c) => `pipe${c === 1 ? '' : 's'} · ${(c * st.pipeFt).toLocaleString('en-IN')} ft`;
+            const what = type === 'purchase' ? 'BOUGHT' : 'ON THE RIG NOW';
+            // Count again: starts at what the app has now; saving keeps the difference (an adjustment)
+            const was = (key) => { const p = Number(existing?.[`${key}Pipes`]); return Number.isFinite(p) && existing[`${key}Pipes`] !== undefined ? p : Math.round((Number(existing?.[`${key}Ft`]) || 0) / (Number(existing?.pipeFt) || st.pipeFt)); };
+            const nowPipes = (key) => (existing ? was(key) : type === 'count' ? Math.max(0, Math.floor(summaryFor(app, rigId)[key].balance / st.pipeFt)) : 0);
+            if (type === 'count') kids.push(el('p', { class: 'ca-note', text: 'Count the pipes on the rig and type the real number. The difference is saved (cut, damaged, lost or found).' }));
+            const b1 = countBox(`psA1${uid}`, { value: nowPipes('casing1'), max: 5000, after: pipesText, label: `${n.casing1} pipes`, onChange: () => show() });
+            const b2 = countBox(`psA2${uid}`, { value: nowPipes('casing2'), max: 5000, after: pipesText, label: `${n.casing2} pipes`, onChange: () => show() });
+            a1 = b1.input;
+            a2 = b2.input;
+            kids.push(el('div', { class: 'sh-lab', text: `${n.casing1} PIPES ${what}` }), b1.el, el('div', { class: 'sh-lab', text: `${n.casing2} PIPES ${what}` }), b2.el);
             if (type === 'purchase') {
-                cost1 = input(`psC1${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 2400', value: st.cost.casing1 || '' });
-                cost2 = input(`psC2${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 6500', value: st.cost.casing2 || '' });
+                cost1 = input(`psC1${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 2400', value: existing ? (existing.cost1 || '') : st.cost.casing1 || '' });
+                cost2 = input(`psC2${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 6500', value: existing ? (existing.cost2 || '') : st.cost.casing2 || '' });
                 kids.push(el('div', { class: 'tt-fields is-half' }, [field(cost1.id, `${n.casing1} ₹ per pipe`, cost1), field(cost2.id, `${n.casing2} ₹ per pipe`, cost2)]));
             }
             kids.push(total);
@@ -128,7 +139,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         };
         [a1, a2, cost1, cost2].filter(Boolean).forEach((x) => x.addEventListener('input', show));
         show();
-        if (type === 'purchase') {
+        if (type === 'purchase' && !existing) {
             // a purchase cannot be dated before the counting started
             const since = summaryFor(app, rigId).since;
             if (since) { date.min = since; if (date.value < since) date.value = since; }
@@ -136,18 +147,40 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         if (first) date.disabled = true; // the count is of today
         kids.push(el('div', { class: 'tt-fields is-half' }, [field(date.id, 'Date', date), field(note.id, 'Note', note)]), err);
         const saveIt = (zero = false) => {
+            if (type === 'count') {
+                const sum = summaryFor(app, rigId);
+                const d1 = Math.round((Math.max(0, Math.floor(Number(a1.value) || 0)) * st.pipeFt - sum.casing1.balance) * 10) / 10;
+                const d2 = Math.round((Math.max(0, Math.floor(Number(a2.value) || 0)) * st.pipeFt - sum.casing2.balance) * 10) / 10;
+                if (!d1 && !d2) { err.hidden = false; err.textContent = 'The count is the same: nothing to change.'; return; }
+                const r = makeStockEntry({ type: 'adjust', date: date.value, casing1Ft: d1, casing2Ft: d2, note: note.value || 'Counted again', rigId });
+                if (r.error) { err.hidden = false; err.textContent = r.error; return; }
+                if (!saveStock(app, [r.entry, ...readStock()])) return;
+                adding = null;
+                sheet.say('Count saved. The difference is in the entries as an adjustment.', true);
+                render();
+                return;
+            }
             const res = makeStockEntry(type === 'adjust'
-                ? { type, date: date.value, casing1Ft: a1.value, casing2Ft: a2.value, note: note.value, rigId }
-                : { type, date: date.value, casing1Pipes: zero ? 0 : a1.value || 0, casing2Pipes: zero ? 0 : a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: st.pipeFt, note: note.value, rigId, zeroOk: zero });
-            if (res.error) { err.hidden = false; err.textContent = first && !zero ? 'Enter the pipes on the rig now (or tap "No pipes on the rig now").' : res.error; return; }
+                ? { type, date: date.value, casing1Ft: a1.value, casing2Ft: a2.value, note: note.value, rigId: existing ? existing.rigId : rigId }
+                : { type, date: date.value, casing1Pipes: zero ? 0 : a1.value || 0, casing2Pipes: zero ? 0 : a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: existing?.pipeFt || st.pipeFt, note: note.value, rigId: existing ? existing.rigId : rigId, zeroOk: zero || (existing && type === 'opening') });
+            if (res.error) { err.hidden = false; err.textContent = first && !zero ? 'Count the pipes on the rig (or tap "No pipes on the rig now").' : res.error; return; }
+            if (existing) {
+                // keep the entry's id, rig and first-saved time: it is the same entry, changed
+                const changed = { ...res.entry, id: existing.id, createdAt: existing.createdAt || res.entry.createdAt, editedAt: new Date().toISOString() };
+                if (existing.rigId && !changed.rigId) changed.rigId = existing.rigId;
+                if (!saveStock(app, readStock().map((x) => (x.id === existing.id ? changed : x)))) return;
+                sheet.say(`${STOCK_TYPES[type]} changed.`, true);
+                render();
+                return;
+            }
             if (!saveStock(app, [res.entry, ...readStock()])) return;
-            adding = first ? 'purchase' : null;
-            sheet.say(first ? `${zero ? 'Pipes start at 0' : 'Opening stock saved'}. Now add the purchase.` : `${STOCK_TYPES[type]} saved${res.entry.amount ? ` · ${inr(res.entry.amount)}` : ''}.`, true);
+            adding = null;
+            sheet.say(first ? `${zero ? 'Pipes start at 0' : 'Pipes counted'}. Purchases add to it; final bills take out by themselves.` : `${STOCK_TYPES[type]} saved${res.entry.amount ? ` · ${inr(res.entry.amount)}` : ''}.`, true);
             render();
         };
         return el('div', { class: 'tt-form' }, [...kids, el('div', { class: 'tt-acts is-two' }, [
-            btn('Cancel', { onclick: () => { adding = null; render(); } }),
-            btn(first ? 'Save and add the purchase ›' : type === 'purchase' ? 'Add purchase' : type === 'opening' ? 'Save opening stock' : 'Save adjustment', {
+            btn('Cancel', { onclick: () => { if (onCancel) { onCancel(); return; } adding = null; render(); } }),
+            btn(existing ? 'Save changes' : first || type === 'count' || type === 'opening' ? 'Save the count' : type === 'purchase' ? 'Add purchase' : 'Save adjustment', {
                 kind: 'pri', ic: first ? null : 'check', onclick: () => saveIt(false)
             })
         ]), first ? btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => saveIt(true) }) : null].filter(Boolean));
@@ -166,7 +199,8 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             title: `${STOCK_TYPES[e.type] || e.type} · ${shortDate(e.date)}`,
             subText: [part('casing1', 'casing1Ft', 'casing1Pipes', 'cost1'), part('casing2', 'casing2Ft', 'casing2Pipes', 'cost2'), e.note].filter(Boolean).join(' · '),
             pill: e.amount ? pill(inr(e.amount), 'is-muted') : null,
-            bodyKids: isOwnerOrLocal() ? () => [el('div', { class: 'tt-acts' }, [btn('Delete', {
+            icons: { what: 'stock entry', edit: Boolean(STOCK_TYPES[e.type]), del: isOwnerOrLocal() },
+            bodyKids: () => [STOCK_TYPES[e.type] ? entryForm(e.type, { existing: e, onCancel: () => render() }) : null, isOwnerOrLocal() ? el('div', { class: 'tt-acts' }, [btn('Delete', {
                 kind: 'danger', ic: 'trash-2',
                 onclick: () => app.confirmDeleteModal({
                     title: 'Delete this stock entry?',
@@ -176,7 +210,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                     confirmBtnLabel: 'Delete',
                     onConfirm: () => { saveStock(app, readStock().filter((x) => x.id !== e.id)); render(); }
                 })
-            })])] : null
+            })]) : null]
         });
     }
 
@@ -246,14 +280,17 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                     ? `Goes down by itself when a final bill with pipe is saved (from ${shortDate(s.since)}). "Drilling only" bills and quotations do not use pipe.`
                     : 'Start with your opening stock: the pipes on the rig today. Final bills from that day on take pipe out by themselves.' })
             ]),
-            el('div', { class: 'ca-acts' }, [
-                acts('purchase', 'Purchase', 'shopping-cart'),
-                acts(s.tracking ? 'adjust' : 'opening', s.tracking ? 'Adjustment' : 'Opening stock', s.tracking ? 'pencil' : 'package'),
-                s.tracking ? acts('opening', 'Opening stock', 'package') : null
-            ]),
+            // never counted: one door, "Count pipes on the rig"; then Purchase, Count again, Adjustment
+            !s.tracking
+                ? (adding ? null : btn('Count pipes on the rig', { kind: 'pri', ic: 'package', cls: 'tt-wide ps-count', onclick: () => { adding = 'opening'; render(); } }))
+                : el('div', { class: 'ca-acts' }, [
+                    acts('purchase', 'Purchase', 'shopping-cart'),
+                    acts('count', 'Count again', 'package'),
+                    acts('adjust', 'Adjustment', 'pencil')
+                ]),
             adding ? el('div', { class: 'tt-card' }, [
-                el('div', { class: 'tt-form-head' }, [el('strong', { text: adding === 'purchase' && !s.tracking ? STOCK_TYPES.opening : STOCK_TYPES[adding] })]),
-                adding === 'purchase' && !s.tracking ? entryForm('opening', { first: true }) : entryForm(adding)
+                el('div', { class: 'tt-form-head' }, [el('strong', { text: adding === 'count' ? 'Count again' : adding === 'opening' ? 'Count pipes on the rig' : STOCK_TYPES[adding] })]),
+                adding === 'opening' && !s.tracking ? entryForm('opening', { first: true }) : entryForm(adding)
             ]) : null,
             s.entries.length ? label('Stock entries', s.entries.length) : null,
             s.entries.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, s.entries.slice(0, 40).map(entryRow))]) : null,

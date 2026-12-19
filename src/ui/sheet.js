@@ -29,6 +29,33 @@ export const field = (id, label, input, hint) => el('div', { class: 'tt-field' }
 
 export const input = (id, attrs = {}) => el('input', { id, class: 'tt-input', autocomplete: 'off', ...attrs });
 
+/**
+ * One count box for every "how many" (owner, 19 Dec 2026): − [typed number] +. Tap the number and
+ * type it (40 pipes = type 40, not 40 taps); − / + change it by one. `after(n)` is the small text
+ * beside the number ("pipes · 800 ft"); `onChange(n)` runs on every change (typing too).
+ * Returns { el, input, value() }.
+ */
+export function countBox(id, { value = 0, min = 0, max = 5000, decimal = false, after = () => '', onChange, lessLabel = 'One less', moreLabel = 'One more', label: aria = 'How many' } = {}) {
+    const inp = input(id, { type: 'number', inputmode: decimal ? 'decimal' : 'numeric', min: String(min), max: String(max), step: decimal ? 'any' : '1', value: String(value), 'aria-label': aria, class: 'tt-input sh-step-in' });
+    const small = el('small', { text: after(Number(value) || 0) });
+    const read = () => {
+        const n = Number(inp.value);
+        if (inp.value === '' || !Number.isFinite(n)) return min > 0 ? min : 0;
+        return Math.min(max, Math.max(min, decimal ? Math.round(n * 10) / 10 : Math.floor(n)));
+    };
+    const changed = () => { const n = read(); small.textContent = after(n); onChange?.(n); };
+    const set = (n) => { inp.value = String(Math.min(max, Math.max(min, n))); changed(); };
+    inp.addEventListener('input', changed);
+    inp.addEventListener('focus', () => inp.select?.());
+    inp.addEventListener('blur', () => { if (String(read()) !== inp.value) { inp.value = String(read()); changed(); } });
+    const box = el('div', { class: 'sh-step' }, [
+        el('button', { type: 'button', class: 'sh-step-b', 'aria-label': lessLabel, text: '−', onclick: () => set(read() - 1) }),
+        el('span', { class: 'sh-step-v' }, [inp, small]),
+        el('button', { type: 'button', class: 'sh-step-b', 'aria-label': moreLabel, text: '+', onclick: () => set(read() + 1) })
+    ]);
+    return { el: box, input: inp, value: read };
+}
+
 /** Radio pills (one choice). options: [{ key, label }] */
 export function seg(name, options, value, onChange) {
     return el('div', { class: 'tt-seg is-wrap', role: 'radiogroup' }, options.map((o) => {
@@ -109,22 +136,48 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
     return { body, say, close, requestClose, setSub: (t) => { subEl.textContent = t; }, scroller, isDirty: dirty };
 }
 
-/** A row that opens to show more (people, bits…). */
-export function item({ avatar, title, subText, pill, bodyKids, cls = '' }) {
+/**
+ * ✏️ Edit and 🗑 Delete on a saved row (owner, 19 Dec 2026: "every saved entry shows them").
+ * Give only the ones this person may use; both are 44 px icon buttons.
+ */
+export function rowIcons({ onEdit = null, onDelete = null, what = 'entry' } = {}) {
+    if (!onEdit && !onDelete) return null;
+    return el('span', { class: 'tt-rowacts' }, [
+        onEdit ? el('button', { type: 'button', class: 'tt-icon-btn tt-ra-edit', 'aria-label': `Edit this ${what}`, title: 'Edit', onclick: (e) => { e.stopPropagation(); onEdit(e); } }, [icon('pencil')]) : null,
+        onDelete ? el('button', { type: 'button', class: 'tt-icon-btn tt-ra-del', 'aria-label': `Delete this ${what}`, title: 'Delete', onclick: (e) => { e.stopPropagation(); onDelete(e); } }, [icon('trash-2')]) : null
+    ]);
+}
+
+/**
+ * A row that opens to show more (people, bits…).
+ * icons: { edit: true, del: true, what } puts ✏️ / 🗑 on the row itself. They open the row and use
+ * what is already inside it (its form, its red Delete button), so there is still one way to do each.
+ */
+export function item({ avatar, title, subText, pill, bodyKids, cls = '', icons = null }) {
     const main = el('span', { class: 'tt-row-main' }, [el('strong', { text: title }), subText ? el('small', { text: subText }) : null]);
     if (!bodyKids) return el('div', { class: `tt-item ${cls}` }, [el('div', { class: 'tt-row is-static' }, [avatar, main, pill])]);
     const bodyEl = el('div', { class: 'tt-item-body', hidden: true });
     const row = el('button', { type: 'button', class: 'tt-row', 'aria-expanded': 'false' }, [
         avatar, main, pill, el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
     ]);
-    const wrap = el('div', { class: `tt-item ${cls}` }, [row, bodyEl]);
-    row.addEventListener('click', () => {
-        const open = bodyEl.hidden;
+    const setOpen = (open) => {
         if (open && !bodyEl.childNodes.length) { bodyEl.append(...[].concat(typeof bodyKids === 'function' ? bodyKids() : bodyKids).filter(Boolean)); paintIcons(); }
         bodyEl.hidden = !open;
         wrap.classList.toggle('is-open', open);
         row.setAttribute('aria-expanded', String(open));
-    });
+    };
+    const ra = icons ? rowIcons({
+        what: icons.what || 'entry',
+        onEdit: icons.edit ? () => {
+            setOpen(true);
+            const f = bodyEl.querySelector('input:not([type=hidden]):not([readonly]):not([tabindex="-1"]), select, textarea');
+            bodyEl.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+            setTimeout(() => f?.focus?.(), 60);
+        } : null,
+        onDelete: icons.del ? () => { setOpen(true); bodyEl.querySelector('.tt-btn.is-danger')?.click(); } : null
+    }) : null;
+    const wrap = el('div', { class: `tt-item ${cls}${ra ? ' has-icons' : ''}` }, [ra ? el('div', { class: 'tt-item-top' }, [row, ra]) : row, bodyEl]);
+    row.addEventListener('click', () => setOpen(bodyEl.hidden));
     return wrap;
 }
 

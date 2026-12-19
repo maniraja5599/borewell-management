@@ -479,7 +479,7 @@ function lineRow(app, a, x, sh, fmt) {
     const ln = x.ln;
     const e = ln.entry;
     const row = el('div', { class: 'ag-line is-money' });
-    const undo = isOwnerOrLocal() ? el('button', { type: 'button', class: 'ag-undo', 'aria-label': 'Remove this entry' }, [icon('x')]) : null;
+    const undo = isOwnerOrLocal() ? el('button', { type: 'button', class: 'ag-undo', 'aria-label': 'Delete this entry' }, [icon('trash-2')]) : null;
     undo?.addEventListener('click', () => {
         if (undo.dataset.sure === '1') { removeAgentPayment(a.id, e.id); app.showToast('Entry removed'); return; }
         undo.dataset.sure = '1';
