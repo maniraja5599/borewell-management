@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.97.0",
+        "date": "2026-12-20",
+        "headline": "💰 Expenses: one page per day",
+        "items": [
+            {
+                "icon": "calendar-days",
+                "title": "Spent today",
+                "text": "Expenses opens on today: Diesel, Staff, Other. ‹ › for other days. New tiles: Staff advance and Spares."
+            },
+            {
+                "icon": "book-open",
+                "title": "Day book",
+                "text": "Cash at start + Got − Spent = Cash in hand tonight. Count your cash and check."
+            },
+            {
+                "icon": "wallet",
+                "title": "Cash in hand on Home",
+                "text": "How much company cash is with you and with each manager, now. Their spending shows in your Expenses."
+            }
+        ]
+    },
+    {
         "version": "2.96.0",
         "date": "2026-12-20",
         "headline": "👷 Staff: each person's account",

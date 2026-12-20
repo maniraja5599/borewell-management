@@ -15698,3 +15698,38 @@ html.kb-fit .bb-foot { position: static; box-shadow: none; }
 .sp-share { width: 420px; padding: 16px; background: #fff; font-family: Inter, sans-serif; }
 .sp-share-h { display: flex; flex-direction: column; gap: 2px; } .sp-share-h strong { font: 800 18px/1.2 Inter, sans-serif; color: #0f172a; } .sp-share-h span { font: 600 13px/1.3 Inter, sans-serif; color: #64748b; }
 .sp-share .sp-book { border: 1px solid #e5e7eb; border-radius: 12px; }
+
+/* ---- Expenses one page per day + Day book; Home Cash in hand (owner 20 Dec 2026) ---- */
+.ex-date { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ex-date-l { position: relative; flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; font: 800 15px/1.2 Inter, sans-serif; color: #0f172a; cursor: pointer; overflow: hidden; }
+.ex-date-l input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; }
+.ex-month { margin: 6px 0 0; font: 600 12px/1.3 Inter, sans-serif; color: #64748b; }
+.ex-tiles { grid-template-columns: repeat(4, 1fr); }
+.ex-tile { font-size: 12px; padding: 10px 2px 8px; text-align: center; line-height: 1.2; }
+.ex-bk { margin-top: 8px; padding: 0; overflow: hidden; }
+.ex-bk-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-top: 1px solid #eef1ef; }
+.ex-bk-r:first-child { border-top: 0; }
+.ex-bk-r > span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ex-bk-r strong { font: 700 14px/1.3 Inter, sans-serif; color: #0f172a; }
+.ex-bk-r small { font: 600 12px/1.3 Inter, sans-serif; color: #64748b; overflow-wrap: anywhere; }
+.ex-bk-r b { flex: none; font: 800 14.5px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #0f172a; }
+.ex-bk-r.is-in b { color: #15803d; } .ex-bk-r.is-out b { color: #b91c1c; } .ex-bk-r.is-zero b { color: #94a3b8; font-weight: 700; font-size: 12.5px; }
+.ex-bk-r.is-end { background: #f0fdf4; } .ex-bk-r.is-end strong { font-size: 15px; } .ex-bk-r.is-end b { font-size: 18px; color: #14532d; }
+.hm-cash { gap: 2px; border-color: #bbf7d0; }
+.hm-cash-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 4px; }
+.hm-cash-top strong { font: 800 20px/1.2 Inter, sans-serif; color: #14532d; font-variant-numeric: tabular-nums; }
+.hm-cash-r { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid #f1f5f9; cursor: pointer; }
+.hm-cash-av { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #dcfce7; color: #14532d; display: inline-flex; align-items: center; justify-content: center; font: 800 11px/1 Inter, sans-serif; }
+.hm-cash-n { flex: 1; min-width: 0; font: 700 14px/1.3 Inter, sans-serif; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-cash-r strong { font: 800 15px/1.2 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-cash .is-red { color: #b91c1c; }
+.hm-cash-wait { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: #fffbeb; font: 600 13px/1.3 Inter, sans-serif; color: #92400e; cursor: pointer; }
+.hm-cash-wait strong { flex: none; font-weight: 800; }
+.smp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.smp-p { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; font-family: Inter, sans-serif; min-width: 0; }
+.smp-p.is-on { border: 2px solid #15803d; background: #f0fdf4; }
+.smp-p .sf-av { width: 34px; height: 34px; font-size: 12px; }
+.smp-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.smp-t strong { font: 800 13.5px/1.2 Inter, sans-serif; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smp-t .sf-money { display: block; max-width: none; font: 700 11.5px/1.2 Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smp-t .sf-money.is-owe { color: #b45309; } .smp-t .sf-money.is-pay { color: #15803d; } .smp-t .sf-money.is-ok { color: #64748b; }

@@ -1,9 +1,10 @@
 // Expenses (option C, owner 18 Dec 2026) in a real phone-sized browser.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   npm run e2e:cash                                     (in another)
-// Part A: a phone without the cloud (owner): Spent in <month>, six pictures, the amount keypad
-//         (Cash + today already picked), Other's own categories, Diesel = the one diesel form,
-//         Wages = Attendance & wages, categories, widths, reload.
+// Part A: a phone without the cloud (owner): one page per day (Today · date bar, Spent today),
+//         eight pictures, the amount keypad (Cash + today already picked), Spares tile + Other's own
+//         categories, Diesel = the one diesel form, Wages = pick a staff, a past day, Day book,
+//         categories, widths, reload.
 // Part B: a manager (role from the cloud, cloud traffic blocked): Company cash with you (cash from
 //         the owner + customer cash − spent), Give cash back to owner waits for Received ✓.
 // Part C: the owner with rigs: Staff → Company cash with staff → Give; Received ✓ in Expenses.
@@ -47,12 +48,12 @@ async function openExpenses() {
 // ---------------------------------------------------------------- Part A: no cloud (owner)
 await freshCompany();
 
-await step('A1 Menu → Expenses: Spent in <month>, Diesel / Wages / Other, six pictures', async () => {
+await step('A1 Menu → Expenses: Today, Spent today, Diesel / Staff / Other, eight pictures', async () => {
     const row = await openExpenses();
     const t = await topText();
     const tiles = await app(() => [...document.querySelectorAll('.ex-tile')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
-    check('A1a Expenses tile and page', row && /Expenses/.test(row) && /^Expenses/.test(t) && /Spent in/.test(t) && (await heroBig()) === '₹0', { row, t: t.slice(0, 200) });
-    check('A1b six pictures in order', tiles.join('|') === '⛽ Diesel|👷 Wages|🔧 Service|🍛 Food|🚚 Transport|➕ Other', tiles);
+    check('A1a Expenses tile and page', row && /Expenses/.test(row) && /^Expenses/.test(t) && /Today · /.test(t) && /Spent today/.test(t) && /so far/.test(t) && (await heroBig()) === '₹0', { row, t: t.slice(0, 200) });
+    check('A1b eight pictures in order', tiles.join('|') === '⛽ Diesel|🤝 Staff advance|👷 Wages|🍛 Food|🔧 Service|🚚 Transport|⚙️ Spares|➕ Other', tiles);
     check('A1c no old buttons (Cash received / Hand over / Customer payment)', !/Cash received|Hand over|Customer payment/.test(t), t.slice(0, 600));
 });
 
@@ -69,18 +70,20 @@ await step('A2 Food: keypad, Cash and Today already picked, Save', async () => {
     await p.screenshot({ path: `${OUT}/cash-pad.png` });
     await padSave();
     const t = await topText();
-    check('A2b ₹500 typed, ⌫ works, saved: Spent ₹500, Food in Recent', amt === '₹500' && /Save ₹500/.test(amt2) && (await heroBig()) === '₹500' && /Food 18|Food \d/.test(t) && /−₹500/.test(t), { amt, amt2, t: t.slice(0, 500) });
+    check('A2b ₹500 typed, ⌫ works, saved: Spent today ₹500, Food in Today', amt === '₹500' && /Save ₹500/.test(amt2) && (await heroBig()) === '₹500' && /TODAY 1 Food −₹500/i.test(t), { amt, amt2, t: t.slice(0, 500) });
 });
 
-await step('A3 Other: its own categories (Spares, Bike, Other), UPI, + Note', async () => {
+await step('A3 Spares has its own picture; Other keeps Bike / Other; UPI, + Note', async () => {
     await tile('other'); await wait(300);
     const cats = await app(() => [...document.querySelectorAll('.ap-cats .ap-chip')].map((c) => c.textContent.trim()));
-    await clickText('Spares'); await clickText('UPI'); await clickText('+ Note');
+    await closeTop(); await wait(200);
+    await tile('spares'); await wait(300);
+    await clickText('UPI'); await clickText('+ Note');
     await typeInto('apNote', 'Hose clip');
     await keys('2000');
     await padSave();
     const t = await topText();
-    check('A3 Other offers Spares/Bike/Other (not Food/Service), saved as Spares, UPI, note', cats.join('|') === 'Spares|Bike|Other' && /Spares .*paid by UPI · Hose clip/.test(t) && (await heroBig()) === '₹2,500', { cats, t: t.slice(0, 600) });
+    check('A3 Other offers Bike/Other (not Spares/Food/Service); Spares saved, UPI, note', cats.join('|') === 'Bike|Other' && /Spares .*paid by UPI · Hose clip/.test(t) && (await heroBig()) === '₹2,500', { cats, t: t.slice(0, 600) });
 });
 
 await step('A4 Diesel picture opens the one diesel form; totals split Diesel / Other', async () => {
@@ -100,10 +103,13 @@ await step('A4 Diesel picture opens the one diesel form; totals split Diesel / O
     check('A4b the next diesel suggests the old bunk name', opts.includes('IOC Mohanur'), opts);
 });
 
-await step('A5 Wages opens Attendance & wages (wages are paid there)', async () => {
+await step('A5 Wages and Staff advance ask Who? (no staff yet → Add staff)', async () => {
     await tile('wages'); await wait(400);
     const t = await topText();
-    check('A5 Wages → Attendance & wages', /^Attendance & wages/.test(t), t.slice(0, 120));
+    await closeTop(); await wait(200);
+    await tile('advance'); await wait(400);
+    const t2 = await topText();
+    check('A5 Wages / Staff advance → Who? with Add staff', /^Wages Who\?/.test(t) && /Add staff/.test(t) && /^Staff advance Who\?/.test(t2), { t: t.slice(0, 120), t2: t2.slice(0, 120) });
     await closeTop(); await wait(200);
 });
 
@@ -115,7 +121,7 @@ await step('A6 Transport (not in the old list) and a date in the past', async ()
     await keys('300');
     await padSave();
     const t = await topText();
-    check('A6 Transport ₹300 on 1 Dec saved', /1 Dec/.test(chip) && /Transport 1 Dec 2026/.test(t), { chip, t: t.slice(0, 700) });
+    check('A6 Transport ₹300 on 1 Dec saved; the page moves to that day', /1 Dec/.test(chip) && /Spent on 1 Dec 2026 ₹300/.test(t) && /Transport −₹300/.test(t), { chip, t: t.slice(0, 700) });
 });
 
 await step('A7 owner adds a category; Other offers it', async () => {
@@ -150,7 +156,7 @@ await step('A9 menu line shows the month\'s spending; everything is still there 
     await wait(800);
     const row = await openExpenses();
     const n = await app(() => document.querySelectorAll('.tt-sheet .tt-list .tt-item').length);
-    check('A9 "Spent in Dec ₹7,125", entries kept', /Spent in Dec ₹7,425/.test(row || '') && n >= 4, { row, n });
+    check('A9 "Spent in Dec ₹7,425", back on today with its 3 entries', /Spent in Dec ₹7,425/.test(row || '') && n === 3, { row, n });
     await closeTop();
 });
 
@@ -240,6 +246,62 @@ await step('C2 owner ticks Received ✓ in Expenses: Ravi\'s cash goes down', as
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile, #rigWorkCard .rw-row')].find((x) => /^\s*Staff/.test(x.innerText))?.click()); await wait(500);
     const row = await app(() => [...document.querySelectorAll('.sf-cash-row')].find((r) => /Ravi/.test(r.innerText))?.innerText.replace(/\s+/g, ' ') || '');
     check('C2 waiting list in Expenses; after Received ✓ Ravi has ₹28,800', /Waiting for "Received ✓"/i.test(t) && /₹28,800/.test(row) && !/given back/.test(row), { row, t: t.slice(0, 500) });
+    await closeTop();
+});
+
+// ---------------------------------------------------------------- Part D: one page per day (owner 20 Dec 2026)
+await step('D1 Everyone shows "by Ravi"; tapping Ravi shows only his lines', async () => {
+    await openExpenses();
+    const chips = await app(() => [...document.querySelectorAll('input[name="caWho"]')].map((i) => i.closest('label')?.textContent.trim()));
+    const t = await topText();
+    await clickText('Ravi'); await wait(300);
+    const t2 = await topText();
+    const on = await app(() => document.querySelector('input[name="caWho"]:checked')?.closest('label')?.textContent.trim());
+    check('D1 chips Everyone / Me / Ravi / Kumar (customer cash); Ravi\'s Food ₹1,200 "by Ravi" under Everyone; Ravi\'s day alone',
+        chips.join('|') === 'Everyone|Me|Ravi|Kumar' && /Food by Ravi −₹1,200/.test(t) && on === 'Ravi' && /Food/.test(t2), { chips, on, t: t.slice(0, 700), t2: t2.slice(0, 500) });
+});
+
+await step('D2 Day book for Ravi: start + got − spent = cash in hand tonight', async () => {
+    await clickText('Day book'); await wait(300);
+    const r = await app(() => [...document.querySelectorAll('.tt-sheet .ex-bk-r')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    await p.screenshot({ path: `${OUT}/cash-daybook.png` });
+    const pick = (re) => r.find((x) => re.test(x)) || '';
+    check('D2 start ₹27,000, got ₹5,000, spent ₹3,200, tonight ₹28,800', /₹27,000$/.test(pick(/^Cash at start/)) && /\+ ₹5,000$/.test(pick(/^\+ Got/)) && /− ₹3,200$/.test(pick(/^− Spent/)) && /₹28,800$/.test(pick(/^Cash in hand tonight/)), r);
+    await clickText('Spent'); await wait(200);
+    await clickText('Everyone'); await wait(200);
+});
+
+await step('D3 Staff advance: pick Kumar → the one money form → in Expenses AND in Kumar\'s account', async () => {
+    await app((RIG) => {
+        const a = window.boreBillApp;
+        const list = a.loadFromStorage('borebill_workers') || [];
+        list.push({ id: 'wkr_kumar', name: 'Kumar', type: 'helper', code: 'W1', phone: '9876543210', rigId: RIG, status: 'active', joinedOn: '2026-12-01', wages: [{ from: '2026-12-01', perDay: 900 }], createdAt: '2026-12-01T08:00:00Z' });
+        a.saveToStorage('borebill_workers', list);
+    }, RIG);
+    await tile('advance'); await wait(400);
+    const names = await app(() => [...document.querySelectorAll('.smp-p strong')].map((x) => x.textContent.trim()));
+    await app(() => [...document.querySelectorAll('.smp-p')].find((b) => /Kumar/.test(b.innerText))?.click()); await wait(300);
+    await app(() => { const i = document.querySelector('.tt-sheet input[id^="atAmt"]'); i.value = '1500'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-form .tt-btn.is-pri')].pop()?.click()); await wait(500);
+    const t = await topText();
+    const saved = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash') || []).find((e) => e.type === 'advance' && e.workerId === 'wkr_kumar'));
+    await app(() => [...document.querySelectorAll('.tt-sheet .tt-list .tt-item')].find((x) => /Advance to Kumar/.test(x.innerText))?.querySelector('.tt-row')?.click()); await wait(300);
+    await clickText('Open account'); await wait(500);
+    const acc = await topText();
+    check('D3 Kumar picked, ₹1,500 advance in today\'s list (Kumar\'s account) and on his page',
+        names.includes('Kumar') && saved?.amount === 1500 && /Kumar's account/.test(t) && /−₹1,500/.test(t) && /^Kumar/.test(acc) && /₹1,500/.test(acc), { names, saved: !!saved, t: t.slice(0, 700), acc: acc.slice(0, 300) });
+    await closeTop(); await wait(200);
+    await closeTop(); await wait(200);
+});
+
+await step('D4 Home: Cash in hand · now with Me and Ravi; tap Ravi opens his Expenses', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-home')); await wait(400);
+    const rows = await app(() => [...document.querySelectorAll('#tab-home .hm-cash-r')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    const top = await app(() => document.querySelector('#tab-home .hm-cash-top')?.innerText.replace(/\s+/g, ' ') || '');
+    await p.screenshot({ path: `${OUT}/cash-home.png` });
+    await app(() => [...document.querySelectorAll('#tab-home .hm-cash-r')].find((x) => /Ravi/.test(x.innerText))?.click()); await wait(500);
+    const on = await app(() => document.querySelector('input[name="caWho"]:checked')?.closest('label')?.textContent.trim());
+    check('D4 home card rows Me (owner) + Ravi ₹28,800; tap opens Expenses on Ravi', /Cash in hand · now/i.test(top) && rows.some((r) => /Me \(owner\)/.test(r)) && rows.some((r) => /Ravi ₹28,800/.test(r)) && on === 'Ravi', { top, rows, on });
     await closeTop();
 });
 

@@ -1,5 +1,8 @@
 // Expenses (Menu → Expenses; owner picked C on the canvas, 18 Dec 2026): tap a picture, type the
-// amount, Save.
+// amount, Save. Owner 20 Dec 2026 (canvas Daily expense A1): ONE PAGE PER DAY (‹ date ›), "Spent today"
+// (Diesel · Staff · Other), eight tiles (+ Staff advance, + Spares), the day's lines, Everyone / Me /
+// each person chips (a manager's lines show "by Ravi"), and a Day book tab (cash at start + got −
+// spent = cash tonight). Staff advance / Wages tiles: pick who → the one money form (staffMoneyPick).
 //   Owner / office: "Spent in <month>" (Diesel · Wages · Other), six tiles (Diesel, Wages, Service, Food,
 //   Transport, Other), hand-overs waiting for "Received ✓", the entries (tap one to change it) and the
 //   categories. Cash given to staff and each person's cash are on the Staff page (staffPage.js).
@@ -18,10 +21,12 @@ import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
     PAID_BY, FROM, TO, LOCAL_HOLDER, categories, addCategory, renameCategory, removeCategory, makeEntry, markReceived,
-    undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers, spendSummary, entryTitle, entryLine, inr
+    undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers, spendSummary, daySpend, dayBook, entryTitle, entryLine, inr
 } from './cashMath.js';
 import { dieselEditor } from '../stock/dieselForm.js';
-import { openAttendance } from '../workers/attendanceUI.js';
+import { openStaffMoneyPick } from '../workers/staffMoneyPick.js';
+import { openStaffPerson } from '../workers/staffPerson.js';
+import { addDays } from '../workers/attendanceMath.js';
 
 export const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 function saveCash(app, list) {
@@ -35,7 +40,6 @@ const isReceiver = () => isOwnerOrLocal() || getRole() === 'office';
 const OFFICE = 'office';
 const LOCAL = 'local';
 const ICONS = { expense: 'receipt', diesel: 'fuel', in: 'arrow-down-left', handover: 'arrow-up-right', advance: 'hand-coins', wage: 'indian-rupee' };
-const PERIODS = [{ key: 'this', label: 'This month' }, { key: 'last', label: 'Last month' }, { key: 'all', label: 'All' }];
 
 function periodRange(key, today = todayYmd()) {
     const [y, m] = today.split('-').map(Number);
@@ -65,15 +69,26 @@ const monthLong = () => new Date().toLocaleString('en-IN', { month: 'long' });
 /** The six pictures (owner, 18 Dec 2026). cat: the expense category a tile saves to. */
 const TILES = [
     { key: 'diesel', label: 'Diesel', emoji: '⛽', ic: 'fuel' },
+    { key: 'advance', label: 'Staff advance', emoji: '🤝', ic: 'hand-coins' },
     { key: 'wages', label: 'Wages', emoji: '👷', ic: 'hard-hat', cat: { key: 'wages', label: 'Wages' } },
-    { key: 'service', label: 'Service', emoji: '🔧', ic: 'wrench', cat: { key: 'service', label: 'Service' } },
     { key: 'food', label: 'Food', emoji: '🍛', ic: 'utensils', cat: { key: 'food', label: 'Food' } },
+    { key: 'service', label: 'Service', emoji: '🔧', ic: 'wrench', cat: { key: 'service', label: 'Service' } },
     { key: 'transport', label: 'Transport', emoji: '🚚', ic: 'truck', cat: { key: 'transport', label: 'Transport' } },
+    { key: 'spares', label: 'Spares', emoji: '⚙️', ic: 'cog', cat: { key: 'spares', label: 'Spares' } },
     { key: 'other', label: 'Other', emoji: '➕', ic: 'plus' }
 ];
-const TILE_CATS = new Set(['wages', 'service', 'food', 'transport']);
+const TILE_CATS = new Set(['wages', 'service', 'food', 'transport', 'spares']);
+const ALL = 'all';
+const dayWords = (d) => {
+    const t = todayYmd();
+    const [y, m, dd] = d.split('-').map(Number);
+    const w = new Date(y, m - 1, dd).toLocaleString('en-IN', { weekday: 'short' });
+    const dm = `${dd} ${new Date(y, m - 1, dd).toLocaleString('en-IN', { month: 'short' })}`;
+    return d === t ? `Today · ${w} ${dm}` : d === addDays(t, -1) ? `Yesterday · ${dm}` : `${w} ${dm}`;
+};
+const timeOf = (iso) => { const d = iso ? new Date(iso) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''; };
 
-export function openCash(app, { start = null } = {}) {
+export function openCash(app, { start = null, who: startWho = null } = {}) {
     if (!can('expenses')) { app?.showToast?.(lockedText('Expenses')); return; }
     const rigs = visibleRigs();
     // Places: the rigs this person has; owner / office also "Office" (no rig). No cloud: one place.
@@ -81,8 +96,9 @@ export function openCash(app, { start = null } = {}) {
         ? [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(isReceiver() ? [{ key: OFFICE, label: 'Office' }] : [])]
         : [{ key: LOCAL, label: '' }];
     let place = places.some((p) => p.key === getCurrentRig()?.id) ? getCurrentRig().id : places[0].key;
-    let period = 'this';
-    let shown = 40;
+    let day = todayYmd();
+    let view = 'spent'; // 'spent' | 'book'
+    let who = isReceiver() ? (startWho || ALL) : me().id; // whose lines: everyone, or one person's
 
     const rigIdOf = (p) => (p === OFFICE || p === LOCAL ? null : p);
     const placeName = (rigId) => (rigId ? (rigs.find((r) => r.id === rigId)?.name || 'Rig') : (rigs.length ? 'Office' : ''));
@@ -170,6 +186,7 @@ export function openCash(app, { start = null } = {}) {
         const res = makeEntry({ type: 'expense', category: v.category, amount: v.amount, paidBy: v.paidBy, date: v.date, note: v.note, rigId: rigIdOf(place) }, { me: me(), cats });
         if (res.error) return res.error;
         if (!upsert(res.entry)) return 'Could not save. Try again.';
+        day = res.entry.date;
         sheet.say(`${entryTitle(res.entry)} · ${inr(res.entry.amount)} added.`, true);
         render();
         cashChanged();
@@ -183,13 +200,20 @@ export function openCash(app, { start = null } = {}) {
                 rigId: rigIdOf(place), withSource: true,
                 say: (x) => d.say(x),
                 onCancel: () => d.close(),
-                onSaved: (e) => { d.close(); sheet.say(`${entryTitle(e)}${e.amount ? ` · ${inr(e.amount)}` : ''} added.`, true); render(); cashChanged(); }
+                onSaved: (e) => { d.close(); day = e.date || day; sheet.say(`${entryTitle(e)}${e.amount ? ` · ${inr(e.amount)}` : ''} added.`, true); render(); cashChanged(); }
             }));
             paintIcons();
             return;
         }
-        // Wages are paid in Attendance & wages (it knows each worker's days and advances).
-        if (t.key === 'wages' && can('workers')) { openAttendance(app, { tab: 'wages' }); return; }
+        // Staff advance / Wages: pick who → the one money form; it lands in that person's account too.
+        if ((t.key === 'advance' || t.key === 'wages') && can('workers')) {
+            openStaffMoneyPick(app, t.key === 'advance' ? 'advance' : 'wage', {
+                place: place === LOCAL ? null : place,
+                onSaved: (e, text) => { day = e.date; sheet.say(text, true); render(); }
+            });
+            return;
+        }
+        if (t.key === 'advance') { app?.showToast?.(lockedText('Staff')); return; }
         const own = categories(app.brand);
         if (t.key === 'other') {
             // Other: the company's other categories (Spares, Bike, … and Other)
@@ -216,27 +240,79 @@ export function openCash(app, { start = null } = {}) {
     }
 
     // ------------------------------------------------------------------ parts
+    /** Whose lines are shown: everyone, or one person (owner / office tap a chip). */
+    const mineOrWho = (e) => (who === ALL ? true : e.holderId === who);
+    const inPlace = (e) => (place === LOCAL ? true : place === OFFICE ? !e.rigId : e.rigId === place);
+
     function hero(all) {
-        if (isReceiver()) {
-            const s = spendSummary(all, { rigId: place === LOCAL ? null : place, ...periodRange('this') });
-            const wages = s.byCategory.find((c) => c.key === 'wages')?.amount || 0;
-            const diesel = s.diesel.amount;
-            const mini = (t, v) => el('div', {}, [el('small', { text: t }), el('strong', { text: inr(v) })]);
-            return el('div', { class: 'tt-card ex-hero' }, [
-                el('small', { text: `Spent in ${monthLong()}` }),
-                el('strong', { class: 'ex-big', text: inr(s.total) }),
-                el('div', { class: 'ex-mini' }, [mini('Diesel', diesel), mini('Wages', wages), mini('Other', s.total - diesel - wages)])
-            ]);
-        }
+        const ds = daySpend(all.filter(inPlace), { day, holderId: who === ALL ? null : who });
+        const month = spendSummary(all.filter(inPlace), { start: `${day.slice(0, 8)}01`, end: day, holderId: who === ALL ? null : who });
+        const mini = (t, v) => el('div', {}, [el('small', { text: t }), el('strong', { text: inr(v) })]);
+        const spent = el('div', { class: 'tt-card ex-hero' }, [
+            el('small', { text: day === todayYmd() ? 'Spent today' : `Spent on ${shortDate(day)}` }),
+            el('strong', { class: 'ex-big', text: inr(ds.total) }),
+            el('div', { class: 'ex-mini' }, [mini('Diesel', ds.diesel), mini('Staff', ds.staff), mini('Other', ds.other)]),
+            el('p', { class: 'ex-month', text: `${new Date(`${day}T00:00:00`).toLocaleString('en-IN', { month: 'long' })} so far ${inr(month.total)}` })
+        ]);
+        if (isReceiver()) return [spent];
         const b = cashBook(all, app.history || [], me().id);
-        return el('div', { class: 'tt-card ex-hero is-staff' }, [
+        return [el('div', { class: 'tt-card ex-hero is-staff' }, [
             el('small', { text: 'Company cash with you' }),
             el('strong', { class: `ex-big ca-bal${b.balance < 0 ? ' is-neg' : ''}`, text: inr(b.balance) }),
             el('p', { class: 'ex-line', text: [`Got ${inr(b.received)} from owner`, b.collected ? `from customers ${inr(b.collected)}` : '', `spent ${inr(b.spent)}`, `gave back ${inr(b.handedOver)}`].filter(Boolean).join(' · ') }),
             b.pendingCount ? el('p', { class: 'wk-warn' }, [icon('clock'), el('span', { text: `${inr(b.pending)} given back, waiting for the owner's "Received ✓". Still counted with you.` })]) : null,
             b.balance < 0 ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: 'Spent more than you had. Ask the owner to add the cash given to you.' })]) : null
+        ]), spent];
+    }
+
+    function dateBar() {
+        const t = todayYmd();
+        const box = input('caDay', { type: 'date', value: day, max: t, 'aria-label': 'Pick a day' });
+        box.addEventListener('change', () => { if (box.value && box.value <= t) { day = box.value; render(); } });
+        return el('div', { class: 'ex-date' }, [
+            el('button', { type: 'button', class: 'tt-icon-btn', 'aria-label': 'Day before', onclick: () => { day = addDays(day, -1); render(); } }, [icon('chevron-left')]),
+            el('label', { class: 'ex-date-l' }, [el('span', { text: dayWords(day) }), box]),
+            el('button', { type: 'button', class: 'tt-icon-btn', 'aria-label': 'Next day', disabled: day >= t, onclick: () => { if (day < t) { day = addDays(day, 1); render(); } } }, [icon('chevron-right')])
         ]);
     }
+
+    /** Everyone / Me / each person who has cash lines (owner / office only). */
+    function whoChips(all) {
+        if (!isReceiver()) return null;
+        const hs = holders(all.filter(inPlace), app.history || [], me()).filter((h) => h.id);
+        if (hs.length < 2 && who === ALL) return null;
+        const mine = hs.filter((h) => h.id === me().id);
+        const others = hs.filter((h) => h.id !== me().id);
+        const opts = [{ key: ALL, label: 'Everyone' }, ...mine.map((h) => ({ key: h.id, label: 'Me' })), ...others.map((h) => ({ key: h.id, label: h.name }))];
+        if (!opts.some((o) => o.key === who)) who = ALL;
+        return seg('caWho', opts, who, (v) => { who = v; render(); });
+    }
+
+    function bookView(all) {
+        const holder = who === ALL ? me().id : who;
+        const d = dayBook(all, app.history || [], holder, day);
+        const name = holder === me().id ? 'You' : (holders(all, app.history || [], null).find((h) => h.id === holder)?.name || 'They');
+        const line = (t, sub, v, cls = '') => el('div', { class: `ex-bk-r ${cls}` }, [el('span', {}, [el('strong', { text: t }), sub ? el('small', { text: sub }) : null]), el('b', { text: v })]);
+        const rows = d.lines.map((l) => {
+            const e = l.entry;
+            const t = l.kind === 'collection' ? `Bill payment · ${l.bill.custName || l.bill.billNo}` : entryTitle(e);
+            const sub = [timeOf(e?.createdAt), l.kind === 'collection' ? l.bill.billNo : entryLine(e)].filter(Boolean).join(' · ');
+            const v = l.amount > 0 ? `+ ${inr(l.amount)}` : l.amount < 0 ? `− ${inr(-l.amount)}` : (e?.type === 'handover' ? 'waiting' : 'not cash');
+            return line(t, sub, v, l.amount > 0 ? 'is-in' : l.amount < 0 ? 'is-out' : 'is-zero');
+        });
+        return [
+            el('div', { class: 'tt-card ex-bk' }, [
+                line('Cash at start', 'Left from the days before', inr(d.start)),
+                line('+ Got', 'Bill payments in cash, cash given', `+ ${inr(d.got)}`, 'is-in'),
+                line('− Spent', 'Paid in cash, cash given back', `− ${inr(d.spent)}`, 'is-out'),
+                line(day === todayYmd() ? 'Cash in hand tonight' : 'Cash at the end of the day', `${name}: count the cash, does it match?`, inr(d.end), 'is-end')
+            ]),
+            label('All of the day', d.lines.length || null),
+            d.lines.length ? el('div', { class: 'tt-card ex-bk' }, rows) : el('p', { class: 'tt-empty', text: 'No cash in or out on this day.' }),
+            who === ALL && isReceiver() ? el('p', { class: 'ca-note', text: 'This is your own cash. Tap a name above to see theirs.' }) : null
+        ];
+    }
+
     function tiles() {
         return [
             el('div', { class: 'sh-lab', text: 'ADD · TAP ONE' }),
@@ -266,11 +342,15 @@ export function openCash(app, { start = null } = {}) {
         return item({
             avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type}`, 'aria-hidden': 'true' }, [icon(ICONS[e.type] || 'receipt')]),
             title: entryTitle(e),
-            subText: [shortDate(e.date), !mine ? e.holderName : '', entryLine(e)].filter(Boolean).join(' · '),
+            subText: [!mine && e.holderName ? `by ${e.holderName}` : '', (e.type === 'advance' || e.type === 'wage') && e.workerName ? `${e.workerName.split(' · ')[0]}'s account` : '',
+                e.type === 'diesel' && e.vehicleId && e.litres ? `tank +${Number(e.litres).toLocaleString('en-IN')} L` : '', entryLine(e)].filter(Boolean).join(' · '),
             pill: pill(amt, e.type === 'in' ? 'is-ok' : e.type === 'handover' && !e.receivedAt ? 'is-warn' : 'is-muted'),
             icons: { what: 'entry', edit: e.type !== 'advance' && e.type !== 'wage' && mayEdit(e) && !e.receivedAt, del: isOwnerOrLocal() },
             bodyKids: () => [
-                e.type === 'advance' || e.type === 'wage' ? el('p', { class: 'ca-note', text: 'Given from Attendance & wages. The owner can delete it here if it was a mistake.' })
+                e.type === 'advance' || e.type === 'wage' ? el('div', {}, [
+                    el('p', { class: 'ca-note', text: `It is in ${e.workerName ? e.workerName.split(' · ')[0] : 'their'}'s account too. The owner can delete it here if it was a mistake.` }),
+                    e.workerId && can('workers') ? btn('Open account', { ic: 'hard-hat', onclick: () => openStaffPerson(app, e.workerId) }) : null
+                ])
                     : mayEdit(e) && !e.receivedAt ? entryForm(e.type, e, null) : el('p', { class: 'ca-note', text: e.receivedAt
                     ? (isReceiver() ? 'Received. Tap "Not received" to change it.' : 'Received — only the owner or office can change it.')
                     : e.type === 'handover' && e.holderId === me().id ? 'A hand-over cannot be changed once saved. Ask the owner if it is wrong.'
@@ -333,22 +413,24 @@ export function openCash(app, { start = null } = {}) {
 
     function render() {
         const all = readCash().filter((e) => e && !e.deleted);
-        const r = periodRange(period);
-        const here = all.filter((e) => (place === LOCAL ? true : place === OFFICE ? !e.rigId : e.rigId === place) && e.date >= r.start && e.date <= r.end)
-            .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const today = all.filter((e) => inPlace(e) && mineOrWho(e) && e.date === day)
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         const where = placeName(rigIdOf(place));
         sheet.setSub(isReceiver() ? (where || 'Tap what you spent on') : `${me().name || 'You'}${where ? ` · ${where}` : ''}`);
         sheet.body.replaceChildren(...[
-            places.length > 1 ? seg('caPlace', places, place, (v) => { place = v; shown = 40; render(); }) : null,
-            hero(all),
-            ...tiles(),
-            !isReceiver() ? btn('Give cash back to owner', { kind: 'soft', ic: 'arrow-up-right', cls: 'tt-wide ex-back', onclick: giveBack }) : null,
-            ...(isReceiver() ? waiting(all) : []),
-            label(period === 'this' ? 'Recent' : 'Entries', here.length || null),
-            seg('caPeriod', PERIODS, period, (v) => { period = v; shown = 40; render(); }),
-            here.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, here.slice(0, shown).map(row))]) : el('p', { class: 'tt-empty', text: 'Nothing yet. Tap a picture above.' }),
-            here.length > shown ? btn(`Show ${Math.min(40, here.length - shown)} more`, { cls: 'tt-wide', onclick: () => { shown += 40; render(); } }) : null,
-            isOwnerOrLocal() ? categoriesFold() : null
+            places.length > 1 ? seg('caPlace', places, place, (v) => { place = v; render(); }) : null,
+            dateBar(),
+            seg('caView', [{ key: 'spent', label: 'Spent' }, { key: 'book', label: 'Day book' }], view, (v) => { view = v; render(); }),
+            whoChips(all),
+            ...(view === 'book' ? bookView(all) : [
+                ...hero(all),
+                ...tiles(),
+                !isReceiver() ? btn('Give cash back to owner', { kind: 'soft', ic: 'arrow-up-right', cls: 'tt-wide ex-back', onclick: giveBack }) : null,
+                ...(isReceiver() ? waiting(all) : []),
+                label(day === todayYmd() ? 'Today' : shortDate(day), today.length || null),
+                today.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, today.map(row))]) : el('p', { class: 'tt-empty', text: 'Nothing on this day. Tap a picture above.' }),
+                isOwnerOrLocal() ? categoriesFold() : null
+            ])
         ].filter(Boolean));
         paintIcons();
     }

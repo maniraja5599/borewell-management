@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     categories, addCategory, renameCategory, removeCategory, makeEntry, markReceived, undoReceived, cashEffect,
-    collections, cashBook, holders, adoptLocalEntries, pendingHandovers, spendSummary, bunkNames, entryTitle, entryLine, DEFAULT_CATEGORIES
+    collections, cashBook, holders, adoptLocalEntries, pendingHandovers, spendSummary, daySpend, dayBook, bunkNames, entryTitle, entryLine, DEFAULT_CATEGORIES
 } from '../src/features/cash/cashMath.js';
 
 const NOW = new Date('2026-11-22T10:00:00');
@@ -159,5 +159,30 @@ describe('signed in after making entries', () => {
         expect(next[1]).toBe(other);
         expect(adoptLocalEntries([other], MGR, NOW)).toBeNull();
         expect(adoptLocalEntries([local], { id: 'me', name: 'Me' }, NOW)).toBeNull();
+    });
+});
+
+describe('one day (Expenses day page and Day book, owner 20 Dec 2026)', () => {
+    const list = [
+        mk({ type: 'in', amount: 10000, date: '2026-11-19' }),                                     // owner gave Ravi 10,000
+        mk({ type: 'expense', category: 'food', amount: 600, date: '2026-11-20' }),
+        mk({ type: 'diesel', litres: 20, rate: 100, date: '2026-11-20' }),
+        mk({ type: 'advance', workerId: 'w1', workerName: 'Kumar', amount: 1000, date: '2026-11-20' }),
+        mk({ type: 'expense', category: 'service', amount: 500, paidBy: 'upi', date: '2026-11-20' }), // UPI: not cash
+        mk({ type: 'expense', category: 'food', amount: 300, date: '2026-11-21' }),
+        mk({ type: 'expense', category: 'food', amount: 999, date: '2026-11-20' }, { me: OWN })
+    ];
+    it('daySpend: diesel, staff, other for one day, one person or everyone', () => {
+        expect(daySpend(list, { day: '2026-11-20', holderId: 'u-m' })).toEqual({ total: 4100, diesel: 2000, staff: 1000, other: 1100, count: 4 });
+        expect(daySpend(list, { day: '2026-11-20' }).total).toBe(5099);
+        expect(daySpend(list, { day: '2026-11-20', rigId: 'r2' }).total).toBe(0);
+    });
+    it('dayBook: cash at start + got − spent = cash tonight; UPI lines shown but not counted', () => {
+        const bills = [bill('b1', [{ id: 'p1', mode: 'Cash', amount: 2500, date: '2026-11-20', by: { id: 'u-m', name: 'Ravi' } }])];
+        const d = dayBook(list, bills, 'u-m', '2026-11-20');
+        expect(d).toMatchObject({ start: 10000, got: 2500, spent: 3600, end: 8900 });
+        expect(d.lines).toHaveLength(5);
+        expect(d.lines.some((l) => l.amount === 0 && l.entry?.paidBy === 'upi')).toBe(true);
+        expect(dayBook(list, bills, 'u-m', '2026-11-21')).toMatchObject({ start: 8900, got: 0, spent: 300, end: 8600 });
     });
 });

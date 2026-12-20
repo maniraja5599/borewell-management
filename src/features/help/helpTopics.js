@@ -126,19 +126,19 @@ export const HELP_TOPICS = [
         go: null, words: 'staff worker workers attendance present absent half day wages salary monthly advance coolie labour operator driver helper payroll aadhaar licence address reference passbook account'
     },
     {
-        id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses: tap a picture, type the amount',
-        short: 'Diesel, wages, food, service: tap the picture, type the amount, Save.',
+        id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses: one page per day',
+        short: 'Diesel, staff advance, food, service: tap the picture, type the amount, Save. ‹ › for other days.',
         steps: [
-            'Tap Menu, then Expenses. The top shows what was spent this month: Diesel, Wages, Other.',
-            'Tap a picture: Diesel, Wages, Service, Food, Transport or Other. Type the amount on the keypad. Cash and today are already picked (tap UPI or the date to change). Tap Save.',
-            'Diesel opens the diesel form (vehicle, litres, rate). Wages opens Attendance & wages. Other: pick Spares, Bike or your own type first.',
-            'Tap an entry under Recent to change it. The owner can delete a wrong one.',
-            'Owner: give cash to a manager from Staff → Give cash. Each person\'s cash is shown there.',
-            'Manager: the top shows Company cash with you. Tap Give cash back to owner; the owner ticks Received ✓ in Expenses.'
+            'Tap Menu, then Expenses. It opens on today: Spent today (Diesel, Staff, Other). ‹ › or tap the date for another day.',
+            'Tap a picture: Diesel, Staff advance, Wages, Food, Service, Transport, Spares or Other. Type the amount, tap Save.',
+            'Staff advance and Wages: tap who, then the amount. It also goes into that person\'s account on the Staff page.',
+            'Owner: Everyone / Me / a manager\'s name shows whose lines. A manager\'s lines say "by" and their name.',
+            'Day book: Cash at start + Got − Spent = Cash in hand tonight. Count the cash and check it matches.',
+            'Manager: the top shows Company cash with you. Tap Give cash back to owner; the owner ticks Received ✓. Home shows Cash in hand for everyone.'
         ],
-        example: 'Owner gives Murugan ₹20,000. He pays Food ₹1,200 and Service ₹6,500 → Company cash with you ₹12,300. He gives back ₹2,000 → ₹10,300 after the owner ticks Received ✓.',
-        ui: ['Expenses', 'Spent in', 'Recent', 'How much?', 'Company cash with you', 'Give cash back to owner', 'Give cash', 'Received ✓'],
-        go: null, words: 'expense expenses cash spent kharcha food repair service transport diesel wages petty cash hand over give cash back keypad'
+        example: 'Morning ₹12,000 + bill cash ₹25,000 − diesel ₹19,000 − advance to Kumar ₹2,000 − service ₹1,000 = Cash in hand tonight ₹15,000.',
+        ui: ['Expenses', 'Spent today', 'Staff advance', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Company cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand · now'],
+        go: null, words: 'expense expenses daily day book cash in hand spent kharcha food repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
     },
     {
         id: 'pipe-stock', group: 'money', icon: 'cylinder', title: 'Stock: pipes, other items, pipe report',

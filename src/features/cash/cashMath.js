@@ -288,9 +288,10 @@ export function pendingHandovers(entries, { to = null } = {}) {
  * Money spent in a period (expenses + diesel, any payment way), for one rig, the office (rigId 'office')
  * or everything (null). { total, count, byCategory: [{ key, label, amount, count }], diesel: { litres, amount, rate, count } }
  */
-export function spendSummary(entries, { rigId = null, start = '', end = '9999-12-31' } = {}) {
+export function spendSummary(entries, { rigId = null, start = '', end = '9999-12-31', holderId = null } = {}) {
     const list = (entries || []).filter((e) => e && !e.deleted && ['expense', 'diesel', 'advance', 'wage'].includes(e.type)
         && e.date >= start && e.date <= end
+        && (!holderId || e.holderId === holderId)
         && (rigId === null || (rigId === 'office' ? !e.rigId : e.rigId === rigId)));
     const cats = new Map();
     const diesel = { litres: 0, amount: 0, rate: null, count: 0, pricedLitres: 0 };
@@ -318,6 +319,38 @@ export function spendSummary(entries, { rigId = null, start = '', end = '9999-12
     if (diesel.count) byCategory.unshift({ key: 'diesel', label: 'Diesel', amount: diesel.amount, count: diesel.count });
     byCategory.sort((a, b) => b.amount - a.amount);
     return { total, count: list.length, byCategory, diesel };
+}
+
+/**
+ * One day's spending in three parts (Expenses "Spent today", owner 20 Dec 2026):
+ * { total, diesel, staff (advances + wages), other, count }.
+ */
+export function daySpend(entries, { day, rigId = null, holderId = null } = {}) {
+    const s = spendSummary(entries, { rigId, start: day, end: day, holderId });
+    const staff = s.byCategory.find((c) => c.key === 'wages')?.amount || 0;
+    return { total: s.total, diesel: s.diesel.amount, staff, other: s.total - s.diesel.amount - staff, count: s.count };
+}
+
+/**
+ * One person's cash for one day, like a cash register (Day book, owner 20 Dec 2026):
+ * start (cash left from the days before) + got − spent = end (cash tonight).
+ * lines = that day's lines, oldest first; a line paid by UPI / bank has amount 0 (not cash).
+ */
+export function dayBook(entries, bills, holderId, day) {
+    const book = cashBook(entries, bills, holderId);
+    let start = 0;
+    let got = 0;
+    let spent = 0;
+    const lines = [];
+    for (const l of book.lines) {
+        if (l.date < day) start += l.amount;
+        else if (l.date === day) {
+            if (l.amount > 0) got += l.amount; else spent += -l.amount;
+            lines.push(l);
+        }
+    }
+    lines.reverse();
+    return { start, got, spent, end: start + got - spent, lines };
 }
 
 /** Bunk names typed before, most used first (type 1–2 letters to pick an old one). */

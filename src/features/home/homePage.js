@@ -2,6 +2,8 @@
 // v3 (owner 19 Dec 2026: "no question sentences, numbers only; B list with A's bars; compact"):
 //   • N2 bar: the most important reminder; "+N more" opens Notifications.
 //   • To collect (all bills): fixed card, tap = who owes and how old.
+//   • Cash in hand (owner, 20 Dec 2026): company cash now, with whom (me, each manager); tap a name =
+//     Expenses with only their lines; hand-overs waiting for "Received ✓".
 //   • ◀ Month ▶ list: Billed · Got · Spent with small bars, then Balance (Got − Spent) of this month
 //     next to last month's balance. Others with Reports: Billed · Got only.
 //   • Stock & tools (with "stock"): Diesel tank bar, casing pipes left, bits (size), hammer (feet left).
@@ -9,8 +11,9 @@
 // A brand-new user never lands here: the app opens on Home only after the first bill is saved, and
 // only when no bill is being typed (owner: a first user must not be confused).
 import { el, openSheet } from '../../ui/sheet.js';
-import { can, isOwnerOrLocal, onAccessChange, visibleRigs } from '../../cloud/access.js';
-import { readCash } from '../cash/cashUI.js';
+import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser } from '../../cloud/access.js';
+import { readCash, openCash } from '../cash/cashUI.js';
+import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
 import { readTools } from '../tools/toolsUI.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
@@ -150,6 +153,29 @@ export function initHome(app) {
         return out;
     }
 
+    /** Cash in hand now: everyone holding company cash (owner only). Null when there is no cash yet. */
+    function cashCard(d) {
+        if (!isOwnerOrLocal() || !can('expenses')) return null;
+        const meNow = currentUser() || LOCAL_HOLDER;
+        const hs = holders(d.cash, d.bills, null).filter((h) => h.balance !== 0 || h.pendingCount || h.id === meNow.id);
+        if (!hs.length) return null;
+        const total = hs.reduce((s, h) => s + h.balance, 0);
+        const waiting = pendingHandovers(d.cash);
+        return el('div', { class: 'hm-card hm-cash' }, [
+            el('div', { class: 'hm-cash-top' }, [el('small', { class: 'hm-lbl', text: 'Cash in hand · now' }), el('strong', { class: total < 0 ? 'is-red' : '', text: inr(total) })]),
+            ...hs.map((h) => el('button', { type: 'button', class: 'hm-cash-r', onclick: () => openCash(app, { who: h.id }) }, [
+                el('span', { class: 'hm-cash-av', 'aria-hidden': 'true', text: (h.id === meNow.id ? 'Me' : h.name).slice(0, 2).toUpperCase() }),
+                el('span', { class: 'hm-cash-n', text: h.id === meNow.id ? 'Me (owner)' : h.name }),
+                el('strong', { class: h.balance < 0 ? 'is-red' : '', text: inr(h.balance) }),
+                el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
+            ])),
+            waiting.length ? el('button', { type: 'button', class: 'hm-cash-wait', onclick: () => openCash(app) }, [
+                el('span', { text: waiting.length === 1 ? `${waiting[0].holderName || 'Someone'} gave back ${inr(waiting[0].amount)}` : `${waiting.length} cash hand-overs waiting` }),
+                el('strong', { text: 'Tick Received ✓ ›' })
+            ]) : null
+        ]);
+    }
+
     function render() {
         if (!panel.classList.contains('active')) return;
         if (!canSeeHome()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [el('p', { class: 'hm-empty', text: 'Your owner has not given you reports.' })])); return; }
@@ -188,6 +214,7 @@ export function initHome(app) {
                 ]),
                 el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
             ]),
+            cashCard(d),
             el('div', { class: 'hm-card hm-mcard' }, [
                 el('div', { class: 'hm-month' }, [
                     el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Month before', text: '◀', onclick: () => { st.month = prevMonth; render(); } }),
