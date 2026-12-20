@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { slabLines, deeperText } from './drillLook.js';
 import { pickedSubLine, lastBoreDay } from '../customers/custLook.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { rupeesInWords } from '../../core/amountWords.js';
@@ -468,33 +469,25 @@ export class ReceiptMixin {
         const lsaTotal = document.getElementById('liveSlabAccordionTotal');
         const lsaTable = document.getElementById('liveSlabBreakdownTable');
 
+        // One line "500 ft · 3 slabs ₹49,000"; tap opens simple lines (owner, 21 Dec 2026, canvas F07).
         if (lsaWrap && lsaTitle && lsaTotal && lsaTable) {
-            if (res.totalDepth > 0 && res.slabDetails && res.slabDetails.length > 0) {
+            const sl = slabLines(res);
+            if (sl) {
                 lsaWrap.style.display = 'block';
-                lsaTitle.textContent = `${res.totalDepth} ft slab calculation (${res.slabDetails.length} ${res.slabDetails.length === 1 ? 'Slab' : 'Slabs'})`;
-                lsaTotal.textContent = this.formatINR(res.drillingCost);
-
-                lsaTable.innerHTML = `
-                    <div class="lsa-table">
-                        <div class="lsa-head-row">
-                            <span class="lsa-col-range">Depth Slab</span>
-                            <span class="lsa-col-feet">Feet</span>
-                            <span class="lsa-col-rate">Rate</span>
-                            <span class="lsa-col-cost">Amount</span>
-                        </div>
-                        ${res.slabDetails.map(s => `
-                            <div class="lsa-data-row ${s.slabIndex === -1 ? 'lsa-flush-row' : ''}">
-                                <span class="lsa-col-range">${s.range}</span>
-                                <span class="lsa-col-feet">${s.depth} ft</span>
-                                <span class="lsa-col-rate">₹${s.rate}/ft</span>
-                                <strong class="lsa-col-cost">${this.formatINR(s.cost)}</strong>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
+                lsaTitle.textContent = sl.title;
+                lsaTotal.textContent = this.formatINR(sl.total);
+                lsaTable.innerHTML = `<div class="lsa-lines">${sl.rows.map((row) => `<span>${row.label}</span><b>${this.formatINR(row.amount)}</b>`).join('')}</div>`
+                    + '<button type="button" class="lsa-hint" data-pad-open="baseDrillingRate">Change slab rates: tap the Rate box</button>';
             } else {
                 lsaWrap.style.display = 'none';
             }
+        }
+        const deeperEl = document.getElementById('nbDeeperRates');
+        if (deeperEl) {
+            let slabsNow = [];
+            try { slabsNow = this.getEffectiveSlabs(res.baseDrillingRate, res.totalDepth) || []; } catch { /* ignore */ }
+            deeperEl.textContent = deeperText(slabsNow, res);
+            deeperEl.hidden = !deeperEl.textContent;
         }
 
         // Casing rows use the drilling columns (owner, 7 Dec 2026): name · feet · rate · amount.

@@ -1,4 +1,5 @@
 // New Bill: pipe stock under each casing card (owner, 15 Dec 2026): "Stock 340 → 280 ft",
+// counted in pipes since 21 Dec 2026 (canvas "New Bill final"): "Stock 120 → 118 pipes", "2 pipes short".
 // "Stock 40 ft · 20 ft short", "No pipe from stock", "Quotation · stock not used".
 // Final bills only (a quotation takes no pipe); 7″ "Drilling only" takes no pipe; red when the
 // rig does not have enough. Editing a saved bill counts only the change. Shown only after the
@@ -6,25 +7,33 @@
 // The numbers come from stockMath.stockSummary — the same count Menu → Stock shows.
 import { can, getCurrentRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
-import { stockSummary, usesPipe7 } from './stockMath.js';
+import { stockSettings, stockSummary, usesPipe7 } from './stockMath.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const n = (v) => Math.round(v).toLocaleString('en-IN').replace('-', '−');
 const ft = (v) => `${n(v)} ft`;
+const p1 = (v, pipeFt) => Math.round(v / pipeFt * 10) / 10;
+const pc = (v, pipeFt) => n10(p1(v, pipeFt));
+const n10 = (v) => v.toLocaleString('en-IN', { maximumFractionDigits: 1 }).replace('-', '−');
+const pipes = (v, pipeFt) => { const c = p1(v, pipeFt); return `${n10(c)} pipe${Math.abs(c) === 1 ? '' : 's'}`; };
 
 /**
  * Pure: what one casing line says.
  * @returns {{ text: string, tone: 'ok'|'bad'|'muted' }}
  */
-export function stockLineFor({ balance, savedUse = 0, nowUse = 0, quotation = false, drillOnly = false }) {
+export function stockLineFor({ balance, savedUse = 0, nowUse = 0, quotation = false, drillOnly = false, pipeFt = 0 }) {
     const before = num(balance) + num(savedUse);
     if (quotation) return { text: 'Quotation · stock not used', tone: 'muted' };
     if (drillOnly) return { text: 'No pipe from stock', tone: 'muted' };
+    // pipeFt given: count in pipes (New Bill); else in feet.
+    const inPipes = num(pipeFt) > 0;
+    const amt = (v) => (inPipes ? pipes(v, pipeFt) : ft(v));
+    const bare = (v) => (inPipes ? pc(v, pipeFt) : n(v));
     const use = Math.max(0, num(nowUse));
-    if (!use) return { text: `Stock ${ft(before)}`, tone: before < 0 ? 'bad' : 'muted' };
+    if (!use) return { text: `Stock ${amt(before)}`, tone: before < 0 ? 'bad' : 'muted' };
     const after = before - use;
-    if (after < 0) return { text: `Stock ${ft(before)} · ${ft(-after)} short`, tone: 'bad' };
-    return { text: `Stock ${n(before)} → ${ft(after)}`, tone: 'ok' };
+    if (after < 0) return { text: `Stock ${amt(before)} · ${amt(-after)} short`, tone: 'bad' };
+    return { text: `Stock ${bare(before)} → ${amt(after)}`, tone: 'ok' };
 }
 
 export function initBillStockLines(app, { readStock, names }) {
@@ -78,7 +87,8 @@ export function initBillStockLines(app, { readStock, names }) {
                 savedUse: savedUse[key],
                 nowUse: nowUse[key],
                 quotation,
-                drillOnly: key === 'casing1' && st.pvc7Mode === 'drill'
+                drillOnly: key === 'casing1' && st.pvc7Mode === 'drill',
+                pipeFt: stockSettings(app.brand).pipeFt
             });
             line.hidden = !r;
             if (!r) continue;

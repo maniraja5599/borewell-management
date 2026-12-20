@@ -21,12 +21,12 @@ export const HELP_TOPICS = [
         steps: [
             'Tap the green New Bill button at the bottom.',
             'Pick the customer, or type a name and tap Add as new customer. Type the site location.',
-            'Enter the total depth in feet. The drilling amount is worked out from your slab rates.',
+            'Enter the depth in feet: tap the number for a keypad, or use − / +. The drilling amount is worked out from your slab rates. Tap the Rate box to change the rate or the slab rates for this bill.',
             'Put the 7" and 10" casing feet if you used pipes. Tap an Other items chip (MS pipe, cap …) if you used any.',
             'The Bill so far bar above the menu shows the total. Tap Preview & Save.'
         ],
         example: '450 ft on the standard ₹90 rate: 300 ft × ₹90 + 100 ft × ₹100 + 50 ft × ₹120 = ₹43,000. Add bata ₹2,000 → total ₹45,000.',
-        ui: ['New Bill', 'as new customer', 'Service Site Location', 'Bill so far', 'Preview & Save'],
+        ui: ['New Bill', 'as new customer', 'Service Site Location', 'Bill total now', 'Bill so far', 'Preview & Save'],
         go: 'bill', words: 'new bill invoice bore drilling depth feet podu create make'
     },
     {
@@ -187,11 +187,11 @@ export const HELP_TOPICS = [
         short: 'Old bore deepened: old depth is charged at the flushing rate.',
         steps: [
             'Open New Bill and tap Re-Bore at the top.',
-            'Enter the old bore depth (Old Bore Flushing) and the new total depth.',
+            'Type ① Old bore (the depth already drilled) and ② Go down to (the final depth).',
             'The old part is charged at the old bore flushing rate, the new part at your slab rates.'
         ],
         example: 'Old bore 200 ft, flushing ₹40/ft: 200 × ₹40 = ₹8,000. The new feet after 200 ft go at your slab rates.',
-        ui: ['Re-Bore', 'Old Bore Flushing'],
+        ui: ['Re-Bore', '① Old bore', 'Go down to', 'Flushing'],
         go: 'bill', words: 'rebore re-bore old bore flushing deepen'
     },
     {
@@ -331,7 +331,7 @@ export const HELP_TOPICS = [
         id: 'casing', group: 'setup', icon: 'cylinder', title: 'Casing pipe names and rates',
         short: 'Rename your pipes and set their rate per foot.',
         steps: [
-            'Tap Rates, then Casing pipes. (On New Bill, the small button on the casing card opens the same page.)',
+            'Tap Rates, then Casing pipes. (On New Bill, tap the ₹ rate on a casing card to change it for that bill only.)',
             'Change the pipe name, e.g. 7" PVC 6 kg. It shows on the bill, PDF and WhatsApp.',
             'Type the rate per foot for each pipe and tap Save.'
         ],

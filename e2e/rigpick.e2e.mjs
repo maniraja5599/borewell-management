@@ -62,10 +62,10 @@ await step('N2 tap Rig 2 → small bar, Rig 2 is current', async () => {
 await step('N3 casing stock lines follow the rig and the feet', async () => {
     await setFt('pvc7Length', 50); await wait(250);
     let l = await lines();
-    check('N3a Rig 2: 7" Stock 160 → 110 ft (green)', /^Stock 160 → 110 ft\|.*is-ok/.test(l.casing1) && /^Stock 0 ft\|/.test(l.casing2), l);
+    check('N3a Rig 2: 7" Stock 8 → 5.5 pipes (green)', /^Stock 8 → 5\.5 pipes\|.*is-ok/.test(l.casing1) && /^Stock 0 pipes\|/.test(l.casing2), l);
     await setFt('pvc7Length', 200); await wait(250);
     l = await lines();
-    check('N3b too many feet: red, 40 ft short', /^Stock 160 ft · 40 ft short\|.*is-bad/.test(l.casing1), l);
+    check('N3b too many feet: red, 2 pipes short', /^Stock 8 pipes · 2 pipes short\|.*is-bad/.test(l.casing1), l);
     await app(() => { const n = document.getElementById('custName'); n.value = 'Ravi'; n.dispatchEvent(new Event('input', { bubbles: true })); window.boreBillApp.calculateAndRender(); window.boreBillApp.openBillSection?.('drill'); document.querySelectorAll('.toast, .app-toast').forEach((t) => t.remove()); }); await wait(300);
     await app(() => document.getElementById('pvc7Length').scrollIntoView({ block: 'center' })); await wait(400);
     await p.screenshot({ path: `${OUT}/rigpick-short.png` });
@@ -74,7 +74,7 @@ await step('N3 casing stock lines follow the rig and the feet', async () => {
     check('N3c Change opens the cards again', /is-open/.test(b.cls) && b.cards[1].on, b.cls);
     await app(() => document.querySelectorAll('#nbRigBox .nbrig-card')[0].click()); await wait(300);
     l = await lines();
-    check('N3d Rig 1: 7" Stock 340 → 140 ft', /^Stock 340 → 140 ft/.test(l.casing1) && /^Stock 20 ft/.test(l.casing2), l);
+    check('N3d Rig 1: 7" Stock 17 → 7 pipes', /^Stock 17 → 7 pipes/.test(l.casing1) && /^Stock 1 pipe/.test(l.casing2), l);
 });
 await step('N4 quotation and drilling only take no pipe', async () => {
     await app(() => document.querySelector('#docTypePills [data-doc="QUOTATION"]').click()); await wait(300);
@@ -118,6 +118,6 @@ await step('N8 one rig: no box, stock lines still there', async () => {
     const b = await box();
     await setFt('pvc7Length', 40); await wait(250);
     const l = await lines();
-    check('N8 one rig: no box, stock lines still there', b.hidden && /^Stock 500 → 460 ft/.test(l.casing1), { b, l });
+    check('N8 one rig: no box, stock lines still there', b.hidden && /^Stock 25 → 23 pipes/.test(l.casing1), { b, l });
 });
 await finish();

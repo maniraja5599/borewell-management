@@ -25,6 +25,7 @@ import './styles/units.css'; // rig units: vehicles & machines, set-up questions
 import './styles/work-steps.css';
 import './styles/work-report.css'; // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
 import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
+import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / Rate, slab line, pipes, Re-Bore, keypad box (21 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();
@@ -67,6 +68,7 @@ import { initDeskBill } from './features/bill/deskBill.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
 import { initTopBar } from './features/bill/topBar.js';
 import { initReboreBox } from './features/bill/reboreBox.js';
+import { initDrillPad } from './features/bill/drillPad.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
 import { initUnits } from './features/units/unitsUI.js';
 import { initMoneyLine } from './features/money/moneyUI.js';
@@ -138,7 +140,8 @@ async function boot() {
         initRecycleBin(window.boreBillApp); // Menu → Recycle bin (11 Dec 2026)
         initBackGuard(); // phone back button closes the open sheet / pop-up, not the app (12 Dec 2026)
         initUnits(window.boreBillApp); // rig units: Bills card "Add your rig's vehicles", Menu → Vehicles (11 Dec 2026)
-        initReboreBox(window.boreBillApp); // Re-Bore section: example, ① old bore, ② go down to, how it is billed (11 Dec 2026)
+        initReboreBox(window.boreBillApp); // Re-Bore section: ① old bore, ② go down to, how it is billed (11 Dec 2026, new look 21 Dec)
+        initDrillPad(window.boreBillApp); // New Bill: tap a number = keypad box with − / +, Bill total now (21 Dec 2026)
         initTopBar(window.boreBillApp); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in
         captureRefCode(); // ?ref=CODE from a referral link: saved for the new business after sign-in

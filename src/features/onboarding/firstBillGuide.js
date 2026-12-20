@@ -121,7 +121,7 @@ export function initFirstBillGuide(app) {
     };
     // "Sample rate" line under Base Drilling Rate (Dec 2026): a new user's first bill used ₹90/ft
     // and ₹2,000 bata they never typed. Shown until they open their rates, change the rate,
-    // or save a bill; one tap opens the slab / bata editor.
+    // or save a bill; one tap opens the rate keypad box with the slab rates.
     let rateHint = null;
     const syncRateHint = () => {
         const s = state();
@@ -129,10 +129,11 @@ export function initFirstBillGuide(app) {
         const rateCard = document.getElementById('baseDrillingRate')?.closest('.nb-stepper-card');
         if (!want || !rateCard) { rateHint?.remove(); rateHint = null; return; }
         if (rateHint && rateCard.contains(rateHint)) return;
-        rateHint = el('button', { type: 'button', class: 'fbg-rate-hint', text: 'Sample rate · tap ✎ to set yours' });
+        rateHint = el('button', { type: 'button', class: 'fbg-rate-hint', text: 'Sample rate · tap to set yours' });
         rateHint.addEventListener('click', () => {
             set(RATES_SEEN_KEY);
-            document.getElementById('smartSlabDropdownBtn')?.click();
+            if (app.openDrillPad) app.openDrillPad('baseDrillingRate'); // rate keypad box with the slab rates (21 Dec 2026)
+            else document.getElementById('smartSlabDropdownBtn')?.click();
             syncRateHint();
         });
         rateCard.appendChild(rateHint);

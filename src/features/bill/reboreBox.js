@@ -1,6 +1,7 @@
-// Re-Bore section (owner's pick, 11 Dec 2026): an example line, ① Old bore depth (with − / +),
-// ② "Go down to" on the Total Depth box, and "How it is billed" (bar + flushing / new drilling
-// lines) under the boxes. Uses the same inputs (#oldBoreDepth, #totalDepth): one editor per value.
+// Re-Bore section (owner's pick, 11 Dec 2026; new look 21 Dec 2026, canvas "New Bill final" F11):
+// a short hint, ① Old bore card next to ② "Go down to" (the Depth card), the flushing rate as a
+// chip, and three lines under the boxes. Uses the same inputs (#oldBoreDepth, #totalDepth): one
+// editor per value.
 
 const r = (v) => Math.round(Number(v) || 0);
 
@@ -35,68 +36,37 @@ export function initReboreBox(app) {
     const row = document.getElementById('oldBoreRow');
     const oldIn = document.getElementById('oldBoreDepth');
     const depthIn = document.getElementById('totalDepth');
-    const grid = row?.parentElement?.querySelector('.nb-simple-grid');
+    const section = document.getElementById('progDrillingSection');
+    const grid = section?.querySelector('.nb-simple-grid');
+    const newFt = document.getElementById('rbxNewFt');
     if (!app || !row || !oldIn || !depthIn || !grid || row.dataset.rbx) return;
     row.dataset.rbx = '1';
-    row.classList.add('rbx');
     const fmt = (n) => app.formatINR(n);
 
-    // Example line on top.
-    const hint = h('div', 'rbx-hint');
-    hint.innerHTML = '<b>Re-Bore = clean the old bore, then drill deeper.</b><br>Eg: old bore is 500 ft, you go down to 850 ft → 500 ft flushing + 350 ft new drilling at slab rates.';
-    row.prepend(hint);
-
-    // ① label + − / + around the old depth box.
-    const lab = row.querySelector('label[for="oldBoreDepth"]');
-    if (lab) lab.innerHTML = '① Old bore depth <small class="rbx-sub">already drilled · flushing</small>';
-    const wrap = oldIn.closest('.simple-big-input-wrap');
-    if (wrap) {
-        const step = (n) => {
-            const v = Math.max(0, (parseInt(oldIn.value, 10) || 0) + n);
-            oldIn.value = v ? String(v) : '';
-            oldIn.dispatchEvent(new Event('input', { bubbles: true }));
-            oldIn.dispatchEvent(new Event('change', { bubbles: true }));
-        };
-        const minus = h('button', 'rbx-step', '−');
-        minus.type = 'button';
-        minus.setAttribute('aria-label', 'Old bore depth − 50');
-        minus.addEventListener('click', () => step(-50));
-        const plus = h('button', 'rbx-step', '+');
-        plus.type = 'button';
-        plus.setAttribute('aria-label', 'Old bore depth + 50');
-        plus.addEventListener('click', () => step(50));
-        wrap.before(minus);
-        wrap.after(plus);
-        const box = h('div', 'rbx-old');
-        minus.before(box);
-        box.append(minus, wrap, plus);
-    }
-
-    // ② on the Total Depth box (Re-Bore only).
+    // ② on the Depth box (Re-Bore only).
     const depthLab = document.querySelector('label[for="totalDepth"]');
-    const depthText = depthLab?.textContent || 'Total Depth (ft)';
+    const depthText = depthLab?.textContent || 'Depth';
 
-    // How it is billed (under the boxes).
+    // How it is billed: three lines under the boxes (owner, 21 Dec 2026, canvas F11).
     const how = h('div', 'rbx-how');
     how.hidden = true;
     grid.after(how);
 
     const paint = () => {
         const repair = app.state?.drillingType === 'repair';
-        if (depthLab) depthLab.innerHTML = repair ? '② Go down to (ft) <small class="rbx-sub">final depth</small>' : depthText;
+        section.classList.toggle('is-rebore', repair);
+        if (depthLab) depthLab.textContent = repair ? '② Go down to' : depthText;
         const sp = repair ? reboreSplit(app.lastResult) : null;
+        if (newFt) {
+            newFt.hidden = !(sp && sp.newFt > 0);
+            newFt.textContent = sp && sp.newFt > 0 ? `New drilling ${sp.newFt} ft` : '';
+        }
         how.hidden = !sp;
         if (!sp) return;
-        let html = '<div class="rbx-how-title">HOW IT IS BILLED</div>';
-        if (sp.total > 0) {
-            html += `<div class="rbx-bar"><span class="rbx-bar-f" style="flex:${Math.max(sp.flushFt, 0)}">${sp.flushFt ? `0–${sp.flushFt} ft · flushing` : ''}</span>`
-                + (sp.newFt > 0 ? `<span class="rbx-bar-n" style="flex:${sp.newFt}">${sp.flushFt + 1}–${sp.total} · new</span>` : '')
-                + '</div>';
-        }
         const line = (k, v, cls = '') => `<span class="${cls}">${k}</span><b class="${cls}">${v}</b>`;
-        html += '<div class="rbx-lines">';
+        let html = '<div class="rbx-lines">';
         if (sp.flushFt > 0) html += line(`Flushing ${sp.flushFt} ft × ${fmt(sp.rate)}`, fmt(sp.flushCost));
-        if (sp.newFt > 0) html += line(`New drilling ${sp.newFt} ft (slab rates)`, fmt(sp.newCost));
+        if (sp.newFt > 0) html += line(`New ${sp.newFt} ft (slab rates)`, fmt(sp.newCost));
         if (sp.total > 0) html += line('Drilling total', fmt(sp.drillTotal), 'is-total');
         html += '</div>';
         if (!(sp.total > 0)) html += '<div class="rbx-warn is-soft">Now type ② Go down to: the final depth after Re-Bore.</div>';
@@ -104,9 +74,9 @@ export function initReboreBox(app) {
         how.innerHTML = html;
     };
 
-    // Re-Bore picked: the cursor goes to ① when it is empty.
+    // Re-Bore picked: the cursor goes to ① when it is empty (not on a phone: the keypad opens on tap).
     document.querySelectorAll('#drillingTypeToggle .mini-seg-btn').forEach((btn) => btn.addEventListener('click', () => {
-        if (btn.dataset.type === 'repair' && !oldIn.value) setTimeout(() => oldIn.focus(), 80);
+        if (btn.dataset.type === 'repair' && !oldIn.value && !matchMedia('(pointer: coarse)').matches) setTimeout(() => oldIn.focus(), 80);
     }));
 
     const orig = app.calculateAndRender?.bind(app);

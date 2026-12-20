@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.101.0",
+        "date": "2026-12-21",
+        "headline": "🛠️ Drilling & Casing, simpler",
+        "items": [
+            {
+                "icon": "calculator",
+                "title": "Tap a number",
+                "text": "Tap Depth, Rate or a casing number: a keypad opens with − / + and the bill total right there."
+            },
+            {
+                "icon": "list",
+                "title": "Slabs in one line",
+                "text": "500 ft · 3 slabs ₹49,000. Tap it to see First 300 ft × ₹90, Next 100 ft × ₹100 …"
+            },
+            {
+                "icon": "cylinder",
+                "title": "Pipes, not feet",
+                "text": "Stock now shows in pipes: Stock 120 → 118 pipes. Pick 1–4 pipes in one tap."
+            },
+            {
+                "icon": "rotate-ccw",
+                "title": "Re-Bore",
+                "text": "① Old bore and ② Go down to side by side, with the flushing and new drilling lines under them."
+            }
+        ]
+    },
+    {
         "version": "2.100.0",
         "date": "2026-12-20",
         "headline": "👤 Customer on New Bill, clearer",

@@ -1,0 +1,203 @@
+// New Bill step 2 · keypad box for Depth, Rate, casing feet, ① Old bore and Bore bata
+// (owner, 21 Dec 2026, canvas "New Bill final" F08 / F09 / F10).
+// A finger tap on the number opens a box with a big number, − / + (same steps as the card),
+// a 1–9 keypad, "Bill total now" and Done. It writes into the same bill box (#totalDepth, …),
+// so there is still one editor per value; a computer keyboard types into the box as before.
+//   Rate:   rate-card chips + the slab rows (the old pencil panel, moved in while the box is open)
+//   Casing: 1–4 pipe buttons, the bill's rate for this pipe, the stock line
+import { el, openSheet } from '../../ui/sheet.js';
+import { paintIcons } from '../../ui/icon.js';
+import { stockSettings } from '../stock/stockMath.js';
+
+const PAD_IDS = ['totalDepth', 'baseDrillingRate', 'pvc7Length', 'pvc10Length', 'oldBoreDepth', 'billBoreBataInput'];
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+
+function padSpec(app, id) {
+    const repair = app.state?.drillingType === 'repair';
+    const pipeFt = stockSettings(app.brand).pipeFt;
+    const casing = (n) => {
+        const name = (document.getElementById(n === 7 ? 'labelPvc7Name' : 'labelPvc10Name')?.textContent || `${n}″ casing`).trim();
+        return { title: name, unit: 'ft', step: 10, max: 4, zeroEmpty: true, sub: `− / + moves 10 ft · 1 pipe = ${pipeFt} ft`, casing: n, pipeFt };
+    };
+    switch (id) {
+        case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: '− / + moves 50 ft', emptyAs: 500 };
+        case 'oldBoreDepth': return { title: '① Old bore', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: 'Already drilled · billed as flushing' };
+        case 'baseDrillingRate': return { title: 'Drilling rate', pre: '₹', unit: '/ft', step: 1, max: 4, min: 1, sub: '− / + moves ₹1 · all slabs move together', slabs: true };
+        case 'pvc7Length': return casing(7);
+        case 'pvc10Length': return casing(10);
+        case 'billBoreBataInput': return { title: 'Bore bata', pre: '₹', step: 500, max: 6, sub: 'Per bore · − / + moves ₹500' };
+        default: return null;
+    }
+}
+
+/** Opens the keypad box for one bill box. Returns the sheet, or null. */
+export function openDrillPad(app, id) {
+    const inputEl = document.getElementById(id);
+    const spec = padSpec(app, id);
+    if (!inputEl || !spec || inputEl.disabled || inputEl.readOnly || app.isSavedBillReadOnly) return null;
+    if (document.querySelector('.dp-sheet')) return null;
+
+    let digits = String(inputEl.value || '').replace(/\D/g, '');
+    let fresh = true; // the first key replaces the number
+    const startValue = inputEl.value;
+    const write = (v) => {
+        inputEl.value = v;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        digits = String(inputEl.value || '').replace(/\D/g, ''); // the depth box may cap it
+        paint();
+    };
+    const setNum = (n) => {
+        const min = spec.min || 0;
+        let v = Math.max(0, Math.round(n));
+        if (v < min) v = min;
+        write(spec.zeroEmpty && v <= 0 ? '' : String(v));
+    };
+
+    const onKey = (e) => {
+        if (e.target instanceof HTMLInputElement && e.target !== inputEl) return;
+        if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { press('⌫'); e.preventDefault(); } else if (e.key === 'Enter') { sheet.close(); e.preventDefault(); }
+    };
+    let panelHome = null;
+    const panel = spec.slabs ? document.getElementById('smartSlabDropdownPanel') : null;
+    const sheet = openSheet({
+        title: spec.title, sub: '', ic: spec.casing ? 'cylinder' : spec.slabs ? 'calculator' : id === 'billBoreBataInput' ? 'coins' : 'ruler',
+        onClose: () => {
+            document.removeEventListener('keydown', onKey);
+            // A rate can never be empty: back to what it was.
+            if (spec.min && !inputEl.value) { inputEl.value = startValue || String(spec.min); inputEl.dispatchEvent(new Event('input', { bubbles: true })); }
+            if (id === 'billBoreBataInput' && !inputEl.value) { inputEl.value = '0'; inputEl.dispatchEvent(new Event('input', { bubbles: true })); }
+            if (panel && panelHome) { panel.style.display = 'none'; panelHome.parent.insertBefore(panel, panelHome.next); app.renderInlineSmartSlabDropdown?.(); }
+            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    });
+    const sheetEl = sheet.body.closest('.tt-sheet');
+    sheetEl?.classList.add('is-pad', 'dp-sheet');
+    sheetEl?.setAttribute('data-pad', id);
+    document.addEventListener('keydown', onKey);
+
+    function press(k) {
+        if (k === '⌫') digits = fresh ? '' : digits.slice(0, -1);
+        else {
+            const base = fresh ? '' : digits;
+            if (!(base === '' && /^0+$/.test(k))) digits = (base + k).slice(0, spec.max);
+        }
+        fresh = false;
+        write(digits);
+    }
+    const stepBy = (d) => {
+        fresh = true;
+        const cur = digits === '' ? (spec.emptyAs || 0) : Number(digits);
+        setNum(cur + d);
+    };
+
+    // ---- parts that stay (built once); paint() only changes their text
+    const numEl = el('strong', { class: 'dp-num' });
+    const big = el('div', { class: 'dp-big' }, [
+        el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} − ${spec.step}`, text: '−', onclick: () => stepBy(-spec.step) }),
+        el('div', { class: 'dp-val', 'aria-live': 'polite' }, [spec.pre ? el('span', { class: 'dp-pre', text: spec.pre }) : null, numEl, spec.unit ? el('span', { class: 'dp-unit', text: spec.unit }) : null].filter(Boolean)),
+        el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} + ${spec.step}`, text: '+', onclick: () => stepBy(spec.step) })
+    ]);
+    const parts = [big, el('p', { class: 'dp-sub', text: spec.sub })];
+
+    // Casing: 1–4 pipes, this bill's rate for the pipe, the stock line.
+    let stockEl = null;
+    let pipeBtns = [];
+    let rateIn = null;
+    if (spec.casing) {
+        pipeBtns = [1, 2, 3, 4].map((n) => el('button', {
+            type: 'button', class: 'ap-chip dp-pipe', text: `${n} pipe${n === 1 ? '' : 's'}`,
+            onclick: () => { fresh = true; setNum(n * spec.pipeFt); }
+        }));
+        parts.push(el('div', { class: 'dp-pipes' }, pipeBtns));
+        const realRate = document.getElementById(spec.casing === 7 ? 'pvc7RateInput' : 'pvc10RateInput');
+        if (realRate) {
+            rateIn = el('input', { type: 'number', class: 'dp-rate-in', id: 'dpCasingRate', min: '1', inputmode: 'numeric', autocomplete: 'off', 'aria-label': `${spec.title} rate per foot for this bill`, value: realRate.value });
+            rateIn.addEventListener('input', () => { realRate.value = rateIn.value; realRate.dispatchEvent(new Event('input', { bubbles: true })); paint(); });
+            rateIn.addEventListener('blur', () => { if (!rateIn.value) { rateIn.value = realRate.value; } realRate.dispatchEvent(new Event('focusout', { bubbles: true })); });
+            parts.push(el('label', { class: 'dp-rate-row', for: 'dpCasingRate' }, [
+                el('span', { class: 'dp-rate-lbl', text: 'Rate' }),
+                el('span', { class: 'dp-rate-box' }, [el('span', { text: '₹' }), rateIn, el('small', { text: '/ft' })])
+            ]));
+        }
+        stockEl = el('p', { class: 'dp-stock', hidden: true });
+        parts.push(stockEl);
+    }
+
+    // Rate: rate cards and slab rows (the same panel the pencil used to open).
+    if (panel) {
+        panelHome = { parent: panel.parentElement, next: panel.nextSibling };
+        panel.style.display = 'block';
+        parts.push(el('div', { class: 'dp-slabs' }, [panel]));
+        app.renderInlineSmartSlabDropdown?.();
+        // A rate card or a slab rate changed in the panel: show the new rate here too.
+        panel.addEventListener('click', () => setTimeout(() => { digits = String(inputEl.value || '').replace(/\D/g, ''); fresh = true; paint(); }, 60));
+        panel.addEventListener('input', () => setTimeout(paint, 0));
+    }
+
+    const keys = el('div', { class: 'ap-keys dp-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => el('button', {
+        type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k, onclick: () => press(k)
+    })));
+    const totalEl = el('strong', { class: 'dp-total' });
+    const foot = el('div', { class: 'dp-foot' }, [
+        el('div', { class: 'dp-total-box' }, [el('small', { text: 'Bill total now' }), totalEl]),
+        el('button', { type: 'button', class: 'dp-done', text: 'Done', onclick: () => sheet.close() })
+    ]);
+    sheet.body.replaceChildren(...parts, keys, foot);
+    paintIcons();
+
+    function paint() {
+        numEl.textContent = digits === '' ? '0' : Number(digits).toLocaleString('en-IN');
+        numEl.classList.toggle('is-empty', digits === '');
+        totalEl.textContent = inr(app.lastResult?.grandTotal);
+        if (spec.casing) {
+            const ft = Number(digits || 0);
+            pipeBtns.forEach((b, i) => b.classList.toggle('is-on', ft === (i + 1) * spec.pipeFt));
+            const line = document.querySelector(`.nb-stock-line[data-casing="${spec.casing === 7 ? 'casing1' : 'casing2'}"]`);
+            if (stockEl) {
+                stockEl.hidden = !line || line.hidden || !line.textContent;
+                stockEl.textContent = line?.textContent || '';
+                stockEl.className = `dp-stock ${line ? [...line.classList].filter((c) => c.startsWith('is-')).join(' ') : ''}`;
+            }
+        }
+    }
+    paint();
+    return sheet;
+}
+
+/** Finger tap on a bill number opens its keypad box; the casing rate chips open it too. */
+export function initDrillPad(app) {
+    if (!app || document.body.dataset.drillPad) return;
+    document.body.dataset.drillPad = '1';
+    app.openDrillPad = (id) => openDrillPad(app, id);
+    for (const id of PAD_IDS) {
+        const inp = document.getElementById(id);
+        if (!inp) continue;
+        let start = null;
+        inp.addEventListener('touchstart', (e) => { const t = e.touches[0]; start = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
+        inp.addEventListener('touchend', (e) => {
+            const t = e.changedTouches[0];
+            const s = start;
+            start = null;
+            if (!s || !t || Math.abs(t.clientX - s.x) > 10 || Math.abs(t.clientY - s.y) > 10 || Date.now() - s.at > 600) return; // a scroll, not a tap
+            if (inp.disabled || inp.readOnly || app.isSavedBillReadOnly) return;
+            e.preventDefault(); // no phone keyboard: the keypad box instead
+            inp.blur();
+            openDrillPad(app, id);
+        });
+    }
+    document.querySelectorAll('[data-pad-for]').forEach((b) => b.addEventListener('click', () => openDrillPad(app, b.dataset.padFor)));
+    // "Change slab rates" under the slab lines (built later, so one listener on the page). Mouse users need it.
+    document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-pad-open]'); if (b) openDrillPad(app, b.dataset.padOpen); });
+
+    // Each card box is as wide as its number, so "500 ft" and "₹90 /ft" sit in the middle (CSS --dg).
+    const boxes = ['totalDepth', 'baseDrillingRate', 'pvc7Length', 'pvc10Length', 'oldBoreDepth'].map((id) => document.getElementById(id)).filter(Boolean);
+    const fit = () => boxes.forEach((b) => {
+        const dg = Math.max(1, String(b.value || b.placeholder || '0').length);
+        b.style.setProperty('--dg', String(dg));
+        b.parentElement?.toggleAttribute('data-long', dg >= 3 && b.id === 'baseDrillingRate'); // ₹120: no room for "/ft"
+    });
+    boxes.forEach((b) => b.addEventListener('input', fit));
+    const orig = app.calculateAndRender?.bind(app);
+    if (orig) app.calculateAndRender = (...args) => { const out = orig(...args); try { fit(); } catch { /* look only */ } return out; };
+    fit();
+}

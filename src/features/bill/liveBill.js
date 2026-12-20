@@ -70,16 +70,32 @@ export function initLiveBill(app) {
     inner.appendChild(top);
 
     // ---- Bore bata in sight on New Bill (it was only inside the rates panel). Same value as that box.
+    // New look 21 Dec 2026 (canvas F06): "Bore bata · Per bore · ₹500 steps" with − / +; a finger
+    // tap on the amount opens the keypad box (drillPad.js).
     const realBata = document.getElementById('billBoreBataInput');
     const bataRow = h('div', 'nb-bata-row');
-    const bataLbl = h('label', 'nb-bata-lbl', 'Bore bata');
+    const bataLbl = h('label', 'nb-bata-lbl');
     bataLbl.htmlFor = 'nbBataQuick';
+    bataLbl.append(h('strong', '', 'Bore bata'), h('small', '', 'Per bore · ₹500 steps'));
     const bataBox = h('span', 'nb-bata-box');
     const bataIn = h('input');
     Object.assign(bataIn, { id: 'nbBataQuick', type: 'number', min: '0', inputMode: 'numeric', autocomplete: 'off' });
     bataIn.setAttribute('aria-label', 'Bore bata amount for this bill');
     bataBox.append(h('span', 'nb-bata-rs', '₹'), bataIn);
-    bataRow.append(bataLbl, bataBox);
+    const bataStep = (d, text) => {
+        const b = h('button', 'nb-bata-step', text);
+        b.type = 'button';
+        b.setAttribute('aria-label', `Bore bata ${d > 0 ? '+' : '−'} ₹500`);
+        b.addEventListener('click', () => {
+            if (!realBata) return;
+            realBata.value = String(Math.max(0, (Number(realBata.value) || 0) + d));
+            realBata.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        return b;
+    };
+    const bataMinus = bataStep(-500, '−');
+    const bataPlus = bataStep(500, '+');
+    bataRow.append(bataLbl, bataMinus, bataBox, bataPlus);
     const slab = document.getElementById('liveSlabAccordion');
     if (realBata && slab) {
         slab.after(bataRow);
@@ -88,6 +104,15 @@ export function initLiveBill(app) {
             realBata.dispatchEvent(new Event('input', { bubbles: true }));
         });
         bataIn.addEventListener('change', () => realBata.dispatchEvent(new Event('change', { bubbles: true })));
+        let tap = null;
+        bataIn.addEventListener('touchstart', (e) => { const t = e.touches[0]; tap = t ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+        bataIn.addEventListener('touchend', (e) => {
+            const t = e.changedTouches[0];
+            if (!tap || !t || Math.abs(t.clientX - tap.x) > 10 || Math.abs(t.clientY - tap.y) > 10 || !app.openDrillPad) return;
+            e.preventDefault();
+            bataIn.blur();
+            app.openDrillPad('billBoreBataInput');
+        });
     }
     function paintBata() {
         if (!realBata || document.activeElement === bataIn) return;

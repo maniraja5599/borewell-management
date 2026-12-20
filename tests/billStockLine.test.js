@@ -22,4 +22,10 @@ describe('stockLineFor — pipe stock under a casing card', () => {
     it('big numbers in Indian style', () => {
         expect(stockLineFor({ balance: 12000, nowUse: 100 }).text).toBe('Stock 12,000 → 11,900 ft');
     });
+    it('New Bill counts in pipes (20 ft a pipe)', () => {
+        expect(stockLineFor({ balance: 2400, nowUse: 40, pipeFt: 20 })).toEqual({ text: 'Stock 120 → 118 pipes', tone: 'ok' });
+        expect(stockLineFor({ balance: 600, nowUse: 0, pipeFt: 20 }).text).toBe('Stock 30 pipes');
+        expect(stockLineFor({ balance: 20, nowUse: 60, pipeFt: 20 })).toEqual({ text: 'Stock 1 pipe · 2 pipes short', tone: 'bad' });
+        expect(stockLineFor({ balance: 160, nowUse: 50, pipeFt: 20 }).text).toBe('Stock 8 → 5.5 pipes');
+    });
 });
