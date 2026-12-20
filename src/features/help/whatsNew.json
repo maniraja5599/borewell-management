@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.96.0",
+        "date": "2026-12-20",
+        "headline": "👷 Staff: each person's account",
+        "items": [
+            {
+                "icon": "user-plus",
+                "title": "Add staff on top",
+                "text": "Name and mobile are enough. Pay per day or per month, address, reference, Aadhaar, licence and your own fields if you want."
+            },
+            {
+                "icon": "hand-coins",
+                "title": "Advance left, like a passbook",
+                "text": "Tap a name: advance given goes up, each day of work comes off it. Share the account as a picture."
+            },
+            {
+                "icon": "calendar-check",
+                "title": "Month calendar",
+                "text": "See and change any day of the month for each person."
+            }
+        ]
+    },
+    {
         "version": "2.95.0",
         "date": "2026-12-19",
         "headline": "🏠 Home: numbers, not questions",

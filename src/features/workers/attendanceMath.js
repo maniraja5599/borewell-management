@@ -11,7 +11,7 @@
 // Balance of a worker = wages earned − advances − wages paid.
 //   > 0  we owe them        < 0  they owe us (advance not yet worked off)
 // Only active workers are marked (status 'left' = inactive); inactive ones keep their balance.
-import { wageOn, todayYmd, workerLabel } from './workersMath.js';
+import { wageOn, todayYmd, workerLabel, isMonthly } from './workersMath.js';
 
 export const STATUSES = [
     { key: 'present', label: 'Present', share: 1 },
@@ -20,6 +20,8 @@ export const STATUSES = [
     { key: 'holiday', label: 'Holiday', share: 0 }
 ];
 const SHARE = Object.fromEntries(STATUSES.map((s) => [s.key, s.share]));
+/** Part of a day's wage a mark earns. Paid by the month: holidays are paid too (owner pick A, 20 Dec 2026). */
+export const shareOf = (worker, status, date) => (status === 'holiday' && isMonthly(worker, date) ? 1 : (SHARE[status] ?? 0));
 export const PAY_CYCLES = [
     { key: 'daily', label: 'Daily' },
     { key: 'weekly', label: 'Weekly' },
@@ -80,7 +82,7 @@ export function daySummary(workers, attendance, date) {
         const st = marks.get(w.id);
         if (!st) { s.unmarked += 1; continue; }
         s[st] += 1;
-        s.wages += Math.round(wageOn(w, date) * SHARE[st]);
+        s.wages += Math.round(wageOn(w, date) * shareOf(w, st, date));
     }
     return s;
 }
@@ -101,7 +103,10 @@ const moneyFor = (cash, workerId) => (cash || []).filter((e) => e && !e.deleted 
 
 /**
  * Everything about one worker up to `until`: days, wages earned, advances, wages paid, balance and the
- * lines behind them (latest first).
+ * lines behind them (latest first). Each line has `after` = the balance right after it (passbook,
+ * owner 20 Dec 2026): < 0 advance still to work off, > 0 wages we still owe.
+ * The advance they already had when added (worker.opening) counts as an advance on the joining day;
+ * it never touches anyone's cash in hand.
  */
 export function ledger(worker, attendance, cash, { from = '', until = todayYmd() } = {}) {
     const t = { present: 0, half: 0, absent: 0, holiday: 0, days: 0, earned: 0, advances: 0, paid: 0 };
@@ -109,11 +114,17 @@ export function ledger(worker, attendance, cash, { from = '', until = todayYmd()
     for (const a of attendance || []) {
         if (!a || a.deleted || a.workerId !== worker?.id || !(a.status in SHARE) || a.date < from || a.date > until) continue;
         t[a.status] += 1;
-        const share = SHARE[a.status];
-        t.days += share;
+        const share = shareOf(worker, a.status, a.date);
+        if (a.status !== 'holiday') t.days += share;
         const amt = Math.round(wageOn(worker, a.date) * share);
         t.earned += amt;
         lines.push({ date: a.date, kind: 'day', status: a.status, amount: amt });
+    }
+    const op = worker?.opening;
+    const opAmt = Math.round(Number(op?.amount) || 0);
+    if (opAmt > 0 && op.date && op.date >= from && op.date <= until) {
+        t.advances += opAmt;
+        lines.push({ date: op.date, kind: 'opening', amount: opAmt });
     }
     for (const e of moneyFor(cash, worker?.id)) {
         if (e.date < from || e.date > until) continue;
@@ -121,7 +132,12 @@ export function ledger(worker, attendance, cash, { from = '', until = todayYmd()
         if (e.type === 'advance') t.advances += amt; else t.paid += amt;
         lines.push({ date: e.date, kind: e.type, amount: amt, entry: e });
     }
-    lines.sort((a, b) => b.date.localeCompare(a.date) || (a.kind === 'day' ? 1 : -1));
+    // Same day: the opening advance first, then the day's work, then money given that day.
+    const rank = { opening: 0, day: 1, advance: 2, wage: 2 };
+    lines.sort((a, b) => a.date.localeCompare(b.date) || rank[a.kind] - rank[b.kind]);
+    let run = 0;
+    for (const l of lines) { run += l.kind === 'day' ? l.amount : -l.amount; l.after = run; }
+    lines.reverse();
     return { ...t, balance: t.earned - t.advances - t.paid, lines };
 }
 

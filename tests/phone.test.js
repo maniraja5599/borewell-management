@@ -9,9 +9,9 @@ describe('staff and worker mobile numbers', () => {
     it('refuses junk that used to pass (any 10 digits, extra digits cut off)', () => {
         for (const bad of ['0000000000', '1234567890', '5842712345', '98427123', '98427123456789', '', 'abc', '919842712']) expect(indianMobile(bad), bad).toBe('');
     });
-    it('workers: a wrong number is refused with a clear message; empty is fine', () => {
+    it('workers: a wrong number is refused with a clear message; empty is refused for a new person (owner 20 Dec 2026)', () => {
         expect(makeWorker({ name: 'A', phone: '1234567890' }).error).toMatch(/6, 7, 8 or 9/);
-        expect(makeWorker({ name: 'A', phone: '' }).worker.phone).toBe('');
+        expect(makeWorker({ name: 'A', phone: '' }).error).toMatch(/mobile number/);
         expect(makeWorker({ name: 'A', phone: '+91 98427 12345' }).worker.phone).toBe('9842712345');
     });
 });

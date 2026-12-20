@@ -84,4 +84,29 @@ describe('advances and wages in the cash book', () => {
         const s = spendSummary([adv, upi], {});
         expect(s.byCategory).toEqual([{ key: 'wages', label: 'Wages & advances', amount: 1700, count: 2 }]);
     });
+
+    it('passbook: opening advance, days and money with the balance after each line (owner 20 Dec 2026)', () => {
+        const k = { ...kumar, opening: { amount: 5000, date: '2026-11-20' } };
+        const att = [mark(k, '2026-11-20', 'present'), mark(k, '2026-11-21', 'half'), mark(k, '2026-11-22', 'absent')];
+        const cash = [pay('advance', k, 1000, '2026-11-21')];
+        const l = ledger(k, att, cash, { until: '2026-11-22' });
+        expect(l.advances).toBe(6000);
+        expect(l.balance).toBe(900 + 450 - 6000);
+        expect(l.lines.map((x) => [x.date, x.kind, x.after])).toEqual([
+            ['2026-11-22', 'day', -4650],
+            ['2026-11-21', 'advance', -4650],
+            ['2026-11-21', 'day', -3650],
+            ['2026-11-20', 'day', -4100],
+            ['2026-11-20', 'opening', -5000]
+        ]);
+    });
+
+    it('monthly salary: holidays are paid, absent days are cut', () => {
+        const anand = { id: 'w9', name: 'Anand', wages: [{ from: '2026-11-01', perMonth: 15000 }] };
+        const att = [mark(anand, '2026-11-20', 'present'), mark(anand, '2026-11-21', 'holiday'), mark(anand, '2026-11-22', 'absent')];
+        const l = ledger(anand, att, [], { until: '2026-11-22' });
+        expect(l.earned).toBe(1000);
+        expect(l.days).toBe(1);
+        expect(daySummary([anand], att, '2026-11-21').wages).toBe(500);
+    });
 });

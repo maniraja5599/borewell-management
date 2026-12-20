@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextCode, makeWorker, wageOn, setLeft, duplicateCodeFixes, workerLabel } from '../src/features/workers/workersMath.js';
+import { nextCode, makeWorker, wageOn, wageText, isMonthly, cleanAadhaar, setLeft, duplicateCodeFixes, workerLabel } from '../src/features/workers/workersMath.js';
 import { makeTool, finishTool, sellTool, reuseTool, toolName, toolSummary, knownBrands } from '../src/features/tools/toolsMath.js';
 
 const NOW = new Date('2026-11-22T10:00:00Z');
@@ -14,8 +14,8 @@ describe('workers', () => {
     });
 
     it('two workers with the same name get different IDs', () => {
-        const a = makeWorker({ name: 'Kumar', type: 'operator' }, { workers: [], now: NOW }).worker;
-        const b = makeWorker({ name: 'Kumar', type: 'operator' }, { workers: [a], now: NOW }).worker;
+        const a = makeWorker({ name: 'Kumar', type: 'operator', phone: '9842712345' }, { workers: [], now: NOW }).worker;
+        const b = makeWorker({ name: 'Kumar', type: 'operator', phone: '9842712345' }, { workers: [a], now: NOW }).worker;
         expect([a.code, b.code]).toEqual(['OP-001', 'OP-002']);
         expect(workerLabel(b)).toBe('Kumar · OP-002');
     });
@@ -24,25 +24,58 @@ describe('workers', () => {
         expect(makeWorker({ name: '  ' }).error).toMatch(/name/);
         expect(makeWorker({ name: 'A', phone: '12345' }).error).toMatch(/10-digit/);
         expect(makeWorker({ name: 'A', phone: '+91 98427 12345' }).worker.phone).toBe('9842712345');
-        expect(makeWorker({ name: 'A', perDay: '-5' }).error).toMatch(/wage/);
+        expect(makeWorker({ name: 'A' }).error).toMatch(/mobile number/);
+        expect(makeWorker({ name: 'A', phone: '9842712345', perDay: '-5' }).error).toMatch(/wage/);
+        // an old worker saved before the mobile was a must can still be edited without one
+        expect(makeWorker({ name: 'Old' }, { existing: { id: 'o', name: 'Old', code: 'OP-001', type: 'operator', wages: [] } }).worker.name).toBe('Old');
     });
 
     it('a new wage starts from its date; old days keep the old wage', () => {
-        let w = makeWorker({ name: 'Ravi', type: 'helper', perDay: 800, wageFrom: '2026-11-01' }, { now: NOW }).worker;
-        w = makeWorker({ name: 'Ravi', type: 'helper', perDay: 900, wageFrom: '2026-11-20' }, { existing: w, workers: [w], now: NOW }).worker;
+        let w = makeWorker({ name: 'Ravi', phone: '9842712345', type: 'helper', perDay: 800, wageFrom: '2026-11-01' }, { now: NOW }).worker;
+        w = makeWorker({ name: 'Ravi', phone: '9842712345', type: 'helper', perDay: 900, wageFrom: '2026-11-20' }, { existing: w, workers: [w], now: NOW }).worker;
         expect(w.code).toBe('HP-001'); // same type: same ID
         expect(wageOn(w, '2026-11-10')).toBe(800);
         expect(wageOn(w, '2026-11-20')).toBe(900);
         expect(wageOn(w, '2026-10-01')).toBe(0);
         // saving again with the same wage adds nothing
-        const again = makeWorker({ name: 'Ravi', type: 'helper', perDay: 900, wageFrom: '2026-11-25' }, { existing: w, workers: [w], now: NOW }).worker;
+        const again = makeWorker({ name: 'Ravi', phone: '9842712345', type: 'helper', perDay: 900, wageFrom: '2026-11-25' }, { existing: w, workers: [w], now: NOW }).worker;
         expect(again.wages).toHaveLength(2);
     });
 
     it('changing the type gives an ID of the new type', () => {
-        const w = makeWorker({ name: 'Mani', type: 'helper' }, { now: NOW }).worker;
-        const op = makeWorker({ name: 'Mani', type: 'operator' }, { existing: w, workers: [w, { id: 'x', code: 'OP-004' }], now: NOW }).worker;
+        const w = makeWorker({ name: 'Mani', phone: '9842712345', type: 'helper' }, { now: NOW }).worker;
+        const op = makeWorker({ name: 'Mani', phone: '9842712345', type: 'operator' }, { existing: w, workers: [w, { id: 'x', code: 'OP-004' }], now: NOW }).worker;
         expect(op.code).toBe('OP-005');
+    });
+
+    it('staff details (owner 20 Dec 2026): address, reference, Aadhaar, licence, + fields, opening advance', () => {
+        const r = makeWorker({
+            name: 'Kumar', phone: '98765 43210', address: ' 12, North  Street ', refName: 'Ramesh', refPhone: '9443011223',
+            aadhaar: '1234-5678-9012', licence: 'tn39 2019 0012345', blood: 'B+', bank: 'kumar@okaxis', dob: '1990-05-01',
+            own: [{ label: 'PAN', value: 'ABCDE1234F' }, { label: 'Empty', value: '' }], opening: '5000', joinedOn: '2026-11-01', perDay: 900
+        }, { now: NOW }).worker;
+        expect(r).toMatchObject({ address: '12, North Street', refName: 'Ramesh', refPhone: '9443011223', aadhaar: '1234 5678 9012',
+            licence: 'TN39 2019 0012345', blood: 'B+', bank: 'kumar@okaxis', dob: '1990-05-01', own: [{ label: 'PAN', value: 'ABCDE1234F' }],
+            opening: { amount: 5000, date: '2026-11-01' } });
+        expect(makeWorker({ name: 'A', phone: '9842712345', aadhaar: '1234' }).error).toMatch(/12 digits/);
+        expect(makeWorker({ name: 'A', phone: '9842712345', refPhone: '123' }).error).toMatch(/Reference mobile/);
+        expect(cleanAadhaar('')).toBe('');
+    });
+
+    it('monthly salary: a full month adds up to the salary; the wage line says /month', () => {
+        const w = makeWorker({ name: 'Anand', phone: '9842712345', type: 'office', payKind: 'month', amount: 15000, wageFrom: '2026-12-01' }, { now: NOW }).worker;
+        expect(w.wages).toEqual([{ from: '2026-12-01', perMonth: 15000 }]);
+        expect(w.payCycle).toBe('monthly');
+        expect(isMonthly(w, '2026-12-05')).toBe(true);
+        expect(wageText(w, '2026-12-05')).toBe('₹15,000/month');
+        let dec = 0; for (let d = 1; d <= 31; d++) dec += wageOn(w, `2026-12-${String(d).padStart(2, '0')}`);
+        expect(dec).toBe(15000);
+        let feb = 0; for (let d = 1; d <= 28; d++) feb += wageOn(w, `2027-02-${String(d).padStart(2, '0')}`);
+        expect(feb).toBe(15000);
+        // back to a daily wage from a date
+        const d = makeWorker({ name: 'Anand', phone: '9842712345', type: 'office', payKind: 'day', amount: 600, wageFrom: '2027-01-01' }, { existing: w, workers: [w], now: NOW }).worker;
+        expect(wageOn(d, '2027-01-03')).toBe(600);
+        expect(wageText(d, '2027-01-03')).toBe('₹600/day');
     });
 
     it('left / rejoin', () => {

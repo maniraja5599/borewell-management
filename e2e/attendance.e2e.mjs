@@ -136,7 +136,7 @@ await step('T8 Workers: "Make inactive" and pay cycle in the form; inactive leav
     await openRow('Workers');
     await app(() => [...document.querySelectorAll('.tt-sheet .tt-row')].find((r) => r.textContent.includes('Ravi'))?.click());
     await wait(150);
-    const hasCycle = await app(() => !!document.querySelector('input[name^="wkCycle"][value="weekly"]:checked'));
+    const hasCycle = await app(() => !!document.querySelector('input[name^="sfCycle"][value="weekly"]:checked'));
     const ok = await clickText('Make inactive');
     await wait(150);
     await closeSheet();

@@ -72,8 +72,11 @@ await step('W3 close 1254.5 → 6 hrs · 100 ft/hr; less than start → red', as
 });
 await step('W4 add operator Raju right there; bit changed at 350 ft to KB-1023; save', async () => {
     await app(() => document.querySelector('.tt-sheet button.wkp-chip.is-add').click()); await wait(200);
-    await app(() => { const i = document.querySelector('.tt-sheet input[aria-label="New operator name"]'); i.value = 'Raju'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    await app(() => [...document.querySelectorAll('.tt-sheet .wkp-addrow button')].pop().click()); await wait(300);
+    // + Add operator = the one staff form (owner 20 Dec 2026), Operator already picked
+    const form = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { title: s.querySelector('h2')?.textContent, op: s.querySelector('input[name="sfTypenew"]:checked')?.value }; });
+    check('W4-0 + Add operator opens "Add staff" with Operator picked', form.title === 'Add staff' && form.op === 'operator', form);
+    await app(() => { for (const [id, v] of [['sfNamenew', 'Raju'], ['sfPhonenew', '9876543210']]) { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } });
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-btn.is-pri')].find((b) => /Add staff/.test(b.innerText)).click()); await wait(400);
     let s = await sheet();
     check('W4a Raju added and ticked', s.checked.includes('Raju'), s.checked);
     await app(() => document.querySelector('.tt-sheet [aria-label="Minus 0.5 mm"]').click()); await wait(80);

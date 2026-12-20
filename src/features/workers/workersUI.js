@@ -5,15 +5,45 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, getRole, visibleRigs, rigById, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill, avatar } from '../../ui/sheet.js';
-import { WORKER_TYPES, typeOf, makeWorker, setLeft, duplicateCodeFixes, workerLabel, wageOn, todayYmd } from './workersMath.js';
-import { PAY_CYCLES, payCycleOf } from './attendanceMath.js';
+import { WORKER_TYPES, typeOf, setLeft, duplicateCodeFixes, workerLabel, wageText } from './workersMath.js';
+import { staffForm, readWorkers, saveWorkers } from './staffForm.js';
 
-export const readWorkers = () => storage.getList(STORAGE_KEYS.workers) || [];
+export { readWorkers };
 
-function saveWorkers(app, list) {
-    if (app?.saveToStorage) return app.saveToStorage(STORAGE_KEYS.workers, list);
-    storage.setList(STORAGE_KEYS.workers, list);
-    return true;
+/** "+ Add staff" (Staff page): the staff form in its own popup. onDone(worker) after saving. */
+export function openAddStaff(app, { rigId = null, type = 'operator', onDone } = {}) {
+    if (!can('workers')) { app?.showToast?.(lockedText('Workers')); return null; }
+    const sheet = openSheet({ title: 'Add staff', sub: 'Only name and mobile are a must', ic: 'hard-hat' });
+    sheet.body.replaceChildren(staffForm(app, { rigId, type, onSaved: (w) => { sheet.close(); app?.showToast?.(`${workerLabel(w)} added`); onDone?.(w); } }));
+    paintIcons();
+    setTimeout(() => document.getElementById('sfNamenew')?.focus(), 80);
+    return sheet;
+}
+
+/** Edit a person: the same staff form. */
+export function openEditStaff(app, w, { onDone } = {}) {
+    if (!can('workers') || !w) return null;
+    const sheet = openSheet({ title: `Edit ${w.name}`, sub: w.code || '', ic: 'hard-hat' });
+    sheet.body.replaceChildren(staffForm(app, { existing: w, onSaved: (x) => { sheet.close(); app?.showToast?.(`${workerLabel(x)} saved`); onDone?.(x); } }));
+    paintIcons();
+    return sheet;
+}
+
+/** Make a person inactive (not on the attendance list; record and money stay) or active again. */
+export function setWorkerActive(app, w, active) {
+    return saveWorkers(app, readWorkers().map((x) => (x.id === w.id ? setLeft(x, !active) : x)));
+}
+
+/** Owner only: delete a person after asking. */
+export function deleteWorker(app, w, { onDone } = {}) {
+    app.confirmDeleteModal({
+        title: 'Delete this worker?',
+        subtitle: 'Use "Make inactive" to keep their record',
+        itemLabel: workerLabel(w),
+        message: 'Their attendance and wage history will also be gone. This cannot be undone.',
+        confirmBtnLabel: 'Delete',
+        onConfirm: () => { saveWorkers(app, readWorkers().filter((x) => x.id !== w.id)); onDone?.(); }
+    });
 }
 
 const rigName = (id) => (id ? rigById(id)?.name || 'Old rig' : 'Office / no rig');
@@ -43,65 +73,17 @@ export function openWorkers(app) {
     }
 
     function form(existing, onDone) {
-        const uid = existing ? existing.id.slice(-6) : 'new';
-        let type = existing?.type || 'operator';
-        let payCycle = payCycleOf(existing);
-        const name = input(`wkName${uid}`, { type: 'text', maxlength: '80', placeholder: 'e.g. Kumar', value: existing?.name || '' });
-        const phone = input(`wkPhone${uid}`, { type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: 'Optional', value: showPhone(existing?.phone) });
-        const wage = input(`wkWage${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '10', placeholder: 'e.g. 800', value: existing ? (wageOn(existing) || '') : '' });
-        const wageFrom = input(`wkFrom${uid}`, { type: 'date', value: todayYmd() });
-        const joined = existing ? null : input(`wkJoin${uid}`, { type: 'date', value: todayYmd() });
-        const note = input(`wkNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: existing?.note || '' });
-        const rigOptions = [
-            ...rigs.map((r) => ({ key: r.id, label: r.name })),
-            ...(canNoRig ? [{ key: '', label: 'Office / no rig' }] : [])
-        ];
-        let rigId = existing ? (existing.rigId || '') : (filter !== 'all' && filter !== 'none' ? filter : (rigs[0]?.id || ''));
-        if (!rigOptions.some((o) => o.key === rigId)) rigId = rigOptions[0]?.key ?? '';
-        const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
-        const save = btn(existing ? 'Save' : 'Add worker', {
-            kind: 'pri', ic: 'check',
-            onclick: () => {
-                const list = readWorkers();
-                const res = makeWorker({
-                    name: name.value, type, phone: phone.value, rigId: rigId || null,
-                    perDay: wage.value, wageFrom: wageFrom.value, joinedOn: joined?.value, note: note.value, payCycle
-                }, { existing, workers: list });
-                if (res.error) { err.hidden = false; err.textContent = res.error; return; }
-                const next = existing ? list.map((w) => (w.id === existing.id ? res.worker : w)) : [res.worker, ...list];
-                if (!saveWorkers(app, next)) return;
-                onDone?.();
-                sheet.say(`${workerLabel(res.worker)} ${existing ? 'saved' : 'added'}.`, true);
-                render();
-            }
+        const firstRig = filter !== 'all' && filter !== 'none' ? filter : null;
+        return staffForm(app, {
+            existing, rigId: firstRig,
+            onCancel: existing ? null : () => { adding = false; render(); },
+            onSaved: (w) => { onDone?.(); sheet.say(`${workerLabel(w)} ${existing ? 'saved' : 'added'}.`, true); render(); }
         });
-        return el('div', { class: 'tt-form' }, [
-            field(`wkName${uid}`, 'Name', name),
-            el('span', { class: 'tt-mini', text: 'Work' }),
-            seg(`wkType${uid}`, WORKER_TYPES.map((t) => ({ key: t.key, label: t.label })), type, (v) => { type = v; }),
-            rigOptions.length > 1 ? el('span', { class: 'tt-mini', text: 'Rig' }) : null,
-            rigOptions.length > 1 ? seg(`wkRig${uid}`, rigOptions, rigId, (v) => { rigId = v; }) : null,
-            field(`wkPhone${uid}`, 'Mobile number', phone),
-            el('div', { class: 'tt-fields is-half' }, [
-                field(`wkWage${uid}`, 'Daily wage (₹)', wage),
-                field(`wkFrom${uid}`, existing ? 'New wage from' : 'Wage from', wageFrom)
-            ]),
-            el('span', { class: 'tt-mini', text: 'Wages paid' }),
-            seg(`wkCycle${uid}`, PAY_CYCLES, payCycle, (v) => { payCycle = v; }),
-            joined ? field(`wkJoin${uid}`, 'Joined on', joined) : null,
-            field(`wkNote${uid}`, 'Note', note),
-            err,
-            el('div', { class: 'tt-acts is-two' }, [
-                existing ? null : btn('Cancel', { onclick: () => { adding = false; render(); } }),
-                save
-            ])
-        ]);
     }
 
     function row(w) {
         const t = typeOf(w.type);
-        const wage = wageOn(w);
-        const sub = [t.label, rigs.length || w.rigId ? rigName(w.rigId) : '', w.phone ? showPhone(w.phone) : '', wage ? `₹${wage}/day` : '']
+        const sub = [t.label, rigs.length || w.rigId ? rigName(w.rigId) : '', w.phone ? showPhone(w.phone) : '', wageText(w)]
             .filter(Boolean).join(' · ');
         const left = w.status === 'left';
         return item({
@@ -117,21 +99,14 @@ export function openWorkers(app) {
                     btn(left ? 'Make active' : 'Make inactive', {
                         ic: left ? 'user-check' : 'user-x',
                         onclick: () => {
-                            saveWorkers(app, readWorkers().map((x) => (x.id === w.id ? setLeft(x, !left) : x)));
+                            setWorkerActive(app, w, left);
                             sheet.say(left ? `${w.name} is active again.` : `${w.name} is inactive: not on the attendance list. Their record and wages stay.`, true);
                             render();
                         }
                     }),
                     isOwnerOrLocal() ? btn('Delete', {
                         kind: 'danger', ic: 'trash-2',
-                        onclick: () => app.confirmDeleteModal({
-                            title: 'Delete this worker?',
-                            subtitle: 'Use "Make inactive" to keep their record',
-                            itemLabel: workerLabel(w),
-                            message: 'Their attendance and wage history will also be gone. This cannot be undone.',
-                            confirmBtnLabel: 'Delete',
-                            onConfirm: () => { saveWorkers(app, readWorkers().filter((x) => x.id !== w.id)); render(); }
-                        })
+                        onclick: () => deleteWorker(app, w, { onDone: render })
                     }) : null
                 ])
             ]
@@ -156,7 +131,7 @@ export function openWorkers(app) {
         sheet.body.replaceChildren(...[
             el('p', { class: 'tt-note is-tip' }, [icon('info'), el('span', { text: 'Workers do not use the app. Each gets an ID (like OP-003) so two people with the same name are not mixed up.' })]),
             adding ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-form-head' }, [el('strong', { text: 'New worker' })]), form(null, () => { adding = false; })])
-                : btn('Add worker', { kind: 'soft', ic: 'user-plus', cls: 'tt-wide', onclick: () => { adding = true; render(); document.getElementById('wkNamenew')?.focus(); } }),
+                : btn('Add worker', { kind: 'soft', ic: 'user-plus', cls: 'tt-wide', onclick: () => { adding = true; render(); document.getElementById('sfNamenew')?.focus(); } }),
             all.length > 6 ? field('wkSearch', 'Search', search) : null,
             filters.length > 2 ? seg('wkFilter', filters, filter, (v) => { filter = v; render(); }) : null,
             ...groups.flatMap(([t, list]) => [label(`${t.label}s`, list.length), el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, list.map(row))])]),

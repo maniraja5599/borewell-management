@@ -35,45 +35,125 @@ export const workerLabel = (w) => [String(w?.name || '').trim() || 'Worker', w?.
 
 const cleanPhone = (v) => indianMobile(v);
 
-/** The daily wage on a date: the latest wage entry that starts on or before it. */
-export function wageOn(worker, ymd = todayYmd()) {
+/** The wage entry in force on a date: the latest one that starts on or before it. */
+export function wageEntryOn(worker, ymd = todayYmd()) {
     const list = (worker?.wages || []).filter((x) => x && x.from && x.from <= ymd).sort((a, b) => (a.from < b.from ? -1 : 1));
-    return list.length ? Number(list[list.length - 1].perDay) || 0 : 0;
+    return list.length ? list[list.length - 1] : null;
+}
+
+const daysInMonth = (ymd) => new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)), 0).getDate();
+
+/** True when the person is paid by the month on that date (owner, 20 Dec 2026). */
+export const isMonthly = (worker, ymd = todayYmd()) => Number(wageEntryOn(worker, ymd)?.perMonth) > 0;
+
+/**
+ * The wage of one full day on a date. Paid by the day: the daily wage. Paid by the month: the
+ * salary spread over the days of that month so a full month adds up to the salary exactly
+ * (₹15,000 in a 30-day month = ₹500 a day). Owner pick A: only absent days are cut, holidays are paid.
+ */
+export function wageOn(worker, ymd = todayYmd()) {
+    const e = wageEntryOn(worker, ymd);
+    if (!e) return 0;
+    const month = Number(e.perMonth) || 0;
+    if (month > 0) {
+        const n = daysInMonth(ymd);
+        const d = Number(ymd.slice(8, 10));
+        return Math.round((month * d) / n) - Math.round((month * (d - 1)) / n);
+    }
+    return Number(e.perDay) || 0;
+}
+
+/** "₹900/day" or "₹15,000/month" (today's wage), '' when none is set. */
+export function wageText(worker, ymd = todayYmd()) {
+    const e = wageEntryOn(worker, ymd);
+    if (!e) return '';
+    const month = Number(e.perMonth) || 0;
+    const n = month || Number(e.perDay) || 0;
+    if (!n) return '';
+    return `₹${Math.round(n).toLocaleString('en-IN')}/${month ? 'month' : 'day'}`;
+}
+
+const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+/** Things the owner can add with the "+" chips on the staff form (owner, 20 Dec 2026). */
+export const EXTRA_FIELDS = [
+    { key: 'bank', label: 'Bank / UPI', max: 80, placeholder: 'e.g. kumar@okaxis or A/c no.' },
+    { key: 'emergency', label: 'Emergency contact', max: 80, placeholder: 'e.g. Wife Lakshmi 98940 12345' },
+    { key: 'blood', label: 'Blood group', max: 6, placeholder: 'e.g. B+' },
+    { key: 'dob', label: 'Date of birth', max: 10, type: 'date' }
+];
+const MAX_OWN = 10;
+
+/** "1234 5678 9012" (12 digits) or '' when empty; null when it is not 12 digits. */
+export function cleanAadhaar(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length === 12 ? `${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8)}` : null;
 }
 
 /**
  * Check and build a worker from the form. Returns { worker } or { error }.
+ * Name and mobile are a must (owner, 20 Dec 2026); everything else is optional.
  * A changed wage is added from its date, so old days keep the old wage.
+ * payKind 'day' (amount = wage a day) or 'month' (amount = salary a month).
+ * opening = advance the person already had before being added (not taken from today's cash).
  */
 export function makeWorker(input, { existing = null, workers = [], now = new Date() } = {}) {
-    const name = String(input?.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-    if (!name) return { error: 'Enter the worker’s name.' };
+    const name = clip(input?.name, 80);
+    if (!name) return { error: 'Enter the name.' };
     const type = TYPE[input?.type] ? input.type : 'operator';
     const phoneRaw = String(input?.phone || '').trim();
+    if (!phoneRaw && !(existing && !existing.phone)) return { error: 'Enter the mobile number.' };
     const phone = cleanPhone(phoneRaw);
-    if (phoneRaw && !phone) return { error: `${MOBILE_HELP} Or leave it empty.` };
-    const wage = input?.perDay === '' || input?.perDay === undefined || input?.perDay === null ? null : Number(input.perDay);
-    if (wage !== null && (!Number.isFinite(wage) || wage < 0 || wage > 100000)) return { error: 'Enter the daily wage in rupees.' };
-    const wageFrom = /^\d{4}-\d{2}-\d{2}$/.test(input?.wageFrom || '') ? input.wageFrom : todayYmd(now);
+    if (phoneRaw && !phone) return { error: MOBILE_HELP };
+    const refRaw = String(input?.refPhone || '').trim();
+    const refPhone = refRaw ? cleanPhone(refRaw) : '';
+    if (refRaw && !refPhone) return { error: `Reference mobile: ${MOBILE_HELP}` };
+    const aadhaar = cleanAadhaar(input?.aadhaar);
+    if (aadhaar === null) return { error: 'Aadhaar number has 12 digits.' };
+    const monthly = input?.payKind === 'month';
+    const amtIn = input?.amount ?? (monthly ? input?.perMonth : input?.perDay);
+    const amount = amtIn === '' || amtIn === undefined || amtIn === null ? null : Number(amtIn);
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > (monthly ? 1000000 : 100000))) {
+        return { error: monthly ? 'Enter the monthly salary in rupees.' : 'Enter the daily wage in rupees.' };
+    }
+    const openIn = input?.opening;
+    const opening = openIn === '' || openIn === undefined || openIn === null ? 0 : Number(openIn);
+    if (!Number.isFinite(opening) || opening < 0 || opening > 10000000) return { error: 'Enter the advance already with them in rupees, or leave it empty.' };
+    const wageFrom = ymdOk(input?.wageFrom) ? input.wageFrom : todayYmd(now);
 
     const at = now.toISOString();
     const base = existing ? { ...existing } : {
         id: `wkr_${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`,
         status: 'active',
-        joinedOn: /^\d{4}-\d{2}-\d{2}$/.test(input?.joinedOn || '') ? input.joinedOn : todayYmd(now),
+        joinedOn: ymdOk(input?.joinedOn) ? input.joinedOn : todayYmd(now),
         wages: [],
         createdAt: at
     };
+    if (existing && ymdOk(input?.joinedOn)) base.joinedOn = input.joinedOn;
     // A new type gets a new ID of that type; otherwise the ID never changes.
     const code = !existing || existing.type !== type || !existing.code
         ? nextCode(workers.filter((w) => w.id !== base.id), type)
         : existing.code;
     let wages = Array.isArray(base.wages) ? [...base.wages] : [];
-    if (wage !== null && wage !== wageOn({ wages }, wageFrom)) {
-        wages = wages.filter((x) => x.from !== wageFrom);
-        wages.push({ from: wageFrom, perDay: Math.round(wage) });
-        wages.sort((a, b) => (a.from < b.from ? -1 : 1));
+    if (amount !== null) {
+        const now0 = wageEntryOn({ wages }, wageFrom);
+        const same = now0 && (monthly ? Number(now0.perMonth) === Math.round(amount) : !(Number(now0.perMonth) > 0) && Number(now0.perDay) === Math.round(amount));
+        if (!same && !(amount === 0 && !now0)) {
+            wages = wages.filter((x) => x.from !== wageFrom);
+            wages.push(monthly ? { from: wageFrom, perMonth: Math.round(amount) } : { from: wageFrom, perDay: Math.round(amount) });
+            wages.sort((a, b) => (a.from < b.from ? -1 : 1));
+        }
     }
+    const extra = {};
+    for (const f of EXTRA_FIELDS) {
+        const v = f.type === 'date' ? (ymdOk(input?.[f.key]) ? input[f.key] : '') : clip(input?.[f.key], f.max);
+        extra[f.key] = v;
+    }
+    const own = (Array.isArray(input?.own) ? input.own : [])
+        .map((o) => ({ label: clip(o?.label, 40), value: clip(o?.value, 100) }))
+        .filter((o) => o.label && o.value)
+        .slice(0, MAX_OWN);
     return {
         worker: {
             ...base,
@@ -82,8 +162,16 @@ export function makeWorker(input, { existing = null, workers = [], now = new Dat
             code,
             phone,
             rigId: input?.rigId || null,
-            payCycle: ['daily', 'weekly', 'monthly', 'any'].includes(input?.payCycle) ? input.payCycle : (base.payCycle || 'daily'),
-            note: String(input?.note || '').trim().slice(0, 200),
+            payCycle: ['daily', 'weekly', 'monthly', 'any'].includes(input?.payCycle) ? input.payCycle : (base.payCycle || (monthly ? 'monthly' : 'daily')),
+            note: clip(input?.note ?? base.note, 200),
+            address: clip(input?.address, 200),
+            refName: clip(input?.refName, 80),
+            refPhone,
+            aadhaar,
+            licence: clip(input?.licence, 30).toUpperCase(),
+            ...extra,
+            own,
+            opening: opening > 0 ? { amount: Math.round(opening), date: base.joinedOn } : null,
             wages,
             updatedAt: at
         }

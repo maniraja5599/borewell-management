@@ -13,8 +13,7 @@ import { isOwnerOrLocal, getRole, can } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { readWorkers } from '../workers/workersUI.js';
-import { makeWorker } from '../workers/workersMath.js';
+import { readWorkers, openAddStaff } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
@@ -233,21 +232,11 @@ export function openWorkPage(app, billId, { onSaved } = {}) {
         // ---- operator (+ add a name right here)
         const opWrap = el('div', {});
         const drawOps = () => opWrap.replaceChildren(chips(opOpts, d.operatorId, (v) => { d.operatorId = v; }, {
-            addLabel: 'Add operator', onAdd: () => {
-                const inp = el('input', { type: 'text', class: 'tt-input', maxlength: '80', placeholder: 'Operator name', 'aria-label': 'New operator name' });
-                const add = () => {
-                    const all = readWorkers();
-                    const r = makeWorker({ name: inp.value, type: 'operator', rigId: billRigId(bill0) || null /* the bill's rig even with one rig: a manager's worker needs a rig to sync */ }, { workers: all });
-                    if (r.error) { sheet.say(r.error); return; }
-                    app.saveToStorage(STORAGE_KEYS.workers, [...all, r.worker]);
-                    d.operatorId = r.worker.id;
-                    sheet.say('');
-                    render();
-                };
-                inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-                opWrap.replaceChildren(el('div', { class: 'wkp-addrow' }, [inp, btn('Add', { kind: 'pri', onclick: add })]));
-                setTimeout(() => inp.focus(), 30);
-            }
+            // The one staff form (owner, 20 Dec 2026), Operator picked; the new person is ticked here.
+            addLabel: 'Add operator', onAdd: () => openAddStaff(app, {
+                type: 'operator', rigId: billRigId(bill0) || null, /* the bill's rig even with one rig: a manager's worker needs a rig to sync */
+                onDone: (w) => { d.operatorId = w.id; render(); }
+            })
         }));
         drawOps();
 

@@ -48,18 +48,20 @@ await step('S1 Menu: Staff and Expenses & cash tiles with live lines', async () 
     check('S1d Coming soon: only Profit & Loss', soon.join('|') === 'Profit & Loss', soon);
     await p.screenshot({ path: `${OUT}/s1-menu.png` });
 });
-await step('S2 Staff popup: today 1/3, ₹900 to pay, Mark attendance, three rows', async () => {
+await step('S2 Staff popup: today 1/3, ₹900 to pay, Add staff + Mark today, every person with today and money', async () => {
     await tapTile(/^Staff/); await wait(400);
     const t = await top();
-    check('S2 Staff popup: "At work today 1 / 3", "₹900", "2 not marked today", Mark attendance today, Attendance / Wages & advances / Workers',
-        /Staff/.test(t) && /At work today/.test(t) && /1\s*\/ 3/.test(t) && /₹900/.test(t) && /2 not marked today/.test(t) && /Mark attendance today/.test(t)
-        && /Attendance\n/.test(t) && /Wages & advances/.test(t) && /Workers/.test(t), t);
+    check('S2 Staff popup: "At work today 1 / 3", "₹900", "2 not marked today", Add staff, Mark today',
+        /Staff/.test(t) && /At work today/.test(t) && /1\s*\/ 3/.test(t) && /₹900/.test(t) && /2 not marked today/.test(t) && /Add staff/.test(t) && /Mark today/.test(t), t);
+    const rows = await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+    check('S2b three people: Kumar present "To pay ₹900", Ravi and Selvam not marked "Settled"',
+        rows.length === 3 && rows.some((r) => /Kumar · W1 Present · Operator · ₹900\/day To pay ₹900/.test(r)) && rows.filter((r) => /Not marked/.test(r) && /Settled/.test(r)).length === 2, rows);
     const probs = await popupProblems('Staff');
-    check('S2b nothing overlapping in the Staff popup', probs.length === 0, probs);
+    check('S2c nothing overlapping in the Staff popup', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/s2-staff.png` });
 });
-await step('S3 Mark attendance → All present → back: Staff popup and Menu tile show 3/3', async () => {
-    await clickIn(/^Mark attendance today$/); await wait(400);
+await step('S3 Mark today → All present → back: Staff popup and Menu tile show 3/3', async () => {
+    await clickIn(/^Mark today$/); await wait(400);
     const h = await sheets();
     check('S3a Attendance & wages opens on top of Staff', h.join('|') === 'Staff|Attendance & wages', h);
     await clickIn(/^All present$/); await wait(300);
@@ -70,16 +72,74 @@ await step('S3 Mark attendance → All present → back: Staff popup and Menu ti
     const staff = (await tiles()).find((x) => /^Staff/.test(x)) || '';
     check('S3c Menu tile "3/3 today · ₹2,200 to pay"', /3\/3 today · ₹2,200 to pay/.test(staff), staff);
 });
-await step('S4 Wages & advances row opens the Wages tab; Workers row opens Workers', async () => {
+const pickSeg = (name, label) => app((name, label) => { const r = [...document.querySelectorAll(`input[name="${name}"]`)].find((i) => i.closest('label').innerText.trim() === label); r?.click(); return !!r; }, name, label);
+const msg = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sf-form .tt-msg:not([hidden]), .tt-msg:not([hidden])')?.innerText || '');
+await step('S4 Add staff: name and mobile a must, Aadhaar 12 digits, per month, + chips, advance already with them', async () => {
     await tapTile(/^Staff/); await wait(400);
-    await clickIn(/^Wages & advances/); await wait(400);
-    const on = await app(() => document.querySelector('.tt-sheet:last-of-type input[name="atTab"]:checked')?.value || [...document.querySelectorAll('input[name="atTab"]')].find((i) => i.checked)?.value);
+    await clickIn(/^Add staff$/); await wait(400);
     const h = await sheets();
-    check('S4a Attendance & wages on the Wages tab', h.pop() === 'Attendance & wages' && on === 'wages', { h, on });
-    await closeTop(); await wait(300);
-    await clickIn(/^Workers/); await wait(400);
-    const h2 = await sheets();
-    check('S4b Workers opens on top of Staff', h2.join('|') === 'Staff|Workers', h2);
+    check('S4a "Add staff" opens on top of Staff', h.join('|') === 'Staff|Add staff', h);
+    const probs = await popupProblems('Add staff');
+    check('S4b nothing overlapping in Add staff', probs.length === 0, probs);
+    await p.screenshot({ path: `${OUT}/s4-add-staff.png` });
+    await clickIn(/^Add staff$/); await wait(200);
+    check('S4c empty: "Enter the name."', /Enter the name/.test(await msg()), await msg());
+    await type('#sfNamenew', 'Murugan');
+    await clickIn(/^Add staff$/); await wait(200);
+    check('S4d no mobile: "Enter the mobile number."', /Enter the mobile number/.test(await msg()), await msg());
+    await type('#sfPhonenew', '98765 43210');
+    await pickSeg('sfKindnew', 'Per month'); await wait(100);
+    const lab = await app(() => document.querySelector('label[for="sfAmtnew"]').textContent);
+    check('S4e Per month: box says "Monthly salary (₹)"', lab === 'Monthly salary (₹)', lab);
+    await type('#sfAmtnew', '15000');
+    await type('#sfOpennew', '5000');
+    await type('#sfAddrnew', '12, North Street, Kangeyam');
+    await type('#sfAadnew', '1234');
+    await clickIn(/^Add staff$/); await wait(200);
+    check('S4f Aadhaar 4 digits: "Aadhaar number has 12 digits."', /12 digits/.test(await msg()), await msg());
+    await type('#sfAadnew', '123456789012');
+    await clickIn(/^\+ Blood group$/); await wait(100);
+    await type('#sfbloodnew', 'B+');
+    await clickIn(/^\+ Your own field$/); await wait(100);
+    await app(() => { const [l, v] = document.querySelectorAll('.sf-own-row input'); l.value = 'PAN'; v.value = 'ABCDE1234F'; });
+    await clickIn(/^Add staff$/); await wait(500);
+    const after = await sheets();
+    const w = await app(() => (window.boreBillApp.loadFromStorage('borebill_workers', []) || []).find((x) => x.name === 'Murugan'));
+    check('S4g saved: back on Staff; per month 15,000, Aadhaar 1234 5678 9012, B+, PAN, advance before joining 5,000',
+        after.join('|') === 'Staff' && w && w.wages[0].perMonth === 15000 && w.aadhaar === '1234 5678 9012' && w.blood === 'B+' && w.own[0].label === 'PAN' && w.opening.amount === 5000, { after, w });
+    const row = await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Murugan/.test(b.innerText))?.innerText.replace(/\s+/g, ' '));
+    check('S4h Murugan in the list: "₹15,000/month", "Advance left ₹5,000"', /₹15,000\/month/.test(row || '') && /Advance left ₹5,000/.test(row || ''), row);
+});
+await step('S5a Tap a name: page with To pay, Give advance → advance left, Account passbook, calendar, details', async () => {
+    await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Kumar/.test(b.innerText)).click()); await wait(500);
+    let t = await top();
+    check('S5a Kumar page: Call/WhatsApp hidden without mobile, Edit, "To pay Kumar ₹900", Give advance, Pay wages, Account/Attendance/Details',
+        /Kumar · W1/.test(t) && /Edit/.test(t) && !/WhatsApp/.test(t) && /To pay Kumar/.test(t) && /₹900/.test(t) && /Give advance/.test(t) && /Pay wages/.test(t) && /Account/.test(t) && /Details/.test(t), t);
+    const probs = await popupProblems('Kumar · W1');
+    check('S5b nothing overlapping on the person page', probs.length === 0, probs);
+    await p.screenshot({ path: `${OUT}/s5-person.png` });
+    await clickIn(/^Give advance$/); await wait(300);
+    await type('.tt-sheet:last-of-type input[id^="atAmt"]', '3000');
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-form .tt-btn.is-pri')].find((b) => /Give advance/.test(b.innerText)).click()); await wait(400);
+    t = await top();
+    check('S5c after ₹3,000 advance: "Advance still to work off ₹2,100", about 3 more days', /Advance still to work off/.test(t) && /₹2,100/.test(t) && /About 3 more days/.test(t), t);
+    const book = await app(() => [...document.querySelectorAll('.tt-sheet .sp-book .sp-line:not(.is-head)')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+    check('S5d Account: "Advance given ₹3,000 Adv ₹2,100" on top, then "Present ₹900 Pay ₹900"', /Advance given .*₹3,000 Adv ₹2,100/.test(book[0] || '') && /Present .*₹900 Pay ₹900/.test(book[1] || ''), book);
+    check('S5e Share as picture button', /Share as picture/.test(t), t);
+    await pickSeg('spTab', 'Attendance'); await wait(300);
+    const cal = await app(() => ({ present: document.querySelectorAll('.tt-sheet .sp-cal-d.is-present').length, key: document.querySelector('.sp-cal-key')?.innerText.replace(/\s+/g, ' ') }));
+    check('S5f Attendance: calendar with today green, "Present 1"', cal.present === 1 && /Present 1/.test(cal.key), cal);
+    await app(() => document.querySelector('.tt-sheet .sp-cal-d.is-present').click()); await wait(200);
+    await pickSeg(await app(() => document.querySelector('.sp-cal-pick input').name), 'Absent'); await wait(400);
+    t = await top();
+    check('S5g today changed to Absent: advance left ₹3,000', /₹3,000/.test(t) && /Advance still to work off/.test(t), t);
+    await pickSeg('spTab', 'Details'); await wait(300);
+    t = await top();
+    check('S5h Details: Work Operator, Edit details, Make inactive, Delete (owner)', /Operator/.test(t) && /Edit details/.test(t) && /Make inactive/.test(t) && /Delete/.test(t), t);
+    await clickIn(/^Edit details$/); await wait(400);
+    const h = await sheets();
+    const same = await app(() => !!document.querySelector('.tt-sheet:last-of-type .sf-form') || !![...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sf-form'));
+    check('S5i Edit opens the same staff form ("Edit Kumar")', h.pop() === 'Edit Kumar' && same, h);
     await closeAll(); await wait(200);
 });
 await step('S5 Expenses & cash tile opens the Expenses & cash page', async () => {
@@ -153,6 +213,11 @@ await step('S8 360 px: Staff popup fits', async () => {
     const probs = await popupProblems('Staff');
     check('S8 360 px: nothing overlapping or cut in the Staff popup', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/s8-staff-360.png` });
+    await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Murugan/.test(b.innerText)).click()); await wait(500);
+    const probs2 = await popupProblems('Murugan · OP-001');
+    check('S8b 360 px: Murugan page fits', probs2.length === 0, probs2);
+    await p.screenshot({ path: `${OUT}/s8-person-360.png` });
+    await closeAll();
 });
 await step('S9 two rigs, all workers in the Office: Mark attendance opens on Office (not an empty Rig 1)', async () => {
     await closeAll();
@@ -164,8 +229,15 @@ await step('S9 two rigs, all workers in the Office: Mark attendance opens on Off
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
     await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(300);
     await tapTile(/^Staff/); await wait(400);
-    await clickIn(/^Mark attendance today$/); await wait(400);
-    const r = await app(() => ({ place: [...document.querySelectorAll('.tt-sheet .tt-seg input:checked')].map((i) => i.closest('label').innerText.trim()), rows: document.querySelectorAll('.tt-sheet .at-row').length }));
-    check('S9 Office picked, 3 workers listed', r.place.includes('Office') && r.rows === 3, r);
+    await clickIn(/^Mark today$/); await wait(400);
+    const r = await app(() => ({ place: [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-seg input:checked')].map((i) => i.closest('label').innerText.trim()), rows: document.querySelectorAll('.tt-sheet .at-row').length }));
+    check('S9 Office picked, 4 workers listed', r.place.includes('Office') && r.rows === 4, r);
+    await closeTop(); await wait(300);
+    await clickIn(/^Add staff$/); await wait(400);
+    const rig = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), add: !!s.querySelector('.sf-rigs .sf-chip-add') }; });
+    check('S9b Add staff (owner, 2 rigs): Rig 1 / Rig 2 / Office chips and "+ Add rig"', rig.rigs.join('|') === 'Rig 1|Rig 2|Office / no rig' && rig.add, rig);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sf-rigs .sf-chip-add').click()); await wait(400);
+    const h = await sheets();
+    check('S9c + Add rig opens the one Add rig form on top', h.pop() === 'Add rig', h);
 });
 await finish();

@@ -113,17 +113,17 @@ export const HELP_TOPICS = [
         go: null, words: 'diesel fuel tank litre litres bunk discount vehicle lorry compressor low alert hour meter per hour per bore'
     },
     {
-        id: 'staff-wages', group: 'money', icon: 'hard-hat', title: 'Staff: attendance and wages',
-        short: 'Who came to work today, advances and what you owe each one.',
+        id: 'staff-wages', group: 'money', icon: 'hard-hat', title: 'Staff: add, attendance, advance and wages',
+        short: 'Each person with their advance left or wages to pay, like a passbook.',
         steps: [
-            'Tap Menu, then Staff. You see who is at work today and the wages to pay.',
-            'Tap Mark attendance today. Tap each person: present, half day or absent. All present marks everyone at once.',
-            'Tap Wages & advances: Give advance or Pay for each person. It comes out of your cash in hand.',
-            'Tap Workers to add a new operator, driver or helper and their wage per day.'
+            'Tap Menu, then Staff. Tap Add staff: name and mobile are a must. Pay per day or per month, address, reference, Aadhaar, licence and more are optional.',
+            'Tap Mark today: present, half day or absent for each person. All present marks everyone at once.',
+            'Tap a name to open their page: Give advance, Pay wages, today\'s attendance and this month.',
+            'Account shows every day and every rupee with the balance after each line. Share as picture sends it on WhatsApp.'
         ],
-        example: 'Kumar ₹900 a day, Ravi ₹600, Selvam ₹700, all present today = ₹2,200 wages for the day.',
-        ui: ['Staff', 'Mark attendance today', 'All present', 'Wages & advances', 'Give advance', 'Workers'],
-        go: null, words: 'staff worker workers attendance present absent half day wages salary advance coolie labour operator driver helper payroll'
+        example: 'Kumar ₹900 a day takes ₹5,000 advance. He works 3 days = ₹2,700, so Advance left ₹2,300. Monthly ₹15,000: 2 days absent in a 30-day month = ₹14,000.',
+        ui: ['Staff', 'Add staff', 'Mark today', 'All present', 'Give advance', 'Pay wages', 'Account', 'Advance left', 'Share as picture', 'Per month'],
+        go: null, words: 'staff worker workers attendance present absent half day wages salary monthly advance coolie labour operator driver helper payroll aadhaar licence address reference passbook account'
     },
     {
         id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses: tap a picture, type the amount',
@@ -131,7 +131,7 @@ export const HELP_TOPICS = [
         steps: [
             'Tap Menu, then Expenses. The top shows what was spent this month: Diesel, Wages, Other.',
             'Tap a picture: Diesel, Wages, Service, Food, Transport or Other. Type the amount on the keypad. Cash and today are already picked (tap UPI or the date to change). Tap Save.',
-            'Diesel opens the diesel form (vehicle, litres, rate). Wages opens Wages & advances. Other: pick Spares, Bike or your own type first.',
+            'Diesel opens the diesel form (vehicle, litres, rate). Wages opens Attendance & wages. Other: pick Spares, Bike or your own type first.',
             'Tap an entry under Recent to change it. The owner can delete a wrong one.',
             'Owner: give cash to a manager from Staff → Give cash. Each person\'s cash is shown there.',
             'Manager: the top shows Company cash with you. Tap Give cash back to owner; the owner ticks Received ✓ in Expenses.'

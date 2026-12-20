@@ -1,0 +1,160 @@
+// The ONE staff form (owner, 20 Dec 2026: one form per thing; other screens link to it).
+// Add staff (Staff page), Edit (staff person page) and the Workers list all use this.
+//   Must: name, mobile. Work: type, rig (+ Add rig = the same Add rig form as Team & Rigs),
+//   pay per day or per month, joined on, when wages are paid, advance already with them.
+//   Address & reference. More details: Aadhaar, driving licence, + chips (bank / UPI, emergency
+//   contact, blood group, date of birth, your own field).
+// Logic and checks: workersMath.makeWorker.
+import { STORAGE_KEYS, storage } from '../../data/storage.js';
+import { getRole, visibleRigs } from '../../cloud/access.js';
+import { el, btn, field, input, seg } from '../../ui/sheet.js';
+import { WORKER_TYPES, EXTRA_FIELDS, makeWorker, wageEntryOn, todayYmd } from './workersMath.js';
+import { PAY_CYCLES, payCycleOf } from './attendanceMath.js';
+import { canAddRig, openAddRig } from '../team/addRig.js';
+
+export const readWorkers = () => storage.getList(STORAGE_KEYS.workers) || [];
+
+export function saveWorkers(app, list) {
+    if (app?.saveToStorage) return app.saveToStorage(STORAGE_KEYS.workers, list);
+    storage.setList(STORAGE_KEYS.workers, list);
+    return true;
+}
+
+const showPhone = (p) => (p && p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p || '');
+const PAY_KINDS = [{ key: 'day', label: 'Per day' }, { key: 'month', label: 'Per month' }];
+
+/**
+ * The form element.
+ *   existing  the worker being edited (null = new)
+ *   rigId     rig picked first for a new person
+ *   type      work picked first for a new person (Work details + Add operator: 'operator')
+ *   onSaved(worker, isNew)   after saving
+ *   onCancel  shows a Cancel button when given
+ */
+export function staffForm(app, { existing = null, rigId: firstRig = null, type: firstType = 'operator', onSaved, onCancel } = {}) {
+    const uid = existing ? existing.id.slice(-6) : 'new';
+    const id = (k) => `sf${k}${uid}`;
+    const manager = getRole() === 'manager';
+    let type = existing?.type || firstType;
+    let payCycle = existing ? payCycleOf(existing) : 'daily';
+    const wageNow = existing ? wageEntryOn(existing) : null;
+    let payKind = Number(wageNow?.perMonth) > 0 ? 'month' : 'day';
+    let rigId = existing ? (existing.rigId || '') : (firstRig || visibleRigs()[0]?.id || '');
+
+    const name = input(id('Name'), { type: 'text', maxlength: '80', placeholder: 'e.g. Kumar', value: existing?.name || '' });
+    const phone = input(id('Phone'), { type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: 'e.g. 98765 43210', value: showPhone(existing?.phone) });
+    const amount = input(id('Amt'), { type: 'number', inputmode: 'numeric', min: '0', step: '10', placeholder: 'e.g. 800', value: wageNow ? (Number(wageNow.perMonth) || Number(wageNow.perDay) || '') : '' });
+    const amountLabel = el('label', { for: amount.id });
+    const payHint = el('small', { class: 'tt-hint' });
+    const paintPay = () => {
+        amountLabel.textContent = payKind === 'month' ? 'Monthly salary (₹)' : 'Daily wage (₹)';
+        amount.placeholder = payKind === 'month' ? 'e.g. 15000' : 'e.g. 800';
+        payHint.textContent = payKind === 'month' ? 'Only absent days are cut (salary ÷ days in the month). Holidays are paid.' : '';
+        payHint.hidden = payKind !== 'month';
+    };
+    paintPay();
+    const joined = input(id('Join'), { type: 'date', value: existing?.joinedOn || todayYmd(), max: todayYmd() });
+    const wageFrom = existing ? input(id('From'), { type: 'date', value: todayYmd() }) : null;
+    const opening = input(id('Open'), { type: 'number', inputmode: 'numeric', min: '0', step: '100', placeholder: 'e.g. 5000 (leave empty if none)', value: existing?.opening?.amount || '' });
+    const address = input(id('Addr'), { type: 'text', maxlength: '200', placeholder: 'e.g. 12, North Street, Kangeyam', value: existing?.address || '' });
+    const refName = input(id('RefN'), { type: 'text', maxlength: '80', placeholder: 'Who sent them', value: existing?.refName || '' });
+    const refPhone = input(id('RefP'), { type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: 'Optional', value: showPhone(existing?.refPhone) });
+    const aadhaar = input(id('Aad'), { type: 'text', inputmode: 'numeric', maxlength: '14', placeholder: '12 digits', value: existing?.aadhaar || '' });
+    const licence = input(id('Lic'), { type: 'text', maxlength: '30', placeholder: 'e.g. TN39 2019 0012345', value: existing?.licence || '' });
+
+    // Rig: the rigs this person may use (managers keep staff on their own rigs).
+    const rigBox = el('div', { class: 'sf-rigs' });
+    function paintRigs() {
+        const rigs = visibleRigs();
+        const options = [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(manager ? [] : [{ key: '', label: rigs.length ? 'Office / no rig' : 'No rig' }])];
+        if (!options.some((o) => o.key === rigId)) rigId = options[0]?.key ?? '';
+        const add = canAddRig() ? el('button', { type: 'button', class: 'sf-chip-add', text: '+ Add rig', onclick: () => {
+            const before = new Set(visibleRigs().map((r) => r.id));
+            openAddRig(app, { onDone: () => { const fresh = visibleRigs().find((r) => !before.has(r.id)); if (fresh) rigId = fresh.id; paintRigs(); } });
+        } }) : null;
+        rigBox.replaceChildren(...[
+            rigs.length ? el('span', { class: 'tt-mini', text: 'Rig' }) : null,
+            options.length > 1 ? seg(id('Rig'), options, rigId, (v) => { rigId = v; }) : null,
+            add
+        ].filter(Boolean));
+    }
+    paintRigs();
+
+    // + chips: each opens its box; a box with a value is open from the start.
+    const extraInputs = {};
+    const extraBoxes = EXTRA_FIELDS.map((f) => {
+        const inp = input(id(f.key), { type: f.type || 'text', maxlength: String(f.max), placeholder: f.placeholder || '', value: existing?.[f.key] || '' });
+        extraInputs[f.key] = inp;
+        const box = field(inp.id, f.label, inp);
+        box.hidden = !existing?.[f.key];
+        return { f, box };
+    });
+    const ownList = el('div', { class: 'sf-own' });
+    const ownRow = (o = { label: '', value: '' }) => {
+        const n = ownList.children.length;
+        const lab = input(id(`OwnL${n}`), { type: 'text', maxlength: '40', placeholder: 'e.g. PAN', value: o.label, 'aria-label': 'Field name' });
+        const val = input(id(`OwnV${n}`), { type: 'text', maxlength: '100', placeholder: 'Value', value: o.value, 'aria-label': 'Value' });
+        const row = el('div', { class: 'sf-own-row' }, [lab, val, el('button', { type: 'button', class: 'tt-icon-btn', 'aria-label': 'Remove this field', text: '✕', onclick: () => row.remove() })]);
+        ownList.append(row);
+        return lab;
+    };
+    (existing?.own || []).forEach((o) => ownRow(o));
+    const chips = el('div', { class: 'sf-chips' });
+    const paintChips = () => chips.replaceChildren(
+        ...extraBoxes.filter((x) => x.box.hidden).map((x) => el('button', { type: 'button', class: 'sf-chip-add', text: `+ ${x.f.label}`, onclick: () => { x.box.hidden = false; paintChips(); extraInputs[x.f.key].focus(); } })),
+        el('button', { type: 'button', class: 'sf-chip-add', text: '+ Your own field', onclick: () => ownRow().focus() })
+    );
+    paintChips();
+
+    const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
+    const save = btn(existing ? 'Save' : 'Add staff', {
+        kind: 'pri', ic: 'check', cls: 'tt-wide',
+        onclick: () => {
+            const list = readWorkers();
+            const extra = Object.fromEntries(EXTRA_FIELDS.map((f) => [f.key, extraInputs[f.key].value]));
+            const own = [...ownList.querySelectorAll('.sf-own-row')].map((r) => { const [l, v] = r.querySelectorAll('input'); return { label: l.value, value: v.value }; });
+            const res = makeWorker({
+                name: name.value, type, phone: phone.value, rigId: rigId || null,
+                payKind, amount: amount.value, wageFrom: wageFrom ? wageFrom.value : joined.value, joinedOn: joined.value, payCycle,
+                opening: opening.value, address: address.value, refName: refName.value, refPhone: refPhone.value,
+                aadhaar: aadhaar.value, licence: licence.value, ...extra, own
+            }, { existing, workers: list });
+            if (res.error) { err.hidden = false; err.textContent = res.error; err.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); return; }
+            const next = existing ? list.map((w) => (w.id === existing.id ? res.worker : w)) : [res.worker, ...list];
+            if (!saveWorkers(app, next)) return;
+            onSaved?.(res.worker, !existing);
+        }
+    });
+
+    const sec = (t) => el('span', { class: 'sf-sec', text: t });
+    return el('div', { class: 'tt-form sf-form' }, [
+        sec('Must'),
+        field(name.id, 'Name *', name),
+        field(phone.id, 'Mobile number *', phone),
+        sec('Work'),
+        seg(id('Type'), WORKER_TYPES.map((t) => ({ key: t.key, label: t.label })), type, (v) => { type = v; }),
+        rigBox,
+        el('span', { class: 'tt-mini', text: 'Pay' }),
+        seg(id('Kind'), PAY_KINDS, payKind, (v) => { payKind = v; paintPay(); }),
+        el('div', { class: 'tt-fields is-half' }, [
+            el('div', { class: 'tt-field' }, [amountLabel, amount]),
+            wageFrom ? field(wageFrom.id, 'New pay from', wageFrom) : field(joined.id, 'Joined on', joined)
+        ]),
+        payHint,
+        el('span', { class: 'tt-mini', text: 'Wages paid' }),
+        seg(id('Cycle'), PAY_CYCLES, payCycle, (v) => { payCycle = v; }),
+        existing ? field(joined.id, 'Joined on', joined) : null,
+        field(opening.id, 'Advance already with them (₹)', opening, 'Money they took before you added them here. It does not come out of today’s cash.'),
+        sec('Address & reference'),
+        field(address.id, 'Address', address),
+        el('div', { class: 'tt-fields is-half' }, [field(refName.id, 'Reference name', refName), field(refPhone.id, 'Reference mobile', refPhone)]),
+        sec('More details (only if you want)'),
+        field(aadhaar.id, 'Aadhaar number', aadhaar),
+        field(licence.id, 'Driving licence number', licence),
+        ...extraBoxes.map((x) => x.box),
+        ownList,
+        chips,
+        err,
+        onCancel ? el('div', { class: 'tt-acts is-two' }, [btn('Cancel', { onclick: () => onCancel() }), save]) : save
+    ]);
+}

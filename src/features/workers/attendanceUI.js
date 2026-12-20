@@ -11,12 +11,13 @@ import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, 
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill, avatar } from '../../ui/sheet.js';
 import { readWorkers } from './workersUI.js';
-import { wageOn, todayYmd, workerLabel, typeOf } from './workersMath.js';
+import { wageOn, wageText, todayYmd, workerLabel, typeOf } from './workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
     STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, markAll, upsertAll, marksOn, daySummary, ledger, payNow, addDays, fmtDays
 } from './attendanceMath.js';
-import { PAID_BY, LOCAL_HOLDER, makeEntry, inr } from '../cash/cashMath.js';
+import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
+import { moneyForm } from './moneyForm.js';
 
 export const readAttendance = () => storage.getList(STORAGE_KEYS.attendance) || [];
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -81,7 +82,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                     avatar(w.name),
                     el('span', { class: 'at-name' }, [
                         el('strong', { text: workerLabel(w) }),
-                        el('small', { text: [typeOf(w.type).label, wage ? `₹${wage.toLocaleString('en-IN')}/day` : 'no wage set'].join(' · ') })
+                        el('small', { text: [typeOf(w.type).label, wageText(w, date) || (wage ? `₹${wage.toLocaleString('en-IN')}/day` : 'no wage set')].join(' · ') })
                     ])
                 ]),
                 seg(`at_${w.id}`, STATUSES.map((x) => ({ key: x.key, label: x.key === 'half' ? 'Half' : x.label })), marks.get(w.id) || '', (v) => {
@@ -121,34 +122,12 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
     }
 
     // ------------------------------------------------------------------ Wages
-    function moneyForm(w, type, suggested) {
-        const uid = `${w.id.slice(-6)}${type}`;
-        let paidBy = 'cash';
-        const amount = input(`atAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: 'e.g. 1000', value: suggested || '' });
-        const day = input(`atDay${uid}`, { type: 'date', value: todayYmd(), max: todayYmd() });
-        const note = input(`atNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional' });
-        const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
-        return el('div', { class: 'tt-form is-inline' }, [
-            el('div', { class: 'tt-fields is-half' }, [field(amount.id, type === 'advance' ? 'Advance (₹)' : 'Wages paid (₹)', amount), field(day.id, 'Date', day)]),
-            el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Paid by' }), seg(`atPaid${uid}`, PAID_BY, paidBy, (k) => { paidBy = k; })]),
-            field(note.id, 'Note', note),
-            el('p', { class: 'ca-note', text: 'Paid in cash: it comes out of your cash in hand.' }),
-            err,
-            el('div', { class: 'tt-acts is-two' }, [
-                btn('Cancel', { onclick: () => { open = null; render(); } }),
-                btn(type === 'advance' ? 'Give advance' : 'Pay', {
-                    kind: 'pri', ic: 'check',
-                    onclick: () => {
-                        const res = makeEntry({ type, workerId: w.id, workerName: workerLabel(w), amount: amount.value, date: day.value, paidBy, note: note.value, rigId: w.rigId || null }, { me: me() });
-                        if (res.error) { err.hidden = false; err.textContent = res.error; return; }
-                        if (!save(app, STORAGE_KEYS.cash, [res.entry, ...readCash()])) return; // storage full: the app says so
-                        open = null;
-                        sheet.say(`${type === 'advance' ? 'Advance' : 'Wages'} ${inr(res.entry.amount)} to ${w.name} saved.`, true);
-                        render();
-                    }
-                })
-            ])
-        ]);
+    function moneyFormFor(w, type, suggested) {
+        return moneyForm(app, w, type, {
+            suggested,
+            onCancel: () => { open = null; render(); },
+            onSaved: (entry, text) => { open = null; sheet.say(text, true); render(); }
+        });
     }
 
     function wageRow(w, att, cash) {
@@ -182,14 +161,14 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                         save(app, STORAGE_KEYS.workers, readWorkers().map((x) => (x.id === w.id ? { ...x, payCycle: v, updatedAt: new Date().toISOString() } : x)));
                         render();
                     })]),
-                    money && open === `${w.id}:advance` ? moneyForm(w, 'advance') : null,
-                    money && open === `${w.id}:wage` ? moneyForm(w, 'wage', p.toPay) : null,
+                    money && open === `${w.id}:advance` ? moneyFormFor(w, 'advance') : null,
+                    money && open === `${w.id}:wage` ? moneyFormFor(w, 'wage', p.toPay) : null,
                     money && !open?.startsWith(w.id) ? el('div', { class: 'tt-acts is-two' }, [
                         btn('Give advance', { ic: 'hand-coins', onclick: () => { open = `${w.id}:advance`; render(); } }),
                         btn('Pay wages', { kind: 'pri', ic: 'indian-rupee', onclick: () => { open = `${w.id}:wage`; render(); } })
                     ]) : null,
                     all.lines.length ? el('ol', { class: 'tl-mm at-lines' }, all.lines.slice(0, 30).map((l) => el('li', {}, [
-                        el('span', { text: `${shortDate(l.date)} · ${l.kind === 'day' ? STATUS_LABEL[l.status] : l.kind === 'advance' ? 'Advance' : 'Wages paid'}` }),
+                        el('span', { text: `${shortDate(l.date)} · ${l.kind === 'day' ? STATUS_LABEL[l.status] : l.kind === 'advance' ? 'Advance' : l.kind === 'opening' ? 'Advance before joining' : 'Wages paid'}` }),
                         el('strong', { text: l.kind === 'day' ? (l.amount ? `+${inr(l.amount)}` : '—') : `−${inr(l.amount)}` })
                     ]))) : el('p', { class: 'ca-note', text: 'No days or payments yet.' })
                 ];

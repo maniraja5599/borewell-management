@@ -1,16 +1,17 @@
-// Staff popup (Menu → 👷 Staff, owner pick Q2-A, canvas StaffBits, 16 Dec 2026).
-// Today at work x / y and wages to pay, a big "Mark attendance today" button, then rows:
-// Attendance, Wages & advances, Workers, then (owner) company cash with each manager + Give cash.
-// Everything behind the rows is the same Attendance &
-// wages page and Workers page the old Rig work tab opened (one editor per value).
-import { can } from '../../cloud/access.js';
-import { el, openSheet, btn } from '../../ui/sheet.js';
+// Staff popup (Menu → 👷 Staff). Owner 20 Dec 2026 (canvas "Staff" board 1):
+// at work today and wages to pay, "+ Add staff" and "Mark today" on top, then every person with
+// today's mark and their money (orange = advance left, green = to pay). Tap a name → their page
+// (staffPerson.js). Inactive people fold at the bottom, then (owner) company cash with each manager.
+// Add staff = the one staff form; Mark today = the Attendance & wages page (one editor per value).
+import { can, visibleRigs, isOwnerOrLocal, getRole } from '../../cloud/access.js';
+import { el, openSheet, btn, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { readWorkers, openWorkers } from './workersUI.js';
+import { readWorkers, openAddStaff } from './workersUI.js';
 import { openAttendance, readAttendance } from './attendanceUI.js';
 import { readCash, staffCashPart } from '../cash/cashUI.js';
-import { daySummary, isActive, payNow } from './attendanceMath.js';
-import { todayYmd } from './workersMath.js';
+import { daySummary, isActive, payNow, marksOn, ledger, STATUSES } from './attendanceMath.js';
+import { todayYmd, typeOf, workerLabel, wageText } from './workersMath.js';
+import { openStaffPerson, balanceWords } from './staffPerson.js';
 import { inr } from '../cash/cashMath.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 
@@ -39,26 +40,49 @@ let open = null;
 export function openStaff(app) {
     if (!can('workers')) return null;
     if (open?.body.isConnected) return open;
+    let place = 'all';
     const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
     const onChange = () => { try { render(); } catch { /* ignore */ } };
     const onSaved = (e) => { if (STAFF_KEYS.includes(e.detail?.key)) onChange(); };
     const sheet = openSheet({
-        title: 'Staff', sub: 'Attendance & wages', ic: 'hard-hat',
+        title: 'Staff', sub: 'Tap a name to open', ic: 'hard-hat',
         onClose: () => { events.forEach((e) => window.removeEventListener(e, onChange)); window.removeEventListener('drillrig:saved', onSaved); open = null; }
     });
     open = sheet;
     events.forEach((e) => window.addEventListener(e, onChange));
     window.addEventListener('drillrig:saved', onSaved);
+    const STATUS_LABEL = Object.fromEntries(STATUSES.map((x) => [x.key, x.label]));
 
-    const row = (ic, cls, title, sub, onclick) => el('button', { type: 'button', class: 'sf-row', onclick }, [
-        el('span', { class: `tt-tile ${cls}` }, [icon(ic)]),
-        el('span', { class: 'sf-row-t' }, [el('strong', { text: title }), el('small', { text: sub })]),
-        el('span', { class: 'sf-chev', 'aria-hidden': 'true', text: '›' })
-    ]);
+    function person(w, marks, att, cash) {
+        const st = marks.get(w.id);
+        const b = balanceWords(ledger(w, att, cash).balance);
+        const sub = [isActive(w) ? (st ? STATUS_LABEL[st] : 'Not marked') : 'Inactive', typeOf(w.type).label, wageText(w)].filter(Boolean).join(' · ');
+        return el('button', { type: 'button', class: 'sf-person', onclick: () => openStaffPerson(app, w.id) }, [
+            el('span', { class: 'sf-av', 'aria-hidden': 'true', text: String(w.name || '?').trim().slice(0, 2).toUpperCase() }),
+            el('span', { class: 'sf-row-t' }, [
+                el('strong', { text: workerLabel(w) }),
+                el('small', {}, [isActive(w) ? el('span', { class: `sf-dot is-${st || 'none'}`, 'aria-hidden': 'true' }) : null, sub])
+            ]),
+            el('span', { class: `sf-money ${b.cls}` }, [el('small', { text: b.label }), el('strong', { text: b.amount })])
+        ]);
+    }
 
     function render() {
         const s = staffToday();
+        const all = readWorkers();
+        const att = readAttendance();
+        const cash = readCash();
+        const marks = marksOn(att, todayYmd());
+        const rigs = visibleRigs();
+        const officeToo = isOwnerOrLocal() || getRole() === 'office';
+        const places = rigs.length ? [{ key: 'all', label: `All ${all.filter(isActive).length}` }, ...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo && all.some((w) => !w.rigId) ? [{ key: 'office', label: 'Office' }] : [])] : [];
+        if (!places.some((p) => p.key === place)) place = 'all';
+        const here = (w) => place === 'all' || (place === 'office' ? !w.rigId : w.rigId === place);
+        const active = all.filter((w) => isActive(w) && here(w));
+        const left = all.filter((w) => !isActive(w) && here(w));
         const pct = s.active ? Math.round((s.atWork / s.active) * 100) : 0;
+        const advOut = all.filter(isActive).reduce((sum, w) => sum + Math.max(0, -ledger(w, att, cash).balance), 0);
+        sheet.setSub(all.length ? `${s.active} working · tap a name to open` : 'Add your operators, drivers and helpers');
         sheet.body.replaceChildren(...[
             el('section', { class: 'sf-today', 'aria-label': 'Today' }, [
                 el('div', { class: 'sf-stat' }, [
@@ -69,17 +93,20 @@ export function openStaff(app) {
                 el('div', { class: 'sf-stat' }, [
                     el('small', { text: 'Wages to pay' }),
                     el('strong', { text: inr(s.toPay) }),
-                    el('span', { class: 'sf-note', text: s.unmarked && s.active ? `${s.unmarked} not marked today` : 'All marked today' })
+                    el('span', { class: 'sf-note', text: advOut ? `${inr(advOut)} advance with staff` : s.unmarked && s.active ? `${s.unmarked} not marked today` : 'All marked today' })
                 ])
             ]),
-            s.active
-                ? btn('Mark attendance today', { kind: 'pri', ic: 'check', cls: 'tt-wide sf-mark', onclick: () => openAttendance(app) })
-                : btn('Add workers', { kind: 'pri', ic: 'plus', cls: 'tt-wide sf-mark', onclick: () => openWorkers(app) }),
-            el('div', { class: 'sf-rows' }, [
-                row('calendar-check', 'is-att', 'Attendance', 'Present · half day · absent, by day', () => openAttendance(app)),
-                row('indian-rupee', 'is-cash', 'Wages & advances', 'Pay, advance, what is left per person', () => openAttendance(app, { tab: 'wages' })),
-                row('hard-hat', 'is-workers', 'Workers', s.active ? `${s.active} · operators, drivers, helpers` : 'Operators, drivers, helpers', () => openWorkers(app))
-            ]),
+            el('div', { class: 'sf-top-acts' }, [
+                btn('Add staff', { kind: 'pri', ic: 'user-plus', onclick: () => openAddStaff(app, { rigId: place !== 'all' && place !== 'office' ? place : null }) }),
+                s.active ? btn('Mark today', { kind: 'soft', ic: 'check', onclick: () => openAttendance(app) }) : null
+            ].filter(Boolean)),
+            places.length > 2 ? seg('sfPlace', places, place, (v) => { place = v; render(); }) : null,
+            active.length ? el('div', { class: 'sf-people' }, active.map((w) => person(w, marks, att, cash)))
+                : el('p', { class: 'tt-empty', text: all.length ? 'Nobody here.' : 'No staff yet. Tap Add staff: name and mobile are enough.' }),
+            left.length ? el('details', { class: 'tt-fold tt-card sf-left' }, [
+                el('summary', {}, [el('span', { class: 'tt-tile is-grey' }, [icon('user-x')]), el('span', { class: 'tt-fold-title', text: `Inactive (${left.length})` }), el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])]),
+                el('div', { class: 'tt-fold-body sf-people' }, left.map((w) => person(w, marks, att, cash)))
+            ]) : null,
             // company cash with each manager + Give cash (Expenses C, owner 18 Dec 2026)
             staffCashPart(app)
         ].filter(Boolean));
