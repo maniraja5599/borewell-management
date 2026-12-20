@@ -91,10 +91,15 @@ await step('C4 Bits page: no "Sharpened" (owner 19 Dec 2026); Work details start
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     await app(() => window.boreBillApp.openBillDetailModal('f3')); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(500);
-    const w = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { mm: s.querySelector('input[aria-label="Bit size in mm"]')?.value, txt: s.innerText, ops: [...s.querySelectorAll('.wkp-chip')].map((c) => c.innerText.split('\n')[0].trim()), start: s.querySelector('input[aria-label="Compressor hour meter start"]')?.value }; });
-    check('C4c Work details: bit KB-1023 starts at 161 mm (its last point)', w.mm === '161', w.mm);
-    check('C4d "Compressor hour meter", Start 1015 = last close', /COMPRESSOR HOUR METER/i.test(w.txt) && w.start === '1015', { start: w.start });
-    check('C4e Operator chips: only Operators (Kumar, Selvam), not the helper Ravi; "Add operator"', w.ops.includes('Kumar') && w.ops.includes('Selvam') && !w.ops.includes('Ravi') && w.ops.includes('Add operator'), w.ops);
+    // Work details in 3 steps (v2.98.0): 1 hour meter, 2 who worked, 3 bit and hammer
+    const s1 = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().innerText);
+    check('C4d step 1 "Hour meter now?", Started at 1,015 = last close', /Hour meter now\?/.test(s1) && /Started at 1,015/.test(s1), s1.slice(0, 300));
+    await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
+    const t = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { on: [...s.querySelectorAll('.wk-p.is-on strong')].map((x) => x.textContent), ops: [...s.querySelectorAll('.wk-chip')].map((x) => x.textContent) }; });
+    check('C4e step 2: everyone ticked (Kumar, Selvam, helper Ravi); operator choice only Operators', ['Kumar', 'Selvam', 'Ravi'].every((n) => t.on.includes(n)) && t.ops.includes('Kumar') && t.ops.includes('Selvam') && !t.ops.includes('Ravi'), t);
+    await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
+    const mm = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('input[aria-label="Bit size in mm"]')?.value);
+    check('C4c step 3: bit KB-1023 starts at 161 mm (its last point)', mm === '161', mm);
     await closeAll();
     await app(() => window.boreBillApp.closeBillDetailModal?.());
 });

@@ -41,8 +41,11 @@ export function cleanWork(w) {
         waterIn: num(w.waterIn),
         note: String(w.note || '').trim().slice(0, 200)
     };
+    // Team on the bore (owner 20 Dec 2026): the others who worked; each got Present that day.
+    const helpers = [...new Set((Array.isArray(w.helperIds) ? w.helperIds : []).map(id).filter((x) => x && x !== out.operatorId))].slice(0, 20);
+    if (helpers.length) out.helperIds = helpers;
     const empty = !out.operatorId && !out.operator2Id && out.compEnd === null && !out.obHammerId && !out.hammerId
-        && !bits.length && out.waterIn === null && !out.note;
+        && !bits.length && out.waterIn === null && !out.note && !helpers.length;
     return empty ? null : out;
 }
 
@@ -277,4 +280,28 @@ export function lastWorkBefore(bills, bill, { rigOf = (b) => b.rigId || null } =
         if (!best || k > best.key) best = { key: k, work: b.work };
     }
     return best ? best.work : null;
+}
+
+/**
+ * Average ft/hr of a rig's other bores with new drilling and hours (for "faster / slower than usual"
+ * on the Saved screen, owner 20 Dec 2026). null when fewer than 2 such bores.
+ */
+export function avgSpeed(bills, { rig = null, rigOf = (b) => b.rigId || null, exceptId = null } = {}) {
+    let ft = 0;
+    let hrs = 0;
+    let n = 0;
+    for (const b of bills || []) {
+        if (!b || b.deleted || !b.work || b.id === exceptId) continue;
+        if (rig && rigOf(b) !== rig) continue;
+        const s = boreSpeed(b.work, b.snapshot || {});
+        if (!(s.hours > 0) || !(s.newFt > 0)) continue;
+        ft += s.newFt; hrs += s.hours; n += 1;
+    }
+    return n >= 2 ? Math.round(ft / hrs) : null;
+}
+
+/** Attendance for the team of a bore: Present on the bill's day for those not marked yet. */
+export function teamPresent(workers, attendance, ids, day) {
+    const marked = new Set((attendance || []).filter((a) => a && !a.deleted && a.date === day && a.status && a.status !== 'none').map((a) => a.workerId));
+    return [...new Set(ids || [])].filter((id) => id && !marked.has(id)).map((id) => (workers || []).find((w) => w && w.id === id && w.status !== 'left')).filter(Boolean);
 }

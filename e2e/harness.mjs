@@ -41,6 +41,8 @@ export async function startHarness(label) {
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL.replace(/\//g, '\\') });
     // Headless Chrome cannot show a share sheet: test the download path (the share path is checked separately).
     await p.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); });
+    // "Work details before the next bill" (v2.98.0) would stop most suites' second bill: only work.e2e tests it.
+    await p.evaluateOnNewDocument(() => { window.__e2eNoWorkGate = true; });
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
 
     const app = (fn, ...args) => p.evaluate(fn, ...args);

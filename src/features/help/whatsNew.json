@@ -1,5 +1,49 @@
 [
     {
+        "version": "2.99.0",
+        "date": "2026-12-20",
+        "headline": "📄 Work report, like a bill",
+        "items": [
+            {
+                "icon": "file-text",
+                "title": "One bore",
+                "text": "Bill no, customer, depth, pipes, bill amount with paid and balance, then hour meter, diesel, bit, hammer and team. Tap Work report after saving work details, or Report in Work log."
+            },
+            {
+                "icon": "calendar-days",
+                "title": "Month report",
+                "text": "Work log → Month report: every bore of the month in one table with totals, pipes used, operators, compressor & diesel, bits & hammers."
+            },
+            {
+                "icon": "share-2",
+                "title": "Only for you",
+                "text": "Only the owner sees it. Save as PDF, print, send on WhatsApp or share as a picture."
+            }
+        ]
+    },
+    {
+        "version": "2.98.0",
+        "date": "2026-12-20",
+        "headline": "🛠️ Work details in 3 easy steps",
+        "items": [
+            {
+                "icon": "clipboard-list",
+                "title": "3 steps",
+                "text": "Hour meter on a big keypad → Who worked today (all ticked, they get Present) → Same bit and hammer? One tap to save."
+            },
+            {
+                "icon": "triangle-alert",
+                "title": "Warnings right there",
+                "text": "Compressor service, bit size and hammer feet show inside the steps. The Compressor page has air filter, oil and separator, and diesel per hour (62 L, tap to change)."
+            },
+            {
+                "icon": "clipboard-check",
+                "title": "Before the next bill",
+                "text": "A new bill waits until the last bore has work details. Turn it off or choose who can skip in Team & Rigs."
+            }
+        ]
+    },
+    {
         "version": "2.97.0",
         "date": "2026-12-20",
         "headline": "💰 Expenses: one page per day",

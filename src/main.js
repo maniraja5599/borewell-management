@@ -22,6 +22,8 @@ import './styles/newbill-customer.css'; // New Bill step 1: booking first, compa
 import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final Bill, form head actions (7 Dec 2026)
 import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts, payment modes, remark (8 Dec 2026)
 import './styles/units.css'; // rig units: vehicles & machines, set-up questions, Bills card (11 Dec 2026)
+import './styles/work-steps.css';
+import './styles/work-report.css'; // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();
@@ -39,6 +41,7 @@ import { initMenuTiles } from './features/settings/menuTiles.js';
 import { initProfileHero } from './features/account/profileHero.js';
 import { initWhatsNew } from './features/help/helpGuide.js';
 import { initWorkEntry } from './features/work/workEntry.js';
+import { initWorkGate } from './features/work/workGate.js';
 import { initBillFold } from './features/bill/billFold.js';
 import { initBillPreviewPopup } from './features/bill/billPreviewPopup.js';
 import { applyRoleClass } from './cloud/access.js';
@@ -170,6 +173,7 @@ async function boot() {
         initDieselCard(window.boreBillApp); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
         initKbFit(); // phone keyboard: keep open sheets on screen
         if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); // work details after a bill (owner): saved screen + Reminders card
+        if (FEATURES.workDetails) initWorkGate(window.boreBillApp); // work details before the next bill (owner pick 3, 20 Dec 2026; Team & Rigs on/off)
         initRemindersBox(); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         initNotifPage(window.boreBillApp); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         initHeaderAlerts(window.boreBillApp); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide

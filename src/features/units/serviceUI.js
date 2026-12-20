@@ -11,6 +11,7 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, can, currentUser, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { slot3d } from '../../ui/icons3d.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
@@ -58,8 +59,20 @@ export function serviceBoxes(v, list, prefix = 'sv') {
     let items = servicesOf(v, list).map((x) => ({ ...x, lastAt: x.last?.at ?? '' }));
     const host = el('div', { class: 'sv-items' });
     const inputs = new Map(); // key → { every(), last }
+    let asking = null; // key of the service whose "Remove?" warning is open
 
     function itemCard(it, i) {
+        // Any service can be removed (owner 20 Dec 2026), after a warning.
+        if (asking === it.key) {
+            return el('div', { class: 'tt-card sv-card sv-ask', role: 'alert' }, [
+                el('strong', { text: `Remove ${it.label}?` }),
+                el('p', { class: 'tt-mini', text: 'Its reminders stop and its service history on this vehicle is removed. You can add it again later.' }),
+                el('div', { class: 'tt-acts' }, [
+                    btn('Cancel', { onclick: () => { asking = null; paint(); } }),
+                    btn('Remove', { kind: 'danger', ic: 'trash-2', onclick: () => { keepTyped(); items = items.filter((x) => x.key !== it.key); asking = null; paint(); } })
+                ])
+            ]);
+        }
         const choices = EVERY_CHOICES[it.meter];
         let pick = choices.includes(it.every) ? String(it.every) : 'other';
         const other = numBox(`${prefix}O${i}`, pick === 'other' ? it.every : '', `e.g. ${choices[1]}`);
@@ -71,7 +84,7 @@ export function serviceBoxes(v, list, prefix = 'sv') {
         return el('div', { class: 'tt-card sv-card' }, [
             el('div', { class: 'sv-head' }, [
                 el('strong', { text: `${it.label} (${it.meter})` }),
-                it.key.startsWith('s_') ? el('button', { type: 'button', class: 'sv-x', 'aria-label': `Remove ${it.label}`, onclick: () => { items = items.filter((x) => x.key !== it.key); paint(); } }, [icon('x')]) : null
+                el('button', { type: 'button', class: 'sv-x', 'aria-label': `Remove ${it.label}`, onclick: () => { keepTyped(); asking = it.key; paint(); } }, [icon('trash-2')])
             ]),
             el('span', { class: 'tt-mini', text: 'Service every' }),
             radios(`${prefix}E${i}`, [...choices.map((c) => ({ key: String(c), label: `${fmt(c)} ${it.meter}` })), { key: 'other', label: 'Other' }], pick, (k) => {
@@ -159,6 +172,7 @@ export function openService(app, { rigId = null } = {}) {
         const who = [rigs.length > 1 ? rigName(x.rigId) : null, vehicleTitle(x.v, list), x.v.number || null].filter(Boolean).join(' · ');
         const right = x.state === 'none' ? 'add last service' : serviceWhen(x.v, x.item);
         return el('div', { class: `pp-row is-${x.state === 'over' ? 'expired' : x.state}` }, [
+            slot3d('pp-row-art', typeOf(x.v, list).ic, 30), // the vehicle's own picture (compressor, lorry, …)
             el('div', { class: 'pp-row-txt' }, [
                 el('strong', { text: x.item.label }),
                 el('small', { text: `${who} · every ${fmt(x.item.every)} ${x.item.meter}${x.next ? ` · due at ${fmt(x.next)}` : ''}` })
@@ -210,7 +224,7 @@ export function openServiceDone(app, { vehicleId, key }) {
     const at = numBox('svAt', cur?.now ?? '', it.meter === 'km' ? 'e.g. 70000' : 'e.g. 1450');
     const day = input('svOn', { type: 'date', value: today, max: today, class: 'tt-input pp-date' });
     const done = new Set();
-    const opts = v0.type === 'compressor' && key === 'comp' ? DONE_COMP : DONE_KM;
+    const opts = v0.type === 'compressor' ? DONE_COMP : DONE_KM;
     const doneChips = el('div', { class: 'tt-chips un-chips', role: 'group' }, opts.map((o) => {
         const c = el('input', { type: 'checkbox', name: 'svDone', value: o });
         c.addEventListener('change', () => { if (c.checked) done.add(o); else done.delete(o); });
@@ -373,7 +387,8 @@ export function initServiceCards(app) {
             const lines = items.slice(0, 3).map((x) => `${x.item.label} · ${vehicleTitle(x.v, list)}${multi ? ` (${rigName(x.rigId)})` : ''} — ${serviceWhen(x.v, x.item)}`);
             if (items.length > 3) lines.push(`+${items.length - 3} more`);
             card.replaceChildren(
-                el('span', { class: 'un-card-ic' }, [icon('wrench')]),
+                // All due ones on the compressor: its picture; else the service spanner.
+                items.every((x) => x.v.type === 'compressor') ? (slot3d('un-card-ic', 'compressor', 30) || el('span', { class: 'un-card-ic' }, [icon('wrench')])) : el('span', { class: 'un-card-ic' }, [icon('wrench')]),
                 el('div', { class: 'un-card-txt' }, [el('strong', { text: items.length === 1 ? '1 service due' : `${items.length} services due` }), ...lines.map((t) => el('small', { text: t }))]),
                 el('div', { class: 'un-card-acts' }, [
                     btn('Open service', { kind: 'pri', onclick: () => openService(app) }),

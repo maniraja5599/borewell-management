@@ -138,3 +138,14 @@
 .un-tank[hidden] { display: none; }
 .un-tank .tt-field[hidden] { display: none; }
 .as-lastpaid { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; font-size: 14px; color: var(--text-muted, #555); }
+
+/* One picture per thing (owner 20 Dec 2026): vehicle art on service rows and type chips. */
+.pp-row:has(> .pp-row-art) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.pp-row-art { display: inline-flex; width: 30px; height: 30px; }
+.un-chip-art { display: inline-flex; width: 20px; height: 20px; margin-right: 2px; }
+.un-chip-art svg, .pp-row-art svg { width: 100%; height: 100%; }
+
+/* Diesel: the compressor's own picture in place of an emoji (one picture per thing, 20 Dec 2026) */
+.df-cem { display: inline-flex; margin-right: 4px; vertical-align: middle; }
+.df-tem.is-art, .dp-em.is-art { display: inline-flex; align-items: center; }
+.sh-chip:has(.df-cem) { display: inline-flex; align-items: center; }

@@ -12,6 +12,7 @@ import { readTools } from '../tools/toolsUI.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { addDays } from '../workers/attendanceMath.js';
+import { openBoreReport, openMonthReport, canSeeWorkReport } from '../report/boreReportUI.js';
 
 const RECENT_DAYS = 30;
 /** Bills before this day never ask for work details (it came back on this day). */
@@ -48,7 +49,8 @@ export function openWorkLog(app) {
         const row = (b) => {
             const s = b.snapshot || {};
             const done = !!b.work;
-            return el('div', { class: 'tt-item wl-row' }, [el('button', { type: 'button', class: 'tt-row', onclick: () => open(b) }, [
+            const rep = done && canSeeWorkReport(); // owner only: this bore's work report
+            return el('div', { class: `tt-item wl-row${rep ? ' has-rep' : ''}` }, [el('button', { type: 'button', class: 'tt-row', onclick: () => open(b) }, [
                 el('span', { class: `tt-avatar is-tool ca-av ${done ? 'is-in' : 'is-expense'}`, 'aria-hidden': 'true' }, [icon(done ? 'check' : 'clipboard-pen')]),
                 el('span', { class: 'tt-row-main' }, [
                     el('strong', { text: `#${b.billNo || ''} · ${b.custName || 'Customer'}${multiRig() ? ` · ${rigById(billRigId(b))?.name || 'Rig'}` : ''}` }),
@@ -57,14 +59,15 @@ export function openWorkLog(app) {
                     el('span', { class: 'wl-pill' }, [done ? pill('Done', 'is-ok') : pill('Add details', 'is-warn')])
                 ]),
                 el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
-            ])]);
+            ]), rep ? el('button', { type: 'button', class: 'wl-rep', 'aria-label': `Work report #${b.billNo || ''}`, onclick: () => openBoreReport(app, b.id) }, [icon('file-text'), el('span', { text: 'Report' })]) : null]);
         };
         sheet.body.replaceChildren(...[
+            canSeeWorkReport() ? el('div', { class: 'wl-top' }, [el('button', { type: 'button', class: 'tt-btn tt-wide wl-month', onclick: () => openMonthReport(app) }, [icon('file-text'), el('span', { text: 'Month report' })])]) : null,
             seg('wlShow', [{ key: 'needs', label: `Needs details (${needs.length})` }, { key: 'month', label: 'This month' }, { key: 'all', label: 'All' }], show, (v) => { show = v; render(); }),
             list.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, list.map(row))])
                 : el('p', { class: 'tt-empty', text: show === 'needs' ? `Every final bill of the last ${RECENT_DAYS} days has its work details.` : 'No final bills yet.' }),
             el('p', { class: 'ca-note', text: 'Tap a bill: it opens with its work details page. The same page opens from the bill screen.' })
-        ]);
+        ].filter(Boolean));
         paintIcons();
     }
     render();

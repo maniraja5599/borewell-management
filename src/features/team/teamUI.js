@@ -16,6 +16,8 @@ import { slot3d } from '../../ui/icons3d.js';
 import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
+import { gateOn, skipWho, SKIP_PROBLEMS } from '../work/workGate.js';
+import { seg } from '../../ui/sheet.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { rewardsCard } from './rewards.js';
 import { openAddRig } from './addRig.js';
@@ -138,6 +140,38 @@ export function workEditCard(app) {
                 el('small', { text: 'Managers always add and see work details (hour meter, operator, bit, hammer) of their rig. With this on, they can also change ones already saved.' })
             ])
         ])
+    ]);
+}
+
+/** Owner: work details before the next bill (on by default) and who may skip (owner picks 3 + 4, 20 Dec 2026). */
+export function workGateCard(app) {
+    const tick = el('input', { type: 'checkbox', id: 'ttWorkGateOn', checked: gateOn(app.brand) });
+    const save = (msg) => { app.saveToStorage(STORAGE_KEYS.brand, app.brand); app.showToast?.(msg); };
+    const who = el('div', { class: 'tt-gate-who' }, [
+        el('strong', { text: 'Who can skip' }),
+        seg('ttWorkSkip', [{ key: 'owner', label: 'Only me' }, { key: 'all', label: 'Me and managers' }, { key: 'none', label: 'Nobody' }], skipWho(app.brand), (k) => {
+            app.brand.workSkip = k;
+            save(k === 'none' ? 'Nobody can skip work details' : k === 'all' ? 'You and managers can skip' : 'Only you can skip');
+        }),
+        el('small', { class: 'tt-gate-if', text: `If skipped: ${SKIP_PROBLEMS.join(' ')}` })
+    ]);
+    const paintWho = () => { who.hidden = !tick.checked; };
+    tick.addEventListener('change', () => {
+        app.brand.workGate = tick.checked;
+        paintWho();
+        save(tick.checked ? 'Work details are needed before the next bill' : 'New bills no longer wait for work details');
+    });
+    paintWho();
+    return el('div', { class: 'tt-card' }, [
+        el('label', { class: 'tt-perm' }, [
+            tick,
+            el('span', { class: 'tt-perm-box', 'aria-hidden': 'true' }, [icon('check')]),
+            el('span', { class: 'tt-perm-txt' }, [
+                el('strong', { text: 'Work details before the next bill' }),
+                el('small', { text: 'A new bill waits until the last bore on that rig has its work details (hour meter, team, bit, hammer).' })
+            ])
+        ]),
+        who
     ]);
 }
 
@@ -318,6 +352,7 @@ function openSheet(app) {
                 ]) : null,
                 el('div', { class: 'tt-card tt-folds' }, [
                     isOwner ? payFold() : null,
+                    isOwner && FEATURES.workDetails ? gateFold() : null,
                     isOwner && FEATURES.workDetails ? workFold() : null,
                     isOwner ? fold('gift', 'Offers & referrals', [rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } })]) : null,
                     activityFold(),
@@ -329,6 +364,20 @@ function openSheet(app) {
         body.replaceChildren(...kids.filter(Boolean));
         scroller.scrollTo?.({ top: 0 });
         paintIcons();
+    }
+
+    /** "Work details before the next bill" as a settings row; the right side says On / Off. */
+    function gateFold() {
+        const state = el('span', { class: 'tt-pill' });
+        const paint = () => {
+            const on = gateOn(app.brand);
+            state.textContent = on ? 'On' : 'Off';
+            state.className = `tt-pill ${on ? 'is-ok' : 'is-muted'}`;
+        };
+        paint();
+        const d = fold('clipboard-check', 'Work details before next bill', [workGateCard(app)], null, state);
+        d.addEventListener('change', () => setTimeout(paint, 0));
+        return d;
     }
 
     /** "Staff can change payments" as a settings row; the right side says Off / 24 hrs. */

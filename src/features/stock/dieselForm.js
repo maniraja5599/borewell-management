@@ -9,6 +9,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { currentUser, visibleRigs } from '../../cloud/access.js';
 import { el, btn, input } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
+import { slot3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, bunkNames } from '../cash/cashMath.js';
@@ -38,7 +39,9 @@ export function rigVehicles(rigId) {
 /** Final bills of the rig, as bores (for how full a tank is). */
 export const rigBores = (app, rigId) => boresOf(app?.history || [], { rigId: multiRig() ? vehicleRig(rigId) : null, rigOf: billRigId });
 export const vehLabel = (v, list = readVehicles()) => `${typeOf(v, list).label.replace(' vehicle', ' lorry')}${v.number ? ` · ${v.number.replace(/\s+/g, '').slice(-4)}` : v.name ? ` · ${v.name}` : ''}`;
-export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support' ? '🚛' : v.type === 'compressor' ? '🌀' : '⛽');
+export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support' ? '🚛' : '⛽');
+/** The vehicle's mark: the compressor has its own picture (one picture per thing, 20 Dec 2026), others an emoji. */
+export const vehArt = (v, cls) => (v?.type === 'compressor' && slot3d(`${cls} is-art`, 'compressor', 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
 
 export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, onSaved, onCancel, say } = {}) {
     const v = existing || {};
@@ -148,7 +151,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
             ]) : null,
             vehicles.length ? lab('INTO WHICH VEHICLE?') : null,
             vehicles.length ? el('div', { class: 'sh-chips is-wrap df-veh' }, [
-                ...vehicles.map((x) => chip(`${vehEmoji(x)} ${vehLabel(x, list)}`, vehicleId === x.id, () => { vehicleId = x.id; sure = false; paint(); }, { 'data-veh': x.id })),
+                ...vehicles.map((x) => { const c = chip('', vehicleId === x.id, () => { vehicleId = x.id; sure = false; paint(); }, { 'data-veh': x.id }); c.replaceChildren(vehArt(x, 'df-cem'), el('span', { text: vehLabel(x, list) })); return c; }),
                 chip('Other', !vehicleId, () => { vehicleId = ''; sure = false; paint(); })
             ]) : null,
             tankLine,

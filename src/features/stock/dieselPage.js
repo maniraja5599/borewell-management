@@ -15,7 +15,7 @@ import { billRigId, multiRig } from '../team/rigFilter.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { dieselMonth } from './stockHubMath.js';
 import { tankRows } from './dieselUI.js';
-import { vehLabel, vehEmoji, dieselEditor } from './dieselForm.js';
+import { vehLabel, vehArt, dieselEditor } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -70,7 +70,7 @@ export function openDieselPage(app, { rigId = null } = {}) {
             fills.length ? el('div', { class: 'dp-fills' }, fills.slice(0, 40).map((e) => {
                 const v = vehicles.find((x) => x.id === e.vehicleId);
                 return el('div', { class: 'dp-fill' }, [
-                    el('span', { class: 'dp-em', 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' }),
+                    vehArt(v, 'dp-em'),
                     el('span', { class: 'dp-tx' }, [
                         el('strong', { text: `${shortDate(e.date)} · ${v ? vehLabel(v, vehicles) : 'Not marked'}` }),
                         e.bunk || e.note ? el('small', { text: e.bunk || e.note }) : null

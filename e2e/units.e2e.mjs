@@ -109,11 +109,11 @@ await step('B guided set-up', async () => {
     check('S5 compressor service next', /Service · Compressor/.test(sc), sc.slice(0, 160));
     await pickChip('unsSOn', 'yes'); await wait(150);
     const sc2 = await sheetText();
-    check('S5b compressor: compressor 500 hrs + engine 250 hrs', /Compressor service \(hrs\)/.test(sc2) && /Engine service \(hrs\)/.test(sc2) && (await app(() => document.querySelector('input[name="unsSE0"]:checked')?.value)) === '500', sc2.slice(0, 300));
+    check('S5b compressor: air filter 250 + oil 500 + separator 1000 hrs (owner 1A, 20 Dec 2026)', /Air filter \(hrs\)/.test(sc2) && /Oil \+ oil filter \(hrs\)/.test(sc2) && /Separator \(hrs\)/.test(sc2) && (await app(() => document.querySelector('input[name="unsSE0"]:checked')?.value)) === '250', sc2.slice(0, 300));
     await clickBtn(/Another service/); await wait(100);
     await type('unsSNew', 'Hydraulic oil');
     await clickBtn(/^Add service$/); await wait(150);
-    check('S6 "+ Another service" adds a third card', (await app(() => document.querySelectorAll('.sv-card').length)) === 3 && /Hydraulic oil \(hrs\)/.test(await sheetText()));
+    check('S6 "+ Another service" adds a fourth card', (await app(() => document.querySelectorAll('.sv-card').length)) === 4 && /Hydraulic oil \(hrs\)/.test(await sheetText()));
     await clickBtn(/^Next$/); await wait(300);
     check('S7 water tanker service', /Service · Water tanker/.test(await sheetText()));
     await clickBtn(/^Skip/); await wait(300);
@@ -141,7 +141,7 @@ await step('B guided set-up', async () => {
     const svRig = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig')?.service || null);
     check('S10 rig service saved (last 60,000 km / 6,900 hrs)', svRig?.on && svRig.items[0].last?.at === 60000 && svRig.items[1].last?.at === 6900 && svRig.items[1].every === 250, svRig);
     const comp = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'compressor')?.service || null);
-    check('S11 compressor: 3 services kept, own one by hrs', comp?.on && comp.items.length === 3 && comp.items[2].label === 'Hydraulic oil' && comp.items[2].meter === 'hrs', comp);
+    check('S11 compressor: air filter, oil, separator + own Hydraulic oil by hrs', comp?.on && comp.items.length === 4 && comp.items.map((x) => x.key).slice(0, 3).join() === 'air,oil,separator' && comp.items[3].label === 'Hydraulic oil' && comp.items[3].meter === 'hrs', comp);
     check('P5 skipped papers listed; answered ones (rig, bike) not', /Support vehicle · paper dates/.test(end) && /Water tanker · paper dates/.test(end) && !/Rig vehicle · paper dates/.test(end) && !/Bike · paper dates/.test(end), end.slice(0, 500));
     const rigRec = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig') || null);
     check('P6 rig papers saved', JSON.stringify(rigRec.papers || []).includes(FC_DATE), rigRec.papers);

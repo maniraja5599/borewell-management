@@ -13,7 +13,7 @@ const tracked = (veh, last) => setService(veh, { on: true, items: servicesOf(veh
 describe('defaults (owner, 12 Dec 2026)', () => {
     it('rig km + deck hrs; compressor 2 hrs services; bike 3,000 km; machine-less own type none', () => {
         expect(defaultServices('rig').map((x) => [x.key, x.meter, x.every])).toEqual([['lorry', 'km', 10000], ['deck', 'hrs', 250]]);
-        expect(defaultServices('compressor').map((x) => [x.key, x.every])).toEqual([['comp', 500], ['engine', 250]]);
+        expect(defaultServices('compressor').map((x) => [x.key, x.every])).toEqual([['air', 250], ['oil', 500], ['separator', 1000]]);
         expect(defaultServices('bike')[0].every).toBe(3000);
         expect(defaultServices('support')[0].every).toBe(10000);
         expect(defaultServices(makeType('Tractor', 'both').type).map((x) => x.meter)).toEqual(['km', 'hrs']);
@@ -23,8 +23,8 @@ describe('defaults (owner, 12 Dec 2026)', () => {
 
 describe('due / soon / over', () => {
     it('soon in the last 10%, over once passed, none without a last service', () => {
-        const comp = tracked(v({ type: 'compressor', hrs: 1478 }), { comp: 1000, engine: 1216 });
-        const [c, e] = comp.service.items;
+        const comp = tracked(v({ type: 'compressor', hrs: 1478 }), { oil: 1000, air: 1216 });
+        const [e, c] = comp.service.items; // air filter (250 hrs), oil (500 hrs)
         expect(serviceState(comp, c)).toMatchObject({ state: 'soon', next: 1500, left: 22 });
         expect(serviceState(comp, e)).toMatchObject({ state: 'over', next: 1466, left: -12 });
         expect(serviceWhen(comp, e)).toBe('12 hrs over');
@@ -35,11 +35,11 @@ describe('due / soon / over', () => {
         expect(serviceState(ok, ok.service.items[0])).toMatchObject({ state: 'ok', left: 6100 });
     });
     it('list: most urgent first; vehicles with service off are left out', () => {
-        const comp = tracked(v({ type: 'compressor', hrs: 1478 }, { id: 'c' }), { comp: 1000, engine: 1216 });
+        const comp = tracked(v({ type: 'compressor', hrs: 1478 }, { id: 'c' }), { oil: 1000, air: 1216 });
         const rig = tracked(v({ type: 'rig', km: 69800, hrs: 7100 }, { id: 'r' }), { lorry: 60000, deck: 7000 });
         const off = setService(v({ type: 'bike', km: 5000 }, { id: 'b' }), { on: false }).vehicle;
         const due = servicesDue([rig, comp, off], [R]);
-        expect(due.map((x) => `${x.v.id}:${x.item.key}:${x.state}`)).toEqual(['c:engine:over', 'r:lorry:soon', 'c:comp:soon', 'r:deck:ok']);
+        expect(due.map((x) => `${x.v.id}:${x.item.key}:${x.state}`)).toEqual(['c:air:over', 'r:lorry:soon', 'c:oil:soon', 'r:deck:ok', 'c:separator:none']);
     });
     it('a missing interval is refused', () => {
         expect(setService(v({ type: 'bike' }), { on: true, items: [{ key: 'service', label: 'Service', meter: 'km', every: '' }] }).error).toMatch(/How often/);
@@ -48,15 +48,15 @@ describe('due / soon / over', () => {
 
 describe('service done', () => {
     it('last moves up, history kept, meter follows, next worked out', () => {
-        const comp = tracked(v({ type: 'compressor', hrs: 1470 }), { engine: 1216 });
-        const r = serviceDone(comp, 'engine', { at: '1,478', on: '2026-12-12', amount: '3,800', done: ['Engine oil'] }, { now: NOW });
-        const e = r.vehicle.service.items.find((x) => x.key === 'engine');
+        const comp = tracked(v({ type: 'compressor', hrs: 1470 }), { air: 1216 });
+        const r = serviceDone(comp, 'air', { at: '1,478', on: '2026-12-12', amount: '3,800', done: ['Engine oil'] }, { now: NOW });
+        const e = r.vehicle.service.items.find((x) => x.key === 'air');
         expect(r.next).toBe(1728);
         expect(e.last).toEqual({ at: 1478, on: '2026-12-12' });
         expect(e.history[0]).toEqual({ at: 1478, on: '2026-12-12', amount: 3800, done: ['Engine oil'] });
         expect(r.vehicle.hrs).toEqual({ now: 1478, on: '2026-12-12' });
-        expect(serviceDone(comp, 'engine', { at: '' }).error).toBeTruthy();
-        expect(serviceDone(comp, 'engine', { at: 1500, on: '2027-01-01' }, { now: NOW }).error).toMatch(/future/);
+        expect(serviceDone(comp, 'air', { at: '' }).error).toBeTruthy();
+        expect(serviceDone(comp, 'air', { at: 1500, on: '2027-01-01' }, { now: NOW }).error).toMatch(/future/);
     });
     it('changing the vehicle keeps service (and papers)', () => {
         const rig = setPapers(tracked(v({ type: 'rig', km: 1 }), { lorry: 0 }), [{ key: 'fc', till: '2027-01-01' }]).vehicle;

@@ -13,7 +13,7 @@ import { shortDate } from '../tools/toolsMath.js';
 import { multiRig } from '../team/rigFilter.js';
 import { readVehicles, unitRigs, openVehicleEditor, putVehicle } from '../units/unitsUI.js';
 import { tankOf, tankLevel, fillsOf, dieselMonths, notMarked, warnLitres, addRead } from './dieselMath.js';
-import { rigVehicles, rigBores, vehLabel, vehEmoji, vehicleRig } from './dieselForm.js';
+import { rigVehicles, rigBores, vehLabel, vehArt, vehicleRig } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const lit = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} L`;
@@ -56,7 +56,7 @@ export function tankRows(app, rigId, { onOpen } = {}) {
         const tone = lv.state === 'low' ? 'is-bad' : pct < 40 ? 'is-warn' : 'is-ok';
         const sub = [lv.tank ? `Tank ${lit(lv.tank.size)}` : 'Tank size not set', useText(lv) || (lv.state === 'learning' ? 'learning (needs 2 fills or 2 Tank now)' : '')].filter(Boolean).join(' · ');
         return el('button', { type: 'button', class: `df-trow${lv.state === 'low' ? ' is-low' : ''}`, 'data-veh': v.id, onclick: () => (onOpen ? onOpen(v) : openTank(app, v)) }, [
-            el('span', { class: 'df-tem', 'aria-hidden': 'true', text: vehEmoji(v) }),
+            vehArt(v, 'df-tem'),
             el('span', { class: 'df-ttx' }, [
                 el('strong', { text: `${vehLabel(v, list)} · ${stateText(lv)}` }),
                 lv.level !== null && lv.tank ? el('span', { class: `df-bar ${tone}` }, [el('i', { style: `width:${pct}%` })]) : null,
@@ -97,7 +97,7 @@ export function openTank(app, v0, { onAdd } = {}) {
         const old = notMarked(readCash(), multiRig() ? vehicleRig(v.rigId) : null, new Set(readVehicles().filter((x) => !x.deleted).map((x) => x.id))).length;
         sheet.body.replaceChildren(...[
             el('div', { class: 'tt-card df-big' }, [
-                el('span', { class: 'df-tem', 'aria-hidden': 'true', text: vehEmoji(v) }),
+                vehArt(v, 'df-tem'),
                 el('div', {}, [
                     el('strong', { text: lv.level === null ? (lv.state === 'none' ? 'No diesel yet' : 'Not known yet') : `about ${lit(lv.level)}` }),
                     el('small', { text: [lv.tank ? `of ${lit(lv.tank.size)}` : 'Tank size not set', lv.boresLeft === 0 ? 'fill now' : lv.boresLeft !== null ? `${lv.boresLeft} bore${lv.boresLeft === 1 ? '' : 's'} left` : ''].filter(Boolean).join(' · ') })

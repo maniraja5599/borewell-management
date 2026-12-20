@@ -18,7 +18,7 @@ export const BASE_TYPES = Object.freeze([
     { key: 'rig', label: 'Rig vehicle', ic: 'truck', meters: ['km', 'hrs'], plate: true },
     { key: 'support', label: 'Support vehicle', ic: 'truck', meters: ['km'], plate: true },
     { key: 'bike', label: 'Bike', ic: 'bike', meters: ['km'], plate: true },
-    { key: 'compressor', label: 'Compressor', ic: 'wind', meters: ['hrs'], plate: false },
+    { key: 'compressor', label: 'Compressor', ic: 'compressor', meters: ['hrs'], plate: false }, // 3D art from the owner's photo (20 Dec 2026)
     // Not offered any more (owner, 13 Dec 2026); kept only so a generator saved before still shows.
     { key: 'generator', label: 'Generator', ic: 'zap', meters: ['hrs'], plate: false, hidden: true }
 ]);
@@ -105,6 +105,7 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
     if (existing?.serviceAsked) v.serviceAsked = true;
     if (existing?.tank) v.tank = existing.tank; // diesel tank (stock/dieselMath.js), saved by its own box
     if (Array.isArray(existing?.tankReads)) v.tankReads = existing.tankReads; // "Tank now" readings
+    if (Number(existing?.dieselPerHr) > 0) v.dieselPerHr = Number(existing.dieselPerHr); // compressor page (owner 20 Dec 2026)
     if (custom) {
         v.typeName = clean(t.label, 30) || 'Other';
         v.meters = (t.meters || []).filter((m) => m === 'km' || m === 'hrs');
@@ -385,7 +386,8 @@ const DEFAULT_SERVICES = {
     rig: [S('lorry', 'Lorry service', 'km', 10000), S('deck', 'Deck engine service', 'hrs', 250)],
     support: [S('service', 'Service', 'km', 10000)],
     bike: [S('service', 'Service', 'km', 3000)],
-    compressor: [S('comp', 'Compressor service', 'hrs', 500), S('engine', 'Engine service', 'hrs', 250)],
+    // Owner 20 Dec 2026 (pick 1-A): three compressor items; the owner removes / adds his own.
+    compressor: [S('air', 'Air filter', 'hrs', 250), S('oil', 'Oil + oil filter', 'hrs', 500), S('separator', 'Separator', 'hrs', 1000)],
     generator: [S('service', 'Service', 'hrs', 250)]
 };
 

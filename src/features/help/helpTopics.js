@@ -54,19 +54,33 @@ export const HELP_TOPICS = [
         go: 'history', words: 'share pdf send anuppu message'
     },
     {
-        id: 'work', group: 'bill', icon: 'clipboard-list', title: 'Work details: hours, operator, bit',
-        short: 'For you and your managers. Never on the customer\'s bill.',
+        id: 'work', group: 'bill', icon: 'clipboard-list', title: 'Work details: hour meter, team, bit',
+        short: 'For you and your managers. 3 short steps. Never on the customer\'s bill.',
         steps: [
-            'Save a Final Bill. Tap Add work details under the share buttons.',
-            'Type the compressor hour meter close reading. Start is the last close of this rig. Only the owner can change Start. You see the hours and ft/hr (re-bore: only the new drilling below the old bore counts).',
-            'Tick the operator (only workers added as Operator in Staff; + Add operator adds one), bit and hammer (from Stock). Check the bit size in mm with − / +. Bit changed? Tap + Bit changed in this bore.',
-            'A new bit not in Stock yet? Tap + New bit (or + New hammer): the purchase opens. After Save bill it is ticked here.',
-            'Tap Save work details at the bottom. Menu → Work log lists every Final bill (operator, hours, ft/hr, bit); missing ones show in 🔔 Notifications, where Fill opens Work log.',
-            'The close reading also moves the compressor hour meter in Menu → Vehicles, and its service countdown with it. No compressor there yet? One is added, with compressor service every 500 hrs and engine service every 250 hrs. Update readings does not ask these hours.'
+            'Save a Final Bill. Tap Add work details under the share buttons (or Fill in Work log).',
+            'Step 1 Hour meter now? Type the compressor close reading on the keypad. Start is the last close of this rig (only the owner changes it). You see hours and ft/hr, and compressor service warnings right there: Details › opens the Compressor page.',
+            'Step 2 Who worked today? Everyone on the rig is ticked. Tap a name to untick. Ticked people get Present for that day. + Add adds staff.',
+            'Step 3 Same bit and hammer? Check the bit size with − / +, then Yes, save. Changed bit or hammer opens the lists (+ Bit changed in this bore, New bit, New hammer).',
+            'After saving: Needs attention shows compressor service, a bit at your size or a hammer past its feet. New Bill starts the next bill.',
+            'Team & Rigs → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip; Skip this time says what goes wrong first.'
         ],
-        example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. A re-bore from 300 to 300 ft: hours only, 0 ft/hr. Last compressor service at 1,000 hrs, close 1,460 → after Save: ⚠️ Compressor 1,460 hrs · Compressor service in 40 hrs.',
-        ui: ['Add work details', 'Save work details', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Compressor hour meter', 'Add operator', 'Work log'],
-        go: 'history', words: 'work details hour meter rpm compressor hours operator bit hammer ft per hour speed work log start locked compressor service engine service due'
+        example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
+        ui: ['Add work details', 'Hour meter now?', 'Who worked today?', 'Same bit and hammer?', 'Yes, save', 'Changed bit or hammer', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Work log'],
+        go: 'history', words: 'work details hour meter rpm compressor hours operator helper team present attendance bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
+    },
+    {
+        id: 'work-report', group: 'bill', icon: 'file-text', title: 'Work report (like a bill)',
+        short: 'Only for you, the owner. One bore or one month of a rig, ready to save as PDF or share.',
+        steps: [
+            'One bore: after saving work details tap Work report, or in Work log tap Report next to a bore.',
+            'It shows the bill no, customer, depth, 7″ and 10″ pipes, the bill amount with Paid and Balance to collect, then the job: hour meter, diesel, bit, hammer and team.',
+            'Month: Work log → Month report. Use ‹ › to change the month. With more rigs, pick the rig.',
+            'Every bore is one row: date, bill no, customer, depth, pipes, bill amount, balance, hours, ft/hr and operator, with totals. Below: Pipes used, Operators, Compressor & diesel, Bits & hammers.',
+            'PDF saves it, Print prints it, WhatsApp sends a short text, Picture shares it as a photo. Tap the report to zoom.'
+        ],
+        example: 'December, Rig 1: 18 bores, 7,600 ft, billed ₹12,45,000, to collect ₹2,65,000, 142 hrs at 55 ft/hr, diesel about 8,800 L.',
+        ui: ['Work report', 'Report', 'Month report', 'PDF', 'Print', 'WhatsApp', 'Picture', 'Balance to collect', 'Pipes used', 'Bits & hammers'],
+        go: 'history', words: 'work report month report bore report pdf print picture share whatsapp bill amount balance pipes depth operator hours diesel owner'
     },
     {
         id: 'buy-bits', group: 'money', icon: 'shopping-cart', title: 'Buy bits and hammers (purchase bill)',

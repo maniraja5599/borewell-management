@@ -16,20 +16,20 @@ describe('compressorFromWork', () => {
         expect(compressorFromWork([], null, 100, { now: NOW }).vehicle).toBe(null);
     });
 
-    it('rig without a compressor: makes one with 500 / 250 hrs service on, meter from work details', () => {
+    it('rig without a compressor: makes one with air filter 250 / oil 500 / separator 1000 hrs service on, meter from work details', () => {
         const rig = veh({ type: 'rig', hrs: 900 });
         const r = compressorFromWork([rig], R, 1460, { now: NOW, id: 'veh_c1' });
         expect(r.created).toBe(true);
         expect(r.changed).toBe(true);
         expect(r.vehicle).toMatchObject({ id: 'veh_c1', rigId: R, type: 'compressor', hrs: { now: 1460, on: '2026-12-18', src: 'work' } });
         expect(r.vehicle.service.on).toBe(true);
-        expect(r.vehicle.service.items.map((x) => [x.key, x.every])).toEqual([['comp', 500], ['engine', 250]]);
+        expect(r.vehicle.service.items.map((x) => [x.key, x.every])).toEqual([['air', 250], ['oil', 500], ['separator', 1000]]);
         expect(isWorkMeter(r.vehicle, 'hrs')).toBe(true);
         expect(rig.hrs.now).toBe(900); // the rig vehicle's own hour meter is not touched
     });
 
     it('moves the compressor meter up, never down; same reading saves nothing', () => {
-        const c = tracked(veh({ type: 'compressor', hrs: 1400 }), { comp: 1000, engine: 1250 });
+        const c = tracked(veh({ type: 'compressor', hrs: 1400 }), { oil: 1000, air: 1250 });
         const up = compressorFromWork([c], R, 1460.5, { now: NOW });
         expect(up.changed).toBe(true);
         expect(up.created).toBe(false);
@@ -53,13 +53,13 @@ describe('compressorFromWork', () => {
 
 describe('compressorStatus', () => {
     it('most urgent service with its words; warn when soon or over', () => {
-        const c = tracked(veh({ type: 'compressor' }), { comp: 1000, engine: 1300 });
+        const c = tracked(veh({ type: 'compressor' }), { oil: 1000, air: 1300, separator: 1000 });
         const at = (n) => compressorStatus(compressorFromWork([c], R, n, { now: NOW }).vehicle);
-        expect(at(1300)).toEqual({ text: 'Compressor 1,300 hrs · Compressor service in 200 hrs', warn: false });
-        expect(at(1460)).toEqual({ text: 'Compressor 1,460 hrs · Compressor service in 40 hrs', warn: true });
-        expect(at(1512)).toEqual({ text: 'Compressor 1,512 hrs · Compressor service 12 hrs over', warn: true });
-        const e = tracked(veh({ type: 'compressor' }), { comp: 1300, engine: 1250 });
-        expect(compressorStatus(compressorFromWork([e], R, 1480, { now: NOW }).vehicle)).toEqual({ text: 'Compressor 1,480 hrs · Engine service in 20 hrs', warn: true });
+        expect(at(1300)).toEqual({ text: 'Compressor 1,300 hrs · Oil + oil filter in 200 hrs', warn: false });
+        expect(at(1460)).toEqual({ text: 'Compressor 1,460 hrs · Oil + oil filter in 40 hrs', warn: true });
+        expect(at(1512)).toEqual({ text: 'Compressor 1,512 hrs · Oil + oil filter 12 hrs over', warn: true });
+        const e = tracked(veh({ type: 'compressor' }), { oil: 1300, air: 1250, separator: 1000 });
+        expect(compressorStatus(compressorFromWork([e], R, 1480, { now: NOW }).vehicle)).toEqual({ text: 'Compressor 1,480 hrs · Air filter in 20 hrs', warn: true });
     });
 
     it('a new compressor asks for its last service; service off shows hours only', () => {

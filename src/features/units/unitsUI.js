@@ -9,7 +9,7 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { svg3d, has3d } from '../../ui/icons3d.js';
+import { svg3d, has3d, slot3d } from '../../ui/icons3d.js';
 import { canAddRig, openAddRig } from '../team/addRig.js';
 import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -58,7 +58,8 @@ function chips(name, options, { type = 'radio', value = null, values = [], onCha
     return el('div', { class: 'tt-chips un-chips', role: type === 'radio' ? 'radiogroup' : 'group' }, options.map((o) => {
         const inp = el('input', { type, name, value: o.key, checked: type === 'radio' ? o.key === value : values.includes(o.key), disabled: o.disabled });
         inp.addEventListener('change', () => onChange?.(o.key, inp.checked));
-        return el('label', { class: `tt-chip${o.disabled ? ' is-fixed' : ''}` }, [inp, o.ic ? icon(o.ic) : null, el('span', { text: o.label })]);
+        // One picture per thing (owner 20 Dec 2026): the 3D art when the thing has one, else the line icon.
+        return el('label', { class: `tt-chip${o.disabled ? ' is-fixed' : ''}` }, [inp, o.ic ? (slot3d('un-chip-art', o.ic, 20) || icon(o.ic)) : null, el('span', { text: o.label })]);
     }));
 }
 

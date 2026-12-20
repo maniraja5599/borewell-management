@@ -187,6 +187,10 @@ await step('S7 Work details: + New bit → purchase popup → Save → the new b
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     await app(() => document.getElementById('workDueCard').click()); await wait(500); // → Work log (owner 7-A)
     await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /Add details/.test(b.innerText)).click()); await wait(500);
+    // Work details steps (v2.98.0): Next, Next, then "Changed bit or hammer" shows the lists
+    await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
+    await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
+    await app(() => document.querySelector('.tt-sheet .wk-changed').click()); await wait(300);
     const add = await app(() => [...document.querySelectorAll('.tt-sheet button.wkp-chip.is-add')].map((b) => b.innerText.trim()));
     check('S7a chips "New bit" and "New hammer" in Work details', add.includes('New bit') && add.includes('New hammer'), add);
     await app(() => [...document.querySelectorAll('.tt-sheet button.wkp-chip.is-add')].find((b) => b.innerText.trim() === 'New bit').click()); await wait(500);
@@ -199,9 +203,9 @@ await step('S7 Work details: + New bit → purchase popup → Save → the new b
     const r = await app(() => {
         const s = [...document.querySelectorAll('.tt-sheet')].pop();
         return { title: s?.querySelector('h2')?.textContent, checked: [...s.querySelectorAll('.wkp-chip input:checked')].map((i) => i.closest('.wkp-chip').innerText.split('\n')[0]),
-            mm: s?.querySelector('input[aria-label="Bit size in mm"]')?.value, dirty: !s?.querySelector('.tt-dirty')?.hidden };
+            mm: s?.querySelector('input[aria-label="Bit size in mm"]')?.value };
     });
-    check('S7c back in Work details: KB-3001 ticked (165 mm), "Changes not saved" shown', r.title === 'Work details' && r.checked.includes('KB-3001') && r.mm === '165' && r.dirty, r);
+    check('S7c back in Work details: KB-3001 ticked (165 mm)', r.title === 'Work details' && r.checked.includes('KB-3001') && r.mm === '165', r);
     await p.screenshot({ path: `${OUT}/s7-work.png` });
     await closeAll();
 });
