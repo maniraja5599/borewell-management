@@ -20,9 +20,9 @@ export class SitesMixin {
             const parsed = this.parsePhoneWithCountryCode(editCust.phone || '', editCust.countryCode || this.defaultCountryCode);
             if (editIdEl) editIdEl.value = editCust.id;
             if (fromBillEl) fromBillEl.value = fromBill ? 'true' : 'false';
-            if (titleEl) titleEl.textContent = 'Edit Customer';
+            if (titleEl) titleEl.textContent = 'Edit customer';
             if (subEl) subEl.textContent = `Update details for ${editCust.name}`;
-            if (saveBtnTxt) saveBtnTxt.textContent = fromBill ? 'Update & Select' : 'Update Customer';
+            if (saveBtnTxt) saveBtnTxt.textContent = fromBill ? 'Save & use in this bill' : 'Save changes';
             if (nameEl) nameEl.value = editCust.name || '';
             if (codeEl) codeEl.value = parsed.countryCode;
             this.syncPhoneInputMetaForCountry('crmCustPhone', parsed.countryCode);
@@ -36,9 +36,9 @@ export class SitesMixin {
             }
             if (editIdEl) editIdEl.value = '';
             if (fromBillEl) fromBillEl.value = fromBill ? 'true' : 'false';
-            if (titleEl) titleEl.textContent = 'Add Customer';
-            if (subEl) subEl.textContent = fromBill ? 'Save to Customer Book & use in Bill' : 'Save Name, Mobile with Country Code & Place';
-            if (saveBtnTxt) saveBtnTxt.textContent = fromBill ? 'Save & Select' : 'Save Customer';
+            if (titleEl) titleEl.textContent = 'New customer';
+            if (subEl) subEl.textContent = fromBill ? 'Saved in your customer book too' : 'Name, mobile and village';
+            if (saveBtnTxt) saveBtnTxt.textContent = fromBill ? 'Save & use in this bill' : 'Save customer';
             if (nameEl) nameEl.value = prefill?.name || '';
             if (codeEl) codeEl.value = activeCode;
             this.syncPhoneInputMetaForCountry('crmCustPhone', activeCode);

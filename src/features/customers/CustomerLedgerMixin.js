@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
+import { markMatch, lastBoreDay, listSubLine, noMatchText } from './custLook.js';
 
 /** ₹63,500 · ₹1.2L · ₹2.4Cr: short enough for a small chip. */
 export function shortINR(n) {
@@ -676,7 +677,7 @@ export class CustomerLedgerMixin {
         const countBadge = document.getElementById('wizCustCountBadge');
         const filterPillsEl = document.getElementById('wizCustFilterPills');
         if (countBadge) {
-            countBadge.textContent = `${this.customers.length} Saved`;
+            countBadge.textContent = `${this.customers.length} saved`;
         }
         if (!listEl) return;
 
@@ -742,24 +743,23 @@ export class CustomerLedgerMixin {
 
         if (filtered.length === 0) {
             if (rawQ) {
+                // Name not found (owner, 20 Dec 2026): plain English and one big Add button.
+                const nm = noMatchText(rawQ);
                 listEl.innerHTML = `
-                    <div class="wiz-no-match-box">
-                        <div class="wiz-nm-text">
-                            <strong>No customer found for "${this.escapeHtml(rawQ)}"</strong>
-                            <small>1-click-la puthu customer-a save panni bill-ku select pannalam</small>
-                        </div>
-                        <button type="button" class="btn-chip-primary" id="wizInstantCreateCustBtn">
-                            ＋ Create "${this.escapeHtml(rawQ.slice(0, 16))}"
+                    <div class="nbc-nomatch">
+                        <p class="nbc-nm-title">${nm.title} <strong>${this.escapeHtml(nm.value)}</strong></p>
+                        <p class="nbc-nm-sub">Check the spelling, or add as new</p>
+                        <button type="button" class="nbc-nm-add" id="wizInstantCreateCustBtn">
+                            <span aria-hidden="true">＋</span> Add “${this.escapeHtml(rawQ.slice(0, 20))}” as new customer
                         </button>
                     </div>
                 `;
                 document.getElementById('wizInstantCreateCustBtn')?.addEventListener('click', () => {
-                    const isDigits = /^[\d+\s-]+$/.test(rawQ) && /\d{3,}/.test(rawQ);
                     this.openCustomerPopupModal({
                         fromBill: true,
                         prefill: {
-                            name: isDigits ? '' : rawQ,
-                            phone: isDigits ? rawQ : '',
+                            name: nm.isDigits ? '' : rawQ,
+                            phone: nm.isDigits ? rawQ : '',
                             village: ''
                         }
                     });
@@ -769,7 +769,7 @@ export class CustomerLedgerMixin {
                     <div class="wiz-no-match-box">
                         <div class="wiz-nm-text">
                             <strong>No saved customers yet</strong>
-                            <small>Tap "Add Customer" to add Name, Mobile & Place</small>
+                            <small>Add the first one: name, mobile and village</small>
                         </div>
                         <button type="button" class="btn-chip-primary" id="wizEmptyAddCustBtn">
                             ＋ Add Customer
@@ -787,6 +787,9 @@ export class CustomerLedgerMixin {
         const siteIndex = this.buildCustomerSiteIndex();
         const displaySlice = filtered.slice(0, 35);
 
+        // Rows (owner, 20 Dec 2026): mobile · village, then "Last bore 2 Dec · 1 bill". An old balance
+        // shows as quiet grey text on the right, not a red chip. Typed letters are marked.
+        const thisYear = new Date().getFullYear();
         let pickerCardsHtml = displaySlice.map(c => {
             const cPhone = this.normalizeMobileNumber(c.phone || '');
             const dispPhone = this.formatPhoneWithCountryCode(c.phone || '', c.countryCode || this.defaultCountryCode);
@@ -795,26 +798,31 @@ export class CustomerLedgerMixin {
             const agg = this.getCustomerAggregates(c, billsIndex);
             const { pastSites } = this.getCustomerSiteSuggestions(c, siteIndex);
             const sitesSub = pastSites.length > 0 ? ` · +${pastSites.length} site${pastSites.length === 1 ? '' : 's'}` : '';
-            // Owner, 7 Dec 2026: the small due sits where "Pick" was (the whole row picks).
-            const dueChipHtml = agg.totalPending > 0 ? `<span class="wiz-cust-due-chip" title="Due ${this.formatINR(agg.totalPending)}">Due ${shortINR(agg.totalPending)}</span>` : '';
-            // Compact row (owner's pick "A", 7 Dec 2026): name, then mobile · place · bills on one line;
-            // the line wraps instead of cutting the mobile off.
-            const metaParts = [c.village ? this.escapeHtml(c.village) : '', `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`].filter(Boolean);
+            const esc = (v) => this.escapeHtml(v);
+            const contact = [
+                dispPhone ? `<span class="wiz-cc-phone">${markMatch(dispPhone, q, esc)}</span>` : '',
+                c.village ? markMatch(c.village, q, esc) : ''
+            ].filter(Boolean).join(' · ');
+            const sub = listSubLine({ billsCount: agg.billsCount, lastDay: lastBoreDay(agg.matchingBills) }, thisYear);
+            const right = isSelected
+                ? '<span class="wiz-cc-pick-badge">✓ Picked</span>'
+                : (agg.totalPending > 0
+                    ? `<span class="nbc-bal" title="Old balance ${this.formatINR(agg.totalPending)}"><small>Balance</small><strong>${shortINR(agg.totalPending)}</strong></span>`
+                    : '');
 
             return `
-            <button type="button" class="wiz-cust-card ${isSelected ? 'is-selected' : ''}" data-id="${c.id}">
+            <button type="button" class="wiz-cust-card nbc-row ${isSelected ? 'is-selected' : ''}" data-id="${c.id}">
                 <div class="wiz-cc-left">
-                    <div class="wiz-cc-avatar ${agg.totalPending > 0 ? 'has-due' : ''}">${this.escapeHtml(this.getInitials(c.name))}</div>
+                    <div class="wiz-cc-avatar">${esc(this.getInitials(c.name))}</div>
                     <div class="wiz-cc-info">
                         <div class="wiz-cc-name-row">
-                            <span class="wiz-cc-name">${this.escapeHtml(c.name)}</span>
+                            <span class="wiz-cc-name">${markMatch(c.name, q, esc)}</span>
                         </div>
-                        <div class="wiz-cc-meta">${dispPhone ? `<span class="wiz-cc-phone">${this.escapeHtml(dispPhone)}</span> · ` : ''}${metaParts.join(' · ')}${sitesSub}</div>
+                        ${contact || sitesSub ? `<div class="wiz-cc-meta">${contact}${sitesSub}</div>` : ''}
+                        <div class="nbc-sub">${sub}</div>
                     </div>
                 </div>
-                <span class="wiz-cc-right">
-                    ${isSelected ? '<span class="wiz-cc-pick-badge">✓ Picked</span>' : dueChipHtml}
-                </span>
+                <span class="wiz-cc-right">${right}</span>
             </button>
         `;
         }).join('');
@@ -827,7 +835,16 @@ export class CustomerLedgerMixin {
             `;
         }
 
+        if (rawQ) {
+            // While typing: how many matched, and the new-customer row at the end.
+            pickerCardsHtml = `<p class="nbc-found">${filtered.length} found · name, mobile or village</p>${pickerCardsHtml}
+                <button type="button" class="nbc-add-row" id="wizTypedAddCustBtn"><span aria-hidden="true">＋</span> Add “${this.escapeHtml(rawQ.slice(0, 20))}” as a new customer</button>`;
+        }
         listEl.innerHTML = pickerCardsHtml;
+        document.getElementById('wizTypedAddCustBtn')?.addEventListener('click', () => {
+            const nm = noMatchText(rawQ);
+            this.openCustomerPopupModal({ fromBill: true, prefill: { name: nm.isDigits ? '' : rawQ, phone: nm.isDigits ? rawQ : '', village: '' } });
+        });
 
         listEl.querySelectorAll('.wiz-cust-card').forEach(item => {
             item.addEventListener('click', () => {

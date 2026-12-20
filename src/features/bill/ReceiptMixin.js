@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pickedSubLine, lastBoreDay } from '../customers/custLook.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { rupeesInWords } from '../../core/amountWords.js';
 import { I18N_DICTIONARY } from '../../i18n/dictionary.js';
@@ -336,18 +337,16 @@ export class ReceiptMixin {
         if (activeCust) {
             const agg = this.getCustomerAggregates(activeCust);
             if (billsBadge && agg) {
-                if (agg.billsCount > 0) {
-                    billsBadge.style.display = 'inline-flex';
-                    billsBadge.textContent = `${agg.billsCount} ${agg.billsCount === 1 ? 'bill' : 'bills'}`;
-                } else {
-                    billsBadge.style.display = 'none';
-                }
+                // "1 bill · last bore 2 Dec" under the name (owner, 20 Dec 2026)
+                const line = pickedSubLine({ billsCount: agg.billsCount, lastDay: lastBoreDay(agg.matchingBills) });
+                billsBadge.style.display = line ? 'block' : 'none';
+                billsBadge.textContent = line;
             }
             if (custDueBadge && agg) {
                 if (agg.totalPending > 0) {
                     custDueBadge.style.display = 'flex';
                     custDueBadge.replaceChildren(
-                        Object.assign(document.createElement('span'), { textContent: 'Old due' }),
+                        Object.assign(document.createElement('span'), { textContent: 'Old balance' }),
                         Object.assign(document.createElement('strong'), { textContent: this.formatINR(agg.totalPending) })
                     );
                     custDueBadge.title = `Customer has ${this.formatINR(agg.totalPending)} unpaid balance from earlier bills`;
@@ -386,7 +385,27 @@ export class ReceiptMixin {
             clearSiteBtn.style.display = cLoc ? 'inline-flex' : 'none';
         }
         if (subEl) {
-            subEl.textContent = (hasCustomer && cPhone) ? `📞 ${cPhone}` : '';
+            subEl.textContent = (hasCustomer && cPhone) ? cPhone : '';
+        }
+        // Card A: mobile and place lines, Call button; the light box hides when it has nothing to show.
+        const phoneLine = document.getElementById('sccPhoneLine');
+        if (phoneLine) phoneLine.style.display = (hasCustomer && cPhone) ? 'flex' : 'none';
+        const placeTxt = (cLoc || activeCust?.village || '').trim();
+        const placeLine = document.getElementById('sccPlaceLine');
+        const placeEl = document.getElementById('sccPlaceText');
+        if (placeEl) placeEl.textContent = placeTxt;
+        if (placeLine) placeLine.style.display = (hasCustomer && placeTxt) ? 'flex' : 'none';
+        const callBtn = document.getElementById('sccCallBtn');
+        if (callBtn) {
+            const dial = String(cPhone || '').replace(/[^\d+]/g, '');
+            callBtn.style.display = (hasCustomer && dial.replace(/\D/g, '').length >= 6) ? 'inline-flex' : 'none';
+            callBtn.href = dial ? `tel:${dial}` : '#';
+            callBtn.setAttribute('aria-label', cPhone ? `Call ${cPhone}` : 'Call');
+        }
+        const infoBox = document.getElementById('sccInfoBox');
+        if (infoBox) {
+            const dueShown = custDueBadge && custDueBadge.style.display !== 'none';
+            infoBox.style.display = (hasCustomer && (cPhone || placeTxt || dueShown)) ? 'flex' : 'none';
         }
         const selSiteBtn = document.getElementById('selSiteBtn');
         if (selSiteBtn) {

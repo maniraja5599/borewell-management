@@ -24,6 +24,7 @@ import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts,
 import './styles/units.css'; // rig units: vehicles & machines, set-up questions, Bills card (11 Dec 2026)
 import './styles/work-steps.css';
 import './styles/work-report.css'; // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
+import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();

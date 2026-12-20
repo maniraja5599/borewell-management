@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.100.0",
+        "date": "2026-12-20",
+        "headline": "👤 Customer on New Bill, clearer",
+        "items": [
+            {
+                "icon": "search",
+                "title": "Find faster",
+                "text": "Each customer shows mobile, village and the last bore date. Typed letters are marked. Not found? Tap Add as new customer."
+            },
+            {
+                "icon": "user",
+                "title": "Picked customer",
+                "text": "Mobile and place stay in view, with Call, Site and Edit. Old balance shows in grey, not red."
+            },
+            {
+                "icon": "check",
+                "title": "Save at the bottom",
+                "text": "New customer: one big Save & use in this bill button at the bottom."
+            }
+        ]
+    },
+    {
         "version": "2.99.0",
         "date": "2026-12-20",
         "headline": "📄 Work report, like a bill",

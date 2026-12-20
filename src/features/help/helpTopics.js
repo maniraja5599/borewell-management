@@ -20,13 +20,13 @@ export const HELP_TOPICS = [
         short: 'Customer, depth, pipes, then Preview & Save. About 2 minutes.',
         steps: [
             'Tap the green New Bill button at the bottom.',
-            'Pick the customer, or tap Add Customer for a new one. Type the site location.',
+            'Pick the customer, or type a name and tap Add as new customer. Type the site location.',
             'Enter the total depth in feet. The drilling amount is worked out from your slab rates.',
             'Put the 7" and 10" casing feet if you used pipes. Tap an Other items chip (MS pipe, cap …) if you used any.',
             'The Bill so far bar above the menu shows the total. Tap Preview & Save.'
         ],
         example: '450 ft on the standard ₹90 rate: 300 ft × ₹90 + 100 ft × ₹100 + 50 ft × ₹120 = ₹43,000. Add bata ₹2,000 → total ₹45,000.',
-        ui: ['New Bill', 'Add Customer', 'Service Site Location', 'Bill so far', 'Preview & Save'],
+        ui: ['New Bill', 'as new customer', 'Service Site Location', 'Bill so far', 'Preview & Save'],
         go: 'bill', words: 'new bill invoice bore drilling depth feet podu create make'
     },
     {
