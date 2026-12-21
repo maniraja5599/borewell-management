@@ -32,9 +32,28 @@ export function subLine(cards) {
     return [`${n} reminder${n === 1 ? '' : 's'}`, fresh ? `${fresh} new` : '', urgent ? `${urgent} urgent` : ''].filter(Boolean).join(' · ');
 }
 
-/** The card's own main button (not its Later). */
+/** The card's own main button (not its Later). A card that is itself one button (Stock low, Work details) is its own. */
 export function mainButton(card) {
-    return [...card.querySelectorAll('button')].find((b) => !LATER_RE.test((b.textContent || '').trim())) || null;
+    const inner = [...card.querySelectorAll('button')].find((b) => !LATER_RE.test((b.textContent || '').trim()));
+    if (inner) return inner;
+    return card.tagName === 'BUTTON' || card.getAttribute?.('role') === 'button' ? card : null;
+}
+
+/**
+ * What a reminder says (owner, 21 Dec 2026: rows only said "Reminder"). Cards with a title use
+ * <strong> / <small>; the one-line cards (Stock low, Work details) keep it in .sh-bc-tx and their
+ * button word ("Stock ›") in .sh-bc-go. (works on any element; tested)
+ */
+export function cardText(card) {
+    const t = (q) => (card.querySelector(q)?.textContent || '').replace(/\s+/g, ' ').trim();
+    const goWord = t('.sh-bc-go').replace(/\s*›\s*$/, '');
+    let title = t('strong') || t('.sh-bc-tx');
+    if (!title) {
+        const c = card.cloneNode(true);
+        c.querySelectorAll('[aria-hidden="true"], .sh-bc-go, button').forEach((x) => x.remove());
+        title = (c.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+    return { title, sub: t('small'), goWord };
 }
 
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || 'null'); } catch { return null; } };
@@ -51,11 +70,11 @@ function busy() {
 
 function row(app, c, sheet) {
     const card = c.el;
-    const title = (card.querySelector('strong')?.textContent || '').trim();
-    const sub = (card.querySelector('small')?.textContent || '').trim();
+    const { title, sub, goWord } = cardText(card);
     const ic = el('span', { class: 'or-ic', 'aria-hidden': 'true' });
     const own = card.querySelector('.un-card-ic, [class*="-ic"]');
-    if (own) ic.append(own.cloneNode(true)); else ic.textContent = '🔔';
+    const emoji = card.querySelector(':scope > span[aria-hidden="true"]')?.textContent?.trim();
+    if (own) ic.append(own.cloneNode(true)); else ic.textContent = emoji || '🔔';
     const btn = mainButton(card);
     const go = () => {
         sheet.close();
@@ -69,7 +88,7 @@ function row(app, c, sheet) {
             ...(sub ? [el('small', { text: sub })] : [])
         ])
     ];
-    if (btn) kids.push(el('span', { class: 'or-go', text: (btn.textContent || '').trim() || 'Open' }));
+    if (btn) kids.push(el('span', { class: 'or-go', text: goWord || (btn === card ? 'Open' : (btn.textContent || '').trim()) || 'Open' }));
     return el('button', { type: 'button', class: `or-row${c.urgent ? ' is-red' : ''}`, onclick: go }, kids);
 }
 

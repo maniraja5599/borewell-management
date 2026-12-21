@@ -84,4 +84,34 @@ await step('R7 computer size: same popup, centred and clear', async () => {
     await p.screenshot({ path: `${OUT}/r7_desktop.png` });
 });
 
+await step('R8 one-line cards (Stock low, Work details) show what they say, not just "Reminder"', async () => {
+    await closeTop(); await wait(300);
+    await p.setViewport({ width: 411, height: 860, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await reopen(4500);
+    for (let i = 0; i < 3; i++) { await closeTop(); await wait(200); }
+    await app(() => {
+        localStorage.removeItem('drillrig_open_reminders');
+        // the same markup stockHub.js / workEntry.js build: icon, .sh-bc-tx, .sh-bc-go, the card is the button
+        let c = document.getElementById('workDueCard');
+        if (!c) { c = document.createElement('button'); c.id = 'workDueCard'; document.body.append(c); }
+        c.className = 'sh-billcard';
+        c.innerHTML = '<span aria-hidden="true">🛠️</span><span class="sh-bc-tx">6 bills need work details</span><span class="sh-bc-go">Fill ›</span>';
+        c.hidden = false;
+    });
+    await reopen(0);
+    await app(() => {
+        const c = document.getElementById('workDueCard') || Object.assign(document.createElement('button'), { id: 'workDueCard' });
+        if (!c.isConnected) document.body.append(c);
+        c.className = 'sh-billcard';
+        c.innerHTML = '<span aria-hidden="true">🛠️</span><span class="sh-bc-tx">6 bills need work details</span><span class="sh-bc-go">Fill ›</span>';
+        c.hidden = false;
+        window.dispatchEvent(new CustomEvent('drillrig:reminders-changed'));
+    });
+    await wait(4500);
+    const or = (await sheets()).find((x) => x.or);
+    const work = or?.rows.find((r) => /work details/.test(r.text || ''));
+    check('R8 row says "6 bills need work details" with "Fill"; no row just "Reminder"', !!work && /^6 bills need work details/.test(work.text) && work.go === 'Fill' && !or.rows.some((r) => /^Reminder( NEW)?$/.test(r.text || '')), or);
+    await p.screenshot({ path: `${OUT}/r8_rows.png` });
+});
+
 await finish();
