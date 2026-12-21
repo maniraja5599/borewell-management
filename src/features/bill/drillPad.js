@@ -230,10 +230,13 @@ export function initDrillPad(app) {
     // keyboard opens"): inputmode none, and any tap the quick check missed (a slow or wobbly tap) still
     // opens the keypad box. A computer keyboard types as before.
     const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    // no blue selection / caret on these boxes on a finger phone (the app moves focus to Depth after a customer)
+    if (finger) document.documentElement.classList.add('dp-finger');
     for (const id of PAD_IDS) {
         const inp = document.getElementById(id);
         if (!inp) continue;
         if (finger) inp.inputMode = 'none';
+
         inp.addEventListener('click', () => {
             if (!finger || inp.disabled || inp.readOnly || app.isSavedBillReadOnly || document.querySelector('.dp-sheet')) return;
             inp.blur();

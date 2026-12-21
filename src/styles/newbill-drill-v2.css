@@ -38,8 +38,16 @@ html #tab-bill #progDrillingSection .nth-tx { display: flex; flex-direction: col
 html #tab-bill #progDrillingSection .nth-tx strong { font: 700 13.5px/1.25 Inter, sans-serif; color: #14532d; }
 html #tab-bill #progDrillingSection .nth-tx u, html #tab-bill .nb-tap-num { text-decoration: underline dashed #16a34a; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 html #tab-bill #progDrillingSection .nth-tx small { font: 500 12px/1.3 Inter, sans-serif; color: #4b5563; }
-html #tab-bill #progDrillingSection .nb-stepper-control input,
-html #tab-bill #nbBataQuick { text-decoration: underline dashed #16a34a !important; text-decoration-thickness: 2px !important; text-underline-offset: 5px !important; cursor: pointer; }
+/* Phone Chrome does not draw text underlines in number boxes: the dash line is drawn as a background
+   under the number (the box is as wide as its number, measured in drillPad.js). */
+html #tab-bill #progDrillingSection .nb-stepper-control input {
+    text-decoration: none !important; cursor: pointer;
+    background: linear-gradient(to right, #16a34a 0 5px, transparent 5px 8px) left 0 top calc(50% + 14px) / 8px 2px repeat-x !important;
+}
+html #tab-bill #progDrillingSection .nb-stepper-control input:placeholder-shown {
+    background: linear-gradient(to right, #86efac 0 5px, transparent 5px 8px) left 0 top calc(50% + 14px) / 8px 2px repeat-x !important;
+}
+html #tab-bill #nbBataQuick { cursor: pointer; }
 html #tab-bill #progDrillingSection .nb-deeper { font: 500 12px/1.3 Inter, sans-serif; color: #6b7280; margin-top: -2px; }
 html #tab-bill #progDrillingSection .nb-deeper[hidden] { display: none; }
 
@@ -193,6 +201,8 @@ html #tab-bill #extraItemsBox .ei-add-btn svg { width: 18px; height: 18px; }
 html #tab-bill #extraItemsBox .ei-row { border: 1px solid #eef0f2 !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); padding: 12px !important; }
 html #tab-bill #extraItemsBox .ei-row .ei-amt { font: 800 16px Inter, sans-serif; color: #111827; }
 html #tab-bill #extraItemsBox .ei-list { gap: 10px !important; margin-bottom: 10px; }
-html #tab-bill #progDrillingSection .nb-stepper-control input::placeholder,
-html #tab-bill #progDrillingSection #nbBataQuick::placeholder { text-decoration: underline dashed #16a34a; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 html body #tab-bill #progDrillingSection .nb-bata-box #nbBataQuick { text-decoration: underline dashed #16a34a !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px !important; height: 40px !important; line-height: 40px !important; padding-bottom: 0 !important; }
+html.dp-finger #tab-bill #progDrillingSection .nb-stepper-control input,
+html.dp-finger #tab-bill #nbBataQuick { caret-color: transparent; }
+html.dp-finger #tab-bill #progDrillingSection .nb-stepper-control input::selection,
+html.dp-finger #tab-bill #nbBataQuick::selection { background: transparent; color: inherit; }
