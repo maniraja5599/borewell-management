@@ -21,12 +21,12 @@ html #tab-bill #progDrillingSection .nb-stepper-control .nb-step-btn {
 }
 html #tab-bill #progDrillingSection .nb-stepper-control input {
     flex: none !important; width: 3.2ch; min-width: 0 !important; height: 40px !important; border: 0 !important; padding: 0 !important;
-    font: 800 19px/1 Inter, sans-serif !important; color: #111827 !important; text-align: center !important; background: transparent !important;
+    font: 800 17px/1 Inter, sans-serif !important; color: #111827 !important; text-align: center !important; background: transparent !important;
 }
 /* number in the middle: "500 ft", "₹90 /ft" */
 html #tab-bill #progDrillingSection .nb-stepper-control > .nb-step-btn:first-child + * { margin-left: auto !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control > :nth-last-child(2) { margin-right: auto !important; }
-html #tab-bill #progDrillingSection .nb-pre { flex: none; font: 800 19px/1 Inter, sans-serif; color: #111827; }
+html #tab-bill #progDrillingSection .nb-pre { flex: none; font: 800 17px/1 Inter, sans-serif; color: #111827; }
 html #tab-bill #progDrillingSection .nb-unit { flex: none; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 1px; white-space: nowrap; }
 html #tab-bill #progDrillingSection #smartSlabDropdownBtn[hidden] { display: none !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control[data-long] .nb-unit { display: none; }
@@ -42,10 +42,10 @@ html #tab-bill #progDrillingSection .nth-tx small { font: 500 12px/1.3 Inter, sa
    under the number (the box is as wide as its number, measured in drillPad.js). */
 html #tab-bill #progDrillingSection .nb-stepper-control input {
     text-decoration: none !important; cursor: pointer;
-    background: linear-gradient(to right, #16a34a 0 5px, transparent 5px 8px) left 0 top calc(50% + 14px) / 8px 2px repeat-x !important;
+    background: linear-gradient(to right, #16a34a 0 5px, transparent 5px 8px) left 0 top calc(50% + 13px) / 8px 2px repeat-x !important;
 }
 html #tab-bill #progDrillingSection .nb-stepper-control input:placeholder-shown {
-    background: linear-gradient(to right, #86efac 0 5px, transparent 5px 8px) left 0 top calc(50% + 14px) / 8px 2px repeat-x !important;
+    background: linear-gradient(to right, #86efac 0 5px, transparent 5px 8px) left 0 top calc(50% + 13px) / 8px 2px repeat-x !important;
 }
 html #tab-bill #nbBataQuick { cursor: pointer; }
 html #tab-bill #progDrillingSection .nb-deeper { font: 500 12px/1.3 Inter, sans-serif; color: #6b7280; margin-top: -2px; }

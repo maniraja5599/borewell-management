@@ -278,7 +278,7 @@ export function initDrillPad(app) {
         if (!ctrl.offsetParent) return; // hidden card: checked again when it shows (next calculate)
         const over = () => ctrl.scrollWidth > ctrl.clientWidth + 1;
         if (over()) ctrl.setAttribute('data-long', '');
-        for (let px = 17; over() && px >= 13; px -= 1) { b.style.setProperty('font-size', `${px}px`, 'important'); measure(); }
+        for (let px = 16; over() && px >= 13; px -= 1) { b.style.setProperty('font-size', `${px}px`, 'important'); measure(); }
     };
     const fit = () => boxes.forEach((b) => { try { fitOne(b); } catch { /* look only */ } });
     boxes.forEach((b) => ['input', 'change', 'blur'].forEach((ev) => b.addEventListener(ev, () => setTimeout(fit, 0)))); // focus look differs: measure again after
