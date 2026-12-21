@@ -20,16 +20,17 @@ html #tab-bill #progDrillingSection .nb-stepper-control .nb-step-btn {
     background: #eef1f5 !important; color: #111827 !important; font-size: 20px !important; border: 0 !important;
 }
 html #tab-bill #progDrillingSection .nb-stepper-control input {
-    flex: none !important; width: calc(var(--dg, 3) * 0.64em + 4px) !important; min-width: 0 !important; height: 40px !important; border: 0 !important; padding: 0 !important;
+    flex: none !important; width: 3.2ch; min-width: 0 !important; height: 40px !important; border: 0 !important; padding: 0 !important;
     font: 800 19px/1 Inter, sans-serif !important; color: #111827 !important; text-align: center !important; background: transparent !important;
 }
 /* number in the middle: "500 ft", "₹90 /ft" */
 html #tab-bill #progDrillingSection .nb-stepper-control > .nb-step-btn:first-child + * { margin-left: auto !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control > :nth-last-child(2) { margin-right: auto !important; }
 html #tab-bill #progDrillingSection .nb-pre { flex: none; font: 800 19px/1 Inter, sans-serif; color: #111827; }
-html #tab-bill #progDrillingSection .nb-unit { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 2px; white-space: nowrap; }
+html #tab-bill #progDrillingSection .nb-unit { flex: none; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 2px; white-space: nowrap; }
 html #tab-bill #progDrillingSection #smartSlabDropdownBtn[hidden] { display: none !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control[data-long] .nb-unit { display: none; }
+html #tab-bill #progDrillingSection .nb-tap-hint { margin: -4px 0 10px; font: 500 12.5px/1.3 Inter, sans-serif; color: #6b7280; }
 html #tab-bill #progDrillingSection .nb-deeper { font: 500 12px/1.3 Inter, sans-serif; color: #6b7280; margin-top: -2px; }
 html #tab-bill #progDrillingSection .nb-deeper[hidden] { display: none; }
 

@@ -20,11 +20,14 @@ await app(() => {
     const a = window.boreBillApp;
     a.customers = [{ id: 'c1', name: 'Murugan', phone: '+919842123456', village: 'Pallipalayam', createdAt: 'x' }];
     a.saveToStorage('borebill_customers', a.customers);
+    // stock again after load: the first-run setup can still be writing when the page opens
+    a.saveToStorage('borebill_stock', [{ id: 's1', type: 'opening', date: new Date().toISOString().slice(0, 10), casing1Ft: 2400, casing2Ft: 600, createdAt: 'x' }]);
     a.switchTab('tab-bill');
     a.selectCustomerIntoBill(a.customers[0], 'Pallipalayam');
 });
 await wait(400);
 await typeInto('totalDepth', 500); await typeInto('pvc7Length', 40); await wait(500);
+await app(() => window.boreBillApp.refreshBillStockLines?.()); await wait(200);
 
 await step('D1 card: Depth / Rate, Deeper, slab line, pipes', async () => {
     await center('baseDrillingRate'); await wait(200);
@@ -38,7 +41,7 @@ await step('D1 card: Depth / Rate, Deeper, slab line, pipes', async () => {
         stock7: document.querySelector('.nb-stock-line[data-casing="casing1"]')?.textContent,
         stock10: document.querySelector('.nb-stock-line[data-casing="casing2"]')?.textContent,
         chip: document.querySelector('[data-pad-for="pvc7Length"]')?.innerText.trim(),
-        fits: [...document.querySelectorAll('#progDrillingSection .nb-stepper-control input')].filter((i) => i.offsetParent).every((i) => i.scrollWidth <= i.clientWidth + 1)
+        fits: [...document.querySelectorAll("#progDrillingSection .nb-stepper-control input")].filter((i) => i.offsetParent).every((i) => i.scrollWidth <= i.clientWidth + 1), dbg: [...document.querySelectorAll("#progDrillingSection .nb-stepper-control input")].filter((i) => i.offsetParent).map((i) => `${i.id}:${i.value}:${i.scrollWidth}/${i.clientWidth}:${i.style.width}:${getComputedStyle(i).font}`)
     }));
     check('D1 Depth / Rate labels, no pencil', c.depthLbl === 'Depth' && c.rateLbl === 'Rate' && c.pencil === 'none', c);
     check('D1b Deeper: ₹100, ₹120 and "500 ft · 3 slabs ₹49,000"', c.deeper === 'Deeper: ₹100, ₹120' && c.slab === '500 ft · 3 slabs' && c.slabAmt === '₹49,000', c);
@@ -114,6 +117,28 @@ await step('D7 computer keyboard still types into the box', async () => {
     await typeInto('totalDepth', 450); await wait(300);
     const s = await app(() => ({ v: window.boreBillApp.state.totalDepth, pad: !!document.querySelector('.dp-sheet') }));
     check('D7 typed 450, no keypad box', s.v === 450 && !s.pad, s);
+});
+
+await step('D8 big numbers and a wide phone font: nothing cut', async () => {
+    await app(() => {
+        const s = document.createElement('style');
+        s.textContent = '#progDrillingSection .nb-stepper-control input, #progDrillingSection .nb-pre { font-family: "Arial Black", Impact, sans-serif !important; }';
+        document.head.appendChild(s);
+        for (const [id, v] of [['totalDepth', '1250'], ['baseDrillingRate', '120'], ['pvc7Length', '120'], ['pvc10Length', '40']]) { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    await wait(400);
+    for (const w of [360, 430]) {
+        await p.setViewport({ width: w, height: 860, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await wait(300);
+        const r = await app(() => [...document.querySelectorAll('#progDrillingSection .nb-stepper-control')].filter((c) => c.offsetParent).map((c) => {
+            const i = c.querySelector('input');
+            return { id: i.id, v: i.value, inFit: i.scrollWidth <= i.clientWidth + 1, boxFit: c.scrollWidth <= c.clientWidth + 1 };
+        }));
+        check(`D8 every number whole @${w}`, r.every((x) => x.inFit && x.boxFit), r);
+    }
+    await center('totalDepth'); await wait(200);
+    await shot('wide-font');
+    const hint = await app(() => document.getElementById('nbTapHint')?.textContent);
+    check('D8b hint: Tap any number to type it', /Tap any number to type it/.test(hint || ''), hint);
 });
 
 await finish();

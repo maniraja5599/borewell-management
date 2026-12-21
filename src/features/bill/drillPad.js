@@ -189,15 +189,33 @@ export function initDrillPad(app) {
     // "Change slab rates" under the slab lines (built later, so one listener on the page). Mouse users need it.
     document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-pad-open]'); if (b) openDrillPad(app, b.dataset.padOpen); });
 
-    // Each card box is as wide as its number, so "500 ft" and "₹90 /ft" sit in the middle (CSS --dg).
+    // Each card box is as wide as its number, so "500 ft" and "₹90 /ft" sit in the middle (measured in fitOne).
     const boxes = ['totalDepth', 'baseDrillingRate', 'pvc7Length', 'pvc10Length', 'oldBoreDepth'].map((id) => document.getElementById(id)).filter(Boolean);
-    const fit = () => boxes.forEach((b) => {
-        const dg = Math.max(1, String(b.value || b.placeholder || '0').length);
-        b.style.setProperty('--dg', String(dg));
-        b.parentElement?.toggleAttribute('data-long', dg >= 3 && b.id === 'baseDrillingRate'); // ₹120: no room for "/ft"
-    });
-    boxes.forEach((b) => b.addEventListener('input', fit));
+    // Measured, not guessed: a phone's font can be wider than the test browser's (owner, 21 Dec 2026:
+    // "numbers hide"). If the number still does not fit, "ft" / "/ft" goes first, then the font gets smaller.
+    const ctx = document.createElement('canvas').getContext('2d');
+    const fitOne = (b) => {
+        const ctrl = b.parentElement;
+        if (!ctrl || !ctx) return;
+        b.style.removeProperty('font-size');
+        ctrl.removeAttribute('data-long');
+        const measure = () => {
+            ctx.font = getComputedStyle(b).font;
+            const w = Math.ceil(ctx.measureText(String(b.value || b.placeholder || '0')).width) + 6;
+            b.style.setProperty('width', `${w}px`, 'important');
+        };
+        measure();
+        if (!ctrl.offsetParent) return; // hidden card: checked again when it shows (next calculate)
+        const over = () => ctrl.scrollWidth > ctrl.clientWidth + 1;
+        if (over()) ctrl.setAttribute('data-long', '');
+        for (let px = 17; over() && px >= 13; px -= 1) { b.style.setProperty('font-size', `${px}px`, 'important'); measure(); }
+    };
+    const fit = () => boxes.forEach((b) => { try { fitOne(b); } catch { /* look only */ } });
+    boxes.forEach((b) => ['input', 'change', 'blur'].forEach((ev) => b.addEventListener(ev, () => setTimeout(fit, 0)))); // focus look differs: measure again after
     const orig = app.calculateAndRender?.bind(app);
     if (orig) app.calculateAndRender = (...args) => { const out = orig(...args); try { fit(); } catch { /* look only */ } return out; };
     fit();
+    document.fonts?.ready?.then(fit);
+    document.fonts?.addEventListener?.('loadingdone', fit); // Inter arrived after the first measure
+    window.addEventListener('resize', fit);
 }
