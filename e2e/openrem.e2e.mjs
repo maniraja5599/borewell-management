@@ -98,8 +98,11 @@ await step('R8 one-line cards (Stock low, Work details) show what they say, not 
         c.innerHTML = '<span aria-hidden="true">🛠️</span><span class="sh-bc-tx">6 bills need work details</span><span class="sh-bc-go">Fill ›</span>';
         c.hidden = false;
     });
+    // popup held back while the test card goes in, then let go (the 30 s "on open" window still runs)
+    await app(() => localStorage.setItem('drillrig_open_reminders_off', '1'));
     await reopen(0);
     await app(() => {
+        localStorage.removeItem('drillrig_open_reminders_off');
         const c = document.getElementById('workDueCard') || Object.assign(document.createElement('button'), { id: 'workDueCard' });
         if (!c.isConnected) document.body.append(c);
         c.className = 'sh-billcard';
@@ -112,6 +115,20 @@ await step('R8 one-line cards (Stock low, Work details) show what they say, not 
     const work = or?.rows.find((r) => /work details/.test(r.text || ''));
     check('R8 row says "6 bills need work details" with "Fill"; no row just "Reminder"', !!work && /^6 bills need work details/.test(work.text) && work.go === 'Fill' && !or.rows.some((r) => /^Reminder( NEW)?$/.test(r.text || '')), or);
     await p.screenshot({ path: `${OUT}/r8_rows.png` });
+    await app(() => document.querySelector('.or-all')?.click()); await wait(900);
+    const nt = await app(() => {
+        const sh = [...document.querySelectorAll('.tt-sheet')].find((x) => x.querySelector('h2')?.textContent === 'Notifications');
+        if (!sh) return null;
+        const rows = [...sh.querySelectorAll('.rm-list > *')].filter((r) => r.getClientRects().length && r.offsetHeight > 0);
+        const rects = rows.map((r) => r.getBoundingClientRect());
+        const overlap = rects.some((a, i) => rects.some((b, j) => j > i && a.bottom > b.top + 1 && b.bottom > a.top + 1));
+        // nothing inside a row sits on another thing (NEW tag vs the "Fill ›" chip)
+        const inner = rows.some((r) => { const k = [...r.querySelectorAll(':scope > *')].map((x) => x.getBoundingClientRect()).filter((x) => x.width); return k.some((a, i) => k.some((b, j) => j > i && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1)); });
+        const work = rows.find((r) => r.id === 'workDueCard');
+        return { n: rows.length, overlap, inner, workH: work?.offsetHeight, others: [...document.querySelectorAll('.tt-sheet')].filter((x) => x.getClientRects().length).length };
+    });
+    check('R9 Open all → Notifications: rows apart, nothing on top of anything, rows tall enough', !!nt && nt.n >= 2 && !nt.overlap && !nt.inner && nt.workH >= 56 && nt.others === 1, nt);
+    await p.screenshot({ path: `${OUT}/r9_open_all.png` });
 });
 
 await finish();

@@ -69,6 +69,7 @@ import { initPreviewTag } from './features/bill/previewTag.js';
 import { initTopBar } from './features/bill/topBar.js';
 import { initReboreBox } from './features/bill/reboreBox.js';
 import { initDrillPad } from './features/bill/drillPad.js';
+import { initBrandLogo } from './ui/brandLogo.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
 import { initUnits } from './features/units/unitsUI.js';
 import { initMoneyLine } from './features/money/moneyUI.js';
@@ -141,6 +142,7 @@ async function boot() {
         initBackGuard(); // phone back button closes the open sheet / pop-up, not the app (12 Dec 2026)
         initUnits(window.boreBillApp); // rig units: Bills card "Add your rig's vehicles", Menu → Vehicles (11 Dec 2026)
         initReboreBox(window.boreBillApp); // Re-Bore section: ① old bore, ② go down to, how it is billed (11 Dec 2026, new look 21 Dec)
+        initBrandLogo(); // "DrillRig" shows as the logo everywhere (21 Dec 2026)
         initDrillPad(window.boreBillApp); // New Bill: tap a number = keypad box with − / +, Bill total now (21 Dec 2026)
         initTopBar(window.boreBillApp); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         captureJoinCode(); // ?join=CODE from a WhatsApp invite link: used right after sign-in

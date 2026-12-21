@@ -79,7 +79,10 @@ export function initLiveBill(app) {
     bataLbl.append(h('strong', '', 'Bore bata'), h('small', '', 'Per bore · ₹500 steps'));
     const bataBox = h('span', 'nb-bata-box');
     const bataIn = h('input');
-    Object.assign(bataIn, { id: 'nbBataQuick', type: 'number', min: '0', inputMode: 'numeric', autocomplete: 'off' });
+    // Text box so the amount reads "2,000" (owner 21 Dec 2026); only digits go into the bill.
+    const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    Object.assign(bataIn, { id: 'nbBataQuick', type: 'text', inputMode: finger ? 'none' : 'numeric', autocomplete: 'off' });
+    const bataShow = (v) => { const n = String(v || '').replace(/\D/g, ''); return n ? Number(n).toLocaleString('en-IN') : ''; };
     bataIn.setAttribute('aria-label', 'Bore bata amount for this bill');
     bataBox.append(h('span', 'nb-bata-rs', '₹'), bataIn);
     const bataStep = (d, text) => {
@@ -100,7 +103,7 @@ export function initLiveBill(app) {
     if (realBata && slab) {
         slab.after(bataRow);
         bataIn.addEventListener('input', () => {
-            realBata.value = bataIn.value;
+            realBata.value = bataIn.value.replace(/\D/g, '');
             realBata.dispatchEvent(new Event('input', { bubbles: true }));
         });
         bataIn.addEventListener('change', () => realBata.dispatchEvent(new Event('change', { bubbles: true })));
@@ -108,15 +111,23 @@ export function initLiveBill(app) {
         bataIn.addEventListener('touchstart', (e) => { const t = e.touches[0]; tap = t ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
         bataIn.addEventListener('touchend', (e) => {
             const t = e.changedTouches[0];
-            if (!tap || !t || Math.abs(t.clientX - tap.x) > 10 || Math.abs(t.clientY - tap.y) > 10 || !app.openDrillPad) return;
+            if (!tap || !t || Math.abs(t.clientX - tap.x) > 14 || Math.abs(t.clientY - tap.y) > 14 || !app.openDrillPad) return;
             e.preventDefault();
             bataIn.blur();
             app.openDrillPad('billBoreBataInput');
         });
+        // a slow / wobbly finger tap still opens the keypad, never the phone keyboard
+        bataIn.addEventListener('click', () => {
+            if (!finger || !app.openDrillPad || document.querySelector('.dp-sheet')) return;
+            bataIn.blur();
+            app.openDrillPad('billBoreBataInput');
+        });
+        bataIn.addEventListener('blur', () => { bataIn.value = bataShow(realBata.value); });
     }
     function paintBata() {
         if (!realBata || document.activeElement === bataIn) return;
-        if (bataIn.value !== realBata.value) bataIn.value = realBata.value;
+        const shown = bataShow(realBata.value);
+        if (bataIn.value !== shown) bataIn.value = shown;
         bataRow.hidden = app.isSavedBillReadOnly === true;
     }
 

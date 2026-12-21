@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.103.0",
+        "date": "2026-12-21",
+        "headline": "DrillRig logo everywhere",
+        "items": [
+            {
+                "icon": "sparkles",
+                "title": "Our logo, not just a word",
+                "text": "Wherever DrillRig shows in the app (What's new, the bill's Made with DrillRig, messages), it is the logo in its own colours."
+            },
+            {
+                "icon": "calculator",
+                "title": "Faster number keypad",
+                "text": "Numbers change the moment you tap. Depth, Rate, casing and bata never open the phone keyboard. Underlined numbers = tap to type."
+            },
+            {
+                "icon": "percent",
+                "title": "GST number box",
+                "text": "Turn on GST and the customer's GSTIN box opens right under it."
+            },
+            {
+                "icon": "bell",
+                "title": "Reminders say what",
+                "text": "Today's reminders shows each one: 6 bills need work details · Fill, 7\" pipes low · Stock."
+            }
+        ]
+    },
+    {
         "version": "2.102.0",
         "date": "2026-12-21",
         "headline": "✅ Before you save, one by one",

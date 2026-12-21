@@ -33,6 +33,23 @@ function padSpec(app, id) {
     }
 }
 
+/** A key that works on finger-down (no wait for the finger to lift); mouse / keyboard still click. */
+function fastBtn(b, fn) {
+    b.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' || e.button > 0) return;
+        e.preventDefault();
+        b.classList.add('is-hit');
+        setTimeout(() => b.classList.remove('is-hit'), 140);
+        fn();
+    });
+    b.addEventListener('click', (e) => {
+        if (e.detail > 0 && b.dataset.touched) return; // a finger: already done on finger-down
+        fn();
+    });
+    b.addEventListener('touchstart', () => { b.dataset.touched = '1'; }, { passive: true });
+    return b;
+}
+
 /** Opens the keypad box for one bill box. Returns the sheet, or null. */
 export function openDrillPad(app, id) {
     const inputEl = document.getElementById(id);
@@ -43,11 +60,23 @@ export function openDrillPad(app, id) {
     let digits = String(inputEl.value || '').replace(/\D/g, '');
     let fresh = true; // the first key replaces the number
     const startValue = inputEl.value;
-    const write = (v) => {
-        inputEl.value = v;
-        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-        digits = String(inputEl.value || '').replace(/\D/g, ''); // the depth box may cap it
+    // Fast keypad (owner, 21 Dec 2026: "typing is slow"): the big number changes at once; the bill
+    // sums (30–50 ms on a phone) run a moment later, once for quick presses.
+    let pendingCommit = 0;
+    const commit = () => {
+        clearTimeout(pendingCommit); pendingCommit = 0;
+        if (inputEl.value !== digits) {
+            inputEl.value = digits;
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            digits = String(inputEl.value || '').replace(/\D/g, ''); // the depth box may cap it
+        }
         paint();
+    };
+    const write = (v) => {
+        digits = String(v);
+        paintNum();
+        clearTimeout(pendingCommit);
+        pendingCommit = setTimeout(commit, 90);
     };
     const setNum = (n) => {
         const min = spec.min || 0;
@@ -65,6 +94,7 @@ export function openDrillPad(app, id) {
     const sheet = openSheet({
         title: spec.title, sub: '', ic: spec.ic || (spec.casing ? 'cylinder' : spec.slabs ? 'calculator' : id === 'billBoreBataInput' ? 'coins' : 'ruler'),
         onClose: () => {
+            commit(); // a number typed just before Done
             document.removeEventListener('keydown', onKey);
             // A rate can never be empty: back to what it was.
             if (spec.min && !inputEl.value) { inputEl.value = startValue || String(spec.min); inputEl.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -96,9 +126,9 @@ export function openDrillPad(app, id) {
     // ---- parts that stay (built once); paint() only changes their text
     const numEl = el('strong', { class: 'dp-num' });
     const big = el('div', { class: 'dp-big' }, [
-        el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} − ${spec.step}`, text: '−', onclick: () => stepBy(-spec.step) }),
+        fastBtn(el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} − ${spec.step}`, text: '−' }), () => stepBy(-spec.step)),
         el('div', { class: 'dp-val', 'aria-live': 'polite' }, [spec.pre ? el('span', { class: 'dp-pre', text: spec.pre }) : null, numEl, spec.unit ? el('span', { class: 'dp-unit', text: spec.unit }) : null].filter(Boolean)),
-        el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} + ${spec.step}`, text: '+', onclick: () => stepBy(spec.step) })
+        fastBtn(el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} + ${spec.step}`, text: '+' }), () => stepBy(spec.step))
     ]);
     const parts = [big];
     if (spec.sub) parts.push(el('p', { class: 'dp-sub', text: spec.sub }));
@@ -149,9 +179,9 @@ export function openDrillPad(app, id) {
         panel.addEventListener('input', () => setTimeout(paint, 0));
     }
 
-    const keys = el('div', { class: 'ap-keys dp-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => el('button', {
-        type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k, onclick: () => press(k)
-    })));
+    const keys = el('div', { class: 'ap-keys dp-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => fastBtn(el('button', {
+        type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k
+    }), () => press(k))));
     const totalEl = el('strong', { class: 'dp-total' });
     const doneBtn = el('button', { type: 'button', class: 'dp-done', text: 'Done', onclick: () => sheet.close() });
     const foot = el('div', { class: `dp-foot${spec.advance ? ' is-advance' : ''}` }, [
@@ -161,9 +191,13 @@ export function openDrillPad(app, id) {
     sheet.body.replaceChildren(...parts, keys, foot);
     paintIcons();
 
-    function paint() {
+    function paintNum() {
         numEl.textContent = digits === '' ? '0' : Number(digits).toLocaleString('en-IN');
         numEl.classList.toggle('is-empty', digits === '');
+        if (spec.advance) doneBtn.textContent = Number(digits || 0) > 0 ? `Add ${inr(Number(digits))} advance` : 'Done';
+    }
+    function paint() {
+        paintNum();
         if (spec.advance) {
             const r = app.lastResult || {};
             const typed = Number(digits || 0);
@@ -192,16 +226,26 @@ export function initDrillPad(app) {
     if (!app || document.body.dataset.drillPad) return;
     document.body.dataset.drillPad = '1';
     app.openDrillPad = (id) => openDrillPad(app, id);
+    // A finger phone never gets the phone keyboard on these boxes (owner, 21 Dec 2026: "sometimes the
+    // keyboard opens"): inputmode none, and any tap the quick check missed (a slow or wobbly tap) still
+    // opens the keypad box. A computer keyboard types as before.
+    const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     for (const id of PAD_IDS) {
         const inp = document.getElementById(id);
         if (!inp) continue;
+        if (finger) inp.inputMode = 'none';
+        inp.addEventListener('click', () => {
+            if (!finger || inp.disabled || inp.readOnly || app.isSavedBillReadOnly || document.querySelector('.dp-sheet')) return;
+            inp.blur();
+            openDrillPad(app, id);
+        });
         let start = null;
         inp.addEventListener('touchstart', (e) => { const t = e.touches[0]; start = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
         inp.addEventListener('touchend', (e) => {
             const t = e.changedTouches[0];
             const s = start;
             start = null;
-            if (!s || !t || Math.abs(t.clientX - s.x) > 10 || Math.abs(t.clientY - s.y) > 10 || Date.now() - s.at > 600) return; // a scroll, not a tap
+            if (!s || !t || Math.abs(t.clientX - s.x) > 14 || Math.abs(t.clientY - s.y) > 14 || Date.now() - s.at > 900) return; // a scroll, not a tap
             if (inp.disabled || inp.readOnly || app.isSavedBillReadOnly) return;
             e.preventDefault(); // no phone keyboard: the keypad box instead
             inp.blur();

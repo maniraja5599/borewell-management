@@ -30,7 +30,16 @@ html #tab-bill #progDrillingSection .nb-pre { flex: none; font: 800 19px/1 Inter
 html #tab-bill #progDrillingSection .nb-unit { flex: none; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 1px; white-space: nowrap; }
 html #tab-bill #progDrillingSection #smartSlabDropdownBtn[hidden] { display: none !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control[data-long] .nb-unit { display: none; }
-html #tab-bill #progDrillingSection .nb-tap-hint { margin: -4px 0 10px; font: 500 12.5px/1.3 Inter, sans-serif; color: #6b7280; }
+/* "Tap a number" hint (owner 21 Dec 2026): one clear line with a finger, and every tappable number has
+   the same dashed green underline, so Depth, Rate, casing feet and bata all read as "tap me". */
+html #tab-bill #progDrillingSection .nb-tap-hint { display: flex; align-items: center; gap: 10px; margin: -2px 0 12px; padding: 8px 12px; border-radius: 12px; background: #f0fdf4; border: 1px solid #dcfce7; }
+html #tab-bill #progDrillingSection .nth-ic { width: 32px; height: 32px; flex: none; border-radius: 10px; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; }
+html #tab-bill #progDrillingSection .nth-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+html #tab-bill #progDrillingSection .nth-tx strong { font: 700 13.5px/1.25 Inter, sans-serif; color: #14532d; }
+html #tab-bill #progDrillingSection .nth-tx u, html #tab-bill .nb-tap-num { text-decoration: underline dashed #16a34a; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+html #tab-bill #progDrillingSection .nth-tx small { font: 500 12px/1.3 Inter, sans-serif; color: #4b5563; }
+html #tab-bill #progDrillingSection .nb-stepper-control input,
+html #tab-bill #nbBataQuick { text-decoration: underline dashed #16a34a !important; text-decoration-thickness: 2px !important; text-underline-offset: 5px !important; cursor: pointer; }
 html #tab-bill #progDrillingSection .nb-deeper { font: 500 12px/1.3 Inter, sans-serif; color: #6b7280; margin-top: -2px; }
 html #tab-bill #progDrillingSection .nb-deeper[hidden] { display: none; }
 
@@ -167,3 +176,23 @@ html #tab-bill #progDrillingSection .rbx-lines .is-total { padding-top: 4px; }
 .dp-sheet .dp-mode { padding: 9px 2px; text-align: center; border-radius: 12px; }
 .dp-sheet .dp-foot.is-advance .dp-done { flex: 0 0 54%; font-size: 16px; }
 .dp-sheet .dp-mode.is-on { background: #15803d; border-color: #15803d; color: #fff; }
+/* Customer GSTIN under the GST switch, inside "Before you save" (owner 21 Dec 2026: match our UI) */
+html #tab-bill .nb-bs .nb-bs-gstin { flex-direction: column !important; align-items: stretch !important; gap: 6px !important; margin: 0 0 10px 52px !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; animation: none; }
+html #tab-bill .nb-bs .nb-bs-gstin .cgir-label { font: 600 13px/1.3 Inter, sans-serif !important; color: #374151 !important; white-space: normal; }
+html #tab-bill .nb-bs .nb-bs-gstin .cgir-label small { font: 500 12px Inter, sans-serif; color: #6b7280; margin-left: 4px; }
+html #tab-bill .nb-bs .nb-bs-gstin .cgir-input-wrap { min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
+html #tab-bill .nb-bs .nb-bs-gstin input { height: 48px !important; padding: 0 44px 0 14px !important; border: 1.5px solid #d1d5db !important; border-radius: 12px !important; background: #fff !important; font: 700 16px/1 Inter, sans-serif !important; letter-spacing: .04em; color: #111827 !important; box-shadow: none !important; }
+html #tab-bill .nb-bs .nb-bs-gstin input:focus { border-color: #15803d !important; box-shadow: 0 0 0 3px rgba(21, 128, 61, .12) !important; }
+html #tab-bill .nb-bs .nb-bs-gstin input::placeholder { font: 500 15px Inter, sans-serif !important; letter-spacing: 0; color: #9ca3af !important; text-transform: none; }
+html #tab-bill .nb-bs .nb-bs-gstin .cgir-clear-btn { right: 8px !important; width: 32px !important; height: 32px !important; border-radius: 10px !important; background: #f3f4f6 !important; color: #6b7280 !important; font-size: 14px !important; }
+/* Other items (owner 21 Dec 2026: "mingle with the UI"): a solid soft-green add button like the
+   other buttons, item boxes like the Before-you-save rows. */
+html #tab-bill #extraItemsBox .ei-add-btn { height: 52px !important; min-height: 52px !important; border: 0 !important; border-radius: 14px !important; background: #f0fdf4 !important; color: #15803d !important; font: 700 15px/1 Inter, sans-serif !important; gap: 8px !important; }
+html #tab-bill #extraItemsBox .ei-add-btn:active { background: #dcfce7 !important; }
+html #tab-bill #extraItemsBox .ei-add-btn svg { width: 18px; height: 18px; }
+html #tab-bill #extraItemsBox .ei-row { border: 1px solid #eef0f2 !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); padding: 12px !important; }
+html #tab-bill #extraItemsBox .ei-row .ei-amt { font: 800 16px Inter, sans-serif; color: #111827; }
+html #tab-bill #extraItemsBox .ei-list { gap: 10px !important; margin-bottom: 10px; }
+html #tab-bill #progDrillingSection .nb-stepper-control input::placeholder,
+html #tab-bill #progDrillingSection #nbBataQuick::placeholder { text-decoration: underline dashed #16a34a; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+html body #tab-bill #progDrillingSection .nb-bata-box #nbBataQuick { text-decoration: underline dashed #16a34a !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px !important; height: 40px !important; line-height: 40px !important; padding-bottom: 0 !important; }

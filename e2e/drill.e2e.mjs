@@ -93,7 +93,7 @@ await step('D4 7″ rate chip: pipes, rate, stock', async () => {
 await step('D5 bata − / + in ₹500 steps', async () => {
     await app(() => document.querySelectorAll('.nb-bata-step')[1].click()); await wait(200);
     const v = await app(() => ({ real: document.getElementById('billBoreBataInput').value, quick: document.getElementById('nbBataQuick').value, bata: window.boreBillApp.lastResult.boreBataCost }));
-    check('D5 + → ₹2,500 on the bill', v.real === '2500' && v.quick === '2500' && v.bata === 2500, v);
+    check('D5 + → ₹2,500 on the bill (box reads 2,500)', v.real === '2500' && v.quick === '2,500' && v.bata === 2500, v);
 });
 
 await step('D6 Re-Bore: ① Old bore next to ② Go down to, three lines', async () => {
@@ -144,7 +144,7 @@ await step('D8 big numbers and a wide phone font: nothing cut', async () => {
     });
     check('D8c empty depth shows 0, + button whole', empty.ph === '0' && empty.fits && empty.plusIn, empty);
     const hint = await app(() => document.getElementById('nbTapHint')?.textContent);
-    check('D8b hint: Tap any number to type it', /Tap any number to type it/.test(hint || ''), hint);
+    check('D8b hint: Tap any underlined number to type it', /Tap any underlined number to type it/.test((hint || '').replace(/\s+/g, ' ')), hint);
 });
 
 await step('D9 bore site row + Before you save rows', async () => {

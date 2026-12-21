@@ -108,6 +108,8 @@ export function initBeforeSave(app) {
     // Under the bill boxes and the other items, above GSTIN / the note box and Preview & Save.
     const gstRow = $('custGstInlineRow');
     (gstRow || bar).before(card);
+    // Client GSTIN box sits right under the GST switch, inside the card (owner 21 Dec 2026: "match our UI").
+    if (gstRow) { gst.row.after(gstRow); gstRow.classList.add('nb-bs-gstin'); }
     paintIcons();
 
     const fill = (r, look) => {

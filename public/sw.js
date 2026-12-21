@@ -16,6 +16,8 @@ const PRECACHE = [
   './apple-touch-icon.png',
   './drillrig_logo.png',
   './drillrig_logo_light.webp',
+  './drillrig_mark.webp',
+  './drillrig_mark_light.webp',
   './signin-rig.webp',
   './developer_profile.jpg',
   './privacy.html',

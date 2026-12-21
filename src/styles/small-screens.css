@@ -863,3 +863,18 @@ button.hm-li { cursor: pointer; }
 .hm-mrow strong { font: 700 14px/1.3 Inter, sans-serif; }
 .hm-mrow small { font: 500 12px/1.3 Inter, sans-serif; color: #64748b; }
 .hm-mrow b { font: 800 14px/1.2 Inter, sans-serif; white-space: nowrap; }
+/* "DrillRig" = the logo picture everywhere (ui/brandLogo.js, owner 21 Dec 2026) */
+.dr-logo { display: inline-block; white-space: nowrap; vertical-align: baseline; line-height: 1; }
+.dr-logo img { display: inline-block; height: 1.12em; width: auto; vertical-align: -0.26em; margin: 0 .06em; }
+/* Owner 21 Dec 2026: Notifications rows were thin 36px bars and the NEW tag sat on top of "Stock ›".
+   Now each row is a proper row (icon tile, text, NEW, button chip) and the colour mark is a thin
+   straight line, not a thick curved edge. */
+.rm-list > .sh-billcard { min-height: 60px; padding: 12px 14px !important; gap: 12px !important; background: #fff !important; color: #0f172a !important; font: 700 14px/1.3 Inter, sans-serif !important; }
+.rm-list > .sh-billcard > span[aria-hidden="true"] { order: 0; width: 34px; height: 34px; flex: none; border-radius: 10px; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+.rm-list > .sh-billcard > .sh-bc-tx { order: 1; }
+.rm-list > .sh-billcard > .sh-bc-go { order: 3; flex: none; padding: 6px 10px; border-radius: 9px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d !important; font: 700 12.5px/1.2 Inter, sans-serif; }
+.rm-list > .rm-new { box-shadow: none !important; background-image: linear-gradient(#dc2626, #dc2626) !important; background-repeat: no-repeat !important; background-position: 0 50% !important; background-size: 3px 56% !important; }
+.rm-list > .sh-billcard.rm-new::after { position: static; order: 2; flex: none; }
+.rm-list > .un-card.rm-new::after { top: 8px; right: 10px; }
+.or-row { border-left: 1px solid #e5e7eb !important; background: #fff linear-gradient(#d97706, #d97706) no-repeat 0 50% / 3px 56% !important; }
+.or-row.is-red { background-image: linear-gradient(#dc2626, #dc2626) !important; }

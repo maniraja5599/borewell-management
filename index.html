@@ -505,7 +505,7 @@
                         <span class="simple-card-title"><span class="step-t">Drilling &amp; Casing</span></span>
                         <strong class="simple-card-amount" id="liveInlineDrillingCostBadge">₹0</strong>
                     </div>
-                    <p class="nb-tap-hint" id="nbTapHint">Tap any number to type it, or use − / +</p>
+                    <p class="nb-tap-hint" id="nbTapHint"><span class="nth-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span><span class="nth-tx"><strong>Tap any <u>underlined number</u> to type it</strong><small>Depth, Rate, casing feet, bata · − / + for small steps</small></span></p>
 
                     <!-- Re-Bore only (shown by drillingType): a short hint; ① Old bore is the first card in the grid below -->
                     <div class="simple-rebore-box rbx" id="oldBoreRow" style="display: none;">
@@ -726,9 +726,9 @@
 
                     <!-- Optional Customer GSTIN Input (Opens automatically when GST 18% is turned ON) -->
                     <div class="cust-gst-inline-row" id="custGstInlineRow" style="display: none;">
-                        <label for="custGstInput" class="cgir-label">Client GSTIN (optional)</label>
+                        <label for="custGstInput" class="cgir-label">Customer GSTIN <small>optional · prints on the bill</small></label>
                         <div class="cgir-input-wrap">
-                            <input type="text" id="custGstInput" placeholder="Enter Customer GST No (if any)..." maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                            <input type="text" id="custGstInput" placeholder="e.g. 33ABCDE1234F1Z5" maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false">
                             <button type="button" class="cgir-clear-btn" id="clearCustGstBtn" style="display: none;" title="Clear GST">✕</button>
                         </div>
                     </div>
