@@ -251,12 +251,12 @@ export const HELP_TOPICS = [
         id: 'advance', group: 'money', icon: 'badge-indian-rupee', title: 'Advance and discount',
         short: 'Money taken before the work, or a price cut.',
         steps: [
-            'On New Bill, open Discount & Advance.',
-            'Type the advance received. It comes off the balance.',
-            'Type a discount if you give one. Later, tap + Give discount while adding a payment.'
+            'On New Bill, go down to Before you save.',
+            'Tap Advance received, type the amount and pick Cash, UPI or Bank. It comes off the balance. Only cash counts in your cash in hand.',
+            'Tap Discount if you give one. ✕ clears it. Later, tap + Give discount while adding a payment.'
         ],
-        example: 'Total ₹45,000, discount ₹1,000, advance ₹10,000 → due ₹34,000.',
-        ui: ['Discount & Advance', '+ Give discount'],
+        example: 'Total ₹45,000, discount ₹1,000, advance ₹10,000 → Balance ₹34,000.',
+        ui: ['Before you save', 'Advance received', 'Discount', 'Balance after advance', '+ Give discount'],
         go: 'bill', words: 'advance discount concession kuraippu'
     },
     {

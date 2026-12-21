@@ -79,17 +79,29 @@ await step('2 typed values reach the bill', async () => {
     check('2e new look: top strip shows #SM-101 · date; New bill sits beside Preview; no sideways scroll',
         v3.on && /#SM-101 · \d{2} \w{3} \d{4}/.test(v3.meta) && v3.fresh && v3.preview && v3.sameRow && v3.inside && !v3.hScroll, v3);
     await p.screenshot({ path: `${OUT}/b1_entry.png`, fullPage: true });
-    const ad = await app(() => ({ chips: [...document.querySelectorAll('#advDiscChips .nb-ad-chip')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()), due: document.getElementById('previewBtnBalanceDue')?.textContent, vis: document.getElementById('previewBtnBalanceDue')?.style.display, oldBtn: getComputedStyle(document.getElementById('extraChargesToggleBtn')).display }));
-    check('2f Advance / Discount chips show the amounts; button shows Due ₹63,500', /Advance ₹20,000/.test(ad.chips[0] || '') && /Discount ₹1,000/.test(ad.chips[1] || '') && ad.due === 'Due: ₹63,500' && ad.vis !== 'none' && ad.oldBtn === 'none', ad);
-    const vis = () => app(() => { const v = (id) => { const e = document.getElementById(id); return !!e && e.offsetParent !== null; }; return { adv: v('advancePaidAmount'), disc: v('discountAmount'), due: v('advanceBalanceDueBadge'), head: document.querySelector('#extraChargesDrawer .sheet-head h4 span')?.textContent }; });
-    await app(() => document.querySelectorAll('#advDiscChips .nb-ad-chip')[0].click()); await wait(300);
-    const v1 = await vis();
-    await p.screenshot({ path: `${OUT}/b1_advance_only.png` });
-    await app(() => document.querySelectorAll('#advDiscChips .nb-ad-chip')[1].click()); await wait(300);
-    const v2 = await vis();
-    check('2g Advance chip shows only the advance box (+ due); Discount chip only the discount box', v1.adv && !v1.disc && v1.due && v1.head === 'Advance paid' && v2.disc && !v2.adv && !v2.due && v2.head === 'Discount', { v1, v2 });
-    await app(() => document.querySelectorAll('#advDiscChips .nb-ad-chip')[1].click()); await wait(200);
-    check('2h tapping the open chip again closes it', await app(() => document.getElementById('extraChargesDrawer').style.display === 'none'));
+    const rowsNow = () => app(() => Object.fromEntries([...document.querySelectorAll('#nbBeforeSave .nb-bs-row')].filter((r) => !r.hidden).map((r) => [r.dataset.row, r.innerText.replace(/\s+/g, ' ').trim()])));
+    const ad = await app(() => ({ due: document.getElementById('previewBtnBalanceDue')?.textContent, vis: document.getElementById('previewBtnBalanceDue')?.style.display, oldBar: getComputedStyle(document.querySelector('#tab-bill .simple-extras-bar')).display, card: document.getElementById('nbBeforeSave')?.offsetParent !== null, head: document.querySelector('#nbBeforeSave .nb-bs-head')?.textContent }));
+    const r0 = await rowsNow();
+    check('2f "Before you save" rows: Discount − ₹1,000, Advance − ₹20,000 (Cash), GST, Note; button shows Balance ₹63,500', ad.card && ad.head === 'Before you save' && ad.oldBar === 'none'
+        && /Discount.*− ₹1,000/.test(r0.discount || '') && /Advance received.*Cash.*− ₹20,000/.test(r0.advance || '') && /GST/.test(r0.gst || '') && /Note on the bill.*Add/.test(r0.note || '')
+        && ad.due === 'Balance ₹63,500' && ad.vis !== 'none', { ad, r0 });
+    await app(() => document.querySelector('#nbBeforeSave [data-row="advance"] .nb-bs-open').click()); await wait(300);
+    const pad = await app(() => { const sh = document.querySelector('.dp-sheet[data-pad="advancePaidAmount"]'); return sh && { modes: [...sh.querySelectorAll('.dp-mode')].map((b) => b.textContent + (b.classList.contains('is-on') ? '*' : '')).join(','), done: sh.querySelector('.dp-done')?.textContent, bal: sh.querySelector('.dp-total-box')?.innerText.replace(/\s+/g, ' ') }; });
+    await p.screenshot({ path: `${OUT}/b1_advance_pad.png` });
+    await app(() => document.querySelector('.dp-sheet .dp-mode[data-mode="upi"]').click()); await wait(100);
+    await app(() => document.querySelector('.dp-sheet .dp-done').click()); await wait(300);
+    const r1 = await rowsNow();
+    check('2g Advance row opens the keypad: Cash/UPI/Bank, "Balance after advance ₹63,500", "Add ₹20,000 advance"; UPI shows on the row', pad && pad.modes === 'Cash*,UPI,Bank' && pad.done === 'Add ₹20,000 advance' && /Balance after advance ₹63,500/.test(pad.bal) && /UPI/.test(r1.advance || ''), { pad, r1 });
+    await app(() => { const b = document.getElementById('advancePaidBy'); b.value = 'cash'; b.dispatchEvent(new Event('change', { bubbles: true })); });
+    const gstBefore = await app(() => document.getElementById('gstEnabledToggle').checked);
+    await app(() => document.querySelector('#nbBeforeSave [data-row="gst"] .nb-bs-open').click()); await wait(250);
+    const gstOn = await app(() => ({ box: document.getElementById('gstEnabledToggle').checked, row: document.querySelector('#nbBeforeSave [data-row="gst"]').classList.contains('is-on') }));
+    await app(() => document.querySelector('#nbBeforeSave [data-row="gst"] .nb-bs-open').click()); await wait(250);
+    const gstOff = await app(() => document.getElementById('gstEnabledToggle').checked);
+    await app(() => document.querySelector('#nbBeforeSave [data-row="note"] .nb-bs-open').click()); await wait(300);
+    const noteOpen = await app(() => document.getElementById('billNotesDrawer').style.display !== 'none');
+    check('2h GST row switches GST on and off; Note row opens the note box', gstBefore === false && gstOn.box && gstOn.row && gstOff === false && noteOpen, { gstBefore, gstOn, gstOff, noteOpen });
+    await app(() => document.getElementById('closeBillNotesDrawer')?.click()); await wait(150);
 });
 
 // ---------- 3. preview / receipt ----------

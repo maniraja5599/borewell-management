@@ -84,7 +84,7 @@ import { initDieselCard } from './features/stock/dieselUI.js';
 import { initStorageCard } from './features/reminders/storageCard.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
-import { initAdvDiscChips } from './features/bill/advDiscChips.js';
+import { initBeforeSave } from './features/bill/beforeSave.js';
 import { initBackGuard } from './ui/backGuard.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -171,7 +171,7 @@ async function boot() {
         if (FEATURES.pipeStock) initStockCard(window.boreBillApp); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)
         initPayReminder(window.boreBillApp); // 2 Charging: owner pays rigs by UPI (sets app.openPay); Bills card 15 days before the end
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
-        initAdvDiscChips(window.boreBillApp); // New Bill: ＋ Advance / ＋ Discount chips above Preview & Save
+        initBeforeSave(window.boreBillApp); // New Bill: "Before you save" rows - Discount, Advance, GST, Note (21 Dec 2026)
         initToolLifeCard(window.boreBillApp); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
         initStorageCard(window.boreBillApp); // phone storage full / nearly full: in the Reminders box (→ 🔔, phone), says if the data is safe in the cloud
         initDieselCard(window.boreBillApp); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)

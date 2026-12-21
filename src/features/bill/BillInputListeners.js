@@ -150,6 +150,11 @@ export class BillInputListeners {
             }
         });
 
+        // Bore site row on the picked customer: Change opens the same site editor
+        document.getElementById('sccSiteRow')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('selectedSiteCompactBtn')?.click();
+        });
         // "Site" pill beside Edit · Change: same as tapping the old place pill
         document.getElementById('selSiteBtn')?.addEventListener('click', (e) => {
             e.stopPropagation();

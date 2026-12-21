@@ -7,6 +7,7 @@ import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } fro
 import { findLikelyDuplicateBill, showDuplicateBillSheet, showFutureDateSheet } from '../bill/duplicateBill.js';
 import { applyAgentBooking } from '../agents/agentBill.js';
 import { TRASH_SVG } from '../../ui/icons.js';
+import { advanceModeFields, advancePaidByOf } from '../bill/advanceMode.js';
 
 export class HistoryMixin {
     saveCurrentBillToHistory({ allowDuplicate = false, allowFuture = false } = {}) {
@@ -171,7 +172,7 @@ export class HistoryMixin {
                         id: advId,
                         date: currentBillDate,
                         amount: advTyped,
-                        mode: 'Advance',
+                        ...advanceModeFields(snapCopy.advancePaidBy),
                         note: 'Initial Advance on Bill',
                         isAdvance: true,
                         createdAt: new Date().toISOString(),
@@ -180,8 +181,13 @@ export class HistoryMixin {
                 } else if (existingPayments.length === 1 && existingPayments[0].isAdvance) {
                     if (advTyped > 0) {
                         // Only the amount follows the box; the date it was received stays.
-                        if (Math.round(Number(existingPayments[0].amount) || 0) !== advTyped) {
+                        // Cash / UPI / Bank changes the mode only when it was changed in the box (a mode
+                        // set in Payments, e.g. "GPay", stays as it is).
+                        const pickedBy = snapCopy.advancePaidBy || 'cash';
+                        const modeChanged = pickedBy !== advancePaidByOf(existingItem);
+                        if (Math.round(Number(existingPayments[0].amount) || 0) !== advTyped || modeChanged) {
                             existingPayments[0].amount = advTyped;
+                            if (modeChanged) Object.assign(existingPayments[0], advanceModeFields(pickedBy));
                             existingPayments[0].editedAt = new Date().toISOString();
                         }
                     } else {
@@ -247,7 +253,7 @@ export class HistoryMixin {
                 id: 'adv_' + newId,
                 date: currentBillDate,
                 amount: Math.round(res.advancePaidAmount),
-                mode: 'Advance',
+                ...advanceModeFields(res.advancePaidBy),
                 note: 'Initial Advance on Bill',
                 isAdvance: true,
                 createdAt: new Date().toISOString(),
@@ -845,6 +851,8 @@ export class HistoryMixin {
         document.getElementById('customExtraAmount').value = s.customExtraAmount > 0 ? s.customExtraAmount : '';
         document.getElementById('discountAmount').value = s.discountAmount > 0 ? s.discountAmount : '';
         document.getElementById('advancePaidAmount').value = s.advancePaidAmount > 0 ? s.advancePaidAmount : '';
+        const paidByEl = document.getElementById('advancePaidBy');
+        if (paidByEl) paidByEl.value = advancePaidByOf(item);
         this.updateAdvanceFieldLock(item);
         const noteEl = document.getElementById('billCustomNoteInput');
         if (noteEl) noteEl.value = s.customNote || '';
@@ -988,6 +996,8 @@ export class HistoryMixin {
             document.getElementById('customExtraAmount').value = '';
             document.getElementById('discountAmount').value = '';
             document.getElementById('advancePaidAmount').value = '';
+            const paidByEl = document.getElementById('advancePaidBy');
+            if (paidByEl) paidByEl.value = 'cash';
             this.state.extraItems = [];
             this.renderExtraItemsUI();
             const noteEl = document.getElementById('billCustomNoteInput');

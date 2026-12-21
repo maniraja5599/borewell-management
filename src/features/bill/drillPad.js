@@ -26,6 +26,9 @@ function padSpec(app, id) {
         case 'pvc7Length': return casing(7);
         case 'pvc10Length': return casing(10);
         case 'billBoreBataInput': return { title: 'Bore bata', pre: '₹', step: 500, max: 6, sub: 'Per bore · − / + moves ₹500' };
+        // Step 3 (canvas F12–F14): the "Before you save" rows open the same box.
+        case 'discountAmount': return { title: 'Discount', pre: '₹', step: 500, max: 7, zeroEmpty: true, sub: 'Less from the bill total · − / + moves ₹500', ic: 'tag' };
+        case 'advancePaidAmount': return { title: 'Advance received', pre: '₹', step: 1000, max: 7, zeroEmpty: true, sub: '', ic: 'hand-coins', advance: true };
         default: return null;
     }
 }
@@ -60,7 +63,7 @@ export function openDrillPad(app, id) {
     let panelHome = null;
     const panel = spec.slabs ? document.getElementById('smartSlabDropdownPanel') : null;
     const sheet = openSheet({
-        title: spec.title, sub: '', ic: spec.casing ? 'cylinder' : spec.slabs ? 'calculator' : id === 'billBoreBataInput' ? 'coins' : 'ruler',
+        title: spec.title, sub: '', ic: spec.ic || (spec.casing ? 'cylinder' : spec.slabs ? 'calculator' : id === 'billBoreBataInput' ? 'coins' : 'ruler'),
         onClose: () => {
             document.removeEventListener('keydown', onKey);
             // A rate can never be empty: back to what it was.
@@ -97,7 +100,19 @@ export function openDrillPad(app, id) {
         el('div', { class: 'dp-val', 'aria-live': 'polite' }, [spec.pre ? el('span', { class: 'dp-pre', text: spec.pre }) : null, numEl, spec.unit ? el('span', { class: 'dp-unit', text: spec.unit }) : null].filter(Boolean)),
         el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} + ${spec.step}`, text: '+', onclick: () => stepBy(spec.step) })
     ]);
-    const parts = [big, el('p', { class: 'dp-sub', text: spec.sub })];
+    const parts = [big];
+    if (spec.sub) parts.push(el('p', { class: 'dp-sub', text: spec.sub }));
+
+    // Advance: how it came. Cash counts in the taker's cash in hand; UPI / Bank do not.
+    let modeBtns = [];
+    const paidByEl = spec.advance ? document.getElementById('advancePaidBy') : null;
+    if (paidByEl) {
+        modeBtns = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Bank']].map(([k, label]) => el('button', {
+            type: 'button', class: 'ap-chip dp-mode', 'data-mode': k, text: label,
+            onclick: () => { paidByEl.value = k; paidByEl.dispatchEvent(new Event('change', { bubbles: true })); paint(); }
+        }));
+        parts.push(el('div', { class: 'dp-pipes dp-modes' }, modeBtns));
+    }
 
     // Casing: 1–4 pipes, this bill's rate for the pipe, the stock line.
     let stockEl = null;
@@ -138,9 +153,10 @@ export function openDrillPad(app, id) {
         type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k, onclick: () => press(k)
     })));
     const totalEl = el('strong', { class: 'dp-total' });
-    const foot = el('div', { class: 'dp-foot' }, [
-        el('div', { class: 'dp-total-box' }, [el('small', { text: 'Bill total now' }), totalEl]),
-        el('button', { type: 'button', class: 'dp-done', text: 'Done', onclick: () => sheet.close() })
+    const doneBtn = el('button', { type: 'button', class: 'dp-done', text: 'Done', onclick: () => sheet.close() });
+    const foot = el('div', { class: `dp-foot${spec.advance ? ' is-advance' : ''}` }, [
+        el('div', { class: 'dp-total-box' }, [el('small', { text: spec.advance ? 'Balance after advance' : 'Bill total now' }), totalEl]),
+        doneBtn
     ]);
     sheet.body.replaceChildren(...parts, keys, foot);
     paintIcons();
@@ -148,7 +164,14 @@ export function openDrillPad(app, id) {
     function paint() {
         numEl.textContent = digits === '' ? '0' : Number(digits).toLocaleString('en-IN');
         numEl.classList.toggle('is-empty', digits === '');
-        totalEl.textContent = inr(app.lastResult?.grandTotal);
+        if (spec.advance) {
+            const r = app.lastResult || {};
+            const typed = Number(digits || 0);
+            totalEl.textContent = inr(Math.max(0, (Number(r.grandTotal) || 0) - typed));
+            doneBtn.textContent = typed > 0 ? `Add ${inr(typed)} advance` : 'Done';
+            const mode = paidByEl?.value || 'cash';
+            modeBtns.forEach((b) => b.classList.toggle('is-on', b.dataset.mode === mode));
+        } else totalEl.textContent = inr(app.lastResult?.grandTotal);
         if (spec.casing) {
             const ft = Number(digits || 0);
             pipeBtns.forEach((b, i) => b.classList.toggle('is-on', ft === (i + 1) * spec.pipeFt));
@@ -201,7 +224,7 @@ export function initDrillPad(app) {
         ctrl.removeAttribute('data-long');
         const measure = () => {
             ctx.font = getComputedStyle(b).font;
-            const w = Math.ceil(ctx.measureText(String(b.value || b.placeholder || '0')).width) + 6;
+            const w = Math.ceil(ctx.measureText(String(b.value || b.placeholder || '0')).width) + 3;
             b.style.setProperty('width', `${w}px`, 'important');
         };
         measure();

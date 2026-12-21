@@ -137,8 +137,51 @@ await step('D8 big numbers and a wide phone font: nothing cut', async () => {
     }
     await center('totalDepth'); await wait(200);
     await shot('wide-font');
+    const empty = await app(() => {
+        const i = document.getElementById('totalDepth'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true }));
+        return new Promise((r) => setTimeout(() => { const c = i.parentElement; const plus = c.querySelector('.plus').getBoundingClientRect(); const box = c.getBoundingClientRect();
+            r({ ph: i.placeholder, fits: c.scrollWidth <= c.clientWidth + 1, plusIn: plus.right <= box.right + 1 }); }, 100));
+    });
+    check('D8c empty depth shows 0, + button whole', empty.ph === '0' && empty.fits && empty.plusIn, empty);
     const hint = await app(() => document.getElementById('nbTapHint')?.textContent);
     check('D8b hint: Tap any number to type it', /Tap any number to type it/.test(hint || ''), hint);
+});
+
+await step('D9 bore site row + Before you save rows', async () => {
+    await p.setViewport({ width: 411, height: 860, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await wait(200);
+    await app(() => { const a = window.boreBillApp; a.selectCustomerIntoBill(a.customers[0], 'Kottur farm'); }); await wait(400);
+    const s = await app(() => ({ place: document.getElementById('sccPlaceText')?.textContent, site: document.getElementById('sccSiteText')?.textContent, rowShown: getComputedStyle(document.getElementById('sccSiteRow')).display !== 'none', oldPill: getComputedStyle(document.getElementById('selSiteBtn')).display }));
+    check('D9 customer address Pallipalayam, bore site row Kottur farm with Change', s.place === 'Pallipalayam' && s.site === 'Kottur farm' && s.rowShown && s.oldPill === 'none', s);
+    await app(() => document.getElementById('sccSiteRow').scrollIntoView({ block: 'center' })); await wait(150);
+    await shot('site-row');
+    await app(() => document.getElementById('sccSiteRow').click()); await wait(400);
+    const e = await app(() => ({ editor: document.getElementById('custLocation')?.offsetParent !== null, row: getComputedStyle(document.getElementById('sccSiteRow')).display }));
+    check('D9b Change opens the site box', e.editor && e.row === 'none', e);
+    await app(() => { const a = window.boreBillApp; a.selectCustomerIntoBill(a.customers[0], 'Kottur farm'); document.activeElement?.blur?.(); }); await wait(400);
+    for (const w of [360, 411, 430]) {
+        await p.setViewport({ width: w, height: 860, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await wait(250);
+        await app(() => document.getElementById('nbBeforeSave').scrollIntoView({ block: 'center' })); await wait(150);
+        const c = await app(() => {
+            const card = document.getElementById('nbBeforeSave');
+            const rows = [...card.querySelectorAll('.nb-bs-row')].filter((r) => !r.hidden);
+            return { shown: card.offsetParent !== null, n: rows.length, inside: rows.every((r) => r.scrollWidth <= r.clientWidth + 1 && r.getBoundingClientRect().right <= innerWidth), ov: document.documentElement.scrollWidth - innerWidth };
+        });
+        check(`D9c 4 rows fit @${w}`, c.shown && c.n === 4 && c.inside && c.ov <= 0, c);
+        await shot(`before-save-${w}`);
+    }
+    await app(() => document.querySelector('#nbBeforeSave [data-row="discount"] .nb-bs-open').click()); await wait(300);
+    await app(() => { const k = [...document.querySelectorAll('.dp-sheet .ap-key')]; ['5', '0', '0'].forEach((d) => k.find((x) => x.textContent === d).click()); document.querySelector('.dp-sheet .dp-done').click(); }); await wait(300);
+    const d = await app(() => ({ box: document.getElementById('discountAmount').value, row: document.querySelector('#nbBeforeSave [data-row="discount"]').innerText.replace(/\s+/g, ' ') }));
+    check('D9d Discount keypad 500 → row "− ₹500"', d.box === '500' && /− ₹500/.test(d.row), d);
+    await app(() => document.querySelector('#nbBeforeSave [data-row="discount"] .nb-bs-x').click()); await wait(200);
+    const d2 = await app(() => ({ box: document.getElementById('discountAmount').value, row: document.querySelector('#nbBeforeSave [data-row="discount"]').innerText.replace(/\s+/g, ' ') }));
+    check('D9e ✕ clears the discount', d2.box === '' && /Add/.test(d2.row), d2);
+    await app(() => document.querySelector('#nbBeforeSave [data-row="advance"] .nb-bs-open').click()); await wait(300);
+    await app(() => { const k = [...document.querySelectorAll('.dp-sheet .ap-key')]; ['2', '0', '0', '0', '0'].forEach((x) => k.find((b) => b.textContent === x).click()); });
+    await wait(200); await shot('advance-pad');
+    await app(() => document.querySelector('.dp-sheet .dp-done').click()); await wait(300);
+    await app(() => document.getElementById('nbBeforeSave').scrollIntoView({ block: 'center' })); await wait(150);
+    await shot('before-save-filled');
 });
 
 await finish();

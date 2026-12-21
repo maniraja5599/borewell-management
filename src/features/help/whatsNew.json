@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.102.0",
+        "date": "2026-12-21",
+        "headline": "✅ Before you save, one by one",
+        "items": [
+            {
+                "icon": "list",
+                "title": "Clean rows",
+                "text": "Discount, Advance received, GST and Note sit one under the other. Tap a row to add, ✕ to clear."
+            },
+            {
+                "icon": "hand-coins",
+                "title": "Advance: Cash, UPI or Bank",
+                "text": "Pick how the advance came. Only cash counts in your cash in hand. The button shows Balance ₹…"
+            },
+            {
+                "icon": "map-pin",
+                "title": "Bore site",
+                "text": "The customer's address and the bore site can differ: the site shows under the customer, tap Change."
+            }
+        ]
+    },
+    {
         "version": "2.101.0",
         "date": "2026-12-21",
         "headline": "🛠️ Drilling & Casing, simpler",

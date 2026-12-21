@@ -255,7 +255,7 @@ await step('R14 new bill depth stops at the last slab', async () => {
     const before = toasts.length;
     await typeInto('totalDepth', end + 150); await wait(300);
     const s = await bill();
-    const field = await app(() => ({ v: document.getElementById('totalDepth').value, max: document.getElementById('totalDepth').max, ph: document.getElementById('totalDepth').placeholder }));
+    const field = await app(() => ({ v: document.getElementById('totalDepth').value, max: document.getElementById('totalDepth').max, ph: document.getElementById('totalDepth').title }));
     // The message stays under the depth box (owner's change, 22 Nov 2026), with a way to Rates.
     const msg = await app(() => { const m = document.getElementById('depthLimitMsg'); return m && !m.hidden && /add a slab in Rates/.test(m.innerText) && m.querySelector('.depth-limit-btn') ? m.innerText : ''; });
     check(`R14 typing ${end + 150} ft on a ${end} ft ladder → set to ${end} ft, priced at ${end} ft, with a message under the box`,

@@ -391,7 +391,7 @@ export class ReceiptMixin {
         // Card A: mobile and place lines, Call button; the light box hides when it has nothing to show.
         const phoneLine = document.getElementById('sccPhoneLine');
         if (phoneLine) phoneLine.style.display = (hasCustomer && cPhone) ? 'flex' : 'none';
-        const placeTxt = (cLoc || activeCust?.village || '').trim();
+        const placeTxt = (activeCust?.village || '').trim(); // the customer's own address; the site is its own row
         const placeLine = document.getElementById('sccPlaceLine');
         const placeEl = document.getElementById('sccPlaceText');
         if (placeEl) placeEl.textContent = placeTxt;
@@ -408,10 +408,18 @@ export class ReceiptMixin {
             const dueShown = custDueBadge && custDueBadge.style.display !== 'none';
             infoBox.style.display = (hasCustomer && (cPhone || placeTxt || dueShown)) ? 'flex' : 'none';
         }
+        // Bore site row: where this bore is, with Change (it can differ from the customer's address).
+        const siteRow = document.getElementById('sccSiteRow');
+        if (siteRow) {
+            const showRow = hasCustomer && Boolean(cLoc) && !showSiteEditorBox;
+            siteRow.style.display = showRow ? 'flex' : 'none';
+            const st = document.getElementById('sccSiteText');
+            if (st) st.textContent = cLoc || '';
+            siteRow.setAttribute('aria-label', cLoc ? `Bore site: ${cLoc}. Tap to change` : 'Bore site');
+        }
         const selSiteBtn = document.getElementById('selSiteBtn');
         if (selSiteBtn) {
-            const showSiteBtn = hasCustomer && Boolean(cLoc) && !showSiteEditorBox;
-            selSiteBtn.style.display = showSiteBtn ? 'inline-flex' : 'none';
+            selSiteBtn.style.display = 'none'; // the site row above has Change now
             const t = cLoc ? `Site: ${cLoc} (tap to change)` : 'Change site';
             selSiteBtn.title = t;
             selSiteBtn.setAttribute('aria-label', t);

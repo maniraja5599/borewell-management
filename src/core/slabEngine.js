@@ -318,6 +318,8 @@ export function computeBillTotals(rates, s) {
         paymentDiscount: appliedPaymentDiscount,
         grandTotal,
         advancePaidAmount,
+        // UPI / Bank only when an advance came that way (cash bills stay exactly as before).
+        ...(advancePaidAmount > 0 && (s.advancePaidBy === 'upi' || s.advancePaidBy === 'bank') ? { advancePaidBy: s.advancePaidBy } : {}),
         balancePayable,
         avgPerFoot,
         slabDetails: slabCalc.slabDetails,

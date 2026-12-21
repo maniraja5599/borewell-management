@@ -24,10 +24,10 @@ export class CalcMixin {
         if (!el) return;
         const limit = this.getBillDepthLimit();
         if (el.max !== String(limit)) el.max = String(limit);
-        // Short, so it fits the 2×2 grid's box on a phone ("Drilling dep…" was cut); the full words
-        // stay in the title and the screen-reader label.
-        const hint = `up to ${limit}`;
-        if (el.placeholder !== hint) el.placeholder = hint;
+        // Empty box shows 0 like the casing boxes: "up to 2200" pushed the + button off the card on a
+        // phone (owner, 21 Dec 2026). The limit stays in the title, the screen-reader label and the
+        // message under the box when a deeper depth is typed.
+        if (el.placeholder !== '0') el.placeholder = '0';
         const full = `Drilling depth in feet (up to ${limit} ft)`;
         if (el.title !== full) { el.title = full; el.setAttribute('aria-label', full); }
         const v = parseInt(el.value, 10) || 0;

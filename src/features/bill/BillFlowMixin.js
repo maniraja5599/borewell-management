@@ -93,7 +93,7 @@ export class BillFlowMixin {
                 previewBtnBal.style.display = 'inline-block';
                 const paid = res.advancePaidAmount > 0 && res.balancePayable <= 0;
                 previewBtnBal.className = `preview-btn-due-tag${paid ? ' fully-paid' : ''}`;
-                previewBtnBal.textContent = paid ? 'Paid ✓' : `Due: ${this.formatINR(res.balancePayable)}`;
+                previewBtnBal.textContent = paid ? 'Paid ✓' : `Balance ${this.formatINR(res.balancePayable)}`;
             } else {
                 previewBtnBal.style.display = 'none';
             }
@@ -405,6 +405,7 @@ export class BillFlowMixin {
         this.renderExtraItemsUI();
         setPosVal('discountAmount', s.discountAmount);
         setPosVal('advancePaidAmount', s.advancePaidAmount);
+        setVal('advancePaidBy', s.advancePaidBy || 'cash');
 
         // Restore in-progress Customer selection so refreshing stays right where the user left off
         setVal('custName', s.custName || '');
@@ -471,6 +472,7 @@ export class BillFlowMixin {
             customNote: (document.getElementById('billCustomNoteInput')?.value || '').trim(),
             discountAmount: Math.max(0, parseFloat(document.getElementById('discountAmount')?.value) || 0),
             advancePaidAmount: Math.max(0, parseFloat(document.getElementById('advancePaidAmount')?.value) || 0),
+            advancePaidBy: ['upi', 'bank'].includes(document.getElementById('advancePaidBy')?.value) ? document.getElementById('advancePaidBy').value : 'cash',
             custName: (document.getElementById('custName')?.value || '').trim(),
             custPhone: rawCustPhone ? this.formatPhoneWithCountryCode(rawCustPhone) : '',
             custLocation: (document.getElementById('custLocation')?.value || '').trim(),

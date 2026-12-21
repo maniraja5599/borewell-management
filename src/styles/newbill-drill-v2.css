@@ -27,7 +27,7 @@ html #tab-bill #progDrillingSection .nb-stepper-control input {
 html #tab-bill #progDrillingSection .nb-stepper-control > .nb-step-btn:first-child + * { margin-left: auto !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control > :nth-last-child(2) { margin-right: auto !important; }
 html #tab-bill #progDrillingSection .nb-pre { flex: none; font: 800 19px/1 Inter, sans-serif; color: #111827; }
-html #tab-bill #progDrillingSection .nb-unit { flex: none; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 2px; white-space: nowrap; }
+html #tab-bill #progDrillingSection .nb-unit { flex: none; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 1px; white-space: nowrap; }
 html #tab-bill #progDrillingSection #smartSlabDropdownBtn[hidden] { display: none !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control[data-long] .nb-unit { display: none; }
 html #tab-bill #progDrillingSection .nb-tap-hint { margin: -4px 0 10px; font: 500 12.5px/1.3 Inter, sans-serif; color: #6b7280; }
@@ -135,3 +135,35 @@ html #tab-bill #progDrillingSection .rbx-lines .is-total { padding-top: 4px; }
 .dp-sheet .dp-total { font: 800 20px/1.1 Inter, sans-serif; color: #111827; font-variant-numeric: tabular-nums; }
 .dp-sheet .dp-done { flex: 0 0 46%; height: 54px; border: 0; border-radius: 14px; background: #15803d; color: #fff; font: 800 17px/1 Inter, sans-serif; cursor: pointer; }
 .dp-sheet .dp-done:active { background: #166534; }
+
+/* ---- Step 3 · "Before you save" rows (beforeSave.js, canvas F12 / F13) ---- */
+#tab-bill .simple-extras-bar { display: none !important; } /* its Note / GST now live in the rows */
+.nb-bs { background: #fff; border-radius: 18px; padding: 14px 14px 6px; margin: 10px 0 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .06); border: 1px solid #eef0f2; }
+.nb-bs-head { margin: 0 0 4px; font: 700 17px/1.3 Inter, sans-serif; color: #111827; }
+.nb-bs-row { display: flex; align-items: center; gap: 8px; border-top: 1px solid #f1f5f9; }
+.nb-bs-row[hidden] { display: none; }
+.nb-bs-head + .nb-bs-row { border-top: 0; }
+.nb-bs-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.nb-bs-open:disabled { cursor: default; }
+.nb-bs-ic { width: 40px; height: 40px; border-radius: 12px; background: #f3f4f6; color: #374151; display: flex; align-items: center; justify-content: center; flex: none; }
+.nb-bs-ic svg { width: 20px; height: 20px; }
+.nb-bs-row.is-set .nb-bs-ic, .nb-bs-row.is-on .nb-bs-ic { background: #f0fdf4; color: #15803d; }
+.nb-bs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nb-bs-name { font: 600 15.5px/1.25 Inter, sans-serif; color: #111827; }
+.nb-bs-sub { font: 500 12.5px/1.3 Inter, sans-serif; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-bs-sub[hidden] { display: none; }
+.nb-bs-right { display: flex; align-items: center; gap: 4px; flex: none; }
+.nb-bs-add { font: 700 14px Inter, sans-serif; color: #15803d; }
+.nb-bs-chev { color: #15803d; width: 18px; height: 18px; }
+.nb-bs-val { font: 700 16px Inter, sans-serif; color: #111827; white-space: nowrap; }
+.nb-bs-x { width: 32px; height: 32px; flex: none; border-radius: 10px; border: 0; background: #f3f4f6; color: #6b7280; font-size: 14px; cursor: pointer; }
+.nb-bs-x[hidden] { display: none; }
+.nb-bs-switch { width: 48px; height: 28px; border-radius: 14px; background: #d1d5db; position: relative; flex: none; transition: background .15s; }
+.nb-bs-knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+.nb-bs-row.is-on .nb-bs-switch { background: #15803d; }
+.nb-bs-row.is-on .nb-bs-knob { left: 23px; }
+/* Advance keypad: Cash / UPI / Bank and the "Add ₹20,000 advance" button */
+.dp-sheet .dp-modes { grid-template-columns: repeat(3, 1fr); }
+.dp-sheet .dp-mode { padding: 9px 2px; text-align: center; border-radius: 12px; }
+.dp-sheet .dp-foot.is-advance .dp-done { flex: 0 0 54%; font-size: 16px; }
+.dp-sheet .dp-mode.is-on { background: #15803d; border-color: #15803d; color: #fff; }

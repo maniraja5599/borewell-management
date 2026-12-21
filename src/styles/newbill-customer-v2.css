@@ -94,3 +94,14 @@ html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-act svg { flex: none; }
     width: 100% !important; height: 54px !important; min-height: 54px !important; justify-content: center;
     border-radius: 16px !important; font-size: 17px !important; font-weight: 700 !important;
 }
+
+/* Bore site row (owner, 21 Dec 2026): the customer's address and this bore's site can differ */
+html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-row {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 10px; padding: 8px 12px;
+    border: 1.5px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; color: #15803d; text-align: left; cursor: pointer; font-family: Inter, sans-serif;
+}
+html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-row svg { flex: none; }
+html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-txt small { font: 600 12px/1.2 Inter, sans-serif; color: #4b5563; }
+html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-txt strong { font: 700 16px/1.25 Inter, sans-serif; color: #111827; overflow-wrap: anywhere; }
+html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-change { flex: none; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #bbf7d0; font: 700 14px/1 Inter, sans-serif; color: #15803d; }
