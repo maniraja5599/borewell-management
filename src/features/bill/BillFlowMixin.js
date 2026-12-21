@@ -83,21 +83,13 @@ export class BillFlowMixin {
                 previewBtnTxt.textContent = 'Preview & Save Bill';
             }
         }
+        // One amount on the button (owner, 21 Dec 2026): the net amount - after discount and advance -
+        // no separate "Balance" tag. Without discount / advance it is the bill total.
         if (previewBtnTotal && res) {
-            previewBtnTotal.textContent = this.formatINR(res.grandTotal);
+            previewBtnTotal.textContent = this.formatINR(Math.max(0, Number(res.balancePayable) || 0));
         }
         const previewBtnBal = document.getElementById('previewBtnBalanceDue');
-        if (previewBtnBal && res) {
-            // Total and Due always on the button (owner, 12 Dec 2026): fully paid shows "Paid ✓".
-            if (res.grandTotal > 0) {
-                previewBtnBal.style.display = 'inline-block';
-                const paid = res.advancePaidAmount > 0 && res.balancePayable <= 0;
-                previewBtnBal.className = `preview-btn-due-tag${paid ? ' fully-paid' : ''}`;
-                previewBtnBal.textContent = paid ? 'Paid ✓' : `Balance ${this.formatINR(res.balancePayable)}`;
-            } else {
-                previewBtnBal.style.display = 'none';
-            }
-        }
+        if (previewBtnBal) previewBtnBal.style.display = 'none';
 
         // 3. Official Bill Receipt Preview & Save/Share Stage:
         // Shown ONLY when user taps "Preview & Save Bill" (or when viewing a Saved Bill from History)

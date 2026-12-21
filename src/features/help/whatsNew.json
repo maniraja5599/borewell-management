@@ -12,7 +12,7 @@
             {
                 "icon": "hand-coins",
                 "title": "Advance: Cash, UPI or Bank",
-                "text": "Pick how the advance came. Only cash counts in your cash in hand. The button shows Balance ₹…"
+                "text": "Pick how the advance came. Only cash counts in your cash in hand. Preview & Save shows one amount: what is left to collect."
             },
             {
                 "icon": "map-pin",

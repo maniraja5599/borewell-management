@@ -61,7 +61,7 @@ await step('2 typed values reach the bill', async () => {
     check('2c screen result = billing engine', engine.grandTotal === r.grandTotal && engine.balancePayable === r.balancePayable);
     const banner = await text('liveTotalBannerAmount');
     const cta = await text('previewBtnLiveTotal');
-    check('2d live total banner + preview button show ₹83,500', banner.includes('83,500') && cta.includes('83,500'), { banner, cta });
+    check('2d live total banner ₹83,500; preview button shows only the net ₹63,500 (after ₹20,000 advance)', banner.includes('83,500') && cta === '₹63,500', { banner, cta });
     const v3 = await app(() => {
         const vis = (id) => { const e = document.getElementById(id); return !!e && e.offsetParent !== null && e.getBoundingClientRect().width > 0; };
         const r = (id) => document.getElementById(id)?.getBoundingClientRect();
@@ -82,9 +82,9 @@ await step('2 typed values reach the bill', async () => {
     const rowsNow = () => app(() => Object.fromEntries([...document.querySelectorAll('#nbBeforeSave .nb-bs-row')].filter((r) => !r.hidden).map((r) => [r.dataset.row, r.innerText.replace(/\s+/g, ' ').trim()])));
     const ad = await app(() => ({ due: document.getElementById('previewBtnBalanceDue')?.textContent, vis: document.getElementById('previewBtnBalanceDue')?.style.display, oldBar: getComputedStyle(document.querySelector('#tab-bill .simple-extras-bar')).display, card: document.getElementById('nbBeforeSave')?.offsetParent !== null, head: document.querySelector('#nbBeforeSave .nb-bs-head')?.textContent }));
     const r0 = await rowsNow();
-    check('2f "Before you save" rows: Discount − ₹1,000, Advance − ₹20,000 (Cash), GST, Note; button shows Balance ₹63,500', ad.card && ad.head === 'Before you save' && ad.oldBar === 'none'
+    check('2f "Before you save" rows: Discount − ₹1,000, Advance − ₹20,000 (Cash), GST, Note; no Balance tag on the button', ad.card && ad.head === 'Before you save' && ad.oldBar === 'none'
         && /Discount.*− ₹1,000/.test(r0.discount || '') && /Advance received.*Cash.*− ₹20,000/.test(r0.advance || '') && /GST/.test(r0.gst || '') && /Note on the bill.*Add/.test(r0.note || '')
-        && ad.due === 'Balance ₹63,500' && ad.vis !== 'none', { ad, r0 });
+        && ad.vis === 'none', { ad, r0 });
     await app(() => document.querySelector('#nbBeforeSave [data-row="advance"] .nb-bs-open').click()); await wait(300);
     const pad = await app(() => { const sh = document.querySelector('.dp-sheet[data-pad="advancePaidAmount"]'); return sh && { modes: [...sh.querySelectorAll('.dp-mode')].map((b) => b.textContent + (b.classList.contains('is-on') ? '*' : '')).join(','), done: sh.querySelector('.dp-done')?.textContent, bal: sh.querySelector('.dp-total-box')?.innerText.replace(/\s+/g, ' ') }; });
     await p.screenshot({ path: `${OUT}/b1_advance_pad.png` });
