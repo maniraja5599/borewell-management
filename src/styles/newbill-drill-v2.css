@@ -219,3 +219,4 @@ html.dp-finger #tab-bill #nbBataQuick::selection { background: transparent; colo
 .gg-row:last-child { border-bottom: 0; }
 .gg-row small { font: 500 12.5px Inter, sans-serif; color: #6b7280; }
 .gg-row.is-on { background: #ecfdf5; color: #166534; font-weight: 800; }
+#custGstHint:empty { display: none; } /* no empty line under the customer GSTIN box (phone check, 21 Dec 2026) */
