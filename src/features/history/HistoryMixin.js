@@ -428,10 +428,24 @@ export class HistoryMixin {
         const unpaidQuickCountEl = document.getElementById('histUnpaidQuickCount');
         if (unpaidQuickCountEl) unpaidQuickCountEl.textContent = unpaidInvoices.length;
 
-        // 2. Sub-Tab Switcher (Bills vs Quotations)
+        // 2. Sub-Tab Switcher (Bills · GST bills · Quotations). The GST tab shows once the business has a
+        //    GSTIN or a GST bill; its own month bar, totals and Download replace the filters.
+        const gstBills = allInvoices.filter((h) => h.snapshot?.gstEnabled);
+        const gstTab = document.getElementById('histSubTabGstBtn');
+        const gstTabOn = Boolean(gstTab) && (gstBills.length > 0 || this.hasBusinessGstin?.());
+        if (gstTab) gstTab.hidden = !gstTabOn;
+        if (!gstTabOn || docFilter !== 'INVOICE') this.historyGstView = false;
+        const gstView = Boolean(this.historyGstView);
+        const gstCountEl = document.getElementById('histGstTabCount');
+        if (gstCountEl) gstCountEl.textContent = gstBills.length;
         document.querySelectorAll('#historyDocTabSwitcher .bq-tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.doctab === docFilter);
+            btn.classList.toggle('active', btn.dataset.doctab === (gstView ? 'GST' : docFilter));
         });
+        document.getElementById('historyDocTabSwitcher')?.classList.toggle('has-three', gstTabOn);
+        const filterBar = document.querySelector('#tab-history .hf-bar');
+        if (filterBar) filterBar.style.display = gstView ? 'none' : '';
+        const gstPanel = document.getElementById('gstBillsPanel');
+        if (gstPanel) gstPanel.hidden = !gstView;
 
         const allQuickCountEl = document.getElementById('histAllQuickCount');
         if (allQuickCountEl) allQuickCountEl.textContent = allInvoices.length;
@@ -529,10 +543,14 @@ export class HistoryMixin {
             this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
         });
 
+        const gstView = Boolean(this.historyGstView);
+        const gstMonth = gstView ? this.getGstMonth?.() : '';
         const filtered = (this.history || []).filter(item => {
             const docTag = item.snapshot?.docType || 'QUOTATION';
             if (docTag !== docFilter) return false;
             if (!matchesRigFilter(item, this.historyRigFilter)) return false;
+            // GST bills tab: GST final bills of the month picked there; the other filters do not apply.
+            if (gstView) return Boolean(item.snapshot?.gstEnabled) && this.getHistoryItemDateStr(item).slice(0, 7) === gstMonth;
 
             if (docFilter === 'INVOICE') {
                 const isUnpaid = this.isBillItemUnpaid(item);
@@ -553,7 +571,7 @@ export class HistoryMixin {
         });
 
         // Sort (owner, 2 Dec 2026: "due wise sorting"). Stored order is newest first.
-        const sortMode = this.historySort || 'newest';
+        const sortMode = gstView ? 'newest' : (this.historySort || 'newest');
         if (sortMode === 'oldest') {
             filtered.reverse();
         } else if (sortMode === 'due' && docFilter === 'INVOICE') {
@@ -561,10 +579,15 @@ export class HistoryMixin {
             filtered.sort((a, b) => dueOf.get(b) - dueOf.get(a)); // stable: same due keeps newest first
         }
         this.renderHistoryFilterSummary(filtered.length, docFilter);
+        if (gstView) this.renderGstPanel?.(filtered);
 
         const clearAllBtn = document.getElementById('clearAllHistoryBtn');
         if (clearAllBtn) clearAllBtn.style.display = (this.history || []).length ? '' : 'none';
 
+        if (filtered.length === 0 && gstView) {
+            listEl.innerHTML = '<p class="gp-empty">No GST bills in this month. Use ‹ › to see another month.</p>';
+            return;
+        }
         if (filtered.length === 0) {
             const isQuoteTab = docFilter === 'QUOTATION';
             const hasActiveFilters = (docFilter === 'INVOICE' && payFilter !== 'all') || (this.historyDatePreset && this.historyDatePreset !== 'all') || Boolean(q);
@@ -965,6 +988,7 @@ export class HistoryMixin {
         this.isBillPreviewOpen = false;
         this.isBillSavedAndReadyToShare = false;
         this.state.gstEnabled = false;
+        this.state.posCode = ''; // place of supply: back to "bore site state" for the next bill
         this.state.paymentDiscount = 0;
         this.updateAdvanceFieldLock(null);
         const gstToggle = document.getElementById('gstEnabledToggle');

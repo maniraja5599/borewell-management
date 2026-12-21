@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { normalizeSlabArray, getEffectiveSlabs, calculateNewBoreSlabs, calculateRepairBoreSlabs, computeBillTotals, slabLadderEnd } from '../../core/slabEngine.js';
+import { checkGstin, gstCodeOf, stateOfGstCode } from '../customers/place.js';
 
 // Old sanity limit; still used for saved bills (some were billed past their slabs before the limit existed).
 const SAVED_BILL_MAX_DEPTH = 2500;
@@ -54,12 +55,24 @@ export class CalcMixin {
         return calculateRepairBoreSlabs(this.rates, oldBoreDepth, totalDepth, baseRate);
     }
 
+    /**
+     * For GST bills: the business GSTIN and the place of supply (picked by hand, else the bore site
+     * customer's state, else the business's own state). null without a right GSTIN: one GST line as before.
+     */
+    gstContext() {
+        const g = checkGstin(this.brand?.gstNumber || '');
+        if (!g.ok) return null;
+        let posCode = /^\d{2}$/.test(this.state?.posCode || '') ? this.state.posCode : '';
+        if (!posCode) posCode = gstCodeOf(this.findActiveBillCustomer?.()?.state) || g.stateCode;
+        return { supplierGstin: g.value, supplierCode: g.stateCode, posCode, posName: stateOfGstCode(posCode) };
+    }
+
     calculateAndRender(options = {}) {
         this.syncDepthLimit();
         if (!this.loadedHistoryBillId) this.state.paymentDiscount = 0;
         this.persistCurrentSession();
 
-        this.lastResult = computeBillTotals(this.rates, this.state);
+        this.lastResult = computeBillTotals(this.rates, this.state, this.gstContext());
 
         this.renderReceiptUI(this.lastResult, options);
     }

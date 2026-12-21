@@ -1,6 +1,7 @@
 // Borewell depth-slab pricing engine. Pure functions: same input -> same output, no DOM, no storage.
 // Covered by tests/slabEngine.test.js (golden results recorded from the original app).
 import { DEPTH_SLABS_DEFINITION } from '../config/constants.js';
+import { gstSplit, SAC_BOREWELL } from './gstTax.js';
 
 // Grace feet: a few extra feet billed at the slab's rate instead of the next one. Kept to 0–50 ft:
 // a bigger number (e.g. 2000 typed into this box by mistake) would bill the whole bore at the
@@ -217,8 +218,10 @@ export function normalizeExtraItems(list) {
 /**
  * Full bill totals from the bill being edited (`s` = session state) and the active rate profile.
  * Returns the same object the app stores as `lastResult` and renders on the receipt.
+ * `gst` (optional): { supplierGstin, supplierCode, posCode, posName } — with a business GSTIN a GST
+ * bill gets CGST + SGST or IGST and its place of supply (tax invoice); without, one GST line as before.
  */
-export function computeBillTotals(rates, s) {
+export function computeBillTotals(rates, s, gst = null) {
     const totalDepth = s.totalDepth;
     const oldBoreDepth = s.oldBoreDepth;
     const baseDrillingRate = s.baseDrillingRate;
@@ -324,6 +327,16 @@ export function computeBillTotals(rates, s) {
         avgPerFoot,
         slabDetails: slabCalc.slabDetails,
         slabBufferFt: clampGraceFt(rates.slabBufferFt),
-        drillingCost
+        drillingCost,
+        // Tax invoice (only GST bills of a business with a GSTIN): every other bill stays exactly as before.
+        ...(gstEnabled && gst?.supplierGstin && gst?.supplierCode ? {
+            taxableAmount,
+            supplierGstin: gst.supplierGstin,
+            supplierCode: gst.supplierCode,
+            posCode: gst.posCode || gst.supplierCode,
+            posName: gst.posName || '',
+            sac: SAC_BOREWELL,
+            ...gstSplit(gstAmount, gst.supplierCode, gst.posCode || gst.supplierCode)
+        } : {})
     };
 }

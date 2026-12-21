@@ -4,6 +4,8 @@
 // Each row writes into the bill's own box (#discountAmount, #advancePaidAmount, #gstEnabledToggle,
 // #billCustomNoteInput): one editor per value. Discount and Advance open the keypad box (drillPad).
 import { icon, paintIcons } from '../../ui/icon.js';
+import { gstLines, posText } from '../../core/gstTax.js';
+import { hasBusinessGstin, openPlaceOfSupplySheet } from './gstGate.js';
 
 const $ = (id) => document.getElementById(id);
 const rupee = (n) => '₹' + Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN');
@@ -64,6 +66,10 @@ export function initBeforeSave(app) {
     const disc = makeRow('discount', 'Discount', 'tag');
     const adv = makeRow('advance', 'Advance received', 'hand-coins');
     const gst = makeRow('gst', 'GST 18%', 'percent');
+    // GST bills: where the bore is (place of supply). Shown only while GST is on.
+    const pos = makeRow('pos', 'Place of supply', 'map-pin');
+    pos.x.remove();
+    pos.open.addEventListener('click', () => openPlaceOfSupplySheet(app));
     const note = makeRow('note', 'Note on the bill', 'file-pen-line');
     // Only for an old bill that still has old extra charges (collar / transport / custom): opens their box.
     const old = makeRow('extras', 'Old extra charges', 'package');
@@ -110,6 +116,7 @@ export function initBeforeSave(app) {
     (gstRow || bar).before(card);
     // Client GSTIN box sits right under the GST switch, inside the card (owner 21 Dec 2026: "match our UI").
     if (gstRow) { gst.row.after(gstRow); gstRow.classList.add('nb-bs-gstin'); }
+    (gstRow || gst.row).after(pos.row);
     paintIcons();
 
     const fill = (r, look) => {
@@ -151,7 +158,14 @@ export function initBeforeSave(app) {
         gst.name.textContent = `GST ${($('gstPillPercent')?.textContent || '18').trim()}%`;
         gst.row.classList.toggle('is-on', on);
         gst.open.setAttribute('aria-checked', String(on));
-        gst.sub.hidden = true;
+        // Under GST: the split (CGST + SGST, or IGST); off and no business GSTIN yet: what it needs.
+        const res = app.lastResult || {};
+        const split = on && res.gstMode ? gstLines(res).map((g) => `${g.label} ${rupee(g.amount)}`).join(' + ') : '';
+        gst.sub.textContent = split || (!on && !hasBusinessGstin(app) ? 'Needs your GSTIN' : '');
+        gst.sub.hidden = !gst.sub.textContent;
+        pos.row.hidden = !(on && res.gstMode);
+        if (!pos.row.hidden) fill(pos, { value: posText(res), sub: app.state?.posCode ? 'Changed by you' : 'Bore site state' });
+        if (!pos.row.hidden) pos.right.append(icon('chevron-right', 'icon-xs nb-bs-chev'));
         const ro = Boolean(app.isSavedBillReadOnly);
         card.classList.toggle('is-readonly', ro);
         for (const r of Object.values(rows)) r.open.disabled = ro;

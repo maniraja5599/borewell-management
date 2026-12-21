@@ -206,3 +206,16 @@ html.dp-finger #tab-bill #progDrillingSection .nb-stepper-control input,
 html.dp-finger #tab-bill #nbBataQuick { caret-color: transparent; }
 html.dp-finger #tab-bill #progDrillingSection .nb-stepper-control input::selection,
 html.dp-finger #tab-bill #nbBataQuick::selection { background: transparent; color: inherit; }
+
+/* GST: "Add your GSTIN first" + Place of supply sheets (gstGate.js, 21 Dec 2026) */
+.gg-hint { display: block; min-height: 18px; margin-top: 6px; font: 600 13px/1.35 Inter, sans-serif; color: #6b7280; }
+.gg-hint.is-ok { color: #15803d; }
+.gg-hint.is-bad { color: #b42318; }
+.gg-note { margin: 4px 0 14px; font: 500 14px/1.45 Inter, sans-serif; color: #4b5563; }
+.gg-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.gg-btns .tt-btn { min-height: 50px; justify-content: center; }
+.gg-list { display: flex; flex-direction: column; margin-top: 10px; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+.gg-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 10px 14px; border: 0; border-bottom: 1px solid #eef0ef; background: #fff; font: 600 16px Inter, sans-serif; color: #111827; text-align: left; justify-content: center; }
+.gg-row:last-child { border-bottom: 0; }
+.gg-row small { font: 500 12.5px Inter, sans-serif; color: #6b7280; }
+.gg-row.is-on { background: #ecfdf5; color: #166534; font-weight: 800; }

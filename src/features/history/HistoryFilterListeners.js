@@ -4,6 +4,9 @@ export class HistoryFilterListeners {
         document.querySelectorAll('#historyDocTabSwitcher .bq-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 this.historyDocFilter = btn.dataset.doctab === 'QUOTATION' ? 'QUOTATION' : 'INVOICE';
+                // GST bills tab (21 Dec 2026): final bills with GST, one month at a time.
+                this.historyGstView = btn.dataset.doctab === 'GST';
+                this.historyPage = 1;
                 this.renderHistoryList(document.getElementById('historySearchInput')?.value || '');
             });
         });

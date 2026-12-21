@@ -195,6 +195,20 @@ export const HELP_TOPICS = [
         go: 'bill', words: 'rebore re-bore old bore flushing deepen'
     },
     {
+        id: 'gst-bill', group: 'bill', icon: 'percent', title: 'GST bill and GST filing',
+        short: 'Tax invoice with CGST + SGST (or IGST), and a file for your auditor.',
+        steps: [
+            'In New Bill, under Before you save, turn on GST 18%. The first time it asks for your GSTIN: type it and tap Save & turn GST on.',
+            'Type the customer\'s GSTIN if they have one: it is checked as you type.',
+            'Place of supply is the bore site\'s state. Your own state → CGST + SGST. Bore in another state → tap Place of supply and pick it → IGST.',
+            'The bill prints as TAX INVOICE with SAC 995434, the place of supply and Authorised signatory.',
+            'For filing: Bills › GST shows each month\'s GST bills and totals. Tap Download for GST filing, pick Month, Quarter or From – To, then Excel for your auditor or PDF list.'
+        ],
+        example: 'Bill ₹67,000 in Tamil Nadu: CGST 9% ₹6,030 + SGST 9% ₹6,030 = ₹79,060. Same bore in Karnataka: IGST 18% ₹12,060, same ₹79,060.',
+        ui: ['Save & turn GST on', 'Place of supply', 'TAX INVOICE', 'Download for GST filing', 'Excel for your auditor'],
+        go: 'history', words: 'gst tax invoice cgst sgst igst gstin filing gstr auditor excel pdf month quarter vari'
+    },
+    {
         id: 'edit-bill', group: 'bill', icon: 'pencil', title: 'Find or change a saved bill',
         short: 'All bills are in the Bills tab.',
         steps: [

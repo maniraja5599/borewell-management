@@ -199,6 +199,7 @@ export class BoreBillSaaSApp {
             custPhone: '',
             custLocation: '',
             custGst: '',
+            posCode: '',             // GST place of supply picked by hand ('' = the bore site's state)
             activeRateProfileId: defaultProfile.id,
             activeTab: 'tab-bill',
             currentWizardStep: 1

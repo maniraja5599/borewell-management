@@ -7,9 +7,10 @@
 //  - everything else (number, date, customer, table, totals) comes from the saved bill's own
 //    snapshot. Nothing is recalculated and nothing on the New Bill screen is touched.
 
-import { siteText } from '../customers/place.js';
+import { siteText, checkGstin } from '../customers/place.js';
 import { rupeesInWords } from '../../core/amountWords.js';
 import { paidLabel } from '../payments/paidLabel.js';
+import { gstLines, isTaxInvoice, posText, SAC_BOREWELL, SAC_TEXT } from '../../core/gstTax.js';
 
 const stripIds = (root) => {
     root.removeAttribute?.('id');
@@ -28,6 +29,9 @@ export function buildSavedBillPaper(app, item) {
     const card = document.createElement('div');
     card.className = 'bill-receipt-card bill-style-c saved-bill-paper';
     if (live?.classList.contains('has-logo')) card.classList.add('has-logo');
+    // Tax invoice papers only for bills saved with the new GST lines; older GST bills stay as they were.
+    const taxInv = isTaxInvoice(snap);
+    if (taxInv) card.classList.add('is-tax-invoice');
 
     // ---- Letterhead (copied), with this bill's type, number and date ----
     const header = live?.querySelector('.receipt-header')?.cloneNode(true);
@@ -36,7 +40,7 @@ export function buildSavedBillPaper(app, item) {
         const docType = snap.docType || 'QUOTATION';
         const badge = header.querySelector('.receipt-doc-badge');
         if (badge) {
-            badge.textContent = app.getDocTypeTitle(docType);
+            badge.textContent = taxInv ? 'TAX INVOICE' : app.getDocTypeTitle(docType);
             badge.classList.toggle('doc-is-quote', docType !== 'INVOICE');
             badge.classList.toggle('doc-is-invoice', docType === 'INVOICE');
         }
@@ -57,7 +61,8 @@ export function buildSavedBillPaper(app, item) {
         ['Mobile:', item.custPhone ? app.formatPhoneWithCountryCode(item.custPhone) : ''],
         ['Address:', item.custAddress || ''],
         ['Site:', item.custLocation ? siteText(item.custLocation, item.custDistrict, item.custState, { keepWhole: true }) : ''],
-        ['Client GSTIN:', snap.gstEnabled ? (item.custGst || snap.custGst || '') : ''],
+        ['Client GSTIN:', snap.gstEnabled && (!snap.gstMode || checkGstin(item.custGst || snap.custGst).ok) ? (item.custGst || snap.custGst || '') : ''],
+        ['Supply:', snap.gstMode ? `${posText(snap)} · bore site` : ''],
         ['Work:', depth > 0 ? `${typeStr} · ${depth} ft` : typeStr]
     ].filter(([, v]) => String(v || '').trim());
     const custHtml = `<div class="receipt-customer-box"><div class="cust-grid">${custRows.map(([l, v]) =>
@@ -89,9 +94,12 @@ export function buildSavedBillPaper(app, item) {
     if (n(snap.collarCapCost) > 0) lines.push(line('Collar / Cap / Welding', inr(snap.collarCapCost)));
     if (n(snap.transportSurveyCost) > 0) lines.push(line('Transport / Survey', inr(snap.transportSurveyCost)));
     if (n(snap.customExtraAmount) > 0) lines.push(line(snap.customExtraLabel || 'Extra Charges', inr(snap.customExtraAmount)));
-    lines.push(line('Subtotal', inr(snap.grossSubtotal), 'subtotal-line'));
-    if (n(snap.discountAmount) > 0) lines.push(line('Discount', `− ${inr(snap.discountAmount)}`, 'discount-line'));
-    if (snap.gstEnabled) lines.push(line(`GST (${snap.gstPercentage ?? 18}%)`, inr(snap.gstAmount), 'gst-line'));
+    const hasDisc = n(snap.discountAmount) > 0;
+    if (snap.gstMode) lines.push(`<div class="charge-line sac-line"><span>${esc(`SAC ${snap.sac || SAC_BOREWELL} · ${SAC_TEXT}`)}</span></div>`);
+    lines.push(line(snap.gstMode && !hasDisc ? 'Taxable value' : 'Subtotal', inr(snap.grossSubtotal), 'subtotal-line'));
+    if (hasDisc) lines.push(line('Discount', `− ${inr(snap.discountAmount)}`, 'discount-line'));
+    if (snap.gstMode && hasDisc) lines.push(line('Taxable value', inr(snap.taxableAmount), 'subtotal-line'));
+    gstLines(snap).forEach((g) => lines.push(line(g.label, inr(g.amount), 'gst-line')));
     if (n(snap.paymentDiscount) > 0) lines.push(line('Discount on payment', `− ${inr(snap.paymentDiscount)}`, 'discount-line'));
     lines.push(`<div class="charge-line grand-total-line"><div><span class="gt-title">TOTAL AMOUNT</span></div><span class="gt-value">${inr(snap.grandTotal)}</span></div>`);
     const showsBalance = n(snap.advancePaidAmount) > 0 || n(snap.paymentDiscount) > 0;

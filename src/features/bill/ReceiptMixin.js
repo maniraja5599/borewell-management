@@ -1,9 +1,10 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
-import { addressText, siteText } from '../customers/place.js';
+import { addressText, siteText, checkGstin } from '../customers/place.js';
 import { slabLines, deeperText } from './drillLook.js';
 import { pickedSubLine, lastBoreDay } from '../customers/custLook.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { rupeesInWords } from '../../core/amountWords.js';
+import { gstLines, isTaxInvoice, posText, SAC_BOREWELL, SAC_TEXT } from '../../core/gstTax.js';
 import { I18N_DICTIONARY } from '../../i18n/dictionary.js';
 
 export class ReceiptMixin {
@@ -162,6 +163,14 @@ export class ReceiptMixin {
         if (clearCustGstBtn) {
             clearCustGstBtn.style.display = (this.state.custGst || '').trim() ? 'inline-flex' : 'none';
         }
+        // Customer GSTIN checked as it is typed (offline: format, check letter, state).
+        const custGstHint = document.getElementById('custGstHint');
+        if (custGstHint) {
+            const g = checkGstin(this.state.custGst || '');
+            const msg = g.empty ? '' : (g.ok ? g.msg : `${g.msg} The bill prints without it until it is right.`);
+            custGstHint.textContent = msg;
+            custGstHint.className = `gg-hint${g.empty ? '' : g.ok ? ' is-ok' : ' is-bad'}`;
+        }
 
         // Sync Quick Rate Drawer fields if user edited pipe rate, old bore rate, or bata inline
         const qOldBore = document.getElementById('quickOldBoreRate');
@@ -219,7 +228,7 @@ export class ReceiptMixin {
 
         const rDocBadge = document.getElementById("receiptDocBadge");
         if (rDocBadge) {
-            rDocBadge.textContent = this.getDocTypeTitle(res.docType);
+            rDocBadge.textContent = isTaxInvoice(res) ? 'TAX INVOICE' : this.getDocTypeTitle(res.docType);
             rDocBadge.classList.toggle("doc-is-quote", res.docType !== "INVOICE");
             rDocBadge.classList.toggle("doc-is-invoice", res.docType === "INVOICE");
         }
@@ -250,7 +259,8 @@ export class ReceiptMixin {
         const cName = this.state.custName;
         const cPhone = this.formatPhoneWithCountryCode(this.state.custPhone || '');
         const cLoc = this.state.custLocation;
-        const cGst = res.gstEnabled ? (res.custGst || '') : '';
+        // Tax invoices print the customer GSTIN only when it is right; other bills as before.
+        const cGst = res.gstEnabled && (!res.gstMode || checkGstin(res.custGst).ok) ? (res.custGst || '') : '';
 
         const hasCustomer = Boolean(cName || cPhone || cLoc || cGst);
         const activeCust = hasCustomer ? this.findActiveBillCustomer() : null;
@@ -303,6 +313,9 @@ export class ReceiptMixin {
         this.toggleCustField('rcptCustAddrWrap', 'rcptCustAddr', addressText(activeCust?.address, activeCust?.pincode));
         this.toggleCustField('rcptCustLocWrap', 'rcptCustLoc', (cLoc || custPlace) ? siteText(cLoc || custPlace, activeCust?.district, activeCust?.state, { keepWhole: true }) : '');
         this.toggleCustField('rcptCustGstWrap', 'rcptCustGst', cGst);
+        // Tax invoice: place of supply = the bore site's state (GST rule for work on land).
+        this.toggleCustField('rcptCustSupplyWrap', 'rcptCustSupply', res.gstMode ? `${posText(res)} · bore site` : '');
+        document.getElementById('printableBillCard')?.classList.toggle('is-tax-invoice', isTaxInvoice(res));
 
         const custCard = document.getElementById('customerCard');
         const selSummaryBar = document.getElementById('selectedCustomerSummaryBar');
@@ -539,6 +552,16 @@ export class ReceiptMixin {
         }
 
         document.getElementById('rcptSubtotal').textContent = this.formatINR(res.grossSubtotal);
+        // Tax invoice: SAC line, and the taxable value (= Subtotal when there is no discount).
+        const taxInv = Boolean(res.gstMode);
+        const subLbl = document.getElementById('rcptSubtotalLabel');
+        if (subLbl) subLbl.textContent = taxInv && !(res.discountAmount > 0) ? 'Taxable value' : (I18N_DICTIONARY[this.lang]?.subtotal || 'Subtotal');
+        const sacRow = document.getElementById('rcptSacRow');
+        if (sacRow) {
+            sacRow.style.display = taxInv ? 'flex' : 'none';
+            sacRow.querySelector('span').textContent = `SAC ${res.sac || SAC_BOREWELL} · ${SAC_TEXT}`;
+        }
+        this.toggleChargeRow('rcptTaxableRow', 'rcptTaxableAmount', taxInv && res.discountAmount > 0 ? res.taxableAmount : 0);
 
         const discRow = document.getElementById('rcptDiscountRow');
         if (res.discountAmount > 0) {
@@ -548,14 +571,16 @@ export class ReceiptMixin {
             discRow.style.display = 'none';
         }
 
-        const gstRow = document.getElementById('rcptGstRow');
-        if (res.gstEnabled) {
-            gstRow.style.display = 'flex';
-            document.getElementById('rcptGstLabel').textContent = `GST (${res.gstPercentage}%)`;
-            document.getElementById('rcptGstAmount').textContent = this.formatINR(res.gstAmount);
-        } else {
-            gstRow.style.display = 'none';
-        }
+        // GST: one line (old style, no business GSTIN), CGST + SGST, or IGST.
+        const [g1, g2] = gstLines(res);
+        [['rcptGstRow', 'rcptGstLabel', 'rcptGstAmount', g1], ['rcptGst2Row', 'rcptGst2Label', 'rcptGst2Amount', g2]].forEach(([rowId, lblId, amtId, g]) => {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+            row.style.display = g ? 'flex' : 'none';
+            if (!g) return;
+            document.getElementById(lblId).textContent = g.label;
+            document.getElementById(amtId).textContent = this.formatINR(g.amount);
+        });
 
         const payDiscRow = document.getElementById('rcptPayDiscountRow');
         if (payDiscRow) {

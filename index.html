@@ -728,9 +728,10 @@
                     <div class="cust-gst-inline-row" id="custGstInlineRow" style="display: none;">
                         <label for="custGstInput" class="cgir-label">Customer GSTIN <small>optional · prints on the bill</small></label>
                         <div class="cgir-input-wrap">
-                            <input type="text" id="custGstInput" placeholder="e.g. 33ABCDE1234F1Z5" maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                            <input type="text" id="custGstInput" placeholder="e.g. 33ABCDE1234F1Z7" maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="custGstHint">
                             <button type="button" class="cgir-clear-btn" id="clearCustGstBtn" style="display: none;" title="Clear GST">✕</button>
                         </div>
+                        <small class="gg-hint" id="custGstHint" aria-live="polite"></small>
                     </div>
 
                     <!-- Inline Drawer 1: Quick Rates -->
@@ -951,6 +952,7 @@
                             <div id="rcptCustAddrWrap" style="display: none;"><span class="c-lbl">Address:</span> <strong id="rcptCustAddr"></strong></div>
                             <div id="rcptCustLocWrap" style="display: none;"><span class="c-lbl" data-i18n="site">Site:</span> <strong id="rcptCustLoc"></strong></div>
                             <div id="rcptCustGstWrap" style="display: none;"><span class="c-lbl">Client GSTIN:</span> <strong id="rcptCustGst"></strong></div>
+                            <div id="rcptCustSupplyWrap" style="display: none;"><span class="c-lbl">Supply:</span> <strong id="rcptCustSupply"></strong></div>
                             <div id="rcptWorkLineWrap" class="rcpt-work-line"><span class="c-lbl">Work:</span> <strong id="rcptWorkLine"></strong></div>
                         </div>
                     </div>
@@ -1021,17 +1023,26 @@
                             <span id="rcptCustomExtraLabel">Extra Charges</span>
                             <strong id="rcptCustomExtraAmount">₹0</strong>
                         </div>
+                        <div class="charge-line sac-line" id="rcptSacRow" style="display: none;"><span>SAC 995434 · Water well drilling</span></div>
                         <div class="charge-line subtotal-line">
-                            <span data-i18n="subtotal">Subtotal</span>
+                            <span data-i18n="subtotal" id="rcptSubtotalLabel">Subtotal</span>
                             <strong id="rcptSubtotal">₹1,31,500</strong>
                         </div>
                         <div class="charge-line discount-line" id="rcptDiscountRow" style="display: none;">
                             <span data-i18n="rcptDiscount">Discount</span>
                             <strong id="rcptDiscountAmount">− ₹0</strong>
                         </div>
+                        <div class="charge-line subtotal-line" id="rcptTaxableRow" style="display: none;">
+                            <span>Taxable value</span>
+                            <strong id="rcptTaxableAmount">₹0</strong>
+                        </div>
                         <div class="charge-line gst-line" id="rcptGstRow" style="display: none;">
                             <span id="rcptGstLabel">GST (18%)</span>
                             <strong id="rcptGstAmount">₹0</strong>
+                        </div>
+                        <div class="charge-line gst-line" id="rcptGst2Row" style="display: none;">
+                            <span id="rcptGst2Label">SGST 9%</span>
+                            <strong id="rcptGst2Amount">₹0</strong>
                         </div>
                         <div class="charge-line discount-line" id="rcptPayDiscountRow" style="display: none;">
                             <span>Discount on payment</span>
@@ -1327,6 +1338,11 @@
                         <span data-i18n="billsTabLabel">Bills</span>
                         <span class="bq-tab-count" id="histBillsTabCount">0</span>
                     </button>
+                    <button type="button" class="bq-tab-btn is-gst" data-doctab="GST" id="histSubTabGstBtn" hidden>
+                        <i data-lucide="percent" class="icon-xs"></i>
+                        <span>GST</span>
+                        <span class="bq-tab-count" id="histGstTabCount">0</span>
+                    </button>
                     <button type="button" class="bq-tab-btn" data-doctab="QUOTATION" id="histSubTabQuotesBtn">
                         <i data-lucide="file-text" class="icon-xs"></i>
                         <span data-i18n="quotationsTabLabel">Quotations</span>
@@ -1336,6 +1352,25 @@
 
                 <!-- Bills filter "B" (owner, 2 Dec 2026): search, payment switch with counts, date chips,
                      result line with Clear + sort (newest / highest due / oldest). HistoryFilterListeners + HistoryMixin.syncHistoryFilterUI -->
+                <!-- GST bills tab (owner, 21 Dec 2026, canvas board A): month ‹ ›, GST totals, Download for filing (gstBillsUI.js) -->
+                <div class="gst-panel" id="gstBillsPanel" hidden>
+                    <div class="gp-month">
+                        <button type="button" class="gp-arrow" id="gstMonthPrev" aria-label="Previous month">‹</button>
+                        <strong id="gstMonthLabel" aria-live="polite">Month</strong>
+                        <button type="button" class="gp-arrow" id="gstMonthNext" aria-label="Next month">›</button>
+                    </div>
+                    <div class="gp-totals" aria-label="GST totals of the month">
+                        <div><span>Taxable</span><strong id="gstTotTaxable">₹0</strong></div>
+                        <div><span>GST</span><strong id="gstTotGst">₹0</strong></div>
+                        <div><span>Total</span><strong id="gstTotValue">₹0</strong></div>
+                        <p class="gp-split" id="gstTotSplit"></p>
+                    </div>
+                    <button type="button" class="gp-dl" id="gstDownloadBtn">
+                        <i data-lucide="download" class="icon-sm"></i>
+                        <span>Download for GST filing</span>
+                    </button>
+                    <p class="gp-count" id="gstMonthCount"></p>
+                </div>
                 <div class="ledger-toolbar bills-toolbar-stack hf-bar">
                     <div class="search-input-box">
                         <i data-lucide="search" class="icon-xs search-ico"></i>

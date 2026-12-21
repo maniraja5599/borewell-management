@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.105.0",
+        "date": "2026-12-21",
+        "headline": "GST bills and GST filing",
+        "items": [
+            {
+                "icon": "percent",
+                "title": "Proper GST bill",
+                "text": "GST bills print as TAX INVOICE with CGST + SGST (or IGST when the bore is in another state), SAC and place of supply. Needs your GSTIN once."
+            },
+            {
+                "icon": "receipt-text",
+                "title": "GST bills tab",
+                "text": "Bills › GST shows each month's GST bills with Taxable, GST and Total on top. Use ‹ › for other months."
+            },
+            {
+                "icon": "download",
+                "title": "Download for filing",
+                "text": "Pick a month, quarter or dates. Excel for your auditor (GSTR-1 order) or a PDF list, ready to send on WhatsApp."
+            }
+        ]
+    },
+    {
         "version": "2.104.0",
         "date": "2026-12-21",
         "headline": "Customer's district and state",

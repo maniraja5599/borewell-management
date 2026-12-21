@@ -1,5 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { billFooterEnquiryLink } from '../../config/plans.js';
+import { gstLines, isTaxInvoice, posText } from '../../core/gstTax.js';
+import { checkGstin } from '../customers/place.js';
 export class ShareExportMixin {
     formatWhatsAppBubbleHtml(rawText) {
         const safe = String(rawText || '')
@@ -20,11 +22,12 @@ export class ShareExportMixin {
         const address = (b.address || '').trim();
         const compGst = (b.gstNumber || '').trim();
         const isInvoice = (res.docType || 'INVOICE') === 'INVOICE';
-        const docLabel = isInvoice ? '🧾 FINAL BILL' : '📋 QUOTATION';
+        const docLabel = isTaxInvoice(res) ? '🧾 TAX INVOICE' : (isInvoice ? '🧾 FINAL BILL' : '📋 QUOTATION');
         const cleanCust = (custName && custName !== 'Walk-in Customer') ? custName.trim() : '';
         const cleanPhone = this.formatPhoneWithCountryCode(custPhone || '');
         const cleanLoc = (custLocation || '').trim();
-        const cleanClientGst = (res.gstEnabled && cfg.gst !== false) ? ((custGst || res.custGst || '').trim().toUpperCase()) : '';
+        let cleanClientGst = (res.gstEnabled && cfg.gst !== false) ? ((custGst || res.custGst || '').trim().toUpperCase()) : '';
+        if (res.gstMode && !checkGstin(cleanClientGst).ok) cleanClientGst = ''; // tax invoice: only a right GSTIN
         const compPhones = this.formatCompanyPhonesWithCountryCode((b.phones || '').trim(), b.phoneCountryCode || this.defaultCountryCode);
 
         const lines = [];
@@ -56,6 +59,7 @@ export class ShareExportMixin {
         if (cleanPhone) lines.push(`📞 *Mobile:* ${cleanPhone}`);
         if (cleanLoc) lines.push(`📍 *Site:* ${cleanLoc}`);
         if (cleanClientGst) lines.push(`🧾 *Client GSTIN:* ${cleanClientGst}`);
+        if (res.gstMode && cfg.gst !== false) lines.push(`📍 *Place of supply:* ${posText(res)}`);
         lines.push(`🕳️ *Work:* ${res.drillingType === 'repair' ? 'Re-Bore / Flushing' : 'New Borewell'} (${res.boreDia || '6.5"'})`);
         lines.push(`📏 *Total Depth:* *${res.totalDepth || 0} ft*`);
         lines.push(`──────────────────────`);
@@ -119,7 +123,7 @@ export class ShareExportMixin {
             otherLines.push(`• Discount : *− ${this.formatINR(res.discountAmount)}*`);
         }
         if (res.gstEnabled && cfg.gst !== false) {
-            otherLines.push(`• GST (${res.gstPercentage}%) : *${this.formatINR(res.gstAmount)}*`);
+            gstLines(res).forEach((g) => otherLines.push(`• ${g.label} : *${this.formatINR(g.amount)}*`));
         }
         if (res.paymentDiscount > 0) {
             otherLines.push(`• Discount on payment : *− ${this.formatINR(res.paymentDiscount)}*`);

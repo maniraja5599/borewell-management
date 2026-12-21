@@ -1,0 +1,67 @@
+/* Bills › GST tab + Download for GST filing + PDF paper (src/features/gst/gstBillsUI.js, 21 Dec 2026) */
+html.ui-v3 .bills-quotations-tab-bar.has-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#historyDocTabSwitcher .bq-tab-btn[hidden] { display: none !important; }
+html.ui-v3 .bq-tab-btn.is-gst.active { background: #1d4ed8 !important; }
+
+.gst-panel { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.gst-panel[hidden] { display: none; }
+.gp-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 6px 8px; }
+.gp-month[hidden] { display: none; }
+.gp-month strong { font: 800 17px Inter, sans-serif; color: #111827; text-align: center; flex: 1; }
+.gp-arrow { width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; font: 800 22px/1 Inter, sans-serif; color: #111827; display: flex; align-items: center; justify-content: center; }
+.gp-arrow:disabled { opacity: .35; }
+.gp-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 16px; padding: 12px 14px; }
+.gp-totals > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gp-totals span { font: 700 12px Inter, sans-serif; color: #1e40af; text-transform: uppercase; letter-spacing: .04em; }
+.gp-totals strong { font: 800 17px Inter, sans-serif; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-split { grid-column: 1 / -1; margin: 2px 0 0; font: 600 13px/1.35 Inter, sans-serif; color: #1e3a8a; }
+.gp-dl { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 14px; background: #15803d; color: #fff; font: 800 16px Inter, sans-serif; }
+.gp-dl svg, .gp-dl i { color: #fff; }
+.gp-count { margin: 0; font: 700 13px Inter, sans-serif; color: #6b7280; }
+.gp-empty { margin: 18px 4px; text-align: center; font: 600 14px/1.45 Inter, sans-serif; color: #6b7280; }
+
+/* Download sheet */
+.gd-lbl { margin: 4px 0 6px; font: 700 14px Inter, sans-serif; color: #111827; }
+.gd-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.gd-pills button { min-height: 44px; border: 0; border-radius: 12px; background: #f3f4f6; font: 700 14px Inter, sans-serif; color: #111827; }
+.gd-pills button.is-on { background: #15803d; color: #fff; }
+.gp-month.is-sheet { border-width: 1.5px; }
+.gd-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gd-dates[hidden] { display: none; }
+.gd-date { display: flex; flex-direction: column; gap: 4px; font: 600 13px Inter, sans-serif; color: #4b5563; }
+.gd-date .tt-input { min-width: 0; }
+.gd-info { margin: 10px 0 8px; font: 600 13.5px/1.4 Inter, sans-serif; color: #374151; }
+.gd-types { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.gd-type { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 14px; background: #fff; text-align: left; }
+.gd-type.is-on { border: 2px solid #15803d; background: #f0fdf4; }
+.gd-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #9ca3af; display: flex; align-items: center; justify-content: center; }
+.gd-type.is-on .gd-dot { border-color: #15803d; }
+.gd-type.is-on .gd-dot::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #15803d; }
+.gd-type-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gd-type-txt strong { font: 700 16px Inter, sans-serif; color: #111827; }
+.gd-type-txt small { font: 500 13px/1.35 Inter, sans-serif; color: #6b7280; }
+.gd-go { width: 100%; min-height: 54px; justify-content: center; }
+.gd-hint { margin: 8px 0 0; text-align: center; font: 500 12.5px/1.4 Inter, sans-serif; color: #6b7280; }
+
+/* PDF paper (drawn off screen, A4 landscape) */
+.gpp-host { position: fixed; left: -10000px; top: 0; z-index: -1; background: #fff; }
+.gpp-paper { width: 1100px; padding: 28px 32px; box-sizing: border-box; font-family: Inter, Arial, sans-serif; color: #111827; background: #fff; }
+.gpp-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #15803d; padding-bottom: 12px; margin-bottom: 16px; }
+.gpp-head h1 { margin: 0; font-size: 24px; color: #15803d; }
+.gpp-head p { margin: 4px 0 0; font-size: 14px; color: #374151; }
+.gpp-period { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.gpp-period strong { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #15803d; border: 1.5px solid #15803d; border-radius: 6px; padding: 3px 8px; }
+.gpp-period span { font-size: 18px; font-weight: 800; }
+.gpp-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+.gpp-box { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.gpp-box span { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; }
+.gpp-box strong { font-size: 16px; }
+.gpp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gpp-table th { background: #15803d; color: #fff; text-align: left; padding: 7px 8px; font-size: 12px; }
+.gpp-table td { border-bottom: 1px solid #e5e7eb; padding: 6px 8px; }
+.gpp-table .n { text-align: right; white-space: nowrap; }
+.gpp-table tfoot td { font-weight: 800; border-top: 2px solid #111827; border-bottom: 0; }
+.gpp-note { margin: 14px 0 0; font-size: 12px; color: #4b5563; }
+.gpp-foot { margin: 10px 0 0; font-size: 11px; color: #9ca3af; text-align: right; }
+.gpp-foot { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.gpp-logo { height: 14px; width: auto; }

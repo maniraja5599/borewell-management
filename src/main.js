@@ -23,7 +23,8 @@ import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final
 import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts, payment modes, remark (8 Dec 2026)
 import './styles/units.css'; // rig units: vehicles & machines, set-up questions, Bills card (11 Dec 2026)
 import './styles/work-steps.css';
-import './styles/work-report.css'; // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
+import './styles/work-report.css';
+import './styles/gst-bills.css'; // Bills › GST tab + GST filing download (21 Dec 2026) // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
 import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
 import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / Rate, slab line, pipes, Re-Bore, keypad box (21 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
@@ -87,6 +88,8 @@ import { initStorageCard } from './features/reminders/storageCard.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initBeforeSave } from './features/bill/beforeSave.js';
+import { initGstGate } from './features/bill/gstGate.js';
+import { initGstBills } from './features/gst/gstBillsUI.js';
 import { initBackGuard } from './ui/backGuard.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
@@ -175,6 +178,8 @@ async function boot() {
         if (FEATURES.pipeStock) initStockCard(window.boreBillApp); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)
         initPayReminder(window.boreBillApp); // 2 Charging: owner pays rigs by UPI (sets app.openPay); Bills card 15 days before the end
         initFirstBillCard(window.boreBillApp); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
+        initGstGate(window.boreBillApp); // GST needs the business GSTIN first (21 Dec 2026)
+        initGstBills(window.boreBillApp); // Bills › GST tab + Download for GST filing
         initBeforeSave(window.boreBillApp); // New Bill: "Before you save" rows - Discount, Advance, GST, Note (21 Dec 2026)
         initToolLifeCard(window.boreBillApp); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
         initStorageCard(window.boreBillApp); // phone storage full / nearly full: in the Reminders box (→ 🔔, phone), says if the data is safe in the cloud
