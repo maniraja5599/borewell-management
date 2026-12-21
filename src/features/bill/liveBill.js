@@ -238,9 +238,10 @@ export function initLiveBill(app) {
         sofar.style.bottom = `${Math.max(0, Math.round(window.innerHeight - barTop))}px`;
         sofar.style.paddingBottom = `${Math.max(8, Math.round(barTop - Math.min(peak, barTop)) + 6)}px`;
         document.documentElement.style.setProperty('--bsf-h', `${Math.round(sofar.getBoundingClientRect().height || 56)}px`);
-        amt.textContent = fmt(res.grandTotal);
-        const bal = r(res.balancePayable);
-        due.textContent = r(res.advancePaidAmount) > 0 ? (bal > 0 ? `· Due ${fmt(bal)}` : '· Paid') : '';
+        // One amount, the net after discount and advance, like Preview & Save (owner, 21 Dec 2026).
+        // The lines under ▴ still show Total, Advance and Balance.
+        amt.textContent = fmt(Math.max(0, r(res.balancePayable)));
+        due.textContent = '';
         if (true) {
             const rows = billLines(res).map((l) => {
                 const row = h('div', `bsf-line${l.kind ? ` is-${l.kind}` : ''}`);

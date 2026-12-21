@@ -61,7 +61,8 @@ await step('2 typed values reach the bill', async () => {
     check('2c screen result = billing engine', engine.grandTotal === r.grandTotal && engine.balancePayable === r.balancePayable);
     const banner = await text('liveTotalBannerAmount');
     const cta = await text('previewBtnLiveTotal');
-    check('2d live total banner ₹83,500; preview button shows only the net ₹63,500 (after ₹20,000 advance)', banner.includes('83,500') && cta === '₹63,500', { banner, cta });
+    const sofar = await app(() => ({ amt: document.querySelector('#billSoFar .bsf-total')?.textContent, due: document.querySelector('#billSoFar .bsf-due')?.textContent }));
+    check('2d live total banner ₹83,500; Preview button and Bill so far show only the net ₹63,500 (after ₹20,000 advance)', banner.includes('83,500') && cta === '₹63,500' && sofar.amt === '₹63,500' && !sofar.due, { banner, cta, sofar });
     const v3 = await app(() => {
         const vis = (id) => { const e = document.getElementById(id); return !!e && e.offsetParent !== null && e.getBoundingClientRect().width > 0; };
         const r = (id) => document.getElementById(id)?.getBoundingClientRect();
