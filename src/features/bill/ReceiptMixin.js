@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { addressText, siteText } from '../customers/place.js';
 import { slabLines, deeperText } from './drillLook.js';
 import { pickedSubLine, lastBoreDay } from '../customers/custLook.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
@@ -298,7 +299,9 @@ export class ReceiptMixin {
         document.getElementById('receiptCustomerBox').style.display = hasCustomer ? 'block' : 'none';
         this.toggleCustField('rcptCustNameWrap', 'rcptCustName', cName);
         this.toggleCustField('rcptCustPhoneWrap', 'rcptCustPhone', cPhone);
-        this.toggleCustField('rcptCustLocWrap', 'rcptCustLoc', cLoc || custPlace);
+        // Full address and the site's district + state (owner, 21 Dec 2026): only when the customer has them.
+        this.toggleCustField('rcptCustAddrWrap', 'rcptCustAddr', addressText(activeCust?.address, activeCust?.pincode));
+        this.toggleCustField('rcptCustLocWrap', 'rcptCustLoc', (cLoc || custPlace) ? siteText(cLoc || custPlace, activeCust?.district, activeCust?.state, { keepWhole: true }) : '');
         this.toggleCustField('rcptCustGstWrap', 'rcptCustGst', cGst);
 
         const custCard = document.getElementById('customerCard');

@@ -59,6 +59,7 @@ import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
 import { initAgents } from './features/agents/agentBill.js';
 import { initCustSuggest } from './features/customers/custSuggest.js';
+import { initPlaceForm } from './features/customers/placeForm.js';
 import { initAppFeel } from './platform/appFeel.js';
 import { initCustSearchFocus } from './features/bill/custSearchFocus.js';
 import { initUnsavedGuards } from './ui/unsavedGuard.js';
@@ -133,6 +134,7 @@ async function boot() {
         initScrollLock(); // popup open = the page behind it does not scroll (16 Dec 2026)
         initAppFeel(); // installed app: long press = no browser link menu / word selection
         initCustSuggest(window.boreBillApp); // Add Customer: name / mobile / place suggestions
+        initPlaceForm(window.boreBillApp); // customer State + District, full address, GST number check (21 Dec 2026)
         initCustSearchFocus(); // phones: customer search moves to the top while typing
         initUnsavedGuards(window.boreBillApp); // customer / payment popups: "Save your changes?"
         initLiveBill(window.boreBillApp); // New Bill: bigger top bar + "Bill so far" bar (A + B)

@@ -7,6 +7,7 @@ const { p, OUT, check, app, step, freshCompany, finish, popupProblems, typeInto,
 const closeAll = () => app(() => {
     document.querySelectorAll('.tt-overlay, .tm-overlay, .unsaved-overlay').forEach((o) => o.remove());
     document.querySelectorAll('[id$="ModalOverlay"], [id$="Popup"]').forEach((o) => { if (o.id === 'billPreviewPopup') return; o.classList.remove('active', 'show', 'open', 'visible'); });
+    window.boreBillApp?.closeCustomerPopupModal?.(); // the customer popup (✕ in the app)
     document.documentElement.classList.remove('bpp-open', 'modal-open'); document.body.classList.remove('modal-open');
 });
 const all = [];

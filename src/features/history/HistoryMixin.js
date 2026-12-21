@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { billPlaceFields } from '../customers/place.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { ratesForSnapshot } from '../../core/billRates.js';
@@ -196,8 +197,11 @@ export class HistoryMixin {
                     }
                 }
 
+                const placeCust = this.findActiveBillCustomer?.() || null;
                 this.history[idx] = {
                     ...existingItem,
+                    custAddress: undefined, custDistrict: undefined, custState: undefined,
+                    ...billPlaceFields(placeCust),
                     customerId: this.findCustomerIdForBill(cName, cPhone) || existingItem.customerId || null,
                     updatedAt: new Date().toISOString(),
                     billNo: currentBillNo,
@@ -209,6 +213,7 @@ export class HistoryMixin {
                     payments: existingPayments,
                     snapshot: snapCopy
                 };
+                ['custAddress', 'custDistrict', 'custState'].forEach((k) => { if (this.history[idx][k] === undefined) delete this.history[idx][k]; });
                 if (removedPaymentIds.length) this.history[idx].removedPaymentIds = [...new Set(removedPaymentIds)];
                 else delete this.history[idx].removedPaymentIds;
                 applyAgentBooking(this, this.history[idx]); // agent + his commission payment (features/agents)
@@ -269,6 +274,7 @@ export class HistoryMixin {
             custPhone: cPhone,
             custLocation: cLoc,
             custGst: res.gstEnabled ? cGst : '',
+            ...billPlaceFields(this.findActiveBillCustomer?.() || null), // address, district, state as they were on this day
             customerId: this.findCustomerIdForBill(cName, cPhone),
             payments: initialPayments,
             snapshot: { ...JSON.parse(JSON.stringify(res)), rates: ratesForSnapshot(this.rates) }

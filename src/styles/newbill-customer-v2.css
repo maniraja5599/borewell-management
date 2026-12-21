@@ -105,3 +105,48 @@ html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-txt { display: flex; 
 html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-txt small { font: 600 12px/1.2 Inter, sans-serif; color: #4b5563; }
 html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-txt strong { font: 700 16px/1.25 Inter, sans-serif; color: #111827; overflow-wrap: anywhere; }
 html #tab-bill #selectedCustomerSummaryBar.scc-a .scc-site-change { flex: none; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #bbf7d0; font: 700 14px/1 Inter, sans-serif; color: #15803d; }
+
+/* ---------- Customer State + District, full address, GST number (owner, 21 Dec 2026; placeForm.js) ---------- */
+#crmCustomerFormDrawer .pf-place { display: flex; flex-direction: column; gap: 8px; }
+#crmCustomerFormDrawer .pf-place [hidden], #crmCustomerFormDrawer .pf-box[hidden], #crmCustomerFormDrawer .pf-add[hidden],
+#crmCustomerFormDrawer .pf-gst-hint[hidden] { display: none !important; }
+#crmCustomerFormDrawer .pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#crmCustomerFormDrawer .pf-grid input { width: 100%; min-width: 0; }
+#crmCustomerFormDrawer .pf-sugs { display: flex; flex-direction: column; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px rgba(15, 23, 42, .10); }
+#crmCustomerFormDrawer .pf-sug {
+    display: flex; align-items: center; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid #f1f5f9;
+    background: #fff; text-align: left; font: 600 16px/1.2 Inter, sans-serif; color: #111827; cursor: pointer;
+}
+#crmCustomerFormDrawer .pf-sug:first-child { border-top: 0; background: #f0fdf4; }
+#crmCustomerFormDrawer .pf-sug:active { background: #dcfce7; }
+#crmCustomerFormDrawer .pf-summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px 4px 12px; border-radius: 14px; background: #f6f8f7; color: #6b7280; }
+#crmCustomerFormDrawer .pf-summary svg { flex: none; }
+#crmCustomerFormDrawer .pf-sum-tx { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+#crmCustomerFormDrawer .pf-sum-tx strong { font: 700 15.5px/1.25 Inter, sans-serif; color: #111827; overflow-wrap: anywhere; }
+#crmCustomerFormDrawer .pf-sum-tx small { font: 500 12px/1.2 Inter, sans-serif; color: #6b7280; }
+#crmCustomerFormDrawer .pf-change { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #f0fdf4; color: #15803d; font: 700 14px/1 Inter, sans-serif; cursor: pointer; }
+#crmCustomerFormDrawer .pf-add {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 40px; margin: -6px 0 -6px; padding: 0;
+    border: 0; background: none; color: #15803d; font: 600 14.5px/1.2 Inter, sans-serif; cursor: pointer;
+}
+#crmCustomerFormDrawer .pf-box { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #f6f8f7; }
+#crmCustomerFormDrawer .pf-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#crmCustomerFormDrawer .pf-box-head label { font: 700 15px/1.25 Inter, sans-serif; color: #1f2937; }
+#crmCustomerFormDrawer .pf-box-head small { font-weight: 500; color: #9ca3af; }
+#crmCustomerFormDrawer .pf-x { width: 36px; height: 36px; flex: none; border: 0; border-radius: 10px; background: #e9eeeb; color: #6b7280; font-size: 14px; cursor: pointer; }
+#crmCustomerFormDrawer .pf-box textarea {
+    width: 100%; box-sizing: border-box; min-height: 64px; padding: 10px 12px; border: 1px solid #cfd8d3; border-radius: 12px;
+    background: #fff; font: 500 16px/1.4 Inter, sans-serif; color: #111827; resize: none;
+}
+#crmCustomerFormDrawer .pf-box textarea:focus, #crmCustomerFormDrawer .pf-box input:focus { outline: none; border-color: #15803d; }
+#crmCustomerFormDrawer .pf-pin { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#crmCustomerFormDrawer .pf-pin label { font: 700 13.5px/1 Inter, sans-serif; color: #374151; }
+#crmCustomerFormDrawer .pf-pin input[type="text"] { width: 118px; height: 44px; padding: 0 12px; border: 1px solid #cfd8d3; border-radius: 10px; background: #fff; font-variant-numeric: tabular-nums; }
+#crmCustomerFormDrawer .pf-pin small { font: 500 12px/1.3 Inter, sans-serif; color: #6b7280; }
+#crmCustomerFormDrawer #crmCustGst { width: 100%; box-sizing: border-box; border: 1px solid #cfd8d3; background: #fff; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+#crmCustomerFormDrawer #crmCustGst.pf-ok { border-color: #16a34a; }
+#crmCustomerFormDrawer #crmCustGst.pf-bad { border-color: #dc2626; }
+#crmCustomerFormDrawer .pf-gst-hint { margin: 0; font: 600 13px/1.35 Inter, sans-serif; color: #b91c1c; }
+#crmCustomerFormDrawer .pf-gst-hint.is-ok { color: #15803d; }
+/* more rows now: the body scrolls, its boxes keep their height (no squashed Name / Mobile) */
+#crmCustomerFormDrawer .cust-popup-body > * { flex-shrink: 0; }

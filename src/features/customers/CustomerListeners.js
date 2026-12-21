@@ -396,6 +396,12 @@ export class CustomerListeners {
                 if (!fromBill) this.showToast('✅ Customer added to Ledger!'); // from New Bill: no message, the card shows him (owner, 11 Dec 2026)
             }
 
+            // State, district, full address, GST number (placeForm.js): all optional.
+            if (savedRecord && this.applyCustomerPlaceForm?.(savedRecord)) {
+                this.saveToStorage(STORAGE_KEYS.customers, this.customers, [savedRecord.id]);
+                this.renderCustomerDirectory();
+            }
+
             this.closeCustomerPopupModal();
 
             if (fromBill && savedRecord) {

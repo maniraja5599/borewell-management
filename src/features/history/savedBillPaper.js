@@ -7,6 +7,7 @@
 //  - everything else (number, date, customer, table, totals) comes from the saved bill's own
 //    snapshot. Nothing is recalculated and nothing on the New Bill screen is touched.
 
+import { siteText } from '../customers/place.js';
 import { rupeesInWords } from '../../core/amountWords.js';
 import { paidLabel } from '../payments/paidLabel.js';
 
@@ -54,7 +55,8 @@ export function buildSavedBillPaper(app, item) {
     const custRows = [
         ['Customer:', item.custName],
         ['Mobile:', item.custPhone ? app.formatPhoneWithCountryCode(item.custPhone) : ''],
-        ['Site:', item.custLocation],
+        ['Address:', item.custAddress || ''],
+        ['Site:', item.custLocation ? siteText(item.custLocation, item.custDistrict, item.custState, { keepWhole: true }) : ''],
         ['Client GSTIN:', snap.gstEnabled ? (item.custGst || snap.custGst || '') : ''],
         ['Work:', depth > 0 ? `${typeStr} · ${depth} ft` : typeStr]
     ].filter(([, v]) => String(v || '').trim());

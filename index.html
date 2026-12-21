@@ -948,6 +948,7 @@
                         <div class="cust-grid">
                             <div id="rcptCustNameWrap" style="display: none;"><span class="c-lbl" data-i18n="customer">Customer:</span> <strong id="rcptCustName"></strong></div>
                             <div id="rcptCustPhoneWrap" style="display: none;"><span class="c-lbl" data-i18n="mobile">Mobile:</span> <strong id="rcptCustPhone"></strong></div>
+                            <div id="rcptCustAddrWrap" style="display: none;"><span class="c-lbl">Address:</span> <strong id="rcptCustAddr"></strong></div>
                             <div id="rcptCustLocWrap" style="display: none;"><span class="c-lbl" data-i18n="site">Site:</span> <strong id="rcptCustLoc"></strong></div>
                             <div id="rcptCustGstWrap" style="display: none;"><span class="c-lbl">Client GSTIN:</span> <strong id="rcptCustGst"></strong></div>
                             <div id="rcptWorkLineWrap" class="rcpt-work-line"><span class="c-lbl">Work:</span> <strong id="rcptWorkLine"></strong></div>
@@ -2535,7 +2536,7 @@
 
     <!-- ==================== UNIFIED COMPACT ADD / EDIT CUSTOMER POPUP MODAL ==================== -->
     <div class="cust-popup-backdrop" id="crmCustomerFormDrawer" style="display: none;">
-        <div class="cust-popup-dialog">
+        <div class="cust-popup-dialog" role="dialog" aria-modal="true" aria-label="Customer">
             <div class="cust-popup-head">
                 <div class="cph-left">
                     <span class="cph-icon"><i data-lucide="user-plus" class="icon-xs"></i></span>
@@ -2584,6 +2585,37 @@
                 <div class="field-group">
                     <label for="crmCustVillage" data-i18n="customerPlaceLabel">Village / place *</label>
                     <input type="text" id="crmCustVillage" placeholder="e.g. Tiruchengode / Rasipuram" autocomplete="off">
+                </div>
+                <!-- State + District, full address, GST number (owner, 21 Dec 2026): all optional; features/customers/placeForm.js -->
+                <div class="pf-place" id="pfPlace">
+                    <div class="pf-summary" id="pfSummary" hidden>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                        <span class="pf-sum-tx"><strong id="pfSumText"></strong><small id="pfSumSub">Same as last customer</small></span>
+                        <button type="button" class="pf-change" id="pfChangeBtn">Change</button>
+                    </div>
+                    <div class="pf-grid" id="pfGrid">
+                        <div class="field-group">
+                            <label for="crmCustState">State</label>
+                            <input type="text" id="crmCustState" placeholder="Type 2–3 letters" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="field-group">
+                            <label for="crmCustDistrict">District</label>
+                            <input type="text" id="crmCustDistrict" placeholder="Pick state first" autocomplete="off" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="pf-sugs" id="pfSugs" hidden></div>
+                </div>
+                <button type="button" class="pf-add" id="pfAddAddrBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add full address</button>
+                <div class="pf-box" id="pfAddrBox" hidden>
+                    <div class="pf-box-head"><label for="crmCustAddress">Full address <small>optional</small></label><button type="button" class="pf-x" id="pfAddrX" aria-label="Remove full address">✕</button></div>
+                    <textarea id="crmCustAddress" rows="2" maxlength="200" placeholder="Door no, street, landmark"></textarea>
+                    <div class="pf-pin"><label for="crmCustPincode">Pincode</label><input type="text" id="crmCustPincode" inputmode="numeric" maxlength="6" placeholder="optional" autocomplete="off"><small>only prints on the bill</small></div>
+                </div>
+                <button type="button" class="pf-add" id="pfAddGstBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>GST number (only for company bills)</button>
+                <div class="pf-box" id="pfGstBox" hidden>
+                    <div class="pf-box-head"><label for="crmCustGst">GST number <small>optional</small></label><button type="button" class="pf-x" id="pfGstX" aria-label="Remove GST number">✕</button></div>
+                    <input type="text" id="crmCustGst" maxlength="15" placeholder="e.g. 33ABCDE1234F1Z7" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                    <p class="pf-gst-hint" id="pfGstHint" hidden></p>
                 </div>
             </div>
 

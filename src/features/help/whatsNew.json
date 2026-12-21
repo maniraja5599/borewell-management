@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.104.0",
+        "date": "2026-12-21",
+        "headline": "Customer's district and state",
+        "items": [
+            {
+                "icon": "map-pin",
+                "title": "State and district",
+                "text": "Type 2–3 letters and pick. Next new customer gets the same place: tap Change if it is different."
+            },
+            {
+                "icon": "file-text",
+                "title": "Full address when you need it",
+                "text": "Tap + Add full address for a long address and pincode. It prints on the bill. The bill's Site line shows the district and state too."
+            },
+            {
+                "icon": "percent",
+                "title": "GSTIN check",
+                "text": "Type the customer's GST number and DrillRig says if it looks right and which state it is from."
+            }
+        ]
+    },
+    {
         "version": "2.103.0",
         "date": "2026-12-21",
         "headline": "DrillRig logo everywhere",
