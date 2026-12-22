@@ -19,7 +19,17 @@ const COMPANY = { id: '11111111-1111-4111-8111-111111111111', name: 'Anand borew
 const saved = [];
 const decided = [];
 const addedCalls = [];
+const DAYS14 = [...Array(14)].map((_, i) => new Date(now + 5.5 * 36e5 - (13 - i) * 864e5).toISOString().slice(0, 10));
+const person = (id, business, name, o) => ({ user_id: id, business, name, email: `${id}@example.com`, phone: '98765000' + id.slice(1).padStart(2, '0'), company_id: COMPANY.id, role: 'owner', created_at: iso(-60), last_at: iso(-0.01), today: false, days7: 0, days30: 0, min1: 0, min7: 0, min30: 0, opens1: 0, bills1: 0, bills7: 0, bills30: 0, bills: 0, opened_as: 'play', os: 'android', version: '2.109.0', ...o });
 const MOCK = {
+    drillrig_admin_usage: { today: DAYS14[13], since: DAYS14[10], daily: DAYS14.map((d, i) => ({ d, came: [8, 6, 8, 5, 6, 7, 5, 6, 4, 9, 72, 26, 16, 3][i], new: [3, 1, 2, 1, 0, 2, 0, 0, 1, 0, 66, 17, 5, 1][i] })), people: [
+        person('p1', 'Raju Borewells', 'Raju Kumar', { today: true, min1: 48, opens1: 4, min7: 310, days7: 7, days30: 20, min30: 900, bills1: 2, bills7: 14, bills30: 30, bills: 44 }),
+        person('p2', 'Vel Borewells', 'Vel Kumar', { today: true, created_at: iso(0), min1: 12, min7: 12, days7: 1, days30: 1, min30: 12 }),
+        person('p3', 'Senthil Rigs', 'Senthil', { today: true, days7: 3, days30: 9, bills1: 1, bills7: 9, bills30: 12, bills: 12, min7: 155, min30: 155 }),
+        person('p4', 'Prabhu Borewells', 'Prabhu', { last_at: iso(-9), days30: 2, bills: 12, bills30: 2 }),
+        person('p5', 'Logu Drilling', 'Logu', { last_at: iso(-21), days30: 1 }),
+        person('p6', 'Old Rigs', 'Mani', { last_at: iso(-45), phone: null })] },
+    drillrig_admin_usage_person: DAYS14.map((d, i) => ({ d, came: true, minutes: [0, 5, 10, 25, 60, 30, 12, 8, 44, 31, 9, 20, 15, 48][i], opens: 2, bills: 1 })),
     drillrig_admin_whoami: { admin: true },
     drillrig_admin_users: [
         { user_id: 'u1', name: 'Vel Kumar', email: 'vel@example.com', phone: '9876500001', created_at: iso(-2), last_sign_in: iso(-1), devices: [], businesses: [{ name: 'Vel Borewells', role: 'owner', bills: 0 }] },
@@ -37,7 +47,7 @@ const MOCK = {
     drillrig_admin_testers: { waiting_to_see: 25, rows: [
         { user_id: 't1', name: 'Raju Kumar', login: 'raju@gmail.com', mail: 'raju.play@gmail.com', phone: '9876500009', business: 'Raju Borewells', state: 'yes', shown_at: iso(-1), answered_at: iso(-0.5) },
         { user_id: 't2', name: 'Kannan', login: 'kannan@gmail.com', mail: 'kannan@gmail.com', phone: '9876500010', business: 'Kannan Rigs', state: 'installed', shown_at: iso(-9), answered_at: iso(-9), added_at: iso(-8), play_first: iso(-8), play_last: iso(-0.1) },
-        { user_id: 't3', name: 'Velu', login: 'velu@gmail.com', mail: null, phone: '', business: 'Velu Drilling', state: 'no', shown_at: iso(-2), answered_at: iso(-2) }] },
+        { user_id: 't3', name: 'Velu', login: 'velu@gmail.com', mail: null, phone: '9876500011', business: 'Velu Drilling', state: 'no', shown_at: iso(-2), answered_at: iso(-2) }] },
     drillrig_admin_fleet: [
         { rig_id: 'r1', rig_name: 'Rig 1', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(20), paid_until: null, created_at: iso(-20), vehicle_count: 2,
           vehicles: [{ id: 'v1', type: 'rig', number: 'TN45AB1234', km: { now: 62300, on: '2026-12-01' }, hrs: { now: 7140 }, papers: [{ key: 'fc', till: iso(5).slice(0, 10) }, { key: 'insurance', till: '2027-12-26' }],
@@ -167,7 +177,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
 }
 // Every tab at phone width: nothing scrolls sideways after the compact spacing.
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-for (const tab of ['overview', 'businesses', 'notstarted', 'fleet', 'agents', 'users', 'testers', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
+for (const tab of ['overview', 'menu', 'usage', 'businesses', 'notstarted', 'fleet', 'agents', 'users', 'testers', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
     const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -203,10 +213,15 @@ await shot('phone-tab-notstarted-list');
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=testers`, { waitUntil: 'networkidle0' }); await wait(600);
 const tt = await app(() => ({ t: document.body.innerText, badge: document.querySelector('.tabs button[data-tab=testers] .tab-badge')?.textContent }));
-check('testers tab: counts, the mail to add, badge', /Asked\s*3/.test(tt.t) && /Interested\s*2/.test(tt.t) && /raju\.play@gmail\.com/.test(tt.t) && /1\. Copy 1 mail/.test(tt.t) && tt.badge === '1', tt);
-const keen = await app(() => ({ t: document.getElementById('keenCard')?.innerText || '', links: [...document.querySelectorAll('#keenCard a')].map((a) => a.href) }));
-check('interested people: own list, mobile numbers, Call and WhatsApp; not the ones who said no', /Interested people \(2\)/.test(keen.t) && /9876500009/.test(keen.t) && /9876500010/.test(keen.t) && !/Velu/.test(keen.t)
+check('testers tab: counts, the mail to add, badge', /3 asked 路 2 interested 路 1 installed 路 25 more/.test(tt.t) && /raju\.play@gmail\.com/.test(tt.t) && /1\. Copy 1 mail/.test(tt.t) && tt.badge === '1', tt);
+const listNow = () => app(() => ({ t: document.getElementById('testerList')?.innerText || '', links: [...document.querySelectorAll('#testerList a')].map((a) => a.href) }));
+const keen = await listNow();
+check('interested people: mobile numbers, Call and WhatsApp; not the ones who said no', /Interested 2/.test(tt.t) && /9876500009/.test(keen.t) && /9876500010/.test(keen.t) && !/Velu/.test(keen.t)
     && keen.links.includes('tel:9876500009') && keen.links.some((u) => u.startsWith('https://wa.me/919876500009') && /thank%20you/.test(u)) && keen.links.some((u) => u.startsWith('https://wa.me/919876500010') && /Become%20a%20tester/.test(u)), keen);
+await clickText('.seg button', 'Not interested 1'); await wait(150);
+const nope = await listNow();
+check('not interested: own list with the mobile number, Call and an empty WhatsApp chat', /Velu/.test(nope.t) && /9876500011/.test(nope.t) && !/Raju|Kannan/.test(nope.t) && nope.links.join() === 'tel:9876500011,https://wa.me/919876500011', nope);
+await clickText('.seg button', 'Interested 2'); await wait(150);
 await shot('phone-tab-testers-list');
 await app(() => [...document.querySelectorAll('.rw')].find((r) => /Kannan/.test(r.textContent)).click()); await wait(400);
 const ts = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', wa: document.querySelector('dialog.sheet[open] a.wa-btn')?.href || '' }));
@@ -222,6 +237,48 @@ check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /鈧
 await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm 路/.test(b.textContent))?.click()); await wait(500);
 check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
 await shot('phone-tab-payments');
+// Home, Menu, Usage (0040): bottom bar on a phone, side menu on a computer.
+const at = async (tab) => { await p.goto('about:blank'); await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600); };
+const text = () => app(() => document.getElementById('root').innerText);
+await at('overview');
+const hm = await text();
+check('home: today, 14-day chart, what waits, newest users', /3\s*Came\s*1\s*New\s*2\s*Made bills\s*3\s*Bills/.test(hm) && /Payments to check/.test(hm) && /Play testers to add/.test(hm) && /Newest users/.test(hm), hm.slice(0, 700));
+check('home: 14 bars with the total on top', await app(() => { const c = [...document.querySelectorAll('.sb-c')]; return c.length === 14 && c[10].textContent === '72' && c[10].querySelector('.nw').offsetHeight > c[10].lastChild.offsetHeight; }));
+await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
+check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
+const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=payments] .tab-badge')?.textContent }; });
+check('phone: five in the bottom bar, red number on Payments', bar.n.join() === 'Home,Business,Users,Payments,Menu' && bar.bottom === bar.low && !bar.small && bar.pay === '1', bar);
+await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
+const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
+check('menu: nine pages, number on Play testers', mn.length === 9 && mn.includes('Play testers1') && mn[0] === 'Usage', mn);
+await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
+const u1 = await text();
+check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
+await clickText('.fchip', 'New1'); await wait(100);
+check('usage today: New shows only who joined today', await app(() => document.querySelectorAll('.rw').length) === 1);
+await clickText('.seg button', 'Most used'); await wait(150);
+const u2 = await app(() => [...document.querySelectorAll('.rw')].map((r) => r.innerText.replace(/\s+/g, ' ')));
+check('most used: longest first', u2.length === 3 && /Raju.*5 h 10 m/.test(u2[0]) && /Senthil.*2 h 35 m/.test(u2[1]), u2);
+await shot('phone-usage-most');
+await clickText('.seg button', 'Not using'); await wait(150);
+const u3 = await app(() => ({ r: [...document.querySelectorAll('.rw')].map((r) => r.innerText.replace(/\s+/g, ' ')), wa: [...document.querySelectorAll('.cb.wa-btn')].map((a) => decodeURIComponent(a.href)) }));
+check('not using: 7 to 30 days with Call and WhatsApp', u3.r.length === 2 && /Prabhu.*9 days ago.*12 bills before/.test(u3.r[0]) && /Hi Prabhu/.test(u3.wa[0]) && /first borewell bill/.test(u3.wa[1]), u3);
+await shot('phone-usage-away');
+await app(() => document.querySelector('.rw').click()); await wait(500);
+const ps = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', bars: document.querySelectorAll('dialog.sheet[open] .sb-c').length }));
+check('person: 14 bars, last used, phone', ps.bars === 14 && /Last used/.test(ps.t) && /Play Store app/.test(ps.t) && /9 days ago/.test(ps.t), ps);
+await shot('phone-usage-person');
+await app(() => document.querySelector('dialog.sheet[open]').close());
+await p.goBack(); await wait(300);
+check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && await app(() => location.hash) === '#tab=menu');
+for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
+    for (const t of ['overview', 'menu', 'usage', 'testers']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+await p.setViewport({ width: 1440, height: 900 });
+await at('overview');
+const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
+check('computer: side menu with the DrillRig logo and all 13 pages', dk.rows === 13 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+await shot('desk-home');
+for (const t of ['usage', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);
 check('admin page cannot zoom or slide sideways', /user-scalable=no/.test(vp) && / clip$/.test(vp), vp);
 await shot('phone-tab-agents');

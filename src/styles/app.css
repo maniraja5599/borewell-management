@@ -14872,7 +14872,16 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 .b-nav-icon.is-3d { height: 28px; }
 .b-nav-icon.is-3d svg { width: 26px !important; height: 26px !important; filter: saturate(0.6) opacity(0.9); transition: transform 0.16s ease, filter 0.16s ease; }
 .b-nav-item.active .b-nav-icon.is-3d svg { filter: none; transform: translateY(-1px) scale(1.1); }
-@media (prefers-reduced-motion: reduce) { .b-nav-icon.is-3d svg { transition: none; } }
+/* Bottom bar (phone, tablet): the tapped icon presses in, then springs up big and stays big (owner, 22 Dec 2026). */
+@media (max-width: 1099.98px) {
+    .nav-v2 .b-nav-icon.is-3d svg { transition: transform 0.42s cubic-bezier(.34, 1.8, .5, 1), filter 0.2s ease; transform-origin: 50% 85%; }
+    .nav-v2 .b-nav-item.active .b-nav-icon.is-3d svg { transform: translateY(-3px) scale(1.42); filter: drop-shadow(0 3px 3px rgba(15, 23, 42, .22)); }
+    .nav-v2 .b-nav-item:active .b-nav-icon.is-3d svg { transform: scale(.86); transition-duration: .09s; }
+    .nav-v2 .b-nav-fab .b-nav-icon { transition: transform 0.42s cubic-bezier(.34, 1.8, .5, 1), background .15s ease; }
+    .nav-v2 .b-nav-fab.active .b-nav-icon { transform: scale(1.08); }
+    .nav-v2 .b-nav-fab:active .b-nav-icon { transform: scale(.88); transition-duration: .09s; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-v2 .b-nav-icon, .nav-v2 .b-nav-icon.is-3d svg { transition: none !important; } }
 
 /* Messages: one card at a time at the top, in the app's own style (ShellMixin.showToast) */
 .toast-container {

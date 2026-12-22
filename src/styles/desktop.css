@@ -42,7 +42,7 @@
         width: var(--side-w) !important; max-width: none !important; height: auto !important; min-height: 0 !important;
         transform: none !important;
         flex-direction: column !important; justify-content: flex-start !important; align-items: stretch !important;
-        gap: 4px; padding: 84px 14px 20px !important;
+        gap: 2px; padding: 16px 14px 20px !important; scrollbar-width: thin;
         border-radius: 0 !important; border: 0 !important; border-right: 1px solid #dbe3df !important;
         box-shadow: none !important; background: #fff !important;
         z-index: 1100 !important; overflow-y: auto;
@@ -52,7 +52,7 @@
     html body .bottom-nav.nav-v2 .b-nav-item {
         flex: 0 0 auto !important; order: 2;
         flex-direction: row !important; justify-content: flex-start !important; align-items: center !important;
-        gap: 12px !important; height: 46px !important; min-height: 46px !important;
+        gap: 12px !important; height: 44px !important; min-height: 44px !important;
         padding: 0 12px !important; border-radius: 12px !important;
         background: transparent !important; box-shadow: none !important; color: #334155 !important;
     }
@@ -60,10 +60,10 @@
     html body .bottom-nav.nav-v2 .b-nav-item.active:not(.b-nav-fab) { background: #dcfce7 !important; color: #14532d !important; }
     html body .bottom-nav.nav-v2 .b-nav-item:not(.b-nav-fab) .b-nav-icon,
     html body .bottom-nav.nav-v2 .b-nav-item.active:not(.b-nav-fab) .b-nav-icon {
-        min-width: 0 !important; width: 22px; height: 22px; background: transparent !important;
+        min-width: 0 !important; width: 26px; height: 26px; background: transparent !important;
     }
     html body .bottom-nav.nav-v2 .b-nav-label {
-        font-size: 15px !important; font-weight: 700 !important; max-width: none; overflow: visible; color: inherit !important;
+        font-size: 14.5px !important; font-weight: 700 !important; max-width: none; overflow: visible; color: inherit !important;
     }
     html body .bottom-nav.nav-v2 .b-nav-badge {
         position: static !important; margin: 0 0 0 auto !important; padding: 2px 8px !important;
@@ -89,12 +89,23 @@
     .header-inner, .live-bar-inner, .app-main { max-width: 1120px !important; }
 }
 
+/* The logo and the rows under it are only for the computer side menu (menuTiles.js) */
+.bottom-nav .side-logo, .bottom-nav .side-more { display: none; }
 @media (min-width: 1100px) {
-    /* App name at the top of the side menu */
-    html body .bottom-nav.nav-v2::before {
-        content: "DrillRig"; position: absolute; top: 22px; left: 26px;
-        font: 800 22px/1 var(--pp-head, 'Plus Jakarta Sans', Inter, sans-serif); color: #14532d; letter-spacing: -0.01em;
+    html body .bottom-nav.nav-v2 .side-logo { display: block; order: 0; flex: none; width: 148px; height: auto; margin: 4px 0 14px 8px; }
+    html body .bottom-nav.nav-v2 .side-more { display: flex; flex-direction: column; gap: 2px; order: 3; flex: none; margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5ebe7; }
+    .side-item {
+        display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 4px 12px; border: 0; border-radius: 12px;
+        background: transparent; color: #334155; font: 600 14.5px/1.2 Inter, sans-serif; text-align: left; cursor: pointer; white-space: nowrap;
     }
+    .side-item:hover { background: #f1f5f2; }
+    .side-item.active { background: #dcfce7; color: #14532d; font-weight: 700; }
+    .side-item:focus-visible { outline: 2px solid #15803d; outline-offset: -2px; }
+    .side-item .menu-tile-ic { flex: none; width: 26px !important; height: 26px !important; border-radius: 8px; }
+    .side-item .menu-tile-ic svg, .side-item .menu-tile-ic.is-3d svg { width: 26px !important; height: 26px !important; }
+    .side-item .menu-tile-ic:not(.is-3d) svg { width: 17px !important; height: 17px !important; }
+    /* Customers has its own row here: do not light up Menu for it */
+    html body .bottom-nav.nav-v2:has(.side-item.active) .b-nav-item[data-tab="tab-brand"].active { background: transparent !important; color: #334155 !important; }
 }
 
 /* Bill cards: 3 across were too narrow beside the side menu (amounts cut off), so 2 across until a wide screen */

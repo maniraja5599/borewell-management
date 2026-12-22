@@ -46,10 +46,34 @@ export function initMenuTiles(app) {
         s.innerHTML = svg3d(ic, 34);
         return s;
     };
-    const tile = (ic, cls, title, sub, onclick) => el('button', { type: 'button', class: 'menu-tile', onclick }, [
-        icSlot(ic, cls),
-        el('span', { class: 'menu-tile-tx' }, [el('strong', { text: title }), el('small', { text: sub })])
-    ]);
+    const tile = (ic, cls, title, sub, onclick) => {
+        const t = el('button', { type: 'button', class: 'menu-tile', onclick }, [
+            icSlot(ic, cls),
+            el('span', { class: 'menu-tile-tx' }, [el('strong', { text: title }), el('small', { text: sub })])
+        ]);
+        t.side = { ic, cls, title, onclick };
+        return t;
+    };
+    // Computer (≥ 1100 px): the same tiles as rows in the left side menu, DrillRig logo on top (owner, 22 Dec 2026).
+    // Made from the tiles themselves, so both always show the same pages for the same person.
+    const bar = document.querySelector('.bottom-nav.nav-v2');
+    const side = el('div', { class: 'side-more', id: 'sideMore' });
+    if (bar) {
+        bar.prepend(el('img', { class: 'side-logo', src: 'drillrig_logo.webp', alt: 'DrillRig', width: '863', height: '214' }));
+        bar.append(side);
+    }
+    const openTab = () => document.querySelector('.tab-panel.active')?.id;
+    const IN_MENU = ['Company profile', 'Backup']; // pages inside the Menu tab: open the tab first
+    const markSide = (tabId, name = 'Customers') => side.querySelectorAll('.side-item').forEach((b) => { // Agents is a page inside the Customers tab
+        const on = tabId === 'tab-customers' && b.dataset.side === name;
+        b.classList.toggle('active', on);
+        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    const renderSide = (tiles) => {
+        side.replaceChildren(...tiles.filter((t) => t.side.title !== 'Rates & slabs').map(({ side: s }) => el('button', { type: 'button', class: 'side-item', 'data-side': s.title,
+            onclick: () => { if (IN_MENU.includes(s.title)) app.switchTab('tab-brand'); s.onclick(); if (s.title === 'Agents') markSide(openTab(), 'Agents'); } }, [icSlot(s.ic, s.cls), el('span', { text: s.title })])));
+        markSide(openTab());
+    };
 
     const render = () => {
         renderPlan();
@@ -102,6 +126,7 @@ export function initMenuTiles(app) {
         tiles.push(tile('book-open', 'is-green', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
         box.hidden = !tiles.length;
         box.replaceChildren(...tiles);
+        renderSide(tiles);
         // The tiles cover these two rows of the list below.
         const covered = { 'set-view-company': isOwnerOrLocal(), 'set-view-vault': can('bills') || isOwnerOrLocal() };
         for (const [view, hide] of Object.entries(covered)) {
@@ -116,8 +141,9 @@ export function initMenuTiles(app) {
     for (const ev of ['attendance', 'workers', 'cash']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
     window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key) || e.detail?.key === STORAGE_KEYS.history) onTab(); });
     const orig = app.switchTab.bind(app);
-    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } return r; };
+    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } markSide(tabId); return r; };
     render();
+    onAccessChange(() => app.renderMenuTiles()); // the side menu is always on screen: another role or person, other pages
     // Team & Rigs card shows / hides with sign-in and access: redraw so the tile (not the card) is the one shown.
     const teamCard = document.getElementById('teamCard');
     if (teamCard) new MutationObserver(() => { try { render(); } catch { /* ignore */ } }).observe(teamCard, { attributes: true, attributeFilter: ['hidden'] });
