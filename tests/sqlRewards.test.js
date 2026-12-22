@@ -119,7 +119,7 @@ describe('0021 referrals', () => {
         const refereeBefore = await validUntil(kaveri);
         const r = await rpc('drillrig_use_referral', '$1, $2', [kaveri, mine.code.toLowerCase()]);
         expect(r).toMatchObject({ ok: true, referrer: 'Sri Murugan Borewells', days: 15 });
-        expect(Math.round((await validUntil(kaveri) - refereeBefore) / DAY)).toBe(15);
+        expect(Math.round((await validUntil(kaveri) - refereeBefore) / DAY)).toBe(0); // 0044: both get the days after the friend's bills
         expect((await rpc('drillrig_use_referral', '$1, $2', [kaveri, mine.code])).error).toMatch(/already saved/);
 
         await as(OWNER);
@@ -133,6 +133,7 @@ describe('0021 referrals', () => {
         expect(again.referrals[0]).toMatchObject({ status: 'rewarded', days: 30 });
         expect(again.earned_days).toBe(30);
         expect(Math.round((await validUntil(murugan) - referrerBefore) / DAY)).toBe(30);
+        expect(Math.round((await validUntil(kaveri) - refereeBefore) / DAY)).toBe(15);
     });
 
     it('own code, old businesses and wrong codes are refused', async () => {

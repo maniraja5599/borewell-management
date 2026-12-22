@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pageScrollBy, pageScrollTo } from '../../ui/pageScroll.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { clampGraceFt } from '../../core/slabEngine.js';
@@ -652,7 +653,7 @@ export class RatesMixin {
         this.ratesBeforeStudio = null; // saved: nothing to put back
         this.toggleRateStudio(false);
         this.applyRateProfileToBill(targetProfile.id, false);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        pageScrollTo({ top: 0, behavior: 'smooth' });
         this.showToast(`💾 Saved "${targetProfile.name}" & applied!`);
     }
 
@@ -761,7 +762,7 @@ export class RatesMixin {
             const desiredTop = Math.max(95, Math.min(210, vHeight * 0.36));
             const deltaY = rect.top - desiredTop;
             if (Math.abs(deltaY) > 16) {
-                window.scrollBy({ top: deltaY, behavior: 'smooth' });
+                pageScrollBy({ top: deltaY, behavior: 'smooth' });
             }
         };
 

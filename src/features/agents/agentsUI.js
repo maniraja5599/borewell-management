@@ -1,5 +1,6 @@
 // Agents screens: the list (Customers tab → Agents), an agent's account, the add / edit form and
 // "Pay commission" / "Give advance". Plain DOM (ui/sheet.js); styles in styles/agents.css.
+import { pageScrollTo } from '../../ui/pageScroll.js';
 import { el, btn, field, input, openSheet, label, avatar } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { agentLedger, ruleText, cleanRule, agentStatement, gaveSplit, gotSplit, searchBills } from './agentMath.js';
@@ -539,7 +540,7 @@ export function initAgentsList(app) {
         listHost.hidden = !on;
         if (on) drawList(app);
         switchHost.querySelectorAll('.ag-sw').forEach((b, i) => { const sel = on ? i === 1 : i === 0; b.classList.toggle('is-on', sel); b.setAttribute('aria-selected', String(sel)); });
-        if (on) window.scrollTo({ top: 0 });
+        if (on) pageScrollTo({ top: 0 });
     };
     app.openAgentsList = () => { app.switchTab('tab-customers'); draw(); showAgents(true); };
     // Opening Customers from the bottom bar, the Agents tab at the top was easy to miss:

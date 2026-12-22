@@ -47,7 +47,7 @@ await step('vehicle row', async () => {
     const probs = await popupProblems('Vehicles');
     check('P3b nothing overlaps', probs.length === 0, probs);
     await app(() => document.querySelector('.un-rig .tt-ra-edit').click()); await wait(300);
-    check('P3c ✏️ opens the vehicle form', await app(() => /Change vehicle/.test([...document.querySelectorAll('.tt-sheet h2')].pop().textContent)));
+    check('P3c ✏️ opens the vehicle form', await app(() => /Edit vehicle/.test([...document.querySelectorAll('.tt-sheet h2')].pop().textContent)));
     await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop().click()); await wait(200);
     await app(() => document.querySelector('.un-rig .tt-ra-del').click()); await wait(300);
     await app(() => document.getElementById('confirmDelActionBtn').click()); await wait(400);

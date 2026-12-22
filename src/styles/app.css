@@ -282,6 +282,13 @@ svg.lucide {
     will-change: transform;
 }
 
+/* Android: the page scrolls inside <body>; the document itself never moves, so the fixed bottom bar cannot
+   jump to the middle of the screen while scrolling (owner, 22 Dec 2026). src/ui/pageScroll.js */
+@media (max-width: 1099.98px) {
+    html.page-box { height: 100%; overflow: hidden; }
+    html.page-box body { position: relative; height: 100%; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
+}
+
 /* ==================== TOP APP BAR ==================== */
 .app-header {
     position: relative;
@@ -3006,8 +3013,8 @@ html.ios-standalone .sticky-live-bar {
 }
 
 .rcpt-qr-canvas {
-    width: 64px !important;
-    height: 64px !important;
+    width: 88px !important; /* 64 was too small to scan from a printed bill */
+    height: 88px !important;
     border-radius: 5px;
     border: 1px solid #94a3b8;
     background: #ffffff;

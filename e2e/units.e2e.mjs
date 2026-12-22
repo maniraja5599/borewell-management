@@ -255,9 +255,9 @@ await step('C reminder', async () => {
 
 await step('D Menu → Vehicles', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400);
-    const tile = await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Vehicles/.test(b.textContent))?.textContent.replace(/\s+/g, ' '));
-    check('D1 Menu tile "Vehicles" with the count', /Vehicles\s*5 vehicles/.test(tile || ''), tile);
-    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Vehicles/.test(b.textContent)).click()); await wait(400);
+    const tile = await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Rigs & vehicles/.test(b.textContent))?.textContent.replace(/\s+/g, ' '));
+    check('D1 Menu tile "Rigs & vehicles" with the count', /Rigs & vehicles\s*1 rig · 5 vehicles/.test(tile || ''), tile);
+    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Rigs & vehicles/.test(b.textContent)).click()); await wait(400);
     const l0 = await app(() => ({ cards: [...document.querySelectorAll('.un-rigcard')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), art: document.querySelectorAll('.un-rigcard .un-rc-ic.is-3d svg').length, vehRows: document.querySelectorAll('.tt-overlay .tt-item').length }));
     check('D1b first a clean rig list: "Rig 1" card (3D truck), no vehicles yet', l0.cards.length === 1 && /^Rig 1/.test(l0.cards[0]) && l0.art === 1 && l0.vehRows === 0, l0);
     await app(() => document.querySelector('.un-rigcard').click()); await wait(400);
@@ -275,7 +275,7 @@ await step('D Menu → Vehicles', async () => {
     await pickChip('unTypenew', 'compressor'); await wait(100);
     check('D4 compressor shows hours, not km', await app(() => !document.getElementById('unHrsnew').closest('.tt-field').hidden && document.getElementById('unKmnew').closest('.tt-field').hidden));
     await app(() => document.querySelector('.tt-overlay:last-of-type .tt-head-save')?.click()); await wait(400);
-    check('D5 saved: back on the list', /Vehicles & machines/.test(await sheetText()) && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
+    check('D5 saved: back on the list', /Rigs & vehicles/.test(await sheetText()) && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
     await app(() => history.back()); await wait(400);
     check('D6a phone back from the rig goes to the rig list', (await app(() => document.querySelectorAll('.un-rigcard').length)) === 1 && (await app(() => document.querySelectorAll('.tt-overlay').length)) === 1);
     await app(() => history.back()); await wait(400);

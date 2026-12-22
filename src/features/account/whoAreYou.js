@@ -37,7 +37,7 @@ const setChoice = (uid, v) => { try { storage.setRaw(choiceKey(uid), v); } catch
 export function staffRequestText({ name, email, phone }) {
     return [
         'Please add me to your rig in DrillRig (drillrig.in).',
-        'Settings → Team & Rigs → "Add person to this rig".',
+        'Menu → Team → App users → "Add person".',
         '',
         `Name: ${name || '-'}`,
         phone ? `Mobile: ${phone}` : null,
@@ -114,7 +114,7 @@ export function showWhoScreen(app, acc) {
                 el('p', { class: 'sw-sub', text: 'Your owner adds you in DrillRig. Then you make bills for their rig from this phone.' }),
                 el('ol', { class: 'way-steps' }, [
                     step(1, 'Send your details to your owner', 'Your name, Gmail and mobile go on WhatsApp.', el('div', { class: 'way-send' }, [phone, sendBtn])),
-                    step(2, 'Your owner sends you a link', 'They add you in Team & Rigs and send an invite on WhatsApp. Open that link on this phone.'),
+                    step(2, 'Your owner sends you a link', 'They add you in Menu → Team and send an invite on WhatsApp. Open that link on this phone.'),
                     step(3, 'Tap Accept', 'The invitation opens here by itself. Tap Accept and start billing.')
                 ]),
                 status,

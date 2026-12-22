@@ -307,7 +307,7 @@ export function openReadings(app, { rigId } = {}) {
     const warned = new Set();
     const sheet = openSheet({ title: `Update readings · ${rigName(rid)}`, sub: 'Km and hour meters today', ic: 'gauge' });
     if (!rows.length) {
-        sheet.body.append(el('p', { class: 'tt-empty', text: 'No vehicle with a meter yet. Add them in Menu → Vehicles.' }));
+        sheet.body.append(el('p', { class: 'tt-empty', text: 'No vehicle with a meter yet. Add them in Menu → Rigs & vehicles.' }));
         return;
     }
     sheet.body.append(

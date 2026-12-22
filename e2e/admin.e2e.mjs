@@ -173,9 +173,8 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=businesses`, { waitUntil: 'networkidle0' }); await wait(700);
     await app(() => document.querySelector('.rw')?.click()); await wait(800);
-    await clickText('button', 'Report'); await wait(700);
-    const rep = await app(() => document.body.innerText);
-    check(`${label} 6 report money in lakh / crore`, /₹15\.73 L/.test(rep) && /₹1\.38 Cr/.test(rep) && /₹85,400/.test(rep), rep.slice(0, 900));
+    const rep = await app(() => document.querySelector('dialog.biz[open]')?.innerText || '');
+    check(`${label} 6 report money in lakh, the month bars too`, /₹15\.73 L/.test(rep) && /This month/.test(rep) && /1\.4Cr/.test(rep), rep.slice(0, 900));
     const sideways = await app(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check(`${label} 6b report fits the screen`, !sideways);
     await shot(`${label}-report`);
@@ -197,7 +196,7 @@ check('agents tab lists agents with billed and business', /Murugan Broker/.test(
 await app(() => document.querySelector('.rw')?.click()); await wait(500);
 const sh = await app(() => document.querySelector('dialog.sheet[open]')?.innerText || '');
 check('agent sheet shows mobile, rule and commission', /9876543210/.test(sh) && /₹5\/ft drilling/.test(sh) && /₹6,000/.test(sh), sh.slice(0, 600));
-await app(() => document.querySelector('dialog.sheet[open]')?.close());
+await app(() => document.querySelector('dialog.sheet[open]')?.close()); await wait(250);
 // Rigs & vehicles tab (0032): every rig with its business; tap one for full vehicle details.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=fleet`, { waitUntil: 'networkidle0' }); await wait(600);
@@ -223,7 +222,7 @@ await app(() => document.querySelector('#stopList .rw').click()); await wait(400
 const s3 = await app(() => { const d = document.querySelector('dialog.sheet[open]'); return { t: d?.innerText || '', on: d?.querySelectorAll('.st-list .on').length, mail: d?.querySelector('a[href^=mailto]')?.href || '' }; });
 check('steps: a person without a mobile gets a mail button', s3.on === 1 && /new@example/.test(s3.mail), s3);
 await shot('phone-steps-person');
-await app(() => document.querySelector('dialog.sheet[open]').close());
+await app(() => document.querySelector('dialog.sheet[open]').close()); await wait(250);
 // Play testers tab (0039): mails to add, copy, "Added" sends only the new ones; WhatsApp steps for who is added.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=testers`, { waitUntil: 'networkidle0' }); await wait(600);
@@ -241,7 +240,7 @@ await shot('phone-tab-testers-list');
 await app(() => [...document.querySelectorAll('.rw')].find((r) => /Kannan/.test(r.textContent)).click()); await wait(400);
 const ts = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', wa: document.querySelector('dialog.sheet[open] a.wa-btn')?.href || '' }));
 check('tester sheet: installed, WhatsApp with the join link', /Installed/.test(ts.t) && ts.wa.startsWith('https://wa.me/919876500010?text=') && decodeURIComponent(ts.wa).includes('play.google.com/apps/testing/in.drillrig.app'), ts);
-await app(() => document.querySelector('dialog.sheet[open]')?.close());
+await app(() => document.querySelector('dialog.sheet[open]')?.close()); await wait(250);
 await app(() => [...document.querySelectorAll('button')].find((b) => /^2\. Added/.test(b.textContent))?.click()); await wait(500);
 check('testers: Added sends only the new person', JSON.stringify(addedCalls) === '[{"p_users":["t1"]}]', addedCalls);
 // It is on Play Store (0041): says who gets it, needs two taps.
@@ -296,7 +295,7 @@ await app(() => document.querySelector('.rw').click()); await wait(500);
 const ps = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', bars: document.querySelectorAll('dialog.sheet[open] .sb-c').length }));
 check('person: 14 bars, last used, phone', ps.bars === 14 && /Last used/.test(ps.t) && /Play Store app/.test(ps.t) && /9 days ago/.test(ps.t), ps);
 await shot('phone-usage-person');
-await app(() => document.querySelector('dialog.sheet[open]').close());
+await app(() => document.querySelector('dialog.sheet[open]').close()); await wait(250);
 await p.goBack(); await wait(300);
 check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && await app(() => location.hash) === '#tab=menu');
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });

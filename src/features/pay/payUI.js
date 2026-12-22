@@ -107,7 +107,7 @@ export function openPay(app, { rigId = null } = {}) {
     function done(amount) {
         sh.body.replaceChildren(el('div', { class: 'py-card py-done' }, [
             el('strong', { text: 'Sent. Thank you!' }),
-            el('p', { text: `DrillRig will check your ${inr(amount)} payment, usually within a few hours. The rigs then show "Paid till …" here and in Team & Rigs.` }),
+            el('p', { text: `DrillRig will check your ${inr(amount)} payment, usually within a few hours. The rigs then show "Paid till …" here and in Rigs & vehicles.` }),
             btn('Done', { kind: 'pri', onclick: () => sh.close() })
         ]));
     }

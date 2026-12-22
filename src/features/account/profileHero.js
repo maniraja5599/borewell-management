@@ -2,16 +2,15 @@
 // logo (or its initials) and name, then the Google photo, name, email and Sign out (the existing
 // account row), then small chips: sync · free days left · "Plan: N rigs".
 // 15 Dec 2026 (S1): shorter chips on one line — ☁ 6:42 pm · 🎁 106 days free · 🚜 2 rigs.
-// The big "Your plan" card left the Menu (owner: confusing); the Plan chip opens it in a sheet,
+// The big "Your plan" card left the Menu (owner: confusing); the Plan chip opens My plan (planPage.js),
 // and the Menu shows the card again only when a rig needs renewal (menuTiles.js).
 import { getAccess, onAccessChange, hasRigs, isOwnerOrLocal } from '../../cloud/access.js';
 import { isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
 import { planSummary } from '../team/rigPlan.js';
-import { buildPlanCard } from '../settings/planCard.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { invitePartner } from '../onboarding/playInvite.js';
 import { svg3d } from '../../ui/icons3d.js';
-import { el, openSheet } from '../../ui/sheet.js';
+import { el } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -51,18 +50,6 @@ export function initProfileHero(app) {
     signedIn.insertAdjacentElement('afterend', chips);
     const syncBtn = document.getElementById('accSyncBtn');
 
-    const openPlan = () => {
-        const c = buildPlanCard(app, readVehicles());
-        if (!c) return;
-        c.removeAttribute('id');
-        c.classList.add('is-sheet');
-        const sh = openSheet({ title: 'Plan', sub: 'Your rigs and what they cost', ic: 'star' });
-        sh.body.append(c);
-        // Buttons inside (Pay, Add rig) open their own screens: close this one first.
-        c.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => sh.close(), { capture: true }));
-        paintIcons();
-    };
-
     const render = () => {
         const on = !signedIn.hidden;
         card.classList.toggle('has-hero', on);
@@ -90,7 +77,7 @@ export function initProfileHero(app) {
             kids.push(el('a', { class: 'acc-chip is-free', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: `🎁 ${plural(d, 'day')} free`, title: 'Free until the end of Early Access' }));
         }
         const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
-        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: openPlan, text: `🚜 ${pc.text}`, 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }));
+        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: () => app.openPlan?.(), text: `🚜 ${pc.text}`, 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }));
         if (invitePartner()) {
             const b = el('button', { type: 'button', class: 'acc-chip is-partner', id: 'accPartnerChip', onclick: () => app.openPlayInvite?.(), title: 'You help us launch on Play Store' });
             b.innerHTML = svg3d('medal', 18);

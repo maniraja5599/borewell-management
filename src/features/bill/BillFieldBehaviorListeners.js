@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pageScrollTo } from '../../ui/pageScroll.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { clampGraceFt } from '../../core/slabEngine.js';
@@ -568,7 +569,7 @@ export class BillFieldBehaviorListeners {
 
         document.getElementById('postSaveNewBillBtn')?.addEventListener('click', () => {
             this.startNewBill({ fresh: true });
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            pageScrollTo({ top: 0, behavior: 'smooth' });
         });
 
 

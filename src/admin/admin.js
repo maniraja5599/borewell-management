@@ -8,6 +8,10 @@ import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
 import { stepsPages } from './stepsPage.js';
+import { businessPages } from './businessPage.js';
+import '../styles/bill-paper-v4.css';
+import '../styles/bill-paper-c.css';
+import './admin.css';
 
 // Installed app: the admin console opens inside the app's own window, and Android reopens an app
 // on its last page, so DrillRig kept opening on admin (10 Dec 2026). Away 10+ minutes → back to
@@ -64,12 +68,14 @@ const when = (s) => {
 };
 const ymd = (s) => (s ? new Date(s).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '');
 const endOfDayIst = (v) => (v ? `${v}T23:59:59+05:30` : null);
-const STATE_LABEL = { free: 'Free', paid: 'Paid', ended: 'Ended', archived: 'Archived' };
+const STATE_LABEL = { free: 'Free', paid: 'Paid', ended: 'Ended', archived: 'Hidden' };
 const chip = (state, label) => h('span', { class: `chip ${state}`, text: label || STATE_LABEL[state] || state });
 
 function toast(msg) {
+    document.querySelectorAll('.toast').forEach((x) => x.remove()); // one message at a time
     const t = h('div', { class: 'toast', text: msg });
     document.body.append(t);
+    try { t.popover = 'manual'; t.showPopover(); } catch { /* old browser: a plain message */ } // above an open popup
     setTimeout(() => t.remove(), 2600);
 }
 
@@ -171,12 +177,15 @@ const pgTitle = h('h1');
 const pgBack = h('button', { type: 'button', class: 'pg-back', 'aria-label': 'Back to Menu', text: '←', onclick: () => go('menu') });
 const pageHead = h('div', { class: 'pg-head' }, [pgBack, pgTitle, h('div', { class: 'pg-acts' }, [h('button', { type: 'button', class: 'btn', text: 'Refresh', onclick: refresh }), h('a', { class: 'btn', href: './index.html', text: 'Open app' })])]);
 
+// The page scrolls inside this box and the bottom bar stays outside it, so scrolling can never move the bar.
+const page = h('div', { class: 'pg' }, [pageHead, body]);
+
 function renderShell() {
     const btn = ([id, label, icon], cls = '') => h('button', { type: 'button', role: 'tab', 'data-tab': id, class: cls, onclick: () => go(id) }, [slot3d('tab-ic', icon, 28), h('span', { class: 'tab-t', text: label })]);
     document.body.classList.add('shell');
     show(h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Admin' }, [
         h('img', { class: 'side-logo', src: './drillrig_logo.webp', alt: 'DrillRig' }),
-        ...TABS.map((t, i) => btn(t, i < BAR ? 'nb' : 'more')), btn(['menu', 'Menu', 'menu'], 'nb only-bar')]), pageHead, body);
+        ...TABS.map((t, i) => btn(t, i < BAR ? 'nb' : 'more')), btn(['menu', 'Menu', 'menu'], 'nb only-bar')]), page);
     go(current, { first: true });
     paintTabBadges();
 }
@@ -199,7 +208,7 @@ let goSeq = 0;
 function go(id, { first = false, pop = false } = {}) {
     const mine = ++goSeq;
     if (!pop) history[first || id === current ? 'replaceState' : 'pushState'](null, '', `#tab=${id}`); // phone Back = the page before
-    if (id !== current) window.scrollTo(0, 0);
+    if (id !== current) { window.scrollTo(0, 0); page.scrollTop = 0; }
     current = id;
     root.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on || (b.dataset.tab === 'menu' && inMenu(id))); b.setAttribute('aria-selected', String(on)); });
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
@@ -208,7 +217,36 @@ function go(id, { first = false, pop = false } = {}) {
     ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, testers, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
-addEventListener('popstate', () => { closeSheet(); if (root.querySelector('.tabs')) go(hashTab(), { pop: true }); });
+
+/* ---------- popups and the phone's Back button ----------
+   While a popup is open there is one extra step in the history, so Back closes the top popup (or goes back inside
+   it) and the page under it stays. Closing it with the X takes that step away again. */
+const watched = [];
+const anyOpen = () => watched.some((d) => d.open);
+let ownBack = false;
+function watchLayer(d) {
+    watched.push(d);
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => setTimeout(() => {
+        if (anyOpen() || !history.state?.popup) return;
+        ownBack = true; setTimeout(() => { ownBack = false; }, 600);
+        history.back();
+    }, 0));
+}
+function openLayer(d) {
+    if (!d.open) d.showModal();
+    if (!history.state?.popup) history.pushState({ popup: true }, '', location.href);
+}
+addEventListener('popstate', () => {
+    if (ownBack) { ownBack = false; return; }
+    if (anyOpen()) {
+        if (sheetDlg.open) { if (!sheetBack()) sheetDlg.close(); } else watched.find((d) => d.open).close();
+        if (anyOpen()) history.pushState({ popup: true }, '', location.href);
+        return;
+    }
+    if (history.state?.popup) { history.back(); return; } // a popup that is gone: one more step back
+    if (root.querySelector('.tabs')) go(hashTab(), { pop: true });
+});
 
 async function menu() {
     body.replaceChildren(h('div', { class: 'mt-grid' }, TABS.slice(BAR).map(([id, label, icon, note]) => {
@@ -222,8 +260,8 @@ const refreshBtn = h('button', { type: 'button', id: 'refreshBtn', title: 'Load 
 document.querySelector('header .app-link').before(refreshBtn);
 
 /* ---------- shared look: stat tiles and name avatars ---------- */
-function statTile(label, value, note, icon, tone) {
-    return h('div', { class: `tile${tone ? ' ' + tone : ''}` }, [
+function statTile(label, value, note, icon, tone, onOpen) {
+    return h(onOpen ? 'button' : 'div', { type: onOpen ? 'button' : null, class: `tile${tone ? ' ' + tone : ''}${onOpen ? ' click' : ''}`, onclick: onOpen }, [
         h('div', { class: 'tile-top' }, [h('span', { text: label }), icon ? slot3d('tile-ic', icon, 26) : null]),
         h('strong', { text: value }), note ? h('small', { text: note }) : null]);
 }
@@ -237,17 +275,28 @@ function avatar(name) {
 /* ---------- compact rows + a details sheet: every list shows one short row; tap it to see everything ---------- */
 const sheetDlg = h('dialog', { class: 'sheet', 'aria-label': 'Details' });
 document.body.append(sheetDlg);
-sheetDlg.addEventListener('click', (e) => { if (e.target === sheetDlg) sheetDlg.close(); });
-function openSheet({ title, sub, chips = [], mono, body: kids = [] }) {
+watchLayer(sheetDlg);
+const sheetStack = []; // the sheets under this one (rig → bill): back: true puts the open one here
+function sheetBack() {
+    const last = sheetStack.pop();
+    if (!last) return false;
+    sheetDlg.replaceChildren(...last.nodes);
+    sheetDlg.querySelector('.sh-body').scrollTop = last.top;
+    return true;
+}
+sheetDlg.addEventListener('close', () => { sheetStack.length = 0; });
+function openSheet({ title, sub, chips = [], mono, back = false, body: kids = [] }) {
+    if (back && sheetDlg.open) sheetStack.push({ nodes: [...sheetDlg.childNodes], top: sheetDlg.querySelector('.sh-body').scrollTop });
+    else sheetStack.length = 0;
     const bodyEl = h('div', { class: 'sh-body' }, kids.filter(Boolean));
     sheetDlg.replaceChildren(
         h('div', { class: 'sh-head' }, [
-            mono ? slot3d('av mono', mono, 28) : avatar(title),
+            sheetStack.length ? h('button', { type: 'button', class: 'sh-close', 'aria-label': 'Back', text: '←', onclick: sheetBack }) : mono ? slot3d('av mono', mono, 28) : avatar(title),
             h('div', { class: 'sh-title' }, [h('h3', { text: title }), sub ? h('span', { class: 'sub', text: sub }) : null,
                 chips.filter(Boolean).length ? h('div', { class: 'sh-chips' }, chips.filter(Boolean)) : null]),
             h('button', { type: 'button', class: 'sh-close', 'aria-label': 'Close', text: '✕', onclick: () => sheetDlg.close() })]),
         bodyEl);
-    if (!sheetDlg.open) sheetDlg.showModal();
+    openLayer(sheetDlg);
     bodyEl.scrollTop = 0;
     return bodyEl;
 }
@@ -292,6 +341,7 @@ async function overview() {
     more.addEventListener('toggle', () => { const box = more.lastChild; if (more.open && !box.childNodes.length) { box.append(h('div', { class: 'card empty', text: 'Loading…' })); allNumbers(box).catch((e) => box.replaceChildren(h('div', { class: 'card empty', text: e.message }))); } });
     body.replaceChildren(...[parts.note, parts.today, h('div', { class: 'two-col' }, [parts.chart, todoCard]), parts.newest, dayMsg, more].filter(Boolean));
 }
+const openList = (id, filter) => { rememberView(id, { ...(viewPrefs[id] || {}), filter }); go(id); };
 async function allNumbers(box) {
     const [o, a] = await Promise.all([cachedRpc('drillrig_admin_overview'), cachedRpc('drillrig_admin_analytics', { p_days: 30 }).catch((e) => ({ error: e }))]);
     const tile = statTile;
@@ -300,18 +350,18 @@ async function allNumbers(box) {
     const t = a.error ? null : a.totals;
     const nodes = [
         h('div', { class: 'tiles' }, [
-            tile('Businesses', num(o.businesses), `+${num(o.new_7d)} this week · +${num(o.new_30d)} in 30 days`, 'landmark', 'green'),
-            tile('Active (7 days)', num(o.active_7d), `${num(o.active_30d)} in 30 days`, 'zap', 'green'),
-            tile('Users', num(o.users), `${num(o.staff)} staff`, 'users', 'blue'),
-            t ? tile('Signed in today', num(t.signed_in_today), `${num(t.signed_in_7d)} in 7 days · ${num(t.signed_in_30d)} in 30`, 'phone-user', 'green') : null,
-            t ? tile('New users', num(t.new_users_7d), `this week · ${num(t.new_users_30d)} in 30 days`, 'sparkles', 'violet') : null,
+            tile('Businesses', num(o.businesses), `+${num(o.new_7d)} this week · +${num(o.new_30d)} in 30 days`, 'landmark', 'green', () => openList('businesses', 'all')),
+            tile('Active (7 days)', num(o.active_7d), `${num(o.active_30d)} in 30 days`, 'zap', 'green', () => openList('businesses', 'active7')),
+            tile('Users', num(o.users), `${num(o.staff)} staff`, 'users', 'blue', () => openList('users', 'all')),
+            t ? tile('Signed in today', num(t.signed_in_today), `${num(t.signed_in_7d)} in 7 days · ${num(t.signed_in_30d)} in 30`, 'phone-user', 'green', () => go('usage')) : null,
+            t ? tile('New users', num(t.new_users_7d), `this week · ${num(t.new_users_30d)} in 30 days`, 'sparkles', 'violet', () => openList('users', 'new30')) : null,
             t ? tile('Bills (30 days)', num(t.bills_30d), `${inrS(t.billed_30d)} billed`, 'receipt', 'blue') : tile('Bills in cloud', num(o.bills), null, 'receipt', 'blue'),
-            t ? tile('Making bills', `${t.businesses ? Math.round((t.with_bills / t.businesses) * 100) : 0}%`, `${num(t.with_bills)} businesses made bills`, 'trending-up', 'violet') : null,
-            t ? tile('Ending in 30 days', num(t.ending_30d), `${num(t.ending_7d)} in 7 days · ${num(t.rigs_ended)} ended`, 'clock', t.ending_7d || t.rigs_ended ? 'red' : 'amber') : null,
+            t ? tile('Making bills', `${t.businesses ? Math.round((t.with_bills / t.businesses) * 100) : 0}%`, `${num(t.with_bills)} businesses made bills`, 'trending-up', 'violet', () => go('steps')) : null,
+            t ? tile('Ending in 30 days', num(t.ending_30d), `${num(t.ending_7d)} in 7 days · ${num(t.rigs_ended)} ended`, 'clock', t.ending_7d || t.rigs_ended ? 'red' : 'amber', () => go('validity')) : null,
             tile('Customers in cloud', num(o.customers), null, 'worker-other', 'violet'),
             tile('Changes (24 h)', num(o.changes_24h), null, 'cog', 'slate'),
             t ? tile('With mobile', num(t.with_phone), `of ${num(t.users)} users`, 'phone-user', 'amber') : null,
-            tile('Paused', num(o.paused), 'businesses', 'bell', Number(o.paused) ? 'red' : 'slate'),
+            tile('Paused', num(o.paused), 'businesses', 'bell', Number(o.paused) ? 'red' : 'slate', () => openList('businesses', 'paused')),
             tile('Database', mb(o.database_bytes), `${dbPct}% of 500 MB · DrillRig ${mb(o.cloud_bytes)}`, 'database-backup', dbPct >= 80 ? 'red' : dbPct >= 60 ? 'amber' : 'slate')
         ].filter(Boolean)),
         h('div', { class: 'card rigline' }, [h('h2', { text: 'Rigs' }),
@@ -615,6 +665,8 @@ const companyValid = (id) => { const v = validMap?.get(id); return v && Number.i
 /* ---------- businesses ---------- */
 let bizSearch = '';
 const hasRig = (c, s) => (c.rigs || []).includes(s);
+/** Opens one business; at = { view, rig } for a page inside it. */
+const openBusiness = (id, at) => bizUi.openBusiness(id, at);
 async function businesses() {
     const input = h('input', { type: 'search', placeholder: 'Search name, mail or business id', value: bizSearch, 'aria-label': 'Search businesses' });
     const view = listView({
@@ -680,287 +732,6 @@ async function businesses() {
         more.textContent = total > rows.length ? `Showing the ${num(rows.length)} most recently active of ${num(total)}. Search to find others.` : '';
     }
     await load();
-}
-
-/* ---------- one business ---------- */
-const dlg = h('dialog', { 'aria-label': 'Business' });
-document.body.append(dlg);
-
-async function openBusiness(id, keepView = false) {
-    closeSheet();
-    if (!keepView) delete dlg.dataset.view;
-    dlg.replaceChildren(h('div', { class: 'dlg-body', text: 'Loading…' }));
-    if (!dlg.open) dlg.showModal();
-    let d;
-    try { d = await rpc('drillrig_admin_company', { p_company: id }); } catch (e) { dlg.replaceChildren(h('div', { class: 'dlg-body', text: e.message })); return; }
-    const c = d.company;
-    const reload = () => openBusiness(id, true);
-    const counts = d.counts || {};
-
-    // Pause / resume
-    const reason = h('input', { type: 'text', placeholder: 'Reason shown to the user (e.g. unpaid, misuse)', style: 'flex:1;min-width:200px' });
-    const pauseBox = c.suspended_at
-        ? h('div', { class: 'bar' }, [chip('paused', `Paused ${day(c.suspended_at)}`), h('span', { class: 'muted', text: c.suspended_reason || '' }),
-            h('button', { type: 'button', class: 'btn primary', text: 'Resume cloud sync', onclick: async () => { await write('drillrig_admin_pause', { p_company: id, p_pause: false }); toast('Resumed'); reload(); } })])
-        : h('div', { class: 'bar' }, [reason,
-            h('button', { type: 'button', class: 'btn warn', text: 'Pause cloud sync', onclick: async () => { await write('drillrig_admin_pause', { p_company: id, p_pause: true, p_reason: reason.value }); toast('Paused'); reload(); } })]);
-
-    // Delete
-    const confirmName = h('input', { type: 'text', placeholder: `Type "${c.name}" to delete`, style: 'flex:1;min-width:200px', 'aria-label': 'Type the business name to delete' });
-    const delBtn = h('button', { type: 'button', class: 'btn bad', text: 'Delete business and all its cloud data', disabled: true });
-    confirmName.addEventListener('input', () => { delBtn.disabled = confirmName.value !== c.name; });
-    delBtn.addEventListener('click', async () => {
-        const r = await write('drillrig_admin_delete_company', { p_company: id, p_confirm_name: confirmName.value });
-        dlg.close();
-        toast(`Deleted ${r.deleted}`);
-        go(current);
-    });
-
-    const liveRigs = (d.rigs || []).filter((r) => !r.archived_at);
-    const bizUntil = liveRigs.length ? Math.max(...liveRigs.map(validOf)) : 0;
-    const detailsBody = h('div', { class: 'dlg-body' }, [
-            liveRigs.length ? h('div', { class: 'section' }, [h('h4', {}, ['Subscription · valid till ', h('span', { text: day(iso(bizUntil)) }), ' ', validBadge(bizUntil)]),
-                validityActions({ company: id, name: c.name, until: bizUntil, rig: null, reload, noOpen: true, compact: true }),
-                h('p', { class: 'note', text: 'For every rig at once. Change one rig in “Rigs & subscription” below.' })]) : null,
-            h('div', { class: 'kv' }, [
-                ...[['Created', day(c.created_at)], ['Last active', when(d.last_change)], ['Bills', num(counts.bill)], ['Customers', num(counts.customer)],
-                    ['Deleted items', num((counts.bill_deleted || 0) + (counts.customer_deleted || 0))], ['Cloud data', mb(d.bytes)]]
-                    .map(([k, v]) => h('div', {}, [h('span', { text: k }), v])),
-                h('div', {}, [h('span', { text: 'Business id' }), h('code', { text: c.id, style: 'font-size:0.72rem;word-break:break-all' })])
-            ]),
-            h('div', { class: 'section' }, [h('h4', { text: 'People' }), h('div', { class: 'scroll' }, h('table', {}, [
-                h('thead', {}, h('tr', {}, ['Email', 'Role', 'Status', 'Joined', 'Last sign-in'].map((t) => h('th', { text: t })))),
-                h('tbody', {}, d.members.map((m) => h('tr', {}, [
-                    h('td', {}, [h('strong', { text: m.email || '—' }), m.name ? h('span', { class: 'sub', text: m.name }) : null]),
-                    h('td', { text: m.role }), h('td', { text: m.status }), h('td', { text: day(m.joined) }), h('td', { text: when(m.last_sign_in) })])))
-            ])), d.invites.length ? h('p', { class: 'note', text: `Waiting invites: ${d.invites.map((i) => `${i.email} (${i.role})`).join(', ')}` }) : null]),
-            h('div', { class: 'section' }, [h('h4', { text: 'Rigs & subscription' }), h('div', { class: 'scroll' }, h('table', {}, [
-                h('thead', {}, h('tr', {}, ['Rig', 'State', 'Bills', 'Free until / Paid until'].map((t) => h('th', { text: t })))),
-                h('tbody', {}, d.rigs.map((r) => rigRow(r, reload)))
-            ]))]),
-            h('div', { class: 'section' }, [h('h4', { text: 'Cloud sync' }), pauseBox,
-                h('p', { class: 'note', text: 'Paused: the business cannot sync or invite staff. Bills already on their phones stay, and billing on the phone keeps working.' })]),
-            h('div', { class: 'section' }, [h('h4', { text: 'Data' }), h('div', { class: 'bar' }, [
-                h('button', { type: 'button', class: 'btn', text: 'Export all cloud data (JSON)', onclick: () => exportBusiness(id, c.name) }),
-                h('span', { class: 'note', text: 'For support or the user\'s own request. Every export is logged.' })])]),
-            h('div', { class: 'section' }, [h('h4', { text: 'Recent activity' }), activityList(d.activity)]),
-            h('div', { class: 'danger' }, [h('h4', { text: 'Delete (only when the owner asks)', style: 'margin-bottom:6px' }), h('div', { class: 'bar' }, [confirmName, delBtn]),
-                h('p', { class: 'note', text: 'Removes the business, its people, rigs and every cloud record. Phones keep their own copy until they sign out.' })])
-        ]);
-
-    // Tabs: Details | Report | Bills | Customers (the last three read the business's data; each view is logged)
-    const pane = h('div');
-    const VIEWS = [['profile', 'Profile'], ['details', 'Details'], ['report', 'Report'], ['bills', 'Bills'], ['customers', 'Customers']];
-    const tabs = h('div', { class: 'tabs dlg-tabs', role: 'tablist' }, VIEWS.map(([k, label]) =>
-        h('button', { type: 'button', role: 'tab', 'data-view': k, text: label, onclick: () => openView(k) })));
-    function openView(k) {
-        dlg.dataset.view = k;
-        tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.view === k));
-        if (k === 'details') { pane.replaceChildren(detailsBody); return; }
-        const box = h('div', { class: 'dlg-body' }, h('div', { class: 'muted', text: 'Loading…' }));
-        pane.replaceChildren(box);
-        ({ profile: bizProfile, report: bizReport, bills: bizBills, customers: bizCustomers })[k](id, box)
-            .catch((e) => box.replaceChildren(
-                k === 'profile' && /drillrig_admin_profile/.test(e?.message || '') ? h('div', { class: 'empty', text: 'Not installed on the server yet: run supabase/drillrig/0009_admin_business_profile.sql in the Supabase SQL editor.' })
-                    : missing0008(e) ? need0008() : h('div', { class: 'empty', text: e.message })));
-    }
-    dlg.replaceChildren(
-        h('div', { class: 'dlg-head' }, [h('h3', { text: c.name }), c.suspended_at ? chip('paused', 'Paused') : chip('free', 'Active'),
-            h('button', { type: 'button', class: 'btn', text: 'Close', onclick: () => dlg.close() })]),
-        h('div', { class: 'dlg-tabbar' }, tabs),
-        pane
-    );
-    openView(dlg.dataset.view || 'profile');
-}
-
-/* ---------- one business: what the owner entered in the app (0009) ---------- */
-async function bizProfile(id, box) {
-    const p = await rpc('drillrig_admin_profile', { p_company: id });
-    const b = p.brand || {};
-    const o = p.owner || {};
-    const val = (v) => (v === undefined || v === null || String(v).trim() === '' ? h('span', { class: 'muted', text: 'Not filled' }) : String(v));
-    const kv = (rows) => h('div', { class: 'kv' }, rows.map(([k, v]) => h('div', {}, [h('span', { text: k }), typeof v === 'object' && v?.nodeType ? v : val(v)])));
-    const phone = b.phones ? `${b.phoneCountryCode && !String(b.phones).startsWith('+') ? b.phoneCountryCode + ' ' : ''}${b.phones}` : '';
-    const logo = b.logoDataUrl ? h('img', { src: b.logoDataUrl, alt: 'Logo', style: 'width:64px;height:64px;object-fit:contain;border-radius:12px;border:1px solid #e2e8f0;background:#fff' })
-        : h('span', { class: 'muted', text: b.hasLogo ? 'Logo set (too big to show)' : 'No logo' });
-    const cards = (p.rateCards || []);
-    box.replaceChildren(
-        h('div', { class: 'section' }, [h('h4', { text: 'Google account (owner)' }), kv([
-            ['Name', o.name], ['Email', o.email], ['Signed up', day(o.signed_up)], ['Last sign-in', when(o.last_sign_in)]])]),
-        p.brand ? h('div', { class: 'section' }, [h('h4', { text: 'Company profile (from the app)' }),
-            h('div', { class: 'bar', style: 'align-items:center;gap:12px;margin-bottom:8px' }, [logo, h('div', {}, [h('strong', { text: b.companyName || '—', style: 'font-size:1.05rem' }), b.tagline ? h('div', { class: 'muted', text: b.tagline }) : null])]),
-            kv([['Phone', phone], ['Address / place', b.address], ['GSTIN', b.gstNumber], ['UPI ID', b.upiId], ['UPI name', b.upiName], ['Website', b.website],
-                ['Bill prefix', b.billPrefix], ['Next bill no.', b.billPrefix && b.nextBillSeq ? `${b.billPrefix}-${b.nextBillSeq}` : b.nextBillSeq],
-                ['Next quotation no.', b.billPrefix && b.nextQuoteSeq ? `${b.billPrefix}-Q${b.nextQuoteSeq}` : b.nextQuoteSeq],
-                ['Pipe 1 name', b.casing1Name], ['Pipe 2 name', b.casing2Name], ['Colour theme', b.theme],
-                ['Final bill footer', b.finalBillTermsNote], ['Quotation footer', b.termsNote]])])
-            : h('div', { class: 'section' }, [h('h4', { text: 'Company profile (from the app)' }), h('div', { class: 'empty', text: 'This business has not synced its company profile yet.' })]),
-        h('div', { class: 'section' }, [h('h4', { text: `Rate cards (${cards.length})` }), cards.length ? h('div', { class: 'scroll' }, h('table', {}, [
-            h('thead', {}, h('tr', {}, ['Rate', 'Drilling', '7" pipe', '10" pipe', 'Bata', 'Flush', 'Grace', 'GST', 'Slabs'].map((t) => h('th', { text: t })))),
-            h('tbody', {}, cards.map((c) => h('tr', {}, [
-                h('td', {}, [h('strong', { text: c.name || '—' }), c.isDefault ? h('span', { class: 'sub', text: 'Default' }) : null]),
-                h('td', { class: 'num', text: c.base != null ? `₹${c.base}/ft` : '—' }), h('td', { class: 'num', text: c.pvc7 != null ? `₹${c.pvc7}` : '—' }),
-                h('td', { class: 'num', text: c.pvc10 != null ? `₹${c.pvc10}` : '—' }), h('td', { class: 'num', text: c.bata != null ? inr(c.bata) : '—' }),
-                h('td', { class: 'num', text: c.flush != null ? `₹${c.flush}` : '—' }), h('td', { class: 'num', text: c.grace != null ? `${c.grace} ft` : '—' }),
-                h('td', { class: 'num', text: c.gst != null ? `${c.gst}%` : '—' }), h('td', { class: 'num', text: `${c.slabs || 0}${c.maxDepth ? ` · to ${num(c.maxDepth)} ft` : ''}` })])))
-        ])) : h('div', { class: 'empty', text: 'No rate cards synced yet.' })]),
-        h('p', { class: 'note', text: 'Read-only. This view is written to the admin log.' })
-    );
-}
-
-/* ---------- one business: report / bills / customers (0008) ---------- */
-async function bizReport(id, box) {
-    const r = await rpc('drillrig_admin_report', { p_company: id });
-    const tile = (label, value, note, full) => h('div', { class: 'tile' }, [h('span', { text: label }), h('strong', { text: value, title: full || '' }), note ? h('small', { text: note }) : null]);
-    const money = (label, n, note) => tile(label, inrS(n), note, inr(n));
-    const period = (title, p) => h('div', { class: 'section' }, [h('h4', { text: title }), h('div', { class: 'tiles' }, [
-        tile('Bills', num(p.bills), `${num(p.feet)} ft drilled`), money('Billed', p.billed), money('Received', p.received)])]);
-    const months = (r.months || []).slice().reverse();
-    box.replaceChildren(
-        h('div', { class: 'section' }, [h('h4', { text: 'All time (final bills)' }), h('div', { class: 'tiles' }, [
-            tile('Bills', num(r.all.bills), `${num(r.quotes)} quotations · ${num(r.all.feet)} ft`),
-            money('Billed', r.all.billed), money('Received', r.all.received),
-            money('Due', r.all.due, `${num(r.all.unpaid_bills)} unpaid bills`)])]),
-        period('This month', r.this_month),
-        period('Last month', r.last_month),
-        h('div', { class: 'section' }, [h('h4', { text: 'Last 12 months' }), h('div', { class: 'scroll' }, h('table', {}, [
-            h('thead', {}, h('tr', {}, ['Month', 'Bills', 'Feet', 'Billed', 'Received'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))),
-            h('tbody', {}, months.map((m) => h('tr', {}, [h('td', { text: monthLabel(m.month) }), h('td', { class: 'num', text: num(m.bills) }),
-                h('td', { class: 'num', text: num(m.feet) }), h('td', { class: 'num', text: inrS(m.billed), title: inr(m.billed) }), h('td', { class: 'num', text: inrS(m.received), title: inr(m.received) })])))
-        ]))]),
-        h('div', { class: 'section' }, [h('h4', { text: 'Biggest dues' }), (r.top_dues || []).length ? h('div', { class: 'scroll' }, h('table', {}, [
-            h('thead', {}, h('tr', {}, ['Customer', 'Unpaid bills', 'Oldest', 'Due'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))),
-            h('tbody', {}, r.top_dues.map((d) => h('tr', {}, [h('td', {}, [h('strong', { text: d.customer }), d.phone ? h('span', { class: 'sub', text: d.phone }) : null]),
-                h('td', { class: 'num', text: num(d.bills) }), h('td', { class: 'num', text: d.oldest ? day(d.oldest) : '—' }), h('td', { class: 'num', text: inrS(d.due), title: inr(d.due) })])))
-        ])) : h('div', { class: 'muted', text: 'No dues' })]),
-        (r.rigs || []).length > 1 ? h('div', { class: 'section' }, [h('h4', { text: 'By rig' }), h('div', { class: 'scroll' }, h('table', {}, [
-            h('thead', {}, h('tr', {}, ['Rig', 'Bills', 'Billed', 'Due'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))),
-            h('tbody', {}, r.rigs.map((g) => h('tr', {}, [h('td', { text: g.rig }), h('td', { class: 'num', text: num(g.bills) }),
-                h('td', { class: 'num', text: inrS(g.billed), title: inr(g.billed) }), h('td', { class: 'num', text: inrS(g.due), title: inr(g.due) })])))
-        ]))]) : null,
-        h('p', { class: 'note', text: 'Same maths as the app’s Report page. Opening this report is written to the admin log.' })
-    );
-}
-
-async function bizBills(id, box) {
-    let search = '';
-    let status = 'all';
-    let offset = 0;
-    const input = h('input', { type: 'search', placeholder: 'Search bill no, customer, phone, place', 'aria-label': 'Search bills' });
-    const pills = h('div', { class: 'tabs' }, [['all', 'All bills'], ['due', 'Unpaid'], ['paid', 'Paid'], ['quote', 'Quotations']].map(([k, label]) =>
-        h('button', { type: 'button', 'data-k': k, class: k === status ? 'on' : '', text: label, onclick: () => { status = k; pills.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); load(true).catch((e) => toast(e.message)); } })));
-    const sum = h('p', { class: 'note' });
-    const tbody = h('tbody');
-    const more = h('button', { type: 'button', class: 'btn', text: 'Load more', hidden: true, onclick: () => load(false).catch((e) => toast(e.message)) });
-    const detail = h('div');
-    let timer;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { search = input.value.trim(); load(true).catch((e) => toast(e.message)); }, 300); });
-    box.replaceChildren(h('div', { class: 'bar' }, [input]), pills, sum, h('div', { class: 'scroll' }, h('table', {}, [
-        h('thead', {}, h('tr', {}, ['Bill', 'Customer', 'Depth', 'Total', 'Paid', 'Due'].map((t, i) => h('th', { class: i >= 2 ? 'num' : '', text: t })))), tbody])), more, detail);
-    async function load(reset) {
-        if (reset) { offset = 0; tbody.replaceChildren(); detail.replaceChildren(); }
-        const r = await rpc('drillrig_admin_bills', { p_company: id, p_search: search || null, p_status: status, p_limit: 50, p_offset: offset });
-        offset += r.rows.length;
-        sum.textContent = `${num(r.total)} ${status === 'quote' ? 'quotations' : 'bills'} · billed ${inrS(r.sum.billed)} · received ${inrS(r.sum.received)} · due ${inrS(r.sum.due)}`;
-        if (!r.rows.length && reset) tbody.replaceChildren(h('tr', {}, h('td', { colspan: 6, class: 'empty', text: 'No bills found' })));
-        tbody.append(...r.rows.map((b) => h('tr', { class: 'click', tabindex: 0, onclick: () => showBill(b), onkeydown: (e) => { if (e.key === 'Enter') showBill(b); } }, [
-            h('td', {}, [h('strong', { text: b.bill_no || '—' }), h('span', { class: 'sub', text: [b.day ? day(b.day) : '', b.rig].filter(Boolean).join(' · ') })]),
-            h('td', {}, [h('strong', { text: b.customer || 'Direct bill' }), h('span', { class: 'sub', text: [b.phone, b.place].filter(Boolean).join(' · ') })]),
-            h('td', { class: 'num', text: b.depth ? `${num(b.depth)} ft` : '—' }),
-            h('td', { class: 'num', text: inr(b.total) }),
-            h('td', { class: 'num', text: inr(b.paid) }),
-            h('td', { class: 'num' }, Number(b.due) > 0 ? h('strong', { style: 'color:var(--bad)', text: inr(b.due) }) : (b.doc === 'quote' ? '—' : chip('free', 'Paid')))
-        ])));
-        more.hidden = offset >= r.total;
-    }
-    async function showBill(b) {
-        detail.replaceChildren(h('div', { class: 'muted', text: 'Loading bill…' }));
-        let full;
-        try { full = await rpc('drillrig_admin_bill', { p_company: id, p_bill: b.id }); } catch (e) { detail.replaceChildren(h('div', { class: 'empty', text: e.message })); return; }
-        const pays = Array.isArray(full.payments) ? full.payments : [];
-        detail.replaceChildren(h('div', { class: 'section card', style: 'margin-top:10px' }, [
-            h('h4', { text: `${full.billNo || b.bill_no} · ${full.custName || 'Direct bill'}` }),
-            h('div', { class: 'kv' }, [['Date', b.day ? day(b.day) : '—'], ['Place', full.custLocation || '—'], ['Phone', full.custPhone || '—'],
-                ['Depth', `${num(full.snapshot?.totalDepth)} ft`], ['Total', inr(b.total)], ['Paid', inr(b.paid)], ['Due', inr(b.due)], ['Made by', b.made_by || '—']]
-                .map(([k, v]) => h('div', {}, [h('span', { text: k }), v]))),
-            pays.length ? h('p', { class: 'note', text: 'Payments: ' + pays.map((p) => `${inr(p.amount)}${Number(p.discount) > 0 ? ` + ${inr(p.discount)} discount` : ''}${p.date ? ` on ${day(p.date)}` : ''}${p.mode ? ` (${p.mode})` : ''}`).join(', ') }) : null,
-            h('details', {}, [h('summary', { text: 'Full bill data (JSON)' }), h('pre', { style: 'white-space:pre-wrap;font-size:0.72rem;max-height:320px;overflow:auto', text: JSON.stringify(full, null, 2) })])
-        ]));
-        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-    await load(true);
-}
-
-async function bizCustomers(id, box) {
-    let search = '';
-    let offset = 0;
-    const input = h('input', { type: 'search', placeholder: 'Search name, phone, village', 'aria-label': 'Search customers' });
-    const note = h('p', { class: 'note' });
-    const tbody = h('tbody');
-    const more = h('button', { type: 'button', class: 'btn', text: 'Load more', hidden: true, onclick: () => load(false).catch((e) => toast(e.message)) });
-    let timer;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { search = input.value.trim(); load(true).catch((e) => toast(e.message)); }, 300); });
-    box.replaceChildren(h('div', { class: 'bar' }, [input]), note, h('div', { class: 'scroll' }, h('table', {}, [
-        h('thead', {}, h('tr', {}, ['Customer', 'Bills', 'Billed', 'Due', 'Last bill'].map((t, i) => h('th', { class: i ? 'num' : '', text: t })))), tbody])), more);
-    async function load(reset) {
-        if (reset) { offset = 0; tbody.replaceChildren(); }
-        const r = await rpc('drillrig_admin_customers', { p_company: id, p_search: search || null, p_limit: 50, p_offset: offset });
-        offset += r.rows.length;
-        note.textContent = `${num(r.total)} customers · biggest due first`;
-        if (!r.rows.length && reset) tbody.replaceChildren(h('tr', {}, h('td', { colspan: 5, class: 'empty', text: 'No customers found' })));
-        tbody.append(...r.rows.map((c) => h('tr', {}, [
-            h('td', {}, [h('strong', { text: c.name || '—' }), h('span', { class: 'sub', text: [c.phone, c.village].filter(Boolean).join(' · ') })]),
-            h('td', { class: 'num', text: num(c.bills) }),
-            h('td', { class: 'num', text: inrS(c.billed), title: inr(c.billed) }),
-            h('td', { class: 'num' }, Number(c.due) > 0 ? h('strong', { style: 'color:var(--bad)', text: inrS(c.due), title: inr(c.due) }) : '—'),
-            h('td', { class: 'num', text: c.last_day ? day(c.last_day) : '—' })
-        ])));
-        more.hidden = offset >= r.total;
-    }
-    await load(true);
-}
-
-function rigRow(r, reload) {
-    const trial = h('input', { type: 'date', value: ymd(r.trial_ends_at), 'aria-label': `${r.name} free until` });
-    const paid = h('input', { type: 'date', value: ymd(r.paid_until), 'aria-label': `${r.name} paid until` });
-    const save = async (args) => {
-        await write('drillrig_admin_set_rig_dates', { p_rig: r.id, p_trial_ends_at: null, p_paid_until: null, p_clear_paid: false, ...args });
-        toast(`${r.name} updated`);
-        reload();
-    };
-    const addMonths = (n) => {
-        const base = Math.max(Date.now(), Date.parse(r.paid_until || '') || 0);
-        const d = new Date(base); d.setMonth(d.getMonth() + n);
-        return save({ p_paid_until: endOfDayIst(d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) });
-    };
-    return h('tr', { class: 'rig-row' }, [
-        h('td', {}, [h('strong', { text: r.name }), h('span', { class: 'sub', text: r.bill_prefix })]),
-        h('td', {}, [chip(r.state), r.archived_at ? null : validBadge(validOf(r), true)]),
-        h('td', { text: num(r.bills) }),
-        h('td', {}, h('div', { class: 'rig-dates' }, [
-            h('label', { class: 'muted', text: 'Free' }), trial, h('label', { class: 'muted', text: 'Paid' }), paid,
-            h('button', { type: 'button', class: 'btn', text: 'Save', onclick: () => save({ p_trial_ends_at: endOfDayIst(trial.value), p_paid_until: endOfDayIst(paid.value), p_clear_paid: !paid.value }) }),
-            h('button', { type: 'button', class: 'btn', text: '+1 month paid', onclick: () => addMonths(1) }),
-            h('button', { type: 'button', class: 'btn', text: '+12 months', onclick: () => addMonths(12) })
-        ]))
-    ]);
-}
-
-function activityList(items) {
-    if (!items?.length) return h('div', { class: 'muted', text: 'No activity yet (or 0004 not installed).' });
-    return h('div', { class: 'scroll' }, h('table', {}, h('tbody', {}, items.map((a) => h('tr', {}, [
-        h('td', { text: when(a.at) }), h('td', { text: `${a.action} ${a.kind}` }),
-        h('td', { text: a.summary?.billNo || a.summary?.name || a.record_id }), h('td', { class: 'muted', text: a.by || '' })])))));
-}
-
-async function exportBusiness(id, name) {
-    const data = await rpc('drillrig_admin_export', { p_company: id });
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `drillrig-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json` });
-    document.body.append(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast(`Exported ${num(data.records.length)} records`);
 }
 
 /* ---------- users ---------- */
@@ -1144,8 +915,11 @@ function bizReminder(b) {
 function validityActions({ company, rig, name, until, phone, reminder, reload, compact, noOpen }) {
     const custom = h('input', { type: 'number', inputmode: 'numeric', min: -3650, max: 3650, placeholder: 'days', 'aria-label': 'Days to add', class: 'days-in' });
     const date = h('input', { type: 'date', 'aria-label': 'Valid till', value: until ? ymd(new Date(until).toISOString()) : '', class: 'date-in' });
+    let busy = false; // two quick taps on +30 must not add 60
     const run = async (fn, args, msg) => {
-        try { await write(fn, args); toast(msg); reload(); paintTabBadges(); } catch (e) { toast(e.message); }
+        if (busy) return;
+        busy = true;
+        try { await write(fn, args); toast(msg); await reload(); paintTabBadges(); } catch (e) { toast(e.message); } finally { busy = false; }
     };
     const add = (days) => {
         if (!days) { toast('Type the number of days'); return; }
@@ -1534,7 +1308,7 @@ async function coupons() {
     const newBtn = h('button', { type: 'button', class: 'btn primary', text: '+ New coupon', onclick: () => openForm(null) });
     function couponSheet(c) {
         const [st, label] = couponState(c);
-        const share = `Use code ${c.code} in DrillRig (Settings → Team & Rigs → Offers) to get ${offerText(c)}. https://drillrig.in`;
+        const share = `Use code ${c.code} in DrillRig (Menu → My plan → Coupon code) to get ${offerText(c)}. https://drillrig.in`;
         const toggle = async () => {
             try { await write('drillrig_admin_save_coupon', { p: { ...c, active: !c.active } }); toast(`${c.code} ${c.active ? 'off' : 'on'}`); closeSheet(); load(); } catch (e) { toast(e.message); }
         };
@@ -1690,7 +1464,8 @@ async function fleet() {
             body: [
                 kv([['Business', h('button', { type: 'button', class: 'link', text: r.company_name, onclick: () => openBusiness(r.company_id) })],
                     ['Vehicles', num(r.vehicle_count)], ['Rig added', day(r.created_at)], ['Trial ends', r.trial_ends_at ? day(r.trial_ends_at) : '—'], ['Paid till', r.paid_until ? day(r.paid_until) : '—']]),
-                sheetSection('Vehicles', r.vehicles.length ? r.vehicles.map(vehicleCard) : h('div', { class: 'empty', text: 'No vehicles added yet' }), 'Value and loan stay private to the owner.')
+                sheetSection('Vehicles', r.vehicles.length ? r.vehicles.map(vehicleCard) : h('div', { class: 'empty', text: 'No vehicles added yet' }), 'Value and loan stay private to the owner.'),
+                h('button', { type: 'button', class: 'btn', text: 'Bills, feet and work log of this rig', onclick: () => openBusiness(r.company_id, { view: 'rigs', rig: r.rig_id }) })
             ] });
     };
     const flat = rows.flatMap((r) => r.vehicles.map((v) => ({ ...v, r })));
@@ -1842,14 +1617,14 @@ async function referrals() {
     } }, [
         h('div', { class: 'card-head' }, [h('h2', { text: 'Referral rules' }), h('label', { class: 'check' }, [on, h('span', { text: 'Referrals on' })])]),
         h('div', { class: 'form-grid' }, [
-            field('Referrer gets (days)', inputs.referrer_days, 'Added to every rig of the business that shared the code'),
-            field('New business gets (days)', inputs.referee_days, 'Added at once when they enter the code (0 = nothing)'),
-            field('Referrer is rewarded after', inputs.min_bills, 'bills made by the new business'),
+            field('Referrer gets (days)', inputs.referrer_days, 'With 1 working rig. More rigs share it: at 30, 2 rigs get 20 each, 3 get 17, 4 get 15. Friend 3, 5 and 10 give double'),
+            field('New business gets (days)', inputs.referee_days, 'Added after the bills below (0 = nothing)'),
+            field('Both get them after', inputs.min_bills, 'real bills of the new business, on 2 or more days'),
             field('Code can be entered within', inputs.new_business_days, 'days of the new business joining'),
-            field('Max rewards per referrer', inputs.max_rewards)
+            field('Max friends in a year', inputs.max_rewards, 'for one business (0 = no limit)')
         ]),
         h('div', { class: 'bar' }, [h('button', { type: 'submit', class: 'btn primary', text: 'Save rules' }),
-            h('span', { class: 'note', text: 'Each business finds its code in Settings → Team & Rigs → Offers. Link: drillrig.in/?ref=CODE' })])
+            h('span', { class: 'note', text: 'Each business finds its code in Menu → Refer and earn. Link: drillrig.in/?ref=CODE' })])
     ]);
     const rows = r.rows || [];
     const refChip = (x) => chip(x.status === 'rewarded' ? 'free' : x.status === 'pending' ? 'paid' : 'ended', x.status === 'rewarded' ? `Rewarded +${x.referrer_days}d` : x.status === 'pending' ? 'Waiting' : 'Rejected');
@@ -1897,7 +1672,7 @@ async function referrals() {
 async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
-        view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers',
+        view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
         extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
@@ -1912,7 +1687,7 @@ async function log() {
         openSheet({
             title: label[l.action] || l.action, mono: iconOf(l.action), sub: l.company || l.target || '(deleted)',
             body: [
-                kv([['When', `${when(l.at)} · ${full(l.at)}`, true], ['Admin', l.admin || '—', true], ['Business', l.company || '(deleted)'], ['Target', l.target && l.target !== l.company ? l.target : null]]),
+                kv([['When', `${when(l.at)} · ${full(l.at)}`, true], ['Admin', l.admin || '—', true], ['Business', l.company ? h('button', { type: 'button', class: 'link', text: l.company, onclick: () => openBusiness(l.company_id) }) : '(deleted)'], ['Target', l.target && l.target !== l.company ? l.target : null]]),
                 Object.keys(d).length ? sheetSection('Details', kv(Object.entries(d).map(([k, v]) => [k.replace(/_/g, ' '), typeof v === 'object' && v !== null ? h('pre', { text: pretty(v) }) : pretty(v), typeof v === 'object']))) : null
             ]
         });
@@ -1930,6 +1705,7 @@ async function log() {
 }
 
 const pageUi = { h, body, num, when, day, cachedRpc, write, toast, slot3d, rowItem, rowsOf, openSheet, kv, segmented, contactBtns, saveCsv, waLink, firstName: smsFirstName, go, openBusiness, firstBillText: waFirstText, view: viewPrefs, rememberView, osLabel: (o) => OS_LABEL[o] || o };
+const bizUi = businessPages({ ...pageUi, inr, inrS, mb, ymd, iso, rpc, sheetSection, statTile, avatar, chip, validBadge, validOf, validityActions, vehicleCard, endOfDayIst, monthLabel, isMissing, openLayer, watchLayer, closeSheet, currentTab: () => current });
 const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
 start().catch(fail);

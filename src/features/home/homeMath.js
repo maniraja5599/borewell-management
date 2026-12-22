@@ -1,7 +1,7 @@
 // Home (Dashboard) numbers (owner 19 Dec 2026, canvas "Dashboard options": D in the B look).
 // Pure: bills and cash in, figures out. The Home page and its "See" pages read these.
 import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
-import { monthOf, groupOf } from '../money/moneyMath.js';
+import { addMonths, gotIn, groupOf, monthOf } from '../money/moneyMath.js';
 
 const DAY = 86400000;
 const live = (b) => b && !b.deleted && !b.isSample && !b.sample;
@@ -62,15 +62,37 @@ export function workFor({ bills = [], cash = [], month }) {
     };
 }
 
-/** Billed and bores per month, oldest first (for people who do not see profit). */
-export function billedTrend(bills, month, n = 6, addMonths) {
-    const out = [];
-    for (let i = n - 1; i >= 0; i--) {
-        const m = addMonths(month, -i);
-        const mine = (bills || []).filter((b) => live(b) && isInvoice(b) && monthOf(billDay(b)) === m);
-        out.push({ month: m, billed: mine.reduce((t, b) => t + totalOf(b), 0), bores: mine.length });
+/** Today: bores and feet of final bills dated today, money got and spent today (SQL 0044 company_today counts the same). */
+export function todayFor({ bills = [], cash = [], day }) {
+    const mine = (bills || []).filter((b) => live(b) && isInvoice(b));
+    const now = mine.filter((b) => String(billDay(b)).slice(0, 10) === day);
+    return {
+        bores: now.length,
+        feet: Math.round(now.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0)),
+        got: gotIn(mine, (d) => String(d).slice(0, 10) === day),
+        spent: (cash || []).reduce((t, e) => t + (groupOf(e) && String(e.date).slice(0, 10) === day ? Math.round(Number(e.amount)) : 0), 0)
+    };
+}
+
+/** The months of the chart, oldest first: n months ending now, or ending at the chosen month when it is older. */
+export function chartMonths(month, now, n = 6) {
+    const end = month > addMonths(now, -n) ? now : month;
+    return Array.from({ length: n }, (_, i) => addMonths(end, i - n + 1));
+}
+
+/** Average depth by place, from own final bills: the places with most bores first. */
+export function depthByPlace(bills, max = 5) {
+    const by = new Map();
+    for (const b of bills || []) {
+        const ft = Number(b?.snapshot?.totalDepth) || 0;
+        const place = String(b?.custLocation || '').replace(/\s+/g, ' ').trim();
+        if (!live(b) || !isInvoice(b) || ft <= 0 || !place) continue;
+        const k = place.toLowerCase();
+        const x = by.get(k) || { place, n: 0, sum: 0 };
+        x.n += 1; x.sum += ft;
+        by.set(k, x);
     }
-    return out;
+    return [...by.values()].map((x) => ({ place: x.place, n: x.n, avg: Math.round(x.sum / x.n) })).sort((a, b) => b.n - a.n || b.avg - a.avg).slice(0, max);
 }
 
 /** "₹4.85L", "₹72K", "₹950": short money for the three boxes. */

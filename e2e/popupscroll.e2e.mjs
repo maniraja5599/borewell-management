@@ -6,7 +6,7 @@ const { p, OUT, check, app, step, freshCompany, finish } = await startHarness('p
 const state = () => app(() => {
     const sel = '.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop, .bpp-overlay, .dup-bill-overlay, .logo-crop-overlay, .unsaved-overlay, .ob-overlay, .rw-backdrop';
     const open = [...document.querySelectorAll(sel)].some((o) => o.getClientRects().length > 0);
-    return { lock: document.documentElement.classList.contains('popup-open'), open, y: Math.round(scrollY) };
+    return { lock: document.documentElement.classList.contains('popup-open'), open, y: Math.round(scrollY || document.body.scrollTop) };
 });
 const tab = (id) => app((t) => window.boreBillApp.switchTab(t), id);
 // A swipe = mouse wheel at a point on the screen (the browser scrolls what is under it).
@@ -23,11 +23,11 @@ await step('PS1 no popup → the page is not locked, on every tab', async () => 
     }
 });
 await step('PS2 Menu scrolls by itself (the test can see a scroll)', async () => {
-    await tab('tab-brand'); await app(() => { scrollTo(0, 0); document.body.style.minHeight = '3000px'; }); await wait(300);
+    await tab('tab-brand'); await app(() => { (document.documentElement.classList.contains('page-box') ? document.body : window).scrollTo(0, 0); document.querySelector('.app-main').style.minHeight = '3000px'; }); await wait(300);
     await wheel(200, 400, 500);
     const s = await state();
     check('PS2 page moved with no popup', s.y > 100, s);
-    await app(() => scrollTo(0, 0)); await wait(200);
+    await app(() => (document.documentElement.classList.contains('page-box') ? document.body : window).scrollTo(0, 0)); await wait(200);
 });
 await step('PS3 Help guide open: lock on; a swipe on the title or the dark part does not move the page', async () => {
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Help guide/.test(b.textContent)).click());
@@ -55,7 +55,7 @@ await step('PS5 close → lock off, the page scrolls again', async () => {
     check('PS5a lock off', !s.lock && !s.open, s);
     await wheel(200, 400, 500);
     check('PS5b page scrolls again', (await state()).y > 100, await state());
-    await app(() => { scrollTo(0, 0); document.body.style.minHeight = ''; });
+    await app(() => { (document.documentElement.classList.contains('page-box') ? document.body : window).scrollTo(0, 0); document.querySelector('.app-main').style.minHeight = ''; });
 });
 await step('PS6 old popups (shown with display:flex) lock too', async () => {
     await app(() => { document.getElementById('deleteConfirmModalOverlay').style.display = 'flex'; }); await wait(300);
@@ -64,12 +64,12 @@ await step('PS6 old popups (shown with display:flex) lock too', async () => {
     check('PS6b old popup closed: lock off', !(await state()).lock, await state());
 });
 await step('PS7 the page stays where it was after the popup closes', async () => {
-    await tab('tab-brand'); await app(() => { document.body.style.minHeight = '3000px'; scrollTo(0, 700); }); await wait(300);
+    await tab('tab-brand'); await app(() => { document.querySelector('.app-main').style.minHeight = '3000px'; (document.documentElement.classList.contains('page-box') ? document.body : window).scrollTo(0, 700); }); await wait(300);
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Help guide/.test(b.textContent))?.click()); await wait(700);
     const during = await state();
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(500);
     const after = await state();
     check('PS7 same place while open and after closing', during.lock && during.y === after.y && after.y > 600 && !after.lock, { during, after });
-    await app(() => { scrollTo(0, 0); document.body.style.minHeight = ''; });
+    await app(() => { (document.documentElement.classList.contains('page-box') ? document.body : window).scrollTo(0, 0); document.querySelector('.app-main').style.minHeight = ''; });
 });
 await finish();

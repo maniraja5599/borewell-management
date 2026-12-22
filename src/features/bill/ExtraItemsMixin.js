@@ -3,6 +3,7 @@
 // engine (core/slabEngine.js normalizeExtraItems) works out the amount. Rows live in
 // this.state.extraItems, so they are kept in the draft, saved with the bill and synced like it.
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { extraItemLabel } from './extraItemLabel.js';
 import { EXTRA_ITEM_UNITS, normalizeExtraItems } from '../../core/slabEngine.js';
 
 const MAX_ROWS = 12;
@@ -231,10 +232,7 @@ export class ExtraItemsMixin {
 
     /** "8" MS pipe (40 ft × ₹550/ft)" — or just the name when it is a single amount. */
     extraItemBillLabel(it) {
-        const qty = Number(it?.qty) || 0;
-        if (qty <= 0) return it?.name || 'Other item';
-        const q = Number.isInteger(qty) ? qty : Number(qty.toFixed(2));
-        return `${it.name} (${q} ${it.unit} × ₹${Number(it.rate).toLocaleString('en-IN')}/${it.unit})`;
+        return extraItemLabel(it);
     }
 
     /** Rows for a saved bill's card (bill detail popup, customer's bill list). */

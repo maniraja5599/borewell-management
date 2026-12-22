@@ -15,7 +15,7 @@ export class IosViewportMixin {
                 }
             }
             if (isAndroid) {
-                root.classList.add('android-device');
+                root.classList.add('android-device', 'page-box'); // page-box: see src/ui/pageScroll.js
             }
             if (isStandalone) {
                 root.classList.add('pwa-standalone');

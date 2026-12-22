@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pageScrollTo } from '../../ui/pageScroll.js';
 import { billPlaceFields } from '../customers/place.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
@@ -20,7 +21,7 @@ export class HistoryMixin {
             this.isBillPreviewOpen = false;
             this.isBillSavedAndReadyToShare = false;
             this.updateSavedBillViewModeUI();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            pageScrollTo({ top: 0, behavior: 'smooth' });
             this.showToast('✏️ Edit Mode enabled! Modify inputs & tap Preview & Update Bill.');
             return;
         }
@@ -81,7 +82,7 @@ export class HistoryMixin {
             }
         }
 
-        // Staff: a discount or a changed total may need the owner's OK first (Team & Rigs › Rules › Ask me first).
+        // Staff: a discount or a changed total may need the owner's OK first (Team › Rules › Ask me first).
         if (this.askBeforeBillSave?.(res, cName)) return;
 
         // Only save Customer to Customer Book if the user explicitly checked "Save to Customer Book" (Never by default!)

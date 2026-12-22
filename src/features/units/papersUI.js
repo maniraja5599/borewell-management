@@ -141,7 +141,7 @@ export function openPapers(app, { rigId = null } = {}) {
                 return el('label', { class: 'tt-chip' }, [r, el('span', { text: o.label })]);
             })) : null,
             ...groups.map(([name, rows, cls]) => el('div', { class: `tt-card pp-group ${cls}` }, [label(name, rows.length), ...rows.map((x) => row(x, list, today))])),
-            !all.length ? el('p', { class: 'tt-empty', text: 'No paper dates yet. Add them from Menu → Vehicles (Edit on each vehicle).' }) : null,
+            !all.length ? el('p', { class: 'tt-empty', text: 'No paper dates yet. Add them from Menu → Rigs & vehicles (Edit on each vehicle).' }) : null,
             noDate ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: `${noDate} paper${noDate === 1 ? '' : 's'} without a date. Add the dates with Edit on each vehicle.` })]) : null,
             el('p', { class: 'tt-note' }, [icon('bell'), el('span', { text: `The owner gets a card on Bills ${PAPER_DAYS} days before each date. Not printed on bills.` })])
         ].filter(Boolean));

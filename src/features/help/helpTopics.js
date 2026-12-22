@@ -62,7 +62,7 @@ export const HELP_TOPICS = [
             'Step 2 Who worked today? Everyone on the rig is ticked. Tap a name to untick. Ticked people get Present for that day. + Add adds staff.',
             'Step 3 Same bit and hammer? Check the bit size with − / +, then Yes, save. Changed bit or hammer opens the lists (+ Bit changed in this bore, New bit, New hammer).',
             'After saving: Needs attention shows compressor service, a bit at your size or a hammer past its feet. New Bill starts the next bill.',
-            'Team & Rigs → Rules → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip; Skip this time says what goes wrong first.'
+            'Menu → Team → Rules → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip; Skip this time says what goes wrong first.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
         ui: ['Add work details', 'Hour meter now?', 'Who worked today?', 'Same bit and hammer?', 'Yes, save', 'Changed bit or hammer', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Work log'],
@@ -115,7 +115,7 @@ export const HELP_TOPICS = [
         id: 'diesel-tank', group: 'money', icon: 'fuel', title: 'Diesel for each vehicle (tank left, low alert)',
         short: 'Pick the vehicle when you buy diesel. See about how much is left.',
         steps: [
-            'Menu → Vehicles → a vehicle → Diesel tank: type the tank size (rig lorry starts at 400 L) and when to warn (10%, 20%, 30% or litres).',
+            'Menu → Rigs & vehicles → a rig → a vehicle → Diesel tank: type the tank size (rig lorry starts at 400 L) and when to warn (10%, 20%, 30% or litres).',
             'Support lorry: choose if its diesel is used by the lorry or the compressor.',
             'Menu → Stock → Add purchase → Diesel: tap the vehicle, type litres, rate and the discount per litre if any. Only "You pay" goes to Expenses.',
             'More litres than the tank can take shows a red box: Make it the right litres, Change tank size, or tick Litres are right.',
@@ -368,31 +368,57 @@ export const HELP_TOPICS = [
         go: 'rates-items', words: 'other items extra ms pipe cap collar motor fitting welding chips add'
     },
     {
-        id: 'company', group: 'setup', icon: 'building-2', title: 'Business name, logo, UPI',
+        id: 'company', group: 'setup', icon: 'building-2', title: 'Business name and logo',
         short: 'What is printed on top of every bill.',
         steps: [
             'Tap Menu, then Company profile.',
             'Type your business name, mobile and address.',
-            'Add your logo and UPI ID (customers can pay by scanning).',
+            'Add your logo. For the UPI QR, see "UPI QR on your bill".',
             'Set your bill number prefix and the next bill number.'
         ],
         example: 'Prefix SM and next number 101: your next bill is SM-101, then SM-102.',
         ui: ['Company profile'],
-        go: 'company', words: 'company name logo upi gst phone address prefix bill number'
+        go: 'company', words: 'company name logo gst phone address prefix bill number'
     },
     {
-        id: 'team', group: 'setup', icon: 'users-round', title: 'Staff and more rigs',
+        id: 'team', group: 'setup', icon: 'users-round', title: 'Your team: who uses the app',
         short: 'Let your manager or office staff use DrillRig too.',
         steps: [
-            'Tap Menu, then Team & rigs.',
+            'Tap Menu, then Team.',
             'Tap App users, then Add person. Type their mobile number and send the link on WhatsApp.',
             'Choose what they do: manager (one rig), office staff or owner.',
-            'More than one rig? Tap Rigs, then Add rig. Each rig gets its own bill numbers and its own plan.',
             'Tap Rules to choose what managers and office staff can do.'
         ],
         example: 'Your office staff Murugan joins as "office": he can make bills but cannot delete them.',
-        ui: ['Team & rigs', 'App users', 'Add person', 'Add rig', 'Rules'],
+        ui: ['Team', 'App users', 'Add person', 'Rules'],
         go: 'team', words: 'staff team manager office driver rig invite worker'
+    },
+    {
+        id: 'rigs', group: 'setup', icon: 'truck', title: 'Rigs and vehicles',
+        short: 'Add a rig, change its name, hide it. Add, edit, move or remove a vehicle.',
+        steps: [
+            'Tap Menu, then Rigs & vehicles. Tap a rig to see its vehicles.',
+            'Tap ✏️ on a rig to change its name or bill prefix.',
+            'Tap Add. A vehicle for a rig you have needs no plan. A new rig gets its own bill numbers and its own plan: an extra charge later, free now.',
+            'Not using a rig? Tap ✏️, then Hide this rig. Its bills stay. Hidden rigs → Show again brings it back.',
+            'On a vehicle, ✏️ changes it. Which rig is it with? moves it to another rig. Remove this vehicle takes it out.'
+        ],
+        example: 'Rig 2 is sold: open Rigs & vehicles, ✏️ on Rig 2, Hide this rig. Its old bills are still in Bills, and no new bill goes on it.',
+        ui: ['Rigs & vehicles', 'Add', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
+        go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge'
+    },
+    {
+        id: 'upiqr', group: 'setup', icon: 'qr-code', title: 'UPI QR on your bill',
+        short: 'Type your UPI ID once. Every bill gets a QR.',
+        steps: [
+            'Tap Menu, then UPI QR.',
+            'Type your UPI ID (like 9876543210@ybl). The QR comes at once.',
+            'Scan it with another phone: your name must show. Then Save.',
+            'The customer scans the bill and pays you. Then enter the payment on the bill.'
+        ],
+        example: 'Only a mobile number does not work in a QR. In GPay tap your photo at the top: the UPI ID is under your name.',
+        ui: ['UPI QR', 'Your UPI ID'],
+        go: 'upi', words: 'upi qr code gpay phonepe paytm scan pay payment id'
     },
     {
         id: 'theme', group: 'setup', icon: 'palette', title: 'Bill colours',
@@ -403,16 +429,16 @@ export const HELP_TOPICS = [
         go: 'theme', words: 'colour color theme design'
     },
     {
-        id: 'offers', group: 'setup', icon: 'gift', title: 'Offers and free days',
-        short: 'Share your link: get free days when friends join.',
+        id: 'offers', group: 'setup', icon: 'gift', title: 'Refer and earn, My plan',
+        short: 'Free days when a friend joins. My plan shows till which day you can use DrillRig.',
         steps: [
-            'Tap Menu, then Team & rigs.',
-            'Open Offers & referrals.',
-            'Share your link with other rig owners. You get free days when they start billing.'
+            'Tap Menu, then Refer and earn. Share your link with another rig owner.',
+            'When they make 3 bills on 2 or more days, you both get free days. You see how far each friend is.',
+            'Menu, then My plan: the date for each rig, and how you got the days. A coupon code goes here too.'
         ],
-        example: 'A friend joins with your link and starts billing: you get free days added.',
-        ui: ['Offers & referrals'],
-        go: 'team', words: 'offer coupon referral free days share friend'
+        example: 'You have 1 rig. A friend joins and makes 3 bills: you get 30 days, they get 15 days.',
+        ui: ['Refer and earn', 'My plan'],
+        go: 'refer', words: 'offer coupon referral free days share friend plan validity till date subscription'
     },
     {
         id: 'backup', group: 'phone', icon: 'cloud', title: 'Backup and new phone',
@@ -459,7 +485,7 @@ export const HELP_TOPICS = [
             'Staff: to skip work details, change or remove a payment, or delete a bill, tap it as usual. Ask the owner opens; tap Ask now.',
             'Owner: the message comes at once. Tap Allow or Don\'t allow on it, or open 🔔 and answer under Needs your OK.',
             'After Allow, the change is done by itself. Only exactly what was asked is allowed.',
-            'Owner: Team & Rigs → Rules has a switch for each. Give a discount and Change a saved bill\'s total are off at first; turn them on and staff must ask before saving.'
+            'Owner: Menu → Team → Rules has a switch for each. Give a discount and Change a saved bill\'s total are off at first; turn them on and staff must ask before saving.'
         ],
         example: 'Kumar typed ₹5,000 but the customer paid ₹50,000. He taps ✏️, types 50000 and Save. You get "Kumar needs your OK"; tap Allow and the bill is right.',
         ui: ['Ask the owner', 'Ask now', 'Needs your OK', 'Allow', "Don't allow", 'Give a discount'],

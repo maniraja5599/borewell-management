@@ -26,17 +26,20 @@ export const KINDS = [
 // At once (owner, 22 Dec 2026; SQL 0038): only for owners, sent by the server when it happens.
 export const INSTANT = [
     ['bill', 'New bill', 'When staff save a bill', 'phone-user'], ['paid', 'Payment taken', 'Cash or UPI entered by staff', 'wallet'],
-    ['ask', 'Needs your OK', 'Allow or refuse from the message', 'key'], ['joined', 'Person joined', 'Someone accepted your invite', 'users']
+    ['ask', 'Needs your OK', 'Allow or refuse from the message', 'key'], ['joined', 'Person joined', 'Someone accepted your invite', 'users'],
+    ['today', 'Today\'s total', 'At 8 PM: feet, got and spent. Nothing on a day without work', 'trending-up']
 ];
 const INSTANT_KEYS = INSTANT.map((x) => x[0]);
 const DAILY_DEFAULT = ['papers', 'service', 'emi', 'payments', 'stock'];
 export const defaultKinds = (role) => (role === 'owner' ? [...DAILY_DEFAULT, ...INSTANT_KEYS] : [...DAILY_DEFAULT]);
-/** The kinds on this phone. Turned on before instant alerts existed (v < 2): an owner gets them too. */
+/** The kinds on this phone. Turned on before instant alerts existed (v < 2): an owner gets them too.
+ *  Before "Today's total" (v < 3): an owner who gets new bills gets it too, as SQL 0044 does on the server. */
 export function kindsOf(s, role) {
     if (!Array.isArray(s?.kinds)) return defaultKinds(role);
     const daily = s.kinds.filter((k) => !INSTANT_KEYS.includes(k));
     if (role !== 'owner') return daily;
-    return (s.v || 1) < 2 ? [...daily, ...INSTANT_KEYS] : [...s.kinds];
+    if ((s.v || 1) < 2) return [...daily, ...INSTANT_KEYS];
+    return (s.v || 1) < 3 && s.kinds.includes('bill') && !s.kinds.includes('today') ? [...s.kinds, 'today'] : [...s.kinds];
 }
 // Reminder card on Bills → kind of message.
 export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'stock', hammerServiceCard: 'service', dieselLowCard: 'stock', readingsCard: 'readings' };
@@ -121,7 +124,7 @@ export async function turnOn(app, { hour = 8, kinds = kindsOf(read(), getRole())
     const j = sub.toJSON();
     const r = await rpc('drillrig_push_save', { p_company: getAccess().companyId, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_hour: hour, p_kinds: kinds });
     if (r && r.ok === false) throw new Error(r.error || 'Could not turn on reminders');
-    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, sig: '', v: getRole() === 'owner' ? 2 : 1 });
+    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, sig: '', v: getRole() === 'owner' ? 3 : 1 });
     await pushItems(true);
     return true;
 }
@@ -233,10 +236,10 @@ export function initPhoneReminders(app) {
         later();
     }, 1200);
     window.addEventListener('drillrig:vehicles-changed', later);
-    // Alerts already on, from before instant alerts (v < 2): the owner's phone gets the new kinds, once.
+    // Alerts already on, from before a new kind (v < 3): the owner's phone gets it, once.
     setTimeout(async () => {
         const s = read();
-        if (!s.on || (s.v || 1) >= 2 || getRole() !== 'owner' || !supported() || Notification.permission !== 'granted') return;
+        if (!s.on || (s.v || 1) >= 3 || getRole() !== 'owner' || !supported() || Notification.permission !== 'granted') return;
         try { await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, 'owner') }); } catch { /* next time */ }
     }, 6000);
     // Tap on the message: the Notifications page.

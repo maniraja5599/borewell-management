@@ -1,4 +1,4 @@
-// "Ask the owner" (owner, 22 Dec 2026, canvas "Team & Rigs" N1 / N2):
+// "Ask the owner" (owner, 22 Dec 2026, canvas "Team" N1 / N2):
 //   staff  askOwner(app, question)     a small page: what, why (optional), Ask → waits for the answer
 //   owner  askCards(app)               "Needs your OK" on the Notifications page: Allow / Don't allow
 //          (the same two buttons are on the phone message: public/sw.js → edge function drillrig-push)

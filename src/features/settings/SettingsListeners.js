@@ -1,4 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pageScrollTo } from '../../ui/pageScroll.js';
+import { openUpiQr } from './upiQr.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { badPhonesInList } from '../../core/phone.js';
 
@@ -48,7 +50,7 @@ export class SettingsListeners {
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
             try { window.lucide.createIcons(); } catch (_) {}
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        pageScrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // One-line summaries under the menu rows show what is set today.
@@ -186,10 +188,12 @@ export class SettingsListeners {
             this.calculateAndRender();
         });
 
+        document.getElementById('brandUpiOpenBtn')?.addEventListener('click', () => openUpiQr(this));
+
         const brandInputIds = [
             'brandCompanyName', 'brandCompanyTagline', 'brandCompanyPhones',
             'brandBillPrefix', 'brandNextQuoteSeq', 'brandNextBillSeq',
-            'brandCompanyAddress', 'brandWebsite', 'brandGstNumber', 'brandUpiId', 'brandUpiName',
+            'brandCompanyAddress', 'brandWebsite', 'brandGstNumber',
             'brandTermsNote', 'brandFinalBillTermsNote'
         ];
         // Company phone numbers: a quiet warning under the box when one is not a real mobile / landline
@@ -356,7 +360,7 @@ export class SettingsListeners {
             this.applyBrandToUI();
             this.syncAutoBillNumber(true);
             this.calculateAndRender();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            pageScrollTo({ top: 0, behavior: 'smooth' });
             this.showToast('🏢 Company Profile Saved & Applied!');
         });
 

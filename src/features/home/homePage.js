@@ -1,13 +1,15 @@
 // Home = the Dashboard tab (owner 19 Dec 2026, canvas "Dashboard options").
 // v3 (owner 19 Dec 2026: "no question sentences, numbers only; B list with A's bars; compact"):
 //   • N2 bar: the most important reminder; "+N more" opens Notifications.
-//   • To collect (all bills): fixed card, tap = who owes and how old.
+//   • Today: feet, got, spent (owner, 22 Dec 2026, Home A: "something new to see every time").
+//   • Chart card, ◀ Month ▶, 6 months, tap a bar = that month: Money (Got / Spent, Balance next to the
+//     month before, Billed · Got · Spent) · Feet · Depth (average by place, from own bills).
+//     Others with Reports see Got only.
+//   • To collect (all bills) with the two oldest dues and Call; tap = who owes and how old.
 //   • Cash in hand (owner, 20 Dec 2026): company cash now, with whom (me, each manager); tap a name =
 //     Expenses with only their lines; hand-overs waiting for "Received ✓".
-//   • ◀ Month ▶ list: Billed · Got · Spent with small bars, then Balance (Got − Spent) of this month
-//     next to last month's balance. Others with Reports: Billed · Got only.
 //   • Stock & tools (with "stock"): Diesel tank bar, casing pipes left, bits (size), hammer (feet left).
-//   • Big + New Bill.  • Full report (dashboard.html).
+//   • Refer line: the friend closest to the free days.  • Big + New Bill.  • Full report (dashboard.html).
 // A brand-new user never lands here: the app opens on Home only after the first bill is saved, and
 // only when no bill is being typed (owner: a first user must not be confused).
 import { el, openSheet } from '../../ui/sheet.js';
@@ -18,7 +20,7 @@ import { readTools } from '../tools/toolsUI.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
 import { moneyFor, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
-import { hasFirstBill, duesSummary, workFor, billedTrend, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
+import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { multiRig, billRigId } from '../team/rigFilter.js';
 import { stockFor, rigList } from '../stock/stockHub.js';
@@ -31,6 +33,8 @@ import { openTools } from '../tools/toolsUI.js';
 import { toolLimits } from '../tools/toolsMath.js';
 import { toolFeet, lifeInfo } from '../tools/toolLife.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
+import { cachedRewards, loadRewards, nextFriend } from '../team/rewardsStore.js';
+import { canRefer, remindText } from '../team/referPage.js';
 
 export const HOME_OFF_KEY = 'drillrig_home_start_off'; // tests only: keep New Bill as the start screen
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -51,7 +55,7 @@ export function initHome(app) {
     if (typeof document === 'undefined' || !app) return;
     const panel = document.getElementById('tab-home');
     if (!panel) return;
-    const st = { month: thisMonth() };
+    const st = { month: thisMonth(), view: 'money' };
 
     const data = () => ({ bills: app.history || [], cash: readCash(), tools: readTools() });
 
@@ -176,6 +180,112 @@ export function initHome(app) {
         ]);
     }
 
+    function todayCard(d, owner) {
+        const t = todayFor({ ...d, day: ymd() });
+        const box = (v, l) => el('span', {}, [el('strong', { text: v }), el('small', { text: l })]);
+        const none = !t.bores && !t.got && !(owner && t.spent);
+        return el('div', { class: 'hm-card hm-today' }, [
+            el('small', { class: 'hm-lbl', text: 'Today' }),
+            none ? el('p', { class: 'hm-empty', text: 'Nothing entered yet today.' }) : el('div', { class: 'hm-t3' }, [
+                box(`${t.feet.toLocaleString('en-IN')} ft`, `${t.bores} bore${t.bores === 1 ? '' : 's'}`), box(inr(t.got), 'Got'), owner ? box(inr(t.spent), 'Spent') : null])
+        ]);
+    }
+
+    const setMonth = (m) => { st.month = m; render(); };
+    /** 6 months of bars; every month is a button (its numbers are read out), the chosen one is bold. */
+    function bars(months, series, label, valueOf) {
+        const max = Math.max(1, ...months.flatMap((m) => series.map((x) => x.of(m))));
+        return el('div', { class: 'hm-ch' }, months.map((m) => {
+            const on = m === st.month;
+            return el('button', { type: 'button', class: `hm-ch-m${on ? ' is-on' : ''}`, 'aria-pressed': String(on), 'aria-label': `${monthLong(m)}: ${label(m)}`, onclick: () => setMonth(m) }, [
+                el('span', { class: 'hm-ch-b', 'aria-hidden': 'true' }, [
+                    on ? el('em', { text: valueOf(m) }) : null,
+                    ...series.map((x) => { const v = Math.max(0, x.of(m)); return el('i', { class: x.cls, style: `height:${v ? Math.max(2, (v / max) * 84).toFixed(1) : 0}%` }); })
+                ]),
+                el('small', { 'aria-hidden': 'true', text: monthShort(m) })
+            ]);
+        }));
+    }
+    const diff = (now, was, prev, show) => el('span', { class: `hm-diff${now > was ? ' is-green' : ''}`, text: now === was ? `Same as ${monthShort(prev)}` : `${show(Math.abs(now - was))} ${now > was ? 'more' : 'less'} than ${monthShort(prev)}` });
+
+    function chartCard(d, owner) {
+        const now = thisMonth();
+        const atNow = st.month >= now;
+        const prev = addMonths(st.month, -1);
+        const months = chartMonths(st.month, now);
+        const memo = new Map();
+        const of = (m) => { if (!memo.has(m)) memo.set(m, { ...moneyFor({ ...d, month: m }), work: workFor({ ...d, month: m }) }); return memo.get(m); };
+        const m = of(st.month);
+        const w = m.work;
+        const tab = (k, text) => el('button', { type: 'button', 'aria-pressed': String(st.view === k), class: st.view === k ? 'is-on' : '', text, onclick: () => { st.view = k; render(); } });
+        const monthBar = el('div', { class: 'hm-month' }, [
+            el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Month before', text: '◀', onclick: () => setMonth(prev) }),
+            el('strong', { text: monthLong(st.month) }),
+            el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Next month', text: '▶', disabled: atNow, onclick: () => { if (!atNow) setMonth(addMonths(st.month, 1)); } })
+        ]);
+        const key = (cls, text) => el('span', {}, [el('i', { class: cls, 'aria-hidden': 'true' }), text]);
+        const big = (label, value, cls, sub) => el('div', { class: 'hm-num' }, [el('small', { class: 'hm-lbl', text: label }), el('strong', { class: cls, text: value }), sub]);
+        let body;
+        if (st.view === 'depth') {
+            const list = depthByPlace(d.bills);
+            const max = Math.max(1, ...list.map((x) => x.avg));
+            body = [big('Average depth by place', '', 'is-off', el('span', { class: 'hm-diff', text: 'From your own bills. See it before you tell a price.' })),
+                ...(list.length ? list.map((x) => el('div', { class: 'hm-pl' }, [
+                    el('span', {}, [el('strong', { text: x.place }), el('small', { text: `${x.n} bore${x.n === 1 ? '' : 's'}` })]),
+                    el('i', { 'aria-hidden': 'true' }, [el('b', { style: `width:${Math.max(3, Math.round((x.avg / max) * 100))}%` })]),
+                    el('strong', { text: `${x.avg.toLocaleString('en-IN')} ft` })
+                ])) : [el('p', { class: 'hm-empty', text: 'Write the place in your bills. The average depth shows here.' })])];
+        } else if (st.view === 'feet') {
+            const ft = (x) => `${x.toLocaleString('en-IN')} ft`;
+            body = [monthBar, big('Drilled', ft(w.feet), '', diff(w.feet, of(prev).work.feet, prev, ft)),
+                bars(months, [{ cls: 'is-got', of: (x) => of(x).work.feet }], (x) => `${ft(of(x).work.feet)}, ${of(x).work.bores} bores`, (x) => of(x).work.feet.toLocaleString('en-IN')),
+                row({ name: 'Bores', value: String(w.bores), sub: w.bores ? `${ft(w.avgDepth)} each · ${inr(w.perFt)} per ft` : '', onclick: () => openWork(w) })];
+        } else {
+            const v = owner ? balanceOf(m) : m.got;
+            const was = owner ? balanceOf(of(prev)) : of(prev).got;
+            body = [monthBar,
+                big(owner ? 'Balance (Got − Spent)' : 'Got', inr(v), v < 0 ? 'is-red' : '', diff(v, was, prev, inr)),
+                bars(months, [{ cls: 'is-got', of: (x) => of(x).got }, ...(owner ? [{ cls: 'is-spent', of: (x) => of(x).spent }] : [])],
+                    (x) => `Got ${inr(of(x).got)}${owner ? `, Spent ${inr(of(x).spent)}` : ''}`, (x) => shortInr(of(x).got)),
+                owner ? el('div', { class: 'hm-key' }, [key('is-got', 'Got'), key('is-spent', 'Spent')]) : null,
+                row({ name: 'Billed', value: inr(m.billed), sub: `${w.bores} bore${w.bores === 1 ? '' : 's'} · ${w.feet.toLocaleString('en-IN')} ft`, onclick: () => openWork(w) }),
+                owner ? row({ name: 'Got', value: inr(m.got) }) : null,
+                owner ? row({ name: 'Spent', value: inr(m.spent), sub: m.groups[0] ? `Most: ${m.groups[0].label} ${inr(m.groups[0].amount)}` : '', onclick: () => openSpent(m) }) : null];
+        }
+        return el('div', { class: 'hm-card hm-mcard' }, [
+            el('div', { class: 'hm-tabs', role: 'group', 'aria-label': 'Charts' }, [tab('money', 'Money'), tab('feet', 'Feet'), tab('depth', 'Depth')]), ...body.filter(Boolean)]);
+    }
+
+    /** One customer who owes: Home (two oldest) and the To collect page. */
+    function dueRow(c, before = () => {}) {
+        return el('div', { class: 'hm-row' }, [
+            el('button', { type: 'button', class: 'hm-row-tx', onclick: () => { if (c.custId && app.openCustomerDetailModal) { before(); app.openCustomerDetailModal(c.custId); } } }, [
+                el('strong', { text: c.name }),
+                el('small', { class: c.days > 90 ? 'is-red' : c.days > 30 ? 'is-amber' : '', text: `${inr(c.due)} · ${c.days} day${c.days === 1 ? '' : 's'} old${c.bills > 1 ? ` · ${c.bills} bills` : ''}` })
+            ]),
+            c.phone ? el('a', { class: 'hm-call', href: `tel:${c.phone.replace(/\s+/g, '')}`, 'aria-label': `Call ${c.name}`, text: 'Call' }) : null
+        ]);
+    }
+
+    /** Refer line: my own free days first, then the friend closest to theirs, then one light line (after 3 bills). */
+    function referRow(d) {
+        if (!canRefer() || !app.openRefer) return null;
+        loadRewards().catch(() => { /* no signal: last known numbers */ });
+        const r = cachedRewards();
+        if (!r?.me) return null;
+        const line = (title, sub, side) => el('div', { class: 'hm-card hm-refer' }, [ic3('gift'),
+            el('button', { type: 'button', class: 'hm-row-tx', onclick: () => app.openRefer() }, [el('strong', { text: title }), el('small', { text: sub })]), side || null]);
+        const need = r.settings.min_bills;
+        const g = r.referred_by;
+        const bills = (n) => (n > 0 ? `${n} more bill${n === 1 ? '' : 's'}` : '1 more bill on another day');
+        if (g?.status === 'pending') return line(bills(need - g.bills), g.will_get ? `Then you get ${g.will_get} free days` : `Then ${g.name} gets free days`);
+        const f = nextFriend(r);
+        const each = r.me.days * (r.me.next_double ? 2 : 1);
+        if (f) return line(`${f.x.name}: ${f.left > 0 ? `${f.left} bill${f.left === 1 ? '' : 's'} left` : '1 more day'}`, `Then you get ${each} days${r.me.rigs > 1 ? ' on each rig' : ''}`,
+            el('a', { class: 'hm-call', href: `https://wa.me/?text=${encodeURIComponent(remindText(f.left))}`, target: '_blank', rel: 'noopener', text: 'Remind' }));
+        return d.bills.filter((b) => b && !b.deleted && !b.isSample && !b.sample).length >= 3 && r.me.left > 0 ? line(`${each} free days for each friend`, 'Share DrillRig with another rig owner', el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })) : null;
+    }
+
     function render() {
         if (!panel.classList.contains('active')) return;
         if (!canSeeHome()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [el('p', { class: 'hm-empty', text: 'Your owner has not given you reports.' })])); return; }
@@ -188,47 +298,26 @@ export function initHome(app) {
             ]));
             return;
         }
-        const now = thisMonth();
-        const m = moneyFor({ ...d, month: st.month });
-        const prevMonth = addMonths(st.month, -1);
-        const pm = moneyFor({ ...d, month: prevMonth });
         const dues = duesSummary(d.bills, ymd());
-        const w = workFor({ ...d, month: st.month });
-        const atNow = st.month >= now;
-        const max = Math.max(1, m.billed, m.got, owner ? m.spent : 0);
-        const bal = balanceOf(m);
-        const pbal = balanceOf(pm);
-        const moneyRows = [
-            row({ name: 'Billed', value: inr(m.billed), sub: `${w.bores} bore${w.bores === 1 ? '' : 's'} · ${w.feet.toLocaleString('en-IN')} ft`, pct: pctOf(m.billed, max), tone: 'is-blue', onclick: () => openWork(w) }),
-            row({ name: 'Got', value: inr(m.got), valueCls: 'is-green', pct: pctOf(m.got, max), tone: 'is-green' }),
-            owner ? row({ name: 'Spent', value: inr(m.spent), valueCls: 'is-amber', sub: m.groups[0] ? `Most: ${m.groups[0].label} ${inr(m.groups[0].amount)}` : '', pct: pctOf(m.spent, max), tone: 'is-amber', onclick: () => openSpent(m) }) : null
-        ];
         panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
             noticeBar(),
-            el('button', { type: 'button', class: 'hm-due', onclick: () => openDues(dues) }, [
-                ic3('wallet'),
-                el('span', { class: 'hm-due-tx' }, [
-                    el('small', { text: 'To collect · all bills' }),
-                    el('strong', { text: inr(dues.total) }),
-                    el('span', { text: dues.count ? `${dues.count} customer${dues.count === 1 ? '' : 's'}${dues.over90 ? ` · ${dues.over90} over 90 days` : ''}` : 'Nobody owes you. All paid.' })
+            todayCard(d, owner),
+            chartCard(d, owner),
+            el('div', { class: 'hm-card hm-collect' }, [
+                el('button', { type: 'button', class: 'hm-due', onclick: () => openDues(dues) }, [
+                    ic3('hand-coins'),
+                    el('span', { class: 'hm-due-tx' }, [
+                        el('small', { text: 'To collect · all bills' }),
+                        el('strong', { class: dues.total ? '' : 'is-none', text: inr(dues.total) }),
+                        el('span', { text: dues.count ? `${dues.count} customer${dues.count === 1 ? '' : 's'}${dues.over90 ? ` · ${dues.over90} over 90 days` : ''}` : 'Nobody owes you. All paid.' })
+                    ]),
+                    el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
                 ]),
-                el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
+                ...dues.customers.slice(0, 2).map((x) => dueRow(x))
             ]),
             cashCard(d),
-            el('div', { class: 'hm-card hm-mcard' }, [
-                el('div', { class: 'hm-month' }, [
-                    el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Month before', text: '◀', onclick: () => { st.month = prevMonth; render(); } }),
-                    el('strong', { text: monthLong(st.month) }),
-                    el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Next month', text: '▶', disabled: atNow, onclick: () => { if (!atNow) { st.month = addMonths(st.month, 1); render(); } } })
-                ]),
-                ...moneyRows.filter(Boolean),
-                owner ? el('button', { type: 'button', class: 'hm-bal', onclick: () => openMonths(d) }, [
-                    el('span', { class: 'hm-bal-now' }, [el('small', { text: `Balance · ${monthShort(st.month)}` }), el('strong', { class: bal < 0 ? 'is-red' : 'is-green', text: inr(bal) }), el('em', { text: 'Got − Spent' })]),
-                    el('span', { class: 'hm-bal-prev' }, [el('small', { text: `Last month · ${monthShort(prevMonth)}` }), el('strong', { class: pbal < 0 ? 'is-red' : '', text: inr(pbal) }),
-                        el('em', { class: bal >= pbal ? 'is-green' : 'is-red', text: bal === pbal ? 'Same' : `${bal > pbal ? '▲' : '▼'} ${shortInr(Math.abs(bal - pbal))}` })])
-                ]) : null
-            ]),
             can('stock') ? el('div', { class: 'hm-card hm-stock' }, [el('small', { class: 'hm-lbl', text: 'Stock & tools' }), ...stockRows()]) : null,
+            owner ? referRow(d) : null,
             el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') }),
             el('a', { class: 'hm-full', href: 'dashboard.html', text: 'Full report ›' })
         ]));
@@ -244,13 +333,7 @@ export function initHome(app) {
                 el('strong', { class: 'hm-big is-red', text: inr(dues.total) }),
                 el('div', { class: 'hm-chips' }, [chip(`0–30 days ${shortInr(b.fresh)}`, 'is-green'), chip(`31–90 days ${shortInr(b.mid)}`, 'is-amber'), chip(`90+ days ${shortInr(b.old)}`, 'is-red')])
             ]),
-            dues.customers.length ? el('div', { class: 'hm-card hm-list' }, dues.customers.map((c) => el('div', { class: 'hm-row' }, [
-                el('button', { type: 'button', class: 'hm-row-tx', onclick: () => { if (c.custId && app.openCustomerDetailModal) { sh.close(); app.openCustomerDetailModal(c.custId); } } }, [
-                    el('strong', { text: c.name }),
-                    el('small', { class: c.days > 90 ? 'is-red' : c.days > 30 ? 'is-amber' : '', text: `${inr(c.due)} · ${c.days} day${c.days === 1 ? '' : 's'} old${c.bills > 1 ? ` · ${c.bills} bills` : ''}` })
-                ]),
-                c.phone ? el('a', { class: 'hm-call', href: `tel:${c.phone.replace(/\s+/g, '')}`, 'aria-label': `Call ${c.name}`, text: 'Call' }) : null
-            ]))) : el('p', { class: 'hm-empty', text: 'Nobody owes you money. All bills are paid.' })
+            dues.customers.length ? el('div', { class: 'hm-card hm-list' }, dues.customers.map((c) => dueRow(c, () => sh.close()))) : el('p', { class: 'hm-empty', text: 'Nobody owes you money. All bills are paid.' })
         );
     }
 
@@ -282,37 +365,19 @@ export function initHome(app) {
         ]), el('a', { class: 'hm-link', href: 'dashboard.html', text: 'Full report: operators, bits, depth ›' }));
     }
 
-    function openMonths(d) {
-        const owner = isOwnerOrLocal();
-        const sh = openSheet({ title: 'Month by month', sub: owner ? 'Balance (Got − Spent), last 6 months' : 'Billed, last 6 months', ic: 'trending-up' });
-        const rows = owner ? [5, 4, 3, 2, 1, 0].map((i) => { const mo = addMonths(st.month, -i); const x = moneyFor({ ...d, month: mo }); return { month: mo, v: balanceOf(x), sub: `Got ${inr(x.got)} · Spent ${inr(x.spent)}` }; })
-            : billedTrend(d.bills, st.month, 6, addMonths).map((x) => ({ month: x.month, v: x.billed, sub: `${x.bores} bore${x.bores === 1 ? '' : 's'}` }));
-        const max = Math.max(1, ...rows.map((r) => Math.abs(r.v)));
-        sh.body.replaceChildren(
-            el('div', { class: 'hm-card' }, [el('div', { class: 'hm-chart', role: 'img', 'aria-label': rows.map((r) => `${monthShort(r.month)} ${inr(r.v)}`).join(', ') }, rows.map((r) => el('div', { class: `hm-col${r.v < 0 ? ' is-loss' : ''}${r.month === st.month ? ' is-on' : ''}` }, [
-                el('em', { text: shortInr(r.v) }),
-                el('i', { style: `height:${Math.max(4, Math.round((Math.abs(r.v) / max) * 90))}px` }),
-                el('small', { text: monthShort(r.month) })
-            ])))]),
-            el('div', { class: 'hm-card hm-list' }, rows.slice().reverse().map((r) => el('button', { type: 'button', class: 'hm-mrow', onclick: () => { st.month = r.month; sh.close(); render(); } }, [
-                el('span', {}, [el('strong', { text: monthLong(r.month) }), el('small', { text: r.sub })]),
-                el('b', { class: r.v < 0 ? 'is-red' : 'is-green', text: inr(r.v) })
-            ]))),
-            el('p', { class: 'hm-hint', text: 'Tap a month to see it on Home.' })
-        );
-    }
-
     app.renderHome = render;
     app.openHome = () => app.switchTab('tab-home');
+    // Tap on "Today's total" (8 PM message) with the app open.
+    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-home' && canSeeHome()) app.openHome(); });
     // Fresh numbers whenever Home is opened, a bill is saved or a reminder changes.
     const orig = app.switchTab.bind(app);
-    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-home') { st.month = thisMonth(); render(); } return r; };
+    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-home') { st.month = thisMonth(); st.view = 'money'; render(); } return r; };
     const box2 = document.getElementById('remindersBox');
     if (box2 && typeof MutationObserver !== 'undefined') {
         let t = 0;
         new MutationObserver(() => { clearTimeout(t); t = setTimeout(render, 300); }).observe(box2, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
     }
-    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
+    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:rewards-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
     // ⊞ Dashboard in the top bar opens Home (one Dashboard, not two).
     const dash = document.getElementById('headerDashboardBtn');

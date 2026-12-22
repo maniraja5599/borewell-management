@@ -40,8 +40,8 @@ export function usagePages(ui) {
 
     const four = (d) => {
         const t = todayOf(d);
-        return h('div', { class: 't4' }, [[t.came.length, 'Came'], [t.fresh.length, 'New'], [t.made.length, 'Made bills'], [t.bills, 'Bills']]
-            .map(([n, label]) => h('div', {}, [h('b', { text: num(n) }), h('small', { text: label })])));
+        return h('div', { class: 't4' }, [[t.came.length, 'Came', 'all'], [t.fresh.length, 'New', 'new'], [t.made.length, 'Made bills', 'bills'], [t.bills, 'Bills', 'bills']]
+            .map(([n, label, k]) => h('button', { type: 'button', 'aria-label': `${label} ${n}: see who`, onclick: () => { rememberView('usage', { ...(view.usage || {}), tab: 'today', today: k }); go('usage'); } }, [h('b', { text: num(n) }), h('small', { text: label })])));
     };
     /** 14 days: green came before, orange joined that day; the total on top of each bar. */
     function cameChart(d) {

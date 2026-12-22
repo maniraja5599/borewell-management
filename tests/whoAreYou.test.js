@@ -4,7 +4,7 @@ import { staffRequestText } from '../src/features/account/whoAreYou.js';
 describe('staff "add me" WhatsApp message', () => {
     it('has the steps for the owner and the staff details', () => {
         const t = staffRequestText({ name: 'Kumar S', email: 'kumar@gmail.com', phone: '+91 98765 43210' });
-        expect(t).toContain('Team & Rigs');
+        expect(t).toContain('Menu → Team → App users');
         expect(t).toContain('Name: Kumar S');
         expect(t).toContain('Mobile: +91 98765 43210');
         expect(t).toContain('Gmail: kumar@gmail.com');

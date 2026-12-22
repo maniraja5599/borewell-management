@@ -24,7 +24,7 @@ export function buildSavedBillPaper(app, item) {
     const esc = (v) => app.escapeHtml(String(v ?? ''));
     const inr = (n) => app.formatINR(Math.round(Number(n) || 0));
     const n = (v) => Math.round(Number(v) || 0);
-    const live = document.getElementById('printableBillCard');
+    const live = app.paperCard || document.getElementById('printableBillCard'); // paperCard: the admin console's own letterhead
 
     const card = document.createElement('div');
     card.className = 'bill-receipt-card bill-style-c saved-bill-paper';

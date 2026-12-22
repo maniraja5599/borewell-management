@@ -57,7 +57,7 @@ async function sendInstant() {
     let sent = 0;
     await Promise.all(subs.map(async (sub: any) => {
         const mine = rows.filter((r: any) => String(r.company_id) === String(sub.company_id) && (r.only_to
-            ? String(r.only_to) === String(sub.user_id)
+            ? String(r.only_to) === String(sub.user_id) && (r.kind !== 'today' || (sub.kinds || []).includes('today')) // each phone turns it off for itself
             : sub.role === 'owner' && String(r.not_to) !== String(sub.user_id) && (sub.kinds || []).includes(r.kind)));
         for (const r of joinAlerts(mine) as any[]) {
             const a = r.data?.approval ? asks.get(String(r.data.approval)) : null;

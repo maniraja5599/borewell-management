@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pageScrollTo } from '../../ui/pageScroll.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { getCurrentRig, rigPrefix, billOnCurrentRig, formatDocNo, docNoRegex } from '../../cloud/access.js';
 
@@ -242,7 +243,7 @@ export class BillFlowMixin {
         this.persistCurrentSession();
 
         if (scroll) {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            pageScrollTo({ top: 0, behavior: 'smooth' });
         }
     }
 

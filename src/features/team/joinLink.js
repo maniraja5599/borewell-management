@@ -1,4 +1,4 @@
-// Invite links: https://drillrig.in/?join=K7Q2M9XW4P (made in Team & Rigs → Invite by mobile).
+// Invite links: https://drillrig.in/?join=K7Q2M9XW4P (made in Team → Invite by mobile).
 // The code is kept on the phone until the person signs in with Google. Then invitations.js shows
 // the invitation (Accept / Reject, migration 0011) before the first sync, so an accepted invite
 // opens the owner's company instead of a new empty one.

@@ -1,10 +1,11 @@
-// "Add rig" (owner): one form, used from Team & Rigs and from Vehicles (owner, 13 Dec 2026).
+// "Add rig" (owner): one form, opened only from Menu → Rigs & vehicles (owner, 22 Dec 2026).
 // Each rig has its own bill numbers and its own subscription; a new rig starts on a free trial.
 import { getSupabase } from '../../cloud/auth.js';
-import { getAccess, getRole, hasRigs, visibleRigs } from '../../cloud/access.js';
+import { applyRig, getAccess, getRole, hasRigs, visibleRigs } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { PLANS, isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
+import { slot3d } from '../../ui/icons3d.js';
 
 export const canAddRig = () => hasRigs() && (getRole() || 'owner') === 'owner';
 
@@ -16,12 +17,16 @@ export function nextRigPrefix(rigs = visibleRigs()) {
     return `R${n}`;
 }
 
+/** One short line for the "+ Add" choice. */
+export const newRigShort = (now = Date.now()) => (isEarlyAccess(now) ? `Extra charge later. Free now, till ${earlyAccessEndLabel()}.` : 'Extra charge for each rig');
+
 /** What a new rig costs, in the same words on every screen that can add one. */
 export function newRigPlanLine(now = Date.now()) {
     const price = PLANS.pricePerRigMonthlyInr ? ` Then ₹${PLANS.pricePerRigMonthlyInr}/month per rig.` : '';
     // Free days are for a real new rig, not for one added after archiving another (server: 0037).
     if (!isEarlyAccess(now) && getAccess()?.rigs?.some((r) => r.archived)) return `It gets its own bill numbers and its own plan, which starts today.${price}`;
-    return `It gets its own bill numbers and its own plan. Free ${isEarlyAccess(now) ? `till ${earlyAccessEndLabel()}` : `for ${PLANS.trialDays} days`}.${price}`;
+    if (isEarlyAccess(now)) return `It gets its own bill numbers and its own plan. Each rig will have an extra charge later. Now it is free, till ${earlyAccessEndLabel()}.${price}`;
+    return `It gets its own bill numbers and its own plan. Each rig has an extra charge. Free for ${PLANS.trialDays} days.${price}`;
 }
 
 export function openAddRig(app, { onDone = null } = {}) {
@@ -40,9 +45,10 @@ export function openAddRig(app, { onDone = null } = {}) {
                 busy = true;
                 try {
                     const sb = await getSupabase();
-                    const { error } = await sb.rpc('drillrig_save_rig', { p_company: company, p_rig: null, p_name: name.value.trim(), p_prefix: prefix.value.trim() });
+                    const { data, error } = await sb.rpc('drillrig_save_rig', { p_company: company, p_rig: null, p_name: name.value.trim(), p_prefix: prefix.value.trim() });
                     if (error) throw new Error(error.message || 'Could not add the rig');
-                    await syncNow();
+                    applyRig(data); // in the list now; the sync brings the rest
+                    syncNow();
                     sheet.close();
                     app?.showToast?.('Rig added');
                     window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'));
@@ -59,7 +65,7 @@ export function openAddRig(app, { onDone = null } = {}) {
                 el('div', { class: 'tt-field' }, [el('label', { for: 'arName', text: 'Rig name / lorry number' }), name]),
                 el('div', { class: 'tt-field is-short' }, [el('label', { for: 'arPrefix', text: 'Bill prefix' }), prefix])
             ]),
-            el('p', { class: 'tt-hint', text: `This is a new rig. ${newRigPlanLine()}` }),
+            el('div', { class: 'un-planline ar-plan' }, [slot3d('tr-ic', 'indian-rupee', 34), el('span', {}, [el('strong', { text: 'This is a new rig' }), el('span', { text: newRigPlanLine() })])]),
             btn('Add rig', { kind: 'pri', ic: 'plus', onclick: () => sheet.body.closest('.tt-sheet')?.querySelector('.tt-head-save')?.click() })
         ])
     );

@@ -1,6 +1,6 @@
 // Rig units, phase 1e (13 Dec 2026): purchase value + loan EMI reminder. OWNER ONLY.
 //   valueBoxes / loanBoxes   set-up questions and the "Value & loan" sheet (one editor for each value)
-//   openMoney(app, rigId)    Menu → Vehicles → "Value & loan": change prices, change / close the loan
+//   openMoney(app, rigId)    Menu → Rigs & vehicles → "Value & loan": change prices, change / close the loan
 //   openEmiPaid(app, rigId)  amount + date → Expenses (tick ON, like papers / service)
 //   initEmiCard(app)         Bills card "EMI due in N days" from 3 (or 1) days before, red after the date
 // Kept in list 'assets' (sync kind 'asset', server 0031): other roles never receive it.
@@ -12,7 +12,7 @@ import { el, btn, field, input, seg, openSheet, rowIcons } from '../../ui/sheet.
 import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import { LOCAL_RIG, vehicleTitle, vehiclesOf } from './unitMath.js';
-import {
+import { makeAsset,
     assetOf, setValues, setLoan, emiDue, payEmi, unpayLastEmi, closeLoan, bankNames, shortDay, DAY_CHOICES, BEFORE_CHOICES, EMI_CAT
 } from './assetMath.js';
 
@@ -29,6 +29,17 @@ function saveAsset(app, rec) {
     const ok = app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.assets, list) : (storage.setList(STORAGE_KEYS.assets, list), true);
     if (ok) { try { window.dispatchEvent(new CustomEvent('drillrig:assets-changed')); } catch { /* ignore */ } }
     return ok;
+}
+
+/** A vehicle moved to another rig: the price typed for it goes with it. */
+export function moveValue(app, vehicleId, fromRig, toRig) {
+    const from = assetOf(readAssets(), fromRig);
+    const v = from?.values?.[vehicleId];
+    if (!v || fromRig === toRig) return;
+    const rest = { ...from.values };
+    delete rest[vehicleId];
+    saveAsset(app, { ...makeAsset(fromRig, {}, from), values: rest });
+    saveAsset(app, makeAsset(toRig, { values: { [vehicleId]: v } }, assetOf(readAssets(), toRig)));
 }
 
 function radios(name, options, value, onChange) {
@@ -50,7 +61,7 @@ export function valueBoxes(rigId, prefix = 'as') {
     const boxes = vs.map((v, i) => [v.id, moneyBox(`${prefix}V${i}`, asset?.values?.[v.id]?.price)]);
     const node = el('div', { class: 'as-block' }, vs.length
         ? boxes.map(([id, b], i) => field(`${prefix}V${i}`, `${vehicleTitle(vs[i], list)}${vs[i].number ? ` · ${vs[i].number}` : ''}`, b))
-        : [el('p', { class: 'un-qsub', text: 'Add the vehicles first (Menu → Vehicles).' })]);
+        : [el('p', { class: 'un-qsub', text: 'Add the vehicles first (Menu → Rigs & vehicles).' })]);
     return { node, read: () => Object.fromEntries(boxes.map(([id, b]) => [id, b.value])) };
 }
 export function saveValues(app, rigId, typed) {
@@ -115,7 +126,7 @@ export function saveLoan(app, rigId, typed) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Menu → Vehicles → "Value & loan" (one rig).
+// Menu → Rigs & vehicles → "Value & loan" (one rig).
 export function openMoney(app, rigId) {
     if (!isOwnerOrLocal()) return;
     const sheet = openSheet({ title: 'Value & loan', sub: `${rigName(rigId)} · only you see this`, ic: 'landmark', onClose: () => window.removeEventListener('drillrig:assets-changed', paint) });

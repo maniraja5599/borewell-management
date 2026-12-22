@@ -1,5 +1,5 @@
 // "Fill work details before the next bill" (owner 20 Dec 2026, canvas "Work details" G1; picks 3 + 4):
-// ON by default, the owner turns it off in Team & Rigs (brand.workGate). When someone who fills work
+// ON by default, the owner turns it off in Team (brand.workGate). When someone who fills work
 // details opens a NEW bill and the last Final Bill on this rig has none, "One thing first" shows:
 // Fill now (the steps open; "+ New Bill" there goes on to the new bill) or, when the owner allows it
 // (brand.workSkip: 'owner' default | 'all' | 'none'), Skip this time — which first says what goes
@@ -111,7 +111,7 @@ export function showGate(app, bill) {
                     onYes: () => { addSkipped(bill.id); resolved = true; sheet.close(); app.showToast?.(`✅ Owner said yes. #${bill.billNo || ''} skipped. Make the new bill.`); }
                 }) }) : null
             ].filter(Boolean)),
-            skip || ask ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team & Rigs › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
+            skip || ask ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
         ]).filter(Boolean));
         paintIcons();
     }

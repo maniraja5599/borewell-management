@@ -506,7 +506,7 @@ export function staffCashPart(app) {
         for (const m of team) people.set(m.id, m);
         for (const h of hs) if (!people.has(h.id)) people.set(h.id, { id: h.id, name: h.name, rigId: lastRig(h.id) });
         const list = [...people.values()].filter((p) => p.rigId);
-        if (!list.length) { app?.showToast?.('Add a manager in Team & Rigs first.'); return; }
+        if (!list.length) { app?.showToast?.('Add a manager in Menu → Team first.'); return; }
         if (list.length === 1) { openGiveCash(app, list[0]); return; }
         const pick = openSheet({ title: 'Give cash to', ic: 'hand-coins' });
         pick.body.replaceChildren(el('div', { class: 'sf-rows' }, list.map((p) => el('button', { type: 'button', class: 'sf-row', onclick: () => { pick.close(); openGiveCash(app, p); } }, [

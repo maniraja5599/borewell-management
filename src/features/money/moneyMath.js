@@ -50,17 +50,17 @@ const billRig = (b, defaultRig) => b.rigId || defaultRig || null;
 const billIn = (b, rig, defaultRig) => !b?.deleted && isInvoice(b) && (rig === null || billRig(b, defaultRig) === rig);
 const cashIn = (e, rig) => rig === null || (e.rigId || null) === rig;
 
-/** Payments received in the month on the bills of this rig (date of the payment; old bills: bill day). */
-function gotIn(bills, month, rig, defaultRig) {
+/** Payments received on the days `on(day)` accepts, on the bills of this rig (date of the payment; old bills: bill day). */
+export function gotIn(bills, on, rig = null, defaultRig = null) {
     let got = 0;
     for (const b of bills) {
         if (!billIn(b, rig, defaultRig)) continue;
         if (Array.isArray(b.payments)) {
             for (const p of b.payments) {
                 const day = String(p?.date || '').slice(0, 10) || billDay(b);
-                if (monthOf(day) === month) got += Number(p?.amount) || 0;
+                if (on(day)) got += Number(p?.amount) || 0;
             }
-        } else if (monthOf(billDay(b)) === month) got += Number(b?.snapshot?.advancePaidAmount) || 0;
+        } else if (on(billDay(b))) got += Number(b?.snapshot?.advancePaidAmount) || 0;
     }
     return Math.round(got);
 }
@@ -84,7 +84,7 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
     }
     return {
         month, rig, billed, bores: mine.length,
-        got: gotIn(bills, month, rig, defaultRig),
+        got: gotIn(bills, (d) => monthOf(d) === month, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map((b) => b.custName || b.id)).size,
         spent, refunds, profit: billed - spent + refunds,
         groups: SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0).sort((a, b) => b.amount - a.amount)

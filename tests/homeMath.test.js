@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasFirstBill, daysSince, duesSummary, workFor, billedTrend, shortInr, balanceOf, pctOf, bitPct, barTone } from '../src/features/home/homeMath.js';
-import { addMonths } from '../src/features/money/moneyMath.js';
+import { hasFirstBill, daysSince, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from '../src/features/home/homeMath.js';
 
 const bill = (id, day, total, paid, extra = {}) => ({
     id, billDate: day, custName: extra.name || `C${id}`, custPhone: extra.phone || '', customerId: extra.cid || null,
@@ -46,10 +45,21 @@ describe('Home: work and months', () => {
         expect(workFor({ bills, cash, month: '2026-12' })).toMatchObject({ bores: 2, feet: 1000, billed: 100000, avgDepth: 500, perFt: 100, diesel: 18000, dieselPerFt: 18 });
     });
     it('no work → zeros, no divide by zero', () => { expect(workFor({ bills, cash: [], month: '2026-10' })).toMatchObject({ bores: 0, feet: 0, perFt: 0, dieselPerFt: 0 }); });
-    it('billed per month, oldest first', () => {
-        const t = billedTrend(bills, '2026-12', 3, addMonths);
-        expect(t.map((x) => x.month)).toEqual(['2026-10', '2026-11', '2026-12']);
-        expect(t.map((x) => x.billed)).toEqual([0, 30000, 100000]);
+    it('today: final bills, payments dated today, money spent today', () => {
+        const day = '2026-12-09';
+        expect(todayFor({ bills, cash: [...cash, { type: 'wage', amount: 700, date: day }, { type: 'in', amount: 999, date: day }], day })).toEqual({ bores: 1, feet: 400, got: 0, spent: 700 });
+        const paid = [{ ...bills[2], payments: [{ amount: 5000, date: day }, { amount: 100, date: '2026-12-01' }] }];
+        expect(todayFor({ bills: paid, cash: [], day })).toEqual({ bores: 0, feet: 0, got: 5000, spent: 0 });
+    });
+    it('chart months: end now; an older month is the last one', () => {
+        expect(chartMonths('2026-10', '2026-12')).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+        expect(chartMonths('2026-07', '2026-12').at(-1)).toBe('2026-12');
+        expect(chartMonths('2026-06', '2026-12').at(-1)).toBe('2026-06');
+    });
+    it('average depth by place: same place in any letters, most bores first', () => {
+        const b = [bill('1', '2026-12-02', 1, 0, { ft: 600 }), bill('2', '2026-12-03', 1, 0, { ft: 500 }), bill('3', '2026-12-03', 1, 0, { ft: 900 }), bill('4', '2026-12-03', 1, 0, { ft: 100, quote: true })];
+        ['Rasipuram', ' rasipuram ', 'Mohanur', 'Mohanur'].forEach((x, i) => { b[i].custLocation = x; });
+        expect(depthByPlace(b)).toEqual([{ place: 'Rasipuram', n: 2, avg: 550 }, { place: 'Mohanur', n: 1, avg: 900 }]);
     });
 });
 

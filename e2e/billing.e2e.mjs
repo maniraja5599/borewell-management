@@ -468,7 +468,7 @@ await step('14 saved bill close + relaunch', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
     await app(() => { const a = window.boreBillApp; a.loadBillFromHistory(a.history[0].id, true, true); }); await wait(600);
     await app(() => document.getElementById('bppCloseBtn').click()); await wait(500);
-    const s1 = await app(() => ({ lock: document.documentElement.classList.contains('bpp-open'), ov: getComputedStyle(document.documentElement).overflowY }));
+    const s1 = await app(() => ({ lock: document.documentElement.classList.contains('bpp-open'), ov: getComputedStyle(document.documentElement.classList.contains('page-box') ? document.body : document.documentElement).overflowY }));
     check('14 ✕ on a saved bill: page lock is released', !s1.lock && s1.ov !== 'hidden', s1);
     await app(() => { const a = window.boreBillApp; a.loadBillFromHistory(a.history[0].id, true, true); }); await wait(600);
     await p.reload({ waitUntil: 'networkidle0' }); await wait(1200);

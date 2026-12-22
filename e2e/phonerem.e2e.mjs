@@ -38,7 +38,7 @@ await step('R3 turn on', async () => {
     await app(() => document.querySelector('.tt-sheet .pr-row').click()); await wait(1200);
     const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
     const save = calls.find((c) => c[0] === 'save')?.[1];
-    check('R3 on: push address saved (8 AM, 5 daily + 4 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 9 && calls.some((c) => c[0] === 'items'), calls);
+    check('R3 on: push address saved (8 AM, 5 daily + 5 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 10 && calls.some((c) => c[0] === 'items'), calls);
     check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Low stock/.test(s.t) && /Send a test message/.test(s.t) && /comes at once/i.test(s.t) && /New bill/.test(s.t) && /Needs your OK/.test(s.t) && /Person joined/.test(s.t), s);
     const probs = await popupProblems('Phone alerts');
     check('R5 nothing overlapping in the sheet', probs.length === 0, probs);
@@ -49,7 +49,7 @@ await step('R6 change time and a kind', async () => {
     await app(() => [...document.querySelectorAll('.pr-chip')].find((c) => /7 AM/.test(c.textContent)).click()); await wait(900);
     await app(() => [...document.querySelectorAll('.tt-sheet .pr-row')].find((r) => /Meter readings/.test(r.textContent)).click()); await wait(900);
     const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
-    check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 10, calls);
+    check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 11, calls);
 });
 await step('R6b any other time', async () => {
     calls.length = 0;
@@ -89,7 +89,7 @@ await step('R9 Notifications page (🔔): Phone alerts row Off → Turn on → O
     check('R9d office: Notifications page, no Phone alerts row', o.title === 'Notifications' && !o.row, o);
 });
 await step('R10 alerts on from before v2.107: an owner gets the instant kinds by itself, a manager does not', async () => {
-    for (const [role, n] of [['owner', 6], ['manager', 0]]) {
+    for (const [role, n] of [['owner', 7], ['manager', 0]]) {
         await app(() => localStorage.setItem('drillrig_phone_reminders', JSON.stringify({ on: true, endpoint: 'https://fcm.googleapis.com/fcm/send/test-endpoint-123', hour: 7, kinds: ['papers', 'stock'] })));
         await as(role); calls.length = 0;
         await app(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })); await wait(6500);

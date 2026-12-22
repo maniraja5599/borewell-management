@@ -2,8 +2,9 @@
 import './styles/app.css';
 import './styles/ui-v3.css';
 import './styles/popups-v2.css'; // bill + customer popups (after ui-v3 so its rules win)
-import './styles/team-v2.css'; // Team & Rigs, invitation cards, Your businesses
-import './styles/team-rigs.css'; // worker colours, Team & Rigs tiles
+import './styles/team-v2.css'; // Team, invitation cards, Your businesses
+import './styles/team-rigs.css'; // worker colours, Team tiles
+import './styles/refer-plan.css'; // Refer and earn, My plan, Home charts
 import './styles/rates-v2.css'; // Rates page, rate popup, rate editor // new look; only applies with FEATURES.uiV3 (html.ui-v3)
 import './styles/newbill-v4.css'; // New bill tab, approved 24 Nov 2026 (on top of ui-v3)
 import './styles/bill-paper-v4.css'; // top total strip + the bill paper (also its image / PDF export)
@@ -75,7 +76,7 @@ import { initReboreBox } from './features/bill/reboreBox.js';
 import { initDrillPad } from './features/bill/drillPad.js';
 import { initBrandLogo } from './ui/brandLogo.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
-import { initUnits } from './features/units/unitsUI.js';
+import { initUnits, readVehicles } from './features/units/unitsUI.js';
 import { initMoneyLine } from './features/money/moneyUI.js';
 import { initPayReminder } from './features/pay/payUI.js';
 import { initStockCard } from './features/stock/stockHub.js';
@@ -85,6 +86,8 @@ import { initNotifPage } from './features/reminders/notifPage.js';
 import { initApprovals } from './features/approvals/approvals.js';
 import { initOpenReminders } from './features/reminders/openReminders.js';
 import { initPlayInvite } from './features/onboarding/playInvite.js';
+import { initRefer } from './features/team/referPage.js';
+import { openPlan } from './features/team/planPage.js';
 import { initHome } from './features/home/homePage.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
@@ -176,6 +179,8 @@ async function boot() {
         initSignInGate(window.boreBillApp); // sign-in is required before using the app
         initTestLogin(window.boreBillApp); // local testing only (?test=1 on localhost / Wi-Fi address)
         initTeamUI(window.boreBillApp);
+        initRefer(window.boreBillApp);
+        window.boreBillApp.openPlan = () => openPlan(window.boreBillApp, readVehicles);
         initReferralAutoApply(window.boreBillApp); // owner of a new business that came through ?ref=: save the code once
         initRigWork(window.boreBillApp); // Rig work tab (bottom bar)
         initMoneyLine(window.boreBillApp); // 1f: owner's Money view + one line on Bills (sets app.openMoney)
@@ -190,7 +195,7 @@ async function boot() {
         initDieselCard(window.boreBillApp); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
         initKbFit(); // phone keyboard: keep open sheets on screen
         if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); // work details after a bill (owner): saved screen + Reminders card
-        if (FEATURES.workDetails) initWorkGate(window.boreBillApp); // work details before the next bill (owner pick 3, 20 Dec 2026; Team & Rigs on/off)
+        if (FEATURES.workDetails) initWorkGate(window.boreBillApp); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)
         initApprovals(window.boreBillApp); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)
         initRemindersBox(); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         initNotifPage(window.boreBillApp); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)

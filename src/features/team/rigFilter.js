@@ -71,7 +71,7 @@ export function ensureRigFilterUI(listEl, current, onChange, id = 'historyRigFil
     for (const r of list) {
         const o = document.createElement('option');
         o.value = r.id;
-        o.textContent = r.archived ? `${r.name} (archived)` : r.name;
+        o.textContent = r.archived ? `${r.name} (hidden)` : r.name;
         sel.appendChild(o);
     }
     sel.value = value;

@@ -56,7 +56,7 @@ function compressorMeter(app, bill, work) {
 
 export const canWork = () => isOwnerOrLocal() || ['manager', 'driver'].includes(getRole());
 /** May this person change the work details already saved on a bill? Owner: yes. Manager: only when
- *  the owner switched on "Managers can edit work details" (Team & Rigs). Adding new ones: always. */
+ *  the owner switched on "Managers can edit work details" (Team › Rules). Adding new ones: always. */
 export const canEditWork = (app, bill) => isOwnerOrLocal() || (canWork() && (!bill?.work || app?.brand?.workEditManagers === true));
 /** Does this bill take work details? */
 export const takesWork = (bill) => !!bill && !bill.deleted && isFinal(bill);
@@ -522,7 +522,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
             row('drill', 'Bit', bits.join(' · ')),
             row('hammer', 'Hammer', hams.join(' · ')),
             w.note ? row('clipboard-list', 'Note', w.note) : null,
-            el('p', { class: 'wkp-ro' }, [icon('eye'), el('span', { text: 'View only. The owner can let managers edit saved work details (Team & Rigs).' })]),
+            el('p', { class: 'wkp-ro' }, [icon('eye'), el('span', { text: 'View only. The owner can let managers edit saved work details (Team › Rules).' })]),
             foot([btn('Close', { cls: 'tt-wide', onclick: () => sheet.close() })])
         ];
     }

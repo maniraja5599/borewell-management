@@ -48,14 +48,19 @@ const ROLE_PERMS = {
     driver: ['bills']
 };
 
+/** The rig new bills go on: the one in use, unless it is gone or hidden (then the next one that is not hidden). */
+function pickRigId(rigs, id) {
+    const now = rigs.find((r) => r.id === id);
+    if (now && (!now.archived || rigs.every((r) => r.archived))) return id;
+    return (rigs.find((r) => r.active && !r.archived) || rigs.find((r) => !r.archived) || rigs[0])?.id || null;
+}
+
 /** Store the server's answer. Older servers (before migration 0003) send no rigs. */
 export function setAccessFromServer(row, userId, userName = '') {
     const rigs = Array.isArray(row?.rigs) ? row.rigs.filter((r) => r && r.id) : [];
     const prev = access;
     let currentRigId = prev?.companyId === row.company_id ? prev?.currentRigId : null;
-    if (!rigs.some((r) => r.id === currentRigId)) {
-        currentRigId = (rigs.find((r) => r.active && !r.archived) || rigs[0])?.id || null;
-    }
+    currentRigId = pickRigId(rigs, currentRigId);
     access = {
         userId,
         userName: String(userName || '').trim().slice(0, 80),
@@ -125,6 +130,16 @@ export function isOwnerOrLocal() { return !access || access.role === 'owner'; }
 /** Rigs are in use once the server has sent them (migration 0003 applied). */
 export function hasRigs() { return !!access && access.rigs.length > 0; }
 export function visibleRigs() { return (access?.rigs || []).filter((r) => !r.archived); }
+
+/** One rig as the server saved it (added, renamed, hidden, shown again): on screen now, not after the next sync. */
+export function applyRig(rig) {
+    if (!access || !rig?.id) return;
+    const old = access.rigs.find((r) => r.id === rig.id);
+    access.rigs = old ? access.rigs.map((r) => (r === old ? { ...old, ...rig } : r)) : [...access.rigs, { is_default: false, ...rig }];
+    access.currentRigId = pickRigId(access.rigs, access.currentRigId);
+    save();
+    emit();
+}
 
 export function getCurrentRig() {
     if (!hasRigs()) return null;

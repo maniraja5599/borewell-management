@@ -1,7 +1,7 @@
 // Menu (was Settings): four big tiles at the top for what people open most —
-// Rates & slabs, Team & rigs, Company profile, Backup — each with a live line.
+// Rates & slabs, Team, Rigs & vehicles, Company profile, Backup — each with a live line.
 // The full list of settings stays below them.
-import { isOwnerOrLocal, getAccess, getRole, visibleRigs, can, onAccessChange } from '../../cloud/access.js';
+import { isOwnerOrLocal, getAccess, getRole, visibleRigs, can, onAccessChange, hasRigs } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
 import { has3d, svg3d } from '../../ui/icons3d.js';
@@ -11,6 +11,10 @@ import { agentsTotals } from '../agents/agentMath.js';
 import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
 import { supported as prSupported, allowed as prAllowed, KEY as PR_KEY, hourText as prHour } from '../reminders/phoneReminders.js';
 import { buildPlanCard } from './planCard.js';
+import { planTileSub } from '../team/planPage.js';
+import { canRefer } from '../team/referPage.js';
+import { cachedRewards, loadRewards } from '../team/rewardsStore.js';
+import { openUpiQr, upiTileSub } from './upiQr.js';
 import { moneyTileSub } from '../money/moneyUI.js';
 import { stockTileSub, canSeeStock } from '../stock/stockHub.js';
 import { inviteTile } from '../onboarding/playInvite.js';
@@ -27,7 +31,7 @@ export function initMenuTiles(app) {
     const box = el('div', { class: 'menu-tiles', id: 'menuTiles' });
     nav.insertAdjacentElement('beforebegin', box);
     // Plan card (owner only) above the tiles — only while a rig needs renewal (owner, 14 Dec 2026:
-    // the card was confusing; the "Plan: N rigs" chip in the profile opens it at other times).
+    // the card was confusing; the "My plan" tile and the chip in the profile open the plan page).
     let plan = null;
     const renderPlan = () => {
         let next = null;
@@ -96,11 +100,9 @@ export function initMenuTiles(app) {
         }
         const team = document.getElementById('teamCard');
         if (team && !team.hidden) {
-            const a = getAccess();
-            const rigs = visibleRigs().length;
-            tiles.push(tile('users', 'is-blue', 'Team & rigs', a ? `${rigs} rig${rigs === 1 ? '' : 's'} · app users · rules` : 'Rigs, app users, rules', () => team.click()));
+            tiles.push(tile('users', 'is-blue', 'Team', 'App users · rules', () => team.click()));
         }
-        // The tile opens Team & Rigs; the big card above it said the same thing twice (owner, 15 Dec 2026).
+        // The tile opens Team; the big card above it said the same thing twice (owner, 15 Dec 2026).
         if (team) team.classList.toggle('is-tiled', !team.hidden);
         // Staff and Expenses & cash (owner Q2-A, Q3-A, 16 Dec 2026): were only in the hidden Rig work tab.
         if (can('workers')) tiles.push(tile('hard-hat', 'is-blue', 'Staff', staffTileSub(), () => openStaff(app)));
@@ -114,14 +116,22 @@ export function initMenuTiles(app) {
         if (canSeeVehicles() && app.openVehicles) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
             const rigs = unitRigs().length;
-            tiles.push(tile('truck', 'is-orange', 'Vehicles', n ? `${n} vehicle${n === 1 ? '' : 's'}${rigs > 1 ? ` · ${rigs} rigs` : ''}` : 'Rig, support, bike, compressor', () => app.openVehicles()));
+            tiles.push(tile('truck', 'is-orange', 'Rigs & vehicles', `${rigs} rig${rigs === 1 ? '' : 's'} · ${n ? `${n} vehicle${n === 1 ? '' : 's'}` : 'add your vehicles'}`, () => app.openVehicles()));
+        }
+        // My plan, Refer and earn (owner, 22 Dec 2026): how long it is valid, and free days for friends.
+        if (getRole() === 'owner' && hasRigs() && app.openPlan) tiles.push(tile('star', 'is-amber', 'My plan', planTileSub(), () => app.openPlan()));
+        if (canRefer() && app.openRefer) {
+            loadRewards().catch(() => { /* no signal: the words without a number */ });
+            const d = cachedRewards()?.me?.days;
+            tiles.push(tile('gift', 'is-purple', 'Refer and earn', d ? `${d} days for each friend` : 'Free days for each friend', () => app.openRefer()));
         }
         if (prSupported() && prAllowed()) {
             const pr = (() => { try { return JSON.parse(localStorage.getItem(PR_KEY) || '{}'); } catch { return {}; } })();
             tiles.push(tile('bell', 'is-amber', 'Phone alerts', pr.on ? `On · daily at ${prHour(pr.hour ?? 8)}` : getRole() === 'owner' ? 'New bills, payments, reminders' : 'One message a day when due', () => app.openPhoneReminders?.()));
         }
         { const t = inviteTile(); if (t) tiles.push(tile('play-store', 'is-green', t[0], t[1], () => app.openPlayInvite?.())); }
-        if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI, bill no.', () => app.switchSettingsView?.('set-view-company')));
+        if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, GST, bill no.', () => app.switchSettingsView?.('set-view-company')));
+        if (isOwnerOrLocal()) tiles.push(tile('qr-code', 'is-blue', 'UPI QR', upiTileSub(app.brand), () => openUpiQr(app)));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));
         tiles.push(tile('book-open', 'is-green', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
         box.hidden = !tiles.length;
@@ -138,13 +148,13 @@ export function initMenuTiles(app) {
     app.renderMenuTiles = () => { try { render(); } catch { /* ignore */ } };
     // The Staff / Expenses lines change while their popups are open over the Menu.
     const onTab = () => { if (document.getElementById('tab-brand')?.classList.contains('active') && box.isConnected) { try { render(); } catch { /* ignore */ } } };
-    for (const ev of ['attendance', 'workers', 'cash']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
+    for (const ev of ['attendance', 'workers', 'cash', 'rewards']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
     window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key) || e.detail?.key === STORAGE_KEYS.history) onTab(); });
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } markSide(tabId); return r; };
     render();
     onAccessChange(() => app.renderMenuTiles()); // the side menu is always on screen: another role or person, other pages
-    // Team & Rigs card shows / hides with sign-in and access: redraw so the tile (not the card) is the one shown.
+    // Team card shows / hides with sign-in and access: redraw so the tile (not the card) is the one shown.
     const teamCard = document.getElementById('teamCard');
     if (teamCard) new MutationObserver(() => { try { render(); } catch { /* ignore */ } }).observe(teamCard, { attributes: true, attributeFilter: ['hidden'] });
 }

@@ -1,6 +1,7 @@
 // Rates page = a short menu (owner, 8 Dec 2026): Slab rates · Casing pipes · Other items.
 // Tapping a row opens that section with a "‹" back bar. Casing pipes moved here from Settings;
 // Other items manages the quick-pick chips New Bill shows (ExtraItemsMixin presets).
+import { pageScrollTo } from '../../ui/pageScroll.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { EXTRA_ITEM_UNITS } from '../../core/slabEngine.js';
 
@@ -106,7 +107,7 @@ export class RatesHubMixin {
         document.querySelectorAll('#tab-rates .rates-menu-row').forEach((b) => {
             b.addEventListener('click', () => {
                 this.showRatesView(b.dataset.ratesView);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                pageScrollTo({ top: 0, behavior: 'smooth' });
             });
         });
         document.getElementById('ratesBackBtn')?.addEventListener('click', () => {

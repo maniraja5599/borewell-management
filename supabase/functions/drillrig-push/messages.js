@@ -50,6 +50,18 @@ export function alertMessage(kind, d = {}, a = null) {
             Number(d.payments) > 0 ? `${n(d.payments, 'payment', 'payments')} to check` : '', Number(d.testers) > 0 ? `${n(d.testers, 'Play tester', 'Play testers')} to add` : ''].filter(Boolean).join(' · ');
         return { title: `Today: ${n(d.came, 'person', 'people')} came, ${n(d.bills, 'bill', 'bills')}`, body, url: './admin.html#tab=usage', tag: 'day-message' };
     }
+    // 8 PM to the owner (SQL 0044): the same numbers as the Today card on Home.
+    if (kind === 'today') {
+        const bores = Number(d.bores) || 0;
+        return { title: bores ? `Today: ${bores} bore${bores === 1 ? '' : 's'}, ${(Number(d.feet) || 0).toLocaleString('en-IN')} ft` : 'Today: no bore', body: `Got ${rupee(d.got)} · Spent ${rupee(d.spent)}`, url: './', tag: 'today' };
+    }
+    if (kind === 'refer') {
+        const days = `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
+        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills, you both get free days.`]
+            : d.step === 'done' ? [Number(d.days) > 0 ? `You got ${days}` : `${d.name} finished`, Number(d.days) > 0 ? `${d.name} made their first bills. Tap to see your plan date.` : 'You reached this year\'s limit of friends.']
+            : [`You got ${days}`, `You joined through ${d.name} and made your first bills.`];
+        return { title: cut(m[0], 70), body: cut(m[1], 180), url: './?refer=1', tag: `refer-${d.step}-${d.name}` };
+    }
     if (kind === 'ask' && a) {
         return { title: cut(`${a.by} needs your OK`, 70), body: cut(`${askLine(a.kind, a.info)}${a.info?.note ? ` "${a.info.note}"` : ''}`, 220), url: './?reminders=1', tag: `ask-${a.id}` };
     }
@@ -64,10 +76,10 @@ export function alertMessage(kind, d = {}, a = null) {
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day']) {
+    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
-        if (kind === 'ask' || kind === 'answer' || list.length <= max) { out.push(...list); continue; }
+        if (kind === 'ask' || kind === 'answer' || kind === 'refer' || list.length <= max) { out.push(...list); continue; }
         const sum = list.reduce((t, r) => t + (Number(kind === 'paid' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');
         out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills · ${rupee(sum)}` : kind === 'paid' ? `${list.length} payments · ${rupee(sum)}` : `${list.length} people joined`, body: cut(people, 180), url: './', tag: `many-${kind}` } });

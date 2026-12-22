@@ -1,6 +1,6 @@
 // The ONE staff form (owner, 20 Dec 2026: one form per thing; other screens link to it).
 // Add staff (Staff page), Edit (staff person page) and the Workers list all use this.
-//   Must: name, mobile. Work: type, rig (+ Add rig = the same Add rig form as Team & Rigs),
+//   Must: name, mobile. Work: type, rig (new rigs: only in Menu → Rigs & vehicles),
 //   pay per day or per month, joined on, when wages are paid, advance already with them.
 //   Address & reference. More details: Aadhaar, driving licence, + chips (bank / UPI, emergency
 //   contact, blood group, date of birth, your own field).
@@ -11,7 +11,6 @@ import { el, btn, field, input, seg } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { WORKER_TYPES, EXTRA_FIELDS, makeWorker, wageEntryOn, todayYmd } from './workersMath.js';
 import { PAY_CYCLES, payCycleOf } from './attendanceMath.js';
-import { canAddRig, openAddRig } from '../team/addRig.js';
 
 export const readWorkers = () => storage.getList(STORAGE_KEYS.workers) || [];
 
@@ -69,14 +68,9 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
         const rigs = visibleRigs();
         const options = [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(manager ? [] : [{ key: '', label: rigs.length ? 'Office / no rig' : 'No rig' }])];
         if (!options.some((o) => o.key === rigId)) rigId = options[0]?.key ?? '';
-        const add = canAddRig() ? el('button', { type: 'button', class: 'sf-chip-add', text: '+ Add rig', onclick: () => {
-            const before = new Set(visibleRigs().map((r) => r.id));
-            openAddRig(app, { onDone: () => { const fresh = visibleRigs().find((r) => !before.has(r.id)); if (fresh) rigId = fresh.id; paintRigs(); } });
-        } }) : null;
         rigBox.replaceChildren(...[
             rigs.length ? el('span', { class: 'tt-mini', text: 'Rig' }) : null,
-            options.length > 1 ? seg(id('Rig'), options, rigId, (v) => { rigId = v; }) : null,
-            add
+            options.length > 1 ? seg(id('Rig'), options, rigId, (v) => { rigId = v; }) : null
         ].filter(Boolean));
     }
     paintRigs();

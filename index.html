@@ -1789,7 +1789,7 @@
                 <nav class="settings-nav-segmented settings-menu" aria-label="Settings sections">
                     <button type="button" class="set-seg-btn set-menu-row set-seg-company" data-view="set-view-company">
                         <span class="smr-ic" data-icon3d="building-2"></span>
-                        <span class="smr-tx"><strong>Company profile</strong><small id="smrCompanySub">Name, phone, bill numbers, UPI, logo</small></span>
+                        <span class="smr-tx"><strong>Company profile</strong><small id="smrCompanySub">Name, phone, bill numbers, logo</small></span>
                         <span class="smr-chev" aria-hidden="true">›</span>
                     </button>
                     <button type="button" class="set-seg-btn set-menu-row set-seg-theme" data-view="set-view-theme">
@@ -1932,15 +1932,8 @@
                                 <input type="text" id="brandGstNumber" placeholder="33AAAAA0000A1Z5">
                             </div>
                             <div class="field-group">
-                                <label for="brandUpiId" data-i18n="upiGpayLabel">UPI ID / GPay Number</label>
-                                <input type="text" id="brandUpiId" placeholder="yourname@upi">
-                            </div>
-                            <div class="field-group full-col">
-                                <label for="brandUpiName">UPI Account Beneficiary Name (Verification Name)</label>
-                                <input type="text" id="brandUpiName" placeholder="e.g. S. Kumar / Sri Murugan Borewells">
-                                <small style="display: block; font-size: 0.70rem; color: var(--text-muted); margin-top: 3px;">
-                                    Shown to customers on bill &amp; QR verification so they transfer money to the right bank account.
-                                </small>
+                                <span class="uq-lbl">UPI QR on your bill</span>
+                                <button type="button" class="uq-open" id="brandUpiOpenBtn"><span id="brandUpiOpenText">Add your UPI ID</span><i data-lucide="chevron-right" class="icon-xs"></i></button>
                             </div>
 
                             <!-- A. Quotation-Only Footer Disclaimer -->

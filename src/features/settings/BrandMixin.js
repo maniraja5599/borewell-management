@@ -1,6 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
-import QRCode from 'qrcode';
+import { drawUpiQr, upiKind } from './upiQr.js';
 import { openLogoCropper } from './logoCropper.js';
 
 export class BrandMixin {
@@ -107,8 +107,7 @@ export class BrandMixin {
         this.brand.address = (document.getElementById('brandCompanyAddress')?.value || '').trim();
         this.brand.website = (document.getElementById('brandWebsite')?.value || '').trim();
         this.brand.gstNumber = (document.getElementById('brandGstNumber')?.value || '').trim().toUpperCase();
-        this.brand.upiId = (document.getElementById('brandUpiId')?.value || '').trim();
-        this.brand.upiName = (document.getElementById('brandUpiName')?.value || '').trim();
+        // The UPI ID has its own popup (upiQr.js), the only place that changes it.
         this.brand.termsNote = (document.getElementById('brandTermsNote')?.value || '').trim();
         const billTermsEl = document.getElementById('brandFinalBillTermsNote');
         if (billTermsEl) {
@@ -237,6 +236,7 @@ export class BrandMixin {
             ? (b.upiName ? `${b.upiId.trim()} (${b.upiName})` : b.upiId.trim()) 
             : 'Not Set';
         setCardTxt('brandCardUpiText', upiTxt);
+        setCardTxt('brandUpiOpenText', upiKind(b.upiId) === 'empty' ? 'Add your UPI ID' : b.upiId.trim());
         setCardTxt('brandCardTermsText', quoteTermsNote || '— None (Hidden on Quotation) —');
         setCardTxt('brandCardFinalBillTermsText', finalBillTermsNote || '— None (Hidden on Final Bill) —');
         const brandCardWebEl = document.getElementById('brandCardWebsiteText');
@@ -279,22 +279,11 @@ export class BrandMixin {
                 }
             }
 
-            // Generate Scannable UPI QR Code on Canvas
+            // The QR (upiQr.js). A mobile number is not a UPI ID: shown as text, no QR that cannot pay.
             const qrCanvas = document.getElementById('rcptUpiQrCanvas');
-            if (qrCanvas) {
-                const upiUrl = `upi://pay?pa=${encodeURIComponent(b.upiId.trim())}&pn=${encodeURIComponent(b.upiName?.trim() || b.companyName?.trim() || 'DrillRig')}&cu=INR`;
-                try {
-                    QRCode.toCanvas(qrCanvas, upiUrl, {
-                        width: 80,
-                        margin: 1,
-                        color: { dark: '#0f172a', light: '#ffffff' }
-                    }, (err) => {
-                        if (err) console.warn('UPI QR generation skipped:', err);
-                    });
-                } catch (qrErr) {
-                    // Ignore gracefully in mock/test environments
-                }
-            }
+            const drawn = drawUpiQr(qrCanvas, b);
+            const qrCard = qrCanvas?.closest?.('.rcpt-qr-card');
+            if (qrCard) qrCard.style.display = drawn ? '' : 'none';
         } else {
             upiBox.style.display = 'none';
         }
@@ -337,8 +326,6 @@ export class BrandMixin {
         setInputIfNotFocused('brandCompanyAddress', b.address || '');
         setInputIfNotFocused('brandWebsite', b.website || '');
         setInputIfNotFocused('brandGstNumber', b.gstNumber || '');
-        setInputIfNotFocused('brandUpiId', b.upiId || '');
-        setInputIfNotFocused('brandUpiName', b.upiName || '');
         setInputIfNotFocused('brandTermsNote', quoteTermsNote);
         setInputIfNotFocused('brandFinalBillTermsNote', finalBillTermsNote);
 

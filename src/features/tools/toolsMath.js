@@ -44,7 +44,7 @@ export const STATUS = { active: 'In use', godown: 'In godown', dealer: 'At deale
 /** Not in use now but still ours (counts no feet from the day it left). */
 export const PAUSED = ['godown', 'dealer', 'office'];
 
-const sizeLabel = (size = '6.5') => (TOOL_SIZES.find((s) => s.key === (size || '6.5')) || { label: `${size}″` }).label;
+export const sizeLabel = (size = '6.5') => (TOOL_SIZES.find((s) => s.key === (size || '6.5')) || { label: `${size}″` }).label;
 const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 const money = (v) => {
     if (v === '' || v === null || v === undefined) return null;

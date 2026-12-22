@@ -1,6 +1,6 @@
 // Plan card (Menu while a rig needs renewal; profile chip "Plan: N rigs" opens it) (owner only, 12 Dec 2026): how many rigs the business pays for (one charge
 // per rig = one unit with all its vehicles), each rig with its vehicles and Free / Paid / Ended.
-// Archived rigs are not counted. Numbers come from rigPlan.js, the same as Team & Rigs.
+// Hidden rigs are not counted. Numbers come from rigPlan.js, the same as Rigs & vehicles.
 import { getAccess, hasRigs } from '../../cloud/access.js';
 import { isEarlyAccess, earlyAccessEndLabel, earlyAccessDaysLeft, renewLink } from '../../config/plans.js';
 import { planSummary } from '../team/rigPlan.js';
@@ -32,7 +32,6 @@ export function buildPlanCard(app, vehicles = []) {
         ]);
     });
     const first = plan.ended[0]?.rig;
-    const team = document.getElementById('teamCard');
     return el('div', { class: `plan-card${plan.ended.length ? ' is-bad' : ''}`, id: 'planCard' }, [
         el('div', { class: 'plan-head' }, [
             slot3d('plan-ic', 'star', 32),
@@ -41,11 +40,11 @@ export function buildPlanCard(app, vehicles = []) {
         ]),
         el('div', { class: 'plan-rows' }, rows),
         el('p', { class: 'plan-note', text: 'One charge per rig. Vehicles, papers, service and staff cost nothing extra.' }),
-        plan.archived.length ? el('p', { class: 'plan-note is-muted', text: `Archived rigs are not counted: ${plan.archived.map((r) => r.name).join(', ')}` }) : null,
+        plan.archived.length ? el('p', { class: 'plan-note is-muted', text: `Hidden rigs are not counted: ${plan.archived.map((r) => r.name).join(', ')}` }) : null,
         el('div', { class: 'plan-acts' }, [
             app?.openPay ? el('button', { type: 'button', class: 'tt-btn is-pri plan-pay', onclick: () => app.openPay({ rigId: first?.id || null }) }, [icon('wallet'), el('span', { text: first ? `Pay for ${first.name}` : 'Pay for rigs' })]) : null,
             first ? el('a', { class: 'tt-btn plan-renew', href: renewLink({ companyName: a.companyName, rigName: first.name, rigId: first.id }), target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: `Renew ${first.name} on WhatsApp` })]) : null,
-            team && !team.hidden ? el('button', { type: 'button', class: 'tt-btn is-soft plan-add', onclick: () => team.click() }, [icon('plus'), el('span', { text: 'Add rig' })]) : null,
+            app?.openVehicles ? el('button', { type: 'button', class: 'tt-btn is-soft plan-add', onclick: () => app.openVehicles() }, [icon('truck'), el('span', { text: 'Rigs & vehicles' })]) : null,
             el('a', { class: 'tt-btn plan-details', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: 'Details' })
         ])
     ]);

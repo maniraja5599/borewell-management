@@ -1,5 +1,37 @@
 [
     {
+        "version": "2.109.0",
+        "date": "2026-12-22",
+        "headline": "Free days for friends, and a new Home",
+        "items": [
+            {
+                "icon": "gift",
+                "title": "Refer and earn",
+                "text": "A friend joins with your code and makes 3 bills: you both get free days. You see how far each friend is."
+            },
+            {
+                "icon": "star",
+                "title": "My plan",
+                "text": "Till which day you can use DrillRig, for each rig, and how you got the days."
+            },
+            {
+                "icon": "trending-up",
+                "title": "Home with charts",
+                "text": "Today's feet, got and spent. Six months of money and feet, and the usual depth in each place."
+            },
+            {
+                "icon": "truck",
+                "title": "Rigs & vehicles in one place",
+                "text": "Add, change or hide a rig there. Team is only for people."
+            },
+            {
+                "icon": "qr-code",
+                "title": "UPI QR on the bill",
+                "text": "Type your UPI ID in Menu, UPI QR. The QR comes by itself."
+            }
+        ]
+    },
+    {
         "version": "2.108.0",
         "date": "2026-12-22",
         "headline": "Popups made clearer",

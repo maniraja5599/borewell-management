@@ -239,9 +239,6 @@ await step('S9 two rigs, all workers in the Office: Mark attendance opens on Off
     await closeTop(); await wait(300);
     await clickIn(/^Add staff$/); await wait(400);
     const rig = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), add: !!s.querySelector('.sf-rigs .sf-chip-add') }; });
-    check('S9b Add staff (owner, 2 rigs): Rig 1 / Rig 2 / Office chips and "+ Add rig"', rig.rigs.join('|') === 'Rig 1|Rig 2|Office / no rig' && rig.add, rig);
-    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sf-rigs .sf-chip-add').click()); await wait(400);
-    const h = await sheets();
-    check('S9c + Add rig opens the one Add rig form on top', h.pop() === 'Add rig', h);
+    check('S9b Add staff (owner, 2 rigs): Rig 1 / Rig 2 / Office chips; no Add rig here (only in Rigs & vehicles)', rig.rigs.join('|') === 'Rig 1|Rig 2|Office / no rig' && !rig.add, rig);
 });
 await finish();

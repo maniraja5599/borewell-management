@@ -16,7 +16,7 @@ export class PaymentsMixin {
         return paymentEditCheck(p, { owner: isOwnerOrLocal(), bills: can('bills') }, this.brand);
     }
 
-    /** Staff who may not change this payment themselves, but may ask the owner (Team & Rigs › Rules). */
+    /** Staff who may not change this payment themselves, but may ask the owner (Team › Rules). */
     mayAskPayment(p) {
         return !p?.agentCommission && can('bills') && canAsk(this, 'pay_change');
     }

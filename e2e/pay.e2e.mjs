@@ -39,14 +39,12 @@ await step('P2 owner: Pay sheet: rigs ticked, months, price not set → Pay off'
     await p.screenshot({ path: `${OUT}/pay-sheet.png` });
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
 });
-await step('P4 owner: Menu → Plan chip → sheet has a Pay button', async () => {
+await step('P4 owner: Menu → Plan chip → My plan; Pay opens from the app', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(500);
     await app(() => { document.getElementById('accSignedOut').hidden = true; document.getElementById('accSignedIn').hidden = false; }); await wait(300);
     await app(() => document.getElementById('accPlanChip')?.click()); await wait(400);
-    const t = await app(() => document.querySelector('.tt-sheet .plan-pay')?.innerText || '');
-    await app(() => document.querySelector('.tt-sheet .plan-pay')?.click()); await wait(600);
-    const pay = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
-    check('P4 owner: Menu → Plan chip → sheet has a Pay button that opens Pay', /Pay for rigs/.test(t) && /Pay for your rigs/.test(pay), { t, pay: pay.slice(0, 80) });
+    const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
+    check('P4 owner: Menu → Plan chip → My plan: nothing to pay while free', /My plan/.test(t) && /Nothing to pay now/.test(t) && !/Pay for/.test(t), t.slice(0, 200));
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
 });
 await step('P5 owner: no Bills card while the free time is far away', async () => {

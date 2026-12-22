@@ -8,7 +8,7 @@ import path from 'node:path';
 export const BASE = process.env.E2E_BASE || 'http://localhost:4173';
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function startHarness(label) {
+export async function startHarness(label, { android = false } = {}) {
     const OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), `drillrig-${label}-`));
     const DL = process.argv[3] || path.join(OUT, 'downloads');
     fs.mkdirSync(DL, { recursive: true });
@@ -23,6 +23,8 @@ export async function startHarness(label) {
     p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/GSI|supabase|Failed to load resource/i.test(m.text())) errors.push('console: ' + m.text()); });
     p.on('dialog', async (d) => { errors.push('native dialog: ' + d.message()); await d.dismiss(); });
+    // E2E_ANDROID=1: every suite as an Android phone (the page scrolls inside <body>, src/ui/pageScroll.js).
+    if (android || process.env.E2E_ANDROID) await p.setUserAgent('Mozilla/5.0 (Linux; Android 15; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36');
     await p.setRequestInterception(true);
     // Cloud is blocked. A test can answer chosen server calls with fake data: rpcStub('drillrig_team', () => ({...})).
     const stubs = new Map();

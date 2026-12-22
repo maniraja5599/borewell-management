@@ -1,3 +1,4 @@
+import { pageScrollTo, pageTop } from '../../ui/pageScroll.js';
 // New Bill, phones: while the customer search is being typed in, the keyboard takes half the
 // screen. The search box moves to the top and the cards above it (bill type, booking) step
 // aside, so the matching customers fill what is left (owner's pick "A", 7 Dec 2026).
@@ -13,8 +14,8 @@ export function initCustSearchFocus() {
 
     const toTop = () => {
         const bar = document.querySelector('.app-header, header');
-        const top = card.getBoundingClientRect().top + window.scrollY - ((bar?.getBoundingClientRect().height || 0) + 8);
-        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+        const top = card.getBoundingClientRect().top + pageTop() - ((bar?.getBoundingClientRect().height || 0) + 8);
+        pageScrollTo({ top: Math.max(0, top), behavior: 'auto' });
     };
     input.addEventListener('focus', () => {
         if (window.innerWidth > PHONE_MAX) return;

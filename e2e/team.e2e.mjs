@@ -1,4 +1,4 @@
-// Team & Rigs (v2.106, 22 Dec 2026, option A): home with Rigs / App users / Rules, each its own page; rig page; Add person. The server is faked with rpcStub (cloud is blocked in e2e).
+// Team (owner pick B, 22 Dec 2026): only people. Home with App users / Rules / Recent activity, each its own page; Add person. Rigs: e2e/rigs. The server is faked with rpcStub (cloud is blocked in e2e).
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/team.e2e.mjs                                (in another)
 import { startHarness, wait } from './harness.mjs';
@@ -35,8 +35,6 @@ await app((a) => {
 }, { rigs: TEAM.rigs });
 await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
 
-const rigLines = () => app(() => [...document.querySelectorAll('.tt-rigline:not(.is-add):not(.is-plain)')].map((r) => r.textContent.replace(/\s+/g, ' ')));
-
 const goTo = async (key) => { await app((k) => document.querySelector(`.tr-tile[data-go="${k}"]`).click(), key); await wait(300); };
 const esc = async () => { await app(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); await wait(300); };
 const wide = () => app(() => { const s = document.querySelector('.tt-sheet'); return [...s.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > s.getBoundingClientRect().right + 1).length; });
@@ -44,10 +42,10 @@ const wide = () => app(() => { const s = document.querySelector('.tt-sheet'); re
 await step('T home', async () => {
     await app(() => document.getElementById('teamCard')?.click()); await wait(900);
     const t = await sheetText();
-    check('T1 head says "2 rigs · 4 people · 1 invited", no tabs', /2 rigs · 4 people · 1 invited/.test(t) && !(await app(() => document.querySelector('.tt-tabs'))), t.slice(0, 200));
+    check('T1 head says "4 people · 1 invited", no rigs, no tabs', /4 people · 1 invited/.test(t) && !/2 rigs/.test(t) && !(await app(() => document.querySelector('.tt-tabs'))), t.slice(0, 200));
     const tiles = await app(() => [...document.querySelectorAll('.tr-tile')].map((x) => x.querySelector('strong').textContent));
-    check('T2 three big tiles: Rigs, App users, Rules, each with a 3D picture', JSON.stringify(tiles) === '["Rigs","App users","Rules"]' && await app(() => document.querySelectorAll('.tr-tile .tr-ic svg').length === 3), tiles);
-    check('T3 App users tile warns: 1 not on a rig yet; then Offers, Activity, Menu › Staff hint', /1 not on a rig yet/.test(t) && /Offers & referrals/.test(t) && /Recent activity/.test(t) && /Menu › Staff/.test(t), t);
+    check('T2 three big tiles: App users, Rules, Recent activity, each with a 3D picture', JSON.stringify(tiles) === '["App users","Rules","Recent activity"]' && await app(() => document.querySelectorAll('.tr-tile .tr-ic svg').length === 3), tiles);
+    check('T3 App users tile warns: 1 not on a rig yet; no Offers here; Menu › Staff hint', /1 not on a rig yet/.test(t) && !/Offers/.test(t) && /Menu › Staff/.test(t), t);
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(200); check(`T4 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/T-home-${w}.png` }); }
     await goTo('users');
     const u = await sheetText();
@@ -58,23 +56,10 @@ await step('T home', async () => {
     await p.screenshot({ path: `${OUT}/T-rules.png` });
     await esc();
     check('T7 back from Rules shows the three tiles again', await app(() => document.querySelectorAll('.tr-tile').length === 3));
-    await goTo('rigs');
-    const rows = await rigLines();
-    check('T8 Rigs: one line per rig: name, who runs it / invited, bill numbers', rows.length === 2 && /TN 45 AB 1234/.test(rows[0]) && /Ravi/.test(rows[0]) && /bills [A-Z0-9]+-1, /.test(rows[0]) && /Kumar \(invited\)/.test(rows[1]), rows);
-    await p.screenshot({ path: `${OUT}/T-rigs.png` });
-});
-
-await step('R rig page', async () => {
-    await app(() => document.querySelector('.tt-rigline').click()); await wait(300);
-    const t = await sheetText();
-    check('R1 rig page: back row, people on this rig, add person, vehicles link, renew / archive', /All rigs/.test(t) && /People on this rig/.test(t) && /Ravi/.test(t) && /Add person to this rig/.test(t) && !/Suresh/.test(t) && /Renew this rig/.test(t) && /Archive rig/.test(t), t.slice(0, 500));
-    await p.screenshot({ path: `${OUT}/R1-rig.png` });
-    await app(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); await wait(300);
-    check('R2 Escape / phone back goes back to the rig list, sheet stays', (await rigLines()).length === 2);
 });
 
 await step('P add person', async () => {
-    await esc(); await goTo('users');
+    await goTo('users');
     await app(() => document.querySelector('.tt-addperson').click()); await wait(300);
     const rigPick = await app(() => [...document.querySelectorAll('input[name^="ttNewRigs"]')].length);
     check('P3 one Add person form: role cards (3) and a rig choice for managers', (await app(() => document.querySelectorAll('.tt-roles input').length)) === 3 && rigPick === 2);

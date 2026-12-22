@@ -1,4 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { pageScrollTo } from './pageScroll.js';
+import { svg3d } from './icons3d.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { I18N_DICTIONARY } from '../i18n/dictionary.js';
 import { toastIconKind, toastIcon3dSvg } from './toastIcons3d.js';
@@ -54,7 +56,7 @@ export class ShellMixin {
             this.persistCurrentSession();
         }
         if (scroll) {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            pageScrollTo({ top: 0, behavior: 'smooth' });
         }
         // Rates opens on its menu (Slab rates · Casing pipes · Other items).
         if (tabId === 'tab-rates') this.showRatesView?.('menu');
@@ -193,6 +195,8 @@ export class ShellMixin {
         requireTypeText = null,
         confirmBtnLabel = 'Yes, Delete',
         subtitle = 'You can undo this right after deleting',
+        art = 'trash-2', // the 3D picture in the head
+        confirmIcon = 'trash-2',
         onConfirm = null
     }) {
         const overlay = document.getElementById('deleteConfirmModalOverlay');
@@ -209,6 +213,8 @@ export class ShellMixin {
             return;
         }
         if (titleEl) titleEl.textContent = title;
+        const artEl = overlay.querySelector?.('.cph-icon');
+        if (artEl) artEl.innerHTML = svg3d(art, 34);
         const subEl = document.getElementById('delConfirmSubtitle');
         if (subEl) subEl.textContent = subtitle;
         if (itemBox) {
@@ -231,7 +237,7 @@ export class ShellMixin {
             typeInput.classList.remove('is-verified');
             if (confirmBtn) {
                 confirmBtn.disabled = true;
-                confirmBtn.innerHTML = `<i data-lucide="trash-2" class="icon-xs"></i> <span>${confirmBtnLabel}</span>`;
+                confirmBtn.innerHTML = `<i data-lucide="${confirmIcon}" class="icon-xs"></i> <span>${confirmBtnLabel}</span>`;
             }
             setTimeout(() => typeInput.focus(), 80);
         } else {
@@ -242,7 +248,7 @@ export class ShellMixin {
             }
             if (confirmBtn) {
                 confirmBtn.disabled = false;
-                confirmBtn.innerHTML = `<i data-lucide="trash-2" class="icon-xs"></i> <span>${confirmBtnLabel}</span>`;
+                confirmBtn.innerHTML = `<i data-lucide="${confirmIcon}" class="icon-xs"></i> <span>${confirmBtnLabel}</span>`;
             }
         }
 

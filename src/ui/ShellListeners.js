@@ -1,3 +1,4 @@
+import { pageScrollTo } from './pageScroll.js';
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 export class ShellListeners {
     setupShellListeners() {
@@ -268,7 +269,7 @@ export class ShellListeners {
             // search, which on phones hides every other card): keep this tap to Clear alone.
             e.stopPropagation();
             document.getElementById('freshBillQuickBtn')?.click();
-            window.scrollTo({ top: 0, behavior: 'auto' });
+            pageScrollTo({ top: 0, behavior: 'auto' });
         });
         document.getElementById('liveClearBillBtn')?.addEventListener('keydown', (e) => e.stopPropagation());
 

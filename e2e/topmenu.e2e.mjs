@@ -86,14 +86,14 @@ await step('M1 banner: initials, name, town; chips; no plan card', async () => {
     const chipsTop = await app(() => [...document.querySelectorAll('#accChips > *')].filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().top)));
     check('M2b the three chips sit on one line', chipsTop.length === 3 && new Set(chipsTop).size === 1, chipsTop);
     check('M3 no "Your plan" card in the Menu while everything is free', !m.planCard, m);
-    const team = await app(() => ({ card: document.getElementById('teamCard')?.offsetParent !== null, tile: [...document.querySelectorAll('#menuTiles .menu-tile strong')].some((x) => x.textContent === 'Team & rigs') }));
-    check('M3b Team & rigs once: the tile, not also the big card', team.tile && !team.card, team);
+    const team = await app(() => ({ card: document.getElementById('teamCard')?.offsetParent !== null, tile: [...document.querySelectorAll('#menuTiles .menu-tile strong')].some((x) => x.textContent === 'Team') }));
+    check('M3b Team once: the tile, not also the big card', team.tile && !team.card, team);
     await p.screenshot({ path: `${OUT}/m1_menu.png` });
 });
 await step('M4 Plan chip → sheet', async () => {
     await app(() => document.getElementById('accPlanChip').click()); await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
-    check('M4 Plan sheet: "Plan: 1 rig", Rig 1 Free, Pay for rigs', /Plan: 1 rig/.test(t) && /Rig 1/.test(t) && /Free/.test(t) && /Pay for rigs/.test(t), t.slice(0, 200));
+    check('M4 My plan: Free till a date, days left, Rig 1, how you got it, when it ends', /My plan/.test(t) && /Free till\s+\d+ \w{3} 20\d\d/.test(t) && /\d+ days left/.test(t) && /Rig 1/.test(t) && /How you got it/i.test(t) && /Money is never taken by itself/.test(t), t.slice(0, 200));
     const probs = await popupProblems('plan sheet');
     check('M4b Plan sheet: nothing on top of anything', !probs.length, probs);
     await p.screenshot({ path: `${OUT}/m4_sheet.png` });

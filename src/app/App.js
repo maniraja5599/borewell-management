@@ -1,4 +1,5 @@
 // Core of the app, auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { onPageScroll, pageScrollTo, pageTop } from '../ui/pageScroll.js';
 import { DEPTH_SLABS_DEFINITION } from '../config/constants.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { applyMixins } from './applyMixins.js';
@@ -307,16 +308,16 @@ export class BoreBillSaaSApp {
         const savedScrollY = parseInt(sessionStorage.getItem(STORAGE_KEYS.scrollY) || '0', 10);
         if (savedScrollY > 0) {
             setTimeout(() => {
-                window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+                pageScrollTo({ top: savedScrollY, behavior: 'instant' });
                 this.syncIosTopSafeBarColor();
                 this.syncTopHeaderWrapLock();
             }, 40);
         }
-        window.addEventListener('scroll', () => {
-            sessionStorage.setItem(STORAGE_KEYS.scrollY, String(Math.round(window.scrollY || 0)));
+        onPageScroll(() => {
+            sessionStorage.setItem(STORAGE_KEYS.scrollY, String(pageTop()));
             this.syncIosTopSafeBarColor();
             this.syncTopHeaderWrapLock();
-        }, { passive: true });
+        });
         window.addEventListener('touchmove', () => {
             this.syncTopHeaderWrapLock();
         }, { passive: true });
