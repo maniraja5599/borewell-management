@@ -1,6 +1,7 @@
 // "New rate" — asks one thing at a time: name, base rate till which depth, drilling rate, depth slabs, bata,
 // old-bore flushing, grace (with an example), GST; then a check-everything screen, save, and
 // "use this rate on bills now?". Builds the card directly (no half-edited studio state).
+import { svg3d } from '../../ui/icons3d.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 
@@ -105,6 +106,7 @@ export class RateWizardMixin {
             ov.className = 'cust-popup-backdrop rw-backdrop';
             ov.innerHTML = `<div class="cust-popup-dialog rw-dialog" role="dialog" aria-modal="true" aria-labelledby="rwTitle">
                 <div class="rw-head">
+                    <span class="rw-pic" aria-hidden="true">${svg3d('calculator', 36)}</span>
                     <div class="rw-head-txt"><span class="rw-kicker" id="rwKicker"></span><h4 id="rwTitle">New rate</h4></div>
                     <button type="button" class="icon-close-btn" id="rwCloseBtn" aria-label="Close">✕</button>
                 </div>

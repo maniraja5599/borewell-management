@@ -89,6 +89,7 @@ export function openVehicles(app, { rigId = null } = {}) {
             title: vehicleTitle(v, list),
             subText: sub,
             pill: t.custom ? el('span', { class: 'tt-pill un-own', text: 'own type' }) : null,
+            icons: { what: 'vehicle', onEdit: () => openVehicleEditor(app, { rigId: v.rigId, existing: v }), del: canDelete() },
             bodyKids: () => [
                 el('dl', { class: 'un-facts' }, [
                     el('dt', { text: 'Number' }), el('dd', { text: v.number || '—' }),

@@ -283,6 +283,23 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 #tab-brand .settings-menu .smr-ic.is-3d svg { width: 30px !important; height: 30px !important; stroke: none; }
 #tab-rates .rmr-ic.is-3d svg { width: 32px !important; height: 32px !important; stroke: none; }
 .ic3d { stroke: none; display: block; }
+/* Popup heads: 3D picture + ✕ on every popup (owner, 22 Dec 2026). */
+.cph-icon.is-3d { background: transparent !important; border: 0 !important; box-shadow: none !important; width: 38px; height: 38px; }
+.cph-icon.is-3d svg.ic3d { width: 34px !important; height: 34px !important; }
+html .cust-popup-head .icon-close-btn, html.ui-v3 .cust-popup-head.cdm-head .icon-close-btn { flex: none; width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+html .cust-popup-head .icon-close-btn svg { width: 20px; height: 20px; }
+.cust-popup-head .cph-left { flex: 1; min-width: 0; }
+.dup-bill-head, .logo-crop-sheet .lc-head { display: flex; align-items: center; gap: 10px; }
+.dup-bill-head > div, .logo-crop-sheet .lc-head > div { flex: 1; min-width: 0; }
+.dup-bill-pic, .lc-pic, .rw-pic { flex: none; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+.dup-bill-sheet .dup-bill-x, .logo-crop-sheet .lc-x { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: #f1f5f2; color: #334155; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rw-head .rw-head-txt { flex: 1; min-width: 0; }
+html .rw-head { align-items: center; }
+html .rw-head .icon-close-btn { width: 44px; height: 44px; }
+.sp-line.is-tap { cursor: pointer; }
+.sp-line.is-tap .sp-w strong { text-decoration: underline dotted #94a3b8; text-underline-offset: 3px; }
+.sp-line-acts { padding: 4px 10px 10px; display: flex; justify-content: flex-end; }
+.sp-line-acts[hidden] { display: none; }
 .tt-tile.is-3d, .plan-ic.is-3d { background: transparent !important; box-shadow: none !important; }
 .tt-tile.is-3d svg { width: 34px !important; height: 34px !important; }
 .plan-ic.is-3d svg { width: 32px !important; height: 32px !important; }

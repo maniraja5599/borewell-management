@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.108.0",
+        "date": "2026-12-22",
+        "headline": "Popups made clearer",
+        "items": [
+            {
+                "icon": "sparkles",
+                "title": "A picture on every popup",
+                "text": "The same picture for the same thing, and one Close button in the same corner."
+            },
+            {
+                "icon": "trash-2",
+                "title": "Delete and Back work right",
+                "text": "The Delete question always shows on top, and the phone's Back closes the popup, not the app. Vehicles have edit and delete on the row."
+            },
+            {
+                "icon": "hard-hat",
+                "title": "Wrong advance or wages?",
+                "text": "The owner can tap that line in the staff person's account and delete it there."
+            }
+        ]
+    },
+    {
         "version": "2.107.0",
         "date": "2026-12-22",
         "headline": "Alerts at once, and your OK",

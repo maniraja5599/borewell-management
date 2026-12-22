@@ -15,8 +15,17 @@ const OLD_POPUPS = [
     'whatsappPreviewModalOverlay', 'billDetailModalOverlay', 'recordPaymentModalOverlay',
     'rateDetailModalOverlay'
 ];
-const shown = (id) => { const n = document.getElementById(id); return Boolean(n && n.style.display !== 'none' && n.offsetParent !== null); };
-const oldOpen = () => OLD_POPUPS.some(shown) || Boolean(window.boreBillApp?.isBillPreviewOpen);
+// Popups with no Escape code of their own: back presses their ✕ (last in the list = on top).
+const CLOSE_BY_BUTTON = [
+    ['rateWizardOverlay', 'rwCloseBtn'], ['iosImageSaveModal', 'closeIosImgModalBtn'], ['pwaInstallModalOverlay', 'closePwaInstallModalBtn'],
+    ['.logo-crop-overlay', '.lc-x'], ['.dup-bill-overlay', '.dup-bill-x']
+];
+const find = (s) => (s[0] === '.' ? document.querySelector(s) : document.getElementById(s));
+// Not offsetParent: it is always null for these (position: fixed), so back closed the app instead of
+// the popup till 22 Dec 2026.
+const shown = (id) => { const n = find(id); return Boolean(n && getComputedStyle(n).display !== 'none' && n.getClientRects().length); };
+const byButton = () => CLOSE_BY_BUTTON.filter(([id]) => shown(id)).pop();
+const oldOpen = () => OLD_POPUPS.some(shown) || Boolean(byButton()) || Boolean(window.boreBillApp?.isBillPreviewOpen);
 const anyOpen = () => stack.length > 0 || oldOpen();
 
 function arm() {
@@ -39,8 +48,9 @@ const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 
 
 function onPop() {
     armed = false;
-    if (document.querySelector('.unsaved-overlay')) escape(); // "Save your changes?" box: back = Escape
+    if (document.querySelector('.unsaved-overlay') || shown('deleteConfirmModalOverlay')) escape(); // the question on top: back = Escape
     else if (stack.length) stack[stack.length - 1].handler();
+    else if (byButton()) find(byButton()[1])?.click();
     else if (oldOpen()) escape();
     else { window.boreBillApp?.showToast?.('Press back again to close the app'); return; }
     setTimeout(() => { if (anyOpen()) arm(); }, 0);

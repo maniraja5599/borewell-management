@@ -113,7 +113,7 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
     let snap = null;
     const dirty = () => Boolean(save) && snap !== null && formSnapshot(body) !== snap;
     const paintDirty = () => { if (dirtyEl) { const d = dirty(); dirtyEl.hidden = !d; subEl.hidden = d; } };
-    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.unsaved-overlay')) requestClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.unsaved-overlay')) requestClose(); };
     function close() {
         releaseBack();
         overlay.remove();
@@ -164,6 +164,7 @@ export function rowIcons({ onEdit = null, onDelete = null, what = 'entry' } = {}
  * A row that opens to show more (people, bits…).
  * icons: { edit: true, del: true, what } puts ✏️ / 🗑 on the row itself. They open the row and use
  * what is already inside it (its form, its red Delete button), so there is still one way to do each.
+ * icons.onEdit: for a row whose Edit is another popup (vehicles).
  */
 export function item({ avatar, title, subText, pill, bodyKids, cls = '', icons = null }) {
     const main = el('span', { class: 'tt-row-main' }, [el('strong', { text: title }), subText ? el('small', { text: subText }) : null]);
@@ -180,12 +181,12 @@ export function item({ avatar, title, subText, pill, bodyKids, cls = '', icons =
     };
     const ra = icons ? rowIcons({
         what: icons.what || 'entry',
-        onEdit: icons.edit ? () => {
+        onEdit: icons.onEdit || (icons.edit ? () => {
             setOpen(true);
             const f = bodyEl.querySelector('input:not([type=hidden]):not([readonly]):not([tabindex="-1"]), select, textarea');
             bodyEl.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
             setTimeout(() => f?.focus?.(), 60);
-        } : null,
+        } : null),
         onDelete: icons.del ? () => { setOpen(true); bodyEl.querySelector('.tt-btn.is-danger')?.click(); } : null
     }) : null;
     const wrap = el('div', { class: `tt-item ${cls}${ra ? ' has-icons' : ''}` }, [ra ? el('div', { class: 'tt-item-top' }, [row, ra]) : row, bodyEl]);

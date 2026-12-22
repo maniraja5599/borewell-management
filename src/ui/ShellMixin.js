@@ -231,7 +231,7 @@ export class ShellMixin {
             typeInput.classList.remove('is-verified');
             if (confirmBtn) {
                 confirmBtn.disabled = true;
-                confirmBtn.innerHTML = `<i data-lucide="trash-2"></i> <span>${confirmBtnLabel}</span>`;
+                confirmBtn.innerHTML = `<i data-lucide="trash-2" class="icon-xs"></i> <span>${confirmBtnLabel}</span>`;
             }
             setTimeout(() => typeInput.focus(), 80);
         } else {
@@ -242,7 +242,7 @@ export class ShellMixin {
             }
             if (confirmBtn) {
                 confirmBtn.disabled = false;
-                confirmBtn.innerHTML = `<i data-lucide="trash-2"></i> <span>${confirmBtnLabel}</span>`;
+                confirmBtn.innerHTML = `<i data-lucide="trash-2" class="icon-xs"></i> <span>${confirmBtnLabel}</span>`;
             }
         }
 

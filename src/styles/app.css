@@ -11050,9 +11050,9 @@ input.is-select-all-ready,
 
 
 
-/* High z-index for Delete Confirmation Modal so it never hides behind Customer modal */
+/* "Delete?" is always on top: also over the sheets (.tm-overlay, 100000), where it was hidden till 22 Dec 2026 */
 #deleteConfirmModalOverlay {
-    z-index: 3500 !important;
+    z-index: 100003 !important;
 }
 .del-confirm-modal {
     z-index: 3501 !important;

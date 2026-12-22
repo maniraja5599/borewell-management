@@ -31,6 +31,18 @@ import { openStaffPerson } from '../workers/staffPerson.js';
 import { addDays } from '../workers/attendanceMath.js';
 
 export const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
+/** 🗑 on a saved money entry: the one question for it (Expenses rows and a staff person's account). */
+export function askDeleteEntry(app, e, onDone) {
+    app.confirmDeleteModal({
+        title: 'Delete this entry?',
+        subtitle: 'Only if it was added by mistake',
+        itemLabel: `${entryTitle(e)} · ${inr(e.amount)}`,
+        message: 'Cash in hand and the expense totals change. This cannot be undone.',
+        confirmBtnLabel: 'Delete',
+        onConfirm: () => { saveCash(app, readCash().filter((x) => x.id !== e.id)); onDone?.(); }
+    });
+}
+
 function saveCash(app, list) {
     if (app?.saveToStorage) return app.saveToStorage(STORAGE_KEYS.cash, list);
     storage.setList(STORAGE_KEYS.cash, list);
@@ -220,7 +232,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
         if (t.key === 'other') {
             // Other: the company's other categories (Spares, Bike, … and Other)
             const cats = own.filter((c) => !TILE_CATS.has(c.key));
-            openAmountPad({ title: 'Other', sub: `${where ? `${where} · ` : ''}pick what it was for`, ic: 'plus', cats, cat: 'other', onSave: (v) => saveExpense(v, own) });
+            openAmountPad({ title: 'Other', sub: `${where ? `${where} · ` : ''}pick what it was for`, ic: 'receipt', cats, cat: 'other', onSave: (v) => saveExpense(v, own) });
             return;
         }
         const cat = own.find((c) => c.key === t.cat.key) || t.cat;
@@ -366,14 +378,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
                     }) : null,
                     isOwnerOrLocal() ? btn('Delete', {
                         kind: 'danger', ic: 'trash-2',
-                        onclick: () => app.confirmDeleteModal({
-                            title: 'Delete this entry?',
-                            subtitle: 'Only if it was added by mistake',
-                            itemLabel: `${entryTitle(e)} · ${inr(e.amount)}`,
-                            message: 'Cash in hand and the expense totals change. This cannot be undone.',
-                            confirmBtnLabel: 'Delete',
-                            onConfirm: () => { saveCash(app, readCash().filter((x) => x.id !== e.id)); render(); }
-                        })
+                        onclick: () => askDeleteEntry(app, e, render)
                     }) : null
                 ])
             ]

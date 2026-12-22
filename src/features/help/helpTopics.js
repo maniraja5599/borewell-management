@@ -133,6 +133,7 @@ export const HELP_TOPICS = [
             'Tap Menu, then Staff. Tap Add staff: name and mobile are a must. Pay per day or per month, address, reference, Aadhaar, licence and more are optional.',
             'Tap Mark today: present, half day or absent for each person. All present marks everyone at once.',
             'Tap a name to open their page: Give advance, Pay wages, today\'s attendance and this month.',
+            'Wrong advance or wages? The owner taps that line in Account, then Delete.',
             'Account shows every day and every rupee with the balance after each line. Share as picture sends it on WhatsApp.'
         ],
         example: 'Kumar ₹900 a day takes ₹5,000 advance. He works 3 days = ₹2,700, so Advance left ₹2,300. Monthly ₹15,000: 2 days absent in a 30-day month = ₹14,000.',

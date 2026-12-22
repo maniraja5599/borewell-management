@@ -14,6 +14,7 @@ import { workerAvatar } from './workerLook.js';
 import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, fmtDays, addDays } from './attendanceMath.js';
 import { readWorkers, openEditStaff, setWorkerActive, deleteWorker } from './workersUI.js';
 import { moneyForm } from './moneyForm.js';
+import { askDeleteEntry } from '../cash/cashUI.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 
@@ -134,12 +135,30 @@ export function openStaffPerson(app, workerId) {
     }
 
     function accountRows(all, max = 200) {
-        return all.lines.slice(0, max).map((l) => el('div', { class: `sp-line is-${l.kind}` }, [
+        // Owner: tap an advance / wages line → 🗑 under it (22 Dec 2026; a day is changed in Attendance).
+        const owner = isOwnerOrLocal();
+        return all.lines.slice(0, max).flatMap((l) => {
+            const line = plainLine(l);
+            if (!owner || !l.entry) return [line];
+            const acts = el('div', { class: 'sp-line-acts', hidden: true }, [btn('Delete', { kind: 'danger', ic: 'trash-2', onclick: () => askDeleteEntry(app, l.entry, render) })]);
+            const flip = () => { acts.hidden = !acts.hidden; line.setAttribute('aria-expanded', String(!acts.hidden)); };
+            line.classList.add('is-tap');
+            line.setAttribute('role', 'button');
+            line.setAttribute('tabindex', '0');
+            line.setAttribute('aria-expanded', 'false');
+            line.addEventListener('click', flip);
+            line.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+            return [line, acts];
+        });
+    }
+
+    function plainLine(l) {
+        return el('div', { class: `sp-line is-${l.kind}` }, [
             el('span', { class: 'sp-d', text: dayMon(l.date) }),
             el('span', { class: 'sp-w' }, [el('strong', { text: lineTitle(l) }), lineSub(l) ? el('small', { text: lineSub(l) }) : null]),
             el('span', { class: 'sp-a', text: l.amount ? inr(l.amount) : '—' }),
             el('span', { class: `sp-after ${l.after < 0 ? 'is-owe' : l.after > 0 ? 'is-pay' : ''}`, text: afterText(l.after) })
-        ]));
+        ]);
     }
 
     function accountTab(w, all) {
@@ -150,6 +169,7 @@ export function openStaffPerson(app, workerId) {
                 ...accountRows(all)
             ]),
             el('p', { class: 'ca-note', text: 'Advance given → advance goes up. Each day of work → the day’s wage comes off the advance. When the advance is 0, wages add up to pay.' }),
+            isOwnerOrLocal() && all.lines.some((l) => l.entry) ? el('p', { class: 'ca-note', text: 'Added by mistake? Tap the advance or wages line, then Delete.' }) : null,
             btn('Share as picture', { ic: 'share-2', cls: 'tt-wide', onclick: () => shareAccount(app, w, all, sheet) })
         ];
     }

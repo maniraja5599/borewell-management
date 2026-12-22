@@ -12,12 +12,27 @@ const closeAll = () => app(() => {
 });
 const all = [];
 const seen = new Set();
+const heads = new Set();
 const SKIP = /delete|remove|archive|clear|sign ?out|log ?out|close|cancel|back|save|share|whatsapp|call|download|backup|restore|export|print|reset|renew|pay |upgrade|install|send|copy|undo|google|import|logout|switch|leave/i;
 
 async function look(label) {
     await wait(450);
     const probs = await popupProblems(label);
     const real = probs.filter((x) => !/no popup open/.test(x));
+    // Owner, 22 Dec 2026: every popup has its 3D picture (a form has ✕ there instead) and a finger-size ✕.
+    const head = await app(() => {
+        const o = [...document.querySelectorAll('.tt-overlay, .tm-overlay, .cust-popup-backdrop, .dup-bill-overlay')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none').pop();
+        if (!o) return null;
+        const title = o.querySelector('h2, h3, h4')?.textContent.trim() || '';
+        const close = o.querySelector('.is-close, .icon-close-btn, .dup-bill-x')?.getBoundingClientRect();
+        const pic = o.querySelector('.tt-sheet.is-form, .tt-tile.is-head svg.ic3d, .cph-icon svg.ic3d, .cdm-avatar, .rw-pic svg.ic3d, .dup-bill-pic svg.ic3d, .pwa-install-app-icon, .tt-head .is-head svg.ic3d');
+        return { title, pic: Boolean(pic), close: close ? Math.round(Math.min(close.width, close.height)) : 0 };
+    });
+    if (head) {
+        heads.add(head.title);
+        if (!head.pic) real.push(`${label}: popup "${head.title}" has no 3D picture`);
+        if (head.close < 36) real.push(`${label}: popup "${head.title}" has no finger-size Close (${head.close}px)`);
+    }
     all.push(...real);
     if (real.length) await p.screenshot({ path: `${OUT}/${label.replace(/[^a-z0-9]+/gi, '_').slice(0, 80)}.png` });
     return real;
@@ -102,6 +117,7 @@ for (const width of [360, 411, 430]) {
         }
     });
 }
+console.log(`popup titles: ${[...heads].join(' | ')}`);
 console.log(`checked popups: ${seen.size} inner + menus/bill/customer at 3 widths`);
 check('every popup: no button / box covered, overlapping or sticking out', all.length === 0, [...new Set(all)].slice(0, 60));
 await finish();

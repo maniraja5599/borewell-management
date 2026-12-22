@@ -6,6 +6,7 @@ import {
 } from '../../cloud/access.js';
 import { renewLink, isEarlyAccess } from '../../config/plans.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { slot3d } from '../../ui/icons3d.js';
 import { initRigPickBox, rigBoxNeeded } from './rigPickBox.js';
 
 function el(tag, attrs = {}, children = []) {
@@ -60,6 +61,7 @@ function openPicker(app) {
     const overlay = el('div', { class: 'tm-overlay tt-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, [
         el('div', { class: 'tt-sheet is-small', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rigPickTitle' }, [
             el('div', { class: 'tt-head' }, [
+                slot3d('tt-tile is-head', 'truck', 30),
                 el('div', { class: 'tt-head-txt' }, [
                     el('h2', { id: 'rigPickTitle', text: 'Which rig is this bill for?' }),
                     el('p', { text: 'Each rig has its own bill numbers' })

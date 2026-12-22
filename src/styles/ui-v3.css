@@ -774,9 +774,9 @@ html.ui-v3 .cdm-head .icon-close-btn {
     background: #f1f5f2 !important;
     color: var(--v3-ink2) !important;
     border: 0 !important;
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 10px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
 }
 html.ui-v3 .cdm-quick-actions-bar {
     display: grid !important;

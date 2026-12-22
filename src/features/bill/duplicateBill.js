@@ -2,6 +2,7 @@
 // Before a NEW bill is saved: is there already a bill of the same kind for the same customer,
 // on the same date, for the same depth (or the same total when there is no depth)?
 // If so, a sheet asks: open that bill, or save this one as a new bill anyway.
+import { svg3d } from '../../ui/icons3d.js';
 
 const lower = (v) => String(v || '').trim().toLowerCase();
 const digits = (v) => String(v || '').replace(/\D/g, '').slice(-10);
@@ -27,6 +28,14 @@ export function findLikelyDuplicateBill(app, { name, phone, customerId, date, re
     }) || null;
 }
 
+/** Head of the two small bill questions: 3D picture, title + line, ✕ (same as every popup, 22 Dec 2026). */
+const head = (pic, id, title, text) => `
+            <div class="dup-bill-head">
+                <span class="dup-bill-pic" aria-hidden="true">${svg3d(pic, 36)}</span>
+                <div><h3 id="${id}">${title}</h3><p>${text}</p></div>
+                <button type="button" class="dup-bill-x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>`;
+
 /** Bottom sheet: "Open #AB-100" (no new bill) or "Save as new". */
 export function showDuplicateBillSheet(app, bill, { onSaveNew, onOpen }) {
     document.querySelector('.dup-bill-overlay')?.remove();
@@ -41,8 +50,7 @@ export function showDuplicateBillSheet(app, bill, { onSaveNew, onOpen }) {
     const depth = Number(snap.totalDepth) || 0;
     overlay.innerHTML = `
         <div class="dup-bill-sheet">
-            <h3 id="dupBillTitle">This bill looks already saved</h3>
-            <p>Same customer, same date${depth ? ', same depth' : ', same total'}.</p>
+            ${head('file-text', 'dupBillTitle', 'This bill looks already saved', `Same customer, same date${depth ? ', same depth' : ', same total'}.`)}
             <div class="dup-bill-facts">
                 <span>Saved bill</span><strong>#${esc(bill.billNo)}${time ? ' · ' + esc(time) : ''}</strong>
                 <span>Customer</span><strong>${esc(bill.custName || '—')}</strong>
@@ -57,6 +65,7 @@ export function showDuplicateBillSheet(app, bill, { onSaveNew, onOpen }) {
         </div>`;
     const close = () => overlay.remove();
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('.dup-bill-x').addEventListener('click', close);
     overlay.querySelector('.dup-bill-cancel').addEventListener('click', close);
     overlay.querySelector('.dup-bill-open').addEventListener('click', () => { close(); onOpen?.(); });
     overlay.querySelector('.dup-bill-new').addEventListener('click', () => { close(); onSaveNew?.(); });
@@ -74,8 +83,7 @@ export function showFutureDateSheet(app, dateLabel, { onSave, onChange }) {
     overlay.setAttribute('aria-labelledby', 'futureDateTitle');
     overlay.innerHTML = `
         <div class="dup-bill-sheet">
-            <h3 id="futureDateTitle">Save with a future date?</h3>
-            <p>Bill date is ${app.escapeHtml(String(dateLabel))}. Is that right?</p>
+            ${head('calendar-check', 'futureDateTitle', 'Save with a future date?', `Bill date is ${app.escapeHtml(String(dateLabel))}. Is that right?`)}
             <div class="dup-bill-row">
                 <button type="button" class="dup-bill-cancel">Change date</button>
                 <button type="button" class="dup-bill-new">Yes, save</button>
@@ -83,6 +91,7 @@ export function showFutureDateSheet(app, dateLabel, { onSave, onChange }) {
         </div>`;
     const close = () => overlay.remove();
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('.dup-bill-x').addEventListener('click', close);
     overlay.querySelector('.dup-bill-cancel').addEventListener('click', () => { close(); onChange?.(); });
     overlay.querySelector('.dup-bill-new').addEventListener('click', () => { close(); onSave?.(); });
     document.body.appendChild(overlay);

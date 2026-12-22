@@ -263,7 +263,7 @@ function openSheet(app) {
     const headTile = el('span', { class: 'tt-tile is-head' });
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
     // Escape / phone back: one page back (rig → rigs → home), then close.
-    const onKey = (e) => { if (e.key !== 'Escape') return; if (view !== 'home') { goBack(); return; } close(); };
+    const onKey = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (view !== 'home') { goBack(); return; } close(); };
     const scroller = el('div', { class: 'tt-body' }, [msg, body]);
     const overlay = el('div', { class: 'tm-overlay tt-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, [
         el('div', { class: 'tt-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tmTitle' }, [

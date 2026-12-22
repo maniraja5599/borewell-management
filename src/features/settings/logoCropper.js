@@ -3,6 +3,7 @@
 // (Square 1:1 or Wide 2:1). The saved image is always that exact shape and size, so the header chip,
 // the Company card and the bill paper all show the same logo the same way on every phone and PC.
 // Empty space around the logo stays transparent. Blank margins are trimmed automatically on open.
+import { svg3d } from '../../ui/icons3d.js';
 
 export const LOGO_FRAMES = {
     square: { label: 'Square', ratio: 1, outW: 384, outH: 384 },
@@ -72,8 +73,10 @@ function buildSheet(app, img, onDone) {
     overlay.innerHTML = `
         <div class="logo-crop-sheet">
             <div class="lc-head">
-                <h3 id="logoCropTitle">Fit your logo</h3>
-                <p>Drag to move · pinch or slide to zoom</p>
+                <span class="lc-pic" aria-hidden="true">${svg3d('image', 36)}</span>
+                <div><h3 id="logoCropTitle">Fit your logo</h3>
+                <p>Drag to move · pinch or slide to zoom</p></div>
+                <button type="button" class="lc-x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div class="lc-shape" role="radiogroup" aria-label="Logo shape">
                 <button type="button" data-frame="square" role="radio"><span class="lc-ico sq"></span>Square</button>
@@ -247,6 +250,7 @@ function buildSheet(app, img, onDone) {
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     $('.lc-cancel').addEventListener('click', close);
+    $('.lc-x').addEventListener('click', close);
     $('.lc-save').addEventListener('click', () => {
         const f = LOGO_FRAMES[frameKey];
         const out = document.createElement('canvas');
