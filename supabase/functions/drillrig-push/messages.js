@@ -43,6 +43,13 @@ export function alertMessage(kind, d = {}, a = null) {
     }
     if (kind === 'tester') return { title: 'Your Play Store app is ready', body: 'Tap here to install it. It takes 1 minute.', url: './?playapp=1', tag: 'play-app' };
     if (kind === 'store') return { title: 'DrillRig is on Play Store', body: 'Tap here to install it. All your bills are already there.', url: './?playapp=1', tag: 'play-app' };
+    // The super admin's 9 PM message (SQL 0042): only counts, no names.
+    if (kind === 'day') {
+        const n = (v, one, many) => `${Number(v) || 0} ${Number(v) === 1 ? one : many}`;
+        const body = [Number(d.new) > 0 ? `${d.new} new` : 'Nobody new', Number(d.bills) > 0 ? `${n(d.makers, 'person', 'people')} made bills` : '',
+            Number(d.payments) > 0 ? `${n(d.payments, 'payment', 'payments')} to check` : '', Number(d.testers) > 0 ? `${n(d.testers, 'Play tester', 'Play testers')} to add` : ''].filter(Boolean).join(' · ');
+        return { title: `Today: ${n(d.came, 'person', 'people')} came, ${n(d.bills, 'bill', 'bills')}`, body, url: './admin.html#tab=usage', tag: 'day-message' };
+    }
     if (kind === 'ask' && a) {
         return { title: cut(`${a.by} needs your OK`, 70), body: cut(`${askLine(a.kind, a.info)}${a.info?.note ? ` "${a.info.note}"` : ''}`, 220), url: './?reminders=1', tag: `ask-${a.id}` };
     }
@@ -57,7 +64,7 @@ export function alertMessage(kind, d = {}, a = null) {
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store']) {
+    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
         if (kind === 'ask' || kind === 'answer' || list.length <= max) { out.push(...list); continue; }

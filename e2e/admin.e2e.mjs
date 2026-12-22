@@ -30,6 +30,9 @@ const MOCK = {
         person('p4', 'Prabhu Borewells', 'Prabhu', { last_at: iso(-9), days30: 2, bills: 12, bills30: 2 }),
         person('p5', 'Logu Drilling', 'Logu', { last_at: iso(-21), days30: 1 }),
         person('p6', 'Old Rigs', 'Mani', { last_at: iso(-45), phone: null })] },
+    drillrig_admin_steps: [['new@example.com', null, 1, 1, 0], ['Vel', '9876500001', 3, 2, 0], ['Senthil', '9876500003', 3, 5, 0], ['Kumar', '9876500004', 4, 6, 0], ['Anand', '9876500002', 5, 9, 1], ['Raju', '9876500005', 6, 60, 12]].map(([n, phone, step, ago, bills], i) => ({
+        user_id: `st${i}`, name: step === 1 ? null : `${n} K`, email: step === 1 ? n : `${n.toLowerCase()}@example.com`, phone, company_id: step === 1 ? null : `cs${i}`, business: step === 1 ? null : `${n} Borewells`, step, bills, created_at: new Date(Date.now() - ago * 864e5).toISOString(), last_at: new Date(Date.now() - (ago - 1) * 864e5).toISOString() })),
+    drillrig_admin_day_message: { on: true, phones: 2 }, drillrig_admin_day_test: { phones: 2 },
     drillrig_admin_usage_person: DAYS14.map((d, i) => ({ d, came: true, minutes: [0, 5, 10, 25, 60, 30, 12, 8, 44, 31, 9, 20, 15, 48][i], opens: 2, bills: 1 })),
     drillrig_admin_whoami: { admin: true },
     drillrig_admin_users: [
@@ -179,7 +182,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
 }
 // Every tab at phone width: nothing scrolls sideways after the compact spacing.
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-for (const tab of ['overview', 'menu', 'usage', 'businesses', 'notstarted', 'fleet', 'agents', 'users', 'testers', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
+for (const tab of ['overview', 'menu', 'usage', 'businesses', 'steps', 'fleet', 'agents', 'users', 'testers', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
     const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -204,13 +207,23 @@ await app(() => document.querySelector('.rw')?.click()); await wait(500);
 const fs2 = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', ic: document.querySelectorAll('dialog.sheet[open] .fl-ic svg').length }));
 check('rig sheet: each vehicle with 3D icon, km, hours, papers, service', fs2.ic === 2 && /62,300 km/.test(fs2.t) && /3,100 hrs/.test(fs2.t) && /FC \(fitness\)/.test(fs2.t) && /Engine oil: every 10,000 km/.test(fs2.t) && /private to the owner/.test(fs2.t), fs2);
 await shot('phone-tab-fleet-sheet');
-// Not started tab: owners with no bill, WhatsApp with the ready message.
+// Where people stop (0042): steps with how many got there, who stopped, a WhatsApp message for that step.
 await p.goto('about:blank');
-await p.goto(`${BASE}/admin.html#tab=notstarted`, { waitUntil: 'networkidle0' }); await wait(600);
-const ns = await app(() => ({ t: document.body.innerText, wa: [...document.querySelectorAll('a.wa-btn')].map((a) => a.href) }));
-check('not started tab: 2 owners, 1 without a bill, WhatsApp ready', /Owners signed up\s*2/.test(ns.t) && /No bill yet\s*1/.test(ns.t) && /Vel Borewells/.test(ns.t) && !/Anand Drilling/.test(ns.t.split('No bill yet ·')[1] || '')
-    && ns.wa.length === 1 && ns.wa[0].startsWith('https://wa.me/919876500001?text=Hi%20Vel'), { t: ns.t.slice(0, 500), wa: ns.wa });
-await shot('phone-tab-notstarted-list');
+await p.goto(`${BASE}/admin.html#tab=steps`, { waitUntil: 'networkidle0' }); await wait(600);
+const stp = () => app(() => ({ st: [...document.querySelectorAll('.st')].map((x) => x.innerText.replace(/\s+/g, ' ')), worst: document.querySelector('.st.worst b')?.textContent, top: document.querySelector('.st-top')?.innerText || '', rows: [...document.querySelectorAll('#stopList .rw')].map((x) => x.innerText.replace(/\s+/g, ' ')), wa: [...document.querySelectorAll('#stopList a.wa-btn')].map((a) => decodeURIComponent(a.href)) }));
+const s1 = await stp();
+check('steps: six steps, the worst one is opened', s1.st.length === 6 && /Signed in 5/.test(s1.st[0]) && /1 stopped after this/.test(s1.st[0]) && s1.worst === '3. Saved company details' && /2 of 5/.test(s1.top) && s1.rows.length === 2 && /Hi Vel, .*Where did you get stuck/.test(s1.wa[0] || ''), s1);
+await shot('phone-tab-steps');
+await clickText('.fchip', 'Everyone'); await wait(150);
+await app(() => document.querySelectorAll('.st')[5].click()); await wait(150);
+const s2 = await stp();
+check('steps: Everyone counts the older ones; tapping a step shows those people', /Signed in 6/.test(s2.st[0]) && s2.rows.length === 1 && /Raju Borewells/.test(s2.rows[0]), s2);
+await app(() => document.querySelectorAll('.st')[0].click()); await wait(150);
+await app(() => document.querySelector('#stopList .rw').click()); await wait(400);
+const s3 = await app(() => { const d = document.querySelector('dialog.sheet[open]'); return { t: d?.innerText || '', on: d?.querySelectorAll('.st-list .on').length, mail: d?.querySelector('a[href^=mailto]')?.href || '' }; });
+check('steps: a person without a mobile gets a mail button', s3.on === 1 && /new@example/.test(s3.mail), s3);
+await shot('phone-steps-person');
+await app(() => document.querySelector('dialog.sheet[open]').close());
 // Play testers tab (0039): mails to add, copy, "Added" sends only the new ones; WhatsApp steps for who is added.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=testers`, { waitUntil: 'networkidle0' }); await wait(600);
@@ -254,6 +267,11 @@ await at('overview');
 const hm = await text();
 check('home: today, 14-day chart, what waits, newest users', /3\s*Came\s*1\s*New\s*2\s*Made bills\s*3\s*Bills/.test(hm) && /Payments to check/.test(hm) && /Play testers to add/.test(hm) && /Newest users/.test(hm), hm.slice(0, 700));
 check('home: 14 bars with the total on top', await app(() => { const c = [...document.querySelectorAll('.sb-c')]; return c.length === 14 && c[10].textContent === '72' && c[10].querySelector('.nw').offsetHeight > c[10].lastChild.offsetHeight; }));
+const dm = await app(() => { const s = document.querySelector('#dayMsg'); return { t: s?.innerText.replace(/\s+/g, ' ') || '', on: s?.querySelector('[role=switch]').getAttribute('aria-checked'), low: [...(s?.querySelectorAll('button') || [])].filter((b) => b.offsetHeight < 44).length }; });
+check('home: 9 PM message with a switch and Send now', /9 PM message/.test(dm.t) && /2 of your phones/.test(dm.t) && dm.on === 'true' && !dm.low, dm);
+await app(() => document.querySelector('#dayMsg').scrollIntoView({ block: 'center' })); await wait(200); await shot('phone-day-message');
+await clickText('#dayMsg button', 'Send now'); await wait(300);
+check('home: Send now says so', /Sent\. It shows on your phone/.test(await app(() => document.body.innerText)));
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
 const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=payments] .tab-badge')?.textContent }; });
@@ -282,13 +300,13 @@ await app(() => document.querySelector('dialog.sheet[open]').close());
 await p.goBack(); await wait(300);
 check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && await app(() => location.hash) === '#tab=menu');
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
-    for (const t of ['overview', 'menu', 'usage', 'testers']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+    for (const t of ['overview', 'menu', 'usage', 'steps', 'testers']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
 check('computer: side menu with the DrillRig logo and all 13 pages', dk.rows === 13 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
-for (const t of ['usage', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
+for (const t of ['usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);
 check('admin page cannot zoom or slide sideways', /user-scalable=no/.test(vp) && / clip$/.test(vp), vp);
 await shot('phone-tab-agents');

@@ -4,7 +4,7 @@
 // The live app (drillrig.in/) and the test copy (drillrig.in/beta/) share one website, so each
 // keeps its own caches (prefix) and only ever clears its own old ones.
 const CACHE_PREFIX = /\/beta\//.test(new URL(self.registration?.scope || self.location.href).pathname) ? 'drillrig-beta-v' : 'drillrig-v';
-const CACHE_NAME = `${CACHE_PREFIX}2.40`;
+const CACHE_NAME = `${CACHE_PREFIX}2.41`;
 const PRECACHE = [
   './',
   './index.html',
@@ -167,6 +167,14 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
   const target = new URL((event.notification.data && event.notification.data.url) || './?reminders=1', self.registration.scope).href;
+  // The super admin's 9 PM message opens the admin page, never the Notifications page of an open app.
+  if (/\/admin\.html/.test(target)) {
+    event.waitUntil(self.clients.matchAll({ type: 'window' }).then((list) => {
+      const c = list.find((x) => /\/admin\.html/.test(x.url));
+      return c ? c.navigate(target).then((w) => (w || c).focus()).catch(() => self.clients.openWindow(target)) : self.clients.openWindow(target);
+    }));
+    return;
+  }
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
       if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : { type: q.get('playapp') ? 'drillrig-open-playapp' : 'drillrig-open-reminders' }); return c.focus(); }

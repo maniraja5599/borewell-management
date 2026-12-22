@@ -7,6 +7,7 @@ import { isInstalledApp } from '../platform/appFeel.js';
 import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
+import { stepsPages } from './stepsPage.js';
 
 // Installed app: the admin console opens inside the app's own window, and Android reopens an app
 // on its last page, so DrillRig kept opening on admin (10 Dec 2026). Away 10+ minutes → back to
@@ -156,7 +157,7 @@ onAccountChange(() => {}).catch(() => {});
 // [id, name, 3D icon, one line for the Menu tile]. Phone: the first four and Menu sit in the bottom bar, the rest are
 // tiles in Menu. Computer: all of them in the side menu.
 const TABS = [['overview', 'Home', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['payments', 'Payments', 'wallet'],
-    ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['notstarted', 'Not started', 'clipboard-list', 'No bill yet'], ['fleet', 'Rigs & vehicles', 'truck', 'Papers, km, service'],
+    ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'truck', 'Papers, km, service'],
     ['agents', 'Agents', 'handshake', 'Who books the bores'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['validity', 'Subscriptions', 'calendar-check', 'Free and paid till'],
     ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
@@ -204,7 +205,7 @@ function go(id, { first = false, pop = false } = {}) {
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
     pgBack.hidden = !inMenu(id);
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, notstarted, fleet, payments, agents, users, testers, validity, coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, testers, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 addEventListener('popstate', () => { closeSheet(); if (root.querySelector('.tabs')) go(hashTab(), { pop: true }); });
@@ -282,14 +283,14 @@ const timeTag = (t, label) => h('small', { class: `rw-time${age(t) >= 30 * DAY_M
 /* ---------- home ---------- */
 async function overview() {
     const mine = goSeq;
-    const [parts] = await Promise.all([usageUi.homeParts(), paintTabBadges()]);
+    const [parts, dayMsg] = await Promise.all([usageUi.homeParts(), stepsUi.dayCard(), paintTabBadges()]);
     if (mine !== goSeq) return;
     const todo = [['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days']]
         .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
     const todoCard = h('section', {}, [h('h2', { text: 'To do now' }), h('div', { class: 'card' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
     const more = h('details', { class: 'all-nums' }, [h('summary', { text: 'All numbers and charts' }), h('div', { class: 'stack' })]);
     more.addEventListener('toggle', () => { const box = more.lastChild; if (more.open && !box.childNodes.length) { box.append(h('div', { class: 'card empty', text: 'Loading…' })); allNumbers(box).catch((e) => box.replaceChildren(h('div', { class: 'card empty', text: e.message }))); } });
-    body.replaceChildren(...[parts.note, parts.today, h('div', { class: 'two-col' }, [parts.chart, todoCard]), parts.newest, more].filter(Boolean));
+    body.replaceChildren(...[parts.note, parts.today, h('div', { class: 'two-col' }, [parts.chart, todoCard]), parts.newest, dayMsg, more].filter(Boolean));
 }
 async function allNumbers(box) {
     const [o, a] = await Promise.all([cachedRpc('drillrig_admin_overview'), cachedRpc('drillrig_admin_analytics', { p_days: 30 }).catch((e) => ({ error: e }))]);
@@ -1095,39 +1096,9 @@ async function users() {
     await load();
 }
 
-/* ---------- not started: owners whose business has no bill yet (owner's pick, 12 Dec 2026) ---------- */
+/* ---------- ready WhatsApp message for people without a bill (Usage page) ---------- */
 const WA_FIRST_BILL = 'Hi{name}, this is Mani from DrillRig. Need help making your first borewell bill? Reply here and we will set up your rates for you. It takes 1 minute: https://drillrig.in';
 const waFirstText = (u) => { const f = smsFirstName(u); return WA_FIRST_BILL.replace('{name}', f ? ` ${f}` : ''); };
-function notStartedRows(users) {
-    const owners = (users || []).filter((u) => ownBiz(u).length);
-    const none = owners.filter((u) => ownerBills(u) === 0).sort((a, b) => ms(b.created_at) - ms(a.created_at));
-    return { owners: owners.length, none, made: owners.length - none.length };
-}
-async function notstarted() {
-    const rows = await cachedRpc('drillrig_admin_users', { p_search: null, p_limit: 200 });
-    const { owners, none, made } = notStartedRows(rows);
-    const tile = statTile;
-    const item = (u) => {
-        const biz = ownBiz(u).map((b) => b.name).filter(Boolean).join(', ');
-        const seen = (u.devices || []).length ? `opened ${when(new Date(lastUsed(u)).toISOString())}` : 'app not opened since sign-up';
-        return rowItem({ name: u.name || u.email, title: biz || u.name || u.email || '—',
-            sub: [u.name || u.email, u.phone || 'No mobile'].filter(Boolean).join(' · '),
-            meta: `joined ${when(u.created_at)} · ${seen}`, side: contactBtns(u.phone, waFirstText(u)),
-            onOpen: () => go('users') });
-    };
-    body.replaceChildren(
-        h('div', { class: 'tiles' }, [
-            tile('Owners signed up', num(owners), 'last 200 sign-ins', 'worker-operator', 'blue'),
-            tile('No bill yet', num(none.length), owners ? `${Math.round((none.length / owners) * 100)}% of owners` : '', 'clipboard-list', 'amber'),
-            tile('Made bills', num(made), '', 'receipt', 'green')
-        ]),
-        h('div', { class: 'card' }, [
-            h('h3', { text: 'No bill yet · newest first' }),
-            h('p', { class: 'note', text: 'WhatsApp opens with a ready message offering to set up their rates. Talk to them: ask where they got stuck.' }),
-            rowsOf(none.map(item), 'Everyone has made a bill')
-        ])
-    );
-}
 
 /* ---------- validity: every rig, how long it can bill, add days ---------- */
 const STATE_ORDER = { ended: 0, free: 1, paid: 2, archived: 3 };
@@ -1927,7 +1898,7 @@ async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers',
-        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
+        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');
@@ -1958,5 +1929,7 @@ async function log() {
     if (rows.length) draw();
 }
 
-const usageUi = usagePages({ h, body, num, when, day, cachedRpc, rowItem, rowsOf, openSheet, kv, segmented, contactBtns, saveCsv, waLink, firstName: smsFirstName, go, openBusiness, firstBillText: waFirstText, view: viewPrefs, rememberView, osLabel: (o) => OS_LABEL[o] || o });
+const pageUi = { h, body, num, when, day, cachedRpc, write, toast, slot3d, rowItem, rowsOf, openSheet, kv, segmented, contactBtns, saveCsv, waLink, firstName: smsFirstName, go, openBusiness, firstBillText: waFirstText, view: viewPrefs, rememberView, osLabel: (o) => OS_LABEL[o] || o };
+const usageUi = usagePages(pageUi);
+const stepsUi = stepsPages(pageUi);
 start().catch(fail);
