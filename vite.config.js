@@ -24,7 +24,7 @@ const versionJson = () => ({
 const SUPABASE = 'https://xfmienkhenkykgljprsk.supabase.co';
 const csp = (hashes) => [
     "default-src 'self'",
-    `script-src 'self' ${hashes.join(' ')} https://unpkg.com https://cdnjs.cloudflare.com https://www.googletagmanager.com https://accounts.google.com https://apis.google.com https://www.gstatic.com`,
+    `script-src 'self' ${hashes.join(' ')} https://unpkg.com/lucide@1.60.0/ https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://www.googletagmanager.com https://accounts.google.com https://apis.google.com https://www.gstatic.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",

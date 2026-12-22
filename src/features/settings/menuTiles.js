@@ -73,7 +73,7 @@ export function initMenuTiles(app) {
         if (team && !team.hidden) {
             const a = getAccess();
             const rigs = visibleRigs().length;
-            tiles.push(tile('users', 'is-blue', 'Team & rigs', a ? `${rigs} rig${rigs === 1 ? '' : 's'} · staff & invites` : 'Add your staff', () => team.click()));
+            tiles.push(tile('users', 'is-blue', 'Team & rigs', a ? `${rigs} rig${rigs === 1 ? '' : 's'} · app users · rules` : 'Rigs, app users, rules', () => team.click()));
         }
         // The tile opens Team & Rigs; the big card above it said the same thing twice (owner, 15 Dec 2026).
         if (team) team.classList.toggle('is-tiled', !team.hidden);

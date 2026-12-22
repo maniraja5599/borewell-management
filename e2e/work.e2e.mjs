@@ -220,6 +220,17 @@ await step('W10 compressor warnings in step 1 → Compressor page; diesel 62 L/h
     const w = await app(() => [...document.querySelectorAll('.tt-sheet .wk-warn')].map((x) => ({ t: x.innerText.replace(/\s+/g, ' '), c: x.className, art: !!x.querySelector('svg') })));
     check('W10a step 1 shows "Air filter 11 hrs over" (red) and "Oil + oil filter in 39 hrs" (amber) with the compressor picture',
         w.length === 2 && /Air filter 11 hrs over/.test(w[0].t) && /is-bad/.test(w[0].c) && /Oil \+ oil filter in 39 hrs/.test(w[1].t) && /is-warn/.test(w[1].c) && w.every((x) => x.art && /Details ›/.test(x.t)), w);
+    // diesel of this bore: litres, rupees at the last price, tank left after it
+    await app((T) => {
+        const a = window.boreBillApp;
+        const cash = a.loadFromStorage('borebill_cash', []) || [];
+        cash.push({ id: 'dz1', type: 'diesel', date: T, litres: 100, rate: 91, amount: 9100, createdAt: `${T}T01:00:00Z` });
+        a.saveToStorage('borebill_cash', cash);
+    }, T);
+    const typed = '1266.5'; await meter(typed); await wait(300);
+    const dz = await app(() => document.querySelector('.tt-sheet .wk-diesel')?.innerText.replace(/\s+/g, ' ') || '');
+    check('W10d diesel of this bore: litres, ₹, hrs × L/hr', /Diesel ≈ 341 L · ≈ ₹31,031/.test(dz) && /5\.5 hrs × 62 L\/hr × ₹91/.test(dz), { dz, typed });
+    await p.screenshot({ path: `${OUT}/w10-diesel.png` });
     await app(() => document.querySelector('.tt-sheet .wk-warn').click()); await wait(400);
     let s = await top();
     const rows = await app(() => [...document.querySelectorAll('.tt-sheet .cp-svc')].map((x) => x.className.replace('cp-svc ', '')));

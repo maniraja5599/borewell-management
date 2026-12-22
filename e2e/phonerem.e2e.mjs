@@ -39,7 +39,7 @@ await step('R3 turn on', async () => {
     const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
     const save = calls.find((c) => c[0] === 'save')?.[1];
     check('R3 on: push address saved (8 AM, 5 kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 5 && calls.some((c) => c[0] === 'items'), calls);
-    check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '7 AM,8 AM*,9 AM,6 PM' && /Low stock/.test(s.t) && /Send a test message/.test(s.t), s);
+    check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Low stock/.test(s.t) && /Send a test message/.test(s.t), s);
     const probs = await popupProblems('Phone reminders');
     check('R5 nothing overlapping in the sheet', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/on.png` });
@@ -50,6 +50,13 @@ await step('R6 change time and a kind', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet .pr-row')].find((r) => /Meter readings/.test(r.textContent)).click()); await wait(900);
     const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
     check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 6, calls);
+});
+await step('R6b any other time', async () => {
+    calls.length = 0;
+    await p.select('#prHour', '20'); await wait(900);
+    const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
+    check('R6b 8 PM from Other time is saved and shown', last?.p_hour === 20 && /On · 8 PM/.test(await app(() => document.querySelector('.tt-sheet')?.innerText || '')), calls);
+    await p.screenshot({ path: `${OUT}/other-time.png` });
 });
 await step('R7 turn off', async () => {
     calls.length = 0;

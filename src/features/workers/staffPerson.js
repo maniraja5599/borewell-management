@@ -10,6 +10,7 @@ import { can, isOwnerOrLocal, currentUser, rigById, getAccess } from '../../clou
 import { el, btn, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { typeOf, workerLabel, wageOn, wageText, todayYmd, EXTRA_FIELDS } from './workersMath.js';
+import { workerAvatar } from './workerLook.js';
 import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, fmtDays, addDays } from './attendanceMath.js';
 import { readWorkers, openEditStaff, setWorkerActive, deleteWorker } from './workersUI.js';
 import { moneyForm } from './moneyForm.js';
@@ -230,6 +231,7 @@ export function openStaffPerson(app, workerId) {
         const cash = readCash();
         const all = ledger(w, att, cash);
         sheet.body.closest('.tt-sheet').querySelector('h2').textContent = workerLabel(w);
+        sheet.body.closest('.tt-sheet').querySelector('.tt-head .is-head')?.replaceWith(workerAvatar(w, 'tt-tile is-head', 38));
         sheet.setSub([typeOf(w.type).label, w.rigId ? rigById(w.rigId)?.name : '', wageText(w), !isActive(w) ? 'Inactive' : ''].filter(Boolean).join(' · '));
         sheet.body.replaceChildren(...[
             head(w),

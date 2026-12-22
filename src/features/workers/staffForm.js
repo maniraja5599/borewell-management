@@ -8,6 +8,7 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { getRole, visibleRigs } from '../../cloud/access.js';
 import { el, btn, field, input, seg } from '../../ui/sheet.js';
+import { svg3d } from '../../ui/icons3d.js';
 import { WORKER_TYPES, EXTRA_FIELDS, makeWorker, wageEntryOn, todayYmd } from './workersMath.js';
 import { PAY_CYCLES, payCycleOf } from './attendanceMath.js';
 import { canAddRig, openAddRig } from '../team/addRig.js';
@@ -126,13 +127,20 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
         }
     });
 
+    const typeSeg = seg(id('Type'), WORKER_TYPES.map((t) => ({ key: t.key, label: t.label })), type, (v) => { type = v; });
+    typeSeg.classList.add('wrk-seg');
+    typeSeg.querySelectorAll('label').forEach((l) => {
+        const key = l.querySelector('input').value;
+        l.classList.add(`wrk-${key}`);
+        l.querySelector('span').insertAdjacentHTML('beforebegin', svg3d(`worker-${key}`, 24));
+    });
     const sec = (t) => el('span', { class: 'sf-sec', text: t });
     return el('div', { class: 'tt-form sf-form' }, [
         sec('Must'),
         field(name.id, 'Name *', name),
         field(phone.id, 'Mobile number *', phone),
         sec('Work'),
-        seg(id('Type'), WORKER_TYPES.map((t) => ({ key: t.key, label: t.label })), type, (v) => { type = v; }),
+        typeSeg,
         rigBox,
         el('span', { class: 'tt-mini', text: 'Pay' }),
         seg(id('Kind'), PAY_KINDS, payKind, (v) => { payKind = v; paintPay(); }),

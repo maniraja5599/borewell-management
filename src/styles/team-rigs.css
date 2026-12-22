@@ -1,0 +1,66 @@
+/* Worker colours (workerLook.js) and Team & Rigs: three tiles, App users, Rules (22 Dec 2026). */
+.wrk-operator { --wrk-bg: #dbeafe; --wrk-ink: #1d4ed8; --wrk-line: #93c5fd; }
+.wrk-driver { --wrk-bg: #f0e8d2; --wrk-ink: #6b5a2e; --wrk-line: #cdbb8d; }
+.wrk-helper { --wrk-bg: #ffedd5; --wrk-ink: #c2410c; --wrk-line: #fdba74; }
+.wrk-labour { --wrk-bg: #e7e5e4; --wrk-ink: #57534e; --wrk-line: #c4bfba; }
+.wrk-office { --wrk-bg: #ede9fe; --wrk-ink: #6d28d9; --wrk-line: #c4b5fd; }
+.wrk-other { --wrk-bg: #f3f4f6; --wrk-ink: #4b5563; --wrk-line: #d1d5db; }
+span.wrk-av.wrk-av, .tt-sheet.is-wk .wk-p .wk-av.wrk-av, .tt-sheet.is-wk .wk-p.is-on .wk-av.wrk-av { background: var(--wrk-bg); color: var(--wrk-ink); box-shadow: inset 0 0 0 1.5px var(--wrk-line); overflow: hidden; }
+.wrk-av.is-off, .tt-avatar.wrk-av.is-muted { filter: grayscale(1); opacity: .65; }
+.wrk-av svg, .tt-sheet.is-wk .wk-av.wrk-av svg { width: 82%; height: 82%; }
+.wrk-pill { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font: 700 11.5px/1 Inter, sans-serif; white-space: nowrap; background: var(--wrk-bg); color: var(--wrk-ink); }
+.tt-sheet.is-wk .wk-p:not(.is-on):not(.is-add) .wk-av { opacity: .55; }
+.sf-row-t small .wrk-pill { margin-right: 2px; }
+.sf-row-t small:has(.wrk-pill) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; white-space: normal; }
+/* Add staff: the work chips carry the same picture */
+.wrk-seg label { gap: 5px; }
+.wrk-seg label svg { width: 24px; height: 24px; flex: none; }
+.wrk-seg label:has(input:checked) { background: var(--wrk-bg); color: var(--wrk-ink); }
+
+/* Team & Rigs home: three tiles */
+.tr-tile { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; border: 1px solid var(--pp-line); background: #fff; text-align: left; font: inherit; color: var(--pp-ink); cursor: pointer; }
+.tr-tile:active, .tr-row:active { background: #f8fafc; }
+.tr-ic { flex: none; display: inline-flex; }
+.tr-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tr-t strong { font: 800 17px/1.25 var(--pp-head); }
+.tr-t small { font: 500 13px/1.4 Inter, sans-serif; color: var(--pp-mut); overflow-wrap: anywhere; }
+.tr-t small.is-warn { color: #b45309; font-weight: 700; }
+.tr-rows { padding: 2px 14px; }
+.tr-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--pp-hair); background: transparent; text-align: left; font: inherit; color: var(--pp-ink); cursor: pointer; }
+.tr-row:first-child { border-top: 0; }
+.tr-row .tr-t strong { font-size: 15px; }
+.tr-hint { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 0; background: #eff6ff; color: #1e3a8a; text-align: left; font: 500 13px/1.45 Inter, sans-serif; cursor: pointer; }
+.tr-hint b { font-weight: 800; }
+
+/* Rules: picture, words, switch */
+.tr-rule { display: flex; align-items: center; gap: 12px; cursor: pointer; position: relative; }
+.tr-rule .tr-t strong { font-size: 15.5px; }
+.tr-rule input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tr-sw { flex: none; position: relative; width: 48px; height: 28px; border-radius: 99px; background: #cbd5e1; transition: background .15s; }
+.tr-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .25); transition: transform .15s; }
+.tr-rule input:checked ~ .tr-sw { background: var(--pp-pri); }
+.tr-rule input:checked ~ .tr-sw::after { transform: translateX(20px); }
+.tr-rule input:focus-visible ~ .tr-sw { outline: 2px solid var(--pp-pri); outline-offset: 2px; }
+.tr-rule + .tt-block, .tr-rule + .tt-gate-who { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .tr-sw, .tr-sw::after { transition: none; } }
+
+/* Vehicles: a second rig lorry is a new rig */
+.un-newrig { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: #fffbeb; border: 1px solid #fde68a; }
+.un-newrig-h { display: flex; align-items: center; gap: 12px; }
+.un-newrig strong { display: block; font: 800 16px/1.3 var(--pp-head); color: #78350f; }
+.un-newrig p { margin: 0; font: 500 13.5px/1.5 Inter, sans-serif; color: #57534e; }
+
+/* Work details: diesel used by this bore */
+.tt-sheet.is-wk .wk-diesel { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid #bbf7d0; background: #f0fdf4; text-align: left; font: inherit; cursor: pointer; }
+.wk-diesel-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wk-diesel-t strong { font: 800 14.5px/1.3 Inter, sans-serif; color: #14532d; }
+.wk-diesel-t small { font: 600 12px/1.35 Inter, sans-serif; color: #4b5563; }
+.wk-diesel-go { flex: none; font: 700 12.5px/1 Inter, sans-serif; color: #15803d; }
+
+/* Phone reminders: any hour */
+.pr-other { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 700 13.5px/1.3 Inter, sans-serif; color: #334155; }
+.pr-other select { width: 130px; height: 44px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; padding: 0 10px; font: 700 16px/1 Inter, sans-serif; color: #0f172a; }
+.pr-other select.is-on { border: 2px solid #15803d; }
+
+/* Save is off while the form shows "This is a new rig" */
+.tt-sheet .tt-head-save:disabled { background: #e2e8f0; color: #94a3b8; box-shadow: none; }

@@ -462,7 +462,7 @@ function listView(cfg) {
         ]));
     }
     function downloadCsv() {
-        const cell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const cell = (v) => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s.,]+$/.test(s)) s = `'${s}`; /* never a formula in Excel */ return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
         const text = [cfg.csv.head, ...shown.flatMap((x) => { const l = cfg.csv.line(x); return Array.isArray(l[0]) ? l : [l]; })].map((r) => r.map(cell).join(',')).join('\n');
         const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })), download: `drillrig-${cfg.csv.name}-${new Date().toISOString().slice(0, 10)}.csv` });
         document.body.append(a); a.click();

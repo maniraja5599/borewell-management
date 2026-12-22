@@ -17,7 +17,8 @@ import { toolLimits, shortDate } from '../tools/toolsMath.js';
 import { cachedToolUsage, avgSpeed } from '../work/workMath.js';
 import { readVehicles, unitRigs } from '../units/unitsUI.js';
 import { rigCompressor } from '../units/unitMath.js';
-import { compressorAlerts, compressorRigOf, dieselPerHr } from '../units/compressorPage.js';
+import { compressorAlerts, compressorRigOf } from '../units/compressorPage.js';
+import { rigDiesel } from '../stock/dieselRate.js';
 import { stockSettings } from '../stock/stockMath.js';
 import { boreReportData, monthReportData, monthTitle, addMonth, boreWhatsApp, monthWhatsApp } from './boreReport.js';
 
@@ -65,13 +66,15 @@ const foot = (left) => el('div', { class: 'wr-ft' }, [el('span', { text: left })
 function ctxFor(app, rigId) {
     const vehicles = readVehicles();
     const comp = rigCompressor(vehicles, rigId);
+    const diesel = rigDiesel(app, comp?.rigId || rigId);
     const st = stockSettings(app.brand);
     return {
         workers: readWorkers(),
         tools: readTools(),
         usage: cachedToolUsage(app.history || [], app._bigListVersion || 0),
         limits: toolLimits(app.brand),
-        dieselPerHr: dieselPerHr(comp),
+        dieselPerHr: diesel.perHr,
+        dieselRupees: diesel.rupees,
         compAlerts: compressorAlerts(comp),
         pipeFt: st.pipeFt,
         names: {
@@ -114,7 +117,7 @@ export function borePaper(app, bill, d) {
     const job = [tr([th('Item'), th('Details'), th('This bore', 'r')])];
     if (!d.hasWork) job.push(tr([el('td', { colspan: '3', class: 'wr-mut', text: 'Work details not filled for this bill yet.' })]));
     if (d.meter) job.push(tr([el('td', {}, [pic('compressor'), 'Compressor']), td(`Hour meter ${n1(d.meter.start ?? d.meter.end)} → ${n1(d.meter.end)}`), td(d.hours !== null ? `${n1(d.hours)} hrs` : '—', 'r')]));
-    if (d.diesel) job.push(tr([el('td', {}, [pic('compressor'), 'Diesel']), td(`${n1(d.hours)} hrs × ${d.diesel.perHr} L/hr`), td(`≈ ${ft(d.diesel.litres)} L`, 'r')]));
+    if (d.diesel) job.push(tr([el('td', {}, [pic('compressor'), 'Diesel']), td(`${n1(d.hours)} hrs × ${d.diesel.perHr} L/hr`), td(`≈ ${ft(d.diesel.litres)} L${d.diesel.amount ? ` · ₹${ft(d.diesel.amount)}` : ''}`, 'r')]));
     for (const b of d.bits) job.push(tr([el('td', {}, [pic('drill'), `Bit ${b.name}`]), td([b.mm ? `${b.mm} mm` : '', b.from ? `from ${ft(b.from)} ft` : '', `total ${ft(b.lifeFt)} ft`].filter(Boolean).join(' · ')), td(`${ft(b.ft)} ft`, 'r')]));
     for (const h of d.hammers) job.push(tr([el('td', {}, [pic('hammer'), `Hammer ${h.name}`]), td(h.max ? `${ft(h.lifeFt)} of ${ft(h.max)} ft` : `${ft(h.lifeFt)} ft in all`), td(`${ft(h.ft)} ft`, 'r')]));
     if (d.team.length) job.push(tr([el('td', {}, [pic('hard-hat'), 'Team']), td(d.team.map((x) => x.name + (x.op ? ' (operator)' : '')).join(', ')), td(`${d.team.length} present`, 'r')]));
@@ -200,7 +203,7 @@ export function monthPaper(app, d, rigId) {
     const comp = [
         tr([el('td', {}, [pic('compressor'), 'Hour meter']), td(c.from !== null ? `${n1(c.from)} → ${n1(c.to)}` : '—', 'r')]),
         tr([td('Hours'), td(c.hours ? `${n1(c.hours)} hrs${c.perBore ? ` · ${n1(c.perBore)} per bore` : ''}` : '—', 'r')]),
-        tr([td(`Diesel (${c.perHr} L/hr)`), td(c.litres ? `≈ ${ft(c.litres)} L` : '—', 'r')]),
+        tr([td(`Diesel (${c.perHr} L/hr)`), td(c.litres ? `≈ ${ft(c.litres)} L${c.amount ? ` · ₹${ft(c.amount)}` : ''}` : '—', 'r')]),
         ...c.alerts.map((a) => tr([el('td', { colspan: '2', class: 'wr-warn', text: a })]))
     ];
     const tools = d.tools.length

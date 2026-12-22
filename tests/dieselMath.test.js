@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     RIG_TANK, tankOf, feedsOf, warnLitres, cleanTank, dieselBill, fillsOf, boresOf, useRate,
-    tankLevel, tankRoom, dieselMonths, notMarked, addRead, readsOf
+    tankLevel, tankRoom, dieselMonths, notMarked, addRead, readsOf, lastDieselRate
 } from '../src/features/stock/dieselMath.js';
 import { makeEntry } from '../src/features/cash/cashMath.js';
 
@@ -168,5 +168,29 @@ describe('Tank now (typed by hand)', () => {
         expect(r.perBore).toBe(200);
         // fills first: two fills keep the fill-to-fill answer
         expect(useRate(fillsOf(cash, 'v_rig'), bores, { reads: readsOf(v), today: '2026-12-15' }).perBore).toBe(150);
+    });
+});
+
+describe('diesel per hour of the compressor (22 Dec 2026)', () => {
+    const one = [D('s1', '2026-12-01', 1000, 'v_sup')];
+    const b = boresOf([B('2026-12-02', 100, 105), B('2026-12-03', 105, 110)]); // 5 hrs each
+    const at = { cash: one, bores: b, today: '2026-12-15' };
+    it('one fill: goes down from the first bill at the usual 62 L/hr', () => {
+        expect(tankLevel(sup, at).level).toBeNull();
+        expect(tankLevel(sup, { ...at, startPerHr: 62 }).level).toBe(1000 - 2 * 5 * 62);
+    });
+    it('the owner’s own number wins, also over what the fills show', () => {
+        expect(tankLevel(sup, { ...at, setPerHr: 50, startPerHr: 62 }).level).toBe(500);
+        const two = [...one, D('s2', '2026-12-04', 800, 'v_sup')];
+        const learned = tankLevel(sup, { ...at, cash: two, startPerHr: 62 }).rate.perHr;
+        expect(learned).not.toBe(62);
+        expect(tankLevel(sup, { ...at, cash: two, setPerHr: 50, startPerHr: 62 }).rate.perHr).toBe(50);
+    });
+    it('a rig lorry tank does not use the compressor number', () => {
+        expect(tankLevel(rig, { cash: [D('d1', '2026-12-01', 300, 'v_rig')], bores: b, today: '2026-12-15', setPerHr: 50, startPerHr: 62 }).level).toBeNull();
+    });
+    it('₹ per litre is the price paid last', () => {
+        expect(lastDieselRate([])).toBeNull();
+        expect(lastDieselRate([{ type: 'diesel', date: '2026-12-01', litres: 100, amount: 9000 }, { type: 'diesel', date: '2026-12-05', litres: 100, amount: 9100 }, { type: 'diesel', date: '2026-12-09', litres: 100, amount: 9900, deleted: true }])).toBe(91);
     });
 });

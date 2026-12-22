@@ -14,6 +14,8 @@ import { boreSpeed, newDrillFeet, toolUsage, lastMm } from '../work/workMath.js'
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const r1 = (v) => Math.round(v * 10) / 10;
+/** About how many rupees this diesel cost, at the price paid last (null = not known). */
+const rupees = (litres, ctx) => (num(ctx.dieselRupees) > 0 && litres > 0 ? Math.round(litres * num(ctx.dieselRupees)) : null);
 const live = (b) => b && !b.deleted && !b.isSample && !b.sample;
 const nameOf = (list, id) => (list || []).find((x) => x && x.id === id) || null;
 
@@ -163,7 +165,7 @@ export function boreReportData(bill, ctx = {}) {
         newFt: sp.newFt,
         avg: ctx.avg ?? null,
         meter: w && w.compEnd !== null && w.compEnd !== undefined ? { start: w.compStart ?? null, end: w.compEnd } : null,
-        diesel: sp.hours !== null && sp.hours > 0 ? { perHr: dph, litres: Math.round(sp.hours * dph) } : null,
+        diesel: sp.hours !== null && sp.hours > 0 ? { perHr: dph, litres: Math.round(sp.hours * dph), amount: rupees(Math.round(sp.hours * dph), ctx) } : null,
         bits, hammers, team,
         water: w && num(w.waterIn) > 0 ? num(w.waterIn) : null,
         note: String(w?.note || '').trim(),
@@ -268,6 +270,7 @@ export function monthReportData(bills, month, ctx = {}) {
             perBore: timed ? r1(t.hours / timed) : null,
             perHr: dph,
             litres: t.hours > 0 ? Math.round(t.hours * dph) : 0,
+            amount: t.hours > 0 ? rupees(Math.round(t.hours * dph), ctx) : null,
             alerts: (ctx.compAlerts || []).map((a) => a.text)
         },
         tools: used
@@ -295,7 +298,7 @@ export function boreWhatsApp(d, { company = '', inr = (v) => `₹${Math.round(v)
     for (const p of d.pipes) lines.push(`• ${p.label}: ${p.ft} ft${p.noPipe ? ' (no pipe)' : p.pipes ? ` · ${p.pipes} pipe${p.pipes === 1 ? '' : 's'}` : ''}`);
     lines.push(`• Bill amount: *${inr(d.total)}* · paid ${inr(d.paid)}${d.due > 0 ? ` · balance *${inr(d.due)}*` : ' · fully paid'}`);
     if (d.hours !== null) lines.push(`• Hour meter ${n1(d.meter?.start ?? d.meter?.end)} → ${n1(d.meter?.end)} · *${n1(d.hours)} hrs* · ${d.perHr} ft/hr`);
-    if (d.diesel) lines.push(`• Diesel ≈ ${d.diesel.litres} L (${d.diesel.perHr} L/hr)`);
+    if (d.diesel) lines.push(`• Diesel ≈ ${d.diesel.litres} L (${d.diesel.perHr} L/hr)${d.diesel.amount ? ` · ≈ ₹${d.diesel.amount.toLocaleString('en-IN')}` : ''}`);
     for (const b of d.bits) lines.push(`• Bit ${b.name}${b.mm ? ` · ${b.mm} mm` : ''} · ${b.ft} ft`);
     for (const h of d.hammers) lines.push(`• Hammer ${h.name} · ${h.ft} ft`);
     if (d.team.length) lines.push(`• Team: ${d.team.map((x) => x.name + (x.op ? ' (operator)' : '')).join(', ')}`);
@@ -311,7 +314,7 @@ export function monthWhatsApp(d, { company = '', rigName = '', inr = (v) => `₹
     lines.push(`• Bores: *${t.bores}* · ${t.depth.toLocaleString('en-IN')} ft`);
     lines.push(`• Billed: *${inr(t.billed)}* · collected ${inr(t.collected)}`);
     if (t.due > 0) lines.push(`• To collect: *${inr(t.due)}*`);
-    if (t.hours > 0) lines.push(`• Compressor: ${t.hours} hrs${t.perHr ? ` · ${t.perHr} ft/hr` : ''} · diesel ≈ ${d.compressor.litres.toLocaleString('en-IN')} L`);
+    if (t.hours > 0) lines.push(`• Compressor: ${t.hours} hrs${t.perHr ? ` · ${t.perHr} ft/hr` : ''} · diesel ≈ ${d.compressor.litres.toLocaleString('en-IN')} L${d.compressor.amount ? ` (≈ ₹${d.compressor.amount.toLocaleString('en-IN')})` : ''}`);
     for (const p of d.pipes) lines.push(`• ${p.label}: ${p.ft} ft · ${p.pipes} pipes · ${inr(p.amount)}`);
     for (const o of d.operators) lines.push(`• ${o.name}: ${o.bores} bore${o.bores === 1 ? '' : 's'}, ${o.feet.toLocaleString('en-IN')} ft${o.perHr ? `, ${o.perHr} ft/hr` : ''}`);
     if (t.missing) lines.push(`• ${t.missing} bill${t.missing === 1 ? '' : 's'} without work details`);

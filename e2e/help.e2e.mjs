@@ -45,7 +45,7 @@ await step('B search', async () => {
     await app(() => window.boreBillApp.openHelp());
     await until('#helpSearch');
     await p.type('#helpSearch', 'kaasu');
-    await wait(250);
+    await p.waitForFunction(() => document.querySelector('.hg-topic.is-open'), { timeout: 5000 }).catch(() => {}); // the list follows the typing a moment later
     const first = await app(() => document.querySelector('.hg-topic')?.dataset.topic);
     check('B1 "kaasu" finds Record a payment', first === 'payment', first);
     const opened = await app(() => document.querySelector('.hg-topic')?.classList.contains('is-open'));

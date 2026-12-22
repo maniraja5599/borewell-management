@@ -17,7 +17,8 @@ import { readVehicles, unitRigs } from '../units/unitsUI.js';
 
 export const VAPID_PUBLIC = 'BNEJRhCOYnirrdIdyJCL77GjAjiOJBGO8t0id-adsC8HcJ7dk56K9YtyDfJoz3xw2ni7k1VFeqHDjNbzhsXoGLc';
 export const KEY = 'drillrig_phone_reminders';
-export const HOURS = [7, 8, 9, 18];
+export const HOURS = [6, 7, 8, 9, 18]; // quick picks; any full hour can be chosen (22 Dec 2026)
+const okHour = (h) => (Number.isInteger(h) && h >= 0 && h <= 23 ? h : 8);
 export const KINDS = [
     ['papers', 'Papers (insurance, FC, permit…)'], ['service', 'Service due'], ['emi', 'Loan EMI'],
     ['payments', 'Customer payments due'], ['stock', 'Low stock, bits & hammers, diesel'], ['readings', 'Meter readings']
@@ -127,7 +128,7 @@ async function sendTest() {
 
 export function openPhoneReminders(app) {
     const s = read();
-    let hour = HOURS.includes(s.hour) ? s.hour : 8;
+    let hour = okHour(s.hour);
     let kinds = new Set(Array.isArray(s.kinds) ? s.kinds : DEFAULT_KINDS);
     const sheet = openSheet({ title: 'Phone reminders', sub: s.on ? `On · ${hourText(hour)}` : 'Off on this phone', ic: 'bell' });
     const head = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
@@ -137,6 +138,16 @@ export function openPhoneReminders(app) {
     const sw = (on, label, onclick) => el('button', { type: 'button', class: `pr-row${on ? ' is-on' : ''}`, role: 'switch', 'aria-checked': String(on), onclick }, [
         el('span', { text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
     ]);
+    function otherTime() {
+        const own = !HOURS.includes(hour);
+        const box = el('select', { id: 'prHour', class: own ? 'is-on' : '' }, [
+            ...(own ? [] : [el('option', { value: '', text: 'Choose' })]),
+            ...Array.from({ length: 24 }, (_, h) => el('option', { value: String(h), text: hourText(h) }))
+        ]);
+        box.value = own ? String(hour) : '';
+        box.addEventListener('change', () => { if (box.value !== '') { hour = Number(box.value); save(); } });
+        return box;
+    }
     function render() {
         const cur = read();
         sheet.setSub(cur.on ? `On · ${hourText(hour)}` : 'Off on this phone');
@@ -145,7 +156,8 @@ export function openPhoneReminders(app) {
             el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone reminders', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : 'Turned on. One message a day when something is due.'))]),
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'Time' }),
-                el('div', { class: 'pr-chips' }, HOURS.map((h) => el('button', { type: 'button', class: `pr-chip${h === hour ? ' is-on' : ''}`, onclick: () => { hour = h; save(); } }, [hourText(h)])))
+                el('div', { class: 'pr-chips' }, HOURS.map((h) => el('button', { type: 'button', class: `pr-chip${h === hour ? ' is-on' : ''}`, onclick: () => { hour = h; save(); } }, [hourText(h)]))),
+                el('label', { class: 'pr-other' }, [el('span', { text: 'Other time' }), otherTime()])
             ]) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'What to send' }),
@@ -174,7 +186,7 @@ export function phoneRow(app, repaint) {
     }
     if (s.on) {
         return el('button', { type: 'button', class: 'nt-phone is-on', onclick: () => openPhoneReminders(app) }, [ic,
-            el('div', { class: 'nt-ph-tx' }, [el('strong', { text: `Phone alerts · On · ${hourText(HOURS.includes(s.hour) ? s.hour : 8)}` })]),
+            el('div', { class: 'nt-ph-tx' }, [el('strong', { text: `Phone alerts · On · ${hourText(okHour(s.hour))}` })]),
             el('span', { class: 'nt-ph-go', text: 'Change ›' })]);
     }
     if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {

@@ -25,6 +25,8 @@ import {
 } from './cashMath.js';
 import { dieselEditor } from '../stock/dieselForm.js';
 import { openStaffMoneyPick } from '../workers/staffMoneyPick.js';
+import { readWorkers } from '../workers/workersUI.js';
+import { workerAvatar } from '../workers/workerLook.js';
 import { openStaffPerson } from '../workers/staffPerson.js';
 import { addDays } from '../workers/attendanceMath.js';
 
@@ -338,9 +340,11 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
 
     function row(e) {
         const mine = e.holderId === me().id;
+        const worker = (e.type === 'advance' || e.type === 'wage') && e.workerId ? readWorkers().find((w) => w.id === e.workerId) : null;
         const amt = e.type === 'diesel' && !e.amount ? `${e.litres} L` : `${e.type === 'in' ? '+' : '−'}${inr(e.amount)}`;
         return item({
-            avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type}`, 'aria-hidden': 'true' }, [icon(ICONS[e.type] || 'receipt')]),
+            // Advance and wages: the person's own picture and colour (22 Dec 2026).
+            avatar: worker ? workerAvatar(worker, 'tt-avatar', 30) : el('span', { class: `tt-avatar is-tool ca-av is-${e.type}`, 'aria-hidden': 'true' }, [icon(ICONS[e.type] || 'receipt')]),
             title: entryTitle(e),
             subText: [!mine && e.holderName ? `by ${e.holderName}` : '', (e.type === 'advance' || e.type === 'wage') && e.workerName ? `${e.workerName.split(' · ')[0]}'s account` : '',
                 e.type === 'diesel' && e.vehicleId && e.litres ? `tank +${Number(e.litres).toLocaleString('en-IN')} L` : '', entryLine(e)].filter(Boolean).join(' · '),

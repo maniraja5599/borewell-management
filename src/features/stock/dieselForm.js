@@ -15,6 +15,7 @@ import { billRigId, multiRig } from '../team/rigFilter.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, bunkNames } from '../cash/cashMath.js';
 import { readVehicles, unitRigs, openVehicleEditor } from '../units/unitsUI.js';
 import { typeOf } from '../units/unitMath.js';
+import { tankRates } from './dieselRate.js';
 import { fillable, tankLevel, tankRoom, boresOf, dieselBill } from './dieselMath.js';
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -81,7 +82,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     const info = () => {
         const veh = vehicles.find((x) => x.id === vehicleId);
         if (!veh) return null;
-        return { veh, lv: tankLevel(veh, { cash: readCash(), bores: rigBores(app, veh.rigId), today: todayYmd(), skipId: existing?.id || null }) };
+        return { veh, lv: tankLevel(veh, { cash: readCash(), bores: rigBores(app, veh.rigId), today: todayYmd(), skipId: existing?.id || null, ...tankRates(veh.rigId) }) };
     };
 
     function update() {

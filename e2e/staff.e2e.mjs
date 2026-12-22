@@ -55,7 +55,7 @@ await step('S2 Staff popup: today 1/3, ₹900 to pay, Add staff + Mark today, ev
         /Staff/.test(t) && /At work today/.test(t) && /1\s*\/ 3/.test(t) && /₹900/.test(t) && /2 not marked today/.test(t) && /Add staff/.test(t) && /Mark today/.test(t), t);
     const rows = await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
     check('S2b three people: Kumar present "To pay ₹900", Ravi and Selvam not marked "Settled"',
-        rows.length === 3 && rows.some((r) => /Kumar · W1 Present · Operator · ₹900\/day To pay ₹900/.test(r)) && rows.filter((r) => /Not marked/.test(r) && /Settled/.test(r)).length === 2, rows);
+        rows.length === 3 && rows.some((r) => /Kumar · W1 Present · ₹900\/day Operator To pay ₹900/.test(r)) && rows.filter((r) => /Not marked/.test(r) && /Settled/.test(r)).length === 2, rows);
     const probs = await popupProblems('Staff');
     check('S2c nothing overlapping in the Staff popup', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/s2-staff.png` });

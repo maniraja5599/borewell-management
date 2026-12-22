@@ -9,9 +9,10 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet, item, label, pill, avatar } from '../../ui/sheet.js';
+import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { readWorkers } from './workersUI.js';
 import { wageOn, wageText, todayYmd, workerLabel, typeOf } from './workersMath.js';
+import { workerAvatar } from './workerLook.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
     STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, markAll, upsertAll, marksOn, daySummary, ledger, payNow, addDays, fmtDays
@@ -79,7 +80,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
             const wage = wageOn(w, date);
             return el('div', { class: 'at-row' }, [
                 el('div', { class: 'at-who' }, [
-                    avatar(w.name),
+                    workerAvatar(w, 'tt-avatar', 30),
                     el('span', { class: 'at-name' }, [
                         el('strong', { text: workerLabel(w) }),
                         el('small', { text: [typeOf(w.type).label, wageText(w, date) || (wage ? `₹${wage.toLocaleString('en-IN')}/day` : 'no wage set')].join(' · ') })
@@ -142,7 +143,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
         const cycle = payCycleOf(w);
         const pillEl = p.toPay ? pill(`Pay ${inr(p.toPay)}`, 'is-warn') : p.owesUs ? pill(`Owes ${inr(p.owesUs)}`, 'is-office') : pill('Settled', 'is-ok');
         return item({
-            avatar: avatar(w.name, isActive(w) ? '' : 'is-muted'),
+            avatar: workerAvatar(w, `tt-avatar${isActive(w) ? '' : ' is-muted'}`, 30),
             title: workerLabel(w),
             subText: `${p.range.label}: ${fmtDays(p.period.days)} day${p.period.days === 1 ? '' : 's'} · ${inr(p.period.earned)} · ${PAY_CYCLES.find((c) => c.key === cycle).label} pay`,
             pill: pillEl,

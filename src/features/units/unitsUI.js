@@ -10,7 +10,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d, slot3d } from '../../ui/icons3d.js';
-import { canAddRig, openAddRig } from '../team/addRig.js';
+import { canAddRig, openAddRig, newRigPlanLine } from '../team/addRig.js';
 import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
@@ -295,10 +295,31 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         ].filter(Boolean));
     }
     const newBox = el('div', { class: 'un-newtype', hidden: true });
+    // A rig has one rig lorry. A second one is a new rig: own bill numbers, own plan (owner, 22 Dec 2026).
+    // Records saved before this stay as they are and can still be changed.
+    const otherRigLorry = () => (type === 'rig' && existing?.type !== 'rig' ? vehiclesOf(readVehicles(), rigId).find((v) => v.type === 'rig' && v.id !== existing?.id) || null : null);
+    const newRigBox = el('div', { class: 'un-newrig', hidden: true });
     const cur = () => (newType && newType.key === type ? newType : types.find((t) => t.key === type) || typeOf({ type }, readVehicles()));
 
+    function paintNewRig() {
+        const has = otherRigLorry();
+        newRigBox.hidden = !has;
+        for (const x of [nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox]) x.style.display = has ? 'none' : '';
+        const headSave = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head-save');
+        if (headSave) headSave.disabled = Boolean(has);
+        if (!has) return;
+        const own = canAddRig();
+        newRigBox.replaceChildren(...[
+            el('div', { class: 'un-newrig-h' }, [el('span', { 'data-art': 'truck' }), el('div', {}, [el('strong', { text: 'This is a new rig' }), el('p', { text: `${rigName(rigId)} already has its rig lorry${has.number ? ` (${has.number})` : ''}.` })])]),
+            el('p', { text: own ? newRigPlanLine() : 'It needs its own bill numbers and its own plan. Only the signed-in owner can add a rig.' }),
+            own ? btn('Add as a new rig', { kind: 'pri', ic: 'plus', cls: 'tt-wide un-asrig', onclick: () => { sheet.close(); openAddRig(app); } }) : null,
+            btn('Change this rig’s lorry', { cls: 'tt-wide', onclick: () => { sheet.close(); openVehicleEditor(app, { rigId, existing: has, onDone }); } })
+        ].filter(Boolean));
+        paint3d(newRigBox);
+    }
     function paintFields() {
         const t = cur();
+        paintNewRig();
         kmField.hidden = !t.meters.includes('km');
         hrsField.hidden = !t.meters.includes('hrs');
         noField.querySelector('label').textContent = t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)';
@@ -351,6 +372,7 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
         save: {
             text: existing ? 'Save' : 'Add',
             onSave: () => {
+                if (otherRigLorry()) { sheet.say('This rig already has its rig lorry. Add the other one as a new rig.'); return; }
                 const t = cur();
                 const res = makeVehicle({
                     rigId, type, typeName: t.custom ? t.label : undefined, meters: t.custom ? t.meters : undefined,
@@ -385,7 +407,8 @@ export function openVehicleEditor(app, { rigId, existing = null, presetType = nu
             }
         }
     });
-    sheet.body.append(typeBox, newBox, field(`unName${uid}`, 'Name / model', name), noField, kmField, hrsField, tankBox, paperBox, serviceBox);
+    const nameField = field(`unName${uid}`, 'Name / model', name);
+    sheet.body.append(typeBox, newBox, newRigBox, nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox);
     paintTypes();
     paintFields();
 }

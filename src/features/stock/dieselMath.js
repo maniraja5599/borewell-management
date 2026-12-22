@@ -131,6 +131,26 @@ function rateOf(used, between, feeds) {
     return { perHr: r1(used / allHrs), perBore, avgHrs: r1(avgHrs) };
 }
 
+/**
+ * Litres per hour of a tank that runs the compressor (owner, 22 Dec 2026): the owner's own number wins;
+ * else what the fills show; else the usual start (62), so the level goes down from the first bill.
+ */
+function compressorRate(learned, bores, { feeds, setPerHr, startPerHr }) {
+    if (feeds !== 'compressor') return learned;
+    const perHr = num(setPerHr) > 0 ? num(setPerHr) : learned.perBore === null && num(startPerHr) > 0 ? num(startPerHr) : 0;
+    if (!perHr) return learned;
+    const withH = bores.filter((b) => b.hours !== null && b.hours > 0);
+    const avgHrs = learned.avgHrs || (withH.length ? r1(withH.reduce((s, b) => s + b.hours, 0) / withH.length) : null);
+    return avgHrs ? { perHr, perBore: r1(perHr * avgHrs), avgHrs } : learned;
+}
+
+/** ₹ per litre paid last (after discount), or null. */
+export function lastDieselRate(cash) {
+    const e = (Array.isArray(cash) ? cash : []).filter((x) => x && !x.deleted && x.type === 'diesel' && num(x.amount) > 0 && num(x.litres) > 0)
+        .sort((a, b) => key(ymd(b.date), b.createdAt).localeCompare(key(ymd(a.date), a.createdAt)))[0];
+    return e ? Math.round((num(e.amount) / num(e.litres)) * 100) / 100 : null;
+}
+
 /** What one bore takes from this tank (null = not known). */
 function takes(b, rate) {
     if (rate.perHr && b.hours !== null && b.hours > 0) return rate.perHr * b.hours;
@@ -144,7 +164,7 @@ function takes(b, rate) {
  *   none      no fill saved with this vehicle yet
  *   learning  one fill only (or no bores between fills): level = what is known after the last fill
  */
-export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null } = {}) {
+export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null, setPerHr = null, startPerHr = null } = {}) {
     const tank = tankOf(vehicle);
     const fills = fillsOf(cash, vehicle?.id, { skipId });
     const reads = readsOf(vehicle);
@@ -154,7 +174,8 @@ export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null
     };
     if (!fills.length && !reads.length) return base;
     const cap = (n) => Math.max(0, tank ? Math.min(tank.size, n) : n);
-    const rate = useRate(fills, bores, { feeds: tank?.feeds || feedsOf(vehicle), today, reads });
+    const feeds = tank?.feeds || feedsOf(vehicle);
+    const rate = compressorRate(useRate(fills, bores, { feeds, today, reads }), bores, { feeds, setPerHr, startPerHr });
     const known = rate.perBore !== null;
     // Start at the first fill or the first "Tank now"; then fills add, bores take, "Tank now" sets.
     const events = [

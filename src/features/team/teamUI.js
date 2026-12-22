@@ -1,18 +1,20 @@
 // Menu → "Team & Rigs" (owner, or office staff with "team"; cloud migrations 0003 + 0010 + 0011 (+ 0012)).
-// One page (owner's pick B, 15 Dec 2026): Rigs box (one line per rig: who runs it, bill numbers) →
-// People (everyone, tap a name to change role / rigs / remove) → settings rows (staff payments,
-// managers edit work details, offers & referrals, recent activity, archived rigs) → Add person. Tap a rig = its page.
+// Home (owner's pick A, 22 Dec 2026): three big tiles, each its own page —
+//   Rigs       one line per rig → the rig's page (its people, vehicles, renew, archive)
+//   App users  who can open DrillRig (owners, managers, office staff, invitations) + Add person
+//   Rules      what managers and office staff may do (three switches)
+// then Offers & referrals, Recent activity, and where workers without the app are (Menu → Staff).
 // Plan days, vehicle counts and role help are NOT repeated here: the Menu has them.
 // Invited people must Accept (or Reject) in their own app — see invitations.js.
 // Every action is an owner-only server function; this file is only the screen.
 import { rigPlanStatus } from './rigPlan.js';
 import { getSupabase } from '../../cloud/auth.js';
-import { getAccess, getRole, hasRigs, onAccessChange, can } from '../../cloud/access.js';
+import { getAccess, hasRigs, onAccessChange, can } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { renewLink } from '../../config/plans.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { slot3d } from '../../ui/icons3d.js';
+import { slot3d, svg3d } from '../../ui/icons3d.js';
 import { ROLE_INFO } from './invitations.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
@@ -21,6 +23,7 @@ import { seg } from '../../ui/sheet.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { rewardsCard } from './rewards.js';
 import { openAddRig } from './addRig.js';
+import { openStaff } from '../workers/staffPage.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { vehiclesOf, vehicleTitle } from '../units/unitMath.js';
 
@@ -122,30 +125,28 @@ function roleCards(name, roles, value, onChange) {
     return wrap;
 }
 
-/** Team page (owners): may staff change a saved payment, and for how long. Company setting, synced. */
+/** One rule: picture, what it does, a switch. */
+function ruleSwitch(art, tick, title, text) {
+    return el('label', { class: 'tr-rule' }, [
+        slot3d('tr-ic', art, 42), el('span', { class: 'tr-t' }, [el('strong', { text: title }), el('small', { text })]),
+        tick, el('span', { class: 'tr-sw', 'aria-hidden': 'true' })
+    ]);
+}
+
 /** Owner: may managers change work details already saved on a bill? (They can always add new ones.) */
 export function workEditCard(app) {
-    const tick = el('input', { type: 'checkbox', id: 'ttWorkEditOn', checked: app.brand?.workEditManagers === true });
+    const tick = el('input', { type: 'checkbox', role: 'switch', id: 'ttWorkEditOn', checked: app.brand?.workEditManagers === true });
     tick.addEventListener('change', () => {
         app.brand.workEditManagers = tick.checked;
         app.saveToStorage(STORAGE_KEYS.brand, app.brand);
         app.showToast?.(tick.checked ? '✅ Managers can now edit saved work details' : '🔒 Managers can add work details, but only you can change saved ones');
     });
-    return el('div', { class: 'tt-card' }, [
-        el('label', { class: 'tt-perm' }, [
-            tick,
-            el('span', { class: 'tt-perm-box', 'aria-hidden': 'true' }, [icon('check')]),
-            el('span', { class: 'tt-perm-txt' }, [
-                el('strong', { text: 'Managers can edit work details' }),
-                el('small', { text: 'Managers always add and see work details (hour meter, operator, bit, hammer) of their rig. With this on, they can also change ones already saved.' })
-            ])
-        ])
-    ]);
+    return el('div', { class: 'tt-card' }, [ruleSwitch('clipboard-list', tick, 'Managers can edit work details', 'They can always add new ones. With this on, they can also change saved ones.')]);
 }
 
 /** Owner: work details before the next bill (on by default) and who may skip (owner picks 3 + 4, 20 Dec 2026). */
 export function workGateCard(app) {
-    const tick = el('input', { type: 'checkbox', id: 'ttWorkGateOn', checked: gateOn(app.brand) });
+    const tick = el('input', { type: 'checkbox', role: 'switch', id: 'ttWorkGateOn', checked: gateOn(app.brand) });
     const save = (msg) => { app.saveToStorage(STORAGE_KEYS.brand, app.brand); app.showToast?.(msg); };
     const who = el('div', { class: 'tt-gate-who' }, [
         el('strong', { text: 'Who can skip' }),
@@ -163,18 +164,12 @@ export function workGateCard(app) {
     });
     paintWho();
     return el('div', { class: 'tt-card' }, [
-        el('label', { class: 'tt-perm' }, [
-            tick,
-            el('span', { class: 'tt-perm-box', 'aria-hidden': 'true' }, [icon('check')]),
-            el('span', { class: 'tt-perm-txt' }, [
-                el('strong', { text: 'Work details before the next bill' }),
-                el('small', { text: 'A new bill waits until the last bore on that rig has its work details (hour meter, team, bit, hammer).' })
-            ])
-        ]),
+        ruleSwitch('clipboard-list', tick, 'Work details before next bill', 'A new bill waits until the last bore on that rig has its hour meter, team, bit and hammer.'),
         who
     ]);
 }
 
+/** Owner: may staff change a saved payment, and for how long. Company setting, synced. */
 export function paymentEditCard(app) {
     const cur = paymentEditSettings(app.brand);
     const save = (next) => {
@@ -193,21 +188,14 @@ export function paymentEditCard(app) {
         }))
     ]);
     hoursBlock.hidden = !cur.on;
-    const tick = el('input', { type: 'checkbox', id: 'ttPayEditOn', checked: cur.on });
+    const tick = el('input', { type: 'checkbox', role: 'switch', id: 'ttPayEditOn', checked: cur.on });
     tick.addEventListener('change', () => {
         hoursBlock.hidden = !tick.checked;
         const hours = Number(hoursBlock.querySelector('input:checked')?.value) || cur.hours;
         save({ on: tick.checked, hours });
     });
     return el('div', { class: 'tt-card' }, [
-        el('label', { class: 'tt-perm' }, [
-            tick,
-            el('span', { class: 'tt-perm-box', 'aria-hidden': 'true' }, [icon('check')]),
-            el('span', { class: 'tt-perm-txt' }, [
-                el('strong', { text: 'Staff can change payments' }),
-                el('small', { text: 'Managers and office staff who take payments can fix a wrong amount, date or mode. Owners can always change any payment.' })
-            ])
-        ]),
+        ruleSwitch('wallet', tick, 'Staff can change payments', 'They can fix a wrong amount, date or mode. Owners can always change any payment.'),
         hoursBlock
     ]);
 }
@@ -232,7 +220,7 @@ export function initTeamUI(app) {
             slot3d('tt-tile', 'users', 34),
             el('span', { class: 'tt-entry-txt' }, [
                 el('strong', { text: 'Team & Rigs' }),
-                el('small', { text: `${rigs.map((r) => r.name).join(', ') || 'Rig 1'}${ended ? ` · ${ended} need renewal` : ' · add managers & office staff'}` })
+                el('small', { text: `${rigs.map((r) => r.name).join(', ') || 'Rig 1'}${ended ? ` · ${ended} need renewal` : ' · app users, rules'}` })
             ]),
             el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
         );
@@ -250,16 +238,18 @@ function openSheet(app) {
     const company = a.companyId;
     const body = el('div', { class: 'tt-content' }, [el('p', { class: 'tt-loading', text: 'Loading team…' })]);
     const msg = el('div', { class: 'tt-msg', role: 'alert', hidden: true });
-    const sub = el('p', { text: 'Who works on which rig' });
+    const sub = el('p', { text: 'Rigs, app users and rules' });
+    const title = el('h2', { id: 'tmTitle', text: 'Team & Rigs' });
+    const headTile = el('span', { class: 'tt-tile is-head' });
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-    // Escape / phone back: from a rig page back to the list, otherwise close.
-    const onKey = (e) => { if (e.key !== 'Escape') return; if (rigOpen) { rigOpen = null; render(); return; } close(); };
+    // Escape / phone back: one page back (rig → rigs → home), then close.
+    const onKey = (e) => { if (e.key !== 'Escape') return; if (view !== 'home') { goBack(); return; } close(); };
     const scroller = el('div', { class: 'tt-body' }, [msg, body]);
     const overlay = el('div', { class: 'tm-overlay tt-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, [
         el('div', { class: 'tt-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tmTitle' }, [
             el('div', { class: 'tt-head' }, [
-                el('span', { class: 'tt-tile is-head' }, [icon('users')]),
-                el('div', { class: 'tt-head-txt' }, [el('h2', { id: 'tmTitle', text: 'Team & Rigs' }), sub]),
+                headTile,
+                el('div', { class: 'tt-head-txt' }, [title, sub]),
                 el('button', { type: 'button', class: 'tt-icon-btn is-close', 'aria-label': 'Close', onclick: close }, [icon('x')])
             ]),
             scroller
@@ -307,10 +297,16 @@ function openSheet(app) {
         render();
     }
 
-    // One page, no tabs (owner's pick B, 15 Dec 2026): Rigs → People → settings rows → Add person.
-    // Nothing the Menu already shows is repeated here: plan days (Menu plan chip; a rig shows its
-    // plan only when it ended or is about to), vehicle counts (Menu → Vehicles), role help (Help guide).
+    // The pages: home → rigs → rig, home → users / rules / offers / activity / archived.
+    let view = 'home';
     let rigOpen = null;
+    const go = (next, rigId = null) => { view = next; rigOpen = rigId; say(''); render(); };
+    function goBack() { go(view === 'rig' || view === 'archived' ? 'rigs' : 'home'); }
+    const HEAD = {
+        home: ['Team & Rigs', 'users'], rigs: ['Rigs', 'truck'], rig: ['Rig', 'truck'], archived: ['Archived rigs', 'truck'], users: ['App users', 'phone-user'],
+        rules: ['Rules', 'key'], offers: ['Offers & referrals', 'gift'], activity: ['Recent activity', 'clock']
+    };
+
     function render() {
         if (!team) return;
         const active = team.rigs.filter((r) => !r.archived);
@@ -318,93 +314,92 @@ function openSheet(app) {
         const activeIds = new Set(active.map((r) => r.id));
         const isOwner = (team.my_role || 'owner') === 'owner';
         const onRig = (role) => role !== 'owner' && role !== 'office';
-        const staff = team.members.filter((m) => m.role !== 'owner');
         const hasRig = (x) => (x.rig_ids || []).some((id) => activeIds.has(id));
-        const noRig = staff.filter((m) => onRig(m.role) && !hasRig(m));
+        const noRig = team.members.filter((m) => onRig(m.role) && !hasRig(m));
         const noRigInvites = team.invites.filter((iv) => onRig(iv.role) && !hasRig(iv));
         const openInvites = team.invites.filter((iv) => !iv.declined && !iv.expired).length;
-        const people = team.members.length;
-        sub.textContent = `${active.length} rig${active.length === 1 ? '' : 's'} · ${people === 1 && !openInvites ? 'only you' : `${people} ${people === 1 ? 'person' : 'people'}`}${openInvites ? ` · ${openInvites} invited` : ''}`;
-        const firstTime = !staff.length && !team.invites.some((iv) => iv.role !== 'owner');
-        const rig = rigOpen && active.find((r) => r.id === rigOpen);
-        if (rigOpen && !rig) rigOpen = null;
-        let kids;
-        if (rig) {
-            kids = [el('button', { type: 'button', class: 'tt-backrow', onclick: () => { rigOpen = null; render(); } }, [icon('chevron-left'), el('span', { text: 'All rigs' })]), ...rigPage(rig)];
-        } else {
-            // Owner first, then managers, office staff, partners; then invitations.
-            const rank = { owner: 0, manager: 1, driver: 1, office: 2 };
-            const shown = team.members.filter((m) => !(onRig(m.role) && !hasRig(m)))
-                .sort((x, y) => (y.is_me ? 1 : 0) - (x.is_me ? 1 : 0) || (rank[x.role] ?? 3) - (rank[y.role] ?? 3));
-            const shownInv = team.invites.filter((iv) => !(onRig(iv.role) && !hasRig(iv)));
-            kids = [
-                label(active.length === 1 ? 'Rig' : 'Rigs', active.length > 1 ? String(active.length) : null),
+        const n = team.members.length;
+        const people = `${n === 1 && !openInvites ? 'Only you' : `${n} ${n === 1 ? 'person' : 'people'}`}${openInvites ? ` · ${openInvites} invited` : ''}`;
+        const rigCount = `${active.length} rig${active.length === 1 ? '' : 's'}`;
+        const rig = view === 'rig' ? active.find((r) => r.id === rigOpen) : null;
+        if (view === 'rig' && !rig) view = 'rigs';
+        if (view === 'archived' && !archived.length) view = 'rigs';
+        const [name, art] = HEAD[view];
+        title.textContent = rig ? rig.name : name;
+        headTile.innerHTML = svg3d(art, 30);
+        headTile.classList.add('is-3d');
+        sub.textContent = {
+            home: `${rigCount} · ${people[0].toLowerCase()}${people.slice(1)}`, rigs: rigCount, rig: rig ? `Bills ${rig.bill_prefix}-1, ${rig.bill_prefix}-2 …` : '',
+            archived: 'Their bills stay in the bill book', users: `${people} · who can use the app`, rules: 'What managers and office staff can do',
+            offers: 'Codes and free days', activity: 'Who did what, from every phone'
+        }[view];
+        const pages = {
+            home: () => homePage({ active, isOwner, people, waiting: noRig.length + noRigInvites.length }),
+            rigs: () => [
                 el('div', { class: 'tt-card tt-lines' }, [...active.map((r) => rigRow(r)), isOwner ? addRigLine() : null]),
-                noRig.length || noRigInvites.length ? el('div', { class: 'tt-card is-warn' }, [
-                    el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Not on a rig yet: they cannot make bills until you give them a rig. Tap a name.' })]),
-                    el('div', { class: 'tt-list' }, [...noRig.map((m) => personItem(m)), ...noRigInvites.map((iv) => inviteItem(iv))])
-                ]) : null,
-                label('People', String(shown.length + shownInv.length)),
-                el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, [...shown.map((m) => personItem(m)), ...shownInv.map((iv) => inviteItem(iv))])]),
-                firstTime ? el('div', { class: 'tt-card tt-first' }, [
-                    el('strong', { text: 'Add your driver or manager' }),
-                    el('span', { text: 'Their bills come under your rig, on your phone too. 1 minute: mobile number → WhatsApp → they tap Accept.' })
-                ]) : null,
-                el('div', { class: 'tt-card tt-folds' }, [
-                    isOwner ? payFold() : null,
-                    isOwner && FEATURES.workDetails ? gateFold() : null,
-                    isOwner && FEATURES.workDetails ? workFold() : null,
-                    isOwner ? fold('gift', 'Offers & referrals', [rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } })]) : null,
-                    activityFold(),
-                    isOwner && archived.length ? archivedFold(archived) : null
-                ]),
-                addPersonBlock(isOwner ? ['manager', 'office', 'owner'] : ['manager'])
-            ];
-        }
-        body.replaceChildren(...kids.filter(Boolean));
+                isOwner && archived.length ? el('div', { class: 'tt-card tr-rows' }, [moreRow('truck', `Archived rigs (${archived.length})`, 'Bills stay in the bill book', () => go('archived'))]) : null
+            ],
+            rig: () => rigPage(rig),
+            archived: () => [el('div', { class: 'tt-card' }, archived.map(archivedRow))],
+            users: () => usersPage({ hasRig, onRig, noRig, noRigInvites, isOwner }),
+            rules: () => [paymentEditCard(app), FEATURES.workDetails ? workGateCard(app) : null, FEATURES.workDetails ? workEditCard(app) : null],
+            offers: () => [rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } })],
+            activity: () => activityPage()
+        };
+        const back = view === 'home' ? null : el('button', { type: 'button', class: 'tt-backrow', onclick: goBack }, [icon('chevron-left'), el('span', { text: view === 'rig' || view === 'archived' ? 'All rigs' : 'Team & Rigs' })]);
+        body.replaceChildren(...[back, ...pages[view]()].filter(Boolean));
+        body.dataset.view = view;
         scroller.scrollTo?.({ top: 0 });
         paintIcons();
     }
 
-    /** "Work details before the next bill" as a settings row; the right side says On / Off. */
-    function gateFold() {
-        const state = el('span', { class: 'tt-pill' });
-        const paint = () => {
-            const on = gateOn(app.brand);
-            state.textContent = on ? 'On' : 'Off';
-            state.className = `tt-pill ${on ? 'is-ok' : 'is-muted'}`;
-        };
-        paint();
-        const d = fold('clipboard-check', 'Work details before next bill', [workGateCard(app)], null, state);
-        d.addEventListener('change', () => setTimeout(paint, 0));
-        return d;
+    const chev = () => el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')]);
+    const bigTile = (key, art, name, lines, onclick) => el('button', { type: 'button', class: 'tr-tile', 'data-go': key, onclick }, [
+        slot3d('tr-ic', art, 54), el('span', { class: 'tr-t' }, [el('strong', { text: name }), ...lines.filter(Boolean)]), chev()
+    ]);
+    const moreRow = (art, name, text, onclick) => el('button', { type: 'button', class: 'tr-row', onclick }, [
+        slot3d('tr-ic', art, 36), el('span', { class: 'tr-t' }, [el('strong', { text: name }), el('small', { text })]), chev()
+    ]);
+
+    function homePage({ active, isOwner, people, waiting }) {
+        const ended = active.filter((r) => rigStatus(r).cls !== 'ok').length;
+        const small = (text, cls = '') => el('small', { class: cls, text });
+        return [
+            bigTile('rigs', 'truck', 'Rigs', [small(active.map((r) => r.name).join(' · ')), ended ? small(`${ended} need${ended === 1 ? 's' : ''} renewal soon`, 'is-warn') : null], () => go('rigs')),
+            bigTile('users', 'phone-user', 'App users', [small(`${people} · who can use the app`), waiting ? small(`${waiting} not on a rig yet`, 'is-warn') : null], () => go('users')),
+            isOwner ? bigTile('rules', 'key', 'Rules', [small('What managers and office staff can do')], () => go('rules')) : null,
+            el('div', { class: 'tt-card tr-rows' }, [
+                isOwner ? moreRow('gift', 'Offers & referrals', 'Codes and free days', () => go('offers')) : null,
+                moreRow('clock', 'Recent activity', 'Who did what', () => go('activity'))
+            ]),
+            can('workers') ? el('button', { type: 'button', class: 'tr-hint', onclick: () => { close(); openStaff(app); } }, [
+                slot3d('tr-ic', 'hard-hat', 36), el('span', { class: 'tr-t' }, [el('span', {}, ['Operators, drivers and helpers do not use the app. They are in ', el('b', { text: 'Menu › Staff' }), '.'])]), chev()
+            ]) : null
+        ];
     }
 
-    /** "Staff can change payments" as a settings row; the right side says Off / 24 hrs. */
-    function workFold() {
-        const state = el('span', { class: 'tt-pill' });
-        const paint = () => {
-            const on = app.brand?.workEditManagers === true;
-            state.textContent = on ? 'On' : 'Off';
-            state.className = `tt-pill ${on ? 'is-ok' : 'is-muted'}`;
+    function usersPage({ hasRig, onRig, noRig, noRigInvites, isOwner }) {
+        const shown = team.members.filter((m) => !onRig(m.role) || hasRig(m)).sort((x, y) => (y.is_me ? 1 : 0) - (x.is_me ? 1 : 0));
+        const inv = team.invites.filter((iv) => !onRig(iv.role) || hasRig(iv));
+        const group = (text, test) => {
+            const rows = [...shown.filter((m) => test(m.role)).map((m) => personItem(m)), ...inv.filter((iv) => test(iv.role)).map((iv) => inviteItem(iv))];
+            return rows.length ? [label(text, String(rows.length)), el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, rows)])] : [];
         };
-        paint();
-        const d = fold('clipboard-list', 'Managers can edit work details', [workEditCard(app)], null, state);
-        d.addEventListener('change', () => setTimeout(paint, 0));
-        return d;
-    }
-
-    function payFold() {
-        const state = el('span', { class: 'tt-pill' });
-        const paint = () => {
-            const s = paymentEditSettings(app.brand);
-            state.textContent = s.on ? `${s.hours} hrs` : 'Off';
-            state.className = `tt-pill ${s.on ? 'is-ok' : 'is-muted'}`;
-        };
-        paint();
-        const d = fold('wallet', 'Staff can change payments', [paymentEditCard(app)], null, state);
-        d.addEventListener('change', () => setTimeout(paint, 0));
-        return d;
+        const firstTime = team.members.every((m) => m.role === 'owner') && !team.invites.some((iv) => iv.role !== 'owner');
+        return [
+            noRig.length || noRigInvites.length ? el('div', { class: 'tt-card is-warn' }, [
+                el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Not on a rig yet: they cannot make bills until you give them a rig. Tap a name.' })]),
+                el('div', { class: 'tt-list' }, [...noRig.map((m) => personItem(m)), ...noRigInvites.map((iv) => inviteItem(iv))])
+            ]) : null,
+            ...group('Owners', (x) => x === 'owner'),
+            ...group('Managers · bills on their rig', onRig),
+            ...group('Office staff', (x) => x === 'office'),
+            firstTime ? el('div', { class: 'tt-card tt-first' }, [
+                el('strong', { text: 'Add your manager' }),
+                el('span', { text: 'Their bills come under your rig, on your phone too. 1 minute: mobile number → WhatsApp → they tap Accept.' })
+            ]) : null,
+            addPersonBlock(isOwner ? ['manager', 'office', 'owner'] : ['manager'])
+        ];
     }
 
     function label(text, count = null) {
@@ -445,8 +440,8 @@ function openSheet(app) {
         const who = people.length ? people.map((m) => m.name || m.email).slice(0, 2).join(', ') + (people.length > 2 ? ` +${people.length - 2}` : '')
             : waiting.length ? `${waiting[0].name || 'Invite'} (invited)` : '';
         const bills = `bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …`;
-        return el('button', { type: 'button', class: 'tt-rigline', onclick: () => { rigOpen = r.id; render(); } }, [
-            el('span', { class: 'tt-tile' }, [icon('truck')]),
+        return el('button', { type: 'button', class: 'tt-rigline', onclick: () => go('rig', r.id) }, [
+            slot3d('tr-ic', 'truck', 36),
             el('span', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: who ? `${who} · ${bills}` : bills[0].toUpperCase() + bills.slice(1) })]),
             // Plan days live in the Menu plan chip; here only when it needs action.
             st.cls === 'ok' ? null : pillOf(st.short, `is-${st.cls}`),
@@ -473,7 +468,7 @@ function openSheet(app) {
         return [
             el('div', { class: 'tt-card tt-rig' }, [
                 el('div', { class: 'tt-rig-head' }, [
-                    el('span', { class: 'tt-tile' }, [icon('truck')]),
+                    slot3d('tr-ic', 'truck', 40),
                     el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` })]),
                     isOwner ? editBtn : null
                 ]),
@@ -533,7 +528,7 @@ function openSheet(app) {
         const text = mine.length ? mine.slice(0, 3).map((v) => v.number || vehicleTitle(v, list)).join(' · ') + (mine.length > 3 ? ` +${mine.length - 3}` : '') : 'Add rig, support vehicle, bike, compressor';
         // A link to the Menu → Vehicles screen (filtered to this rig), not a second copy of it.
         return el('button', { type: 'button', class: 'un-rig-line', onclick: () => app.openVehicles({ rigId: r.id }) }, [
-            icon('truck'), el('span', {}, ['Vehicles of this rig ', el('small', { text })]), icon('chevron-right')
+            slot3d('tr-ic', 'truck', 28), el('span', {}, ['Vehicles of this rig ', el('small', { text })]), icon('chevron-right')
         ]);
     }
 
@@ -775,48 +770,29 @@ function openSheet(app) {
         ]);
     }
 
-    function fold(ic, title, kids, onOpen, right = null) {
-        const d = el('details', { class: 'tt-fold' }, [
-            el('summary', {}, [
-                el('span', { class: 'tt-tile is-grey' }, [icon(ic)]),
-                el('span', { class: 'tt-fold-title', text: title }),
-                right,
-                el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
-            ]),
-            el('div', { class: 'tt-fold-body' }, kids)
-        ]);
-        if (onOpen) d.addEventListener('toggle', () => { if (d.open) onOpen(); });
-        return d;
-    }
+    const archivedRow = (r) => el('div', { class: 'tt-arch' }, [
+        el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: `Bills ${r.bill_prefix} · bills stay in the bill book` })]),
+        btn('Restore', { ic: 'rotate-ccw', onclick: () => run(() => rpc('drillrig_archive_rig', { p_company: company, p_rig: r.id, p_archived: false }), 'Rig restored') })
+    ]);
 
-    function archivedFold(archived) {
-        return fold('archive', `Archived rigs (${archived.length})`, archived.map((r) => el('div', { class: 'tt-arch' }, [
-            el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: `Bills ${r.bill_prefix} · bills stay in the bill book` })]),
-            btn('Restore', { ic: 'rotate-ccw', onclick: () => run(() => rpc('drillrig_archive_rig', { p_company: company, p_rig: r.id, p_archived: false }), 'Rig restored') })
-        ])));
-    }
-
-    // Company-wide log of who changed what (needs migration 0004; loads when opened).
-    function activityFold() {
+    // Company-wide log of who changed what (migration 0004).
+    function activityPage() {
         const list = el('div', { class: 'act-list', text: 'Loading…' });
         const more = btn('Show older', { cls: 'tt-wide' });
         more.hidden = true;
         let shown = [];
-        let started = false;
-        let box = null;
         const page = async (before) => {
             const entries = await fetchActivity({ limit: 30, before });
-            if (entries === null) { if (!before) box?.remove(); return; }
+            if (entries === null) { if (!before) list.textContent = 'Could not load the activity. Check the internet and try again.'; return; }
             shown = shown.concat(entries);
-            renderActivityList(list, shown, (n) => app.formatINR(n));
+            renderActivityList(list, shown, (x) => app.formatINR(x));
             more.hidden = entries.length < 30;
         };
         more.addEventListener('click', () => page(shown[shown.length - 1]?.id));
-        box = fold('history', 'Recent activity', [
-            el('p', { class: 'tt-hint', text: 'Who created, edited, deleted or took payments on bills, from every phone.' }),
-            list, more
-        ], () => { if (!started) { started = true; page(null); } });
-        return box;
+        page(null);
+        return [el('div', { class: 'tt-card' }, [
+            el('p', { class: 'tt-hint', text: 'Who created, edited, deleted or took payments on bills, from every phone.' }), list, more
+        ])];
     }
 
     load();

@@ -13,6 +13,7 @@ import { shortDate } from '../tools/toolsMath.js';
 import { multiRig } from '../team/rigFilter.js';
 import { readVehicles, unitRigs, openVehicleEditor, putVehicle } from '../units/unitsUI.js';
 import { tankOf, tankLevel, fillsOf, dieselMonths, notMarked, warnLitres, addRead } from './dieselMath.js';
+import { tankRates } from './dieselRate.js';
 import { rigVehicles, rigBores, vehLabel, vehArt, vehicleRig } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -22,13 +23,13 @@ const monthLabel = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-IN', 
 /** Level of one vehicle's tank right now. memo: share one rig's bores and the cash list between
  *  the vehicles of one screen (big bill books: the bills are gone through once per rig, not per tank). */
 export function levelOf(app, v, memo = null) {
-    if (!memo) return tankLevel(v, { cash: readCash(), bores: rigBores(app, v.rigId), today: todayYmd() });
+    if (!memo) return tankLevel(v, { cash: readCash(), bores: rigBores(app, v.rigId), today: todayYmd(), ...tankRates(v.rigId) });
     memo.cash ??= readCash();
     // No fill and no "Tank now" for this vehicle yet: nothing to count, skip the bills.
     if (!(v.tankReads?.length) && !memo.cash.some((e) => e?.vehicleId === v.id && !e.deleted)) return tankLevel(v, { cash: [], bores: [] });
     memo.bores ??= new Map();
     if (!memo.bores.has(v.rigId)) memo.bores.set(v.rigId, rigBores(app, v.rigId));
-    return tankLevel(v, { cash: memo.cash, bores: memo.bores.get(v.rigId), today: todayYmd() });
+    return tankLevel(v, { cash: memo.cash, bores: memo.bores.get(v.rigId), today: todayYmd(), ...tankRates(v.rigId) });
 }
 
 /** Short use text: "~35 L per hr" / "~45 L per bore" / "" */

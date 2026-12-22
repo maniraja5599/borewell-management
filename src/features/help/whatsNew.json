@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.106.0",
+        "date": "2026-12-22",
+        "headline": "Team & Rigs made simple",
+        "items": [
+            {
+                "icon": "users",
+                "title": "Team & Rigs: three big tiles",
+                "text": "Menu › Team & Rigs now opens with Rigs, App users and Rules. Tap one, see only that."
+            },
+            {
+                "icon": "fuel",
+                "title": "Diesel in litres and rupees",
+                "text": "Work details shows about how much diesel the bore took and what it cost. Change the litres per hour on the Compressor page."
+            },
+            {
+                "icon": "bell",
+                "title": "Reminder at your time",
+                "text": "Phone reminders can now come at any hour. Menu › Phone reminders › Other time."
+            }
+        ]
+    },
+    {
         "version": "2.105.0",
         "date": "2026-12-21",
         "headline": "GST bills and GST filing",

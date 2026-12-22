@@ -10,7 +10,8 @@ import { readWorkers, openAddStaff } from './workersUI.js';
 import { openAttendance, readAttendance } from './attendanceUI.js';
 import { readCash, staffCashPart } from '../cash/cashUI.js';
 import { daySummary, isActive, payNow, marksOn, ledger, STATUSES } from './attendanceMath.js';
-import { todayYmd, typeOf, workerLabel, wageText } from './workersMath.js';
+import { todayYmd, workerLabel, wageText } from './workersMath.js';
+import { workerAvatar, workerPill } from './workerLook.js';
 import { openStaffPerson, balanceWords } from './staffPerson.js';
 import { inr } from '../cash/cashMath.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
@@ -56,12 +57,12 @@ export function openStaff(app) {
     function person(w, marks, att, cash) {
         const st = marks.get(w.id);
         const b = balanceWords(ledger(w, att, cash).balance);
-        const sub = [isActive(w) ? (st ? STATUS_LABEL[st] : 'Not marked') : 'Inactive', typeOf(w.type).label, wageText(w)].filter(Boolean).join(' · ');
+        const sub = [isActive(w) ? (st ? STATUS_LABEL[st] : 'Not marked') : 'Inactive', wageText(w)].filter(Boolean).join(' · ');
         return el('button', { type: 'button', class: 'sf-person', onclick: () => openStaffPerson(app, w.id) }, [
-            el('span', { class: 'sf-av', 'aria-hidden': 'true', text: String(w.name || '?').trim().slice(0, 2).toUpperCase() }),
+            workerAvatar(w, `sf-av${isActive(w) ? '' : ' is-off'}`),
             el('span', { class: 'sf-row-t' }, [
                 el('strong', { text: workerLabel(w) }),
-                el('small', {}, [isActive(w) ? el('span', { class: `sf-dot is-${st || 'none'}`, 'aria-hidden': 'true' }) : null, sub])
+                el('small', {}, [isActive(w) ? el('span', { class: `sf-dot is-${st || 'none'}`, 'aria-hidden': 'true' }) : null, el('span', { text: sub }), workerPill(w.type)])
             ]),
             el('span', { class: `sf-money ${b.cls}` }, [el('small', { text: b.label }), el('strong', { text: b.amount })])
         ]);

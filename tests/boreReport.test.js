@@ -30,7 +30,7 @@ describe('work report · one bore', () => {
         const d = boreReportData(bill(), { workers, tools, limits, dieselPerHr: 62, compAlerts: [{ text: 'Oil + oil filter in 48 hrs' }] });
         expect(d.hours).toBe(6.5);
         expect(d.perHr).toBe(62);
-        expect(d.diesel).toEqual({ perHr: 62, litres: 403 });
+        expect(d.diesel).toEqual({ perHr: 62, litres: 403, amount: null });
         expect(d.bits[0]).toMatchObject({ name: 'KB-1023', mm: 161.5, ft: 400 });
         expect(d.hammers[0]).toMatchObject({ name: '6.5″ Mission No. 7', ft: 400 });
         expect(d.team).toEqual([{ name: 'Kumar', op: true }, { name: 'Ravi', op: false }]);

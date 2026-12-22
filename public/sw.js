@@ -4,7 +4,7 @@
 // The live app (drillrig.in/) and the test copy (drillrig.in/beta/) share one website, so each
 // keeps its own caches (prefix) and only ever clears its own old ones.
 const CACHE_PREFIX = /\/beta\//.test(new URL(self.registration?.scope || self.location.href).pathname) ? 'drillrig-beta-v' : 'drillrig-v';
-const CACHE_NAME = `${CACHE_PREFIX}2.35`;
+const CACHE_NAME = `${CACHE_PREFIX}2.36`;
 const PRECACHE = [
   './',
   './index.html',
@@ -31,6 +31,23 @@ const CDN_ASSETS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
 ];
 const CDN_HOSTS = ['unpkg.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+// Files whose name changes when their content changes (main-Ab12Cd34.js) and the pinned libraries: the copy
+// on the phone is always right, so it is used at once (fast on weak signal, no data used).
+const HASHED = /\/assets\/(.+)-[\w-]{8}\.(\w+)$/;
+const isFixedFile = (url) => (url.origin === self.location.origin && HASHED.test(url.pathname)) || CDN_ASSETS.includes(url.href);
+/** Keep the two newest of each built file; every release used to leave its old copies on the phone. */
+async function dropOldBuilds(cache, url) {
+  const m = HASHED.exec(url.pathname);
+  if (!m) return;
+  const same = (await cache.keys()).filter((r) => {
+    const x = HASHED.exec(new URL(r.url).pathname);
+    return x && x[1] === m[1] && x[2] === m[2];
+  });
+  await Promise.all(same.slice(0, -2).map((r) => cache.delete(r)));
+}
+/** Weak signal: a page that does not answer in this time opens from the phone; the new one is kept for next time. */
+const PAGE_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -68,16 +85,32 @@ self.addEventListener('fetch', (event) => {
   // Pages (index.html, admin.html, ...) always ask the server whether they changed: the host lets
   // browsers keep a page 10 minutes, which left an old admin page on phones right after a deploy.
   const isPage = isSameOrigin && (event.request.mode === 'navigate' || /\.html?$/.test(url.pathname));
+  if (isFixedFile(url)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const res = await fetch(event.request);
+      if (res.status === 200) { await cache.put(event.request, res.clone()); await dropOldBuilds(cache, url); }
+      return res;
+    }));
+    return;
+  }
   const req = isPage ? new Request(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : event.request;
-  event.respondWith(
-    fetch(req)
+  const net = fetch(req);
+  const quick = event.request.mode === 'navigate'
+    ? new Promise((resolve) => setTimeout(() => caches.match(event.request, { ignoreSearch: true }).then(resolve), PAGE_WAIT_MS)).then((hit) => hit || net)
+    : net;
+  const kept = net
       .then((networkResponse) => {
         if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
         }
         return networkResponse;
-      })
+      });
+  event.waitUntil(kept.catch(() => {}));
+  event.respondWith(
+    Promise.race([kept, quick])
       .catch(async () => {
         const hit = await caches.match(event.request) || await caches.match(event.request, { ignoreSearch: true });
         if (hit) return hit;

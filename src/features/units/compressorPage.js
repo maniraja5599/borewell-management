@@ -11,11 +11,9 @@ import { billRigId, multiRig } from '../team/rigFilter.js';
 import { boreSpeed } from '../work/workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles, openVehicleEditor } from './unitsUI.js';
 import { openServiceDone } from './serviceUI.js';
+import { rigDiesel, dieselFor } from '../stock/dieselRate.js';
 import { rigCompressor, serviceState, serviceWhen } from './unitMath.js';
 
-/** Diesel per hour until the owner changes it (owner 20 Dec 2026). */
-export const DIESEL_PER_HR = 62;
-export const dieselPerHr = (v) => (Number(v?.dieselPerHr) > 0 ? Number(v.dieselPerHr) : DIESEL_PER_HR);
 const fmt = (n) => Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
 
 /** The rig whose compressor a bill uses: its own rig when it has one, else the first. */
@@ -69,7 +67,9 @@ export function openCompressor(app, { rigId = null } = {}) {
         }
         const now = v.hrs?.now;
         const hrs = compressorHours(app.history || [], rid, new Date().toISOString().slice(0, 7));
-        const dph = dieselPerHr(v);
+        const diesel = rigDiesel(app, rid);
+        const dph = diesel.perHr;
+        const used = dieselFor(hrs.month, diesel);
         const dieselBox = editDiesel
             ? el('span', { class: 'cp-st cp-dedit' }, [
                 input('cpDph', { type: 'text', inputmode: 'decimal', value: String(dph), maxlength: '5', 'aria-label': 'Diesel litres per hour' }),
@@ -109,7 +109,8 @@ export function openCompressor(app, { rigId = null } = {}) {
                 el('span', { class: 'cp-st' }, [el('b', { text: hrs.perBore === null ? '—' : fmt(hrs.perBore) }), el('small', { text: 'hrs per bore' })]),
                 dieselBox
             ]),
-            hrs.month > 0 ? el('p', { class: 'cp-sub cp-dline', text: `≈ ${fmt(Math.round(hrs.month * dph))} L diesel this month (${fmt(hrs.month)} hrs × ${fmt(dph)} L)` }) : null,
+            hrs.month > 0 ? el('p', { class: 'cp-sub cp-dline', text: `≈ ${fmt(used.litres)} L diesel this month${used.amount ? ` · ≈ ₹${fmt(used.amount)}` : ''} (${fmt(hrs.month)} hrs × ${fmt(dph)} L)` }) : null,
+            diesel.from === 'you' ? null : el('p', { class: 'cp-sub cp-dline', text: diesel.from === 'fills' ? 'Diesel per hr is worked out from your diesel fills. Tap it to set your own.' : 'Diesel per hr is a usual number. Tap it to set your own.' }),
             label('Service', items.length || null),
             items.length ? el('div', { class: 'cp-svcs' }, rows) : el('p', { class: 'tt-empty', text: 'Service reminders are off for this compressor.' }),
             el('div', { class: 'tt-acts cp-acts' }, [

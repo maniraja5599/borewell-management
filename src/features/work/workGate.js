@@ -105,7 +105,7 @@ export function showGate(app, bill) {
                 btn('Fill now', { kind: 'pri', ic: 'clipboard-list', cls: 'tt-wide wg-fill', onclick: fill }),
                 skip ? btn('Skip this time', { cls: 'tt-wide wg-later', onclick: () => { asking = true; render(); } }) : null
             ].filter(Boolean)),
-            skip ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team & Rigs).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
+            skip ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team & Rigs › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
         ]).filter(Boolean));
         paintIcons();
     }

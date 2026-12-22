@@ -22,6 +22,7 @@ import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { readWorkers, openAddStaff } from '../workers/workersUI.js';
+import { workerAvatar, workerPill } from '../workers/workerLook.js';
 import { markDay, upsertAll } from '../workers/attendanceMath.js';
 import { readTools } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
@@ -31,12 +32,13 @@ import { cleanWork, checkWork, boreSpeed, closingBefore, lastWorkBefore, cachedT
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
 import { compressorFromWork, rigCompressor, meterStartFrom } from '../units/unitMath.js';
 import { openCompressor, compressorAlerts, compressorRigOf } from '../units/compressorPage.js';
+import { rigDiesel, dieselFor, tankAfter } from '../stock/dieselRate.js';
+import { vehLabel } from '../stock/dieselForm.js';
 import { openBoreReport, canSeeWorkReport } from '../report/boreReportUI.js';
 
 const LOCAL_RIG = 'local';
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
 const n1 = (v) => (Math.round(Number(v) * 10) / 10).toLocaleString('en-IN');
-const initials = (name) => String(name || '?').trim().split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
 const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /**
@@ -220,6 +222,24 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     const compressor = () => (canSeeVehicles() ? rigCompressor(readVehicles(), compressorRigOf(bill0)) : null);
     const rigName = () => (unitRigs().find((r) => r.id === compressorRigOf(bill0))?.name || 'Rig 1');
 
+    /** Diesel this bore took: litres, about how many rupees, what is left in the tank (owner, 22 Dec 2026). */
+    function dieselLine(sp, work) {
+        if (!(sp.hours > 0) || !canSeeVehicles()) return null;
+        const rid = compressorRigOf(bill0);
+        const r = rigDiesel(app, rid);
+        const use = dieselFor(sp.hours, r);
+        const left = tankAfter(app, rid, bill0, work);
+        return el('button', { type: 'button', class: 'wk-diesel', onclick: () => openCompressor(app, { rigId: rid }) }, [
+            art('fuel', 32),
+            el('span', { class: 'wk-diesel-t' }, [
+                el('strong', { text: `Diesel ≈ ${use.litres.toLocaleString('en-IN')} L${use.amount ? ` · ≈ ₹${use.amount.toLocaleString('en-IN')}` : ''}` }),
+                el('small', { text: `${n1(sp.hours)} hrs × ${n1(r.perHr)} L/hr${r.rupees ? ` × ₹${r.rupees.toLocaleString('en-IN')}` : ''}` }),
+                left ? el('small', { text: `${vehLabel(left.vehicle)}: about ${left.level.toLocaleString('en-IN')} L left` }) : null
+            ]),
+            el('span', { class: 'wk-diesel-go', text: 'L/hr ›' })
+        ]);
+    }
+
     // ---- step 1: hour meter
     function stepMeter() {
         const sp = speedNow();
@@ -248,6 +268,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
             startLine,
             target === 'start' && d.compEnd !== '' || (target === 'start' && !startLocked) ? el('button', { type: 'button', class: 'wk-link', text: 'Type the close reading ›', onclick: () => { target = 'close'; render(); } }) : null,
             res,
+            bad ? null : dieselLine(sp, { compStart: d.compStart, compEnd: d.compEnd }),
             ...alerts.map((a) => warn(a.state === 'over' ? 'bad' : 'warn', 'compressor', a.text, c?.hrs ? `Hour meter ${n1(c.hrs.now)} hrs` : '', { text: 'Details ›', go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) })),
             keys,
             foot([btn(d.compEnd === '' ? 'Next · no reading' : 'Next', { kind: 'pri', cls: 'tt-wide wk-next', disabled: bad, onclick: () => next() })])
@@ -269,9 +290,9 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
                 if (!on && isOp(w) && !d.operatorId) d.operatorId = w.id;
                 render();
             } }, [
-                el('span', { class: 'wk-av', 'aria-hidden': 'true', text: initials(w.name) }),
+                workerAvatar(w, 'wk-av'),
                 el('strong', { text: w.name }),
-                el('small', { text: w.id === d.operatorId ? 'Operator' : (w.type ? w.type[0].toUpperCase() + w.type.slice(1) : 'Operator') })
+                workerPill(w.type)
             ]);
         };
         const add = el('button', { type: 'button', class: 'wk-p is-add', onclick: () => openAddStaff(app, {
@@ -475,6 +496,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         return [
             el('div', { class: 'wk-hero' }, [el('span', { class: 'wk-ring', 'aria-hidden': 'true' }, [icon('check')]), el('strong', { text: rec.work ? 'Work details saved' : 'Work details cleared' }),
                 el('small', { text: `#${rec.billNo || ''}${sp.perHr !== null ? ` · ${sp.perHr} ft/hr${vs}` : ''}` })]),
+            rec.work ? dieselLine(sp, rec.work) : null,
             items.length ? el('div', { class: 'wk-lbl', text: `Needs attention · ${items.length}` }) : null,
             ...items.map(attRow),
             foot([

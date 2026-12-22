@@ -4,7 +4,8 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, getRole, visibleRigs, rigById, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet, item, label, pill, avatar } from '../../ui/sheet.js';
+import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { workerAvatar, workerPill } from './workerLook.js';
 import { WORKER_TYPES, typeOf, setLeft, duplicateCodeFixes, workerLabel, wageText } from './workersMath.js';
 import { staffForm, readWorkers, saveWorkers } from './staffForm.js';
 
@@ -82,15 +83,14 @@ export function openWorkers(app) {
     }
 
     function row(w) {
-        const t = typeOf(w.type);
-        const sub = [t.label, rigs.length || w.rigId ? rigName(w.rigId) : '', w.phone ? showPhone(w.phone) : '', wageText(w)]
+        const sub = [rigs.length || w.rigId ? rigName(w.rigId) : '', w.phone ? showPhone(w.phone) : '', wageText(w)]
             .filter(Boolean).join(' · ');
         const left = w.status === 'left';
         return item({
-            avatar: avatar(w.name, left ? 'is-muted' : ''),
+            avatar: workerAvatar(w, `tt-avatar${left ? ' is-muted' : ''}`, 30),
             title: workerLabel(w),
             subText: sub,
-            pill: left ? pill('Inactive', 'is-muted') : pill(w.code ? w.code.slice(0, 2) : t.prefix, `is-${w.type}`),
+            pill: left ? pill('Inactive', 'is-muted') : workerPill(w.type),
             icons: { what: 'worker', edit: true, del: isOwnerOrLocal() },
             bodyKids: () => [
                 form(w),

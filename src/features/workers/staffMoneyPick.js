@@ -8,6 +8,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { readWorkers, openAddStaff } from './workersUI.js';
 import { isActive, ledger } from './attendanceMath.js';
 import { workerLabel } from './workersMath.js';
+import { workerAvatar } from './workerLook.js';
 import { moneyForm } from './moneyForm.js';
 import { balanceWords } from './staffPerson.js';
 import { btn } from '../../ui/sheet.js';
@@ -36,7 +37,7 @@ export function openStaffMoneyPick(app, type, { place = null, onSaved } = {}) {
             people.length ? el('div', { class: 'smp-grid' }, people.map((p) => {
                 const b = balanceWords(ledger(p, att, cash).balance);
                 return el('button', { type: 'button', class: `smp-p${p.id === picked ? ' is-on' : ''}`, 'aria-pressed': String(p.id === picked), onclick: () => { picked = p.id; render(); } }, [
-                    el('span', { class: 'sf-av', 'aria-hidden': 'true', text: String(p.name || '?').trim().slice(0, 2).toUpperCase() }),
+                    workerAvatar(p, 'sf-av', 28),
                     el('span', { class: 'smp-t' }, [el('strong', { text: p.name }), el('small', { class: `sf-money ${b.cls}`, text: `${b.label} ${b.amount}` })])
                 ]);
             })) : el('div', {}, [

@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { cleanWork, avgSpeed, teamPresent } from '../src/features/work/workMath.js';
 import { gateOn, skipWho, maySkip, gateBill, SKIP_PROBLEMS } from '../src/features/work/workGate.js';
-import { DIESEL_PER_HR, dieselPerHr, compressorAlerts } from '../src/features/units/compressorPage.js';
+import { compressorAlerts } from '../src/features/units/compressorPage.js';
+import { DIESEL_PER_HR, dieselFor } from '../src/features/stock/dieselRate.js';
 import { makeVehicle, setService, servicesOf } from '../src/features/units/unitMath.js';
 
 const final = (id, createdAt, extra = {}) => ({ id, billNo: id, createdAt, snapshot: { docType: 'INVOICE', totalDepth: 400 }, ...extra });
@@ -81,9 +82,8 @@ describe('compressor page', () => {
     const NOW = new Date('2026-12-20T10:00:00+05:30');
     it('diesel per hour is 62 until changed', () => {
         expect(DIESEL_PER_HR).toBe(62);
-        expect(dieselPerHr({})).toBe(62);
-        expect(dieselPerHr({ dieselPerHr: 55 })).toBe(55);
-        expect(dieselPerHr({ dieselPerHr: 0 })).toBe(62);
+        expect(dieselFor(5.5, { perHr: 62, rupees: 91 })).toEqual({ litres: 341, amount: 31031 });
+        expect(dieselFor(5.5, { perHr: 55, rupees: null })).toEqual({ litres: 303, amount: null });
     });
     it('3 service items: air filter 250, oil 500, separator 1000 hrs', () => {
         const v = makeVehicle({ rigId: 'A', type: 'compressor', hrs: 100 }, { now: NOW }).vehicle;

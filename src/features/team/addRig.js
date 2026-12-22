@@ -3,7 +3,7 @@
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess, getRole, hasRigs, visibleRigs } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
-import { PLANS } from '../../config/plans.js';
+import { PLANS, isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 
 export const canAddRig = () => hasRigs() && (getRole() || 'owner') === 'owner';
@@ -16,12 +16,19 @@ export function nextRigPrefix(rigs = visibleRigs()) {
     return `R${n}`;
 }
 
+/** What a new rig costs, in the same words on every screen that can add one. */
+export function newRigPlanLine(now = Date.now()) {
+    const price = PLANS.pricePerRigMonthlyInr ? ` Then ₹${PLANS.pricePerRigMonthlyInr}/month per rig.` : '';
+    // Free days are for a real new rig, not for one added after archiving another (server: 0037).
+    if (!isEarlyAccess(now) && getAccess()?.rigs?.some((r) => r.archived)) return `It gets its own bill numbers and its own plan, which starts today.${price}`;
+    return `It gets its own bill numbers and its own plan. Free ${isEarlyAccess(now) ? `till ${earlyAccessEndLabel()}` : `for ${PLANS.trialDays} days`}.${price}`;
+}
+
 export function openAddRig(app, { onDone = null } = {}) {
     const company = getAccess()?.companyId;
     if (!company || !canAddRig()) { app?.showToast?.('Only the owner can add a rig.'); return null; }
     const name = el('input', { type: 'text', id: 'arName', placeholder: 'e.g. TN 28 AB 1234', maxlength: '60', class: 'tt-input', autocomplete: 'off' });
     const prefix = el('input', { type: 'text', id: 'arPrefix', value: nextRigPrefix(), maxlength: '6', class: 'tt-input tt-prefix', autocomplete: 'off' });
-    const price = PLANS.pricePerRigMonthlyInr ? ` Then ₹${PLANS.pricePerRigMonthlyInr}/month per rig.` : '';
     let busy = false;
     const sheet = openSheet({
         title: 'Add rig', sub: `Rig ${visibleRigs().length + 1}`, ic: 'plus',
@@ -37,7 +44,7 @@ export function openAddRig(app, { onDone = null } = {}) {
                     if (error) throw new Error(error.message || 'Could not add the rig');
                     await syncNow();
                     sheet.close();
-                    app?.showToast?.('Rig added with a free trial');
+                    app?.showToast?.('Rig added');
                     window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'));
                     onDone?.();
                 } catch (err) {
@@ -52,7 +59,7 @@ export function openAddRig(app, { onDone = null } = {}) {
                 el('div', { class: 'tt-field' }, [el('label', { for: 'arName', text: 'Rig name / lorry number' }), name]),
                 el('div', { class: 'tt-field is-short' }, [el('label', { for: 'arPrefix', text: 'Bill prefix' }), prefix])
             ]),
-            el('p', { class: 'tt-hint', text: `Each rig has its own bill numbers and its own subscription. A new rig gets a ${PLANS.trialDays}-day free trial.${price}` }),
+            el('p', { class: 'tt-hint', text: `This is a new rig. ${newRigPlanLine()}` }),
             btn('Add rig', { kind: 'pri', ic: 'plus', onclick: () => sheet.body.closest('.tt-sheet')?.querySelector('.tt-head-save')?.click() })
         ])
     );

@@ -1,5 +1,4 @@
-// Team & Rigs, one page (v2.77, 15 Dec 2026, option B): Rigs box, People, settings rows, Add person;
-// rig page; nothing the Menu already shows (plan days, vehicle counts, role help). The server is faked with rpcStub (cloud is blocked in e2e).
+// Team & Rigs (v2.106, 22 Dec 2026, option A): home with Rigs / App users / Rules, each its own page; rig page; Add person. The server is faked with rpcStub (cloud is blocked in e2e).
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/team.e2e.mjs                                (in another)
 import { startHarness, wait } from './harness.mjs';
@@ -38,16 +37,31 @@ await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
 
 const rigLines = () => app(() => [...document.querySelectorAll('.tt-rigline:not(.is-add):not(.is-plain)')].map((r) => r.textContent.replace(/\s+/g, ' ')));
 
-await step('T one page', async () => {
+const goTo = async (key) => { await app((k) => document.querySelector(`.tr-tile[data-go="${k}"]`).click(), key); await wait(300); };
+const esc = async () => { await app(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); await wait(300); };
+const wide = () => app(() => { const s = document.querySelector('.tt-sheet'); return [...s.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > s.getBoundingClientRect().right + 1).length; });
+
+await step('T home', async () => {
     await app(() => document.getElementById('teamCard')?.click()); await wait(900);
     const t = await sheetText();
-    check('T1 one page, no tabs: "2 rigs · 4 people · 1 invited"', /2 rigs · 4 people · 1 invited/.test(t) && !(await app(() => document.querySelector('.tt-tabs'))), t.slice(0, 200));
+    check('T1 head says "2 rigs · 4 people · 1 invited", no tabs', /2 rigs · 4 people · 1 invited/.test(t) && !(await app(() => document.querySelector('.tt-tabs'))), t.slice(0, 200));
+    const tiles = await app(() => [...document.querySelectorAll('.tr-tile')].map((x) => x.querySelector('strong').textContent));
+    check('T2 three big tiles: Rigs, App users, Rules, each with a 3D picture', JSON.stringify(tiles) === '["Rigs","App users","Rules"]' && await app(() => document.querySelectorAll('.tr-tile .tr-ic svg').length === 3), tiles);
+    check('T3 App users tile warns: 1 not on a rig yet; then Offers, Activity, Menu › Staff hint', /1 not on a rig yet/.test(t) && /Offers & referrals/.test(t) && /Recent activity/.test(t) && /Menu › Staff/.test(t), t);
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(200); check(`T4 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/T-home-${w}.png` }); }
+    await goTo('users');
+    const u = await sheetText();
+    check('T5 App users: groups with Mani, Ravi, Latha, Kumar; Suresh under "Not on a rig yet"; Add person', /Not on a rig yet/.test(u) && /Suresh/.test(u) && /Ravi.*TN 45 AB 1234/.test(u) && /Latha/.test(u) && /Kumar/.test(u) && /Owners.*Mani/.test(u) && !!(await app(() => document.querySelector('.tt-addperson.is-big'))), u.slice(0, 600));
+    await p.screenshot({ path: `${OUT}/T-users.png` });
+    await esc(); await goTo('rules');
+    check('T6 Rules: three switches; payments Off, work details before next bill On', await app(() => document.querySelectorAll('.tr-rule').length === 3 && !document.getElementById('ttPayEditOn').checked && document.getElementById('ttWorkGateOn').checked));
+    await p.screenshot({ path: `${OUT}/T-rules.png` });
+    await esc();
+    check('T7 back from Rules shows the three tiles again', await app(() => document.querySelectorAll('.tr-tile').length === 3));
+    await goTo('rigs');
     const rows = await rigLines();
-    check('T2 one line per rig: name, who runs it / invited, bill numbers', rows.length === 2 && /TN 45 AB 1234/.test(rows[0]) && /Ravi/.test(rows[0]) && /bills [A-Z0-9]+-1, /.test(rows[0]) && /Kumar \(invited\)/.test(rows[1]), rows);
-    check('T3 nothing the Menu shows: no plan days on a free rig, no vehicle counts, no role help', !/Free|days left/.test(rows.join(' ')) && !/vehicle/i.test(rows.join(' ')) && !/What can each person do/.test(t), rows);
-    check('T4 People on the same page: Mani, Ravi, Latha, Kumar; Suresh under "Not on a rig yet"', /Not on a rig yet/.test(t) && /Suresh/.test(t) && /Ravi.*TN 45 AB 1234/.test(t) && /Latha/.test(t) && /Kumar/.test(t) && /Mani/.test(t), t.slice(0, 600));
-    check('T5 settings rows: Staff can change payments (Off), Offers & referrals, Recent activity; then Add person', /Staff can change payments\s*Off/.test(t) && /Offers & referrals/.test(t) && /Recent activity/.test(t) && !!(await app(() => document.querySelector('.tt-addperson.is-big'))), t.slice(-400));
-    await p.screenshot({ path: `${OUT}/T1-page.png`, fullPage: true });
+    check('T8 Rigs: one line per rig: name, who runs it / invited, bill numbers', rows.length === 2 && /TN 45 AB 1234/.test(rows[0]) && /Ravi/.test(rows[0]) && /bills [A-Z0-9]+-1, /.test(rows[0]) && /Kumar \(invited\)/.test(rows[1]), rows);
+    await p.screenshot({ path: `${OUT}/T-rigs.png` });
 });
 
 await step('R rig page', async () => {
@@ -60,6 +74,7 @@ await step('R rig page', async () => {
 });
 
 await step('P add person', async () => {
+    await esc(); await goTo('users');
     await app(() => document.querySelector('.tt-addperson').click()); await wait(300);
     const rigPick = await app(() => [...document.querySelectorAll('input[name^="ttNewRigs"]')].length);
     check('P3 one Add person form: role cards (3) and a rig choice for managers', (await app(() => document.querySelectorAll('.tt-roles input').length)) === 3 && rigPick === 2);

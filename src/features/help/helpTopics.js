@@ -62,7 +62,7 @@ export const HELP_TOPICS = [
             'Step 2 Who worked today? Everyone on the rig is ticked. Tap a name to untick. Ticked people get Present for that day. + Add adds staff.',
             'Step 3 Same bit and hammer? Check the bit size with − / +, then Yes, save. Changed bit or hammer opens the lists (+ Bit changed in this bore, New bit, New hammer).',
             'After saving: Needs attention shows compressor service, a bit at your size or a hammer past its feet. New Bill starts the next bill.',
-            'Team & Rigs → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip; Skip this time says what goes wrong first.'
+            'Team & Rigs → Rules → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip; Skip this time says what goes wrong first.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
         ui: ['Add work details', 'Hour meter now?', 'Who worked today?', 'Same bit and hammer?', 'Yes, save', 'Changed bit or hammer', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Work log'],
@@ -384,12 +384,13 @@ export const HELP_TOPICS = [
         short: 'Let your manager or office staff use DrillRig too.',
         steps: [
             'Tap Menu, then Team & rigs.',
-            'Tap Add person, type their mobile number and send the link on WhatsApp.',
+            'Tap App users, then Add person. Type their mobile number and send the link on WhatsApp.',
             'Choose what they do: manager (one rig), office staff or owner.',
-            'Have more than one rig? Tap Add rig. Each rig gets its own bill numbers.'
+            'More than one rig? Tap Rigs, then Add rig. Each rig gets its own bill numbers and its own plan.',
+            'Tap Rules to choose what managers and office staff can do.'
         ],
         example: 'Your office staff Murugan joins as "office": he can make bills but cannot delete them.',
-        ui: ['Team & rigs', 'Add person', 'Add rig'],
+        ui: ['Team & rigs', 'App users', 'Add person', 'Add rig', 'Rules'],
         go: 'team', words: 'staff team manager office driver rig invite worker'
     },
     {
