@@ -60,7 +60,7 @@ const readSeen = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) 
 const writeSeen = (v) => { try { localStorage.setItem(OPEN_KEY, JSON.stringify(v)); } catch { /* ignore */ } };
 
 /** Another screen is in front (or the app is still starting): wait. */
-function busy() {
+export function popupBusy() {
     return !!document.querySelector('#appSplashScreen:not(.fade-out)') || !!window.__drillrigSetupBusy
         || document.documentElement.classList.contains('signin-gate-open')
         || anyPopupOpen()
@@ -128,7 +128,7 @@ export function initOpenReminders(app) {
         const today = todayYmd();
         const want = shouldOpen({ sigs: cards.map((c) => c.sig), seen: readSeen(), today });
         if (!want) return done();
-        if (busy()) {
+        if (popupBusy()) {
             // wait our turn (What's new waits for us: __drillrigRemindersPending)
             if (Date.now() - since > GIVE_UP_MS) return done();
             window.__drillrigRemindersPending = true;

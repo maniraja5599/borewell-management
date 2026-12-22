@@ -41,6 +41,7 @@ export function alertMessage(kind, d = {}, a = null) {
         const role = { owner: 'an owner', manager: 'a manager', office: 'office staff' }[d.role] || 'staff';
         return { title: cut(`${d.by} joined`, 70), body: `They can use DrillRig now as ${role}.`, url: './?reminders=1', tag: `joined-${d.by}` };
     }
+    if (kind === 'tester') return { title: 'Your Play Store app is ready', body: 'Tap here to install it. It takes 1 minute.', url: './?playapp=1', tag: 'play-app' };
     if (kind === 'ask' && a) {
         return { title: cut(`${a.by} needs your OK`, 70), body: cut(`${askLine(a.kind, a.info)}${a.info?.note ? ` "${a.info.note}"` : ''}`, 220), url: './?reminders=1', tag: `ask-${a.id}` };
     }
@@ -55,7 +56,7 @@ export function alertMessage(kind, d = {}, a = null) {
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined']) {
+    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
         if (kind === 'ask' || kind === 'answer' || list.length <= max) { out.push(...list); continue; }

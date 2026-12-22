@@ -1,0 +1,32 @@
+/* "Help us launch on Play Store": the invite, thank you and install pages (features/onboarding/playInvite.js, 22 Dec 2026) */
+.pi-sheet .tt-content { text-align: center; }
+.pi-pic { display: flex; align-items: center; justify-content: center; margin: 4px 0 12px; }
+.pi-pic.is-hero { height: 156px; border-radius: 22px; background: linear-gradient(160deg, #dcfce7, #eff6ff 60%, #fef9c3); }
+.pi-pic.is-hero svg { animation: pi-in .55s cubic-bezier(.2, 1.4, .4, 1) both, pi-float 3s ease-in-out .6s infinite; }
+.pi-pic.is-pop svg { animation: pi-in .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes pi-in { from { transform: scale(.6); } to { transform: scale(1); } }
+@keyframes pi-float { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .pi-pic svg { animation: none !important; } }
+.pi-h { margin: 0; font: 800 21px/1.28 Inter, sans-serif; letter-spacing: -.3px; color: #0f172a; }
+.pi-p { margin: 8px 0 16px; font: 500 15px/1.5 Inter, sans-serif; color: #475569; }
+.pi-green { color: #15803d; }
+.tt-btn.pi-btn { width: 100%; min-height: 52px; justify-content: center; font-size: 16px; }
+.tt-btn.pi-btn + .pi-btn { margin-top: 10px; }
+.pi-mail { margin: 0 0 14px; padding: 14px; border: 2px solid #16a34a; border-radius: 16px; background: #f0fdf4; }
+.pi-mail b { display: block; font: 700 16px/1.35 Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
+.pi-mail small { display: block; margin-top: 3px; font: 500 13px/1.4 Inter, sans-serif; color: #475569; }
+.pi-note { margin: 12px 0 2px; font: 500 13px/1.45 Inter, sans-serif; color: #475569; }
+.pi-sheet .tt-field { margin: 14px 0; text-align: left; }
+.pi-lines { margin: 0 0 16px; text-align: left; }
+.pi-line { display: flex; align-items: center; gap: 12px; padding: 11px 0; text-align: left; }
+.pi-lines .pi-line + .pi-line { border-top: 1px solid #f1f5f9; }
+.pi-line i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #dcfce7; color: #15803d; font: 800 15px/1 Inter, sans-serif; }
+.pi-line i.is-ok { background: #16a34a; color: #fff !important; }
+.pi-line span { flex: 1; min-width: 0; }
+.pi-line b { display: block; font: 700 15.5px/1.3 Inter, sans-serif; color: #0f172a; }
+.pi-line small { display: block; margin-top: 2px; font: 500 13.5px/1.4 Inter, sans-serif; color: #475569; overflow-wrap: anywhere; }
+.pi-step { margin-top: 10px; padding: 6px 14px 14px; border-radius: 18px; background: #f8fafc; }
+.pi-step.is-now { background: #f0fdf4; }
+.pi-keep { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fffbeb; font: 600 13.5px/1.45 Inter, sans-serif; color: #78350f; }
+.acc-chip.is-partner { background: #fef3c7; color: #92400e; cursor: pointer; }
+.acc-chip.is-partner svg { margin-left: -3px; }

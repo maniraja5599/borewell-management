@@ -9,6 +9,8 @@ import { isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
 import { planSummary } from '../team/rigPlan.js';
 import { buildPlanCard } from '../settings/planCard.js';
 import { readVehicles } from '../units/unitsUI.js';
+import { invitePartner } from '../onboarding/playInvite.js';
+import { svg3d } from '../../ui/icons3d.js';
 import { el, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 
@@ -89,6 +91,12 @@ export function initProfileHero(app) {
         }
         const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
         if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: openPlan, text: `🚜 ${pc.text}`, 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }));
+        if (invitePartner()) {
+            const b = el('button', { type: 'button', class: 'acc-chip is-partner', id: 'accPartnerChip', onclick: () => app.openPlayInvite?.(), title: 'You help us launch on Play Store' });
+            b.innerHTML = svg3d('medal', 18);
+            b.append('Launch partner');
+            kids.push(b);
+        }
         chips.replaceChildren(...kids);
         paintIcons();
     };

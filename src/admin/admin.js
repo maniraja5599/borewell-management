@@ -151,7 +151,7 @@ signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn()
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['notstarted', 'Not started', '🌱'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['validity', 'Subscriptions', '⏳'], ['payments', 'Payments', '💳'],
+const TABS = [['overview', 'Overview', '📊'], ['businesses', 'Businesses', '🏢'], ['notstarted', 'Not started', '🌱'], ['fleet', 'Rigs & vehicles', '🚚'], ['agents', 'Agents', '🧑‍💼'], ['users', 'Users', '👥'], ['testers', 'Play testers', '🚀'], ['validity', 'Subscriptions', '⏳'], ['payments', 'Payments', '💳'],
     ['coupons', 'Coupons', '🎟️'], ['referrals', 'Referrals', '🤝'], ['log', 'Admin log', '📝']];
 let current = new URLSearchParams(location.hash.slice(1)).get('tab') || 'overview';
 if (!TABS.some((t) => t[0] === current)) current = 'overview';
@@ -179,6 +179,13 @@ function paintTabBadges() {
         btn.querySelector('.tab-badge')?.remove();
         if (rows?.length) btn.append(h('span', { class: 'tab-badge', title: `${rows.length} payments to check`, text: String(rows.length) }));
     }).catch(() => {});
+    cachedRpc('drillrig_admin_testers').then((d) => {
+        const n = (d?.rows || []).filter((x) => x.state === 'yes').length;
+        const btn = root.querySelector('.tabs button[data-tab=testers]');
+        if (!btn) return;
+        btn.querySelector('.tab-badge')?.remove();
+        if (n) btn.append(h('span', { class: 'tab-badge', title: `${n} mails to add in Play Console`, text: String(n) }));
+    }).catch(() => {});
 }
 
 let goSeq = 0;
@@ -189,7 +196,7 @@ function go(id) {
     root.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     root.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, businesses, notstarted, fleet, payments, agents, users, validity, coupons, referrals, log })[id]()
+    ({ overview, businesses, notstarted, fleet, payments, agents, users, testers, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -1711,6 +1718,73 @@ async function fleet() {
             statTile('Papers due (15 days)', num(flat.reduce((t, v) => t + papersDue(v).length, 0)), `${plural(rows.filter((x) => x.vehicle_count).length, 'rig')} added vehicles`, '📄', 'violet')
         ]),
         h('div', { class: 'card' }, [h('h2', { text: 'Rigs & vehicles' }), h('div', { class: 'bar' }, [input]), view.el])
+    );
+}
+
+/* ---------- Play Store testers (0039): people who said Interested in the app, and the mail they gave ---------- */
+const TESTER_STATE = { yes: ['New', 'warn'], added: ['Added', 'paid'], installed: ['Installed', 'ok'], later: ['No answer', ''], no: ['Not interested', ''], none: ['—', ''] };
+const PLAY_JOIN = 'https://play.google.com/apps/testing/in.drillrig.app';
+const testerHi = (x) => `Hello${x.name ? ` ${String(x.name).split(' ')[0]}` : ''},`;
+// Not added yet: only a thank you. Added: the two steps.
+const testerWa = (x) => waLink(x.phone, x.state === 'yes' ? `${testerHi(x)} thank you for helping us launch DrillRig on Play Store. We are adding ${x.mail} now and will message you here when it is ready.`
+    : `${testerHi(x)} your DrillRig Play Store app is ready.\n1. Open this and tap "Become a tester" (use ${x.mail}): ${PLAY_JOIN}\n2. Then install it from Play Store. All your bills are already there.\nPlease keep it for at least 14 days. Thank you!`);
+async function testers() {
+    let d;
+    try { d = await cachedRpc('drillrig_admin_testers'); }
+    catch (e) {
+        if (!isMissing(e) && !/drillrig_admin_testers/.test(e?.message || '')) throw e;
+        body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Play testers not installed on the server yet' }),
+            h('p', { class: 'note', text: 'Run supabase/drillrig/0039_play_testers.sql in the Supabase SQL editor, then tap Refresh.' })]));
+        return;
+    }
+    const rows = d?.rows || [];
+    const of = (...s) => rows.filter((x) => s.includes(x.state));
+    const fresh = of('yes');
+    const partners = of('yes', 'added', 'installed');
+    const line = (x) => ({ yes: `Said yes ${when(x.answered_at)}`, added: `Added ${when(x.added_at)} · not opened yet`, installed: `Installed ${day(x.play_first)} · last opened ${when(x.play_last)}`, later: `Saw it ${when(x.shown_at)}`, no: `Said no ${when(x.answered_at)}` }[x.state] || '');
+    const sheetOf = (x) => openSheet({ title: x.name || x.login, sub: x.business, chips: [h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] })], body: [
+        h('div', { class: 'act-row sh-acts' }, [x.mail ? copyBtn(x.mail, 'Copy mail') : null,
+            x.phone ? h('a', { class: 'btn sm', href: `tel:${x.phone}`, text: '📞 Call' }) : null,
+            x.phone && partners.includes(x) ? h('a', { class: 'btn sm wa-btn', href: testerWa(x), target: '_blank', rel: 'noopener', text: x.state === 'yes' ? 'WhatsApp' : 'WhatsApp the steps' }) : null]),
+        kv([['Play Store mail', x.mail, true], ['DrillRig sign-in', x.login, true], ['Mobile', x.phone || 'Not given'], ['Now', line(x), true]])] });
+    const added = h('button', { type: 'button', class: 'btn primary', text: `2. Added: tell ${fresh.length === 1 ? 'this person' : `these ${fresh.length}`}`, onclick: async () => {
+        added.disabled = true;
+        try {
+            const r = await write('drillrig_admin_testers_added', { p_users: fresh.map((x) => x.user_id) });
+            toast(`${num(r.added)} added · ${num(r.told)} got a phone message`);
+            go('testers'); paintTabBadges();
+        } catch (e) { added.disabled = false; toast(e.message); }
+    } });
+    const quick = (props) => h('a', { onclick: (e) => e.stopPropagation(), onkeydown: (e) => e.stopPropagation(), ...props });
+    /** Said Interested: mobile number first, with Call and WhatsApp on the row itself. */
+    const keen = (x) => rowItem({ name: x.name || x.login, title: x.name || x.login, sub: x.phone ? `📱 ${x.phone}` : 'No mobile number', meta: [x.business, x.mail].filter(Boolean).join(' · '),
+        side: [h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] }),
+            x.phone ? quick({ class: 'btn sm', href: `tel:${x.phone}`, text: 'Call' }) : null,
+            x.phone ? quick({ class: 'btn sm wa-btn', href: testerWa(x), target: '_blank', rel: 'noopener', text: 'WhatsApp' }) : null], onOpen: () => sheetOf(x) });
+    const item = (x) => rowItem({ name: x.name || x.login, title: x.name || x.login, sub: [x.phone, x.mail || x.login].filter(Boolean).join(' · '), meta: [x.business, line(x)].filter(Boolean).join(' · '),
+        side: [h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] })], onOpen: () => sheetOf(x) });
+    const view = listView({
+        key: 'testers',
+        filters: [['all', 'All', () => true], ['keen', 'Interested', (x) => partners.includes(x)], ['yes', 'New', (x) => x.state === 'yes'], ['added', 'Added', (x) => x.state === 'added'], ['installed', 'Installed', (x) => x.state === 'installed'], ['later', 'No answer', (x) => x.state === 'later'], ['no', 'Not interested', (x) => x.state === 'no']],
+        sorts: [['new', 'Newest', byTime((x) => x.answered_at || x.shown_at)], ['name', 'Name A–Z', byText((x) => x.name || x.login)]],
+        item,
+        csv: { name: 'play-testers', head: ['Name', 'Play Store mail', 'Sign-in', 'Mobile', 'Business', 'State'], line: (x) => [x.name || '', x.mail || '', x.login, x.phone || '', x.business || '', TESTER_STATE[x.state][0]] }
+    });
+    view.set(rows);
+    body.replaceChildren(
+        h('div', { class: 'tiles' }, [
+            statTile('Asked', num(rows.length), `${num(d?.waiting_to_see)} more will see it when they open the app`, '👀', 'blue'),
+            statTile('Interested', num(partners.length), `${num(of('no').length)} not interested`, '👍', 'green'),
+            statTile('Added', num(of('added', 'installed').length), `${num(fresh.length)} to add now`, '📋', fresh.length ? 'amber' : 'slate'),
+            statTile('Installed', num(of('installed').length), 'opened the Play Store app', '🚀', 'violet')
+        ]),
+        h('div', { class: 'card', id: 'keenCard' }, [h('h2', { text: `Interested people (${num(partners.length)})` }), rowsOf(partners.map(keen), 'Nobody yet. Each person who taps Interested shows up here with the mobile number.')]),
+        h('div', { class: 'card' }, [h('h2', { text: 'Add in Play Console' }),
+            fresh.length ? h('p', { class: 'note', text: `${plural(fresh.length, 'new mail')}: copy, paste into the tester list "Mani Test" in Play Console, save there, then come back and tap 2.` })
+                : h('p', { class: 'note', text: 'No new mails now. Each person who taps Interested shows up here.' }),
+            fresh.length ? h('p', { class: 'mails' }, fresh.map((x) => h('code', { text: x.mail, style: 'display:block;overflow-wrap:anywhere' }))) : null,
+            fresh.length ? h('div', { class: 'act-row', style: 'justify-content:flex-start;gap:8px' }, [copyBtn(fresh.map((x) => x.mail).join(', '), `1. Copy ${plural(fresh.length, 'mail')}`), added]) : null]),
+        h('div', { class: 'card' }, [h('h2', { text: 'Everyone we asked' }), view.el])
     );
 }
 

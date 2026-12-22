@@ -4,7 +4,7 @@
 // The live app (drillrig.in/) and the test copy (drillrig.in/beta/) share one website, so each
 // keeps its own caches (prefix) and only ever clears its own old ones.
 const CACHE_PREFIX = /\/beta\//.test(new URL(self.registration?.scope || self.location.href).pathname) ? 'drillrig-beta-v' : 'drillrig-v';
-const CACHE_NAME = `${CACHE_PREFIX}2.38`;
+const CACHE_NAME = `${CACHE_PREFIX}2.39`;
 const PRECACHE = [
   './',
   './index.html',
@@ -168,7 +168,7 @@ self.addEventListener('notificationclick', (event) => {
   const target = new URL((event.notification.data && event.notification.data.url) || './?reminders=1', self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const bill = new URL(target).searchParams.get('openbill'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : { type: 'drillrig-open-reminders' }); return c.focus(); }
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : { type: q.get('playapp') ? 'drillrig-open-playapp' : 'drillrig-open-reminders' }); return c.focus(); }
     }
     return self.clients.openWindow(target);
   }));

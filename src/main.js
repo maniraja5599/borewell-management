@@ -28,6 +28,7 @@ import './styles/work-report.css';
 import './styles/gst-bills.css'; // Bills › GST tab + GST filing download (21 Dec 2026) // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
 import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
 import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / Rate, slab line, pipes, Re-Bore, keypad box (21 Dec 2026)
+import './styles/play-invite.css'; // Play Store launch invite (22 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();
@@ -83,6 +84,7 @@ import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initNotifPage } from './features/reminders/notifPage.js';
 import { initApprovals } from './features/approvals/approvals.js';
 import { initOpenReminders } from './features/reminders/openReminders.js';
+import { initPlayInvite } from './features/onboarding/playInvite.js';
 import { initHome } from './features/home/homePage.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
@@ -195,6 +197,7 @@ async function boot() {
         initHeaderAlerts(window.boreBillApp); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide
         initOpenReminders(window.boreBillApp); // "Today's reminders" popup once a day on open, after other popups, before What's new
         initPhoneReminders(window.boreBillApp); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
+        initPlayInvite(window.boreBillApp); // "Help us launch on Play Store": asked once, only Android users with bills (SQL 0039, 22 Dec 2026)
         initProfileHero(window.boreBillApp); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         initMenuTiles(window.boreBillApp); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         initHome(window.boreBillApp); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)

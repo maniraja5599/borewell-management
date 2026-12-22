@@ -13,6 +13,7 @@ import { supported as prSupported, allowed as prAllowed, KEY as PR_KEY, hourText
 import { buildPlanCard } from './planCard.js';
 import { moneyTileSub } from '../money/moneyUI.js';
 import { stockTileSub, canSeeStock } from '../stock/stockHub.js';
+import { inviteTile } from '../onboarding/playInvite.js';
 import { FEATURES } from '../../config/features.js';
 import { openStaff, staffTileSub, STAFF_KEYS } from '../workers/staffPage.js';
 import { openCash, myCashLine } from '../cash/cashUI.js';
@@ -95,6 +96,7 @@ export function initMenuTiles(app) {
             const pr = (() => { try { return JSON.parse(localStorage.getItem(PR_KEY) || '{}'); } catch { return {}; } })();
             tiles.push(tile('bell', 'is-amber', 'Phone alerts', pr.on ? `On · daily at ${prHour(pr.hour ?? 8)}` : getRole() === 'owner' ? 'New bills, payments, reminders' : 'One message a day when due', () => app.openPhoneReminders?.()));
         }
+        { const t = inviteTile(); if (t) tiles.push(tile('play-store', 'is-green', t[0], t[1], () => app.openPlayInvite?.())); }
         if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI, bill no.', () => app.switchSettingsView?.('set-view-company')));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));
         tiles.push(tile('book-open', 'is-green', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
@@ -108,6 +110,7 @@ export function initMenuTiles(app) {
         }
         paintIcons();
     };
+    app.renderMenuTiles = () => { try { render(); } catch { /* ignore */ } };
     // The Staff / Expenses lines change while their popups are open over the Menu.
     const onTab = () => { if (document.getElementById('tab-brand')?.classList.contains('active') && box.isConnected) { try { render(); } catch { /* ignore */ } } };
     for (const ev of ['attendance', 'workers', 'cash']) window.addEventListener(`drillrig:${ev}-changed`, onTab);

@@ -18,6 +18,7 @@ const iso = (d) => new Date(now + d * 864e5).toISOString();
 const COMPANY = { id: '11111111-1111-4111-8111-111111111111', name: 'Anand borewell', owner_email: 'anand@example.com', rigs: ['free'], members: 1, bills: 31, customers: 9, bytes: 1000, created_at: iso(-20), last_change: iso(-1) };
 const saved = [];
 const decided = [];
+const addedCalls = [];
 const MOCK = {
     drillrig_admin_whoami: { admin: true },
     drillrig_admin_users: [
@@ -33,6 +34,10 @@ const MOCK = {
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a1', name: 'Murugan Broker', phone: '9876543210', place: 'Salem', rule: { type: 'perft', drill: 5 }, given: 2000, bores: 3, billed: 1573330, commission: 6000, due: 40000, last_bill: '2026-12-05', created_at: '2026-11-20' },
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a2', name: 'Selvam', phone: '', place: '', rule: { type: 'none' }, given: 0, bores: 0, billed: 0, commission: 0, due: 0, last_bill: null, created_at: '2026-12-01' }
     ],
+    drillrig_admin_testers: { waiting_to_see: 25, rows: [
+        { user_id: 't1', name: 'Raju Kumar', login: 'raju@gmail.com', mail: 'raju.play@gmail.com', phone: '9876500009', business: 'Raju Borewells', state: 'yes', shown_at: iso(-1), answered_at: iso(-0.5) },
+        { user_id: 't2', name: 'Kannan', login: 'kannan@gmail.com', mail: 'kannan@gmail.com', phone: '9876500010', business: 'Kannan Rigs', state: 'installed', shown_at: iso(-9), answered_at: iso(-9), added_at: iso(-8), play_first: iso(-8), play_last: iso(-0.1) },
+        { user_id: 't3', name: 'Velu', login: 'velu@gmail.com', mail: null, phone: '', business: 'Velu Drilling', state: 'no', shown_at: iso(-2), answered_at: iso(-2) }] },
     drillrig_admin_fleet: [
         { rig_id: 'r1', rig_name: 'Rig 1', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(20), paid_until: null, created_at: iso(-20), vehicle_count: 2,
           vehicles: [{ id: 'v1', type: 'rig', number: 'TN45AB1234', km: { now: 62300, on: '2026-12-01' }, hrs: { now: 7140 }, papers: [{ key: 'fc', till: iso(5).slice(0, 10) }, { key: 'insurance', till: '2027-12-26' }],
@@ -68,6 +73,7 @@ p.on('request', (r) => {
     if (m) {
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
         if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
+        if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
         if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
         return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
     }
@@ -161,7 +167,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
 }
 // Every tab at phone width: nothing scrolls sideways after the compact spacing.
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-for (const tab of ['overview', 'businesses', 'notstarted', 'fleet', 'agents', 'users', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
+for (const tab of ['overview', 'businesses', 'notstarted', 'fleet', 'agents', 'users', 'testers', 'validity', 'payments', 'coupons', 'referrals', 'log']) {
     await p.goto('about:blank');
     await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600);
     const sw = await app(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -193,6 +199,21 @@ const ns = await app(() => ({ t: document.body.innerText, wa: [...document.query
 check('not started tab: 2 owners, 1 without a bill, WhatsApp ready', /Owners signed up\s*2/.test(ns.t) && /No bill yet\s*1/.test(ns.t) && /Vel Borewells/.test(ns.t) && !/Anand Drilling/.test(ns.t.split('No bill yet ·')[1] || '')
     && ns.wa.length === 1 && ns.wa[0].startsWith('https://wa.me/919876500001?text=Hi%20Vel'), { t: ns.t.slice(0, 500), wa: ns.wa });
 await shot('phone-tab-notstarted-list');
+// Play testers tab (0039): mails to add, copy, "Added" sends only the new ones; WhatsApp steps for who is added.
+await p.goto('about:blank');
+await p.goto(`${BASE}/admin.html#tab=testers`, { waitUntil: 'networkidle0' }); await wait(600);
+const tt = await app(() => ({ t: document.body.innerText, badge: document.querySelector('.tabs button[data-tab=testers] .tab-badge')?.textContent }));
+check('testers tab: counts, the mail to add, badge', /Asked\s*3/.test(tt.t) && /Interested\s*2/.test(tt.t) && /raju\.play@gmail\.com/.test(tt.t) && /1\. Copy 1 mail/.test(tt.t) && tt.badge === '1', tt);
+const keen = await app(() => ({ t: document.getElementById('keenCard')?.innerText || '', links: [...document.querySelectorAll('#keenCard a')].map((a) => a.href) }));
+check('interested people: own list, mobile numbers, Call and WhatsApp; not the ones who said no', /Interested people \(2\)/.test(keen.t) && /9876500009/.test(keen.t) && /9876500010/.test(keen.t) && !/Velu/.test(keen.t)
+    && keen.links.includes('tel:9876500009') && keen.links.some((u) => u.startsWith('https://wa.me/919876500009') && /thank%20you/.test(u)) && keen.links.some((u) => u.startsWith('https://wa.me/919876500010') && /Become%20a%20tester/.test(u)), keen);
+await shot('phone-tab-testers-list');
+await app(() => [...document.querySelectorAll('.rw')].find((r) => /Kannan/.test(r.textContent)).click()); await wait(400);
+const ts = await app(() => ({ t: document.querySelector('dialog.sheet[open]')?.innerText || '', wa: document.querySelector('dialog.sheet[open] a.wa-btn')?.href || '' }));
+check('tester sheet: installed, WhatsApp with the join link', /Installed/.test(ts.t) && ts.wa.startsWith('https://wa.me/919876500010?text=') && decodeURIComponent(ts.wa).includes('play.google.com/apps/testing/in.drillrig.app'), ts);
+await app(() => document.querySelector('dialog.sheet[open]')?.close());
+await app(() => [...document.querySelectorAll('button')].find((b) => /^2\. Added/.test(b.textContent))?.click()); await wait(500);
+check('testers: Added sends only the new person', JSON.stringify(addedCalls) === '[{"p_users":["t1"]}]', addedCalls);
 // Payments tab (0033): owner's UTR waiting; Confirm sends ok = true for that payment.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=payments`, { waitUntil: 'networkidle0' }); await wait(600);
