@@ -74,7 +74,7 @@ export function openPlan(app, vehicles = () => []) {
             hero,
             el('div', { class: 'rp-card' }, [el('h3', { text: 'Your rigs' }), ...plan.rows.map((x) => {
                 const d = planDays(x.rig);
-                return el('div', { class: 'rp-ev rp-rig' }, [slot3d('rp-ic', 'truck', 30),
+                return el('div', { class: 'rp-ev rp-rig' }, [slot3d('rp-ic', 'rig', 30),
                     el('span', { class: 'rp-ev-t' }, [el('strong', { text: x.rig.name || 'Rig' }), el('small', { text: `${d > 0 ? 'Till' : 'Ended'} ${rigTill(x.rig) ? dayLabel(rigTill(x.rig)) : ''}${x.vehicles ? ` · ${s(x.vehicles, 'vehicle')}` : ''}` })]),
                     el('b', { class: `rp-tag ${d <= 0 ? 'is-bad' : d <= 7 ? '' : 'is-ok'}`, text: d > 0 ? s(d, 'day') : 'Ended' })]);
             }), plan.archived.length ? el('p', { class: 'rp-note', text: `Hidden rigs are not counted: ${plan.archived.map((x) => x.name).join(', ')}` }) : null]),

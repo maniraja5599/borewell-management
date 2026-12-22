@@ -117,9 +117,9 @@ await step('H6 Menu: Customers tile; Menu stays lit on Customers', async () => {
     check('H6 Customers tile opens Customers, Menu lit', ok && await active() === 'tab-customers' && await navOn() === 'tab-brand', { ok, tab: await active(), nav: await navOn() });
 });
 
-await step('H7 top bar Dashboard opens Home', async () => {
-    await app(() => document.getElementById('headerDashboardBtn').click()); await wait(400);
-    check('H7 Dashboard → Home tab (no page change)', await active() === 'tab-home' && /index|\/$/.test(await p.url()), { tab: await active(), url: await p.url() });
+await step('H7 the bottom bar opens Home (⊞ is the quick menu now: e2e/quick)', async () => {
+    await app(() => document.querySelector('.b-nav-item[data-tab="tab-home"]').click()); await wait(400);
+    check('H7 Home tab (no page change)', await active() === 'tab-home' && /index|\/$/.test(await p.url()), { tab: await active(), url: await p.url() });
 });
 
 await step('H8 a bill being typed: the app stays on New Bill', async () => {

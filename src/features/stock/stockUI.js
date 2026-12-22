@@ -10,10 +10,11 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet, item, label, countBox } from '../../ui/sheet.js';
+import { el, btn, field, input, openSheet, item, label, countBox } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
-import { stockSummary, lowStock, makeStockEntry, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
+import { stockSummary, lowStock, makeStockEntry, buyMarks, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
 import { initBillStockLines } from './billStockLine.js';
 
@@ -165,7 +166,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             }
             const res = makeStockEntry(type === 'adjust'
                 ? { type, date: date.value, casing1Ft: a1.value, casing2Ft: a2.value, note: note.value, rigId: existing ? existing.rigId : rigId }
-                : { type, date: date.value, casing1Pipes: zero ? 0 : a1.value || 0, casing2Pipes: zero ? 0 : a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: existing?.pipeFt || st.pipeFt, note: note.value, rigId: existing ? existing.rigId : rigId, zeroOk: zero || (existing && type === 'opening') });
+                : { type, date: date.value, casing1Pipes: zero ? 0 : a1.value || 0, casing2Pipes: zero ? 0 : a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: existing?.pipeFt || st.pipeFt, note: note.value, ...(existing ? buyMarks(existing) : {}), rigId: existing ? existing.rigId : rigId, zeroOk: zero || (existing && type === 'opening') });
             if (res.error) { err.hidden = false; err.textContent = first && !zero ? 'Count the pipes on the rig (or tap "No pipes on the rig now").' : res.error; return; }
             if (existing) {
                 // keep the entry's id, rig and first-saved time: it is the same entry, changed
@@ -207,7 +208,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             cls: 'ps-entry',
             avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type === 'adjust' ? 'handover' : e.type === 'purchase' ? 'in' : 'diesel'}`, 'aria-hidden': 'true' }, [icon(e.type === 'adjust' && !counted ? 'pencil' : e.type === 'purchase' ? 'shopping-cart' : 'cylinder')]),
             title: `${kind} · ${dayText(e.date)}`,
-            subText: [part('casing1', 'casing1Ft', 'casing1Pipes'), part('casing2', 'casing2Ft', 'casing2Pipes'), e.amount ? inr(e.amount) : '', e.note && e.note !== 'Counted again' ? e.note : ''].filter(Boolean).join('\n'),
+            subText: [part('casing1', 'casing1Ft', 'casing1Pipes'), part('casing2', 'casing2Ft', 'casing2Pipes'), e.amount ? `${inr(e.amount)}${e.payLater ? ' · pay later' : ''}` : '', e.billNo ? `Bill no. ${e.billNo}` : '', e.note && e.note !== 'Counted again' ? e.note : ''].filter(Boolean).join('\n'),
             icons: { what: 'stock entry', edit: Boolean(STOCK_TYPES[e.type]), del: isOwnerOrLocal() },
             bodyKids: () => [STOCK_TYPES[e.type] ? entryForm(e.type, { existing: e, onCancel: () => render() }) : null, isOwnerOrLocal() ? el('div', { class: 'tt-acts' }, [btn('Delete', {
                 kind: 'danger', ic: 'trash-2',
@@ -215,7 +216,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                     title: 'Delete this stock entry?',
                     subtitle: 'Only if it was added by mistake',
                     itemLabel: `${STOCK_TYPES[e.type] || e.type} · ${shortDate(e.date)}`,
-                    message: 'The stock changes at once. To record damaged pipes, add an Adjustment instead.',
+                    message: `The stock changes at once. To record damaged pipes, add an Adjustment instead.${e.type === 'purchase' && e.amount ? ' If this purchase is in Expenses, delete it there too.' : ''}`,
                     confirmBtnLabel: 'Delete',
                     onConfirm: () => { saveStock(app, readStock().filter((x) => x.id !== e.id)); render(); }
                 })
@@ -281,11 +282,11 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         };
         const usage = s.tracking ? stockUsage({ bills: app.history || [], since: s.since, rigId, rigOf: billRigId, limit: 15 }) : [];
         // each button says when to use it (owner, 19 Dec 2026: Count again vs Adjustment)
-        const acts = (key, text, ic, hint) => el('button', { type: 'button', class: `tt-btn ps-act ${adding === key || key === 'purchase' ? 'is-pri' : 'is-soft'}`, 'aria-pressed': String(adding === key), onclick: () => { adding = adding === key ? null : key; render(); } }, [
+        const acts = (key, text, ic, hint) => el('button', { type: 'button', class: `tt-btn ps-act ${adding === key || key === 'purchase' ? 'is-pri' : 'is-soft'}`, 'aria-pressed': String(adding === key), onclick: () => { if (key === 'purchase') { app.openPurchase?.({ rigId, tab: 'pipes' }); return; } adding = adding === key ? null : key; render(); } }, [
             icon(ic), el('span', { class: 'ps-act-txt' }, [el('span', { class: 'ps-act-t', text }), el('small', { text: hint })])
         ]);
         sheet.body.replaceChildren(...[
-            rigs.length > 1 ? seg('psRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; adding = null; render(); }) : null,
+            rigs.length > 1 ? rigPick('psRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; adding = null; render(); }) : null,
             el('div', { class: 'tt-card ps-stock' }, [
                 el('div', { class: 'ps-boxes' }, [box('casing1'), box('casing2')]),
                 ...warn.map((w) => el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: w.negative ? `${n[w.key]}: bills used ${-w.balance} ft more than you have. Add the purchase or opening stock.` : `${n[w.key]} is low: ${w.balance} ft left (alert below ${w.limit} ft).` })])),

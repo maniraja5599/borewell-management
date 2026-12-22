@@ -8,6 +8,8 @@ import { has3d, svg3d } from '../../ui/icons3d.js';
 import { slabLadderEnd } from '../../core/slabEngine.js';
 import { agentsAllowed, getAgents } from '../agents/agentStore.js';
 import { agentsTotals } from '../agents/agentMath.js';
+import { canDealers } from '../dealers/dealerStore.js';
+import { dealersNow, dealersSub, openDealers } from '../dealers/dealersUI.js';
 import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
 import { supported as prSupported, allowed as prAllowed, KEY as PR_KEY, hourText as prHour } from '../reminders/phoneReminders.js';
 import { buildPlanCard } from './planCard.js';
@@ -22,6 +24,7 @@ import { FEATURES } from '../../config/features.js';
 import { openStaff, staffTileSub, STAFF_KEYS } from '../workers/staffPage.js';
 import { openCash, myCashLine } from '../cash/cashUI.js';
 import { openWorkLog, workLogPending } from '../rigwork/workLog.js';
+import { noteOpen } from '../quick/quickMenu.js';
 import { canWork } from '../work/workPage.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 
@@ -50,7 +53,8 @@ export function initMenuTiles(app) {
         s.innerHTML = svg3d(ic, 34);
         return s;
     };
-    const tile = (ic, cls, title, sub, onclick) => {
+    const tile = (ic, cls, title, sub, go) => {
+        const onclick = () => { noteOpen(title); go(); }; // counted for the quick menu
         const t = el('button', { type: 'button', class: 'menu-tile', onclick }, [
             icSlot(ic, cls),
             el('span', { class: 'menu-tile-tx' }, [el('strong', { text: title }), el('small', { text: sub })])
@@ -73,9 +77,16 @@ export function initMenuTiles(app) {
         b.classList.toggle('active', on);
         if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    const openPage = (s) => { if (IN_MENU.includes(s.title)) app.switchTab('tab-brand'); s.onclick(); if (s.title === 'Agents') markSide(openTab(), 'Agents'); };
+    // The same pages for the quick menu bar: what this person may open now.
+    let pages = [];
+    app.menuPages = () => pages;
     const renderSide = (tiles) => {
+        const was = pages.map((p) => p.title).join('|');
+        pages = tiles.map(({ side: s }) => ({ title: s.title, ic: s.ic, open: () => openPage(s) }));
+        if (pages.map((p) => p.title).join('|') !== was) window.dispatchEvent(new CustomEvent('drillrig:menu-pages'));
         side.replaceChildren(...tiles.filter((t) => t.side.title !== 'Rates & slabs').map(({ side: s }) => el('button', { type: 'button', class: 'side-item', 'data-side': s.title,
-            onclick: () => { if (IN_MENU.includes(s.title)) app.switchTab('tab-brand'); s.onclick(); if (s.title === 'Agents') markSide(openTab(), 'Agents'); } }, [icSlot(s.ic, s.cls), el('span', { text: s.title })])));
+            onclick: () => openPage(s) }, [icSlot(s.ic, s.cls), el('span', { text: s.title })])));
         markSide(openTab());
     };
 
@@ -98,6 +109,9 @@ export function initMenuTiles(app) {
             const sub = !agents.length ? 'Brokers who bring bores' : t.weOwe > 0 ? `${agents.length} · we owe ${app.formatINR(t.weOwe)}` : `${agents.length} agent${agents.length === 1 ? '' : 's'} · commission`;
             tiles.push(tile('handshake', 'is-teal', 'Agents', sub, () => app.openAgentsList()));
         }
+        // Dealers (22 Dec 2026): only after the first one is there, so a new user's Menu stays short.
+        const shops = canDealers() ? dealersNow(app) : null;
+        if (shops?.count) tiles.push(tile('store', 'is-orange', 'Dealers', dealersSub(app, shops), () => openDealers(app)));
         const team = document.getElementById('teamCard');
         if (team && !team.hidden) {
             tiles.push(tile('users', 'is-blue', 'Team', 'App users · rules', () => team.click()));
@@ -116,7 +130,7 @@ export function initMenuTiles(app) {
         if (canSeeVehicles() && app.openVehicles) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
             const rigs = unitRigs().length;
-            tiles.push(tile('truck', 'is-orange', 'Rigs & vehicles', `${rigs} rig${rigs === 1 ? '' : 's'} · ${n ? `${n} vehicle${n === 1 ? '' : 's'}` : 'add your vehicles'}`, () => app.openVehicles()));
+            tiles.push(tile('rig', 'is-orange', 'Rigs & vehicles', `${rigs} rig${rigs === 1 ? '' : 's'} · ${n ? `${n} vehicle${n === 1 ? '' : 's'}` : 'add your vehicles'}`, () => app.openVehicles()));
         }
         // My plan, Refer and earn (owner, 22 Dec 2026): how long it is valid, and free days for friends.
         if (getRole() === 'owner' && hasRigs() && app.openPlan) tiles.push(tile('star', 'is-amber', 'My plan', planTileSub(), () => app.openPlan()));

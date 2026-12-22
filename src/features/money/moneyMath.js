@@ -77,10 +77,11 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
     }
     const spent = Object.values(groups).reduce((t, n) => t + n, 0);
     // Dealer refunds for bits dated in the month (on the bit's record; its price stays the same).
+    // fromDue: no money came back, it was taken off what we owe (we pay the dealer less later).
     let refunds = 0;
     for (const t of tools) {
         if (!t || t.deleted || (rig !== null && t.rigId !== rig)) continue;
-        for (const r of t.dealerLog || []) if (r && r.result === 'refund' && monthOf(r.resultOn) === month) refunds += Math.round(Number(r.amount) || 0);
+        for (const r of t.dealerLog || []) if (r && r.result === 'refund' && r.fromDue !== true && monthOf(r.resultOn) === month) refunds += Math.round(Number(r.amount) || 0);
     }
     return {
         month, rig, billed, bores: mine.length,

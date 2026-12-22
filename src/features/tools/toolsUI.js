@@ -1,13 +1,14 @@
 // Bits & Hammers sheet, per rig: add a purchase (with price), see what is in use, mark one finished
 // (worn out / cracked), sell finished ones as scrap. Owner: everything. Manager: their rigs.
 // Office staff: with the "stock" tick. Only the owner deletes. Logic: toolsMath.js.
-// 15 Dec 2026 (owner pick P1): new purchases are a purchase bill (buyBill.js); a Distributors tab
-// (this year, due, Call / Pay / New purchase, price at each); brands as a best-value medal list.
+// 15 Dec 2026 (owner pick P1): new purchases are a purchase bill (buyBill.js); price at each dealer;
+// brands as a best-value medal list. 22 Dec 2026: the Distributors tab became the Dealers page (dealers/).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill, rowIcons } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
     TOOL_KINDS, TOOL_SIZES, NEW_BIT_MM, STATUS, toolLimits, makeTool, finishTool, sellTool, reuseTool,
@@ -18,7 +19,9 @@ import { cachedToolUsage, lastMm, bitHistory, toolPoints } from '../work/workMat
 import { toolFeet, lifeInfo, brandStats } from './toolLife.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { openBuyBill, dealersOf, canExpense } from './buyBill.js';
-import { dealerYear, lastPrices, bestValue, initials, nameColor, TOOL_CAT, dealerPhone, setDealerPhone, linkedExpense, takeOffExpense } from './buyMath.js';
+import { lastPrices, bestValue, linkedExpense, takeOffExpense } from './buyMath.js';
+import { dealersSub, openDealers } from '../dealers/dealersUI.js';
+import { bookNamed, dealerMoney } from '../dealers/dealerStore.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
 import { HAMMER_PARTS, addService, addSharpen, removeCare, feetSinceService, lastService } from './toolCare.js';
 
@@ -124,9 +127,6 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
     // A rig asked for (Stock's rig chip, a bit's warning card) opens first (15 Dec 2026 fix).
     let rigId = rigs.some((r) => r.id === startRig) ? startRig : rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
     let tab = 'active';
-    let view = 'tools'; // 'tools' | 'dealers'
-    let paying = null; // distributor whose Pay form is open
-    let phoneFor = null; // distributor whose phone the owner is typing
     const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 
     function confirmDelete(t, withExpense) {
@@ -288,10 +288,16 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         const date = input(`tlDlDay${uid}`, { type: 'date', value: todayYmd(), max: todayYmd(), min: rec.sentOn, class: 'tt-input pp-date' });
         const amtField = field(amt.id, 'You paid (₹)', amt, 'More than ₹0 goes to Expenses · Service.');
         const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
+        // Refund while we still owe this dealer: money in hand, or taken off what we owe (22 Dec 2026). Never guessed.
+        const owe = dealerMoney() ? bookNamed(app, rec.to || t.from)?.due || 0 : 0;
+        let fromDue = null;
+        const how = owe > 0 ? el('div', { class: 'tt-block', hidden: true }, [el('span', { class: 'tt-mini', text: `You owe ${rec.to || t.from} ${inr(owe)}. The refund was` }),
+            seg(`tlDlHow${uid}`, [{ key: 'cash', label: 'Given to me' }, { key: 'due', label: 'Taken off that' }], '', (v) => { fromDue = v === 'due'; show(); })]) : null;
         const show = () => {
+            if (how) how.hidden = kind !== 'refund';
             amtField.hidden = !(kind === 'repaired' || kind === 'refund');
             amtField.querySelector('label').textContent = kind === 'refund' ? 'Refund (₹)' : 'You paid (₹)';
-            const hint = amtField.querySelector('small'); if (hint) hint.textContent = kind === 'refund' ? 'Shows in Money as a refund. The bit’s price stays the same.' : 'More than ₹0 goes to Expenses · Service.';
+            const hint = amtField.querySelector('small'); if (hint) hint.textContent = kind === 'refund' ? (fromDue ? 'You pay the dealer this much less.' : 'Shows in Money as a refund. The bit’s price stays the same.') : 'More than ₹0 goes to Expenses · Service.';
         };
         const opts = [{ key: 'repaired', label: 'Repaired and given back' }, { key: 'refund', label: 'Refund money' }, { key: 'rejected', label: 'Not accepted' }];
         const f = el('div', { class: 'tt-form is-inline' }, [
@@ -299,9 +305,11 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
             el('span', { class: 'tt-mini', text: 'Dealer answer' }),
             seg(`tlDlKind${uid}`, opts, kind, (v) => { kind = v; show(); }),
             el('div', { class: 'tt-fields is-half' }, [amtField, field(date.id, 'Date', date)]),
+            how,
             err,
             btn('Save answer', { kind: 'pri', ic: 'check', cls: 'tt-wide', onclick: () => {
-                const r = dealerAnswer(t, { kind, date: date.value, amount: amt.value });
+                if (kind === 'refund' && how && fromDue === null) { err.hidden = false; err.textContent = 'Tap how the refund was given.'; return; }
+                const r = dealerAnswer(t, { kind, date: date.value, amount: amt.value, fromDue: fromDue === true });
                 if (r.error) { err.hidden = false; err.textContent = r.error; return; }
                 // Repaired and we paid: that cost is an expense (Service), like a hammer service.
                 const paid = kind === 'repaired' ? Number(String(amt.value).replace(/[,₹\s]/g, '')) || 0 : 0;
@@ -567,93 +575,18 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         ]);
     }
 
-    // ---- Distributors tab
-    function savePhone(name, phone) {
-        const r = setDealerPhone(readTools(), name, phone);
-        if (r.error) { sheet.say(r.error); return false; }
-        return saveTools(app, r.tools);
-    }
-    const phoneOf = (name) => dealerPhone(readTools(), name);
-
-    function payForm(name, due) {
-        const amt = input('tlPayAmt', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(due), 'aria-label': 'Amount paid' });
-        const date = input('tlPayDate', { type: 'date', value: todayYmd(), max: todayYmd(), 'aria-label': 'Paid on' });
-        let by = 'cash';
-        const chips = el('div', { class: 'sh-chips is-wrap' });
-        const paintChips = () => chips.replaceChildren(...PAID_BY.map((p) => el('button', { type: 'button', class: `sh-chip${p.key === by ? ' is-dark' : ''}`, text: p.label, onclick: () => { by = p.key; paintChips(); } })));
-        paintChips();
-        return el('div', { class: 'tt-form is-inline' }, [
-            el('div', { class: 'tt-fields is-half' }, [field('tlPayAmt', 'Paid (₹)', amt), field('tlPayDate', 'Paid on', date)]),
-            chips,
-            el('div', { class: 'tt-acts is-two' }, [
-                btn('Cancel', { onclick: () => { paying = null; render(); } }),
-                btn('Save payment', {
-                    kind: 'pri', ic: 'check',
-                    onclick: () => {
-                        if (Number(amt.value) > due) { sheet.say(`That is more than the due (${inr(due)}).`); return; }
-                        // The payment goes to a rig, never "no rig" (= Office: the server refuses that from a
-                        // manager, and rig profit would miss it): the rig of this distributor's latest Pay-later
-                        // purchase that this person can see, else the rig open here.
-                        const key = name.trim().toLowerCase();
-                        const owed = readTools().filter((t) => t?.payLater && String(t.from || '').trim().toLowerCase() === key && visibleRigs().some((r) => r.id === t.rigId))
-                            .sort((a, b) => String(b.purchasedOn || '').localeCompare(String(a.purchasedOn || '')));
-                        const payRig = owed[0]?.rigId || rigId;
-                        const e = makeEntry({ type: 'expense', category: TOOL_CAT.key, amount: amt.value, paidBy: by, date: date.value, note: `Due paid · ${name}`, rigId: payRig === LOCAL_RIG ? null : payRig },
-                            { me: currentUser() || LOCAL_HOLDER, cats: [...categories(app.brand), TOOL_CAT] });
-                        if (e.error) { sheet.say(e.error); return; }
-                        if (!app.saveToStorage(STORAGE_KEYS.cash, [{ ...e.entry, dealer: name, dealerPay: true }, ...(storage.getList(STORAGE_KEYS.cash) || [])])) return;
-                        paying = null;
-                        sheet.say(`${inr(e.entry.amount)} paid to ${name}. In Expenses.`, true);
-                        render();
-                    }
-                })
-            ])
-        ]);
-    }
-
-    function dealersView() {
-        const names = dealersOf(app);
+    /** Price of one brand at each dealer, cheapest first (only when two or more sell it). */
+    function priceCards() {
         const tools = readTools();
-        const cash = storage.getList(STORAGE_KEYS.cash) || [];
-        const money = canExpense();
-        if (!names.length) {
-            return [el('p', { class: 'tt-empty', text: 'No distributors yet. Tap Add purchase and choose who you bought from.' })];
-        }
-        const cards = names.map((name) => {
-            const y = dealerYear(name, { tools, cash });
-            const phone = phoneOf(name);
-            const line = [y.bits ? `${y.bits} bit${y.bits === 1 ? '' : 's'}` : null, y.hammers ? `${y.hammers} hammer${y.hammers === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
-            return el('div', { class: 'tt-card tl-dl' }, [
-                el('div', { class: 'tl-dl-h' }, [
-                    el('span', { class: 'bb-ini', style: `background:${nameColor(name)}`, text: initials(name) }),
-                    el('span', { class: 'tl-dl-t' }, [el('b', { text: name }), el('small', { text: `This year: ${line || 'nothing'}${money && y.total ? ` · ${inr(y.total)}` : ''}` })]),
-                    money ? (y.due > 0 ? pill(`Due ${inr(y.due)}`, 'is-warn') : pill('No due', 'is-ok')) : null
-                ]),
-                el('div', { class: 'tl-dl-acts' }, [
-                    phone ? el('a', { class: 'tt-btn', href: `tel:${phone}` }, [icon('phone'), el('span', { text: 'Call' })])
-                        : btn('Phone', { ic: 'phone', onclick: () => { phoneFor = name; render(); } }),
-                    phone ? el('button', { type: 'button', class: 'tt-btn tl-dl-edit', 'aria-label': `Change ${name} phone`, onclick: () => { phoneFor = name; render(); } }, [icon('pencil')]) : null,
-                    money && y.due > 0 ? btn('Pay', { ic: 'indian-rupee', onclick: () => { paying = name; render(); } }) : null,
-                    btn('New purchase', { kind: 'pri', ic: 'plus', onclick: () => openBuyBill(app, { rigId, dealer: name, feet, onSaved: render }) })
-                ]),
-                phoneFor === name ? (() => {
-                    const ph = input('tlDlPhone', { type: 'tel', inputmode: 'tel', maxlength: '15', placeholder: '10-digit mobile', value: phone, 'aria-label': `${name} phone` });
-                    return el('div', { class: 'tt-form is-inline' }, [field('tlDlPhone', `${name} phone`, ph), el('div', { class: 'tt-acts is-two' }, [
-                        btn('Cancel', { onclick: () => { phoneFor = null; render(); } }),
-                        btn('Save', { kind: 'pri', ic: 'check', onclick: () => { if (!savePhone(name, ph.value)) return; phoneFor = null; sheet.say(''); render(); } })
-                    ])]);
-                })() : null,
-                paying === name ? payForm(name, y.due) : null
-            ]);
-        });
         // Price at each distributor, per brand (bits first)
-        const priceCards = [];
+        const out = [];
         for (const [kind, size, what] of [['bit', '6.5', 'bit'], ['hammer', '6.5', '6.5″ hammer'], ['hammer', '9', '9″ OB hammer']]) {
+            if (only && only !== kind) continue;
             for (const b of knownBrands(tools, kind)) {
                 const rows = lastPrices(tools, { kind, size, brand: b }).filter((r) => r.dealer);
                 if (rows.length < 2) continue;
                 const max = Math.max(...rows.map((r) => r.price));
-                priceCards.push(el('div', { class: 'tt-card tl-pr' }, [
+                out.push(el('div', { class: 'tt-card tl-pr' }, [
                     el('div', { class: 'tt-form-head' }, [el('strong', { text: `${b} ${what} — price at each` })]),
                     ...rows.map((r, i) => el('div', { class: 'tl-pr-r' }, [
                         el('span', { class: 'tl-pr-n', text: r.dealer }),
@@ -664,7 +597,7 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
                 ]));
             }
         }
-        return [...cards, ...priceCards];
+        return out;
     }
 
     function render() {
@@ -694,11 +627,10 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         const bits = list.filter((t) => t.tool === 'bit');
         const hammers = list.filter((t) => t.tool === 'hammer');
         const top = [
-            seg('tlView', [{ key: 'tools', label: only === 'bit' ? 'Bits' : only === 'hammer' ? 'Hammers' : 'Bits & hammers' }, { key: 'dealers', label: 'Distributors' }], view, (v) => { view = v; paying = null; phoneFor = null; sheet.say(''); render(); }),
-            rigs.length > 1 && view === 'tools' ? seg('tlRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; render(); }) : null
+            rigs.length > 1 ? rigPick('tlRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; render(); }) : null
         ];
         const addBtn = btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'tt-wide', onclick: () => openBuyBill(app, { rigId, feet, onSaved: render }) });
-        sheet.body.replaceChildren(...(view === 'dealers' ? [...top, ...dealersView(), addBtn] : [
+        sheet.body.replaceChildren(...[
             ...top,
             el('div', { class: 'tt-card tt-stats' }, [
                 el('div', {}, [el('small', { text: 'Bought this month' }), el('strong', { text: inr(s.boughtThisMonth) })]),
@@ -711,9 +643,13 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
             hammers.length ? label('Hammers', hammers.length) : null,
             hammers.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, hammers.map(row))]) : null,
             !list.length ? el('p', { class: 'tt-empty', text: tab === 'active' ? `Nothing in use. Add the ${only ? `${only}s` : 'bits and hammers'} on this rig.` : tab === 'dealer' ? 'Nothing at the dealer.' : tab === 'godown' ? 'Nothing in the godown.' : tab === 'office' ? 'Nothing handed to the office.' : 'Nothing ended yet.' }) : null,
+            el('button', { type: 'button', class: 'sh-report', onclick: () => openDealers(app, { rigId: rigId === LOCAL_RIG ? null : rigId }) }, [
+                el('span', { class: 'sh-report-t', text: 'Dealers' }), el('small', { text: dealersSub(app) }), el('span', { class: 'sh-report-go', 'aria-hidden': 'true', text: '›' })
+            ]),
             bestValueCard(),
+            ...priceCards(),
             isOwnerOrLocal() ? limitsFold() : null
-        ]).filter(Boolean));
+        ].filter(Boolean));
         paintIcons();
     }
 

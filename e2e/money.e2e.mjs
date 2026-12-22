@@ -57,7 +57,7 @@ await step('M3 owner: Money sheet: profit, boxes, spent groups, each rig', async
     await p.screenshot({ path: `${OUT}/money-all.png` });
 });
 await step('M4 owner: tap Rig 2 shows only Rig 2', async () => {
-    await app(() => [...document.querySelectorAll('.tt-sheet .mn-chip')].find((x) => x.textContent === 'Rig 2').click()); await wait(300);
+    await app(() => [...document.querySelectorAll('.tt-sheet .tt-seg label')].find((x) => x.textContent.trim() === 'Rig 2').click()); await wait(300);
     const t = await app(() => document.querySelector('.tt-sheet .mn-profit')?.innerText || '');
     check('M4 owner: tap Rig 2 shows only Rig 2', /₹48,000/.test(t) && /Billed ₹50,000 − Spent ₹2,000/.test(t), t);
     await p.screenshot({ path: `${OUT}/money-rig2.png` });

@@ -108,7 +108,8 @@ export function makeTool(input, { existing = null, tools = [], now = new Date() 
         createdAt: at,
         // one purchase bill (several tools) and whether it is still to be paid
         ...(input?.buyId ? { buyId: String(input.buyId).slice(0, 80) } : {}),
-        ...(input?.payLater ? { payLater: true } : {})
+        ...(input?.payLater ? { payLater: true } : {}),
+        ...(input?.billNo ? { billNo: String(input.billNo).slice(0, 30) } : {})
     };
     return {
         tool: {
@@ -177,7 +178,7 @@ export const openDealer = (t) => { const l = (t?.dealerLog || []); const x = l[l
  *   rejected → the bit comes back to In use (end it later if it cannot be used)
  * Returns { tool } or { error }.
  */
-export function dealerAnswer(t, { kind, date, amount } = {}, now = new Date()) {
+export function dealerAnswer(t, { kind, date, amount, fromDue = false } = {}, now = new Date()) {
     const open = openDealer(t);
     if (!open) return { error: 'This bit is not at the dealer.' };
     if (!['repaired', 'refund', 'rejected'].includes(kind)) return { error: 'Choose what the dealer did.' };
@@ -187,7 +188,7 @@ export function dealerAnswer(t, { kind, date, amount } = {}, now = new Date()) {
     const amt = money(amount);
     if (Number.isNaN(amt)) return { error: 'Enter the amount in rupees.' };
     if (kind === 'refund' && !(amt > 0)) return { error: 'Enter the refund amount.' };
-    const done = { ...open, result: kind, resultOn: day, ...(amt > 0 ? { amount: amt } : {}) };
+    const done = { ...open, result: kind, resultOn: day, ...(amt > 0 ? { amount: amt } : {}), ...(kind === 'refund' && fromDue ? { fromDue: true } : {}) };
     const log = [...t.dealerLog.slice(0, -1), done];
     if (kind === 'refund') {
         const { pausedOn, ...rest } = t;
@@ -201,7 +202,7 @@ export function refundsIn(tools, month, rigId = null) {
     const out = [];
     for (const t of tools || []) {
         if (!t || t.deleted || (rigId && t.rigId !== rigId)) continue;
-        for (const r of t.dealerLog || []) if (r.result === 'refund' && Number(r.amount) > 0 && String(r.resultOn || '').startsWith(month)) out.push({ tool: t, rec: r });
+        for (const r of t.dealerLog || []) if (r.result === 'refund' && Number(r.amount) > 0 && r.fromDue !== true && String(r.resultOn || '').startsWith(month)) out.push({ tool: t, rec: r });
     }
     return out;
 }

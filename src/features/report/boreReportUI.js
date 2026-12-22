@@ -9,6 +9,7 @@
 import { isOwnerOrLocal, getCurrentRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet, btn, seg } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readWorkers } from '../workers/workersUI.js';
@@ -249,7 +250,7 @@ export function openMonthReport(app, { rigId = null, month = null } = {}) {
             el('strong', { class: 'wr-mname', text: monthTitle(mon) }),
             el('button', { type: 'button', class: 'tt-icon-btn wr-next', 'aria-label': 'Next month', onclick: () => { mon = addMonth(mon, 1); sheet.refresh(); } }, [icon('chevron-right')])
         ]),
-        multiRig() ? seg('wrRig', rigs.map((r) => ({ key: r.id, label: r.name })), rid, (v) => { rid = v; sheet.refresh(); }) : null
+        multiRig() ? rigPick('wrRig', rigs.map((r) => ({ key: r.id, label: r.name })), rid, (v) => { rid = v; sheet.refresh(); }) : null
     ]);
     const sheet = reportSheet(app, {
         title: 'Month report',

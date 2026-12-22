@@ -62,15 +62,22 @@ export function workFor({ bills = [], cash = [], month }) {
     };
 }
 
-/** Today: bores and feet of final bills dated today, money got and spent today (SQL 0044 company_today counts the same). */
+/** Today: bores and feet of final bills dated today, money got and spent today (SQL 0044 company_today counts the same).
+ *  split = where the spent money went: diesel, staff (wages and advances given today), other (22 Dec 2026). */
 export function todayFor({ bills = [], cash = [], day }) {
     const mine = (bills || []).filter((b) => live(b) && isInvoice(b));
     const now = mine.filter((b) => String(billDay(b)).slice(0, 10) === day);
+    const split = { diesel: 0, staff: 0, other: 0 };
+    for (const e of cash || []) {
+        const g = groupOf(e);
+        if (g && String(e.date).slice(0, 10) === day) split[g === 'diesel' ? 'diesel' : g === 'wages' ? 'staff' : 'other'] += Math.round(Number(e.amount));
+    }
     return {
         bores: now.length,
         feet: Math.round(now.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0)),
         got: gotIn(mine, (d) => String(d).slice(0, 10) === day),
-        spent: (cash || []).reduce((t, e) => t + (groupOf(e) && String(e.date).slice(0, 10) === day ? Math.round(Number(e.amount)) : 0), 0)
+        spent: split.diesel + split.staff + split.other,
+        split
     };
 }
 

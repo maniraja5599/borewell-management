@@ -37,11 +37,11 @@ await step('X1 never counted: the first purchase asks how many pipes are on the 
     await p.screenshot({ path: `${OUT}/opening.png` });
     await clickIn(/^Save and add the purchase/); await wait(400);
     const t2 = await top();
-    check('X1e saved: purchase form opens (40 pipes = 800 ft now)', /Opening stock saved\. Now add the purchase\./.test(t2) && /800 ft now/.test(t2) && /HOW MANY PIPES/.test(t2), t2.slice(0, 400));
+    check('X1e saved: purchase form opens (40 pipes = 800 ft now)', /Opening stock saved\. Now add the purchase\./.test(t2) && /800 ft now/.test(t2) && /How many pipes/.test(t2), t2.slice(0, 400));
 });
 
 await step('X2 cost per pipe is needed; then 40 + 5 = 45 pipes, the big number', async () => {
-    for (let i = 0; i < 4; i++) await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One more"]').click());
+    await setVal('#shCount', '5');
     await setVal('#shCost', '');
     await clickIn(/^Save purchase$/); await wait(200);
     const err = await top();
@@ -56,11 +56,11 @@ await step('X2 cost per pipe is needed; then 40 + 5 = 45 pipes, the big number',
 await step('X3 Casing pipes page: a purchase without a cost is refused too', async () => {
     await card(/Casing pipes 7/); await wait(400);
     await app(() => [...document.querySelectorAll('.ps-acts button')].find((x) => x.querySelector('.ps-act-t')?.textContent.trim() === 'Purchase')?.click()); await wait(300);
-    await setVal('#psA1purchase', '2'); await setVal('#psC1purchase', '');
-    await clickIn(/^Add purchase$/); await wait(200);
-    const msg = await app(() => [...document.querySelectorAll('.tt-form .tt-msg')].find((m) => !m.hidden)?.textContent || '');
-    check('X3 "Enter the cost per pipe."', /Enter the cost per pipe/.test(msg), msg);
-    await closeTop(); await wait(300);
+    await setVal('#shCount', '2'); await setVal('#shCost', '');
+    await clickIn(/^Save purchase$/); await wait(300);
+    const msg = await top();
+    check('X3 "Enter the cost per pipe."', /Enter the cost per pipe/.test(msg), msg.slice(0, 300));
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o, i) => { if (i) o.remove(); })); await wait(300);
 });
 
 await step('X4 Other items: pick from Rates › Other items (work is not offered), first count, bills take out', async () => {

@@ -6,7 +6,7 @@ import { el, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { readWorkers, openAddStaff } from './workersUI.js';
-import { isActive, ledger } from './attendanceMath.js';
+import { isActive, ledger, byWorker } from './attendanceMath.js';
 import { workerLabel } from './workersMath.js';
 import { workerAvatar } from './workerLook.js';
 import { moneyForm } from './moneyForm.js';
@@ -27,15 +27,14 @@ export function openStaffMoneyPick(app, type, { place = null, onSaved } = {}) {
     const here = (w) => !place || (place === 'office' ? !w.rigId : w.rigId === place);
 
     function render() {
-        const att = readAttendance();
-        const cash = readCash();
+        const mine = byWorker(readAttendance(), readCash());
         const people = readWorkers().filter((w) => w && isActive(w) && here(w));
         const w = people.find((x) => x.id === picked) || null;
-        const bal = w ? ledger(w, att, cash).balance : 0;
+        const bal = w ? ledger(w, ...mine(w.id)).balance : 0;
         sheet.setSub(w ? workerLabel(w) : 'Who?');
         sheet.body.replaceChildren(...[
             people.length ? el('div', { class: 'smp-grid' }, people.map((p) => {
-                const b = balanceWords(ledger(p, att, cash).balance);
+                const b = balanceWords(ledger(p, ...mine(p.id)).balance);
                 return el('button', { type: 'button', class: `smp-p${p.id === picked ? ' is-on' : ''}`, 'aria-pressed': String(p.id === picked), onclick: () => { picked = p.id; render(); } }, [
                     workerAvatar(p, 'sf-av', 28),
                     el('span', { class: 'smp-t' }, [el('strong', { text: p.name }), el('small', { class: `sf-money ${b.cls}`, text: `${b.label} ${b.amount}` })])

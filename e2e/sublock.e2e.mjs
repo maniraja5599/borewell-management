@@ -109,9 +109,9 @@ await step('A2 bill screen banner says what is locked, with a Renew button (owne
     await p.screenshot({ path: `${OUT}/a2_banner.png` });
 });
 
-await step('A3 owner dashboard button is hidden', async () => {
-    const s = await state();
-    check('A3 header dashboard (reports) button hidden', !s.dashBtn, s);
+await step('A3 the quick menu has no locked page', async () => {
+    const q = await app(() => [...document.querySelectorAll('#quickBar .qm-q')].map((b) => b.innerText.trim()));
+    check('A3 no Stock, Tools, Staff or Expenses in the quick menu', q.length > 1 && !q.some((t) => /^(Stock|Tools|Staff|Expenses)$/.test(t)), q);
 });
 
 await step('A4 a new bill is refused with a clear message; nothing saved', async () => {
@@ -224,7 +224,7 @@ await step('P2 plan card after renewal; archived rig not counted; not for a mana
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
     check('P2a all free: no plan card in the Menu', (await planText()) === '');
     const { chip, t } = await chipPlanText();
-    check('P2 all free: chip "🚜 2 rigs" → My plan: Free till, no Renew', /🚜 2 rigs$/.test(chip) && /My plan/.test(t) && /Free till/.test(t) && /Rig 1/.test(t) && /Rig 2/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), { chip, t });
+    check('P2 all free: chip "2 rigs" → My plan: Free till, no Renew', /2 rigs$/.test(chip) && /My plan/.test(t) && /Free till/.test(t) && /Rig 1/.test(t) && /Rig 2/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), { chip, t });
     await p.screenshot({ path: `${OUT}/p2_plan_free.png` });
     await app((r3) => {
         const a = JSON.parse(localStorage.getItem('drillrig_access_v1'));

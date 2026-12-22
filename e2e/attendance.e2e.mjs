@@ -104,12 +104,12 @@ await step('T5 wages: what to pay; advance and wages leave the cash; then settle
     await wait(150);
     await clickText('Give advance');
     await typeInto('atAmtw1advance', '500');
-    await clickText('Give advance');
+    await app(() => document.querySelector('.at-save').click());
     await wait(150);
     const owe1 = await app(() => document.querySelector('.at-bal')?.textContent);
     await clickText('Pay wages');
     const prefill = await app(() => document.getElementById('atAmtw1wage')?.value);
-    await clickText('Pay');
+    await app(() => document.querySelector('.at-save').click());
     await wait(150);
     const owe2 = await app(() => document.querySelector('.at-bal')?.textContent);
     await p.screenshot({ path: `${OUT}/attendance-wages.png` });

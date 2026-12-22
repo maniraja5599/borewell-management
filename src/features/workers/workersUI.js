@@ -5,6 +5,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, getRole, visibleRigs, rigById, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { workerAvatar, workerPill } from './workerLook.js';
 import { WORKER_TYPES, typeOf, setLeft, duplicateCodeFixes, workerLabel, wageText } from './workersMath.js';
 import { staffForm, readWorkers, saveWorkers } from './staffForm.js';
@@ -133,7 +134,7 @@ export function openWorkers(app) {
             adding ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-form-head' }, [el('strong', { text: 'New worker' })]), form(null, () => { adding = false; })])
                 : btn('Add worker', { kind: 'soft', ic: 'user-plus', cls: 'tt-wide', onclick: () => { adding = true; render(); document.getElementById('sfNamenew')?.focus(); } }),
             all.length > 6 ? field('wkSearch', 'Search', search) : null,
-            filters.length > 2 ? seg('wkFilter', filters, filter, (v) => { filter = v; render(); }) : null,
+            filters.length > 2 ? rigPick('wkFilter', filters, filter, (v) => { filter = v; render(); }) : null,
             ...groups.flatMap(([t, list]) => [label(`${t.label}s`, list.length), el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, list.map(row))])]),
             !active.length ? el('p', { class: 'tt-empty', text: all.length ? 'Nobody matches.' : 'No workers yet. Add your operators, drivers and helpers.' }) : null,
             left.length ? el('details', { class: 'tt-fold tt-card' }, [

@@ -15,8 +15,8 @@ export const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud)
 
 /** Built-in types. meters: which readings it has — km (odometer), hrs (hour meter). */
 export const BASE_TYPES = Object.freeze([
-    { key: 'rig', label: 'Rig vehicle', ic: 'truck', meters: ['km', 'hrs'], plate: true },
-    { key: 'support', label: 'Support vehicle', ic: 'truck', meters: ['km'], plate: true },
+    { key: 'rig', label: 'Rig vehicle', ic: 'rig', meters: ['km', 'hrs'], plate: true },
+    { key: 'support', label: 'Support vehicle', ic: 'support', meters: ['km'], plate: true },
     { key: 'bike', label: 'Bike', ic: 'bike', meters: ['km'], plate: true },
     { key: 'compressor', label: 'Compressor', ic: 'compressor', meters: ['hrs'], plate: false }, // 3D art from the owner's photo (20 Dec 2026)
     // Not offered any more (owner, 13 Dec 2026); kept only so a generator saved before still shows.

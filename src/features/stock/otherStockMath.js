@@ -8,7 +8,7 @@
 // { type: 'item', kind: 'opening' | 'purchase' | 'adjust', key, name, unit, qty, day, rigId?, note }.
 // They keep their date in `day`, not `date`, so the pipe maths (and older app versions, which only
 // read entries with a `date`) never count them.
-import { billDay } from './stockMath.js';
+import { billDay, buyMarks } from './stockMath.js';
 
 export const ITEM_KINDS = { opening: 'On the rig at the start', purchase: 'Bought', adjust: 'Count changed' };
 /** Work, not things: never kept in stock. */
@@ -21,7 +21,7 @@ export const isWork = (name) => WORK_RE.test(String(name || ''));
 export const isItemEntry = (e) => e?.type === 'item' && Boolean(itemKey(e.key || e.name));
 
 /** A new item stock entry. qty: whole or decimal (ft items), minus only for 'adjust'. */
-export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note, cost }, now = new Date()) {
+export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note, cost, dealer, payLater, buyId, billNo }, now = new Date()) {
     if (!ITEM_KINDS[kind]) return { error: 'Choose bought or count change.' };
     const n = String(name || '').trim().slice(0, 60);
     if (!n) return { error: 'Choose the item.' };
@@ -46,6 +46,7 @@ export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note,
         createdAt: now.toISOString()
     };
     if (rigId) entry.rigId = rigId;
+    if (kind === 'purchase') Object.assign(entry, buyMarks({ dealer, payLater, buyId, billNo }));
     // a purchase may carry its cost per piece (optional, 19 Dec 2026): amount = qty × cost
     const c = Math.round(Number(cost) || 0);
     if (kind === 'purchase' && c > 0) { entry.cost = c; entry.amount = Math.round(c * entry.qty); }

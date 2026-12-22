@@ -2,6 +2,8 @@
 // v3 (owner 19 Dec 2026: "no question sentences, numbers only; B list with A's bars; compact"):
 //   • N2 bar: the most important reminder; "+N more" opens Notifications.
 //   • Today: feet, got, spent (owner, 22 Dec 2026, Home A: "something new to see every time").
+//     Spent = Diesel, Staff, Other; under it today's wages from the attendance, which are earned and not
+//     money out yet, so they are never added to Spent (owner, 22 Dec 2026).
 //   • Chart card, ◀ Month ▶, 6 months, tap a bar = that month: Money (Got / Spent, Balance next to the
 //     month before, Billed · Got · Spent) · Feet · Depth (average by place, from own bills).
 //     Others with Reports see Got only.
@@ -13,6 +15,9 @@
 // A brand-new user never lands here: the app opens on Home only after the first bill is saved, and
 // only when no bill is being typed (owner: a first user must not be confused).
 import { el, openSheet } from '../../ui/sheet.js';
+import { readWorkers } from '../workers/workersUI.js';
+import { readAttendance } from '../workers/attendanceUI.js';
+import { daySummary, isActive } from '../workers/attendanceMath.js';
 import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser } from '../../cloud/access.js';
 import { readCash, openCash } from '../cash/cashUI.js';
 import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
@@ -183,11 +188,21 @@ export function initHome(app) {
     function todayCard(d, owner) {
         const t = todayFor({ ...d, day: ymd() });
         const box = (v, l) => el('span', {}, [el('strong', { text: v }), el('small', { text: l })]);
-        const none = !t.bores && !t.got && !(owner && t.spent);
+        const staff = owner ? readWorkers().filter(isActive) : [];
+        const day = staff.length ? daySummary(staff, readAttendance(), ymd()) : null;
+        const atWork = day ? day.present + day.half : 0;
+        const wages = atWork && day.wages > 0 ? day.wages : 0;
+        const none = !t.bores && !t.got && !(owner && t.spent) && !wages;
+        const line = (text, amount, note) => el('div', {}, [el('span', {}, [text, note ? el('small', { text: note }) : null]), el('strong', { text: inr(amount) })]);
+        const rows = !owner ? [] : [
+            ...(t.spent ? [['Diesel', t.split.diesel], ['Staff', t.split.staff, 'Wages and advances given'], ['Other', t.split.other]].filter((x) => x[1]).map((x) => line(...x)) : []),
+            wages ? line('Staff wages for today', wages, `${atWork} at work · not in Spent until you pay`) : null
+        ].filter(Boolean);
         return el('div', { class: 'hm-card hm-today' }, [
             el('small', { class: 'hm-lbl', text: 'Today' }),
             none ? el('p', { class: 'hm-empty', text: 'Nothing entered yet today.' }) : el('div', { class: 'hm-t3' }, [
-                box(`${t.feet.toLocaleString('en-IN')} ft`, `${t.bores} bore${t.bores === 1 ? '' : 's'}`), box(inr(t.got), 'Got'), owner ? box(inr(t.spent), 'Spent') : null])
+                box(`${t.feet.toLocaleString('en-IN')} ft`, `${t.bores} bore${t.bores === 1 ? '' : 's'}`), box(inr(t.got), 'Got'), owner ? box(inr(t.spent), 'Spent') : null]),
+            rows.length ? el('div', { class: 'hm-split' }, rows) : null
         ]);
     }
 
@@ -379,8 +394,5 @@ export function initHome(app) {
     }
     ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:rewards-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
-    // ⊞ Dashboard in the top bar opens Home (one Dashboard, not two).
-    const dash = document.getElementById('headerDashboardBtn');
-    if (dash) dash.addEventListener('click', (e) => { if (!canSeeHome()) return; e.preventDefault(); app.switchTab('tab-home'); });
     if (shouldStartHome(app)) app.switchTab('tab-home', false, false);
 }

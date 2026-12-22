@@ -91,7 +91,7 @@ function writeLocal(app, local, changed) {
         if (gone.length) try { app.onCloudRemovedBills?.(gone); } catch (e) { console.warn('[sync] removed bills', e); } // approvals.js: a bill deleted by an answer goes to the bin
     }
     // Lists with their own screens: save and tell those screens (drillrig:<list>-changed).
-    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets']) {
+    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets', 'dealers']) {
         if (!changed.has(name)) continue;
         storage.setList(STORAGE_KEYS[name], local[name]);
         try { window.dispatchEvent(new CustomEvent(`drillrig:${name}-changed`)); } catch { /* ignore */ }
@@ -271,7 +271,7 @@ function allowedWipes() {
  * Stock, workers, tools, cash, agents and vehicles wait on the phone until the server supports them (0005 / 0014 / 0016 / 0017 / 0022 / 0030);
  * drivers (retired role) never upload them.
  */
-const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets' };
+const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers' };
 export function filterPushable(rows, role, rejected = {}, caps = []) {
     return rows.filter((r) => {
         if (KIND_CAP[r.kind] && (!caps.includes(KIND_CAP[r.kind]) || role === 'driver')) return false;

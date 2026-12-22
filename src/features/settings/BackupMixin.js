@@ -52,7 +52,8 @@ export class BackupMixin {
                         [STORAGE_KEYS.attendance, parsed.attendance, 'att', 'attendance'],
                         [STORAGE_KEYS.agents, parsed.agents, 'agt', 'agents'],
                         [STORAGE_KEYS.vehicles, parsed.vehicles, 'veh', 'vehicles'],
-                        [STORAGE_KEYS.assets, parsed.assets, 'ast', 'assets']
+                        [STORAGE_KEYS.assets, parsed.assets, 'ast', 'assets'],
+                        [STORAGE_KEYS.dealers, parsed.dealers, 'dlr', 'dealers']
                     ]) {
                         if (!Array.isArray(list)) continue;
                         this.saveToStorage(key, sanitizeList(list, prefix), []);

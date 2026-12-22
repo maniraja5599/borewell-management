@@ -3,7 +3,7 @@
 
 export function icon(name, cls = 'icon-xs') {
     const i = document.createElement('i');
-    i.setAttribute('data-lucide', name);
+    i.setAttribute('data-lucide', name === 'rig' || name === 'support' ? 'truck' : name); // our lorries have only 3D pictures (icons3d.js)
     i.setAttribute('aria-hidden', 'true');
     if (cls) i.className = cls;
     return i;

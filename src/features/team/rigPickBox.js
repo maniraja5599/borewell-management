@@ -1,12 +1,14 @@
 // New Bill: "Which rig?" at the top of the form (owner pick W1, 15 Dec 2026).
 // Companies with 2+ rigs only. A new bill opens with one big card per rig (the last bill's rig
 // already ticked). Tap a card, or start filling the bill, and the cards fold into a small bar:
-// 🚚 rig name · "stock from this rig" · Change. Change opens the cards again.
+// rig picture, rig name · "stock from this rig" · Change. Change opens the cards again.
 // A saved bill keeps its rig: the bar shows it with a lock, no Change.
 // The rig itself is stored by access.js (setCurrentRig); a new bill is saved on it (HistoryMixin).
 import { visibleRigs, getCurrentRig, setCurrentRig, rigById, onAccessChange } from '../../cloud/access.js';
 import { billRigId } from './rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { rigPick } from '../../ui/rigPick.js';
+import { slot3d } from '../../ui/icons3d.js';
 
 function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -47,6 +49,12 @@ export function initRigPickBox(app, { sub = () => '', statusOf = () => '' } = {}
 
     function cards(current) {
         const rigs = visibleRigs();
+        // 5+ rigs: ten big cards would push the bill off the screen → one line, tap for the list.
+        if (rigs.length > 4) {
+            const line = rigPick('nbRig', rigs.map((r) => ({ key: r.id, label: r.name, sub: statusOf(r) || sub(r) })), current?.id, pick, { title: 'Which rig?' });
+            const more = statusOf(current) || sub(current);
+            return el('div', { class: 'nbrig-one' }, [line, more ? el('small', { text: more }) : null]);
+        }
         return el('div', { class: 'nbrig-cards', role: 'radiogroup', 'aria-label': 'Which rig?' }, rigs.map((r) => {
             const on = r.id === current?.id;
             const warn = statusOf(r);
@@ -58,7 +66,7 @@ export function initRigPickBox(app, { sub = () => '', statusOf = () => '' } = {}
                 'data-rig': r.id,
                 onclick: () => pick(r.id)
             }, [
-                el('span', { class: 'nbrig-tile', 'aria-hidden': 'true' }, [icon('truck')]),
+                slot3d('nbrig-tile', 'rig', 30),
                 el('span', { class: 'nbrig-main' }, [
                     el('strong', { text: r.name }),
                     el('small', { text: warn || sub(r) || ' ' })
@@ -70,7 +78,7 @@ export function initRigPickBox(app, { sub = () => '', statusOf = () => '' } = {}
 
     function bar(rig, { locked = false } = {}) {
         return el('div', { class: `nbrig-bar${locked ? ' is-locked' : ''}` }, [
-            el('span', { class: 'nbrig-tile is-small', 'aria-hidden': 'true' }, [icon(locked ? 'lock' : 'truck')]),
+            locked ? el('span', { class: 'nbrig-tile is-small', 'aria-hidden': 'true' }, [icon('lock')]) : slot3d('nbrig-tile is-small', 'rig', 26),
             el('span', { class: 'nbrig-main' }, [
                 el('strong', { text: rig?.name || 'Rig' }),
                 el('small', { text: locked ? 'Saved bill · rig cannot change' : (statusOf(rig) || 'Stock comes from this rig') })

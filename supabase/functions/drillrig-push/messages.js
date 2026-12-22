@@ -55,6 +55,8 @@ export function alertMessage(kind, d = {}, a = null) {
         const bores = Number(d.bores) || 0;
         return { title: bores ? `Today: ${bores} bore${bores === 1 ? '' : 's'}, ${(Number(d.feet) || 0).toLocaleString('en-IN')} ft` : 'Today: no bore', body: `Got ${rupee(d.got)} · Spent ${rupee(d.spent)}`, url: './', tag: 'today' };
     }
+    // A wish or message from the super admin (SQL 0046).
+    if (kind === 'notice') return d.title ? { title: cut(d.title, 70), body: cut(d.body || 'Open DrillRig to see it.', 180), url: './', tag: `notice-${d.id}` } : null;
     if (kind === 'refer') {
         const days = `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
         const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills, you both get free days.`]
@@ -76,10 +78,10 @@ export function alertMessage(kind, d = {}, a = null) {
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer']) {
+    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
-        if (kind === 'ask' || kind === 'answer' || kind === 'refer' || list.length <= max) { out.push(...list); continue; }
+        if (kind === 'ask' || kind === 'answer' || kind === 'refer' || kind === 'notice' || list.length <= max) { out.push(...list); continue; }
         const sum = list.reduce((t, r) => t + (Number(kind === 'paid' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');
         out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills · ${rupee(sum)}` : kind === 'paid' ? `${list.length} payments · ${rupee(sum)}` : `${list.length} people joined`, body: cut(people, 180), url: './', tag: `many-${kind}` } });

@@ -104,7 +104,7 @@ export function lowStock(summary, thresholds = {}) {
  * feet = pipes × pipeFt. Adjustment (or an old caller): feet directly, minus to remove.
  * A purchase needs a cost per pipe for each size bought.
  */
-export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes, casing2Pipes, cost1, cost2, pipeFt = PIPE_FT, note, rigId, zeroOk = false }, now = new Date()) {
+export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes, casing2Pipes, cost1, cost2, pipeFt = PIPE_FT, note, rigId, zeroOk = false, dealer, payLater, buyId, billNo }, now = new Date()) {
     if (!STOCK_TYPES[type]) return { error: 'Choose opening stock, purchase or adjustment.' };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return { error: 'Choose a date.' };
     const byPipes = type !== 'adjust' && (casing1Pipes !== undefined || casing2Pipes !== undefined);
@@ -143,8 +143,15 @@ export function makeStockEntry({ type, date, casing1Ft, casing2Ft, casing1Pipes,
             Object.assign(entry, { cost1: p1, cost2: p2, amount: pipes1 * p1 + pipes2 * p2 });
         }
     }
+    if (type === 'purchase') Object.assign(entry, buyMarks({ dealer, payLater, buyId, billNo }));
     if (rigId) entry.rigId = rigId;
     return { entry };
+}
+
+/** The marks of a purchase bill on a stock entry (dealers, 22 Dec 2026); an edit keeps them: buyMarks(old). */
+export function buyMarks({ dealer, payLater, buyId, billNo } = {}) {
+    const t = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    return { ...(dealer !== undefined ? { dealer: t(dealer, 60) } : {}), ...(payLater === true ? { payLater: true } : {}), ...(buyId ? { buyId: t(buyId, 80) } : {}), ...(t(billNo, 30) ? { billNo: t(billNo, 30) } : {}) };
 }
 
 /** Final bills that took pipe from this rig's stock, newest first: [{ id, billNo, custName, day, casing1, casing2 }]. */

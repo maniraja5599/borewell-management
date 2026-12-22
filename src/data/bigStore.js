@@ -23,12 +23,14 @@
 // each distinct rate card is stored once and bills point to it; when loaded, bills with the same
 // rate card share one copy in memory. The bills themselves look exactly the same to the app.
 import { hashData } from '../cloud/syncPlan.js';
+import { repairRecord } from './sanitize.js';
 
-export const BIG_LISTS = ['history', 'customers', 'stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets'];
+export const BIG_LISTS = ['history', 'customers', 'stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets', 'dealers'];
 // 6 (9 Dec 2026): phones that once opened the beta site were already at 5 (beta's own stores) and never got 'agents'.
 // 7 (11 Dec 2026): 'vehicles' (rig units).
 // 8 (13 Dec 2026): 'assets' (purchase value + loan of a rig unit, owner only).
-export const IDB_VERSION = 8;
+// 9 (22 Dec 2026): 'dealers' (shops we buy from).
+export const IDB_VERSION = 9;
 /** Lists whose store an upgrade had to add to an existing database: sync downloads them again (cloud/sync.js). */
 export const RESYNC_LISTS_KEY = 'drillrig_resync_lists';
 const CHUNK = 400;          // records per transaction
@@ -168,14 +170,15 @@ export function createBigStore(backend, { onError = () => {}, schedule = default
             for (const name of BIG_LISTS) {
                 const st = coll(name);
                 const { order, entries } = await backend.load(name);
-                const byKey = new Map(entries.map((e) => [e.k, e]));
+                // One broken row never stops the app from opening: it is made readable, or left out (sanitize.js).
+                for (const e of entries) e.v = repairRecord(name, decode(e.v, shared));
+                const byKey = new Map(entries.filter((e) => e.v).map((e) => [e.k, e]));
                 const keys = [];
                 const used = new Set();
                 for (const k of order || []) if (byKey.has(k) && !used.has(k)) { keys.push(k); used.add(k); }
-                for (const e of entries) if (!used.has(e.k)) { keys.push(e.k); used.add(e.k); } // records missing from the order
+                for (const e of byKey.values()) if (!used.has(e.k)) { keys.push(e.k); used.add(e.k); } // records missing from the order
                 st.list = keys.map((k) => {
                     const e = byKey.get(k);
-                    e.v = decode(e.v, shared);
                     if (e.v && typeof e.v === 'object') st.keyOf.set(e.v, k);
                     st.objOf.set(k, e.v);
                     st.hashOf.set(k, e.h || hashData(e.v));

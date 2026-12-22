@@ -45,7 +45,7 @@ export function hideRig(app, rig, { onDone = null } = {}) {
         subtitle: 'You can show it again any time',
         itemLabel: rig.name,
         message: 'Its bills stay in the bill book. No new bills on it, and it is not counted in your plan. Managers who are only on this rig cannot make bills until you give them another rig.',
-        confirmBtnLabel: 'Hide', confirmIcon: 'eye-off', art: 'truck',
+        confirmBtnLabel: 'Hide', confirmIcon: 'eye-off', art: 'rig',
         onConfirm: async () => {
             try {
                 await rigRpc('drillrig_archive_rig', { p_rig: rig.id, p_archived: true });
@@ -65,7 +65,7 @@ export function openEditRig(app, rigId) {
     const st = rigPlanStatus(rig);
     let busy = false;
     const sheet = openSheet({
-        title: 'Edit rig', sub: rig.name, ic: 'truck',
+        title: 'Edit rig', sub: rig.name, ic: 'rig',
         save: {
             text: 'Save',
             onSave: async () => {
@@ -102,7 +102,7 @@ export function openEditRig(app, rigId) {
 export const hiddenRigs = () => (getAccess()?.rigs || []).filter((r) => r.archived);
 
 export function openHiddenRigs(app) {
-    const sheet = openSheet({ title: 'Hidden rigs', sub: 'Their bills stay in the bill book', ic: 'truck' });
+    const sheet = openSheet({ title: 'Hidden rigs', sub: 'Their bills stay in the bill book', ic: 'rig' });
     const render = () => {
         const list = hiddenRigs();
         if (!list.length) { sheet.close(); return; }

@@ -12,10 +12,11 @@
 // Old entries are not changed. Logic: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses".
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText, getAccess } from '../../cloud/access.js';
-import { getSupabase } from '../../cloud/auth.js';
+import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
+import { loadTeam } from '../../cloud/teamList.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { openAmountPad } from '../../ui/amountPad.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -427,7 +428,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
         const where = placeName(rigIdOf(place));
         sheet.setSub(isReceiver() ? (where || 'Tap what you spent on') : `${me().name || 'You'}${where ? ` · ${where}` : ''}`);
         sheet.body.replaceChildren(...[
-            places.length > 1 ? seg('caPlace', places, place, (v) => { place = v; render(); }) : null,
+            places.length > 1 ? rigPick('caPlace', places, place, (v) => { place = v; render(); }) : null,
             dateBar(),
             seg('caView', [{ key: 'spent', label: 'Spent' }, { key: 'book', label: 'Day book' }], view, (v) => { view = v; render(); }),
             whoChips(all),
@@ -461,17 +462,9 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
 // see entries of their own rigs). Who: owner / office with "expenses", signed in with rigs.
 
 /** Team members who can hold company cash: [{ id, name, rigId }] (managers / office; needs the cloud). */
-async function loadTeam() {
-    const a = getAccess();
-    if (!a?.companyId) return [];
-    try {
-        const sb = await getSupabase();
-        const { data, error } = await sb.rpc('drillrig_team', { p_company: a.companyId });
-        if (error || !data) return [];
-        const rigIds = new Set(visibleRigs().map((r) => r.id));
-        return (data.members || []).filter((m) => m && !m.is_me && m.role !== 'owner' && m.user_id)
-            .map((m) => ({ id: m.user_id, name: m.name || m.email || 'Staff', rigId: (m.rig_ids || []).find((r) => rigIds.has(r)) || null }));
-    } catch { return []; }
+async function cashTeam() {
+    const rigIds = new Set(visibleRigs().map((r) => r.id));
+    return (await loadTeam({ fresh: true })).filter((m) => !m.me && m.role !== 'owner').map((m) => ({ id: m.id, name: m.name, rigId: m.rigIds.find((r) => rigIds.has(r)) || null }));
 }
 
 /** Give cash to one person: keypad → entry. */
@@ -500,7 +493,7 @@ export function staffCashPart(app) {
     const wrap = el('div', { class: 'sf-cash' });
     const give = btn('Give cash', { kind: 'soft', ic: 'hand-coins', cls: 'tt-wide sf-give', onclick: async () => {
         give.disabled = true;
-        const team = await loadTeam();
+        const team = await cashTeam();
         give.disabled = false;
         const people = new Map();
         for (const m of team) people.set(m.id, m);

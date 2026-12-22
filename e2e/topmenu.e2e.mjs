@@ -82,7 +82,7 @@ await step('M1 banner: initials, name, town; chips; no plan card', async () => {
     await signIn(); await wait(400);
     const m = await menu();
     check('M1 banner "SM" · Sri Murugan Borewells · Owner · Namakkal', m.hero && m.logo === 'SM' && m.name === 'Sri Murugan Borewells' && m.sub === 'Owner · Namakkal' && !m.wide, m);
-    check('M2 chips (S1): sync · N days free · 1 rig; long Early Access line and role line hidden', m.chips.length === 3 && /\d+ days? free$/.test(m.chips[1]) && /🚜 1 rig$/.test(m.chips[2]) && !m.early && !m.company, m);
+    check('M2 chips (S1): sync · N days free · 1 rig; long Early Access line and role line hidden', m.chips.length === 3 && /\d+ days? free$/.test(m.chips[1]) && /1 rig$/.test(m.chips[2]) && !m.early && !m.company, m);
     const chipsTop = await app(() => [...document.querySelectorAll('#accChips > *')].filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().top)));
     check('M2b the three chips sit on one line', chipsTop.length === 3 && new Set(chipsTop).size === 1, chipsTop);
     check('M3 no "Your plan" card in the Menu while everything is free', !m.planCard, m);

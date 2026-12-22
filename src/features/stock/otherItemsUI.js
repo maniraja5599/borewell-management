@@ -13,6 +13,11 @@ import { paintIcons } from '../../ui/icon.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { itemStock, lowItems, makeItemEntry, itemKey, isWork, qtyText, ITEM_KINDS } from './otherStockMath.js';
+import { buyMarks } from './stockMath.js';
+import { dealerLine } from '../dealers/dealerPick.js';
+import { payPart, savePurchase, newBuyId, ITEM_CAT } from '../cash/payPart.js';
+import { cashRig } from './dieselForm.js';
+import { cleanName } from '../dealers/dealerMath.js';
 
 const readStock = () => storage.getList(STORAGE_KEYS.stock) || [];
 const save = (app, list) => (app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.stock, list) : (storage.setList(STORAGE_KEYS.stock, list), true));
@@ -77,15 +82,20 @@ const lastItemCost = (key) => readStock().find((e) => e?.type === 'item' && e.ki
  * Other items all use it). First time for an item: how many are on the rig now.
  * `withCancel: false` hides Cancel (Add purchase has its own ✕).
  */
-export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, withCancel = true }) {
+export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, withCancel = true, dealer: startDealer = '', onDealer }) {
     const items = pickable(app, counted);
     let key = fixedKey || null;
     let qty = 0;
     const dateIn = input('oiDate', { type: 'date', value: todayYmd(), max: todayYmd() });
     const costIn = input('oiCost', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'Optional' });
+    const billIn = input('oiBill', { type: 'text', maxlength: '30', placeholder: 'Optional' });
     const totalEl = el('strong');
     const box = el('div', { class: 'oi-add' });
-    const showTotal = () => { const c = Math.max(0, Number(costIn.value) || 0); totalEl.textContent = c && qty ? `${qty} × ${inr(c)} = ${inr(c * qty)}` : ''; };
+    // From which shop and how it is paid: the same two parts as pipes, bits and hammers (22 Dec 2026).
+    const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
+    const from = dealerLine(app, { value: startDealer, onChange: (x) => { pay.refresh(); onDealer?.(x); } });
+    const pay = payPart(app, { id: 'oi', total: () => Math.round(cost() * qty), dealer: () => from.value(), rig: () => cashRig(rigId) });
+    const showTotal = () => { const c = cost(); totalEl.textContent = c && qty ? `${qty} × ${inr(c)} = ${inr(c * qty)}` : ''; pay.refresh(); pay.el.hidden = !(c && qty); };
     costIn.addEventListener('input', showTotal);
     const paint = () => {
         const it = items.find((x) => x.key === key);
@@ -96,9 +106,11 @@ export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, w
         // type the number (owner, 19 Dec 2026), − / + for one more or less
         const q = it ? countBox('oiQty', { value: qty, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: isNew ? `${many(it)} on the rig now` : `${many(it)} bought`, onChange: (v) => { qty = v; showTotal(); } }) : null;
         box.replaceChildren(...[
+            it && !isNew ? el('div', { class: 'sh-lab', text: 'BOUGHT FROM' }) : null,
+            it && !isNew ? from.el : null,
             fixedKey ? null : el('div', { class: 'sh-lab', text: 'WHICH ITEM' }),
             fixedKey ? null : items.length
-                ? el('div', { class: 'sh-chips is-wrap' }, items.map((x) => el('button', { type: 'button', class: `sh-chip${x.key === key ? ' is-dark' : ''}`, text: x.name, onclick: () => { key = x.key; qty = 0; costIn.value = ''; sheet.say(''); paint(); } })))
+                ? el('div', { class: 'sh-chips is-wrap' }, items.map((x) => el('button', { type: 'button', class: `sh-chip${x.key === key ? ' is-dark' : ''}`, text: x.name, onclick: () => { key = x.key; qty = 0; costIn.value = ''; billIn.value = ''; sheet.say(''); paint(); } })))
                 : el('p', { class: 'sh-note', text: 'Add your items in Rates › Other items first (End cap, MS pipe …).' }),
             it ? el('div', { class: 'sh-lab', text: isNew ? `HOW MANY ${many(it).toUpperCase()} ARE ON THE RIG NOW?` : `HOW MANY ${many(it).toUpperCase()} BOUGHT?` }) : null,
             q ? q.el : null,
@@ -106,8 +118,10 @@ export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, w
             it && !isNew ? el('div', { class: 'sh-lab', text: `COST PER ${it.unit === 'ft' ? 'FT' : it.unit === 'set' ? 'SET' : 'PIECE'}` }) : null,
             it && !isNew ? el('div', { class: 'sh-box' }, [el('span', { class: 'sh-rs', text: '₹' }), costIn]) : null,
             it && !isNew ? el('div', { class: 'oi-total' }, [totalEl]) : null,
-            it && !isNew ? el('div', { class: 'sh-lab', text: 'DATE' }) : null,
-            it && !isNew ? el('div', { class: 'sh-box' }, [dateIn]) : null,
+            it && !isNew ? el('div', { class: 'lg-half' }, [
+                el('div', {}, [el('label', { class: 'lg-lab', for: 'oiBill', text: 'Bill no.' }), billIn]), el('div', {}, [el('label', { class: 'lg-lab', for: 'oiDate', text: 'Date' }), dateIn])
+            ]) : null,
+            it && !isNew ? pay.el : null,
             el('div', { class: 'df-acts' }, [
                 withCancel ? btn('Cancel', { onclick: () => { sheet.say(''); onDone(); } }) : null,
                 it ? btn(isNew ? 'Save' : 'Save stock', { kind: 'pri', ic: 'check', cls: 'oi-save', onclick: () => saveIt(it, isNew, q) }) : null
@@ -117,10 +131,15 @@ export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, w
         paintIcons();
     };
     const saveIt = (it, isNew, q) => {
-        const res = makeItemEntry({ kind: isNew ? 'opening' : 'purchase', name: it.name, unit: it.unit, qty: q.input.value === '' ? '' : q.value(), cost: isNew ? 0 : costIn.value, day: isNew ? todayYmd() : dateIn.value, rigId });
+        const buyId = isNew ? null : newBuyId();
+        const n = q.input.value === '' ? '' : q.value();
+        const paid = isNew || !(cost() > 0) ? { payLater: false, cash: [], text: '' } : pay.entries({ date: dateIn.value, note: `${qtyText(Number(n) || 0, it.unit)} × ${it.name}${from.value() ? ` · ${from.value()}` : ''}`, cat: ITEM_CAT, buyId });
+        const res = makeItemEntry({ kind: isNew ? 'opening' : 'purchase', name: it.name, unit: it.unit, qty: n, cost: isNew ? 0 : costIn.value, day: isNew ? todayYmd() : dateIn.value, rigId,
+            ...(isNew ? {} : { dealer: cleanName(from.value()), payLater: paid.payLater, buyId, billNo: billIn.value }) });
         if (res.error) { sheet.say(res.error); q.input.focus(); return; }
-        if (!save(app, [res.entry, ...readStock()])) return;
-        sheet.say(`${it.name}: ${isNew ? `${qtyText(res.entry.qty, it.unit)} on the rig now` : `${qtyText(res.entry.qty, it.unit)} added`}.`, true);
+        if (paid.error) { sheet.say(paid.error); return; }
+        if (!savePurchase(app, STORAGE_KEYS.stock, [res.entry], paid.cash)) return;
+        sheet.say(`${it.name}: ${isNew ? `${qtyText(res.entry.qty, it.unit)} on the rig now` : `${qtyText(res.entry.qty, it.unit)} added`}.${paid.text ? ` ${paid.text}.` : ''}`, true);
         changed();
         onDone();
     };
@@ -145,7 +164,7 @@ export function openItem(app, { rigId = null, key }) {
         const cost = e.kind === 'purchase' ? input(`oiEc${e.id.slice(-6)}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: e.cost ? String(e.cost) : '', placeholder: 'Optional' }) : null;
         const day = input(`oiEd${e.id.slice(-6)}`, { type: 'date', value: e.day, max: todayYmd() });
         const saveEdit = () => {
-            const res = makeItemEntry({ kind: e.kind, name: e.name || it.name, unit: e.unit || it.unit, qty: q.input.value === '' ? '' : Number(q.input.value), cost: cost?.value, day: day.value, rigId: e.rigId, note: e.note });
+            const res = makeItemEntry({ kind: e.kind, name: e.name || it.name, unit: e.unit || it.unit, qty: q.input.value === '' ? '' : Number(q.input.value), cost: cost?.value, day: day.value, rigId: e.rigId, note: e.note, ...buyMarks(e) });
             if (res.error) { sheet.say(res.error); return; }
             const next = { ...res.entry, id: e.id, createdAt: e.createdAt || res.entry.createdAt, editedAt: new Date().toISOString() };
             if (!save(app, readStock().map((x) => (x.id === e.id ? next : x)))) return;

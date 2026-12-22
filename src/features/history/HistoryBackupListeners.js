@@ -70,7 +70,8 @@ export class HistoryBackupListeners {
                 attendance: storage.getList(STORAGE_KEYS.attendance) || [],
                 agents: storage.getList(STORAGE_KEYS.agents) || [], // agents / brokers (2.31)
                 vehicles: storage.getList(STORAGE_KEYS.vehicles) || [], // rig units: vehicles & machines (2.58)
-                assets: storage.getList(STORAGE_KEYS.assets) || [] // owner only: purchase value + loan (2.62)
+                assets: storage.getList(STORAGE_KEYS.assets) || [], // owner only: purchase value + loan (2.62)
+                dealers: storage.getList(STORAGE_KEYS.dealers) || [] // shops we buy from (2.110)
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);

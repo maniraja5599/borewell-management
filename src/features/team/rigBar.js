@@ -49,7 +49,7 @@ function openPicker(app) {
                     app.showToast?.(`New bills now go to ${r.name}`);
                 }
             }, [
-                el('span', { class: 'tt-tile' }, [icon('truck')]),
+                slot3d('tt-tile', 'rig', 30),
                 el('span', { class: 'tt-row-main' }, [
                     el('strong', { text: r.name }),
                     el('small', { text: `Bills ${r.is_default ? (app.brand?.billPrefix || r.bill_prefix) : r.bill_prefix} · ${statusLine(r)}` })
@@ -61,7 +61,7 @@ function openPicker(app) {
     const overlay = el('div', { class: 'tm-overlay tt-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, [
         el('div', { class: 'tt-sheet is-small', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rigPickTitle' }, [
             el('div', { class: 'tt-head' }, [
-                slot3d('tt-tile is-head', 'truck', 30),
+                slot3d('tt-tile is-head', 'rig', 30),
                 el('div', { class: 'tt-head-txt' }, [
                     el('h2', { id: 'rigPickTitle', text: 'Which rig is this bill for?' }),
                     el('p', { text: 'Each rig has its own bill numbers' })
@@ -89,7 +89,7 @@ export function initRigBar(app) {
         // 2+ rigs: "Which rig?" box at the top of the form (rigPickBox.js) is the one place to pick.
         btn.hidden = !rig || rigBoxNeeded() || (rigs.length < 2 && rig.active);
         if (rig) {
-            btn.replaceChildren(icon('truck'), el('span', { text: rig.name }), icon('chevron-down', 'icon-xs rig-chip-caret'));
+            btn.replaceChildren(slot3d('rig-ic', 'rig', 20), el('span', { text: rig.name }), icon('chevron-down', 'icon-xs rig-chip-caret'));
             btn.setAttribute('aria-label', `Rig: ${rig.name}. Change rig`);
             paintIcons();
         }

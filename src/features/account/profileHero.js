@@ -9,7 +9,7 @@ import { isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
 import { planSummary } from '../team/rigPlan.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { invitePartner } from '../onboarding/playInvite.js';
-import { svg3d } from '../../ui/icons3d.js';
+import { svg3d, slot3d } from '../../ui/icons3d.js';
 import { el } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 
@@ -77,7 +77,7 @@ export function initProfileHero(app) {
             kids.push(el('a', { class: 'acc-chip is-free', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: `🎁 ${plural(d, 'day')} free`, title: 'Free until the end of Early Access' }));
         }
         const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
-        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: () => app.openPlan?.(), text: `🚜 ${pc.text}`, 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }));
+        if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: () => app.openPlan?.(), 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }, [slot3d('acc-chip-ic', 'rig', 16), el('span', { text: pc.text })]));
         if (invitePartner()) {
             const b = el('button', { type: 'button', class: 'acc-chip is-partner', id: 'accPartnerChip', onclick: () => app.openPlayInvite?.(), title: 'You help us launch on Play Store' });
             b.innerHTML = svg3d('medal', 18);

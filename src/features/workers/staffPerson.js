@@ -1,19 +1,21 @@
-// One staff person's page (owner, 20 Dec 2026, canvas "Staff" boards 3–5): tap a name on Staff.
-//   Head: Call · WhatsApp · Edit (Edit = the one staff form).
-//   Big box: advance still to work off (orange) / to pay them (green) / all settled.
-//   Give advance · Pay wages (the one money form), today's attendance, this month's numbers.
-//   Tabs: Account (passbook: every day and every rupee, balance after each line, Share as a picture),
-//         Attendance (month calendar, tap a day to change it), Details (everything from the form).
+// One staff person's ledger (owner, 22 Dec 2026, canvas "Rigs, staff and dealers" L1): tap a name on Staff.
+//   Big box: advance still with them (orange) / to pay them (green) / all settled.
+//   Give advance · Pay wages (the one money form, moneyForm.js).
+//   A month: Earned · Given · Days, then every line newest first with the balance after it. Days of work of
+//   one week are one line; money says how (Cash / UPI / Bank) and who gave it. "Change month" = any month or all.
+//   Bottom: Attendance (month calendar, tap a day to change it) · Details (Call, WhatsApp, everything from the
+//   form) · Share (the ledger as a picture).
 // Numbers: attendanceMath.ledger (the same maths as Attendance & wages).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, currentUser, rigById, getAccess } from '../../cloud/access.js';
 import { el, btn, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { bigBox, totals, periodLine, ledgerRow, ledgerList, footActs, pickFrom, sharePicture, shareCard, SHARE_LINES, dayMon, dayRange, monthName } from '../../ui/ledger.js';
 import { typeOf, workerLabel, wageOn, wageText, todayYmd, EXTRA_FIELDS } from './workersMath.js';
 import { workerAvatar } from './workerLook.js';
-import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, fmtDays, addDays } from './attendanceMath.js';
+import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, groupDays, halfDays, addDays } from './attendanceMath.js';
 import { readWorkers, openEditStaff, setWorkerActive, deleteWorker } from './workersUI.js';
-import { moneyForm } from './moneyForm.js';
+import { openMoneyForm } from './moneyForm.js';
 import { askDeleteEntry } from '../cash/cashUI.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -25,8 +27,7 @@ const showPhone = (p) => (p && p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}
 const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.key, s.label]));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pad = (n) => String(n).padStart(2, '0');
-/** "20 Dec" (the passbook has no room for the year; the month heading and calendar show it). */
-const dayMon = (ymd) => `${Number(ymd.slice(8, 10))} ${MONTHS[Number(ymd.slice(5, 7)) - 1].slice(0, 3)}`;
+const HOW = { cash: 'Cash', upi: 'UPI', bank: 'Bank' };
 
 /** "Advance left ₹4,200" / "To pay ₹2,400" / "Settled" for a balance (Staff list and this page). */
 export function balanceWords(balance) {
@@ -34,38 +35,135 @@ export function balanceWords(balance) {
     if (balance > 0) return { cls: 'is-pay', label: 'To pay', amount: inr(balance) };
     return { cls: 'is-ok', label: 'Settled', amount: inr(0) };
 }
+const afterText = (n) => (n < 0 ? `Advance ${inr(-n)}` : n > 0 ? `To pay ${inr(n)}` : 'Settled');
 
-/** What a passbook line is called. */
-export function lineTitle(l) {
-    if (l.kind === 'day') return STATUS_LABEL[l.status] || 'Day';
-    if (l.kind === 'opening') return 'Advance before joining';
-    return l.kind === 'advance' ? 'Advance given' : 'Wages paid';
-}
-const lineSub = (l) => {
-    if (l.kind === 'day') return l.amount ? 'Wage for the day' : 'No wage';
+/** What one ledger line says (page and picture). */
+export function staffLine(l) {
+    if (l.kind === 'days') {
+        const c = l.count;
+        const sub = [c.present ? `${c.present} present` : '', c.half ? `${c.half} half` : '', c.absent ? `${c.absent} absent` : '', c.holiday ? `${c.holiday} holiday` : ''].filter(Boolean).join(' · ');
+        return { when: dayRange(l.from, l.to), title: l.days ? `Worked ${halfDays(l.days)} day${l.days > 1 ? 's' : ''}` : 'No work', sub, amount: l.amount ? inr(l.amount) : '—', tone: l.amount ? 'ok' : '', after: afterText(l.after) };
+    }
     const e = l.entry;
-    return e ? [e.paidBy === 'upi' ? 'UPI' : e.paidBy === 'bank' ? 'Bank' : 'Cash', e.by?.name ? `by ${e.by.name}` : '', e.note || ''].filter(Boolean).join(' · ') : '';
+    const sub = l.kind === 'opening' ? 'Before joining' : [HOW[e?.paidBy] || 'Cash', e?.holderName ? `from ${e.holderName}` : '', e?.note || ''].filter(Boolean).join(' · ');
+    return { when: dayMon(l.date), title: l.kind === 'wage' ? 'Wages paid' : l.kind === 'opening' ? 'Old advance' : 'Advance', sub, amount: inr(l.amount), tone: 'owe', after: afterText(l.after) };
+}
+
+function balanceBox(w, balance) {
+    const day = wageOn(w);
+    const n = balance < 0 && day > 0 ? Math.ceil(-balance / day) : 0;
+    return bigBox({
+        label: balance < 0 ? `Advance still with ${w.name}` : balance > 0 ? `To pay ${w.name}` : 'All settled',
+        amount: inr(Math.abs(balance)), tone: balance < 0 ? 'owe' : balance > 0 ? 'ok' : '',
+        hint: n ? `About ${n} more day${n === 1 ? '' : 's'} of work clears it` : balance < 0 ? 'Comes off when they work' : balance > 0 ? 'Wages earned and not paid yet' : 'Nothing to give or take'
+    });
+}
+
+/** Opens again by itself when attendance, staff or money changes. */
+function liveSheet(opts, draw) {
+    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
+    const onChange = () => { try { draw(); } catch { /* ignore */ } };
+    const onSaved = (e) => { if ([STORAGE_KEYS.workers, STORAGE_KEYS.attendance, STORAGE_KEYS.cash].includes(e.detail?.key)) onChange(); };
+    const sheet = openSheet({ ...opts, onClose: () => { events.forEach((e) => window.removeEventListener(e, onChange)); window.removeEventListener('drillrig:saved', onSaved); opts.onClose?.(); } });
+    events.forEach((e) => window.addEventListener(e, onChange));
+    window.addEventListener('drillrig:saved', onSaved);
+    return sheet;
+}
+const headFor = (sheet, w) => {
+    const box = sheet.body.closest('.tt-sheet');
+    box.querySelector('h2').textContent = workerLabel(w);
+    box.querySelector('.tt-head .is-head')?.replaceWith(workerAvatar(w, 'tt-tile is-head', 38));
+    sheet.setSub([typeOf(w.type).label, w.rigId ? rigById(w.rigId)?.name : '', wageText(w), !isActive(w) ? 'Inactive' : ''].filter(Boolean).join(' · '));
 };
-const afterText = (n) => (n < 0 ? `Adv ${inr(-n)}` : n > 0 ? `Pay ${inr(n)}` : '₹0');
+const shut = (sheet) => { if (sheet.body.isConnected) sheet.close(); };
+const findW = (id) => readWorkers().find((x) => x.id === id) || null;
 
 let openSheetRef = null;
 export function openStaffPerson(app, workerId) {
     if (!can('workers')) return null;
     if (openSheetRef?.body.isConnected) openSheetRef.close();
-    let tab = 'account';
-    let money = null; // 'advance' | 'wage' while its form is open
+    let month = todayYmd().slice(0, 7); // '' = everything
+    const sheet = liveSheet({ title: 'Staff', ic: 'hard-hat', onClose: () => { openSheetRef = null; } }, () => render());
+    openSheetRef = sheet;
+
+    const give = (w, type, balance) => openMoneyForm(app, w, type, {
+        sub: `${w.name} · ${balance < 0 ? `advance now ${inr(-balance)}` : balance > 0 ? `to pay ${inr(balance)}` : 'all settled'}`,
+        suggested: type === 'wage' && balance > 0 ? balance : '',
+        onSaved: (entry, text) => { if (month && entry.date.slice(0, 7) !== month) month = entry.date.slice(0, 7); sheet.say(text, true); render(); }
+    });
+
+    function row(l) {
+        const t = staffLine(l);
+        // Owner: tap a money line → what it is and Delete (a day of work is changed in Attendance).
+        const more = isOwnerOrLocal() && l.entry ? () => [btn('Delete', { kind: 'danger', ic: 'trash-2', onclick: () => askDeleteEntry(app, l.entry, render) })] : null;
+        return ledgerRow({ ...t, more, cls: `is-${l.kind}` });
+    }
+
+    function changeMonth(all) {
+        const by = new Map();
+        for (const l of all.lines) {
+            const m = l.date.slice(0, 7);
+            const x = by.get(m) || { earned: 0, given: 0 };
+            if (l.kind === 'day') x.earned += l.amount; else x.given += l.amount;
+            by.set(m, x);
+        }
+        const nowM = todayYmd().slice(0, 7);
+        if (!by.has(nowM)) by.set(nowM, { earned: 0, given: 0 });
+        pickFrom({
+            title: 'Which month?', ic: 'calendar-check', value: month,
+            options: [{ key: '', label: 'All months', sub: `${all.lines.length} entr${all.lines.length === 1 ? 'y' : 'ies'}` },
+                ...[...by.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, x]) => ({ key: m, label: monthName(m), sub: `Earned ${inr(x.earned)} · Given ${inr(x.given)}` }))],
+            onPick: (k) => { month = k; render(); }
+        });
+    }
+
+    function render() {
+        const w = findW(workerId);
+        if (!w) { shut(sheet); return; }
+        const att = readAttendance();
+        const cash = readCash();
+        const all = ledger(w, att, cash);
+        const inM = (l) => !month || l.date.startsWith(month);
+        const mine = all.lines.filter(inM);
+        const t = { earned: 0, given: 0, days: 0 };
+        for (const l of mine) { if (l.kind === 'day') { t.earned += l.amount; if (l.status !== 'holiday') t.days += l.status === 'half' ? 0.5 : l.status === 'present' ? 1 : 0; } else t.given += l.amount; }
+        headFor(sheet, w);
+        const lines = groupDays(mine);
+        sheet.body.replaceChildren(...[
+            balanceBox(w, all.balance),
+            can('expenses') ? el('div', { class: 'lg-acts' }, [
+                btn('Give advance', { cls: 'is-give', onclick: () => give(w, 'advance', all.balance) }),
+                btn('Pay wages', { kind: 'pri', onclick: () => give(w, 'wage', all.balance) })
+            ]) : null,
+            periodLine(month ? monthName(month) : 'All months', 'Change month', () => changeMonth(all)),
+            totals([['Earned', inr(t.earned), 'ok'], ['Given', inr(t.given), 'owe'], ['Days', halfDays(t.days)]]),
+            ledgerList(lines, row, { empty: all.lines.length ? 'Nothing in this month. Tap Change month to see the others.' : 'Nothing yet. Mark attendance or give an advance and it shows here.' }),
+            footActs([
+                { text: 'Attendance', onclick: () => openStaffDays(app, workerId) },
+                { text: 'Details', onclick: () => openStaffDetails(app, workerId, { onGone: () => shut(sheet) }) },
+                { text: 'Share', onclick: () => share(w, all.balance, lines) }
+            ])
+        ].filter(Boolean));
+        paintIcons();
+    }
+
+    function share(w, balance, lines) {
+        const rows = lines.slice(0, SHARE_LINES).flatMap((l) => ledgerRow(staffLine(l)));
+        sharePicture(app, sheet, shareCard({
+            company: getAccess()?.companyName || app?.brand?.name, name: `${workerLabel(w)} · ${month ? monthName(month) : 'All months'} · on ${shortDate(todayYmd())}`,
+            box: balanceBox(w, balance), rows, note: lines.length > SHARE_LINES ? `Last ${SHARE_LINES} lines` : ''
+        }), `${w.name.replace(/[^\w]+/g, '-') || 'staff'}-account.png`, `${w.name} account`);
+    }
+
+    render();
+    return sheet;
+}
+
+/** Attendance of one person: today, and the month calendar (tap a day to change it). */
+export function openStaffDays(app, workerId) {
     let month = todayYmd().slice(0, 7);
     let pickDay = null;
-    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
-    const onChange = () => { try { render(); } catch { /* ignore */ } };
-    const onSaved = (e) => { if ([STORAGE_KEYS.workers, STORAGE_KEYS.attendance, STORAGE_KEYS.cash].includes(e.detail?.key)) onChange(); };
-    const sheet = openSheet({
-        title: 'Staff', ic: 'hard-hat',
-        onClose: () => { events.forEach((e) => window.removeEventListener(e, onChange)); window.removeEventListener('drillrig:saved', onSaved); openSheetRef = null; }
-    });
-    openSheetRef = sheet;
-    events.forEach((e) => window.addEventListener(e, onChange));
-    window.addEventListener('drillrig:saved', onSaved);
+    const sheet = liveSheet({ title: 'Attendance', ic: 'calendar-check' }, () => render());
     const me = () => currentUser() || LOCAL_HOLDER;
 
     function setMark(w, date, status) {
@@ -75,103 +173,14 @@ export function openStaffPerson(app, workerId) {
         render();
     }
 
-    function head(w) {
-        const call = w.phone ? el('a', { class: 'sp-act', href: `tel:+91${w.phone}` }, [icon('phone'), el('span', { text: 'Call' })]) : null;
-        const wa = w.phone ? el('a', { class: 'sp-act', href: `https://wa.me/91${w.phone}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'WhatsApp' })]) : null;
-        const edit = el('button', { type: 'button', class: 'sp-act', onclick: () => openEditStaff(app, w, { onDone: render }) }, [icon('pencil'), el('span', { text: 'Edit' })]);
-        return el('div', { class: 'sp-acts' }, [call, wa, edit].filter(Boolean));
-    }
-
-    function balanceBox(w, all) {
-        const b = balanceWords(all.balance);
-        const day = wageOn(w);
-        const hint = all.balance < 0 && day > 0 ? `About ${Math.ceil(-all.balance / day)} more day${Math.ceil(-all.balance / day) === 1 ? '' : 's'} of work clears it`
-            : all.balance > 0 ? 'Wages earned and not paid yet' : 'Nothing to give or take';
-        return el('div', { class: `sp-bal ${b.cls}` }, [
-            el('small', { text: all.balance < 0 ? 'Advance still to work off' : all.balance > 0 ? `To pay ${w.name}` : 'All settled' }),
-            el('strong', { text: b.amount }),
-            el('span', { text: hint })
-        ]);
-    }
-
-    function moneyPart(w, all) {
-        if (!can('expenses')) return null;
-        if (money) {
-            return moneyForm(app, w, money, {
-                suggested: money === 'wage' && all.balance > 0 ? all.balance : '',
-                onCancel: () => { money = null; render(); },
-                onSaved: (entry, text) => { money = null; sheet.say(text, true); render(); }
-            });
-        }
-        return el('div', { class: 'tt-acts is-two' }, [
-            btn('Give advance', { ic: 'hand-coins', cls: 'sp-adv', onclick: () => { money = 'advance'; render(); } }),
-            btn('Pay wages', { kind: 'pri', ic: 'indian-rupee', onclick: () => { money = 'wage'; render(); } })
-        ]);
-    }
-
     function todayPart(w) {
         if (!isActive(w)) return null;
         const t = todayYmd();
         const st = readAttendance().find((a) => a && !a.deleted && a.workerId === w.id && a.date === t)?.status || '';
         return el('div', { class: 'tt-card sp-today' }, [
             el('span', { class: 'tt-mini', text: `Today · ${shortDate(t)}` }),
-            seg(`spToday${w.id.slice(-6)}`, STATUSES.map((s) => ({ key: s.key, label: s.key === 'half' ? 'Half' : s.label })), st === 'none' ? '' : st, (v) => setMark(w, t, v))
+            seg(`spToday${String(w.id || '').slice(-6)}`, STATUSES.map((s) => ({ key: s.key, label: s.key === 'half' ? 'Half' : s.label })), st === 'none' ? '' : st, (v) => setMark(w, t, v))
         ]);
-    }
-
-    function monthStats(w, att, cash) {
-        const t = todayYmd();
-        const m = ledger(w, att, cash, { from: `${t.slice(0, 8)}01`, until: t });
-        const box = (k, v, cls = '') => el('div', { class: 'sp-st' }, [el('small', { text: k }), el('strong', { class: cls, text: v })]);
-        return el('div', {}, [
-            el('span', { class: 'sf-sec', text: MONTHS[Number(t.slice(5, 7)) - 1] }),
-            el('div', { class: 'sp-stats' }, [
-                box('Days', fmtDays(m.days)),
-                box('Earned', inr(m.earned)),
-                box('Advance', inr(m.advances), 'is-owe'),
-                box('Paid', inr(m.paid))
-            ])
-        ]);
-    }
-
-    function accountRows(all, max = 200) {
-        // Owner: tap an advance / wages line → 🗑 under it (22 Dec 2026; a day is changed in Attendance).
-        const owner = isOwnerOrLocal();
-        return all.lines.slice(0, max).flatMap((l) => {
-            const line = plainLine(l);
-            if (!owner || !l.entry) return [line];
-            const acts = el('div', { class: 'sp-line-acts', hidden: true }, [btn('Delete', { kind: 'danger', ic: 'trash-2', onclick: () => askDeleteEntry(app, l.entry, render) })]);
-            const flip = () => { acts.hidden = !acts.hidden; line.setAttribute('aria-expanded', String(!acts.hidden)); };
-            line.classList.add('is-tap');
-            line.setAttribute('role', 'button');
-            line.setAttribute('tabindex', '0');
-            line.setAttribute('aria-expanded', 'false');
-            line.addEventListener('click', flip);
-            line.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-            return [line, acts];
-        });
-    }
-
-    function plainLine(l) {
-        return el('div', { class: `sp-line is-${l.kind}` }, [
-            el('span', { class: 'sp-d', text: dayMon(l.date) }),
-            el('span', { class: 'sp-w' }, [el('strong', { text: lineTitle(l) }), lineSub(l) ? el('small', { text: lineSub(l) }) : null]),
-            el('span', { class: 'sp-a', text: l.amount ? inr(l.amount) : '—' }),
-            el('span', { class: `sp-after ${l.after < 0 ? 'is-owe' : l.after > 0 ? 'is-pay' : ''}`, text: afterText(l.after) })
-        ]);
-    }
-
-    function accountTab(w, all) {
-        if (!all.lines.length) return [el('p', { class: 'tt-empty', text: 'Nothing yet. Mark attendance or give an advance and it shows here.' })];
-        return [
-            el('div', { class: 'tt-card sp-book' }, [
-                el('div', { class: 'sp-line is-head' }, [el('span', { text: 'Date' }), el('span', { text: 'What' }), el('span', { class: 'sp-a', text: 'Amount' }), el('span', { class: 'sp-after', text: 'Balance' })]),
-                ...accountRows(all)
-            ]),
-            el('p', { class: 'ca-note', text: 'Advance given → advance goes up. Each day of work → the day’s wage comes off the advance. When the advance is 0, wages add up to pay.' }),
-            isOwnerOrLocal() && all.lines.some((l) => l.entry) ? el('p', { class: 'ca-note', text: 'Added by mistake? Tap the advance or wages line, then Delete.' }) : null,
-            btn('Share as picture', { ic: 'share-2', cls: 'tt-wide', onclick: () => shareAccount(app, w, all, sheet) })
-        ];
     }
 
     function attendanceTab(w, att) {
@@ -179,7 +188,7 @@ export function openStaffPerson(app, workerId) {
         const days = new Date(y, m, 0).getDate();
         const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
         const t = todayYmd();
-        const marks = new Map(att.filter((a) => a && !a.deleted && a.workerId === w.id && a.date.startsWith(month) && a.status !== 'none').map((a) => [a.date, a.status]));
+        const marks = new Map(att.filter((a) => a && !a.deleted && a.workerId === w.id && String(a.date || '').startsWith(month) && a.status !== 'none').map((a) => [a.date, a.status]));
         const count = { present: 0, half: 0, absent: 0, holiday: 0 };
         marks.forEach((s) => { if (s in count) count[s] += 1; });
         const cells = [];
@@ -209,14 +218,36 @@ export function openStaffPerson(app, workerId) {
                 ]),
                 pickDay ? el('div', { class: 'sp-cal-pick' }, [
                     el('span', { class: 'tt-mini', text: shortDate(pickDay) }),
-                    seg(`spDay${w.id.slice(-6)}`, [...STATUSES.map((s) => ({ key: s.key, label: s.key === 'half' ? 'Half' : s.label })), { key: 'none', label: 'Clear' }], marks.get(pickDay) || '', (v) => setMark(w, pickDay, v))
+                    seg(`spDay${String(w.id || '').slice(-6)}`, [...STATUSES.map((s) => ({ key: s.key, label: s.key === 'half' ? 'Half' : s.label })), { key: 'none', label: 'Clear' }], marks.get(pickDay) || '', (v) => setMark(w, pickDay, v))
                 ]) : el('p', { class: 'ca-note', text: 'Tap a day to change it.' })
             ])
         ];
     }
 
+    function render() {
+        const w = findW(workerId);
+        if (!w) { shut(sheet); return; }
+        sheet.setSub(workerLabel(w));
+        sheet.body.replaceChildren(...[todayPart(w), ...attendanceTab(w, readAttendance())].filter(Boolean));
+        paintIcons();
+    }
+    render();
+    return sheet;
+}
+
+/** Everything about one person: Call, WhatsApp, Edit, their details, Make inactive, Delete. */
+export function openStaffDetails(app, workerId, { onGone } = {}) {
+    const sheet = liveSheet({ title: 'Details', ic: 'hard-hat' }, () => render());
+
+    function head(w) {
+        const call = w.phone ? el('a', { class: 'sp-act', href: `tel:+91${w.phone}` }, [icon('phone'), el('span', { text: 'Call' })]) : null;
+        const wa = w.phone ? el('a', { class: 'sp-act', href: `https://wa.me/91${w.phone}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'WhatsApp' })]) : null;
+        const edit = el('button', { type: 'button', class: 'sp-act', onclick: () => openEditStaff(app, w, { onDone: render }) }, [icon('pencil'), el('span', { text: 'Edit' })]);
+        return el('div', { class: 'sp-acts' }, [call, wa, edit].filter(Boolean));
+    }
+
     function detailsTab(w) {
-        const rig = w.rigId ? rigById(w.rigId)?.name || 'Old rig' : 'Office / no rig';
+        const rig = w.rigId ? rigById(w.rigId)?.name || 'Old rig' : 'Office';
         const kv = (k, v) => (v ? el('div', { class: 'sp-kv' }, [el('span', { text: k }), el('strong', { text: v })]) : null);
         const wages = (w.wages || []).map((x) => `${Number(x.perMonth) ? `₹${Number(x.perMonth).toLocaleString('en-IN')}/month` : `₹${Number(x.perDay || 0).toLocaleString('en-IN')}/day`} from ${shortDate(x.from)}`).reverse().join(' · ');
         const rows = [
@@ -233,78 +264,23 @@ export function openStaffPerson(app, workerId) {
         const left = !isActive(w);
         return [
             el('div', { class: 'tt-card sp-kvs' }, rows),
-            el('div', { class: 'tt-acts is-two' }, [
-                btn('Edit details', { ic: 'pencil', onclick: () => openEditStaff(app, w, { onDone: render }) }),
+            el('div', { class: 'tt-acts' }, [
                 btn(left ? 'Make active' : 'Make inactive', {
                     ic: left ? 'user-check' : 'user-x',
                     onclick: () => { setWorkerActive(app, w, left); sheet.say(left ? `${w.name} is active again.` : `${w.name} is inactive: not on the attendance list. Their record and wages stay.`, true); render(); }
                 })
             ]),
-            isOwnerOrLocal() ? btn('Delete', { kind: 'danger', ic: 'trash-2', cls: 'tt-wide', onclick: () => deleteWorker(app, w, { onDone: () => sheet.close() }) }) : null
+            isOwnerOrLocal() ? btn('Delete', { kind: 'danger', ic: 'trash-2', cls: 'tt-wide', onclick: () => deleteWorker(app, w, { onDone: () => { shut(sheet); onGone?.(); } }) }) : null
         ];
     }
 
     function render() {
-        const w = readWorkers().find((x) => x.id === workerId);
-        if (!w) { sheet.close(); return; }
-        const att = readAttendance();
-        const cash = readCash();
-        const all = ledger(w, att, cash);
-        sheet.body.closest('.tt-sheet').querySelector('h2').textContent = workerLabel(w);
-        sheet.body.closest('.tt-sheet').querySelector('.tt-head .is-head')?.replaceWith(workerAvatar(w, 'tt-tile is-head', 38));
-        sheet.setSub([typeOf(w.type).label, w.rigId ? rigById(w.rigId)?.name : '', wageText(w), !isActive(w) ? 'Inactive' : ''].filter(Boolean).join(' · '));
-        sheet.body.replaceChildren(...[
-            head(w),
-            balanceBox(w, all),
-            moneyPart(w, all),
-            todayPart(w),
-            monthStats(w, att, cash),
-            seg('spTab', [{ key: 'account', label: 'Account' }, { key: 'attendance', label: 'Attendance' }, { key: 'details', label: 'Details' }], tab, (v) => { tab = v; render(); }),
-            ...(tab === 'account' ? accountTab(w, all) : tab === 'attendance' ? attendanceTab(w, att) : detailsTab(w))
-        ].filter(Boolean));
+        const w = findW(workerId);
+        if (!w) { shut(sheet); onGone?.(); return; }
+        headFor(sheet, w);
+        sheet.body.replaceChildren(...[head(w), ...detailsTab(w)].filter(Boolean));
         paintIcons();
     }
     render();
     return sheet;
-}
-
-/** The account as a picture (WhatsApp it to the person): last 40 lines and the balance. */
-async function shareAccount(app, w, all, sheet) {
-    if (typeof html2canvas === 'undefined') { sheet.say('Picture maker not loaded yet. Check the internet and try again.'); return; }
-    const b = balanceWords(all.balance);
-    const card = el('div', { class: 'sp-share' }, [
-        el('div', { class: 'sp-share-h' }, [el('strong', { text: getAccess()?.companyName || 'Account' }), el('span', { text: `${workerLabel(w)} · ${shortDate(todayYmd())}` })]),
-        el('div', { class: `sp-bal ${b.cls}` }, [el('small', { text: all.balance < 0 ? 'Advance still to work off' : all.balance > 0 ? `To pay ${w.name}` : 'All settled' }), el('strong', { text: b.amount })]),
-        el('div', { class: 'sp-book' }, [
-            el('div', { class: 'sp-line is-head' }, [el('span', { text: 'Date' }), el('span', { text: 'What' }), el('span', { class: 'sp-a', text: 'Amount' }), el('span', { class: 'sp-after', text: 'Balance' })]),
-            ...accountRowsPlain(all.lines.slice(0, 40))
-        ])
-    ]);
-    const host = el('div', { class: 'sp-share-host' }, [card]);
-    document.body.appendChild(host);
-    try {
-        // eslint-disable-next-line no-undef
-        const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', logging: false });
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-        const name = `${w.name.replace(/[^\w]+/g, '-')}-account.png`;
-        const file = blob ? new File([blob], name, { type: 'image/png' }) : null;
-        if (file && navigator.canShare?.({ files: [file] })) {
-            try { await navigator.share({ files: [file], title: `${w.name} account` }); } catch { /* closed */ }
-        } else if (blob) {
-            const a = el('a', { href: URL.createObjectURL(blob), download: name });
-            document.body.appendChild(a); a.click(); a.remove();
-            app?.showToast?.('Picture saved');
-        }
-    } catch {
-        sheet.say('Could not make the picture. Try again.');
-    } finally { host.remove(); }
-}
-
-function accountRowsPlain(lines) {
-    return lines.map((l) => el('div', { class: `sp-line is-${l.kind}` }, [
-        el('span', { class: 'sp-d', text: dayMon(l.date) }),
-        el('span', { class: 'sp-w' }, [el('strong', { text: lineTitle(l) })]),
-        el('span', { class: 'sp-a', text: l.amount ? inr(l.amount) : '—' }),
-        el('span', { class: `sp-after ${l.after < 0 ? 'is-owe' : l.after > 0 ? 'is-pay' : ''}`, text: afterText(l.after) })
-    ]));
 }

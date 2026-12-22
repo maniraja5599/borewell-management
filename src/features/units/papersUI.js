@@ -10,6 +10,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, can, currentUser, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
@@ -135,11 +136,7 @@ export function openPapers(app, { rigId = null } = {}) {
         const noDate = ids.reduce((n, id) => n + vehiclesOf(list, id).reduce((m, v) => m + papersOf(v, list).filter((p) => !p.till).length, 0), 0);
         sheet.setSub(all.length ? `${all.length} paper${all.length === 1 ? '' : 's'} · nearest date first` : 'No dates yet');
         sheet.body.replaceChildren(...[
-            rigs.length > 1 ? el('div', { class: 'tt-chips un-chips', role: 'radiogroup' }, [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))].map((o) => {
-                const r = el('input', { type: 'radio', name: 'ppRigSel', value: o.key, checked: o.key === sel });
-                r.addEventListener('change', () => { sel = o.key; render(); });
-                return el('label', { class: 'tt-chip' }, [r, el('span', { text: o.label })]);
-            })) : null,
+            rigs.length > 1 ? rigPick('ppRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], sel, (k) => { sel = k; render(); }) : null,
             ...groups.map(([name, rows, cls]) => el('div', { class: `tt-card pp-group ${cls}` }, [label(name, rows.length), ...rows.map((x) => row(x, list, today))])),
             !all.length ? el('p', { class: 'tt-empty', text: 'No paper dates yet. Add them from Menu → Rigs & vehicles (Edit on each vehicle).' }) : null,
             noDate ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: `${noDate} paper${noDate === 1 ? '' : 's'} without a date. Add the dates with Edit on each vehicle.` })]) : null,

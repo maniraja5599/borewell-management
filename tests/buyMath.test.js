@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-    initials, nameColor, dealerNames, lastPrices, suggestPrice, lastFrom, dueOf, dealerYear,
-    billTotal, itemsText, checkItem, makeBuy, bestValue, dealerPhone, setDealerPhone
+    initials, nameColor, lastPrices, suggestPrice, lastFrom,
+    billTotal, itemsText, checkItem, makeBuy, bestValue
 } from '../src/features/tools/buyMath.js';
 
 const now = new Date('2026-12-15T10:00:00Z');
@@ -22,13 +22,6 @@ describe('names', () => {
         expect(initials('')).toBe('?');
         expect(nameColor('Balaji Traders')).toBe(nameColor('balaji  traders'));
     });
-    it('distributors: newest first, one per name (any case), owner list included', () => {
-        const n = dealerNames({ tools, saved: [{ name: 'New Shop', phone: '9' }] });
-        expect(n).toEqual(['Balaji Traders', 'Sri Murugan', 'New Shop']);
-    });
-    it('pipe shops only when asked for', () => {
-        expect(dealerNames({ tools: [], stock: [{ type: 'purchase', note: 'Pipe Mart', date: '2026-12-10' }] })).toEqual(['Pipe Mart']);
-    });
 });
 
 describe('prices', () => {
@@ -46,19 +39,6 @@ describe('prices', () => {
     it('last thing bought from a distributor', () => {
         expect(lastFrom(tools, 'Balaji Traders')).toEqual({ date: '2026-12-05', brand: 'Atlas', kind: 'hammer', price: 38000 });
         expect(lastFrom(tools, 'Nobody')).toBeNull();
-    });
-});
-
-describe('due and year', () => {
-    const cash = [{ type: 'expense', amount: 10000, dealer: 'Balaji Traders', dealerPay: true }, { type: 'expense', amount: 9200, dealer: 'Balaji Traders' }];
-    it('due = pay-later items − dues paid (paid-now bills do not count)', () => {
-        expect(dueOf('Balaji Traders', { tools, cash })).toBe(8700 + 38000 - 10000);
-        expect(dueOf('Sri Murugan', { tools, cash })).toBe(0);
-        expect(dueOf('Balaji Traders', { tools, cash: [{ amount: 999999, dealer: 'Balaji Traders', dealerPay: true }] })).toBe(0);
-    });
-    it('this year', () => {
-        const y = dealerYear('Balaji Traders', { tools, cash, year: '2026' });
-        expect(y).toMatchObject({ bits: 3, hammers: 1, total: 9200 + 9000 + 8700 + 38000, due: 36700 });
     });
 });
 
@@ -89,6 +69,8 @@ describe('the bill', () => {
     it('paid now has no payLater flag', () => {
         const r = makeBuy({ dealer: 'X', date: '2026-12-15', items: [items[0]], rigId: 'r1' }, { tools, now });
         expect(r.tools[0].payLater).toBeUndefined();
+        expect(r.tools[0].billNo).toBeUndefined();
+        expect(makeBuy({ dealer: 'X', date: '2026-12-15', items: [items[0]], rigId: 'r1', billNo: ' 12/A ', buyId: 'buy_1' }, { tools, now }).tools[0]).toMatchObject({ billNo: '12/A', buyId: 'buy_1' });
     });
     it('errors: nothing added, pay later without a distributor, future date, bad item', () => {
         expect(makeBuy({ dealer: 'X', items: [], rigId: 'r1' }, { now }).error).toMatch(/Add a bit/);
@@ -103,21 +85,6 @@ describe('best value', () => {
         const rows = bestValue([{ brand: 'Mission', n: 2, avgFt: 2850, perFt: 3.2 }, { brand: 'KB', n: 1, avgFt: 1900, perFt: 3.7 }], tools, 'bit', '6.5');
         expect(rows[0].cheapest).toBe('Balaji Traders');
         expect(rows[1].cheapest).toBeNull();
-    });
-});
-
-describe('distributor phone (on their tools, so managers can save it)', () => {
-    it('saves on every tool from that distributor; reads it back; any case', () => {
-        const r = setDealerPhone(tools, 'balaji traders', '98765 43210', now);
-        expect(r.tools.filter((t) => t.fromPhone === '9876543210')).toHaveLength(4);
-        expect(r.tools.find((t) => t.code === 'KB-2').fromPhone).toBeUndefined();
-        expect(dealerPhone(r.tools, 'Balaji Traders')).toBe('9876543210');
-        expect(dealerPhone(tools, 'Balaji Traders')).toBe('');
-    });
-    it('short number refused; empty clears', () => {
-        expect(setDealerPhone(tools, 'Balaji Traders', '12345').error).toMatch(/10-digit/);
-        const r = setDealerPhone(setDealerPhone(tools, 'Balaji Traders', '9876543210', now).tools, 'Balaji Traders', '', now);
-        expect(dealerPhone(r.tools, 'Balaji Traders')).toBe('');
     });
 });
 

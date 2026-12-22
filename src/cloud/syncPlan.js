@@ -17,9 +17,10 @@ export const SETTING_IDS = ['brand', 'rates', 'rateProfiles', 'savedExtras', 'sa
  *   cash   — expenses, diesel, cash in, hand-overs (migration 0016)
  *   attendance — one worker, one day (migration 0017)
  *   agent  — agents / brokers, with the money given to them in `payments` (migration 0021)
+ *   dealer — shops we buy from: name, mobile, place, old balance (migration 0045)
  * A new list kind is added here, in STORAGE_KEYS / BIG_LISTS, and on the server.
  */
-export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets' });
+export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers' });
 export const LIST_NAMES = Object.freeze(Object.values(LIST_KINDS));
 
 /** Fast 53-bit string hash (cyrb53). Plenty for change detection. */

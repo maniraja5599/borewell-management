@@ -110,33 +110,36 @@ await step('S4 Add staff: name and mobile a must, Aadhaar 12 digits, per month, 
     const row = await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Murugan/.test(b.innerText))?.innerText.replace(/\s+/g, ' '));
     check('S4h Murugan in the list: "₹15,000/month", "Advance left ₹5,000"', /₹15,000\/month/.test(row || '') && /Advance left ₹5,000/.test(row || ''), row);
 });
-await step('S5a Tap a name: page with To pay, Give advance → advance left, Account passbook, calendar, details', async () => {
+await step('S5a Tap a name: the ledger. Give advance → advance still with them; attendance; details (canvas L1, L2, 22 Dec 2026)', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Kumar/.test(b.innerText)).click()); await wait(500);
     let t = await top();
-    check('S5a Kumar page: Call/WhatsApp hidden without mobile, Edit, "To pay Kumar ₹900", Give advance, Pay wages, Account/Attendance/Details',
-        /Kumar · W1/.test(t) && /Edit/.test(t) && !/WhatsApp/.test(t) && /To pay Kumar/.test(t) && /₹900/.test(t) && /Give advance/.test(t) && /Pay wages/.test(t) && /Account/.test(t) && /Details/.test(t), t);
+    check('S5a Kumar page: "To pay Kumar ₹900", Give advance, Pay wages, Earned / Given / Days, Attendance / Details / Share',
+        /Kumar · W1/.test(t) && /To pay Kumar\s+₹900/.test(t) && /Give advance/.test(t) && /Pay wages/.test(t) && /Earned\s+₹900/.test(t) && /Given\s+₹0/.test(t) && /Days\s+1/.test(t) && /Attendance/.test(t) && /Details/.test(t) && /Share/.test(t), t);
     const probs = await popupProblems('Kumar · W1');
     check('S5b nothing overlapping on the person page', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/s5-person.png` });
     await clickIn(/^Give advance$/); await wait(300);
     await type('.tt-sheet:last-of-type input[id^="atAmt"]', '3000');
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-form .tt-btn.is-pri')].find((b) => /Give advance/.test(b.innerText)).click()); await wait(400);
+    const f = await app(() => ({ go: document.querySelector('.at-save').innerText.trim(), who: document.querySelector('.lg-whobox')?.hidden, txt: [...document.querySelectorAll('.tt-sheet')].pop().innerText }));
+    check('S5c form: "Save ₹3,000 advance", one person = no "Who gave" question, says whose cash goes down', f.go === 'Save ₹3,000 advance' && f.who === true && /₹3,000 goes out of your cash in hand/.test(f.txt), f);
+    await app(() => { const b = document.querySelector('.at-save'); b.click(); b.click(); }); await wait(500);
+    const n = await app(() => window.boreBillApp.loadFromStorage('borebill_cash', []).filter((e) => e.type === 'advance' && e.workerId === 'w1').length);
     t = await top();
-    check('S5c after ₹3,000 advance: "Advance still to work off ₹2,100", about 3 more days', /Advance still to work off/.test(t) && /₹2,100/.test(t) && /About 3 more days/.test(t), t);
-    const book = await app(() => [...document.querySelectorAll('.tt-sheet .sp-book .sp-line:not(.is-head)')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
-    check('S5d Account: "Advance given ₹3,000 Adv ₹2,100" on top, then "Present ₹900 Pay ₹900"', /Advance given .*₹3,000 Adv ₹2,100/.test(book[0] || '') && /Present .*₹900 Pay ₹900/.test(book[1] || ''), book);
-    check('S5e Share as picture button', /Share as picture/.test(t), t);
-    await pickSeg('spTab', 'Attendance'); await wait(300);
+    check('S5c2 two quick taps save one advance: "Advance still with Kumar ₹2,100", about 3 more days', n === 1 && /Advance still with Kumar\s+₹2,100/.test(t) && /About 3 more days/.test(t), { n, t });
+    const book = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.lg-row')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+    check('S5d lines: Advance ₹3,000 on top with Advance ₹2,100 after it, then Worked 1 day ₹900, To pay ₹900', /Advance Cash.* ₹3,000 Advance ₹2,100/.test(book[0] || '') && /Worked 1 day .*₹900 To pay ₹900/.test(book[1] || ''), book);
+    await clickIn(/^Attendance$/); await wait(400);
     const cal = await app(() => ({ present: document.querySelectorAll('.tt-sheet .sp-cal-d.is-present').length, key: document.querySelector('.sp-cal-key')?.innerText.replace(/\s+/g, ' ') }));
     check('S5f Attendance: calendar with today green, "Present 1"', cal.present === 1 && /Present 1/.test(cal.key), cal);
     await app(() => document.querySelector('.tt-sheet .sp-cal-d.is-present').click()); await wait(200);
     await pickSeg(await app(() => document.querySelector('.sp-cal-pick input').name), 'Absent'); await wait(400);
+    await closeTop(); await wait(300);
     t = await top();
-    check('S5g today changed to Absent: advance left ₹3,000', /₹3,000/.test(t) && /Advance still to work off/.test(t), t);
-    await pickSeg('spTab', 'Details'); await wait(300);
+    check('S5g today changed to Absent: the ledger under it already says advance ₹3,000', /Advance still with Kumar\s+₹3,000/.test(t), t);
+    await clickIn(/^Details$/); await wait(400);
     t = await top();
-    check('S5h Details: Work Operator, Edit details, Make inactive, Delete (owner)', /Operator/.test(t) && /Edit details/.test(t) && /Make inactive/.test(t) && /Delete/.test(t), t);
-    await clickIn(/^Edit details$/); await wait(400);
+    check('S5h Details: Work Operator, no Call / WhatsApp without a mobile, Edit, Make inactive, Delete (owner)', /Operator/.test(t) && !/WhatsApp/.test(t) && /Edit/.test(t) && /Make inactive/.test(t) && /Delete/.test(t), t);
+    await clickIn(/^Edit/); await wait(400);
     const h = await sheets();
     const same = await app(() => !!document.querySelector('.tt-sheet:last-of-type .sf-form') || !![...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sf-form'));
     check('S5i Edit opens the same staff form ("Edit Kumar")', h.pop() === 'Edit Kumar' && same, h);
@@ -152,7 +155,8 @@ await step('S6 Bits & hammers purchase: + Bit opens a small popup on top; Add to
     await app(() => window.boreBillApp.openStock()); await wait(400);
     await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await clickIn(/^Add purchase$/); await wait(400);
-    await app(() => [...document.querySelectorAll('.bb-dc')].find((x) => /Balaji/.test(x.innerText)).click()); await wait(200);
+    await app(() => document.querySelector('.lg-from').click()); await wait(300);
+    await app(() => [...document.querySelectorAll('.tt-pick')].find((x) => /Balaji/.test(x.innerText)).click()); await wait(300);
     await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][0].click()); await wait(400);
     const r = await app(() => {
         const pop = document.querySelector('.tt-sheet.bb-item-sheet');
@@ -239,6 +243,6 @@ await step('S9 two rigs, all workers in the Office: Mark attendance opens on Off
     await closeTop(); await wait(300);
     await clickIn(/^Add staff$/); await wait(400);
     const rig = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), add: !!s.querySelector('.sf-rigs .sf-chip-add') }; });
-    check('S9b Add staff (owner, 2 rigs): Rig 1 / Rig 2 / Office chips; no Add rig here (only in Rigs & vehicles)', rig.rigs.join('|') === 'Rig 1|Rig 2|Office / no rig' && !rig.add, rig);
+    check('S9b Add staff (owner, 2 rigs): Rig 1 / Rig 2 / Office chips; no Add rig here (only in Rigs & vehicles)', rig.rigs.join('|') === 'Rig 1|Rig 2|Office' && !rig.add, rig);
 });
 await finish();

@@ -6,6 +6,7 @@
 // only ~1,500 bills; IndexedDB holds 50,000+ comfortably. Where IndexedDB is unavailable
 // (some private modes), everything falls back to localStorage exactly as before.
 import { createBigStore, idbBackend } from './bigStore.js';
+import { repairList } from './sanitize.js';
 
 export const STORAGE_KEYS = Object.freeze({
     // Business data (will move to the cloud, per company)
@@ -19,6 +20,7 @@ export const STORAGE_KEYS = Object.freeze({
     agents: 'borebill_agents',
     vehicles: 'borebill_vehicles',          // vehicles & machines of each rig unit, plus one set-up record per rig (features/units)
     assets: 'borebill_assets',              // owner only: purchase value + loan EMI of each rig unit (features/units, 0031)
+    dealers: 'borebill_dealers',            // shops we buy from: mobile, place, old balance (features/dealers, 0045)
     rateProfiles: 'borebill_rate_profiles',
     rates: 'borebill_rates',
     brand: 'borebill_brand',                // company profile, bill counters, terms
@@ -45,7 +47,8 @@ const BIG = {
     [STORAGE_KEYS.attendance]: 'attendance',
     [STORAGE_KEYS.agents]: 'agents',
     [STORAGE_KEYS.vehicles]: 'vehicles',
-    [STORAGE_KEYS.assets]: 'assets'
+    [STORAGE_KEYS.assets]: 'assets',
+    [STORAGE_KEYS.dealers]: 'dealers'
 };
 export const isBigKey = (key) => Object.prototype.hasOwnProperty.call(BIG, key);
 
@@ -195,7 +198,7 @@ export const storage = {
         if (big && isBigKey(key)) return big.get(BIG[key]);
         try {
             const v = JSON.parse(this.getRaw(key) || '[]');
-            return Array.isArray(v) ? v : [];
+            return isBigKey(key) ? repairList(BIG[key], v) : Array.isArray(v) ? v : [];
         } catch { return []; }
     },
 

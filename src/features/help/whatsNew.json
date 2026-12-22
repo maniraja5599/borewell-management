@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.110.0",
+        "date": "2026-12-23",
+        "headline": "Quick menu, and accounts for staff and dealers",
+        "items": [
+            {
+                "icon": "list-checks",
+                "title": "Quick menu",
+                "text": "The pages you use most are always on top of Home. On other pages tap the box button. Edit chooses what is there."
+            },
+            {
+                "icon": "hard-hat",
+                "title": "Staff account",
+                "text": "Work, advances and payments of each person in one list, with who gave the money and how."
+            },
+            {
+                "icon": "store",
+                "title": "Dealers",
+                "text": "What you bought, paid and owe at each shop. Pipes, bits and other items together."
+            },
+            {
+                "icon": "rig",
+                "title": "10 rigs or more",
+                "text": "Pick a rig from a list with search. New pictures for the rig and the support lorry."
+            }
+        ]
+    },
+    {
         "version": "2.109.0",
         "date": "2026-12-22",
         "headline": "Free days for friends, and a new Home",

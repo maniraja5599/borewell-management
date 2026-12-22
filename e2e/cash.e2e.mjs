@@ -282,7 +282,7 @@ await step('D3 Staff advance: pick Kumar → the one money form → in Expenses 
     const names = await app(() => [...document.querySelectorAll('.smp-p strong')].map((x) => x.textContent.trim()));
     await app(() => [...document.querySelectorAll('.smp-p')].find((b) => /Kumar/.test(b.innerText))?.click()); await wait(300);
     await app(() => { const i = document.querySelector('.tt-sheet input[id^="atAmt"]'); i.value = '1500'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-form .tt-btn.is-pri')].pop()?.click()); await wait(500);
+    await app(() => document.querySelector('.at-save').click()); await wait(500);
     const t = await topText();
     const saved = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash') || []).find((e) => e.type === 'advance' && e.workerId === 'wkr_kumar'));
     await app(() => [...document.querySelectorAll('.tt-sheet .tt-list .tt-item')].find((x) => /Advance to Kumar/.test(x.innerText))?.querySelector('.tt-row')?.click()); await wait(300);

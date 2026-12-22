@@ -39,17 +39,6 @@ export function dieselMonth(cash, bills, { month, rigId = null, rigOf } = {}) {
     };
 }
 
-/** Shop names from earlier purchases (the note), most used first. */
-export function shopNames(entries, limit = 4) {
-    const n = new Map();
-    for (const e of entries || []) {
-        const s = String(e?.note || '').trim();
-        if (!s || e.type !== 'purchase') continue;
-        n.set(s, (n.get(s) || 0) + 1);
-    }
-    return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, limit);
-}
-
 /** Cost per pipe paid last time for a size ('casing1' | 'casing2'), or 0. */
 export function lastPipeCost(entries, key) {
     const cost = key === 'casing1' ? 'cost1' : 'cost2';

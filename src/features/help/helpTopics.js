@@ -236,6 +236,19 @@ export const HELP_TOPICS = [
         go: 'history', words: 'payment paid received kaasu panam collect money balance mode upi gpay remark note'
     },
     {
+        id: 'quick-menu', group: 'money', icon: 'list-checks', title: 'Quick menu',
+        short: 'The pages you use most, one tap away.',
+        steps: [
+            'On Home the bar is always under the top bar. On other pages tap the box button next to 🔔 and it slides down.',
+            'Tap Edit to choose the pages: turn one on or off, or move it with the arrows.',
+            'Most used first: the app puts the pages you open most in front. If you move a page yourself, this turns off and your order stays.',
+            'It is only for you, only on this phone. A message from DrillRig can show above it: tap ✕ to close it.'
+        ],
+        example: 'You open Expenses 20 times and Stock 5 times this month: Expenses comes first in the bar.',
+        ui: ['Quick menu', 'Most used first', 'In the bar', 'Add more'],
+        go: 'home', words: 'quick menu shortcut bar icon edit most used message wish box button'
+    },
+    {
         id: 'home', group: 'money', icon: 'house', title: 'Home: your business at a glance',
         short: 'Money to collect, this month, balance, diesel, pipes, bits and hammer.',
         steps: [
@@ -394,7 +407,7 @@ export const HELP_TOPICS = [
         go: 'team', words: 'staff team manager office driver rig invite worker'
     },
     {
-        id: 'rigs', group: 'setup', icon: 'truck', title: 'Rigs and vehicles',
+        id: 'rigs', group: 'setup', icon: 'rig', title: 'Rigs and vehicles',
         short: 'Add a rig, change its name, hide it. Add, edit, move or remove a vehicle.',
         steps: [
             'Tap Menu, then Rigs & vehicles. Tap a rig to see its vehicles.',

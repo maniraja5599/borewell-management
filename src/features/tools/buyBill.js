@@ -1,44 +1,46 @@
 // Bits & hammers purchase bill (owner pick P1, canvas BitDealer2, 15 Dec 2026):
-// FROM (distributor cards) → ITEMS (+ Bit / + Hammer, brand tiles, price filled from the last
-// one) → Paid now / Pay later → total bar → Save bill. Logic: buyMath.js.
+// Bought from (dealer line, 22 Dec 2026: the same as pipes and items) → ITEMS (+ Bit / + Hammer, brand
+// tiles, price filled from the last one) → bill no., date → Paid now / To pay later → total bar → Save
+// bill. Logic: buyMath.js; how it is paid: cash/payPart.js.
 // + Bit / + Hammer open a small popup on top (owner pick Q1-A, canvas StaffBits, 16 Dec 2026)
 // instead of a form inside the list. Work details can open this bill straight at that popup
 // (start: 'bit' | 'hammer', Q1-B) and pick the new tool when it is saved.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, currentUser } from '../../cloud/access.js';
+import { visibleRigs } from '../../cloud/access.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { el, btn, input, seg, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { todayYmd } from '../workers/workersMath.js';
-import { makeEntry, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
-import { TOOL_SIZES, NEW_BIT_MM, knownBrands, shortDate } from './toolsMath.js';
+import { payPart, savePurchase, newBuyId, canExpense, TOOL_CAT } from '../cash/payPart.js';
+import { dealerLine } from '../dealers/dealerPick.js';
+import { dealerNamesNow } from '../dealers/dealerStore.js';
+import { TOOL_SIZES, NEW_BIT_MM, knownBrands } from './toolsMath.js';
 import { brandStats } from './toolLife.js';
 import {
-    TOOL_CAT, dealerNames, lastFrom, suggestPrice, checkItem, makeBuy, billTotal, itemsText, initials, nameColor
+    suggestPrice, checkItem, makeBuy, billTotal, itemsText, nameColor
 } from './buyMath.js';
 
 const readTools = () => storage.getList(STORAGE_KEYS.tools) || [];
-const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
-const save = (app, key, list) => (app?.saveToStorage ? app.saveToStorage(key, list) : (storage.setList(key, list), true));
-export const canExpense = () => isOwnerOrLocal() || can('expenses');
-/** Distributors for chips / cards (bits & hammers + the owner's saved list). */
-export const dealersOf = (app) => dealerNames({ tools: readTools(), saved: app?.brand?.dealers || [] });
+export { canExpense };
+/** Shop names for the lists under a text box. */
+export const dealersOf = (app) => dealerNamesNow(app);
 
-export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet = {}, onSaved, start = null } = {}) {
+export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet = {}, onSaved, start = null, askRig = false } = {}) {
     let dealer = startDealer || '';
     let items = [];
     let adding = null; // 'bit' | 'hammer' | null — the item popup is open
     let itemSheet = null;
-    let payLater = false;
-    let toExp = canExpense();
+    let done = false;
     // item form state
     let brand = '';
     let hSize = '6.5';
     let priceAuto = false;
 
+    const billIn = input('bbBill', { type: 'text', maxlength: '30', placeholder: 'Optional' });
+    const from = dealerLine(app, { value: dealer, onChange: (n) => { dealer = n; pay.refresh(); paintFoot(); } });
+    const cashRigId = () => (rigId && rigId !== 'local' ? rigId : null);
     const dateIn = input('bbDate', { type: 'date', value: todayYmd(), max: todayYmd() });
-    const newDealerIn = input('bbDealerNew', { type: 'text', maxlength: '60', placeholder: 'Distributor name', 'aria-label': 'New distributor name', hidden: true });
-    newDealerIn.oninput = () => { dealer = newDealerIn.value.replace(/\s+/g, ' ').trim(); paintFoot(); };
     const newBrandIn = input('bbBrandNew', { type: 'text', maxlength: '60', placeholder: 'Brand (company)', 'aria-label': 'New brand', hidden: true });
     const codeIn = input('bbCode', { type: 'text', maxlength: '40', placeholder: 'e.g. KB-1031', autocapitalize: 'characters', 'aria-label': 'Bit ID' });
     const priceIn = input('bbPrice', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: '9200', 'aria-label': 'Price' });
@@ -90,31 +92,6 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
         if (!itemSheet) return;
         itemSheet.body.replaceChildren(itemForm());
         paintIcons();
-    }
-
-    function dealerCards() {
-        const names = dealersOf(app);
-        const tools = readTools();
-        const card = (name) => {
-            const last = lastFrom(tools, name);
-            const on = dealer && name.toLowerCase() === dealer.toLowerCase();
-            return el('button', { type: 'button', class: `bb-dc${on ? ' is-on' : ''}`, 'aria-pressed': String(Boolean(on)), onclick: () => { dealer = name; newDealerIn.hidden = true; newDealerIn.value = ''; render(); } }, [
-                el('span', { class: 'bb-ini', style: `background:${nameColor(name)}`, text: initials(name) }),
-                el('b', { text: name }),
-                el('small', { text: last ? `Last ${shortDate(last.date).replace(/ \d{4}$/, '')}${last.brand && last.price ? ` · ${last.brand} ${inr(last.price)}` : ''}` : 'Not bought yet' })
-            ]);
-        };
-        const typed = dealer && !names.some((n) => n.toLowerCase() === dealer.toLowerCase());
-        return [
-            lab('FROM'),
-            el('div', { class: 'bb-dz' }, [
-                ...names.map(card),
-                el('button', { type: 'button', class: `bb-dc is-new${typed || !newDealerIn.hidden ? ' is-on' : ''}`, onclick: () => { newDealerIn.hidden = false; render(); newDealerIn.focus(); } }, [
-                    el('span', { class: 'bb-ini is-plus' }, [icon('plus')]), el('b', { text: typed ? dealer : 'New' }), el('small', { text: 'distributor' })
-                ])
-            ]),
-            newDealerIn
-        ];
     }
 
     function itemRow(x, i) {
@@ -191,31 +168,33 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
         setTimeout(() => codeIn.focus(), 30);
     }
 
+    const pay = payPart(app, { id: 'bb', total: () => billTotal(items), dealer: () => dealer, rig: cashRigId });
     const totalEl = el('b', {});
     const totalSub = el('span', {});
     function paintFoot() {
         const t = billTotal(items);
         totalEl.textContent = inr(t);
         totalSub.textContent = !items.length ? 'Add a bit or a hammer'
-            : `${itemsText(items)} · ${payLater ? `to pay${dealer ? ` ${dealer}` : ''}` : toExp && canExpense() && t > 0 ? 'goes to Expenses' : 'paid'}`;
+            : itemsText(items);
     }
 
     function render() {
+        pay.refresh();
+        const rigs = visibleRigs();
         const kids = [
-            ...dealerCards(),
-            lab('ITEMS', el('span', { class: 'bb-date' }, [dateIn])),
+            askRig && rigs.length > 1 ? rigPick('bbRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; pay.refresh(); }, { title: 'For which rig?' }) : null,
+            el('span', { class: 'lg-lab', text: 'Bought from' }), from.el,
+            el('span', { class: 'lg-lab', text: 'Items' }),
             ...items.map(itemRow),
             el('div', { class: 'bb-add' }, [
                 btn('Bit', { kind: 'soft', ic: 'plus', onclick: () => openItem('bit') }),
                 btn('Hammer', { kind: 'soft', ic: 'plus', onclick: () => openItem('hammer') })
             ]),
-            el('div', { class: 'sh-lab', text: 'PAYMENT' }),
-            el('div', { class: 'sh-tabs bb-pay', role: 'radiogroup' }, [['now', 'Paid now'], ['later', 'Pay later']].map(([k, t]) => el('button', {
-                type: 'button', class: `sh-tab${(k === 'later') === payLater ? ' is-on' : ''}`, 'aria-pressed': String((k === 'later') === payLater), text: t,
-                onclick: () => { payLater = k === 'later'; render(); }
-            }))),
-            payLater ? el('p', { class: 'bb-hint', text: dealer ? `Added to what you owe ${dealer}. Pay it from Bits & hammers → Distributors.` : 'Choose who you bought from above.' })
-                : canExpense() && billTotal(items) > 0 ? el('button', { type: 'button', class: `sh-toggle${toExp ? ' is-on' : ''}`, 'aria-pressed': String(toExp), onclick: () => { toExp = !toExp; render(); } }, [el('span', { class: 'sh-sw', 'aria-hidden': 'true' }), el('span', { text: 'Also add to Expenses (paid in cash)' })]) : null,
+            el('div', { class: 'lg-half' }, [
+                el('div', {}, [el('label', { class: 'lg-lab', for: 'bbBill', text: 'Bill no.' }), billIn]),
+                el('div', {}, [el('label', { class: 'lg-lab', for: 'bbDate', text: 'Date' }), dateIn])
+            ]),
+            billTotal(items) > 0 ? pay.el : null,
             el('div', { class: 'bb-foot' }, [
                 el('div', { class: 'bb-foot-t' }, [totalEl, totalSub]),
                 el('button', { type: 'button', class: 'bb-go', onclick: () => saveBill() }, [icon('check'), el('span', { text: 'Save bill' })])
@@ -230,35 +209,22 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     function saveBill() {
         // The item popup covers the bill, so an item is always Added (or the popup closed) first.
         if (itemSheet) return;
-        const tools = readTools();
-        const res = makeBuy({ dealer, date: dateIn.value, items, payLater, rigId: rigId || 'local' }, { tools });
-        if (res.error) { sheet.say(res.error); return; }
+        if (done) return; // two quick taps = one bill
         const total = billTotal(items);
-        let exp = null;
-        if (!payLater && toExp && canExpense() && total > 0) {
-            const e = makeEntry({
-                type: 'expense', category: TOOL_CAT.key, amount: total, paidBy: 'cash', date: dateIn.value,
-                note: `${dealer ? `${dealer} · ` : ''}${itemsText(items)}`, rigId: rigId && rigId !== 'local' ? rigId : null
-            }, { me: currentUser() || LOCAL_HOLDER, cats: [...categories(app.brand), TOOL_CAT] });
-            if (e.error) { sheet.say(e.error); return; }
-            exp = { ...e.entry, dealer: dealer || '', buyId: res.buyId };
-        }
-        // Expenses first, then the tools; if the tools cannot be saved the expense is taken back,
-        // so there is never a half-saved bill (audit 15 Dec 2026).
-        const cashBefore = readCash();
-        if (exp && !save(app, STORAGE_KEYS.cash, [exp, ...cashBefore])) { sheet.say('Could not save. Nothing was saved, try again.'); return; }
-        if (!save(app, STORAGE_KEYS.tools, [...res.tools, ...tools])) {
-            if (exp) save(app, STORAGE_KEYS.cash, cashBefore);
-            sheet.say('Could not save. Nothing was saved, try again.');
-            return;
-        }
+        const buyId = newBuyId();
+        const paid = total > 0 ? pay.entries({ date: dateIn.value, note: `${dealer ? `${dealer} · ` : ''}${itemsText(items)}`, cat: TOOL_CAT, buyId }) : { payLater: false, cash: [], text: '' };
+        if (items.length && paid.error) { sheet.say(paid.error); return; }
+        const res = makeBuy({ dealer, date: dateIn.value, items, payLater: paid.payLater, billNo: billIn.value, buyId, rigId: rigId || 'local' }, { tools: readTools() });
+        if (res.error) { sheet.say(res.error); return; }
+        if (!savePurchase(app, STORAGE_KEYS.tools, res.tools, paid.cash)) { sheet.say('Could not save. Nothing was saved, try again.'); return; }
+        done = true;
         setTimeout(() => {
             window.dispatchEvent(new CustomEvent('drillrig:tool-saved'));
             window.dispatchEvent(new CustomEvent('drillrig:tools-changed'));
             window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
         }, 0);
         sheet.close();
-        app?.showToast?.(`✅ ${itemsText(items)} saved · ${inr(total)}${payLater ? ` to pay${dealer ? ` ${dealer}` : ''}` : exp ? ' in Expenses' : ''}`);
+        app?.showToast?.(`✅ ${itemsText(items)} saved · ${paid.text || inr(total)}`);
         onSaved?.(res);
     }
 

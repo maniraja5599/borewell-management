@@ -8,6 +8,7 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { getRole, visibleRigs } from '../../cloud/access.js';
 import { el, btn, field, input, seg } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { WORKER_TYPES, EXTRA_FIELDS, makeWorker, wageEntryOn, todayYmd } from './workersMath.js';
 import { PAY_CYCLES, payCycleOf } from './attendanceMath.js';
@@ -32,7 +33,7 @@ const PAY_KINDS = [{ key: 'day', label: 'Per day' }, { key: 'month', label: 'Per
  *   onCancel  shows a Cancel button when given
  */
 export function staffForm(app, { existing = null, rigId: firstRig = null, type: firstType = 'operator', onSaved, onCancel } = {}) {
-    const uid = existing ? existing.id.slice(-6) : 'new';
+    const uid = existing ? String(existing.id || '').slice(-6) : 'new';
     const id = (k) => `sf${k}${uid}`;
     const manager = getRole() === 'manager';
     let type = existing?.type || firstType;
@@ -66,11 +67,15 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
     const rigBox = el('div', { class: 'sf-rigs' });
     function paintRigs() {
         const rigs = visibleRigs();
-        const options = [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(manager ? [] : [{ key: '', label: rigs.length ? 'Office / no rig' : 'No rig' }])];
+        // Office staff work in the office: no rig question, saved with no rig (a manager keeps staff on their own rigs).
+        if (type === 'office' && !manager) { rigBox.replaceChildren(el('p', { class: 'tt-hint sf-office', text: 'Works in the office. No rig needed. Salary goes under Office.' })); return; }
+        // One rig: nothing to ask, they work on it. (Someone saved without a rig keeps the question.)
+        if (rigs.length === 1 && rigId === rigs[0].id) { rigBox.replaceChildren(); return; }
+        const options = [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(manager ? [] : [{ key: '', label: rigs.length ? 'Office' : 'No rig' }])];
         if (!options.some((o) => o.key === rigId)) rigId = options[0]?.key ?? '';
         rigBox.replaceChildren(...[
             rigs.length ? el('span', { class: 'tt-mini', text: 'Rig' }) : null,
-            options.length > 1 ? seg(id('Rig'), options, rigId, (v) => { rigId = v; }) : null
+            options.length > 1 ? rigPick(id('Rig'), options, rigId, (v) => { rigId = v; }, { title: 'Works on which rig?' }) : null
         ].filter(Boolean));
     }
     paintRigs();
@@ -109,7 +114,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
             const extra = Object.fromEntries(EXTRA_FIELDS.map((f) => [f.key, extraInputs[f.key].value]));
             const own = [...ownList.querySelectorAll('.sf-own-row')].map((r) => { const [l, v] = r.querySelectorAll('input'); return { label: l.value, value: v.value }; });
             const res = makeWorker({
-                name: name.value, type, phone: phone.value, rigId: rigId || null,
+                name: name.value, type, phone: phone.value, rigId: type === 'office' && !manager ? null : rigId || null,
                 payKind, amount: amount.value, wageFrom: wageFrom ? wageFrom.value : joined.value, joinedOn: joined.value, payCycle,
                 opening: opening.value, address: address.value, refName: refName.value, refPhone: refPhone.value,
                 aadhaar: aadhaar.value, licence: licence.value, ...extra, own
@@ -121,7 +126,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
         }
     });
 
-    const typeSeg = seg(id('Type'), WORKER_TYPES.map((t) => ({ key: t.key, label: t.label })), type, (v) => { type = v; });
+    const typeSeg = seg(id('Type'), WORKER_TYPES.map((t) => ({ key: t.key, label: t.label })), type, (v) => { type = v; paintRigs(); });
     typeSeg.classList.add('wrk-seg');
     typeSeg.querySelectorAll('label').forEach((l) => {
         const key = l.querySelector('input').value;

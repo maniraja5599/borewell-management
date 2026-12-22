@@ -10,12 +10,14 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { readWorkers } from './workersUI.js';
 import { wageOn, wageText, todayYmd, workerLabel, typeOf } from './workersMath.js';
 import { workerAvatar } from './workerLook.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
-    STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, markAll, upsertAll, marksOn, daySummary, ledger, payNow, addDays, fmtDays
+    STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, markAll, upsertAll, marksOn, daySummary, ledger, payNow, addDays, fmtDays,
+    byWorker
 } from './attendanceMath.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { moneyForm } from './moneyForm.js';
@@ -158,7 +160,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                         el('div', {}, [el('small', { text: 'Wages paid' }), el('strong', { text: inr(all.paid) })])
                     ]),
                     el('p', { class: `at-bal${all.balance < 0 ? ' is-neg' : all.balance === 0 ? ' is-ok' : ''}`, text: all.balance > 0 ? `You owe ${w.name} ${inr(all.balance)}` : all.balance < 0 ? `${w.name} owes you ${inr(-all.balance)} (advance)` : 'All settled' }),
-                    el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Pay' }), seg(`atCycle${w.id.slice(-6)}`, PAY_CYCLES, cycle, (v) => {
+                    el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Pay' }), seg(`atCycle${String(w.id || '').slice(-6)}`, PAY_CYCLES, cycle, (v) => {
                         save(app, STORAGE_KEYS.workers, readWorkers().map((x) => (x.id === w.id ? { ...x, payCycle: v, updatedAt: new Date().toISOString() } : x)));
                         render();
                     })]),
@@ -178,21 +180,21 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
     }
 
     function wagesView() {
-        const att = readAttendance();
-        const cash = readCash();
+        const mine = byWorker(readAttendance(), readCash()); // split once: 100 people do not walk every day 100 times
+        const bal = (w) => ledger(w, ...mine(w.id)).balance;
         const here = workersHere();
         const active = here.filter(isActive);
         // Inactive workers stay listed while money is still open with them.
-        const inactive = here.filter((w) => !isActive(w) && ledger(w, att, cash).balance !== 0);
-        const owed = active.concat(inactive).reduce((s, w) => s + Math.max(0, ledger(w, att, cash).balance), 0);
+        const inactive = here.filter((w) => !isActive(w) && bal(w) !== 0);
+        const owed = active.concat(inactive).reduce((s, w) => s + Math.max(0, bal(w)), 0);
         return [
             el('div', { class: 'tt-card' }, [el('div', { class: 'tt-stats' }, [
                 el('div', {}, [el('small', { text: 'Wages to pay' }), el('strong', { text: inr(owed) })]),
                 el('div', {}, [el('small', { text: 'Workers' }), el('strong', { text: `${active.length} active` })])
             ])]),
-            active.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, active.map((w) => wageRow(w, att, cash)))]) : el('p', { class: 'tt-empty', text: 'No active workers here.' }),
+            active.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, active.map((w) => wageRow(w, ...mine(w.id))))]) : el('p', { class: 'tt-empty', text: 'No active workers here.' }),
             inactive.length ? label('Inactive, money still open', inactive.length) : null,
-            inactive.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, inactive.map((w) => wageRow(w, att, cash)))]) : null
+            inactive.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, inactive.map((w) => wageRow(w, ...mine(w.id))))]) : null
         ];
     }
 
@@ -200,7 +202,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
         const name = places.find((p) => p.key === place)?.label;
         sheet.setSub(`${name ? `${name} · ` : ''}${attendanceLine()}`);
         sheet.body.replaceChildren(...[
-            places.length > 1 ? seg('atPlace', places, place, (v) => { place = v; open = null; render(); }) : null,
+            places.length > 1 ? rigPick('atPlace', places, place, (v) => { place = v; open = null; render(); }) : null,
             seg('atTab', [{ key: 'day', label: 'Day' }, { key: 'wages', label: 'Wages' }], tab, (v) => { tab = v; render(); }),
             ...(tab === 'day' ? dayView() : wagesView())
         ].filter(Boolean));

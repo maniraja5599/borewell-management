@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { feetDrilled, dieselMonth, shopNames, lastPipeCost } from '../src/features/stock/stockHubMath.js';
+import { feetDrilled, dieselMonth, lastPipeCost } from '../src/features/stock/stockHubMath.js';
 
 const bill = (rigId, day, depth, docType = 'INVOICE') => ({ rigId, billDate: `2026-12-${day}`, snapshot: { docType, totalDepth: depth } });
 
@@ -21,14 +21,13 @@ describe('stock hub maths', () => {
         expect(d).toEqual({ litres: 250, amount: 19000, rate: 95, feet: 500, perFt: 0.5 });
         expect(dieselMonth(cash, [], { month: '2026-12', rigId: 'a' }).perFt).toBeNull();
     });
-    it('shops most used first, last cost per size', () => {
+    it('last cost per size', () => {
         const e = [
             { type: 'purchase', note: 'KPN', date: '2026-12-01', cost1: 1800 },
             { type: 'purchase', note: 'Sri Murugan', date: '2026-12-05', cost1: 1850, cost2: 0 },
             { type: 'purchase', note: 'KPN', date: '2026-11-01', cost2: 6400 },
             { type: 'opening', note: 'old', date: '2026-10-01' }
         ];
-        expect(shopNames(e)).toEqual(['KPN', 'Sri Murugan']);
         expect(lastPipeCost(e, 'casing1')).toBe(1850);
         expect(lastPipeCost(e, 'casing2')).toBe(6400);
         expect(lastPipeCost([], 'casing1')).toBe(0);

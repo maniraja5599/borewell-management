@@ -7,10 +7,11 @@
 // hammers purchase form. Diesel: litres × rate into Cash (as Cash → Diesel does).
 // Bills card when a rig's pipe is low. Who: anyone with "stock" (owner, managers their rigs).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser, onAccessChange } from '../../cloud/access.js';
+import { can, visibleRigs, getCurrentRig, lockedText, onAccessChange } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { paintIcons } from '../../ui/icon.js';
-import { el, btn, input, openSheet, countBox } from '../../ui/sheet.js';
+import { el, btn, input, seg, openSheet, countBox } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
@@ -19,22 +20,22 @@ import { readTools, openTools } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolSummary, shortDate } from '../tools/toolsMath.js';
-import { makeEntry, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
+import { payPart, savePurchase, newBuyId, PIPE_CAT } from '../cash/payPart.js';
+import { dealerLine } from '../dealers/dealerPick.js';
+import { openDealers, dealersSub } from '../dealers/dealersUI.js';
 import { dieselEditor, cashRig, rigVehicles } from './dieselForm.js';
 import { lowTanks } from './dieselUI.js';
 import { tankOf } from './dieselMath.js';
 import { openDieselPage } from './dieselPage.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
 import { toolLimits } from '../tools/toolsMath.js';
-import { dieselMonth, shopNames, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
+import { dieselMonth, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
 import { itemsFor, openOtherItems, addForm as itemAddForm } from './otherItemsUI.js';
 import { qtyText } from './otherStockMath.js';
 
-const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const save = (app, key, list) => (app?.saveToStorage ? app.saveToStorage(key, list) : (storage.setList(key, list), true));
-const canExpense = () => isOwnerOrLocal() || can('expenses');
 const names = (app) => ({ casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' });
 const month = () => todayYmd().slice(0, 7);
 const monthName = () => new Date().toLocaleString('en-IN', { month: 'long' });
@@ -114,10 +115,7 @@ export function openStock(app, { rigId: startRig } = {}) {
         const tanks = rigVehicles(rigId).filter((v) => tankOf(v)).length;
         const dSub = [tanks ? `${tanks} tank${tanks === 1 ? '' : 's'}` : '', d.litres ? `${inr(d.amount)}` : 'none bought yet', d.perFt !== null ? `${d.perFt} L/ft` : ''].filter(Boolean).join(' · ');
         sheet.body.replaceChildren(...[
-            rigs.length > 1 ? el('div', { class: 'sh-chips', role: 'radiogroup' }, rigs.map((r) => el('button', {
-                type: 'button', class: `sh-chip${r.id === rigId ? ' is-on' : ''}`, 'aria-pressed': String(r.id === rigId), text: r.name,
-                onclick: () => { rigId = r.id; render(); }
-            }))) : null,
+            rigs.length > 1 ? rigPick('shRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; render(); }) : null,
             pipe('casing1'),
             pipe('casing2'),
             card('package', 'Other items', it.low.length ? `${it.low.length} low · ${itemSub}` : itemSub, it.list.length ? `${it.list.length} item${it.list.length === 1 ? '' : 's'}` : '—', { warn: it.low.length > 0, onclick: () => openOtherItems(app, { rigId, rigName }) }),
@@ -141,6 +139,8 @@ export function openStock(app, { rigId: startRig } = {}) {
                 el('span', { class: 'sh-report-go', 'aria-hidden': 'true', text: '›' })
             ]),
             btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => openPurchase(app, { rigId }) }),
+            // every shop we buy from, one list for the whole company (22 Dec 2026)
+            card('store', 'Dealers', dealersSub(app), '›', { warn: false, onclick: () => openDealers(app, { rigId }) }),
             el('p', { class: 'sh-note', text: 'Pipes and other items go down by themselves when a final bill is saved. Quotations and "Drilling only" never count.' })
         ].filter(Boolean));
         paintIcons();
@@ -185,32 +185,36 @@ export function openPipeReport(app, { rigId = null, rigName = '' } = {}) {
     render();
 }
 
-export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehicleId = null } = {}) {
+/** askRig: opened from Dealers, where no rig was chosen yet → "which rig?" on top (only with 2 or more). */
+export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehicleId = null, dealer = '', askRig = false } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Stock')); return; }
-    const rigName = rigList().find((r) => r.id === rigId)?.name || '';
-    const sheet = openSheet({ title: 'Add purchase', sub: rigName, ic: 'shopping-cart' });
+    const rigs = rigList();
+    if (!rigs.some((r) => r.id === rigId)) rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0]?.id ?? null;
+    const rigName = () => rigs.find((r) => r.id === rigId)?.name || '';
+    const openBits = () => {
+        const feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+        openBuyBill(app, { rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
+    };
+    let from = null;
+    if (startTab === 'tools') { openBits(); return; }
+    const sheet = openSheet({ title: 'Add purchase', sub: rigName(), ic: 'shopping-cart' });
     const st = stockSettings(app.brand);
     const n = names(app);
     let tab = startTab;
     // Pipes form state
     let size = 'casing1';
     let count = 1;
-    let shop = shopNames(readStock())[0] || '';
-    let toExp = canExpense();
     const costIn = input('shCost', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 1850' });
-    const shopIn = input('shShop', { type: 'text', maxlength: '60', placeholder: 'Shop name' });
+    const countIn = input('shCount', { type: 'number', inputmode: 'numeric', min: '1', max: '5000', step: '1', value: '1' });
+    const billIn = input('shBill', { type: 'text', maxlength: '30', placeholder: 'Optional' });
     const dateIn = input('shDate', { type: 'date', value: todayYmd(), max: todayYmd() });
     const setCost = () => { costIn.value = String(lastPipeCost(readStock(), size) || st.cost[size] || ''); };
+    const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
     setCost();
+    from = dealerLine(app, { value: dealer, onChange: () => pay.refresh() });
+    const pay = payPart(app, { id: 'sh', total: () => cost() * count, dealer: () => from.value(), rig: () => cashRig(rigId) });
 
     const lab = (t) => el('div', { class: 'sh-lab', text: t });
-    const box = (kids) => el('div', { class: 'sh-box' }, kids);
-    const chipRow = (list, cur, onPick, extraIn) => el('div', { class: 'sh-chips is-wrap' }, [
-        ...list.map((x) => el('button', { type: 'button', class: `sh-chip${x === cur ? ' is-dark' : ''}`, text: x, onclick: () => onPick(x) })),
-        el('button', { type: 'button', class: `sh-chip${cur && !list.includes(cur) ? ' is-dark' : ''}`, text: '+ New', onclick: () => { extraIn.hidden = false; extraIn.focus(); } })
-    ]);
-    const toggle = (on, text, onFlip) => el('button', { type: 'button', class: `sh-toggle${on ? ' is-on' : ''}`, 'aria-pressed': String(on), onclick: onFlip }, [el('span', { class: 'sh-sw', 'aria-hidden': 'true' }), el('span', { text })]);
-
     // Opening stock first (owner, 18 Dec 2026): when pipes were never counted on this rig, a
     // purchase first asks how many are on the rig now — else a purchase would start the count at 0
     // and the next bills would show a false "short by". Example: 40 on the rig + 5 bought = 45.
@@ -249,74 +253,53 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
         // a purchase cannot be dated before the counting started
         dateIn.min = s.since;
         if (dateIn.value < s.since) dateIn.value = s.since;
-        const low = lowStock(s, st.low);
-        // the total line follows the count and the cost as they are typed (no re-render, keeps the keyboard open)
-        const totR = el('span');
-        const totAfter = el('span');
-        const totM = el('strong');
+        // the total follows the count and the cost as they are typed (no re-render, keeps the keyboard open)
+        const last = lastPipeCost(readStock(), size);
+        const amt = el('strong');
+        const after = el('span');
         const totals = () => {
-            const cost = Math.max(0, Math.round(Number(costIn.value) || 0));
-            totR.textContent = `${count} × ${inr(cost)}`;
-            totAfter.textContent = `Stock after: ${((s.tracking ? s[size].balance : 0) + count * st.pipeFt).toLocaleString('en-IN')} ft`;
-            totM.textContent = inr(cost * count);
+            const ft = s[size].balance + count * st.pipeFt;
+            amt.textContent = inr(cost() * count);
+            after.textContent = ft < 0 ? `Still short by ${(-ft).toLocaleString('en-IN')} ft after this` : `Stock after: ${ft.toLocaleString('en-IN')} ft (${Math.floor(ft / st.pipeFt).toLocaleString('en-IN')} pipes)`;
+            pay.refresh();
         };
         costIn.oninput = totals;
+        countIn.oninput = () => { count = Math.max(0, Math.floor(Number(countIn.value) || 0)); totals(); };
+        countIn.onfocus = () => countIn.select?.();
         totals();
-        const sizeCard = (key) => {
-            const w = low.find((x) => x.key === key);
-            return el('button', { type: 'button', class: `sh-size${size === key ? ' is-on' : ''}`, 'aria-pressed': String(size === key), onclick: () => { size = key; setCost(); render(); } }, [
-                el('span', { class: 'sh-size-top' }, [el('b', { text: n[key] }), el('span', { class: 'sh-dot', 'aria-hidden': 'true', text: size === key ? '✓' : '' })]),
-                el('small', { text: s.tracking ? `${s[key].balance.toLocaleString('en-IN')} ft now${w ? ' · low' : ''}` : 'not started' })
-            ]);
-        };
-        const shops = shopNames(readStock());
-        shopIn.hidden = !shop || shops.includes(shop) ? true : false;
-        if (!shopIn.hidden) shopIn.value = shop;
-        shopIn.oninput = () => { shop = shopIn.value.trim(); };
-        const last = lastPipeCost(readStock(), size);
-        return [
-            lab('SIZE'),
-            el('div', { class: 'sh-sizes' }, [sizeCard('casing1'), sizeCard('casing2')]),
-            lab('HOW MANY PIPES'),
-            countBox('shCount', { value: count, min: 1, max: 5000, after: pipesText, label: 'How many pipes', onChange: (v) => { count = v; totals(); } }).el,
-            lab('COST PER PIPE'),
-            box([el('span', { class: 'sh-rs', text: '₹' }), costIn, last ? el('small', { class: 'sh-hint', text: `last time ${inr(last)}` }) : null]),
-            lab('SHOP'),
-            chipRow(shops, shop, (x) => { shop = x; render(); }, shopIn),
-            shopIn,
-            lab('DATE'),
-            box([dateIn]),
-            el('div', { class: 'sh-total' }, [
-                el('div', { class: 'sh-total-r' }, [totR, totAfter]),
-                el('div', { class: 'sh-total-m' }, [el('b', { text: 'Total' }), totM]),
-                canExpense() ? toggle(toExp, 'Also add to Expenses (paid in cash)', () => { toExp = !toExp; render(); }) : null
-            ]),
-            btn('Save purchase', { kind: 'pri', ic: 'check', cls: 'sh-add', onclick: savePipes })
-        ];
+        const f = (id, text, inp, hint = '') => el('div', {}, [el('label', { class: 'lg-lab', for: id, text }), inp, hint ? el('small', { class: 'tt-hint', text: hint }) : null]);
+        return [el('div', { class: 'lg-stack' }, [
+            el('div', {}, [el('span', { class: 'lg-lab', text: 'Bought from' }), from.el]),
+            el('div', {}, [el('span', { class: 'lg-lab', text: 'Size' }), seg('shSize', ['casing1', 'casing2'].map((k) => ({ key: k, label: `${n[k]} · ${s[k].balance < 0 ? `short ${(-s[k].balance).toLocaleString('en-IN')} ft` : `${s[k].balance.toLocaleString('en-IN')} ft now`}` })), size, (k) => { size = k; setCost(); render(); })]),
+            el('div', { class: 'lg-half is-top' }, [f('shCount', 'How many pipes', countIn), f('shCost', 'Cost per pipe (₹)', costIn, last ? `last time ${inr(last)}` : '')]),
+            el('div', { class: 'lg-half' }, [f('shBill', 'Bill no.', billIn), f('shDate', 'Date', dateIn)]),
+            el('div', { class: 'lg-big is-ok' }, [el('small', { text: 'Total' }), amt, after]),
+            pay.el,
+            btn('Save purchase', { kind: 'pri', ic: 'check', cls: 'lg-wide', onclick: savePipes })
+        ])];
     }
 
+    let done = false;
     function savePipes() {
-        const cost = Math.max(0, Math.round(Number(costIn.value) || 0));
-        if (!cost) { sheet.say('Enter the cost per pipe.'); costIn.focus(); return; } // owner, 18 Dec 2026: no ₹0 purchases
+        if (done) return; // two quick taps = one purchase
+        if (!count) { sheet.say('Enter how many pipes.'); countIn.focus(); return; }
+        if (!cost()) { sheet.say('Enter the cost per pipe.'); costIn.focus(); return; } // owner, 18 Dec 2026: no ₹0 purchases
+        const buyId = newBuyId();
+        const shop = from.value();
+        const paid = pay.entries({ date: dateIn.value, note: `${count} × ${n[size]} pipe${shop ? ` · ${shop}` : ''}`, cat: PIPE_CAT, buyId });
+        if (paid.error) { sheet.say(paid.error); return; }
         const res = makeStockEntry({
             type: 'purchase', date: dateIn.value,
             casing1Pipes: size === 'casing1' ? count : 0, casing2Pipes: size === 'casing2' ? count : 0,
-            cost1: size === 'casing1' ? cost : 0, cost2: size === 'casing2' ? cost : 0,
-            pipeFt: st.pipeFt, note: shop, rigId
+            cost1: size === 'casing1' ? cost() : 0, cost2: size === 'casing2' ? cost() : 0,
+            pipeFt: st.pipeFt, note: shop, rigId, dealer: shop, payLater: paid.payLater, buyId, billNo: billIn.value
         });
         if (res.error) { sheet.say(res.error); return; }
-        let exp = null;
-        if (toExp && canExpense() && res.entry.amount > 0) {
-            const e = makeEntry({ type: 'expense', category: PIPE_CAT.key, amount: res.entry.amount, paidBy: 'cash', date: dateIn.value,
-                note: `${count} × ${n[size]} pipe${shop ? ` · ${shop}` : ''}`, rigId: cashRig(rigId) }, { me: currentUser() || LOCAL_HOLDER, cats: [...categories(app.brand), PIPE_CAT] });
-            if (e.error) { sheet.say(e.error); return; }
-            exp = e.entry;
-        }
-        if (!save(app, STORAGE_KEYS.stock, [res.entry, ...readStock()])) return;
-        const expOk = !exp || save(app, STORAGE_KEYS.cash, [exp, ...readCash()]);
+        if (!savePurchase(app, STORAGE_KEYS.stock, [res.entry], paid.cash)) { sheet.say('Could not save. Nothing was saved, try again.'); return; }
+        done = true;
         window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
         sheet.close();
-        app?.showToast?.(`${count} × ${n[size]} pipe added${!expOk ? ' · ⚠️ the expense was NOT saved (storage full): add it in Expenses' : exp ? ` · ${inr(exp.amount)} in Expenses` : ''}`);
+        app?.showToast?.(`${count} × ${n[size]} pipe added${paid.text ? ` · ${paid.text}` : ''}`);
     }
 
     function dieselForm() {
@@ -334,7 +317,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     // Other items (End cap, MS pipe …) in Add purchase too (owner, 19 Dec 2026): the same form as
     // Stock › Other items › Add stock; after a save it stays open for the next item.
     function itemsForm() {
-        return [itemAddForm(app, { rigId, sheet, counted: itemsFor(app, rigId).list, withCancel: false, onDone: () => render() })];
+        return [itemAddForm(app, { rigId, sheet, counted: itemsFor(app, rigId).list, withCancel: false, dealer: from.value(), onDealer: (x) => from.set(x), onDone: () => render() })];
     }
 
     function render() {
@@ -343,16 +326,13 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
             type: 'button', role: 'tab', class: `sh-tab${tab === k ? ' is-on' : ''}`, 'aria-selected': String(tab === k), text: t,
             onclick: () => {
                 // Straight to the bits & hammers purchase; closing it goes back to Stock (owner, 18 Dec 2026).
-                if (k === 'tools') {
-                    sheet.close();
-                    const feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
-                    openBuyBill(app, { rigId: toolsRig(rigId), feet, onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
-                    return;
-                }
+                if (k === 'tools') { sheet.close(); openBits(); return; }
                 tab = k; sheet.say(''); render();
             }
         })));
-        sheet.body.replaceChildren(tabBar, ...(tab === 'diesel' ? dieselForm() : tab === 'items' ? itemsForm() : pipesForm()).filter(Boolean));
+        sheet.setSub(rigName());
+        const which = askRig && rigs.length > 1 ? rigPick('shBuyRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; render(); }, { title: 'For which rig?' }) : null;
+        sheet.body.replaceChildren(...[which, tabBar].filter(Boolean), ...(tab === 'diesel' ? dieselForm() : tab === 'items' ? itemsForm() : pipesForm()).filter(Boolean));
         paintIcons();
     }
     render();
@@ -363,6 +343,7 @@ export function initStockCard(app) {
     if (typeof document === 'undefined' || !app) return;
     app.openStock = (o) => openStock(app, o);
     app.openPurchase = (o) => openPurchase(app, o);
+    app.openDealers = (o) => openDealers(app, o);
     const anchor = document.getElementById('moneyLine') || document.getElementById('emiCard') || document.getElementById('unitSetupCard');
     if (!anchor) return;
     const cardEl = el('button', { type: 'button', class: 'sh-billcard', id: 'stockLowCard', hidden: true });

@@ -58,20 +58,20 @@ await step('staff account', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(300);
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => /^\s*Staff/.test(x.innerText)).click()); await wait(300);
     await app(() => document.querySelector('.tt-sheet .sf-person').click()); await wait(400);
-    check('P4 advance line can be tapped', await app(() => Boolean(document.querySelector('.sp-line.is-tap'))));
-    await app(() => document.querySelector('.sp-line.is-tap').click()); await wait(150);
-    await app(() => document.querySelector('.sp-line-acts:not([hidden]) button').scrollIntoView({ block: 'center' })); await shot('staff');
+    check('P4 advance line can be tapped', await app(() => Boolean(document.querySelector('button.lg-row.is-advance, .lg-list button.lg-row'))));
+    await app(() => document.querySelector('button.lg-row.is-advance, .lg-list button.lg-row').click()); await wait(150);
+    await app(() => document.querySelector('.lg-more:not([hidden]) button').scrollIntoView({ block: 'center' })); await shot('staff');
     const probs = await popupProblems('Staff account');
     check('P4b nothing overlaps', probs.length === 0, probs);
-    await app(() => document.querySelector('.sp-line-acts:not([hidden]) button').click()); await wait(300);
-    check('P4c asks first', await app(() => Boolean(document.querySelector('.sp-line.is-tap')) && getComputedStyle(document.getElementById('deleteConfirmModalOverlay')).display !== 'none'));
+    await app(() => document.querySelector('.lg-more:not([hidden]) button').click()); await wait(300);
+    check('P4c asks first', await app(() => Boolean(document.querySelector('button.lg-row.is-advance, .lg-list button.lg-row')) && getComputedStyle(document.getElementById('deleteConfirmModalOverlay')).display !== 'none'));
     check('P4c2 the question is on top of the staff page', await app(() => { const b = document.getElementById('confirmDelActionBtn'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
     await wait(400); await shot('staff-ask');
     await p.keyboard.press('Escape'); await wait(200);
-    check('P4c3 Escape / back closes only the question', await app(() => getComputedStyle(document.getElementById('deleteConfirmModalOverlay')).display === 'none' && Boolean(document.querySelector('.sp-line.is-tap'))));
-    await app(() => document.querySelector('.sp-line-acts:not([hidden]) button').click()); await wait(300);
+    check('P4c3 Escape / back closes only the question', await app(() => getComputedStyle(document.getElementById('deleteConfirmModalOverlay')).display === 'none' && Boolean(document.querySelector('button.lg-row.is-advance, .lg-list button.lg-row'))));
+    await app(() => document.querySelector('.lg-more:not([hidden]) button').click()); await wait(300);
     await app(() => document.getElementById('confirmDelActionBtn').click()); await wait(400);
-    check('P4d the advance is gone and the line too', await app(() => !document.querySelector('.sp-line.is-tap')));
+    check('P4d the advance is gone and the line too', await app(() => !document.querySelector('button.lg-row.is-advance, .lg-list button.lg-row')));
 });
 // The phone's back button closes the popup on top, never the app (it did till 22 Dec 2026).
 await step('back button', async () => {

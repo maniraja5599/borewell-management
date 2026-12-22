@@ -129,13 +129,13 @@ export function businessPages(ui) {
         }
 
         /* ----- Rigs: each one's numbers, vehicles and people ----- */
-        const rigItem = (g) => rowItem({ mono: 'drill', title: g.name, sub: g.stats ? `${plural(g.stats.bills, 'bill')} · ${ft(g.stats.feet)}${Number(g.stats.hours) ? ` · ${hrs(g.stats.hours)}` : ''}` : 'No bills yet',
+        const rigItem = (g) => rowItem({ mono: 'rig', title: g.name, sub: g.stats ? `${plural(g.stats.bills, 'bill')} · ${ft(g.stats.feet)}${Number(g.stats.hours) ? ` · ${hrs(g.stats.hours)}` : ''}` : 'No bills yet',
             side: [g.stats ? h('strong', { text: inrS(g.stats.billed) }) : null, g.archived_at ? chip('archived', 'Hidden') : validBadge(validOf(g), true)], onOpen: () => rigSheet(g) });
         const vehiclesOf = async (rigId) => ((await cachedRpc('drillrig_admin_fleet').catch(() => [])) || []).find((x) => x.rig_id === rigId)?.vehicles || [];
         async function rigSheet(g) {
             const s = g.stats;
             const veh = h('div', {}, h('p', { class: 'note', text: 'Loading…' }));
-            openSheet({ title: g.name, mono: 'drill', sub: `${c.name} · bills ${g.prefix}`, chips: [g.archived_at ? chip('archived', 'Hidden') : chip(g.state)], back: true, body: [
+            openSheet({ title: g.name, mono: 'rig', sub: `${c.name} · bills ${g.prefix}`, chips: [g.archived_at ? chip('archived', 'Hidden') : chip(g.state)], back: true, body: [
                 rigNumbers(s),
                 h('div', { class: 'two-btn' }, [h('button', { type: 'button', class: 'btn', text: 'Bills', onclick: () => jump('bills', { rig: g.id }) }), h('button', { type: 'button', class: 'btn', text: 'Work log', onclick: () => jump('work', { rig: g.id }) })]),
                 g.months ? sheetSection('12 months', monthBars(g.months, (m) => jump('bills', { rig: g.id, month: m }))) : null,
@@ -152,7 +152,7 @@ export function businessPages(ui) {
             const s = await stats();
             const none = s.no_rig?.stats;
             box.replaceChildren(...[...s.rigs.map((g) => h('button', { type: 'button', class: 'card rig-big', onclick: () => rigSheet(g) }, [
-                h('div', { class: 'rig-big-h' }, [slot3d('av mono', 'drill', 28), h('strong', { text: g.name }), g.archived_at ? chip('archived', 'Hidden') : chip(g.state), h('span', { class: 'rw-chev', 'aria-hidden': 'true', text: '›' })]), rigNumbers(g.stats),
+                h('div', { class: 'rig-big-h' }, [slot3d('av mono', 'rig', 28), h('strong', { text: g.name }), g.archived_at ? chip('archived', 'Hidden') : chip(g.state), h('span', { class: 'rw-chev', 'aria-hidden': 'true', text: '›' })]), rigNumbers(g.stats),
                 h('small', { text: [g.stats?.speed ? `${num(g.stats.speed)} ft an hour` : '', g.stats?.last_day ? `last bill ${day(g.stats.last_day)}` : 'no bill yet', plural((g.staff || []).length, 'person').replace('persons', 'people')].filter(Boolean).join(' · ') })])),
             none ? h('div', { class: 'card' }, rowsOf([rowItem({ mono: 'receipt', title: 'Bills without a rig', sub: `${plural(none.bills, 'bill')} · ${ft(none.feet)}`, side: [h('strong', { text: inrS(none.billed) })], onOpen: () => show('bills', { rig: 'none' }) })])) : null,
             s.rigs.length ? null : h('div', { class: 'card empty', text: 'No rig' })].filter(Boolean));
@@ -283,7 +283,7 @@ export function businessPages(ui) {
             ].filter(Boolean));
         }
         function activity() {
-            const PIC = { bill: 'receipt', customer: 'users', worker: 'users', vehicle: 'truck', tool: 'drill', cash: 'wallet' };
+            const PIC = { bill: 'receipt', customer: 'users', worker: 'users', vehicle: 'support', tool: 'drill', cash: 'wallet' };
             const items = d.activity || [];
             return rowsOf(items.map((a) => { const gone = /delete/i.test(a.action); return rowItem({ mono: PIC[a.kind] || 'cog', title: a.summary?.billNo || a.summary?.name || `${a.action} ${a.kind}`, sub: `${a.action} ${a.kind}${a.by ? ` · ${a.by}` : ''}`, side: [h('small', { class: 'rw-time', text: when(a.at) })],
                 onOpen: a.kind === 'bill' ? () => openBill(id, a.record_id) : () => openSheet({ title: a.summary?.name || `${a.action} ${a.kind}`, mono: PIC[a.kind] || 'cog', sub: c.name, back: true, body: [kv([['What', `${a.action} ${a.kind}`], ['When', `${day(a.at)} · ${when(a.at)}`], ['By', a.by || '—'], ...Object.entries(a.summary || {}).filter(([, v]) => typeof v !== 'object').map(([k, v]) => [k, String(v)])]), gone ? h('p', { class: 'note', text: 'Deleted in the app.' }) : null] }) }); }), 'No activity yet');

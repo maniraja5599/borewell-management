@@ -8,6 +8,7 @@ import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
 import { stepsPages } from './stepsPage.js';
+import { createNoticesUi } from './noticesPage.js';
 import { businessPages } from './businessPage.js';
 import '../styles/bill-paper-v4.css';
 import '../styles/bill-paper-c.css';
@@ -163,8 +164,8 @@ onAccountChange(() => {}).catch(() => {});
 // [id, name, 3D icon, one line for the Menu tile]. Phone: the first four and Menu sit in the bottom bar, the rest are
 // tiles in Menu. Computer: all of them in the side menu.
 const TABS = [['overview', 'Home', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['payments', 'Payments', 'wallet'],
-    ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'truck', 'Papers, km, service'],
-    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['validity', 'Subscriptions', 'calendar-check', 'Free and paid till'],
+    ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
+    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['validity', 'Subscriptions', 'calendar-check', 'Free and paid till'],
     ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
 const known = (id) => id === 'menu' || TABS.some((t) => t[0] === id);
@@ -214,7 +215,7 @@ function go(id, { first = false, pop = false } = {}) {
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
     pgBack.hidden = !inMenu(id);
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, testers, validity, coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, testers, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -913,8 +914,8 @@ function bizReminder(b) {
 
 /** Add days / set a date / end now, for one rig (rig) or every rig of a business (rig = null). */
 function validityActions({ company, rig, name, until, phone, reminder, reload, compact, noOpen }) {
-    const custom = h('input', { type: 'number', inputmode: 'numeric', min: -3650, max: 3650, placeholder: 'days', 'aria-label': 'Days to add', class: 'days-in' });
-    const date = h('input', { type: 'date', 'aria-label': 'Valid till', value: until ? ymd(new Date(until).toISOString()) : '', class: 'date-in' });
+    const custom = h('input', { type: 'number', inputmode: 'numeric', min: -3650, max: 3650, placeholder: 'Example 15 or -15', 'aria-label': 'Days to add' });
+    const date = h('input', { type: 'date', 'aria-label': 'Valid till', value: until ? ymd(new Date(until).toISOString()) : '' });
     let busy = false; // two quick taps on +30 must not add 60
     const run = async (fn, args, msg) => {
         if (busy) return;
@@ -930,15 +931,17 @@ function validityActions({ company, rig, name, until, phone, reminder, reload, c
         run('drillrig_admin_set_valid', { p_company: company, p_rig: rig, p_until: endOfDayIst(date.value), p_note: null }, `${name} valid till ${day(endOfDayIst(date.value))}`);
     };
     const wa = waLink(phone, reminder);
-    return h('div', { class: 'act-row' }, [
-        h('button', { type: 'button', class: 'btn sm', text: '+30', title: 'Add 30 days', onclick: () => add(30) }),
-        h('button', { type: 'button', class: 'btn sm', text: '+90', title: 'Add 90 days', onclick: () => add(90) }),
-        h('button', { type: 'button', class: 'btn sm', text: '+1 yr', title: 'Add 365 days', onclick: () => add(365) }),
-        compact ? null : custom, compact ? null : h('button', { type: 'button', class: 'btn sm', text: 'Add', onclick: () => add(Math.trunc(Number(custom.value))) }),
-        date, h('button', { type: 'button', class: 'btn sm primary', text: 'Set date', title: 'Valid till this day (end of day, India time)', onclick: setDate }),
-        until > Date.now() ? sureButton('End now', () => run('drillrig_admin_end_now', { p_company: company, p_rig: rig, p_note: null }, `${name}: ended now`)) : null,
-        wa ? h('a', { class: 'btn sm wa-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp reminder to the owner', text: 'Remind' }) : null,
-        noOpen ? null : h('button', { type: 'button', class: 'btn sm', text: 'Open business', title: 'Open the business', onclick: () => openBusiness(company) })
+    const btn = (text, title, onclick, cls = 'btn') => h('button', { type: 'button', class: cls, text, title, onclick });
+    const last = [
+        until > Date.now() ? sureButton('End now', () => run('drillrig_admin_end_now', { p_company: company, p_rig: rig, p_note: null }, `${name}: ended now`), 'btn bad') : null,
+        wa ? h('a', { class: 'btn wa-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp reminder to the owner', text: 'Remind' }) : null,
+        noOpen ? null : btn('Open business', 'Open the business', () => openBusiness(company))
+    ].filter(Boolean);
+    return h('div', { class: 'va' }, [
+        h('div', { class: 'three-btn' }, [btn('+30 days', 'Add 30 days', () => add(30)), btn('+90 days', 'Add 90 days', () => add(90)), btn('+1 year', 'Add 365 days', () => add(365))]),
+        h('div', { class: 'va-row' }, [h('label', {}, [h('span', { text: 'Valid till' }), date]), btn('Set date', 'Valid till this day (end of day, India time)', setDate, 'btn primary')]),
+        compact ? null : h('div', { class: 'va-row' }, [h('label', {}, [h('span', { text: 'Add or take off days' }), custom]), btn('Add', 'Add these days', () => add(Math.trunc(Number(custom.value))))]),
+        last.length ? h('div', { class: 'va-last' }, last) : null
     ]);
 }
 
@@ -1493,8 +1496,8 @@ async function fleet() {
     for (const v of flat) byType[typeLabel(v)] = (byType[typeLabel(v)] || 0) + 1;
     body.replaceChildren(
         h('div', { class: 'tiles' }, [
-            statTile('Rigs registered', num(rows.length), `${plural(new Set(rows.map((x) => x.company_id)).size, 'business', 'businesses')} · ${num(rows.filter((x) => rigState(x).cls !== 'bad').length)} running`, 'drill', 'green'),
-            statTile('Vehicles', num(flat.length), Object.entries(byType).map(([k, n]) => `${n} ${k}`).join(' · ') || 'none yet', 'truck', 'amber'),
+            statTile('Rigs registered', num(rows.length), `${plural(new Set(rows.map((x) => x.company_id)).size, 'business', 'businesses')} · ${num(rows.filter((x) => rigState(x).cls !== 'bad').length)} running`, 'rig', 'green'),
+            statTile('Vehicles', num(flat.length), Object.entries(byType).map(([k, n]) => `${n} ${k}`).join(' · ') || 'none yet', 'support', 'amber'),
             statTile('Papers due (15 days)', num(flat.reduce((t, v) => t + papersDue(v).length, 0)), `${plural(rows.filter((x) => x.vehicle_count).length, 'rig')} added vehicles`, 'file-text', 'violet')
         ]),
         h('div', { class: 'card' }, [h('div', { class: 'bar' }, [input]), view.el])
@@ -1708,4 +1711,5 @@ const pageUi = { h, body, num, when, day, cachedRpc, write, toast, slot3d, rowIt
 const bizUi = businessPages({ ...pageUi, inr, inrS, mb, ymd, iso, rpc, sheetSection, statTile, avatar, chip, validBadge, validOf, validityActions, vehicleCard, endOfDayIst, monthLabel, isMissing, openLayer, watchLayer, closeSheet, currentTab: () => current });
 const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
+const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 start().catch(fail);

@@ -14,6 +14,7 @@ import { canAddRig, openAddRig, newRigPlanLine, newRigShort } from '../team/addR
 import { openEditRig, hideRig, hiddenRigs, openHiddenRigs, plansLine } from '../team/rigActions.js';
 import { rigPlanStatus } from '../team/rigPlan.js';
 import { el, btn, field, input, openSheet, item, label, rowIcons } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
     LOCAL_RIG, EXTRA_KEYS, allTypes, typeOf, makeType, makeVehicle, makeUnit, unitOf, vehiclesOf,
@@ -87,7 +88,7 @@ export function openVehicles(app, { rigId = null } = {}) {
     let sel = rigId && rigs.some((r) => r.id === rigId) ? rigId : null;
     const fromList = !sel;
     const sheet = openSheet({
-        title: 'Rigs & vehicles', sub: '', ic: 'truck',
+        title: 'Rigs & vehicles', sub: '', ic: 'rig',
         onClose: () => { window.removeEventListener('drillrig:vehicles-changed', render); offAccess?.(); },
         onBack: () => { if (sel && fromList) { sel = null; render(); return true; } return false; }
     });
@@ -122,7 +123,7 @@ export function openVehicles(app, { rigId = null } = {}) {
         const left = missingItems(list, r.id).length;
         return el('div', { class: 'tt-card un-rig' }, [
             el('div', { class: 'un-rig-head' }, [
-                el('span', { class: 'tt-tile' }, [icon('truck')]),
+                slot3d('tt-tile', 'rig', 30),
                 el('div', { class: 'un-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: mine.length === 1 ? '1 vehicle / machine' : `${mine.length} vehicles & machines` })])
             ]),
             el('div', { class: 'tt-list' }, mine.length ? mine.map((v) => vehicleRow(v, list)) : [el('p', { class: 'tt-empty', text: 'Nothing added yet.' })]),
@@ -146,7 +147,7 @@ export function openVehicles(app, { rigId = null } = {}) {
             : dueN ? el('span', { class: 'un-badge', text: `Papers due ${dueN}` })
             : svcN ? el('span', { class: 'un-badge', text: `Service ${svcN}` }) : null;
         const card = el('button', { type: 'button', class: 'un-rigcard', 'data-rig': r.id, onclick: () => { sel = r.id; render(); sheet.scroller.scrollTo({ top: 0 }); } }, [
-            el('span', { class: 'un-rc-ic', 'data-art': 'truck' }),
+            el('span', { class: 'un-rc-ic', 'data-art': 'rig' }),
             el('span', { class: 'un-rc-txt' }, [
                 el('strong', { text: r.name }),
                 el('small', { text: [plate && !same(plate, r.name) ? plate : '', r.bill_prefix ? `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` : ''].filter(Boolean).join(' · ') || (plate ? '' : 'No number yet') }),
@@ -172,8 +173,8 @@ export function openVehicles(app, { rigId = null } = {}) {
             slot3d('tr-ic', art, 50), el('span', { class: 'tr-t' }, [el('strong', { text: name }), ...lines]), el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
         ]);
         pick.body.replaceChildren(
-            tile('truck', 'A vehicle for a rig I have', [el('small', { text: 'Support vehicle, bike, compressor' }), el('small', { class: 'is-free', text: 'No extra plan' })], 'vehicle', addVehicle),
-            tile('drill', 'A new rig', [el('small', { text: 'Its own bill numbers and its own plan' }), el('small', { class: 'is-plan', text: newRigShort() })], 'rig', () => openAddRig(app))
+            tile('support', 'A vehicle for a rig I have', [el('small', { text: 'Support vehicle, bike, compressor' }), el('small', { class: 'is-free', text: 'No extra plan' })], 'vehicle', addVehicle),
+            tile('rig', 'A new rig', [el('small', { text: 'Its own bill numbers and its own plan' }), el('small', { class: 'is-plan', text: newRigShort() })], 'rig', () => openAddRig(app))
         );
         paintIcons();
     }
@@ -186,7 +187,7 @@ export function openVehicles(app, { rigId = null } = {}) {
             ...rigs.map((r) => rigCard(r, list)),
             el('button', { type: 'button', class: 'un-addrig', onclick: openAdd }, [el('span', { class: 'un-add-ic', 'data-art': 'plus' }), el('span', { text: canAddRig() ? 'Add' : 'Add vehicle or machine' })]),
             canAddRig() && hiddenRigs().length ? el('div', { class: 'tt-card tr-rows' }, [
-                moreRow('truck', `Hidden rigs (${hiddenRigs().length})`, 'Bills stay in the bill book', () => openHiddenRigs(app))
+                moreRow('rig', `Hidden rigs (${hiddenRigs().length})`, 'Bills stay in the bill book', () => openHiddenRigs(app))
             ]) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Tap a rig to see its vehicles, papers and service.' })])
         ].filter(Boolean));
@@ -221,7 +222,7 @@ export function openVehicles(app, { rigId = null } = {}) {
             rigBlock(r, list),
             canAddRig() || app.canOpenTeam?.() ? el('div', { class: 'tt-card tr-rows' }, [
                 app.canOpenTeam?.() ? moreRow('phone-user', 'Who works on this rig', 'Managers are in Menu › Team', () => { sheet.close(); app.openTeam({ view: 'users' }); }) : null,
-                canAddRig() ? moreRow('truck', 'Edit rig', 'Name, bill prefix, plan', () => openEditRig(app, r.id), 'un-editrig') : null,
+                canAddRig() ? moreRow('rig', 'Edit rig', 'Name, bill prefix, plan', () => openEditRig(app, r.id), 'un-editrig') : null,
                 canAddRig() && rigs.length > 1 ? moreRow('eye-off', 'Hide this rig', 'Not using it now? Its bills stay.', () => hideRig(app, r), 'un-hiderig') : null
             ]) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'One rig with all its vehicles is one unit. None of this is printed on bills.' })])
@@ -238,7 +239,7 @@ export function openVehicles(app, { rigId = null } = {}) {
 function paint3d(root) {
     root.querySelectorAll('[data-art]').forEach((s) => { if (has3d(s.dataset.art)) { s.innerHTML = svg3d(s.dataset.art, s.classList.contains('un-ic') ? 30 : 36); s.classList.add('is-3d'); } });
     const head = root.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
-    [head, ...root.querySelectorAll('.un-rig-head .tt-tile')].forEach((t) => { if (t && !t.classList.contains('is-3d')) { t.innerHTML = svg3d('truck', 30); t.classList.add('is-3d'); } });
+    [head, ...root.querySelectorAll('.un-rig-head .tt-tile')].forEach((t) => { if (t && !t.classList.contains('is-3d')) { t.innerHTML = svg3d('rig', 30); t.classList.add('is-3d'); } });
     const tileArt = { 'file-text': 'file-text', wrench: 'wrench', landmark: 'landmark', gauge: 'gauge', plus: 'plus' };
     root.querySelectorAll('.pp-open, .un-rig-acts .tt-btn').forEach((b) => {
         const ic = b.querySelector('[data-lucide], svg.lucide, i');
@@ -350,7 +351,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
         if (!has) return;
         const own = canAddRig();
         newRigBox.replaceChildren(...[
-            el('div', { class: 'un-newrig-h' }, [el('span', { 'data-art': 'truck' }), el('div', {}, [el('strong', { text: 'This is a new rig' }), el('p', { text: `${rigName(rigId)} already has its rig lorry${has.number ? ` (${has.number})` : ''}.` })])]),
+            el('div', { class: 'un-newrig-h' }, [el('span', { 'data-art': 'rig' }), el('div', {}, [el('strong', { text: 'This is a new rig' }), el('p', { text: `${rigName(rigId)} already has its rig lorry${has.number ? ` (${has.number})` : ''}.` })])]),
             el('p', { text: own ? newRigPlanLine() : 'It needs its own bill numbers and its own plan. Only the signed-in owner can add a rig.' }),
             own ? btn('Add as a new rig', { kind: 'pri', ic: 'plus', cls: 'tt-wide un-asrig', onclick: () => { sheet.close(); openAddRig(app); } }) : null,
             btn('Change this rig’s lorry', { cls: 'tt-wide', onclick: () => { sheet.close(); openVehicleEditor(app, { rigId, existing: has, onDone }); } })
@@ -408,7 +409,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
     const sheet = openSheet({
         title: existing ? 'Edit vehicle' : 'Add vehicle / machine',
         sub: rigName(rigId),
-        ic: 'truck',
+        ic: 'support',
         save: {
             text: existing ? 'Save' : 'Add',
             onSave: () => {
@@ -453,7 +454,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
     // The rig lorry is the rig: it does not move to another one.
     const rigChoice = unitRigs().length > 1 && (existing ? existing.type !== 'rig' : pickRig) ? el('div', { class: 'tt-block un-whichrig' }, [
         el('span', { class: 'tt-mini', text: 'Which rig is it with?' }),
-        chips(`unRig${uid}`, unitRigs().map((r) => ({ key: r.id, label: r.name })), { value: rigId, onChange: (k) => { rigId = k; sheet.setSub(rigName(k)); paintNewRig(); } })
+        rigPick(`unRig${uid}`, unitRigs().map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; sheet.setSub(rigName(k)); paintNewRig(); })
     ]) : null;
     const removeBox = el('div', {}, [existing && canDelete() ? btn('Remove this vehicle', { kind: 'danger', ic: 'trash-2', cls: 'tt-wide un-remove', onclick: () => removeVehicle(app, existing, () => { sheet.close(); app?.showToast?.('Removed.'); }) }) : null]);
     sheet.body.append(...[rigChoice, typeBox, newBox, newRigBox, nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox, removeBox].filter(Boolean));
@@ -841,10 +842,10 @@ export function initUnits(app) {
                 : multi ? `Finish ${first.rig.name} set-up · ${first.card.left.length} left` : `Finish rig set-up · ${first.card.left.length} left`;
         const sub = onlyPapers ? 'Insurance, road tax, FC, PUC, permit. We remind you 15 days before. Not printed on bills.'
             : !st.started ? 'Rig number, support vehicle, bike, compressor and meters. About 1 minute. Not printed on bills.'
-            : st.items.map((x) => (multi ? `${x.rig.name}: ${x.card.left.length} left`
-                : x.card.left.slice(0, 3).map((m) => m.text).join(' · ') + (x.card.left.length > 3 ? ` · +${x.card.left.length - 3} more` : ''))).join(' · ');
+            : (multi ? st.items.slice(0, 2) : st.items).map((x) => (multi ? `${x.rig.name}: ${x.card.left.length} left`
+                : x.card.left.slice(0, 3).map((m) => m.text).join(' · ') + (x.card.left.length > 3 ? ` · +${x.card.left.length - 3} more` : ''))).join(' · ') + (multi && st.items.length > 2 ? ` · +${st.items.length - 2} more rigs` : '');
         card.replaceChildren(
-            el('span', { class: 'un-card-ic' }, [icon(st.started ? 'list-checks' : 'truck')]),
+            el('span', { class: 'un-card-ic' }, [icon(st.started ? 'list-checks' : 'rig')]),
             el('div', { class: 'un-card-txt' }, [el('strong', { text: title }), el('small', { text: sub })]),
             el('div', { class: 'un-card-acts' }, [
                 btn(st.started ? 'Continue' : 'Start', { kind: 'pri', onclick: () => openUnitSetup(app, first.rig.id, { onlyMissing: first.card.started }) }),

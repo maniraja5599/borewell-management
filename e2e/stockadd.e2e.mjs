@@ -47,7 +47,7 @@ await step('A1 Add purchase on a new rig: type 40 pipes (no 40 taps), then the p
     await typeBox('#shCount', 20);
     await typeBox('#shCost', 1850);
     const t3 = await top();
-    check('A1f typed 20 pipes × ₹1,850 → total ₹37,000, stock after 1,200 ft', /20 × ₹1,850/.test(t3) && /₹37,000/.test(t3) && /Stock after: 1,200 ft/.test(t3), t3.slice(0, 500));
+    check('A1f typed 20 pipes × ₹1,850 → total ₹37,000, stock after 1,200 ft', /Total\s+₹37,000/.test(t3) && /Stock after: 1,200 ft/.test(t3), t3.slice(0, 500));
     await p.screenshot({ path: `${OUT}/purchase-typed.png` });
     await clickIn(/^Save purchase$/); await wait(500);
     const c = await cardText(/Casing pipes 7/);

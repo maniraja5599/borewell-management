@@ -1,6 +1,7 @@
 // Bill book with several rigs: a rig badge on each bill and a "which rig" filter.
 // Nothing shows unless the company has more than one rig.
 import { getAccess, currentUser } from '../../cloud/access.js';
+import { svg3d } from '../../ui/icons3d.js';
 
 function rigs() {
     return getAccess()?.rigs || [];
@@ -22,11 +23,11 @@ export function matchesRigFilter(bill, filter) {
     return billRigId(bill) === filter;
 }
 
-/** Small "🚜 Rig name" badge for a bill card (escaped), or '' for single-rig companies. */
+/** Small "rig picture + name" badge for a bill card (escaped), or '' for single-rig companies. */
 export function rigBadgeHtml(bill, escapeHtml) {
     if (!multiRig()) return '';
     const rig = rigs().find((r) => r.id === billRigId(bill));
-    return rig ? `<span class="party-rig-badge">🚜 ${escapeHtml(rig.name)}</span>` : '';
+    return rig ? `<span class="party-rig-badge">${svg3d('rig', 16)}${escapeHtml(rig.name)}</span>` : '';
 }
 
 /** "👤 by Murugan" on bills someone else made (owner / partner / staff); '' for your own bills. */

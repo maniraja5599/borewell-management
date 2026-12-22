@@ -13,6 +13,7 @@ import { isOwnerOrLocal, can, currentUser, onAccessChange } from '../../cloud/ac
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
@@ -195,7 +196,7 @@ export function openService(app, { rigId = null } = {}) {
         const due = all.filter((x) => x.state === 'over' || x.state === 'soon').length;
         sheet.setSub(all.length ? (due ? `${due} due · most urgent first` : 'Nothing due') : 'No service tracked yet');
         sheet.body.replaceChildren(...[
-            rigs.length > 1 ? radios('svRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], sel, (k) => { sel = k; render(); }) : null,
+            rigs.length > 1 ? rigPick('svRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], sel, (k) => { sel = k; render(); }) : null,
             btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }),
             ...groups.map(([name, rows, cls]) => el('div', { class: `tt-card pp-group ${cls}` }, [label(name, rows.length), ...rows.map((x) => row(x, list))])),
             !all.length ? el('p', { class: 'tt-empty', text: 'No service tracked yet. Turn it on with Edit on each vehicle, or in Set-up questions.' }) : null,

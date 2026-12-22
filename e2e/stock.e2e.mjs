@@ -58,7 +58,7 @@ await step('S2 owner: Menu Stock tile opens Stock with 4 cards', async () => {
     await p.screenshot({ path: `${OUT}/stock-rig1.png` });
 });
 await step('S3 owner: Rig 2 chip shows Rig 2 stock', async () => {
-    await app(() => [...document.querySelectorAll('.tt-sheet .sh-chip')].find((x) => x.textContent === 'Rig 2').click()); await wait(300);
+    await app(() => [...document.querySelectorAll('.tt-sheet .tt-seg label')].find((x) => x.textContent === 'Rig 2').click()); await wait(300);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('S3 owner: Rig 2 chip shows Rig 2 stock', /160 ft/.test(t) && /0 in use/.test(t) && /0 L/.test(t), t.slice(0, 500));
     // Fix 15 Dec 2026: the card opens the rig picked here, not the bill's current rig (Rig 1).
@@ -69,10 +69,9 @@ await step('S3 owner: Rig 2 chip shows Rig 2 stock', async () => {
 });
 await step('S4 Add purchase: size, + + , last cost, total, saves with Expenses', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet button')].find((x) => /Add purchase/.test(x.innerText)).click()); await wait(400);
-    await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); s.querySelector('.sh-step-b[aria-label="One more"]').click(); }); await wait(150);
-    await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); s.querySelector('.sh-step-b[aria-label="One more"]').click(); }); await wait(150);
-    const t = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return `${s.querySelector('#shCount')?.value} ${s.innerText}`; });
-    check('S4a form: 3 pipes, last time ₹1,820, total ₹5,460, stock after', /^3 /.test(t) && /pipes · 60 ft/.test(t) && /last time ₹1,820/.test(t) && /₹5,460/.test(t) && /Stock after: 220 ft/.test(t) && /KPN Traders/.test(t) && /Also add to Expenses/.test(t), t.slice(0, 700));
+    await app(() => { const i = document.getElementById('shCount'); i.value = '3'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(150);
+    const t = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return `${s.querySelector('#shCount')?.value} ${s.querySelector('#shCost')?.value} ${s.querySelector('#shPaid')?.value} ${s.innerText}`; });
+    check('S4a form: 3 pipes, last cost 1820 filled, total ₹5,460, paid now = the total, stock after, Bought from', /^3 1820 5460 /.test(t) && /₹5,460/.test(t) && /Stock after: 220 ft/.test(t) && /Bought from/.test(t) && /Also add to Expenses/.test(t), t.slice(0, 700));
     await p.screenshot({ path: `${OUT}/stock-add.png` });
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /Save purchase/.test(x.innerText)).click()); await wait(500);
     const after = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
@@ -99,7 +98,7 @@ await step('S7 bit at its warning size, hammer past its feet: Bills card, Bits p
     check('S7a Bills card: "Bit at your warning size … 160 mm", in the Reminders box', /Bit at your warning size/.test(card) && /160 mm/.test(card) && await app(() => !!document.getElementById('toolLifeCard')?.closest('#remindersBox')), card);
     await app(() => document.getElementById('toolLifeCard').click()); await wait(600);
     const t = await app(() => ({ title: [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('h2')?.textContent, txt: [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '', bars: [...document.querySelectorAll('.tl-life b')].map((b) => b.textContent) }));
-    check('S7b opens Bits (only bits): mm bar "160", "Warning size" tag, no hammer', t.title === 'Bits' && /Warning size/.test(t.txt) && t.bars.includes('160') && !/Hammer/.test(t.txt.split('Distributors')[1] || ''), t);
+    check('S7b opens Bits (only bits): mm bar "160", "Warning size" tag, no hammer', t.title === 'Bits' && /Warning size/.test(t.txt) && t.bars.includes('160') && !/\bHammers?\b/.test(t.txt), t);
     await p.screenshot({ path: `${OUT}/tool-life.png` });
     const probs = await popupProblems('Bits');
     check('S7c nothing overlapping in Bits', probs.length === 0, probs);

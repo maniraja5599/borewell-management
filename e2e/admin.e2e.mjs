@@ -48,6 +48,9 @@ const MOCK = {
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a1', name: 'Murugan Broker', phone: '9876543210', place: 'Salem', rule: { type: 'perft', drill: 5 }, given: 2000, bores: 3, billed: 1573330, commission: 6000, due: 40000, last_bill: '2026-12-05', created_at: '2026-11-20' },
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a2', name: 'Selvam', phone: '', place: '', rule: { type: 'none' }, given: 0, bores: 0, billed: 0, commission: 0, due: 0, last_bill: null, created_at: '2026-12-01' }
     ],
+    drillrig_admin_notices: { today: iso(0).slice(0, 10), people: { all: { all: 98, phones: 12 }, owners: { all: 80, phones: 9 }, quiet: { all: 31, phones: 2 } }, rows: [
+        { id: 2, pic: 'star', title: 'New: dealers', body: 'What you owe each shop', from: iso(0).slice(0, 10), till: iso(2).slice(0, 10), who: 'owners', phone: true, told: 9, stopped: false, created_at: iso(0) },
+        { id: 1, pic: 'gift', title: 'Old wish', body: '', from: iso(-9).slice(0, 10), till: iso(-7).slice(0, 10), who: 'all', phone: false, told: 0, stopped: false, created_at: iso(-9) }] },
     drillrig_admin_testers: { waiting_to_see: 25, live_at: null, told_at: null, store_people: 98, store_phones: 3, rows: [
         { user_id: 't1', name: 'Raju Kumar', login: 'raju@gmail.com', mail: 'raju.play@gmail.com', phone: '9876500009', business: 'Raju Borewells', state: 'yes', shown_at: iso(-1), answered_at: iso(-0.5) },
         { user_id: 't2', name: 'Kannan', login: 'kannan@gmail.com', mail: 'kannan@gmail.com', phone: '9876500010', business: 'Kannan Rigs', state: 'installed', shown_at: iso(-9), answered_at: iso(-9), added_at: iso(-8), play_first: iso(-8), play_last: iso(-0.1) },
@@ -77,6 +80,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 const p = await browser.newPage();
 const errors = [];
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+const noticeCalls = [];
 await p.setRequestInterception(true);
 p.on('request', (r) => {
     const u = r.url();
@@ -88,6 +92,7 @@ p.on('request', (r) => {
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
         if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
         if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
+        if (m[1] === 'drillrig_admin_notice_send' || m[1] === 'drillrig_admin_notice_stop') { noticeCalls.push([m[1].slice(-4), JSON.parse(r.postData() || '{}')]); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 3, told: 2 }) }); }
         if (m[1] === 'drillrig_admin_play_live') { liveCalls.push(JSON.parse(r.postData() || '{}')); MOCK.drillrig_admin_testers.live_at = iso(0); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, told: 3 }) }); }
         if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
         return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
@@ -277,7 +282,7 @@ const bar = await app(() => { const b = [...document.querySelectorAll('.tabs but
 check('phone: five in the bottom bar, red number on Payments', bar.n.join() === 'Home,Business,Users,Payments,Menu' && bar.bottom === bar.low && !bar.small && bar.pay === '1', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: nine pages, number on Play testers', mn.length === 9 && mn.includes('Play testers1') && mn[0] === 'Usage', mn);
+check('menu: ten pages, number on Play testers', mn.length === 10 && mn.includes('Play testers1') && mn[0] === 'Usage', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -298,12 +303,33 @@ await shot('phone-usage-person');
 await app(() => document.querySelector('dialog.sheet[open]').close()); await wait(250);
 await p.goBack(); await wait(300);
 check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && await app(() => location.hash) === '#tab=menu');
+// ---------- message to users ----------
+await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('notices');
+const setIn = (id, v) => app((id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, id, v);
+const sendTxt = () => app(() => document.getElementById('ntSend').textContent);
+check('message: everyone first, with the number of people', /98 people/.test(await sendTxt()));
+await app(() => document.getElementById('ntSend').click()); await wait(100);
+check('message: no title = says so, nothing sent', /Type a title/.test(await app(() => document.querySelector('.nt-err').innerText)) && !noticeCalls.length);
+await setIn('ntTitle', 'Happy <b>Pongal</b>!'); await setIn('ntBody', 'Good bores this year. From DrillRig');
+await clickText('.nt-form .seg button', 'Not using'); await app(() => document.getElementById('ntPhone').click()); await wait(100);
+const nl = await app(() => ({ look: document.getElementById('ntLook').innerText, b: document.querySelectorAll('#ntLook b').length, sw: document.getElementById('ntPhone').getAttribute('aria-checked') + document.getElementById('ntPhone').innerText, send: document.getElementById('ntSend').textContent, small: [...document.querySelectorAll('.nt-form button, .nt-form input')].filter((x) => x.offsetHeight < 38).length }));
+check('message: how it looks, who, phones; typed code is only text', /Happy <b>Pongal<\/b>!/.test(nl.look) && nl.b === 0 && /^true/.test(nl.sw) && /2 of them/.test(nl.sw) && /31 people/.test(nl.send) && !nl.small, nl);
+await shot('phone-message'); await app(() => document.getElementById('ntSend').click()); await wait(80);
+check('message: asks once more before it goes', /Sure\?/.test(await sendTxt()) && !noticeCalls.length);
+await app(() => document.getElementById('ntSend').click()); await wait(500);
+check('message: sent once with everything', noticeCalls.length === 1 && noticeCalls[0][1].p.who === 'quiet' && noticeCalls[0][1].p.phone === true && noticeCalls[0][1].p.pic === 'gift', noticeCalls);
+const nr = await app(() => [...document.querySelectorAll('.rw')].map((r) => r.innerText.replace(/\s+/g, ' ')));
+check('message: the list says Showing / Over, Stop only on what is showing', /Showing/.test(nr[0]) && /Stop/.test(nr[0]) && /Over/.test(nr[1]) && !/Stop/.test(nr[1]), nr);
+await app(() => document.querySelector('.rw').click()); await wait(200);
+check('message: tapping a sent one copies it to the form', await app(() => document.getElementById('ntTitle').value) === 'New: dealers');
+await clickText('.rw button', 'Stop'); await wait(80); await clickText('.rw button', 'Sure?'); await wait(400);
+check('message: Stop stops that one', noticeCalls.length === 2 && noticeCalls[1][1].p_id === 2, noticeCalls);
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
-    for (const t of ['overview', 'menu', 'usage', 'steps', 'testers']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'testers']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
-check('computer: side menu with the DrillRig logo and all 13 pages', dk.rows === 13 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+check('computer: side menu with the DrillRig logo and all 14 pages', dk.rows === 14 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);

@@ -1,0 +1,87 @@
+/* Ledgers (22 Dec 2026, canvas "Rigs, staff and dealers"): staff account, dealers, Who gave, purchase payment.
+   One look for every ledger. Phone 360 px first: nothing may be wider than its box. */
+.lg-big { display: flex; flex-direction: column; gap: 2px; padding: 13px 16px; border-radius: 16px; border: 1px solid #dfe6e2; background: #fff; color: #334155; }
+.lg-big small { font: 700 13.5px/1.35 Inter, sans-serif; overflow-wrap: anywhere; }
+.lg-big strong { font: 800 30px/1.2 'Plus Jakarta Sans', Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.lg-big span { font: 500 13px/1.4 Inter, sans-serif; }
+.lg-big.is-owe { border-color: #fcd34d; background: #fffbeb; color: #78350f; }
+.lg-big.is-owe small, .lg-big.is-owe strong { color: #92400e; }
+.lg-big.is-ok { border-color: #86efac; background: #f0fdf4; color: #14532d; }
+.lg-big.is-ok strong { color: #15803d; }
+.lg-acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.lg-acts .tt-btn, .lg-wide.tt-btn { min-height: 50px; width: 100%; margin: 0; justify-content: center; font-size: 15.5px; font-weight: 700; border-radius: 14px; }
+.lg-acts .tt-btn.is-give { border-color: #f59e0b; color: #92400e; background: #fff; }
+.lg-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #dfe6e2; border-radius: 16px; background: #fff; }
+.lg-tot > div { min-width: 0; padding: 11px 10px 11px 12px; border-left: 1px solid #eef1ef; }
+.lg-tot > div:first-child { border-left: 0; }
+.lg-tot small { display: block; font: 600 12.5px/1.35 Inter, sans-serif; color: #5b6b62; }
+.lg-tot strong { display: block; font: 800 17px/1.3 'Plus Jakarta Sans', Inter, sans-serif; color: #0f1a14; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-tot strong.is-long { font-size: 14px; line-height: 22px; }
+.lg-tot .is-ok, .lg-amt .is-ok, .lg-end .is-ok { color: #15803d; }
+.lg-tot .is-owe, .lg-amt .is-owe, .lg-end .is-owe { color: #b45309; }
+.lg-period { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; padding: 0 2px; font: 700 13.5px/1.3 Inter, sans-serif; color: #5b6b62; }
+.lg-period button { min-height: 40px; margin: -4px -6px -4px 0; padding: 0 6px; border: 0; background: none; color: #15803d; font: 700 13.5px/1.3 Inter, sans-serif; cursor: pointer; }
+.lg-list { border: 1px solid #dfe6e2; border-radius: 16px; background: #fff; overflow: hidden; }
+.lg-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 9px 14px; border: 0; border-top: 1px solid #eef1ef; background: none; text-align: left; color: #0f1a14; font: inherit; }
+.lg-list > .lg-row:first-child { border-top: 0; }
+button.lg-row { cursor: pointer; }
+.lg-when { font: 700 13px/1.25 Inter, sans-serif; color: #5b6b62; }
+.lg-what { min-width: 0; }
+.lg-what strong { display: block; font: 700 15px/1.3 Inter, sans-serif; overflow-wrap: anywhere; }
+.lg-what small, .lg-amt small { display: block; margin-top: 1px; font: 500 13px/1.35 Inter, sans-serif; color: #5b6b62; overflow-wrap: anywhere; }
+button.lg-row .lg-what strong { text-decoration: underline dotted #94a3b8; text-underline-offset: 3px; }
+.lg-amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-amt strong { font: 700 15.5px/1.3 Inter, sans-serif; }
+.lg-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 14px 12px; }
+.lg-more[hidden] { display: none; }
+.lg-more p { flex: 1 1 100%; margin: 0; font: 500 13px/1.45 Inter, sans-serif; color: #5b6b62; overflow-wrap: anywhere; }
+.lg-next { display: block; width: 100%; min-height: 46px; border: 0; border-top: 1px solid #eef1ef; background: #f8faf9; color: #15803d; font: 700 14px/1.3 Inter, sans-serif; cursor: pointer; }
+.lg-foot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.lg-foot .tt-btn { min-height: 44px; margin: 0; padding: 0 6px; justify-content: center; font-size: 14px; font-weight: 600; color: #14532d; border-radius: 12px; }
+.lg-stack { display: flex; flex-direction: column; gap: 10px; }
+.lg-hint { margin: 0; padding: 10px 12px; border-radius: 12px; background: #f0fdf4; color: #14532d; font: 500 13.5px/1.45 Inter, sans-serif; }
+.lg-hint.is-warn { background: #fffbeb; color: #78350f; }
+.lg-lab { display: block; margin-bottom: 6px; font: 700 14px/1.3 Inter, sans-serif; color: #0f1a14; }
+.lg-half { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+.lg-half.is-top { align-items: start; }
+.lg-half .tt-input { width: 100%; min-width: 0; }
+/* amount typed big, ₹ in front */
+.lg-amtbox { display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 16px; border: 2px solid #15803d; border-radius: 14px; background: #fff; font: 800 28px/1 'Plus Jakarta Sans', Inter, sans-serif; color: #0f1a14; }
+.lg-amtbox .tt-input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; box-shadow: none; outline: 0; background: none; font: inherit; }
+/* who gave the money */
+.lg-who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.lg-who button { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 56px; padding: 7px 9px; border: 1px solid #dfe6e2; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: #0f1a14; cursor: pointer; }
+.lg-who button.is-on { border: 2px solid #15803d; padding: 6px 8px; background: #f0fdf4; }
+.lg-who button > span:last-child { min-width: 0; }
+.lg-who strong { display: block; font: 700 14.5px/1.25 Inter, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-who small { display: block; font: 500 12.5px/1.3 Inter, sans-serif; color: #5b6b62; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* dealer picture, dealer row, "Bought from" line */
+.lg-ini { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; color: #fff; font: 800 14.5px/1 Inter, sans-serif; }
+.lg-ini.is-new { background: #e7f6ec; color: #15803d; }
+.lg-drow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 8px 14px 8px 10px; border: 0; border-top: 1px solid #eef1ef; background: none; text-align: left; font: inherit; color: #0f1a14; cursor: pointer; }
+.lg-list > .lg-drow:first-child { border-top: 0; }
+.lg-dtx { flex: 1 1 auto; min-width: 0; }
+.lg-dtx strong { display: block; font: 700 15.5px/1.3 Inter, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-dtx small { display: block; font: 500 13px/1.35 Inter, sans-serif; color: #5b6b62; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-end { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.lg-end strong { display: block; font: 700 15px/1.3 Inter, sans-serif; white-space: nowrap; }
+.lg-end small { display: block; font: 500 13px/1.35 Inter, sans-serif; color: #5b6b62; }
+.lg-from { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px 8px 8px; border: 1px solid #cfd8d3; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: #0f1a14; cursor: pointer; }
+.lg-from > svg { flex: none; width: 20px; height: 20px; color: #5b6b62; }
+.lg-later { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid #cfd8d3; border-radius: 12px; background: #fff; text-align: left; font: 700 15px/1.2 Inter, sans-serif; color: #5b6b62; font-variant-numeric: tabular-nums; cursor: pointer; }
+.lg-later.is-owe { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+.lg-paybox .lg-half { align-items: stretch; }
+.lg-paybox .lg-half > div { display: flex; flex-direction: column; }
+.lg-paybox .lg-half .lg-later { flex: 1 1 auto; }
+.lg-paybox [hidden] { display: none !important; }
+.lg-later small { display: block; margin-top: 1px; font: 500 12px/1.2 Inter, sans-serif; color: #5b6b62; }
+.lg-find { position: relative; }
+.lg-find svg { position: absolute; left: 13px; top: 50%; width: 19px; height: 19px; margin-top: -9.5px; color: #5b6b62; pointer-events: none; }
+.lg-find .tt-input { width: 100%; padding-left: 40px; }
+/* Home · Today: where the money went */
+.hm-split { display: flex; flex-direction: column; gap: 0; border-top: 1px solid #eef1ef; margin-top: 4px; }
+.hm-split button, .hm-split div { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 0; border: 0; border-top: 1px solid #f1f5f3; background: none; text-align: left; font: 500 14px/1.3 Inter, sans-serif; color: #334155; }
+.hm-split > :first-child { border-top: 0; }
+.hm-split span { flex: 1 1 auto; min-width: 0; }
+.hm-split small { display: block; font: 500 12.5px/1.3 Inter, sans-serif; color: #5b6b62; }
+.hm-split strong { font: 700 14.5px/1.3 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -156,7 +156,7 @@ check('profile: details, rate card opens, a strange logo is not used', /a@ybl/.t
 await click('dialog.sheet .sh-close', '✕');
 await click('.biz-tabs button', 'Manage', 500); await shot('9-manage');
 calls.length = 0;
-await app(() => { const b = [...document.querySelectorAll('dialog.biz .btn')].find((x) => x.textContent === '+30'); b.click(); b.click(); }); await wait(700);
+await app(() => { const b = [...document.querySelectorAll('dialog.biz .btn')].find((x) => x.textContent === '+30 days'); b.click(); b.click(); }); await wait(700);
 check('two quick taps on +30 add 30 once', calls.filter((c) => c.fn === 'drillrig_admin_extend').length === 1);
 calls.length = 0;
 await app(() => { const b = [...document.querySelectorAll('dialog.biz .btn')].find((x) => x.textContent === '+12 months'); b.click(); b.click(); }); await wait(700);

@@ -79,8 +79,43 @@ export function sanitizeList(list, idPrefix = 'item') {
     return out;
 }
 
+/**
+ * A list as saved on this phone, made safe to show (22 Dec 2026): one broken row (null, a word, a bill whose
+ * details or payments are not readable) stopped the whole app from opening. Good rows come back as the same
+ * objects, and a list with nothing wrong as the same list.
+ */
+const TEXT_FIELDS = ['billDate', 'date', 'name', 'custName', 'custPhone', 'custLocation', 'phone', 'billNo', 'status', 'type', 'dealer', 'from', 'purchasedOn', 'finishedOn', 'code', 'note', 'number'];
+const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers']; // papers = [{ key, till }] (unitMath.js)
+const OBJECT_FIELDS = ['opening', 'work'];
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+export function repairRecord(name, v) {
+    if (!isObj(v)) return null;
+    let fix = null;
+    for (const k of TEXT_FIELDS) {
+        const x = v[k];
+        if (x === undefined || x === null || typeof x === 'string') continue;
+        (fix ||= {})[k] = typeof x === 'number' ? String(x) : '';
+    }
+    for (const k of LIST_FIELDS) {
+        const x = v[k];
+        if (x === undefined || (Array.isArray(x) && x.every(isObj))) continue;
+        (fix ||= {})[k] = Array.isArray(x) ? x.filter(isObj) : [];
+    }
+    for (const k of OBJECT_FIELDS) if (v[k] !== undefined && v[k] !== null && !isObj(v[k])) (fix ||= {})[k] = undefined;
+    if (v.names !== undefined && !(Array.isArray(v.names) && v.names.every((x) => typeof x === 'string'))) (fix ||= {}).names = Array.isArray(v.names) ? v.names.filter((x) => typeof x === 'string') : [];
+    if (name === 'history' && v.snapshot !== undefined && !isObj(v.snapshot)) (fix ||= {}).snapshot = {};
+    return fix ? { ...v, ...fix } : v;
+}
+export function repairList(name, list) {
+    if (!Array.isArray(list)) return [];
+    let changed = false;
+    const out = [];
+    for (const v of list) { const r = repairRecord(name, v); if (r !== v) changed = true; if (r) out.push(r); }
+    return changed ? out : list;
+}
+
 /** Clean one downloaded sync record's data. Returns null to drop the record. */
-export const LIST_RECORD_KINDS = Object.freeze(['customer', 'bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'agent', 'vehicle', 'asset']);
+export const LIST_RECORD_KINDS = Object.freeze(['customer', 'bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'agent', 'vehicle', 'asset', 'dealer']);
 
 export function sanitizeRecordData(kind, data) {
     // Every list kind (cloud/syncPlan.js LIST_KINDS). A kind missing here is dropped on download

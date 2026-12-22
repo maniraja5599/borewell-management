@@ -13392,12 +13392,10 @@ html:is(.role-manager, .role-office, .role-driver) :is(
     display: none !important;
 }
 html:is(.role-manager, .role-office, .role-driver) #set-view-support { display: block !important; }
-html.role-driver #headerDashboardBtn { display: none !important; }
 /* Office staff: only what the owner ticked (cloud/access.js adds no-<perm>). */
 html.no-bills .b-nav-item[data-tab="tab-bill"] { display: none !important; }
 html.no-bills.no-reports .b-nav-item[data-tab="tab-history"],
 html.no-bills.no-reports .b-nav-item[data-tab="tab-customers"] { display: none !important; }
-html.no-reports #headerDashboardBtn { display: none !important; }
 html.no-bills :is(.hist-record-pay-btn, #bdmInlineRecordPayBtn, #bdmFootRecordPayBtn) { display: none !important; }
 html.no-stock .stock-card { display: none !important; }
 
@@ -15680,6 +15678,7 @@ html.kb-fit .bb-foot { position: static; box-shadow: none; }
 .sp-bal.is-pay { background: #f0fdf4; border-color: #22c55e; color: #14532d; } .sp-bal.is-pay strong { color: #15803d; }
 .sp-bal + .tt-acts, .sp-bal + .tt-form { margin-top: 10px; }
 .tt-btn.sp-adv { color: #92400e; border-color: #f59e0b; }
+.tt-acts.is-two:has(> .sp-adv) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .sp-today { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .sp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 6px 0 10px; }
 .sp-st { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px 4px; text-align: center; min-width: 0; }
@@ -15749,3 +15748,10 @@ html.kb-fit .bb-foot { position: static; box-shadow: none; }
 .smp-t strong { font: 800 13.5px/1.2 Inter, sans-serif; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .smp-t .sf-money { display: block; max-width: none; font: 700 11.5px/1.2 Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .smp-t .sf-money.is-owe { color: #b45309; } .smp-t .sf-money.is-pay { color: #15803d; } .smp-t .sf-money.is-ok { color: #64748b; }
+
+/* the 3D rig (22 Dec 2026) */
+.nbrig-tile.is-3d, .nbrig-card.is-on .nbrig-tile.is-3d { background: transparent; }
+.nbrig-tile.is-3d svg { width: 34px; height: 34px; }
+.nbrig-tile.is-small.is-3d svg { width: 28px; height: 28px; }
+.party-rig-badge .ic3d, .acc-chip-ic, .rig-ic { display: inline-block; vertical-align: -3px; line-height: 0; flex: none; }
+.party-rig-badge .ic3d { margin-right: 3px; } .acc-chip-ic { margin-right: 4px; }

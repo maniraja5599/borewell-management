@@ -112,7 +112,7 @@ export function ledger(worker, attendance, cash, { from = '', until = todayYmd()
     const t = { present: 0, half: 0, absent: 0, holiday: 0, days: 0, earned: 0, advances: 0, paid: 0 };
     const lines = [];
     for (const a of attendance || []) {
-        if (!a || a.deleted || a.workerId !== worker?.id || !(a.status in SHARE) || a.date < from || a.date > until) continue;
+        if (!a || !a.date || a.deleted || a.workerId !== worker?.id || !(a.status in SHARE) || a.date < from || a.date > until) continue;
         t[a.status] += 1;
         const share = shareOf(worker, a.status, a.date);
         if (a.status !== 'holiday') t.days += share;
@@ -130,16 +130,59 @@ export function ledger(worker, attendance, cash, { from = '', until = todayYmd()
         if (e.date < from || e.date > until) continue;
         const amt = Math.round(Number(e.amount) || 0);
         if (e.type === 'advance') t.advances += amt; else t.paid += amt;
-        lines.push({ date: e.date, kind: e.type, amount: amt, entry: e });
+        lines.push({ date: String(e.date || ''), kind: e.type, amount: amt, entry: e }); // no date: still counted, listed last
     }
     // Same day: the opening advance first, then the day's work, then money given that day.
     const rank = { opening: 0, day: 1, advance: 2, wage: 2 };
-    lines.sort((a, b) => a.date.localeCompare(b.date) || rank[a.kind] - rank[b.kind]);
+    const at = (l) => String(l.entry?.createdAt || '');
+    lines.sort((a, b) => a.date.localeCompare(b.date) || rank[a.kind] - rank[b.kind] || at(a).localeCompare(at(b)));
     let run = 0;
     for (const l of lines) { run += l.kind === 'day' ? l.amount : -l.amount; l.after = run; }
     lines.reverse();
     return { ...t, balance: t.earned - t.advances - t.paid, lines };
 }
+
+/**
+ * Lists split by worker once, so a page with 100 people does not walk 36,000 days 100 times:
+ * const of = byWorker(attendance, cash); of(w.id) → [their attendance, their cash].
+ */
+export function byWorker(attendance, cash) {
+    const att = new Map();
+    const money = new Map();
+    const put = (m, id, x) => { const l = m.get(id); if (l) l.push(x); else m.set(id, [x]); };
+    for (const a of attendance || []) if (a && a.workerId) put(att, a.workerId, a);
+    for (const e of cash || []) if (e && e.workerId && (e.type === 'advance' || e.type === 'wage')) put(money, e.workerId, e);
+    return (id) => [att.get(id) || [], money.get(id) || []];
+}
+
+/**
+ * Ledger lines for the staff page (owner, 22 Dec 2026, canvas L1): days of work one after another in
+ * the same week (Mon–Sun) are one line, "15 to 21 Dec · Worked 6½ days"; money keeps its own line.
+ * lines = ledger().lines (latest first). A day line:
+ *   { kind: 'days', from, to, days, amount, after, count: { present, half, absent, holiday } }
+ */
+export function groupDays(lines) {
+    const out = [];
+    let g = null;
+    let week = '';
+    for (const l of lines || []) {
+        if (l.kind !== 'day') { out.push(l); g = null; continue; }
+        const mon = addDays(l.date, -((parse(l.date).getDay() + 6) % 7));
+        if (!g || mon !== week) {
+            g = { kind: 'days', from: l.date, to: l.date, days: 0, amount: 0, after: l.after, count: { present: 0, half: 0, absent: 0, holiday: 0 } };
+            week = mon;
+            out.push(g);
+        }
+        g.from = l.date;
+        g.amount += l.amount;
+        g.count[l.status] += 1;
+        g.days += SHARE[l.status];
+    }
+    return out;
+}
+
+/** "6½" for 6.5. */
+export const halfDays = (d) => (Number.isInteger(d) ? String(d) : `${Math.floor(d) || ''}½`);
 
 /** The pay period now for this worker's cycle: { start, end, label }. */
 export function cycleRange(worker, cash, today = todayYmd()) {

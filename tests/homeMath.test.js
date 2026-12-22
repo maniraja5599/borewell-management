@@ -47,9 +47,11 @@ describe('Home: work and months', () => {
     it('no work → zeros, no divide by zero', () => { expect(workFor({ bills, cash: [], month: '2026-10' })).toMatchObject({ bores: 0, feet: 0, perFt: 0, dieselPerFt: 0 }); });
     it('today: final bills, payments dated today, money spent today', () => {
         const day = '2026-12-09';
-        expect(todayFor({ bills, cash: [...cash, { type: 'wage', amount: 700, date: day }, { type: 'in', amount: 999, date: day }], day })).toEqual({ bores: 1, feet: 400, got: 0, spent: 700 });
+        expect(todayFor({ bills, cash: [...cash, { type: 'wage', amount: 700, date: day }, { type: 'in', amount: 999, date: day }], day })).toEqual({ bores: 1, feet: 400, got: 0, spent: 700, split: { diesel: 0, staff: 700, other: 0 } });
+        const more = [{ type: 'diesel', amount: 4000, date: day }, { type: 'advance', amount: 2000, date: day }, { type: 'expense', category: 'food', amount: 300, date: day }, { type: 'diesel', amount: 9, date: '2026-12-08' }, { type: 'diesel', amount: 50, date: day, deleted: true }];
+        expect(todayFor({ bills, cash: more, day })).toMatchObject({ spent: 6300, split: { diesel: 4000, staff: 2000, other: 300 } });
         const paid = [{ ...bills[2], payments: [{ amount: 5000, date: day }, { amount: 100, date: '2026-12-01' }] }];
-        expect(todayFor({ bills: paid, cash: [], day })).toEqual({ bores: 0, feet: 0, got: 5000, spent: 0 });
+        expect(todayFor({ bills: paid, cash: [], day })).toEqual({ bores: 0, feet: 0, got: 5000, spent: 0, split: { diesel: 0, staff: 0, other: 0 } });
     });
     it('chart months: end now; an older month is the last one', () => {
         expect(chartMonths('2026-10', '2026-12')).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);

@@ -2,6 +2,7 @@
 // Reads the bills and cash entries already on the phone; nothing new is typed or synced.
 import { isOwnerOrLocal, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { el, openSheet } from '../../ui/sheet.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readCash } from '../cash/cashUI.js';
 import { readTools } from '../tools/toolsUI.js';
@@ -33,7 +34,7 @@ export function openMoney(app) {
         const pct = x.billed ? Math.round((x.profit / x.billed) * 100) : 0;
         sh.body.replaceChildren(...[
             chips(months.map((m, i) => [m, i === 0 ? monthLong(m) : monthShort(m)]), st.month, (m) => { st.month = m; draw(); }),
-            many ? chips([[null, 'All rigs'], ...rigs().map((r) => [r.id, r.name])], st.rig, (r) => { st.rig = r; draw(); }) : null,
+            many ? rigPick('mnRig', [{ key: 'all', label: 'All rigs' }, ...rigs().map((r) => ({ key: r.id, label: r.name }))], st.rig || 'all', (r) => { st.rig = r === 'all' ? null : r; draw(); }, { title: 'Money of which rig?' }) : null,
             el('div', { class: `mn-profit${x.profit < 0 ? ' is-loss' : ''}` }, [
                 el('small', { text: `${x.profit < 0 ? 'Loss' : 'Profit'} · ${monthLong(st.month)}` }),
                 el('strong', { text: inr(x.profit) }),

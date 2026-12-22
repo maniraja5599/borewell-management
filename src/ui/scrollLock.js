@@ -19,6 +19,37 @@ export function anyPopupOpen(root = document) {
     return [...root.querySelectorAll(POPUP_SEL)].some(shown);
 }
 
+/** The nearest box around `node`, inside the popup, that can still scroll by itself this way (dy > 0 = finger goes down). */
+export function canScrollInside(node, dy) {
+    for (let n = node; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+        const room = n.scrollHeight - n.clientHeight;
+        if (room > 1 && (n.tagName === 'TEXTAREA' || /auto|scroll/.test(getComputedStyle(n).overflowY))) {
+            if (dy > 0 ? n.scrollTop > 0 : n.scrollTop < room - 1) return true;
+        }
+        if (n.matches?.(POPUP_SEL)) break;
+    }
+    return false;
+}
+
+/**
+ * The CSS lock is not enough on an iPhone, nor while the keyboard is up (the phone then slides the whole
+ * page under the popup). So a finger moving up or down over a popup only moves the popup's own list
+ * (owner, 22 Dec 2026: "swipe panina pinadi iruka screen scroll aguthu").
+ */
+function holdPage() {
+    let x = 0; let y = 0; let mode = '';
+    document.addEventListener('touchstart', (e) => { const t = e.touches[0]; x = t.clientX; y = t.clientY; mode = ''; }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (mode === 'free' || e.touches.length !== 1 || !document.documentElement.classList.contains('popup-open')) return;
+        if (!mode) { // decided once, at the start of the swipe
+            const dx = e.touches[0].clientX - x; const dy = e.touches[0].clientY - y;
+            if (!dx && !dy) return;
+            mode = Math.abs(dx) > Math.abs(dy) || e.target?.matches?.('input[type="range"]') || canScrollInside(e.target, dy) ? 'free' : 'hold';
+        }
+        if (mode === 'hold' && e.cancelable) e.preventDefault();
+    }, { passive: false });
+}
+
 export function initScrollLock() {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
     const html = document.documentElement;
@@ -32,4 +63,5 @@ export function initScrollLock() {
         childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden']
     });
     check();
+    holdPage();
 }
