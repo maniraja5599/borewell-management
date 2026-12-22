@@ -46,6 +46,7 @@ const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } cat
 export const hourText = (h) => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
 
 export const supported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const phoneAlertsOn = () => Boolean(read().on);
 export const allowed = () => Boolean(getAccess()) && ['owner', 'manager'].includes(getRole() || '');
 
 const addDays = (ymd, n) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

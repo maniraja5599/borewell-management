@@ -1523,8 +1523,8 @@ function couponForm(existing, onSaved, onCancel) {
     ]);
 }
 
-function sureButton(label, onSure) {
-    const b = h('button', { type: 'button', class: 'btn sm bad', text: label });
+function sureButton(label, onSure, cls = 'btn sm bad') {
+    const b = h('button', { type: 'button', class: cls, text: label });
     b.addEventListener('click', () => {
         if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = label; }, 3000); return; }
         onSure();
@@ -1793,6 +1793,14 @@ async function testers() {
     /** One row: mobile number first, with Call and WhatsApp on the row itself. */
     const row = (x) => rowItem({ name: x.name || x.login, title: x.name || x.login, tag: partners.includes(x) ? h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] }) : null,
         sub: [x.phone || 'No mobile', x.business].filter(Boolean).join(' · '), side: x.phone ? contactBtns(x.phone, testerText(x)) : [], onOpen: () => sheetOf(x) });
+    // After Google approves production: one tap tells everyone (0041). Not before: until then only listed testers can install.
+    const setLive = async (on) => { try { const r = await write('drillrig_admin_play_live', { p_on: on }); toast(on ? `On · ${num(r.told)} got a phone message` : 'Off'); go('testers'); } catch (e) { toast(e.message); } };
+    const people = plural(Number(d?.store_people || 0), 'person', 'people');
+    const launch = d?.store_people === undefined ? '' : h('div', { class: 'card', id: 'launchCard' }, [
+        h('div', { class: 'add-head' }, [slot3d('', 'play-store', 36), h('div', {}, [h('strong', { text: d.live_at ? 'Everyone is being told' : 'When Google approves the app' }),
+            h('small', { text: d.live_at ? `On since ${day(d.live_at)}. ${people} on Android did not install yet: each sees "DrillRig is on Play Store" once.`
+                : `Then tap this. ${people} on Android see "DrillRig is on Play Store" once${d.told_at ? '' : `, and ${num(d.store_phones)} of them get a phone message`}. Not before: Play Store shows "not available" until then.` })])]),
+        h('div', { class: 'act-row launch-act' }, [d.live_at ? sureButton('Stop telling people', () => setLive(false)) : sureButton('It is on Play Store: tell everyone', () => setLive(true), 'btn primary')])]);
     const slot = h('div', { class: 'card', id: 'testerList' });
     const pick = (k) => { rememberView('testers', { list: k }); slot.replaceChildren(rowsOf(LISTS[k][1].map(row), LISTS[k][2])); };
     const first = LISTS[viewPrefs.testers?.list] ? viewPrefs.testers.list : 'yes';
@@ -1801,7 +1809,7 @@ async function testers() {
         fresh.length ? h('div', { class: 'card' }, [h('div', { class: 'add-head' }, [slot3d('', 'mail', 36), h('div', {}, [h('strong', { text: `${plural(fresh.length, 'new mail')} to add` }), h('small', { text: 'Copy, paste into the tester list "Mani Test" in Play Console, save there, then tap 2.' })])]),
             h('p', { class: 'mails' }, fresh.map((x) => h('code', { text: x.mail }))),
             h('div', { class: 'two-btn' }, [copyBtn(fresh.map((x) => x.mail).join(', '), `1. Copy ${plural(fresh.length, 'mail')}`), added])]) : '',
-        segmented(Object.entries(LISTS).map(([k, [label, list]]) => [k, `${label} ${num(list.length)}`]), first, pick, 'big'), slot,
+        segmented(Object.entries(LISTS).map(([k, [label, list]]) => [k, `${label} ${num(list.length)}`]), first, pick, 'big'), slot, launch,
         rows.length ? h('button', { type: 'button', class: 'btn', text: 'Download everyone (CSV)', onclick: () => saveCsv('play-testers', ['Name', 'Play Store mail', 'Sign-in', 'Mobile', 'Business', 'State'], rows.map((x) => [x.name || '', x.mail || '', x.login, x.phone || '', x.business || '', TESTER_STATE[x.state][0]])) }) : ''
     );
     pick(first);
@@ -1919,7 +1927,7 @@ async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers',
-        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
+        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');

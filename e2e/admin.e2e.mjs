@@ -19,6 +19,7 @@ const COMPANY = { id: '11111111-1111-4111-8111-111111111111', name: 'Anand borew
 const saved = [];
 const decided = [];
 const addedCalls = [];
+const liveCalls = [];
 const DAYS14 = [...Array(14)].map((_, i) => new Date(now + 5.5 * 36e5 - (13 - i) * 864e5).toISOString().slice(0, 10));
 const person = (id, business, name, o) => ({ user_id: id, business, name, email: `${id}@example.com`, phone: '98765000' + id.slice(1).padStart(2, '0'), company_id: COMPANY.id, role: 'owner', created_at: iso(-60), last_at: iso(-0.01), today: false, days7: 0, days30: 0, min1: 0, min7: 0, min30: 0, opens1: 0, bills1: 0, bills7: 0, bills30: 0, bills: 0, opened_as: 'play', os: 'android', version: '2.109.0', ...o });
 const MOCK = {
@@ -44,7 +45,7 @@ const MOCK = {
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a1', name: 'Murugan Broker', phone: '9876543210', place: 'Salem', rule: { type: 'perft', drill: 5 }, given: 2000, bores: 3, billed: 1573330, commission: 6000, due: 40000, last_bill: '2026-12-05', created_at: '2026-11-20' },
         { company_id: COMPANY.id, company_name: COMPANY.name, id: 'a2', name: 'Selvam', phone: '', place: '', rule: { type: 'none' }, given: 0, bores: 0, billed: 0, commission: 0, due: 0, last_bill: null, created_at: '2026-12-01' }
     ],
-    drillrig_admin_testers: { waiting_to_see: 25, rows: [
+    drillrig_admin_testers: { waiting_to_see: 25, live_at: null, told_at: null, store_people: 98, store_phones: 3, rows: [
         { user_id: 't1', name: 'Raju Kumar', login: 'raju@gmail.com', mail: 'raju.play@gmail.com', phone: '9876500009', business: 'Raju Borewells', state: 'yes', shown_at: iso(-1), answered_at: iso(-0.5) },
         { user_id: 't2', name: 'Kannan', login: 'kannan@gmail.com', mail: 'kannan@gmail.com', phone: '9876500010', business: 'Kannan Rigs', state: 'installed', shown_at: iso(-9), answered_at: iso(-9), added_at: iso(-8), play_first: iso(-8), play_last: iso(-0.1) },
         { user_id: 't3', name: 'Velu', login: 'velu@gmail.com', mail: null, phone: '9876500011', business: 'Velu Drilling', state: 'no', shown_at: iso(-2), answered_at: iso(-2) }] },
@@ -84,6 +85,7 @@ p.on('request', (r) => {
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
         if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
         if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
+        if (m[1] === 'drillrig_admin_play_live') { liveCalls.push(JSON.parse(r.postData() || '{}')); MOCK.drillrig_admin_testers.live_at = iso(0); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, told: 3 }) }); }
         if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
         return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
     }
@@ -229,6 +231,14 @@ check('tester sheet: installed, WhatsApp with the join link', /Installed/.test(t
 await app(() => document.querySelector('dialog.sheet[open]')?.close());
 await app(() => [...document.querySelectorAll('button')].find((b) => /^2\. Added/.test(b.textContent))?.click()); await wait(500);
 check('testers: Added sends only the new person', JSON.stringify(addedCalls) === '[{"p_users":["t1"]}]', addedCalls);
+// It is on Play Store (0041): says who gets it, needs two taps.
+const lc = () => app(() => document.getElementById('launchCard')?.innerText || '');
+check('launch card: how many people and phones, and not before', /98 people/.test(await lc()) && /3 of them get a phone message/.test(await lc()) && /Not before/.test(await lc()), await lc());
+await app(() => document.querySelector('#launchCard button').click()); await wait(150);
+check('launch: the first tap only asks', !liveCalls.length && /Sure\?/.test(await lc()));
+await app(() => document.querySelector('#launchCard button').click()); await wait(600);
+check('launch: the second tap tells everyone', JSON.stringify(liveCalls) === '[{"p_on":true}]' && /Everyone is being told/.test(await lc()) && /Stop telling people/.test(await lc()), await lc());
+MOCK.drillrig_admin_testers.live_at = null;
 // Payments tab (0033): owner's UTR waiting; Confirm sends ok = true for that payment.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=payments`, { waitUntil: 'networkidle0' }); await wait(600);

@@ -9,6 +9,8 @@ const calls = [];
 rpcStub('drillrig_tester_me', () => { calls.push(['me']); return srv; });
 rpcStub('drillrig_tester_shown', () => { calls.push(['shown']); if (srv.state === 'ask') srv = { ...srv, state: 'later' }; return null; });
 rpcStub('drillrig_tester_answer', (b) => { calls.push(['answer', b]); srv = { ...srv, state: b.p_yes ? 'yes' : 'no', mail: b.p_yes ? b.p_mail : null }; return { ok: true, ...srv }; });
+rpcStub('drillrig_push_save', (b) => { calls.push(['save', b]); return { ok: true }; });
+rpcStub('drillrig_push_items', () => null);
 const n = (k) => calls.filter((c) => c[0] === k).length;
 const top = () => app(() => document.querySelector('.pi-sheet')?.innerText.replace(/\s+/g, ' ') || '');
 const tap = (re) => app((src) => { const b = [...document.querySelectorAll('.pi-sheet .pi-btn')].find((x) => new RegExp(src).test(x.textContent.trim())); b?.click(); return !!b; }, re.source);
@@ -24,6 +26,13 @@ await step('A not for a computer / iPhone', async () => {
     check('A1 no popup and the server is not asked', !(await top()) && n('me') === 0, calls);
 });
 await p.setUserAgent(ANDROID);
+await p.evaluateOnNewDocument(() => { // a phone that gives a push address when asked
+    let perm = 'default';
+    Object.defineProperty(Notification, 'permission', { get: () => perm, configurable: true });
+    Notification.requestPermission = async () => (perm = 'granted');
+    PushManager.prototype.getSubscription = async () => null;
+    PushManager.prototype.subscribe = async () => ({ toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: { p256dh: 'p'.repeat(80), auth: 'a'.repeat(22) } }) });
+});
 await step('B waits: New Bill open, another popup open', async () => {
     await reopen(12500, 'tab-bill');
     check('B1 never over a bill being made', !(await top()) && n('me') === 1, calls);
@@ -50,6 +59,11 @@ await step('C interested → mail → thank you', async () => {
     const t = await top();
     check('C3 saved: thank you, launch partner', /Thank you, Raju!/.test(t) && /launch partner/.test(t) && JSON.stringify(calls.at(-1)) === JSON.stringify(['answer', { p_yes: true, p_mail: 'raju.borewells@gmail.com' }]), calls.at(-1));
     await wait(700); await shot('4_thanks');
+    check('C3b offers the phone message, says what else comes', /Tell me on this phone/.test(t) && /new bills, payments and reminders/.test(t), t);
+    check('C3c nothing overlaps on the thank you page', !(await popupProblems('thanks')).length, await popupProblems('thanks'));
+    await tap(/Tell me on this phone/); await wait(900);
+    const t2 = await top();
+    check('C3d phone alerts on: saved for this phone, the line changes', n('save') === 1 && /Phone alerts are on/.test(t2) && /message on this phone when it is ready/.test(t2) && !/Tell me on this phone/.test(t2), t2);
     await tap(/^OK$/); await wait(200);
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400);
     check('C4 Menu tile says it is being added', /Play Store app\s*We are adding you/.test(await app(() => document.getElementById('menuTiles').innerText)));
@@ -78,6 +92,21 @@ await step('E added → ready page once, join then install', async () => {
     await reopen(); check('E4 not by itself a second time', !(await top()));
     await p.goto(`${(await app(() => location.origin))}/index.html?playapp=1`, { waitUntil: 'networkidle0' }); await wait(3500);
     check('E5 the phone message opens it, address cleaned', /Your Play Store app is ready/.test(await top()) && !(await app(() => /playapp/.test(location.search))));
+});
+await step('H on Play Store: everyone, once', async () => {
+    srv = { state: 'store', login: 'raju.borewells@gmail.com', mail: null, name: 'Raju', bills: false, partner: false }; await forget(); await reopen();
+    const t = await top();
+    check('H1 "DrillRig is on Play Store" with the mail to sign in with', /DrillRig is on Play Store/.test(t) && /raju\.borewells@gmail\.com/.test(t) && /Install from Play Store/.test(t) && !(await popupProblems('store')).length, t);
+    await shot('9_store');
+    await app(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
+    await tap(/Install from Play Store/); await wait(300);
+    check('H2 opens the store page and closes', (await app(() => window.__opened[0])) === 'https://play.google.com/store/apps/details?id=in.drillrig.app' && !(await top()));
+    await reopen(9500); check('H3 not by itself again; Menu has it', !(await top()) && await app(() => { window.boreBillApp.switchTab('tab-brand'); return /Install it now/.test(document.getElementById('menuTiles').innerText); }));
+    await p.goto(`${(await app(() => location.origin))}/index.html?playapp=1`, { waitUntil: 'networkidle0' }); await wait(3500);
+    check('H4 the phone message opens it', /DrillRig is on Play Store/.test(await top()));
+    srv = { ...srv, state: 'ask' }; await forget(); await reopen(6000);
+    await app(() => window.boreBillApp.openPlayInvite()); await wait(400);
+    check('H5 somebody without a bill is not told that they make bills', /already use DrillRig/.test(await top()) && !/make your bills/.test(await top()), await top());
 });
 await step('F another person on the same phone', async () => {
     srv = { state: 'none', login: 'x@gmail.com', mail: null, name: '' }; await access('u2'); await reopen(5500);

@@ -2,7 +2,8 @@
 //   popup, once    Interested / Not interested  →  Is this your Play Store mail?  →  Thank you, launch partner
 //   later          when the mail is in the Play Console tester list: "Your Play Store app is ready" (phone
 //                  message + popup once) → 1 Join, 2 Install
-// The server decides who is asked (SQL 0039: Android, has a bill, not on the Play app) and keeps the answer.
+// The server decides who is asked (SQL 0041: Android, not on the Play app, has a bill or came back another day) and keeps the answer.
+//   after launch   the super admin says it is on Play Store (SQL 0041) → everyone on Android: "DrillRig is on Play Store", once
 // It waits for every other popup, and never comes over a bill being made. Menu keeps the way back to it.
 import { getSupabase } from '../../cloud/auth.js';
 import { osOf } from '../../cloud/seen.js';
@@ -13,6 +14,7 @@ import { storage } from '../../data/storage.js';
 import { APP_VERSION } from '../../config/version.js';
 import { popupBusy } from '../reminders/openReminders.js';
 import { anyPopupOpen } from '../../ui/scrollLock.js';
+import { supported, allowed, phoneAlertsOn, turnOn } from '../reminders/phoneReminders.js';
 import { SEEN_KEY, cmpVersion } from '../help/helpGuide.js';
 
 export const JOIN_URL = 'https://play.google.com/apps/testing/in.drillrig.app';
@@ -31,16 +33,19 @@ export function shouldCheck({ state, at } = {}, now = Date.now()) {
     if (state === 'no' || state === 'installed') return now - (at || 0) > 7 * 864e5;
     return !at || state === 'yes' || now - at > CHECK_MS;
 }
-/** Which popup opens by itself for this state: 'ask', 'ready' or null. Each only once. (pure) */
-export const popupFor = ({ state, ready } = {}) => (state === 'ask' ? 'ask' : state === 'added' && !ready ? 'ready' : null);
+/** Which popup opens by itself for this state: 'ask', 'ready', 'store' or null. Each only once. (pure) */
+export const popupFor = ({ state, ready, stored } = {}) => (state === 'ask' ? 'ask' : state === 'added' && !ready ? 'ready' : state === 'store' && !stored ? 'store' : null);
 /** The Menu tile: [title, line] or null. (pure) */
 export function tileFor({ state } = {}) {
     if (state === 'ask' || state === 'later') return ['Play Store app', 'Help us launch it'];
     if (state === 'yes') return ['Play Store app', 'We are adding you'];
     if (state === 'added') return ['Play Store app', 'Ready · join and install'];
+    if (state === 'store') return ['Play Store app', 'Install it now'];
     return null;
 }
-export const isPartner = ({ state } = {}) => ['yes', 'added', 'installed'].includes(state);
+export const isPartner = ({ state, partner } = {}) => ['yes', 'added', 'installed'].includes(state) || (state === 'store' && partner === true);
+/** Why this person is asked: only someone with a bill reads "you make your bills here". (pure) */
+export const askReason = ({ bills } = {}) => `Before launch, Google asks for real people to use the app. We are asking you, because you ${bills === false ? 'already use DrillRig' : 'already make your bills here'}.`;
 export const okMail = (v) => /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(String(v || '').trim());
 
 async function rpc(name, args) {
@@ -82,7 +87,7 @@ export function openAsk(app) {
     const step1 = () => sh.body.replaceChildren(
         pic('play-store', 124, 'is-hero'),
         el('h3', { class: 'pi-h', text: 'Help us bring this app to Play Store' }),
-        el('p', { class: 'pi-p', text: 'Before launch, Google asks for real people to use the app. We are asking you, because you already make your bills here.' }),
+        el('p', { class: 'pi-p', text: askReason(s) }),
         wide('Interested', () => step2()),
         wide('Not interested', async (e) => { if (await answer(false, null, e.currentTarget)) { sh.close(); app.showToast?.('OK, we will not ask again.'); } }, '')
     );
@@ -117,25 +122,33 @@ export function openAsk(app) {
         );
         setTimeout(() => inp.focus(), 80);
     };
-    const step3 = () => { sh.say(''); sh.setSub('Step 2 of 2'); thanks(sh); };
+    const step3 = () => { sh.say(''); sh.setSub('Step 2 of 2'); thanks(sh, app); };
     step1();
     return sh;
 }
 
 const line = (n, done, title, sub) => el('div', { class: 'pi-line' }, [el('i', { class: done ? 'is-ok' : '', text: done ? '✓' : String(n) }), el('span', {}, [el('b', { text: title }), el('small', { text: sub })])]);
 
-function thanks(sh) {
+function thanks(sh, app) {
     const s = mine();
+    const on = phoneAlertsOn();
+    // Without phone alerts they would only know when they open the app again: offer them here, once, with what else comes.
+    const canAsk = !on && supported() && allowed() && Notification.permission !== 'denied';
+    const tell = wide('Tell me on this phone', async () => {
+        tell.disabled = true;
+        try { await turnOn(app); window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); thanks(sh, app); sh.say('Phone alerts are on.', true); }
+        catch (e) { sh.say(e.message); tell.disabled = false; }
+    });
     sh.body.replaceChildren(
         pic('medal', 104, 'is-pop'),
         el('h3', { class: 'pi-h', text: s.name ? `Thank you, ${s.name}!` : 'Thank you!' }),
         el('p', { class: 'pi-p' }, ['You are now a ', el('b', { class: 'pi-green', text: 'launch partner' }), '.']),
         el('div', { class: 'pi-lines' }, [
             line(1, true, 'Your mail is saved', s.mail || ''),
-            line(2, false, 'We add you', 'You get a message here when it is ready'),
+            line(2, false, 'We add you', on ? 'You get a message on this phone when it is ready' : 'You see it here when it is ready'),
             line(3, false, 'Install from Play Store', 'All your bills will be there')
         ]),
-        wide('OK', () => sh.close())
+        ...(canAsk ? [tell, wide('Not now', () => sh.close(), ''), el('p', { class: 'pi-note', text: 'You also get new bills, payments and reminders. Change it any time in Notifications.' })] : [wide('OK', () => sh.close())])
     );
 }
 
@@ -159,11 +172,29 @@ export function openInstall(app) {
     return sh;
 }
 
+/** Google approved it: anybody can install it now. */
+export function openStore() {
+    write({ stored: true });
+    const s = mine();
+    const sh = sheet('DrillRig is on Play Store', 'Install it in 1 minute');
+    sh.body.replaceChildren(
+        pic('play-store', 124, 'is-hero'),
+        el('h3', { class: 'pi-h', text: 'Now you can install DrillRig from Play Store' }),
+        el('p', { class: 'pi-p', text: 'It stays on your phone like any other app. All your bills are already there.' }),
+        el('div', { class: 'pi-mail' }, [el('small', { text: 'In the app, sign in with' }), el('b', { text: s.login || 'the same mail' })]),
+        wide('Install from Play Store', () => { window.open(STORE_URL, '_blank', 'noopener'); sh.close(); }),
+        wide('Later', () => sh.close(), ''),
+        el('p', { class: 'pi-note', text: 'You find it again in Menu, "Play Store app".' })
+    );
+    return sh;
+}
+
 /** Menu tile / badge: opens what fits now. */
 export function openPlayInvite(app) {
     const s = mine();
     if (s.state === 'added') return openInstall(app);
-    if (isPartner(s)) { const sh = sheet('Play Store launch', 'Launch partner'); thanks(sh); return sh; }
+    if (s.state === 'store') return openStore();
+    if (isPartner(s)) { const sh = sheet('Play Store launch', 'Launch partner'); thanks(sh, app); return sh; }
     return openAsk(app);
 }
 export const inviteTile = () => tileFor(mine());
@@ -182,10 +213,10 @@ export function initPlayInvite(app) {
         asking = true;
         try {
             const r = await rpc('drillrig_tester_me');
-            if (r?.state && getAccess()?.userId === a.userId) { write({ state: r.state, mail: r.mail, login: r.login, name: r.name, at: Date.now() }); redraw(app); }
+            if (r?.state && getAccess()?.userId === a.userId) { write({ state: r.state, mail: r.mail, login: r.login, name: r.name, bills: r.bills, partner: r.partner, at: Date.now() }); redraw(app); }
         } catch { /* offline, or the server does not have it yet: next time */ }
         asking = false;
-        if (forced && mine().state === 'added') { forced = false; openInstall(app); return; }
+        if (forced && ['added', 'store'].includes(mine().state)) { forced = false; openPlayInvite(app); return; }
         arm();
     }
     /** Free for our popup: nothing open, no news waiting, not on New Bill, not typing. */
@@ -204,15 +235,15 @@ export function initPlayInvite(app) {
         if (!free()) { quietSince = 0; later(1500); return; }
         quietSince = quietSince || Date.now();
         if (Date.now() - quietSince < (hadPopup ? AFTER_POPUP_MS : QUIET_MS)) { later(1000); return; }
-        if (kind === 'ask') openAsk(app); else openInstall(app);
+        if (kind === 'ask') openAsk(app); else if (kind === 'store') openStore(); else openInstall(app);
     };
     const later = (ms) => { if (!timer) timer = setTimeout(tick, ms); };
     const arm = () => { if (popupFor(mine())) { tries = 0; later(1500); } };
 
     onAccessChange(() => setTimeout(check, 800));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
-    // The phone message "Your Play Store app is ready" (drillrig-push → ./?playapp=1).
-    const fromMessage = () => { if (mine().state === 'added') openInstall(app); else { forced = true; check(true); } };
+    // The phone messages "Your Play Store app is ready" and "DrillRig is on Play Store" (drillrig-push → ./?playapp=1).
+    const fromMessage = () => { if (['added', 'store'].includes(mine().state)) openPlayInvite(app); else { forced = true; check(true); } };
     navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-playapp') fromMessage(); });
     try {
         const u = new URL(location.href);

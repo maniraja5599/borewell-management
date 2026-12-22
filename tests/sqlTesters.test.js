@@ -29,7 +29,7 @@ beforeAll(async () => {
     `);
     for (const [i, u] of [ADM, OWN, IOS, NEW, PLAY, NO].entries()) await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, '{"full_name":"Raju Kumar"}')`, [u, `u${i}@gmail.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0039_play_testers.sql', dir), 'utf8')); // safe to run again
+    await db.exec(readFileSync(new URL('0041_play_testers_wider.sql', dir), 'utf8')); // safe to run again
     await db.exec(`insert into drillrig.admin (user_id) values ('${ADM}')`);
     for (const u of [OWN, IOS, NEW, PLAY, NO]) {
         await as(u);
@@ -41,17 +41,17 @@ beforeAll(async () => {
 }, 120000);
 
 describe('0039 play testers', () => {
-    it('asks only an Android user with a bill who is not on the Play app', async () => {
+    it('asks an Android user with a bill who is not on the Play app; without a bill only from the next day', async () => {
         const st = {}; for (const [k, u] of Object.entries({ OWN, IOS, NEW, PLAY, NO })) st[k] = (await me(u)).state;
         expect(st).toEqual({ OWN: 'ask', IOS: 'none', NEW: 'none', PLAY: 'none', NO: 'ask' });
         expect(await me(OWN)).toMatchObject({ login: 'u1@gmail.com', name: 'Raju', mail: null });
         await as(ADM); expect((await rpc('drillrig_admin_testers')).waiting_to_see).toBe(2);
         await as(''); expect(await rpc('drillrig_tester_me')).toEqual({ state: 'none' });
     });
-    it('not seen for 14 days: not asked', async () => {
-        await db.query(`update drillrig.device set last_seen = now() - interval '15 days' where user_id = $1`, [NO]);
-        expect((await me(NO)).state).toBe('none');
-        await db.query(`update drillrig.device set last_seen = now() where user_id = $1`, [NO]);
+    it('came back on a later day without a bill: asked, with other words (0041)', async () => {
+        await db.query(`update auth.users set created_at = now() - interval '2 days' where id = $1`, [NEW]);
+        expect(await me(NEW)).toMatchObject({ state: 'ask', bills: false, partner: false });
+        expect((await me(OWN)).bills).toBe(true);
     });
     it('shown once: afterwards "later", never "ask" again', async () => {
         await as(OWN); await rpc('drillrig_tester_shown'); await rpc('drillrig_tester_shown');
@@ -88,9 +88,28 @@ describe('0039 play testers', () => {
         expect((await me(OWN)).state).toBe('installed');
         expect((await adminRows()).find((r) => r.user_id === OWN).play_first).toBeTruthy();
     });
+    it('it is on Play Store (0041): everyone on Android not on the Play app, one phone message ever, "no" stays no', async () => {
+        await as(OWN);
+        await expect(rpc('drillrig_admin_play_live', 'true')).rejects.toThrow(/not an admin/);
+        await as(NEW);
+        await rpc('drillrig_push_save', '$1,$2,$3,$4,8,$5::text[]', [co[NEW], 'https://fcm.googleapis.com/fcm/send/new', 'B'.repeat(80), 'C'.repeat(22), ['papers']]);
+        await db.exec('delete from drillrig.alert_queue');
+        await as(ADM);
+        expect(await rpc('drillrig_admin_testers')).toMatchObject({ live_at: null, store_people: 1, store_phones: 1 });
+        expect(await rpc('drillrig_admin_play_live', 'true')).toEqual({ ok: true, told: 1 });
+        expect(await rows('select kind, only_to from drillrig.alert_queue')).toEqual([{ kind: 'store', only_to: NEW }]);
+        const st = {}; for (const [k, u] of Object.entries({ OWN, IOS, NEW, PLAY, NO })) st[k] = (await me(u)).state;
+        expect(st).toEqual({ OWN: 'installed', IOS: 'none', NEW: 'store', PLAY: 'none', NO: 'no' });
+        await as(ADM);
+        await rpc('drillrig_admin_play_live', 'false');
+        expect((await me(NEW)).state).toBe('ask');
+        await as(ADM);
+        expect(await rpc('drillrig_admin_play_live', 'true')).toEqual({ ok: true, told: 0 });
+        await rpc('drillrig_admin_play_live', 'false');
+    });
     it('tables and inner functions are closed', async () => {
         const r = await rows(`select has_table_privilege('authenticated', 'drillrig.tester', 'select') t, has_function_privilege('authenticated', 'drillrig.tester_state(uuid)', 'execute') f,
-            has_function_privilege('anon', 'public.drillrig_tester_me()', 'execute') a, has_function_privilege('anon', 'public.drillrig_admin_testers()', 'execute') b`);
-        expect(r[0]).toEqual({ t: false, f: false, a: false, b: false });
+            has_function_privilege('anon', 'public.drillrig_tester_me()', 'execute') a, has_function_privilege('anon', 'public.drillrig_admin_testers()', 'execute') b, has_table_privilege('authenticated', 'drillrig.play_launch', 'select') p, has_function_privilege('anon', 'public.drillrig_admin_play_live(boolean)', 'execute') l`);
+        expect(r[0]).toEqual({ t: false, f: false, a: false, b: false, p: false, l: false });
     });
 });
