@@ -1,7 +1,7 @@
 // Menu (was Settings): four big tiles at the top for what people open most —
 // Rates & slabs, Team & rigs, Company profile, Backup — each with a live line.
 // The full list of settings stays below them.
-import { isOwnerOrLocal, getAccess, visibleRigs, can, onAccessChange } from '../../cloud/access.js';
+import { isOwnerOrLocal, getAccess, getRole, visibleRigs, can, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
 import { has3d, svg3d } from '../../ui/icons3d.js';
@@ -93,7 +93,7 @@ export function initMenuTiles(app) {
         }
         if (prSupported() && prAllowed()) {
             const pr = (() => { try { return JSON.parse(localStorage.getItem(PR_KEY) || '{}'); } catch { return {}; } })();
-            tiles.push(tile('bell', 'is-amber', 'Phone reminders', pr.on ? `On · ${prHour(pr.hour || 8)} every day` : 'One message a day when due', () => app.openPhoneReminders?.()));
+            tiles.push(tile('bell', 'is-amber', 'Phone alerts', pr.on ? `On · daily at ${prHour(pr.hour ?? 8)}` : getRole() === 'owner' ? 'New bills, payments, reminders' : 'One message a day when due', () => app.openPhoneReminders?.()));
         }
         if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI, bill no.', () => app.switchSettingsView?.('set-view-company')));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));

@@ -11,6 +11,7 @@ import { paperSlideItems, paperListForSlide, openPaperQuick, openPapers } from '
 import { vehicleTitle } from '../units/unitMath.js';
 import { ORDER, shownIds } from './remindersBox.js';
 import { onAccessChange } from '../../cloud/access.js';
+import { needsMyOk } from '../approvals/approvalStore.js';
 
 export const SLIDE_PAPERS = ['insurance', 'fc', 'permit', 'road_tax'];
 export const SLIDE_DAYS = 30;
@@ -109,18 +110,23 @@ export function initHeaderAlerts(app) {
         line.addEventListener('click', () => app.openNotifications?.());
         box.prepend(line);
     }
+    // Questions from staff ("Needs your OK") count too, and are red: someone is waiting.
+    const askSigs = () => needsMyOk().map((r) => `ask|${r.id}|r`);
     const paintBell = () => {
-        const all = shownIds();
         const cards = shownCards();
-        const sigs = alertSigs(cards);
+        const asks = askSigs();
+        const all = [...asks, ...shownIds()];
+        const rem = all.length - asks.length;
+        const words = [asks.length ? `${asks.length} need${asks.length === 1 ? 's' : ''} your OK` : '', rem ? `${rem} reminder${rem === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+        const sigs = [...asks, ...alertSigs(cards)];
         const fresh = unseenSigs(sigs, readSeen());
-        const red = cards.some((c) => c.urgent);
+        const red = asks.length > 0 || cards.some((c) => c.urgent);
         const tone = !all.length ? '' : red ? 'red' : 'amber';
         if (bellBtn) {
             bellBtn.dataset.tone = tone;
             bellBtn.classList.toggle('has-n', all.length > 0);
             count.textContent = String(all.length);
-            const label = all.length ? `Notifications: ${all.length} reminder${all.length === 1 ? '' : 's'}${fresh.length ? `, ${fresh.length} new` : ''}` : 'Notifications';
+            const label = all.length ? `Notifications: ${words}${fresh.length ? `, ${fresh.length} new` : ''}` : 'Notifications';
             bellBtn.setAttribute('aria-label', label); bellBtn.title = label;
             if (fresh.length > shown) { bellBtn.classList.remove('ha-shake'); void bellBtn.offsetWidth; bellBtn.classList.add('ha-shake'); }
         }
@@ -130,7 +136,7 @@ export function initHeaderAlerts(app) {
             line.dataset.tone = fresh.length ? tone : '';
             line.replaceChildren(
                 Object.assign(document.createElement('span'), { className: 'rm-line-ic', textContent: '🔔' }),
-                Object.assign(document.createElement('span'), { className: 'rm-line-tx', textContent: `${all.length} reminder${all.length === 1 ? '' : 's'}${fresh.length ? ` · ${fresh.length} new` : ''}` }),
+                Object.assign(document.createElement('span'), { className: 'rm-line-tx', textContent: `${words}${fresh.length ? ` · ${fresh.length} new` : ''}` }),
                 Object.assign(document.createElement('span'), { className: 'rm-line-go', textContent: '›' })
             );
         }
@@ -139,7 +145,7 @@ export function initHeaderAlerts(app) {
     // Seen = the Notifications page was opened: new cards get a NEW tag there for 30 s.
     const markSeen = () => {
         const cards = shownCards();
-        const sigs = alertSigs(cards);
+        const sigs = [...askSigs(), ...alertSigs(cards)];
         const fresh = unseenSigs(sigs, readSeen());
         if (!fresh.length) return;
         for (const c of cards) c.el.classList.toggle('rm-new', fresh.includes(alertSigs([c])[0]));
@@ -150,6 +156,7 @@ export function initHeaderAlerts(app) {
     };
     app.markRemindersSeen = markSeen;
     window.addEventListener('drillrig:reminders-changed', paintBell);
+    window.addEventListener('drillrig:asks-changed', paintBell);
 
     // ── 📄 papers slide ──
     let items = [];

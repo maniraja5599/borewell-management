@@ -150,7 +150,8 @@ await step('G6 Download for GST filing: Excel and PDF', async () => {
     check('G6b From – To shows two date boxes', await app(() => !document.querySelector('.gd-dates').hidden && document.querySelector('.gp-month.is-sheet').hidden));
     await app(() => { document.querySelectorAll('.gd-pills button')[1].click(); document.querySelectorAll('.gd-type')[1].click(); }); await wait(200);
     check('G6c Quarter label', /Download (Jan–Mar|Apr–Jun|Jul–Sep|Oct–Dec) \d{4}/.test(await txt('.gd-go')), await txt('.gd-go'));
-    await app(() => document.querySelector('.gd-go').click()); await wait(5000);
+    await app(() => document.querySelector('.gd-go').click());
+    for (let i = 0; i < 30 && !(await app(() => window.__blobs.length)); i++) await wait(500); // looking keeps headless Chrome drawing; a plain 5 s wait let it sleep
     const pdf = await p.evaluate(async () => { const b = window.__blobs.pop(); if (!b) return null; const h = new TextDecoder().decode(new Uint8Array(await b.slice(0, 5).arrayBuffer())); return { type: b.type, head: h, size: b.size }; });
     check('G6d PDF list made', pdf && pdf.type === 'application/pdf' && pdf.head === '%PDF-' && pdf.size > 10000, pdf);
 });

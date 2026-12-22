@@ -444,11 +444,25 @@ export const HELP_TOPICS = [
             'Once a day, when you open the app, "Today\'s reminders" shows what is due: urgent ones in red, the rest in orange.',
             'Tap a row (e.g. Open papers) to do it now, or Open all to see every reminder in 🔔 Notifications.',
             'Later closes it for today. It shows again the same day only when a new reminder comes.',
-            'It waits while sign-in or another popup is open, so only one shows at a time. 🔔 at the top always has the full list.'
+            'It waits while sign-in or another popup is open, so only one shows at a time. 🔔 at the top always has the full list.',
+            'Menu › Phone alerts sends messages to this phone, even when DrillRig is closed. Owner: New bill, Payment taken, Needs your OK and Person joined come at once. Reminders come once a day at the time you pick.'
         ],
         example: 'Morning, you open DrillRig: Today\'s reminders shows "1 paper needs attention · Insurance expired 2 days ago". Tap Open papers, renew it. Open the app again at noon: no popup.',
-        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications'],
-        go: null, words: 'reminder reminders notification notifications bell alert due popup open papers insurance service emi'
+        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications', 'Phone alerts', 'New bill', 'Payment taken', 'Needs your OK', 'Person joined'],
+        go: null, words: 'reminder reminders notification notifications bell alert alerts due popup open papers insurance service emi instant message phone'
+    },
+    {
+        id: 'askowner', group: 'setup', icon: 'key', title: "Ask the owner, and the owner's OK",
+        short: 'Staff ask; the owner taps Allow on the phone.',
+        steps: [
+            'Staff: to skip work details, change or remove a payment, or delete a bill, tap it as usual. Ask the owner opens; tap Ask now.',
+            'Owner: the message comes at once. Tap Allow or Don\'t allow on it, or open 🔔 and answer under Needs your OK.',
+            'After Allow, the change is done by itself. Only exactly what was asked is allowed.',
+            'Owner: Team & Rigs → Rules has a switch for each. Give a discount and Change a saved bill\'s total are off at first; turn them on and staff must ask before saving.'
+        ],
+        example: 'Kumar typed ₹5,000 but the customer paid ₹50,000. He taps ✏️, types 50000 and Save. You get "Kumar needs your OK"; tap Allow and the bill is right.',
+        ui: ['Ask the owner', 'Ask now', 'Needs your OK', 'Allow', "Don't allow", 'Give a discount'],
+        go: 'team', words: 'approval approve permission ask owner allow ok refuse manager staff skip delete discount payment change remove'
     },
     {
         id: 'offline', group: 'phone', icon: 'wifi-off', title: 'No signal at the site',

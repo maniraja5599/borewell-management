@@ -3,11 +3,12 @@ import { billPlaceFields } from '../customers/place.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { ratesForSnapshot } from '../../core/billRates.js';
-import { getCurrentRig, currentUser, can } from '../../cloud/access.js';
+import { getCurrentRig, currentUser, can, isOwnerOrLocal } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
 import { findLikelyDuplicateBill, showDuplicateBillSheet, showFutureDateSheet } from '../bill/duplicateBill.js';
 import { applyAgentBooking } from '../agents/agentBill.js';
 import { TRASH_SVG } from '../../ui/icons.js';
+import { askOwner, canAsk } from '../approvals/approvals.js';
 import { advanceModeFields, advancePaidByOf } from '../bill/advanceMode.js';
 
 export class HistoryMixin {
@@ -79,6 +80,9 @@ export class HistoryMixin {
                 return;
             }
         }
+
+        // Staff: a discount or a changed total may need the owner's OK first (Team & Rigs › Rules › Ask me first).
+        if (this.askBeforeBillSave?.(res, cName)) return;
 
         // Only save Customer to Customer Book if the user explicitly checked "Save to Customer Book" (Never by default!)
         const shouldSaveToCustomerBook = Boolean(document.getElementById('autoSaveCustCheckbox')?.checked);
@@ -693,7 +697,7 @@ export class HistoryMixin {
                             </svg>
                         </button>
                         <button type="button" class="btn-secondary-sm hist-detail-btn" data-id="${item.id}" aria-label="Details of #${this.escapeHtml(item.billNo)}" title="Details"><span class="hd-txt">Details</span><svg class="hd-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-                        <button type="button" class="btn-danger-xs hist-del-btn" data-id="${item.id}" title="Delete" aria-label="Delete ${isInvoice ? 'bill' : 'quotation'} #${this.escapeHtml(item.billNo)}">${TRASH_SVG}</button>
+                        <button type="button" class="btn-danger-xs hist-del-btn${canAsk(this, 'bill_delete') && can('bills') ? ' is-ask' : ''}" data-id="${item.id}" title="Delete" aria-label="Delete ${isInvoice ? 'bill' : 'quotation'} #${this.escapeHtml(item.billNo)}">${TRASH_SVG}</button>
                     </div>
                 </div>
             </div>
@@ -752,6 +756,11 @@ export class HistoryMixin {
                 const custTitle = (deletedBill.custName && deletedBill.custName !== 'Walk-in Customer') ? deletedBill.custName : 'Direct Bill';
                 const amtStr = this.formatINR(deletedBill.snapshot?.grandTotal || 0);
                 const isQuote = (deletedBill.snapshot?.docType || 'QUOTATION') === 'QUOTATION';
+                // Staff ask; the server deletes it when the owner says yes.
+                if (!isOwnerOrLocal()) {
+                    if (canAsk(this, 'bill_delete')) askOwner(this, { kind: 'bill_delete', bill: delId, info: { billNo: deletedBill.billNo, cust: custTitle, total: Math.round(Number(deletedBill.snapshot?.grandTotal) || 0) } });
+                    return;
+                }
 
                 this.confirmDeleteModal({
                     title: isQuote ? 'Delete Quotation?' : 'Delete Bill?',

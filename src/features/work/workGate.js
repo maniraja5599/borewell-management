@@ -11,6 +11,7 @@ import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { openWorkPage, canWork, takesWork } from './workPage.js';
+import { askOwner, canAsk, onAllowed } from '../approvals/approvals.js';
 
 const FROM_KEY = 'drillrig_workgate_from';
 const SKIP_KEY = 'drillrig_work_skipped';
@@ -75,6 +76,7 @@ export function showGate(app, bill) {
     openGate = sheet;
     const owner = isOwnerOrLocal();
     const skip = maySkip(app.brand, owner);
+    const ask = !skip && skipWho(app.brand) === 'owner' && canAsk(app, 'skip_work');
     const day = String(bill.billDate || bill.createdAt || '').slice(0, 10).split('-').reverse().slice(0, 2).join('/');
     function backToBills() {
         if (!app.isBillFormInProgress?.() && pendingGate(app)) app.switchTab?.('tab-history');
@@ -103,9 +105,13 @@ export function showGate(app, bill) {
                 el('p', { class: 'wg-mini', text: 'Takes about 20 seconds.' })]),
             el('div', { class: 'wg-acts' }, [
                 btn('Fill now', { kind: 'pri', ic: 'clipboard-list', cls: 'tt-wide wg-fill', onclick: fill }),
-                skip ? btn('Skip this time', { cls: 'tt-wide wg-later', onclick: () => { asking = true; render(); } }) : null
+                skip ? btn('Skip this time', { cls: 'tt-wide wg-later', onclick: () => { asking = true; render(); } }) : null,
+                ask ? btn('Ask the owner to skip', { cls: 'tt-wide wg-ask', onclick: () => askOwner(app, {
+                    kind: 'skip_work', bill: bill.id, info: { billNo: bill.billNo, cust: bill.custName },
+                    onYes: () => { addSkipped(bill.id); resolved = true; sheet.close(); app.showToast?.(`✅ Owner said yes. #${bill.billNo || ''} skipped. Make the new bill.`); }
+                }) }) : null
             ].filter(Boolean)),
-            skip ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team & Rigs › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
+            skip || ask ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team & Rigs › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
         ]).filter(Boolean));
         paintIcons();
     }
@@ -116,6 +122,8 @@ export function showGate(app, bill) {
 export function initWorkGate(app) {
     if (typeof document === 'undefined' || !app?.switchTab) return;
     gateFrom(); // bills from now on can stop a new bill
+    // The owner's yes came later, with this page closed: the skip counts all the same.
+    onAllowed('skip_work', (row) => { addSkipped(row.bill); app.showToast?.(`✅ ${row.answered_by || 'The owner'} said yes: #${row.info?.billNo || ''} skipped. You can make a new bill.`); });
     const started = Date.now();
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => {

@@ -31,7 +31,7 @@ async function seedBill() {
 const openPay = async () => { await app((id) => window.boreBillApp.openRecordPaymentModal(id), BILL); await wait(400); };
 const closePay = () => app(() => window.boreBillApp.closeRecordPaymentModal());
 const editBtns = () => app(() => [...document.querySelectorAll('#rpmHistoryList .rpm-hi-edit-btn')].map((b) => b.dataset.payid));
-const setRule = (rule) => app((r) => { const a = window.boreBillApp; a.brand.staffPaymentEdit = r; a.saveToStorage('borebill_brand', a.brand); }, rule);
+const setRule = (rule) => app((r) => { const a = window.boreBillApp; a.brand.staffPaymentEdit = r; a.brand.approvals = { ...(a.brand.approvals || {}), pay_change: false }; /* asking the owner: e2e/approvals */ a.saveToStorage('borebill_brand', a.brand); }, rule);
 
 await step('1 owner: every payment can be changed, also an old one', async () => {
     await seedBill();
@@ -52,6 +52,7 @@ await step('2 manager, owner has not allowed it: no ✏️', async () => {
     });
     await p.reload({ waitUntil: 'networkidle0' });
     await wait(800);
+    await setRule({ on: false, hours: 24 }); // and asking the owner is off too
     await seedBill();
     await openPay();
     const ids = await editBtns();

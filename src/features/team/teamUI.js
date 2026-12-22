@@ -7,6 +7,7 @@
 // Plan days, vehicle counts and role help are NOT repeated here: the Menu has them.
 // Invited people must Accept (or Reject) in their own app — see invitations.js.
 // Every action is an owner-only server function; this file is only the screen.
+import { ASK_RULES, askRuleOn } from '../approvals/approvalRules.js';
 import { rigPlanStatus } from './rigPlan.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess, hasRigs, onAccessChange, can } from '../../cloud/access.js';
@@ -131,6 +132,25 @@ function ruleSwitch(art, tick, title, text) {
         slot3d('tr-ic', art, 42), el('span', { class: 'tr-t' }, [el('strong', { text: title }), el('small', { text })]),
         tick, el('span', { class: 'tr-sw', 'aria-hidden': 'true' })
     ]);
+}
+
+/** Owner: what staff may ask for, and what must wait for an OK (22 Dec 2026). Company setting, synced. */
+export function askRulesCards(app) {
+    const card = (group, title) => el('div', { class: 'tt-card tr-asks' }, [
+        el('div', { class: 'tr-asks-h', text: title }),
+        ...ASK_RULES.filter((r) => r.group === group).map((r) => {
+            const tick = el('input', { type: 'checkbox', role: 'switch', id: `ttAsk_${r.key}`, checked: askRuleOn(app.brand, r.key) });
+            tick.addEventListener('change', () => {
+                app.brand.approvals = { ...(app.brand.approvals || {}), [r.key]: tick.checked };
+                app.saveToStorage(STORAGE_KEYS.brand, app.brand);
+                app.showToast?.(group === 'can'
+                    ? (tick.checked ? `✅ Staff can ask you: ${r.title.toLowerCase()}` : `🔒 Staff cannot ask: ${r.title.toLowerCase()}`)
+                    : (tick.checked ? `🔑 Staff need your OK: ${r.title.toLowerCase()}` : `✅ No OK needed: ${r.title.toLowerCase()}`));
+            });
+            return ruleSwitch(r.art, tick, r.title, r.text);
+        })
+    ]);
+    return [card('can', 'Staff can ask you'), card('must', 'Staff must ask you first')];
 }
 
 /** Owner: may managers change work details already saved on a bill? (They can always add new ones.) */
@@ -342,7 +362,7 @@ function openSheet(app) {
             rig: () => rigPage(rig),
             archived: () => [el('div', { class: 'tt-card' }, archived.map(archivedRow))],
             users: () => usersPage({ hasRig, onRig, noRig, noRigInvites, isOwner }),
-            rules: () => [paymentEditCard(app), FEATURES.workDetails ? workGateCard(app) : null, FEATURES.workDetails ? workEditCard(app) : null],
+            rules: () => [paymentEditCard(app), FEATURES.workDetails ? workGateCard(app) : null, FEATURES.workDetails ? workEditCard(app) : null, ...askRulesCards(app)],
             offers: () => [rewardsCard({ company, app, onChanged: () => { syncNow(); load(); } })],
             activity: () => activityPage()
         };

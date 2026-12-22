@@ -13376,7 +13376,7 @@ textarea:focus-visible {
    The server enforces every rule; this only hides controls a role cannot use.
    ========================================================================== */
 html:is(.role-manager, .role-office, .role-driver) :is(
-    .hist-del-btn, #clearAllHistoryBtn, #cdmDeleteCustomerBtn, .rpm-hi-del-btn,
+    .hist-del-btn:not(.is-ask), #clearAllHistoryBtn, #cdmDeleteCustomerBtn, .rpm-hi-del-btn:not(.is-ask),
     .sec-del-x, .rcr-del-btn, .slab-row-del-btn,
     .b-nav-item[data-tab="tab-rates"],
     .settings-nav-segmented,

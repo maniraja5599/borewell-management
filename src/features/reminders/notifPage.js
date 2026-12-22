@@ -7,6 +7,8 @@ import { el, openSheet } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { remindersList, returnList, shownIds } from './remindersBox.js';
 import { phoneRow } from './phoneReminders.js';
+import { askCards } from '../approvals/approvals.js';
+import { needsMyOk, refreshAsks } from '../approvals/approvalStore.js';
 
 let current = null;
 
@@ -14,6 +16,7 @@ export function openNotifications(app) {
     if (current) return current;
     const list = remindersList();
     const phone = el('div', { class: 'nt-phone-wrap' });
+    const asks = el('div', { class: 'nt-asks' }); // owner: Needs your OK; staff: what they asked
     const lbl = el('div', { class: 'nt-lbl', text: 'Reminders' });
     const cards = el('div', { class: 'nt-cards' }, list ? [list] : []);
     const empty = el('p', { class: 'nt-empty', text: 'Nothing due. All caught up.' });
@@ -21,6 +24,7 @@ export function openNotifications(app) {
     const off = () => {
         window.removeEventListener('drillrig:reminders-changed', paint);
         window.removeEventListener('drillrig:phone-reminders', paintPhone);
+        window.removeEventListener('drillrig:asks-changed', paintAsks);
     };
     let done = false;
     const cleanup = () => {
@@ -43,11 +47,15 @@ export function openNotifications(app) {
     function paintPhone() { phone.replaceChildren(...[phoneRow(app, paintPhone)].filter(Boolean)); }
     function paint() {
         const n = shownIds().length;
-        sheet.setSub(n ? `${n} reminder${n === 1 ? '' : 's'}` : 'Nothing due');
-        lbl.hidden = !n; cards.hidden = !n; empty.hidden = Boolean(n);
+        const ok = needsMyOk().length;
+        sheet.setSub([ok ? `${ok} need${ok === 1 ? 's' : ''} your OK` : '', n ? `${n} reminder${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'Nothing due');
+        lbl.hidden = !n; cards.hidden = !n; empty.hidden = Boolean(n || asks.childElementCount);
     }
-    sheet.body.replaceChildren(phone, lbl, cards, empty);
-    paintPhone(); paint();
+    function paintAsks() { asks.replaceChildren(...askCards(app)); paint(); }
+    sheet.body.replaceChildren(asks, phone, lbl, cards, empty);
+    paintPhone(); paintAsks();
+    window.addEventListener('drillrig:asks-changed', paintAsks);
+    refreshAsks(3000);
     window.addEventListener('drillrig:reminders-changed', paint);
     window.addEventListener('drillrig:phone-reminders', paintPhone);
     app.markRemindersSeen?.();

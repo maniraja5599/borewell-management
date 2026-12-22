@@ -84,8 +84,11 @@ function writeLocal(app, local, changed) {
         app.customers = local.customers;
     }
     if (changed.has('history')) {
+        const now = new Set(local.history.map((h) => String(h?.id)));
+        const gone = (app.history || []).filter((h) => h && !now.has(String(h.id)));
         storage.setList(STORAGE_KEYS.history, local.history);
         app.history = local.history;
+        if (gone.length) try { app.onCloudRemovedBills?.(gone); } catch (e) { console.warn('[sync] removed bills', e); } // approvals.js: a bill deleted by an answer goes to the bin
     }
     // Lists with their own screens: save and tell those screens (drillrig:<list>-changed).
     for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets']) {

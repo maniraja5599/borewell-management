@@ -22,25 +22,25 @@ async function as(role) {
         PushManager.prototype.subscribe = async () => fake;
     });
 }
-const tileText = () => app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Phone reminders/.test(b.textContent))?.textContent.replace(/\s+/g, ' ').trim() || '');
+const tileText = () => app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Phone alerts/.test(b.textContent))?.textContent.replace(/\s+/g, ' ').trim() || '');
 
 await freshCompany();
 await step('R1 owner sees the Menu tile; sheet starts Off', async () => {
     await as('owner');
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400);
     const t = await tileText();
-    check('R1 owner: Menu tile "Phone reminders"', /Phone reminders\s*One message a day when due/.test(t), t);
-    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Phone reminders/.test(b.textContent)).click()); await wait(500);
+    check('R1 owner: Menu tile "Phone alerts"', /Phone alerts\s*New bills, payments, reminders/.test(t), t);
+    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Phone alerts/.test(b.textContent)).click()); await wait(500);
     const s = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
-    check('R2 sheet: Off on this phone, one switch', /Off on this phone/.test(s) && /Phone reminders/.test(s) && !/Time/.test(s), s);
+    check('R2 sheet: Off on this phone, one switch', /Off on this phone/.test(s) && /Phone alerts/.test(s) && !/Time/.test(s), s);
 });
 await step('R3 turn on', async () => {
     await app(() => document.querySelector('.tt-sheet .pr-row').click()); await wait(1200);
     const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
     const save = calls.find((c) => c[0] === 'save')?.[1];
-    check('R3 on: push address saved (8 AM, 5 kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 5 && calls.some((c) => c[0] === 'items'), calls);
-    check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Low stock/.test(s.t) && /Send a test message/.test(s.t), s);
-    const probs = await popupProblems('Phone reminders');
+    check('R3 on: push address saved (8 AM, 5 daily + 4 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 9 && calls.some((c) => c[0] === 'items'), calls);
+    check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Low stock/.test(s.t) && /Send a test message/.test(s.t) && /comes at once/i.test(s.t) && /New bill/.test(s.t) && /Needs your OK/.test(s.t) && /Person joined/.test(s.t), s);
+    const probs = await popupProblems('Phone alerts');
     check('R5 nothing overlapping in the sheet', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/on.png` });
 });
@@ -49,7 +49,7 @@ await step('R6 change time and a kind', async () => {
     await app(() => [...document.querySelectorAll('.pr-chip')].find((c) => /7 AM/.test(c.textContent)).click()); await wait(900);
     await app(() => [...document.querySelectorAll('.tt-sheet .pr-row')].find((r) => /Meter readings/.test(r.textContent)).click()); await wait(900);
     const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
-    check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 6, calls);
+    check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 10, calls);
 });
 await step('R6b any other time', async () => {
     calls.length = 0;
@@ -69,7 +69,7 @@ await step('R8 manager has it, office does not', async () => {
     const m = await tileText();
     await as('office'); await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400);
     const o = await tileText();
-    check('R8 manager: tile; office: no tile', /Phone reminders/.test(m) && !o, { m, o });
+    check('R8 manager: tile; office: no tile', /Phone alerts/.test(m) && !o, { m, o });
 });
 await step('R9 Notifications page (🔔): Phone alerts row Off → Turn on → On · 8 AM; office has no row', async () => {
     await as('owner'); calls.length = 0;
@@ -81,11 +81,20 @@ await step('R9 Notifications page (🔔): Phone alerts row Off → Turn on → O
     check('R9b turned on (address saved), row now "Phone alerts · On · 8 AM · Change ›"', calls.some((c) => c[0] === 'save') && /Phone alerts · On · 8 AM/.test(on) && /Change/.test(on), { on, calls: calls.map((c) => c[0]) });
     await p.screenshot({ path: `${OUT}/R9-page.png` });
     await app(() => document.querySelector('.tt-sheet .nt-phone').click()); await wait(500);
-    check('R9c Change › opens the Phone reminders page', await app(() => [...document.querySelectorAll('.tt-sheet h2')].some((h) => h.textContent === 'Phone reminders')));
+    check('R9c Change › opens the Phone alerts page', await app(() => [...document.querySelectorAll('.tt-sheet h2')].some((h) => h.textContent === 'Phone alerts')));
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await as('office');
     await app(() => document.getElementById('headerBellBtn').click()); await wait(600);
     const o = await app(() => ({ row: !!document.querySelector('.tt-sheet .nt-phone'), title: document.querySelector('.tt-sheet h2')?.textContent }));
     check('R9d office: Notifications page, no Phone alerts row', o.title === 'Notifications' && !o.row, o);
+});
+await step('R10 alerts on from before v2.107: an owner gets the instant kinds by itself, a manager does not', async () => {
+    for (const [role, n] of [['owner', 6], ['manager', 0]]) {
+        await app(() => localStorage.setItem('drillrig_phone_reminders', JSON.stringify({ on: true, endpoint: 'https://fcm.googleapis.com/fcm/send/test-endpoint-123', hour: 7, kinds: ['papers', 'stock'] })));
+        await as(role); calls.length = 0;
+        await app(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })); await wait(6500);
+        const save = calls.find((c) => c[0] === 'save')?.[1];
+        check(`R10 ${role}`, (save?.p_kinds.length || 0) === n && (!save || save.p_hour === 7), calls);
+    }
 });
 await finish();

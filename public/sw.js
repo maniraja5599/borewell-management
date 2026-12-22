@@ -4,7 +4,7 @@
 // The live app (drillrig.in/) and the test copy (drillrig.in/beta/) share one website, so each
 // keeps its own caches (prefix) and only ever clears its own old ones.
 const CACHE_PREFIX = /\/beta\//.test(new URL(self.registration?.scope || self.location.href).pathname) ? 'drillrig-beta-v' : 'drillrig-v';
-const CACHE_NAME = `${CACHE_PREFIX}2.36`;
+const CACHE_NAME = `${CACHE_PREFIX}2.37`;
 const PRECACHE = [
   './',
   './index.html',
@@ -129,21 +129,46 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data && event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(d.title || 'DrillRig reminders', {
+  // ask = a question from staff (SQL 0038): Allow / Don't allow right on the message, proved by this one-time key.
+  const asks = typeof d.ask === 'string' && d.ask;
+  // An open DrillRig loads the new bill / question at once.
+  const tellPages = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => list.forEach((c) => c.postMessage({ type: 'drillrig-alert' }))).catch(() => {});
+  event.waitUntil(Promise.all([tellPages, self.registration.showNotification(d.title || 'DrillRig reminders', {
     body: d.body || 'Something is due. Tap to see it.',
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: d.tag || 'drillrig-reminders',
     renotify: true,
-    data: { url: d.url || './?reminders=1' }
-  }));
+    ...(asks ? { requireInteraction: true, actions: [{ action: 'yes', title: 'Allow' }, { action: 'no', title: "Don't allow" }] } : {}),
+    data: { url: d.url || './?reminders=1', ask: asks || null }
+  })]));
 });
+const PUSH_FN = 'https://xfmienkhenkykgljprsk.supabase.co/functions/v1/drillrig-push';
+/** Allow / Don't allow tapped on the message: send the answer, then say what happened. */
+async function answerFromMessage(n, yes) {
+  let title = 'Your answer was not sent';
+  let body = 'Tap here to open DrillRig and answer there.';
+  try {
+    const res = await fetch(PUSH_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'answer', key: n.data.ask, yes }) });
+    const r = await res.json();
+    if (r.ok && r.already) { title = r.status === 'yes' ? 'Already allowed' : r.status === 'no' ? 'Already refused' : 'Taken back'; body = r.answered_by ? `${r.answered_by} answered first.` : 'The question was taken back.'; }
+    else if (r.ok) { title = yes ? 'Allowed' : 'Not allowed'; body = `${r.by} is told now. ${n.body}`; }
+    else if (r.error) { body = r.error; }
+  } catch (e) { /* no internet: the text above */ }
+  await self.registration.showNotification(title, { body, icon: './icon-192.png', badge: './icon-192.png', tag: n.tag, silent: true, data: { url: './?reminders=1' } });
+  const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  list.forEach((c) => c.postMessage({ type: 'drillrig-alert' }));
+}
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if ((event.action === 'yes' || event.action === 'no') && event.notification.data && event.notification.data.ask) {
+    event.waitUntil(answerFromMessage(event.notification, event.action === 'yes'));
+    return;
+  }
   const target = new URL((event.notification.data && event.notification.data.url) || './?reminders=1', self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.postMessage({ type: 'drillrig-open-reminders' }); return c.focus(); }
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const bill = new URL(target).searchParams.get('openbill'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : { type: 'drillrig-open-reminders' }); return c.focus(); }
     }
     return self.clients.openWindow(target);
   }));

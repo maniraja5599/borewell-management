@@ -23,7 +23,21 @@ export const KINDS = [
     ['papers', 'Papers (insurance, FC, permit…)'], ['service', 'Service due'], ['emi', 'Loan EMI'],
     ['payments', 'Customer payments due'], ['stock', 'Low stock, bits & hammers, diesel'], ['readings', 'Meter readings']
 ];
-const DEFAULT_KINDS = ['papers', 'service', 'emi', 'payments', 'stock'];
+// At once (owner, 22 Dec 2026; SQL 0038): only for owners, sent by the server when it happens.
+export const INSTANT = [
+    ['bill', 'New bill', 'When staff save a bill', 'phone-user'], ['paid', 'Payment taken', 'Cash or UPI entered by staff', 'wallet'],
+    ['ask', 'Needs your OK', 'Allow or refuse from the message', 'key'], ['joined', 'Person joined', 'Someone accepted your invite', 'users']
+];
+const INSTANT_KEYS = INSTANT.map((x) => x[0]);
+const DAILY_DEFAULT = ['papers', 'service', 'emi', 'payments', 'stock'];
+export const defaultKinds = (role) => (role === 'owner' ? [...DAILY_DEFAULT, ...INSTANT_KEYS] : [...DAILY_DEFAULT]);
+/** The kinds on this phone. Turned on before instant alerts existed (v < 2): an owner gets them too. */
+export function kindsOf(s, role) {
+    if (!Array.isArray(s?.kinds)) return defaultKinds(role);
+    const daily = s.kinds.filter((k) => !INSTANT_KEYS.includes(k));
+    if (role !== 'owner') return daily;
+    return (s.v || 1) < 2 ? [...daily, ...INSTANT_KEYS] : [...s.kinds];
+}
 // Reminder card on Bills → kind of message.
 export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'stock', hammerServiceCard: 'service', dieselLowCard: 'stock', readingsCard: 'readings' };
 
@@ -96,7 +110,7 @@ async function pushItems(force = false) {
     } catch { /* next time */ }
 }
 
-export async function turnOn(app, { hour = 8, kinds = DEFAULT_KINDS } = {}) {
+export async function turnOn(app, { hour = 8, kinds = kindsOf(read(), getRole()) } = {}) {
     if (!supported()) throw new Error('This phone cannot show reminders from DrillRig. Add DrillRig to the home screen and try again.');
     if (!allowed()) throw new Error('Sign in as the owner or a manager to get phone reminders.');
     const perm = await Notification.requestPermission();
@@ -106,7 +120,7 @@ export async function turnOn(app, { hour = 8, kinds = DEFAULT_KINDS } = {}) {
     const j = sub.toJSON();
     const r = await rpc('drillrig_push_save', { p_company: getAccess().companyId, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_hour: hour, p_kinds: kinds });
     if (r && r.ok === false) throw new Error(r.error || 'Could not turn on reminders');
-    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, sig: '' });
+    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, sig: '', v: getRole() === 'owner' ? 2 : 1 });
     await pushItems(true);
     return true;
 }
@@ -129,15 +143,18 @@ async function sendTest() {
 export function openPhoneReminders(app) {
     const s = read();
     let hour = okHour(s.hour);
-    let kinds = new Set(Array.isArray(s.kinds) ? s.kinds : DEFAULT_KINDS);
-    const sheet = openSheet({ title: 'Phone reminders', sub: s.on ? `On · ${hourText(hour)}` : 'Off on this phone', ic: 'bell' });
+    const isOwner = getRole() === 'owner';
+    let kinds = new Set(kindsOf(s, getRole()));
+    const sheet = openSheet({ title: 'Phone alerts', sub: s.on ? `On · ${hourText(hour)}` : 'Off on this phone', ic: 'bell' });
     const head = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
     if (head) { head.innerHTML = svg3d('bell', 30); head.classList.add('is-3d'); }
     const busy = async (fn, ok) => { try { await fn(); if (ok) sheet.say(ok, true); render(); window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); } catch (e) { sheet.say(e.message); } };
     const save = () => busy(() => turnOn(app, { hour, kinds: [...kinds] }), 'Saved.');
-    const sw = (on, label, onclick) => el('button', { type: 'button', class: `pr-row${on ? ' is-on' : ''}`, role: 'switch', 'aria-checked': String(on), onclick }, [
-        el('span', { text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
+    const pic = (art) => { const p = el('span', { class: 'pr-ic', 'aria-hidden': 'true' }); p.innerHTML = svg3d(art, 38); return p; };
+    const sw = (on, label, onclick, { sub = '', art = '' } = {}) => el('button', { type: 'button', class: `pr-row${on ? ' is-on' : ''}${art ? ' has-ic' : ''}`, role: 'switch', 'aria-checked': String(on), onclick }, [
+        art ? pic(art) : null, sub ? el('span', { class: 'pr-tx' }, [el('strong', { text: label }), el('small', { text: sub })]) : el('span', { class: 'pr-tx', text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
     ]);
+    const kindSw = (k, label, more) => sw(kinds.has(k), label, () => { if (kinds.has(k)) kinds.delete(k); else kinds.add(k); save(); }, more);
     function otherTime() {
         const own = !HOURS.includes(hour);
         const box = el('select', { id: 'prHour', class: own ? 'is-on' : '' }, [
@@ -153,7 +170,10 @@ export function openPhoneReminders(app) {
         sheet.setSub(cur.on ? `On · ${hourText(hour)}` : 'Off on this phone');
         sheet.body.replaceChildren(...[
             !supported() ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'This phone cannot show reminders from DrillRig. On iPhone, add DrillRig to the home screen first.' })]) : null,
-            el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone reminders', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : 'Turned on. One message a day when something is due.'))]),
+            el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone alerts', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : isOwner ? 'Turned on. New bills, payments and questions come at once.' : 'Turned on. One message a day when something is due.'))]),
+            cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Instant · comes at once' }) : null,
+            cur.on && isOwner ? el('div', { class: 'tt-card' }, INSTANT.map(([k, label, sub, art]) => kindSw(k, label, { sub, art }))) : null,
+            cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Once a day · reminders' }) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'Time' }),
                 el('div', { class: 'pr-chips' }, HOURS.map((h) => el('button', { type: 'button', class: `pr-chip${h === hour ? ' is-on' : ''}`, onclick: () => { hour = h; save(); } }, [hourText(h)]))),
@@ -161,10 +181,10 @@ export function openPhoneReminders(app) {
             ]) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'What to send' }),
-                ...KINDS.map(([k, label]) => sw(kinds.has(k), label, () => { if (kinds.has(k)) kinds.delete(k); else kinds.add(k); save(); }))
+                ...KINDS.map(([k, label]) => kindSw(k, label))
             ]) : null,
             cur.on ? btn('Send a test message', { ic: 'send', onclick: () => busy(sendTest, 'Sent. It should show on this phone now.') }) : null,
-            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'One message a day, only when something is due. Each phone turns it on for itself.' })])
+            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: isOwner ? 'What you do yourself is never sent. Reminders: one message a day, only when something is due. Each phone turns it on for itself.' : 'One message a day, only when something is due. The owner\'s answers to your questions come at once. Each phone turns it on for itself.' })])
         ].filter(Boolean));
         paintIcons();
     }
@@ -193,7 +213,7 @@ export function phoneRow(app, repaint) {
         return el('div', { class: 'nt-phone' }, [ic, el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Blocked' }), el('small', { text: 'Allow notifications for DrillRig in the phone settings, then come back.' })])]);
     }
     return el('div', { class: 'nt-phone is-off' }, [ic,
-        el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Off' }), el('small', { text: 'A message on this phone when something is due, even when DrillRig is closed.' })]),
+        el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Off' }), el('small', { text: getRole() === 'owner' ? 'New bills, payments and questions from staff at once, and a daily reminder. Even when DrillRig is closed.' : 'A message on this phone when something is due, even when DrillRig is closed.' })]),
         btn('Turn on', { kind: 'pri', onclick: async () => {
             try { await turnOn(app); app.showToast?.('Phone alerts are on'); } catch (e) { app.showToast?.(`⚠️ ${e.message}`); }
             window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); repaint?.();
@@ -212,6 +232,12 @@ export function initPhoneReminders(app) {
         later();
     }, 1200);
     window.addEventListener('drillrig:vehicles-changed', later);
+    // Alerts already on, from before instant alerts (v < 2): the owner's phone gets the new kinds, once.
+    setTimeout(async () => {
+        const s = read();
+        if (!s.on || (s.v || 1) >= 2 || getRole() !== 'owner' || !supported() || Notification.permission !== 'granted') return;
+        try { await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, 'owner') }); } catch { /* next time */ }
+    }, 6000);
     // Tap on the message: the Notifications page.
     const openPage = () => { try { app.openNotifications?.(); } catch { /* ignore */ } };
     navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(); });

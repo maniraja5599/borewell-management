@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.107.0",
+        "date": "2026-12-22",
+        "headline": "Alerts at once, and your OK",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "Know at once",
+                "text": "Owners get a phone message when staff save a bill or take a payment, or when someone joins. Menu › Phone alerts."
+            },
+            {
+                "icon": "key",
+                "title": "Staff ask, you tap Allow",
+                "text": "Skip work details, fix a payment, delete a bill: staff ask, and you answer right on the message."
+            },
+            {
+                "icon": "shield",
+                "title": "You choose the rules",
+                "text": "Team & Rigs › Rules: a switch for each question. Discounts and new totals can also wait for your OK."
+            }
+        ]
+    },
+    {
         "version": "2.106.0",
         "date": "2026-12-22",
         "headline": "Team & Rigs made simple",

@@ -54,7 +54,7 @@ await step('T home', async () => {
     check('T5 App users: groups with Mani, Ravi, Latha, Kumar; Suresh under "Not on a rig yet"; Add person', /Not on a rig yet/.test(u) && /Suresh/.test(u) && /Ravi.*TN 45 AB 1234/.test(u) && /Latha/.test(u) && /Kumar/.test(u) && /Owners.*Mani/.test(u) && !!(await app(() => document.querySelector('.tt-addperson.is-big'))), u.slice(0, 600));
     await p.screenshot({ path: `${OUT}/T-users.png` });
     await esc(); await goTo('rules');
-    check('T6 Rules: three switches; payments Off, work details before next bill On', await app(() => document.querySelectorAll('.tr-rule').length === 3 && !document.getElementById('ttPayEditOn').checked && document.getElementById('ttWorkGateOn').checked));
+    check('T6 Rules: three switches + five questions; payments Off, work details before next bill On', await app(() => document.querySelectorAll('.tr-rule').length === 8 && !document.getElementById('ttAsk_discount').checked && document.getElementById('ttAsk_skip_work').checked && !document.getElementById('ttPayEditOn').checked && document.getElementById('ttWorkGateOn').checked));
     await p.screenshot({ path: `${OUT}/T-rules.png` });
     await esc();
     check('T7 back from Rules shows the three tiles again', await app(() => document.querySelectorAll('.tr-tile').length === 3));

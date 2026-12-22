@@ -81,6 +81,7 @@ import { initStockCard } from './features/stock/stockHub.js';
 import { initRemindersBox } from './features/reminders/remindersBox.js';
 import { initHeaderAlerts } from './features/reminders/headerAlerts.js';
 import { initNotifPage } from './features/reminders/notifPage.js';
+import { initApprovals } from './features/approvals/approvals.js';
 import { initOpenReminders } from './features/reminders/openReminders.js';
 import { initHome } from './features/home/homePage.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
@@ -188,6 +189,7 @@ async function boot() {
         initKbFit(); // phone keyboard: keep open sheets on screen
         if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); // work details after a bill (owner): saved screen + Reminders card
         if (FEATURES.workDetails) initWorkGate(window.boreBillApp); // work details before the next bill (owner pick 3, 20 Dec 2026; Team & Rigs on/off)
+        initApprovals(window.boreBillApp); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)
         initRemindersBox(); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         initNotifPage(window.boreBillApp); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         initHeaderAlerts(window.boreBillApp); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide

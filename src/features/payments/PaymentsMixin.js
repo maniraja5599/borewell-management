@@ -4,6 +4,8 @@ import { can, currentUser, isOwnerOrLocal } from '../../cloud/access.js';
 import { paymentEditCheck, paymentEditSettings } from './paymentEditRules.js';
 import { modeIsCash } from './paymentModes.js';
 import { paidLabel } from './paidLabel.js';
+import { askOwner, canAsk } from '../approvals/approvals.js';
+import { waitingAsk } from '../approvals/approvalStore.js';
 
 export class PaymentsMixin {
     /** May the person on this phone change this saved payment now? (paymentEditRules.js) */
@@ -12,6 +14,31 @@ export class PaymentsMixin {
         // settings (Agent row on the saved bill), never edited as a payment.
         if (p?.agentCommission) return { ok: false, reason: 'agent' };
         return paymentEditCheck(p, { owner: isOwnerOrLocal(), bills: can('bills') }, this.brand);
+    }
+
+    /** Staff who may not change this payment themselves, but may ask the owner (Team & Rigs › Rules). */
+    mayAskPayment(p) {
+        return !p?.agentCommission && can('bills') && canAsk(this, 'pay_change');
+    }
+
+    /** The owner said yes: do exactly that change on this phone (also when the answer came later). */
+    applyAllowedPayment(row) {
+        const item = (this.history || []).find(h => String(h.id) === row.bill);
+        const p = item && this.getBillPaymentEntries(item).find(x => String(x.id) === row.ref);
+        const i = row.info || {};
+        if (!p || Math.round(Number(p.amount) || 0) !== Math.round(Number(i.was) || 0)) {
+            this.showToast(`ℹ️ That payment on #${i.billNo || ''} was changed meanwhile. Check it.`);
+            return;
+        }
+        if (row.kind === 'pay_remove') { this.deleteBillPaymentEntry(item.id, p.id, { allowed: true }); return; }
+        const amount = Math.max(0, Math.round(Number(i.to) || 0));
+        const discount = Math.max(0, Math.round(Number(i.toDiscount) || 0));
+        // Never more than the bill's balance, whatever happened to the bill since the question.
+        if (amount + discount <= 0 || amount + discount > this.getRecordPaymentRoom(item, p.id)) {
+            this.showToast(`⚠️ ${this.formatINR(amount)} is more than the balance of #${i.billNo || ''} now. Nothing was changed.`);
+            return;
+        }
+        this.applyPaymentEdit(item, p, { date: /^\d{4}-\d{2}-\d{2}$/.test(i.toDate || '') ? i.toDate : p.date, amount, mode: i.toMode || p.mode, note: i.toNote || '', discount });
     }
 
     ensureBillPaymentsArray(item) {
@@ -263,7 +290,9 @@ export class PaymentsMixin {
                 const anyEditable = this.getBillPaymentEntries(item).some((p) => this.paymentEditCheckFor(p).ok);
                 help.textContent = anyEditable
                     ? 'Nothing more to collect on this bill. To change a payment, tap ✏️ next to it below.'
-                    : 'Nothing more to collect on this bill. Only the owner can change these payments now.';
+                    : this.getBillPaymentEntries(item).some((p) => this.mayAskPayment(p))
+                        ? 'Nothing more to collect on this bill. To ask the owner to change a payment, tap ✏️ next to it below.'
+                        : 'Nothing more to collect on this bill. Only the owner can change these payments now.';
             }
         }
 
@@ -290,6 +319,8 @@ export class PaymentsMixin {
         const staffHours = isOwnerOrLocal() ? null : paymentEditSettings(this.brand).hours;
         listEl.innerHTML = entries.map((p, idx) => {
             const ed = this.paymentEditCheckFor(p);
+            const ask = this.mayAskPayment(p);
+            const asked = ask && waitingAsk(['pay_edit', 'pay_remove'], item.id, p.id);
             // Staff see until when they can still change it ("✏️ till 5:30 PM").
             const till = ed.ok && ed.until && staffHours
                 ? new Date(ed.until).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -300,13 +331,13 @@ export class PaymentsMixin {
                     <span class="rpm-hi-idx">${idx + 1}.</span>
                     <span>📅 ${this.escapeHtml(this.formatPaymentDateDisplay(p.date))}</span>
                     ${p.mode ? `<span class="rpm-hi-mode">${this.escapeHtml(p.mode)}</span>` : ''}
-                    ${till ? `<small class="rpm-hi-till">✏️ till ${this.escapeHtml(till)}</small>` : ''}
+                    ${asked ? '<small class="rpm-hi-till">⏳ Asked the owner</small>' : till ? `<small class="rpm-hi-till">✏️ till ${this.escapeHtml(till)}</small>` : ''}
                     ${p.note && !p.isAdvance ? `<small class="rpm-hi-note">${this.escapeHtml(p.note)}</small>` : ''}
                 </div>
                 <div class="rpm-hi-right">
                     <span class="rpm-hi-amt">${Math.round(Number(p.amount) || 0) > 0 ? this.formatINR(p.amount) : 'Discount'}${Number(p.discount) > 0 ? `<small class="rpm-hi-disc">${Math.round(Number(p.amount) || 0) > 0 ? '+ ' : ''}${this.formatINR(p.discount)}${Math.round(Number(p.amount) || 0) > 0 ? ' discount' : ''}</small>` : ''}</span>
-                    <span class="rpm-hi-acts">${ed.ok ? `<button type="button" class="rpm-hi-edit-btn" data-payid="${this.escapeHtml(String(p.id))}" title="${till ? `Edit (till ${this.escapeHtml(till)})` : 'Edit'}" aria-label="Edit payment ${idx + 1}">✏️</button>` : ''}
-                    ${p.agentCommission ? '<small class="rpm-hi-till">set by agent</small>' : `<button type="button" class="rpm-hi-del-btn" data-payid="${this.escapeHtml(String(p.id))}" title="Remove" aria-label="Remove payment ${idx + 1}">✕</button>`}</span>
+                    <span class="rpm-hi-acts">${ed.ok || ask ? `<button type="button" class="rpm-hi-edit-btn" data-payid="${this.escapeHtml(String(p.id))}" title="${till ? `Edit (till ${this.escapeHtml(till)})` : 'Edit'}" aria-label="Edit payment ${idx + 1}">✏️</button>` : ''}
+                    ${p.agentCommission ? '<small class="rpm-hi-till">set by agent</small>' : `<button type="button" class="rpm-hi-del-btn${ask ? ' is-ask' : ''}" data-payid="${this.escapeHtml(String(p.id))}" title="Remove" aria-label="Remove payment ${idx + 1}">✕</button>`}</span>
                 </div>
             </div>
         `;
@@ -368,7 +399,7 @@ export class PaymentsMixin {
         if (idx === -1) return;
         const p = entries[idx];
         const check = this.paymentEditCheckFor(p);
-        if (!check.ok) { this.showToast?.(`🔒 ${check.reason}`); return; }
+        if (!check.ok && !this.mayAskPayment(p)) { this.showToast?.(`🔒 ${check.reason}`); return; }
         this.rpmEditingPayId = p.id;
         this.rpmAutoFull = false;
 
@@ -448,7 +479,7 @@ export class PaymentsMixin {
         }
         if (editing) {
             const check = this.paymentEditCheckFor(editing);
-            if (!check.ok) {
+            if (!check.ok && !this.mayAskPayment(editing)) {
                 this.showToast(`🔒 ${check.reason}`);
                 this.cancelEditBillPaymentEntry();
                 return;
@@ -475,28 +506,18 @@ export class PaymentsMixin {
         // A mode the owner added as "cash in hand" counts in Expenses & cash like Cash does.
         const inHand = (m) => m !== 'Cash' && modeIsCash(this.brand, m);
         if (editing) {
-            const before = this.describePaymentEntry(editing);
-            const oldMode = editing.mode && editing.mode !== 'Discount' ? editing.mode : 'Cash';
-            editing.date = dateVal;
-            editing.amount = rawAmt;
-            editing.mode = rawAmt > 0 ? (picked || oldMode) : 'Discount';
-            if (inHand(editing.mode)) editing.inHand = true; else delete editing.inHand;
-            if (!editing.isAdvance && !editing.agentCommission) { if (remark) editing.note = remark; else delete editing.note; }
-            if (rawDisc > 0) editing.discount = rawDisc; else delete editing.discount;
-            if (editing.isAdvance && item.snapshot) item.snapshot.initialAdvanceAmount = rawAmt;
-            // Who took it stays the same; the newest edit wins when two phones merge (syncPlan).
-            editing.editedAt = new Date().toISOString();
-            const me = currentUser();
-            if (me) editing.editedBy = { id: me.id, name: me.name || '' };
-
-            this.syncBillPaymentSnapshot(item);
-            this.saveToStorage(STORAGE_KEYS.history, this.history, [item.id]);
-            this.clearRecordPaymentForm();
-            this.refreshAfterBillPaymentChange(item);
-            this.updateRecordPaymentDiscountHint();
-            this.showToast(`✏️ Changed ${before} → ${this.describePaymentEntry(editing)} (${this.formatPaymentDateDisplay(dateVal)})`);
+            const change = { date: dateVal, amount: rawAmt, mode: rawAmt > 0 ? picked : 'Discount', note: remark, discount: rawDisc };
+            if (this.paymentEditCheckFor(editing).ok) { this.applyPaymentEdit(item, editing, change); return; }
+            const info = {
+                billNo: item.billNo, cust: item.custName, was: Math.round(Number(editing.amount) || 0), wasMode: editing.mode, wasDate: editing.date,
+                to: rawAmt, toMode: change.mode, toDate: dateVal, toDiscount: rawDisc || undefined, toNote: remark
+            };
+            const done = () => { this.clearRecordPaymentForm(); this.refreshAfterBillPaymentChange(item); this.updateRecordPaymentDiscountHint(); };
+            askOwner(this, { kind: 'pay_edit', bill: item.id, ref: editing.id, info });
+            done();
             return;
         }
+        if (this.askBeforePaymentDiscount?.(item, rawDisc, () => { if (this.activeRecordPayBillId === item.id) this.saveNewBillPaymentRecord(); })) return;
 
         const mode = rawAmt > 0 ? (picked || 'Cash') : 'Discount';
         const entries = this.ensureBillPaymentsArray(item);
@@ -701,13 +722,44 @@ export class PaymentsMixin {
         if (saveBtn) saveBtn.disabled = over || empty;
     }
 
-    deleteBillPaymentEntry(billId, payId) {
+    /** Write a changed payment into the bill (form Save, or the owner's yes to a question). */
+    applyPaymentEdit(item, entry, { date, amount, mode, note = '', discount = 0 }) {
+        const before = this.describePaymentEntry(entry);
+        const oldMode = entry.mode && entry.mode !== 'Discount' ? entry.mode : 'Cash';
+        entry.date = date;
+        entry.amount = amount;
+        entry.mode = amount > 0 ? (mode || oldMode) : 'Discount';
+        if (entry.mode !== 'Cash' && modeIsCash(this.brand, entry.mode)) entry.inHand = true; else delete entry.inHand;
+        if (!entry.isAdvance && !entry.agentCommission) { if (note) entry.note = note; else delete entry.note; }
+        if (discount > 0) entry.discount = discount; else delete entry.discount;
+        if (entry.isAdvance && item.snapshot) item.snapshot.initialAdvanceAmount = amount;
+        // Who took it stays the same; the newest edit wins when two phones merge (syncPlan).
+        entry.editedAt = new Date().toISOString();
+        const me = currentUser();
+        if (me) entry.editedBy = { id: me.id, name: me.name || '' };
+
+        this.syncBillPaymentSnapshot(item);
+        this.saveToStorage(STORAGE_KEYS.history, this.history, [item.id]);
+        this.clearRecordPaymentForm();
+        this.refreshAfterBillPaymentChange(item);
+        this.updateRecordPaymentDiscountHint();
+        this.showToast(`✏️ Changed ${before} → ${this.describePaymentEntry(entry)} (${this.formatPaymentDateDisplay(date)})`);
+    }
+
+    deleteBillPaymentEntry(billId, payId, { allowed = false } = {}) {
         const item = (this.history || []).find(h => h.id === billId);
         if (!item) return;
         const entries = this.ensureBillPaymentsArray(item);
         const idx = entries.findIndex(p => p.id === payId);
         if (idx === -1) return;
         if (entries[idx].agentCommission) { this.showToast("This is the agent's commission. Change it from the bill's Agent row."); return; }
+        // Staff never remove a saved payment by themselves: they ask, and it goes when the owner says yes.
+        if (!isOwnerOrLocal() && !allowed) {
+            const p = entries[idx];
+            if (this.mayAskPayment(p)) askOwner(this, { kind: 'pay_remove', bill: item.id, ref: p.id, info: { billNo: item.billNo, cust: item.custName, was: Math.round(Number(p.amount) || 0), wasMode: p.mode } });
+            else this.showToast('🔒 Only the owner can remove a payment.');
+            return;
+        }
 
         const removed = entries[idx];
         entries.splice(idx, 1);
