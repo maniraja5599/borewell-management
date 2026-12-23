@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.116.0",
+        "date": "2026-12-23",
+        "headline": "5\" pipe stock and quicker 4.75\" bills",
+        "items": [
+            {
+                "icon": "cylinder",
+                "title": "5\" casing pipes in Stock",
+                "text": "For 4.75\" bores. Menu, Stock, Casing pipes 5\". Count them once, then purchases add and final bills take out. If you counted them in Other items before, that count is already there."
+            },
+            {
+                "icon": "ruler",
+                "title": "4.75\" depth starts at 200 ft",
+                "text": "New Bill, 4.75\" bore: the first tap on + or - gives 200 ft, then 50 ft each tap."
+            },
+            {
+                "icon": "file-text",
+                "title": "Finish a waiting bill",
+                "text": "Added a customer but no bill yet? The app asks only for the feet and casing, and shows the bill."
+            }
+        ]
+    },
+    {
         "version": "2.115.0",
         "date": "2026-12-23",
         "headline": "Change your own mobile number",

@@ -9,6 +9,7 @@ import { slot3d } from '../../ui/icons3d.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { pickRig } from '../../ui/rigPick.js';
 import { inr } from '../../ui/ledger.js';
+import { PVC5_NAME } from '../../core/boreSize.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { spendSummary } from '../cash/cashMath.js';
@@ -18,9 +19,11 @@ import { itemStock, qtyText } from './otherStockMath.js';
 import { lastPipeCost } from './stockHubMath.js';
 import { lastItemCost, makeMove } from './moveMath.js';
 import { canMove, saveMove, deleteMove } from './moveStore.js';
+import { KEY5, NAME5, lastFiveCost, showsFive } from './pipe5.js';
 
 const read = (key) => storage.getList(key) || [];
 const FEW = 5;
+const counted = (x) => Boolean(x.pipe || x.five); // whole pipes
 
 /** What a rig has: pipes by size and items by key. */
 function onRig(app, rigId) {
@@ -54,8 +57,11 @@ export function openMoveStock(app, { rigId = null, onDone } = {}) {
             id: k, pipe: k, name: pipeName[k], label: `${pipeName[k]} pipe`, unit: 'pipes', has: g.pipes.tracking ? Math.floor(Math.max(0, g.pipes[k].balance) / st.pipeFt) : 0,
             cost: lastPipeCost(entries, k) || st.cost[k] || 0, uncounted: !t.pipes.tracking
         }));
-        const items = g.items.map((i) => ({ id: `i:${i.key}`, pipe: null, key: i.key, name: i.name, label: i.name, unit: i.unit, has: Math.max(0, i.balance), cost: lastItemCost(entries, i.key), uncounted: !t.items.some((x) => x.key === i.key) }));
-        return [...pipes, ...items].filter((x) => x.has > 0);
+        // 5" pipes are kept as an item in feet; here they go as whole pipes, first in the list
+        const isPipe5 = (i) => i.key === KEY5 && showsFive(app, entries);
+        const five = g.items.filter(isPipe5).map((i) => ({ id: `i:${i.key}`, pipe: null, five: true, key: i.key, name: NAME5, label: `${NAME5} pipe`, unit: 'pipes', has: Math.floor(Math.max(0, i.balance) / st.pipeFt), cost: lastFiveCost(entries, st.pipeFt), uncounted: !t.items.some((x) => x.key === i.key) }));
+        const items = g.items.filter((i) => !isPipe5(i)).map((i) => ({ id: `i:${i.key}`, pipe: null, key: i.key, name: i.name, label: i.name, unit: i.unit, has: Math.max(0, i.balance), cost: lastItemCost(entries, i.key), uncounted: !t.items.some((x) => x.key === i.key) }));
+        return [...five, ...pipes, ...items].filter((x) => x.has > 0);
     }
     const chosen = (list) => list.filter((x) => (n.get(x.id) || 0) > 0);
     const worth = (list) => Math.round(chosen(list).reduce((s, x) => s + n.get(x.id) * x.cost, 0));
@@ -92,7 +98,7 @@ export function openMoveStock(app, { rigId = null, onDone } = {}) {
                 go.length && money ? el('div', { class: 'mv-card' }, [
                     el('h3', { text: 'Value that goes with it' }),
                     ...go.map((x) => el('div', { class: 'mv-sum' }, [
-                        el('span', { text: `${qtyText(n.get(x.id), x.pipe ? '' : x.unit)} ${x.pipe ? (n.get(x.id) === 1 ? `pipe ${x.name}` : `pipes ${x.name}`) : x.name}${x.cost ? ` × ${inr(x.cost)}` : ''}` }),
+                        el('span', { text: `${qtyText(n.get(x.id), counted(x) ? '' : x.unit)} ${counted(x) ? (n.get(x.id) === 1 ? `pipe ${x.name}` : `pipes ${x.name}`) : x.name}${x.cost ? ` × ${inr(x.cost)}` : ''}` }),
                         el('b', { text: x.cost ? inr(n.get(x.id) * x.cost) : 'no price yet' })
                     ])),
                     totalLine(list, go)
@@ -104,7 +110,7 @@ export function openMoveStock(app, { rigId = null, onDone } = {}) {
             const cb = countBox(id, { value: map.get(x.id) || 0, max: max ?? 5000, decimal: x.unit === 'ft', after: () => (x.pipe || x.unit === 'pipes' ? 'pipes' : x.unit), label: x.label, lessLabel: `One less ${x.label}`, moreLabel: `One more ${x.label}`, onChange: (v) => { map.set(x.id, v); if (map === n) { typed = null; drawValue(); } } });
             return el('div', { class: 'mv-row' }, [
                 slot3d('mv-ic', x.unit === 'pipes' ? 'cylinder' : 'package', 26),
-                el('span', { class: 'mv-tx' }, [el('strong', { text: x.label }), max !== null ? el('small', { text: `${from.name} has ${qtyText(x.has, x.pipe ? '' : x.unit)}` }) : null]),
+                el('span', { class: 'mv-tx' }, [el('strong', { text: x.label }), max !== null ? el('small', { text: `${from.name} has ${qtyText(x.has, counted(x) ? '' : x.unit)}` }) : null]),
                 cb.el
             ]);
         };
@@ -138,7 +144,11 @@ export function openMoveStock(app, { rigId = null, onDone } = {}) {
         const list = things();
         const go = chosen(list);
         const askPipes = go.some((x) => x.pipe && x.uncounted);
-        const lines = go.map((x) => ({ ...x, n: n.get(x.id), before: x.uncounted ? before.get(x.id) || 0 : null }));
+        const lines = go.map((x) => {
+            const k = x.five ? st.pipeFt : 1; // 5" pipes are kept in feet
+            const line = { ...x, n: n.get(x.id) * k, has: x.has * k, before: x.uncounted ? (before.get(x.id) || 0) * k : null };
+            return x.five ? { ...line, name: PVC5_NAME, unit: 'ft', pipes: n.get(x.id) } : line;
+        });
         // the size that does not go may still have been there: its count goes in as well
         if (askPipes) for (const k of ['casing1', 'casing2']) if (!lines.some((l) => l.pipe === k)) lines.push({ pipe: k, name: pipeName[k], n: 0, has: 0, before: before.get(k) || 0 });
         const m = makeMove({ from, to, lines, value: money ? (typed ?? worth(list)) : 0, day: todayYmd(), pipeFt: st.pipeFt, me: currentUser() });
@@ -155,7 +165,7 @@ export function openMoveStock(app, { rigId = null, onDone } = {}) {
     function snapshot(go) {
         const of = (rig) => {
             const x = onRig(app, rig.id);
-            return { spent: money ? monthSpent(rig.id) : 0, n: go.map((g) => (g.pipe ? Math.floor(Math.max(0, x.pipes[g.pipe].balance) / st.pipeFt) : x.items.find((i) => i.key === g.key)?.balance || 0)) };
+            return { spent: money ? monthSpent(rig.id) : 0, n: go.map((g) => (g.pipe ? Math.floor(Math.max(0, x.pipes[g.pipe].balance) / st.pipeFt) : g.five ? Math.floor(Math.max(0, x.items.find((i) => i.key === g.key)?.balance || 0) / st.pipeFt) : x.items.find((i) => i.key === g.key)?.balance || 0)) };
         };
         return { from: of(from), to: of(to), company: money ? monthSpent(null) : 0 };
     }
@@ -169,7 +179,7 @@ function openMoved(app, { from, to, go, was, now, move, money, onDone }) {
     const change = (label, a, b, good) => el('div', { class: 'mv-sum' }, [el('span', { text: label }), el('span', { class: 'mv-ba' }, [el('span', { text: `${a} to ` }), el('b', { class: good ? 'is-good' : 'is-bad', text: b })])]);
     const card = (rig, side, word, gave) => el('div', { class: 'mv-card', 'data-rig': rig.id }, [
         el('div', { class: 'mv-hd' }, [rigSlot('mv-art', rig, 34), el('h3', { text: `${rig.name} ${word}` })]),
-        ...go.map((g, i) => change(g.pipe ? `${g.name} pipes` : g.label, qtyText(was[side].n[i], g.pipe ? '' : g.unit), qtyText(now[side].n[i], g.pipe ? '' : g.unit), !gave)),
+        ...go.map((g, i) => change(counted(g) ? `${g.name} pipes` : g.label, qtyText(was[side].n[i], counted(g) ? '' : g.unit), qtyText(now[side].n[i], counted(g) ? '' : g.unit), !gave)),
         move.cash.length ? change(`Spent in ${month}`, inr(was[side].spent), inr(now[side].spent), gave) : null
     ]);
     const undo = isOwnerOrLocal() ? btn('Undo', { onclick: () => { if (deleteMove(app, move.moveId, move.opening)) { sheet.close(); app?.showToast?.('Move undone. Both rigs are as before.'); onDone?.(); } } }) : null;

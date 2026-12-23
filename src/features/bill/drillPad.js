@@ -8,7 +8,7 @@
 import { el, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { stockSettings } from '../stock/stockMath.js';
-import { rateStep } from '../../core/boreSize.js';
+import { SMALL_DIA, SMALL_START_FT, rateStep, stepDepth } from '../../core/boreSize.js';
 
 const PAD_IDS = ['totalDepth', 'baseDrillingRate', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'oldBoreDepth', 'billBoreBataInput'];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -21,7 +21,7 @@ function padSpec(app, id) {
         return { title: name, unit: 'ft', step: 10, max: 4, zeroEmpty: true, sub: `− / + moves 10 ft · 1 pipe = ${pipeFt} ft`, casing: n, pipeFt };
     };
     switch (id) {
-        case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: '− / + moves 50 ft', emptyAs: 500 };
+        case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: app.state?.boreDia === SMALL_DIA ? `− / + starts at ${SMALL_START_FT} ft, moves 50 ft` : '− / + moves 50 ft', depth: true };
         case 'oldBoreDepth': return { title: '① Old bore', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: 'Already drilled · billed as flushing' };
         case 'baseDrillingRate': return { title: 'Drilling rate', pre: '₹', unit: '/ft', step: rateStep(app.state?.boreDia), max: 4, min: 1, sub: `− / + moves ₹${rateStep(app.state?.boreDia)} · all slabs move together`, slabs: true };
         case 'pvc5Length': return casing(5);
@@ -121,8 +121,8 @@ export function openDrillPad(app, id) {
     }
     const stepBy = (d) => {
         fresh = true;
-        const cur = digits === '' ? (spec.emptyAs || 0) : Number(digits);
-        setNum(cur + d);
+        const cur = Number(digits) || 0;
+        setNum(spec.depth ? stepDepth(cur, d, app.state?.boreDia) : cur + d);
     };
 
     // ---- parts that stay (built once); paint() only changes their text
@@ -211,7 +211,7 @@ export function openDrillPad(app, id) {
         if (spec.casing) {
             const ft = Number(digits || 0);
             pipeBtns.forEach((b, i) => b.classList.toggle('is-on', ft === (i + 1) * spec.pipeFt));
-            const line = spec.casing === 5 ? null : document.querySelector(`.nb-stock-line[data-casing="${spec.casing === 7 ? 'casing1' : 'casing2'}"]`);
+            const line = document.querySelector(`.nb-stock-line[data-casing="${{ 5: 'pvc5', 7: 'casing1', 10: 'casing2' }[spec.casing]}"]`);
             if (stockEl) {
                 stockEl.hidden = !line || line.hidden || !line.textContent;
                 stockEl.textContent = line?.textContent || '';

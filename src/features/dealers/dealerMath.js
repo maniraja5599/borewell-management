@@ -73,7 +73,7 @@ export function purchaseBills({ tools = [], stock = [], cash = [] } = {}) {
         const name = stockDealer(e);
         if (!name) continue;
         if (e.type === 'purchase') add(e.buyId || `s_${e.id}`, name, ymd(e.date), e, e.amount, 'pipe', num(e.casing1Pipes) + num(e.casing2Pipes), '');
-        else if (e.type === 'item' && e.kind === 'purchase') add(e.buyId || `s_${e.id}`, name, ymd(e.day), e, e.amount, cleanName(e.name) || 'item', num(e.qty), '');
+        else if (e.type === 'item' && e.kind === 'purchase') add(e.buyId || `s_${e.id}`, name, ymd(e.day), e, e.amount, e.pipes ? 'pipe' : cleanName(e.name) || 'item', num(e.pipes || e.qty), ''); // 5" pipes: bought by the pipe
     }
     for (const e of arr(cash)) {
         if (!live(e) || e.type !== 'diesel' || e.source === 'vehicle' || !cleanName(e.bunk) || !dieselCost(e)) continue;

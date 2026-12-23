@@ -95,6 +95,7 @@ import { initOpenReminders } from './features/reminders/openReminders.js';
 import { initPlayInvite } from './features/onboarding/playInvite.js';
 import { initRefer } from './features/team/referPage.js';
 import { openPlan } from './features/team/planPage.js';
+import { initFinishBill } from './features/onboarding/finishBill.js';
 import { initHome } from './features/home/homePage.js';
 import { initQuickMenu } from './features/quick/quickMenu.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
@@ -222,6 +223,7 @@ async function boot() {
         step('initRemindersBox', () => { initRemindersBox(); }); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         step('initNotifPage', () => { initNotifPage(window.boreBillApp); }); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         step('initHeaderAlerts', () => { initHeaderAlerts(window.boreBillApp); }); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide
+        step('initFinishBill', () => { initFinishBill(window.boreBillApp); }); // customer added, no bill yet: "Finish Kumar's bill" once a day on open, before every other popup (23 Dec 2026)
         step('initOpenReminders', () => { initOpenReminders(window.boreBillApp); }); // "Today's reminders" popup once a day on open, after other popups, before What's new
         step('initPhoneReminders', () => { initPhoneReminders(window.boreBillApp); }); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         step('initPlayInvite', () => { initPlayInvite(window.boreBillApp); }); // "Help us launch on Play Store": asked once, only Android users with bills (SQL 0039, 22 Dec 2026)

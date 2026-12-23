@@ -26,10 +26,11 @@ export function lastItemCost(entries, key) {
 }
 
 /** "10 pipes 7", 2 End cap" */
-export const linesText = (lines) => lines.map((l) => (l.pipe ? `${l.n} pipe${l.n === 1 ? '' : 's'} ${l.name}` : `${l.n}${l.unit && l.unit !== 'nos' ? ` ${l.unit}` : ''} ${l.name}`)).join(', ');
+export const linesText = (lines) => lines.map((l) => (l.pipes ? `${l.pipes} pipe${l.pipes === 1 ? '' : 's'} 5"` : l.pipe ? `${l.n} pipe${l.n === 1 ? '' : 's'} ${l.name}` : `${l.n}${l.unit && l.unit !== 'nos' ? ` ${l.unit}` : ''} ${l.name}`)).join(', ');
 
 /**
  * lines: [{ pipe: 'casing1' | 'casing2' | null, key, name, unit, n, has, before }]
+ *   pipes = whole 5" pipes of an item line kept in feet (n, has and before are feet then)
  *   has = how many the giving rig has; before = how many the other rig had, when it was never counted there (else null).
  * value: ₹ that goes with it (0 or empty = only the stock moves; no money entries).
  * from / to: { id, name }. Returns { moveId, stock: [entries], cash: [entries], opening: [ids] } or { error }.
@@ -79,7 +80,7 @@ export function makeMove({ from, to, lines = [], value = 0, day, pipeFt = 20, me
     for (const l of go.filter((x) => !x.pipe)) {
         const base = { type: 'item', key: itemKey(l.key || l.name), name: l.name, unit: l.unit || 'nos', day, note: '', createdAt: at };
         if (l.before !== null && l.before !== undefined) {
-            const e = { ...base, id: id('stk'), kind: 'opening', qty: r1(num(l.before)), rigId: to.id };
+            const e = { ...base, id: id('stk'), kind: 'opening', qty: r1(num(l.before)), rigId: to.id, note: l.pipes ? 'Counted before the first move' : '' };
             stock.push(e);
             opening.push(e.id);
         }

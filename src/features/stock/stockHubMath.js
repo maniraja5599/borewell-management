@@ -3,6 +3,8 @@
 import { newFeet } from '../../core/bores.js';
 import { dieselCost } from '../dealers/dealerMath.js';
 import { billDay, stockSummary, usesPipe7, PIPE_FT } from './stockMath.js';
+import { billQty } from './otherStockMath.js';
+import { KEY5, isFive, fiveStock, pipesOf } from './pipe5.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -82,14 +84,21 @@ export function lastPipeCost(entries, key) {
  * Pipe report of one month (owner, 18 Dec 2026): pipes bought (count, ₹), pipes used on final
  * bills (feet ÷ pipe length) and on how many bores, pipes per bore, and pipes left now — per size.
  * { bought: { pipes, amount }, used: { pipes, bores }, perBore, left: { pipes }, size: { casing1, casing2 } }
+ * five: true → also size.pvc5, the 5" pipe of 4.75" bores (kept as an item, pipe5.js), and it counts in the totals.
  */
-export function pipeReport({ entries = [], bills = [], month, rigId = null, rigOf = (x) => x?.rigId || null, pipeFt = PIPE_FT } = {}) {
+export function pipeReport({ entries = [], bills = [], month, rigId = null, rigOf = (x) => x?.rigId || null, pipeFt = PIPE_FT, five = false } = {}) {
     const onRig = (x) => !rigId || rigOf(x) === rigId;
     const r1 = (n) => Math.round(n * 10) / 10;
     const size = {
+        ...(five ? { pvc5: { bought: 0, amount: 0, usedFt: 0, used: 0, moved: 0, left: 0 } } : {}),
         casing1: { bought: 0, amount: 0, usedFt: 0, used: 0, moved: 0, left: 0 },
         casing2: { bought: 0, amount: 0, usedFt: 0, used: 0, moved: 0, left: 0 }
     };
+    for (const e of five ? entries || [] : []) {
+        if (!isFive(e) || !onRig(e) || !String(e.day || '').startsWith(month)) continue;
+        if (e.kind === 'move') size.pvc5.moved += pipesOf(e, pipeFt);
+        if (e.kind === 'purchase') { size.pvc5.bought += pipesOf(e, pipeFt); size.pvc5.amount += num(e.amount); }
+    }
     for (const e of Array.isArray(entries) ? entries : []) {
         if (!e || !onRig(e) || !String(e.date || '').startsWith(month)) continue;
         if (e.type === 'move') { size.casing1.moved += num(e.casing1Pipes); size.casing2.moved += num(e.casing2Pipes); }
@@ -107,25 +116,32 @@ export function pipeReport({ entries = [], bills = [], month, rigId = null, rigO
         if (!billDay(b).startsWith(month)) continue;
         const f1 = usesPipe7(b.snapshot) ? Math.max(0, num(b.snapshot?.pvc7Length)) : 0;
         const f2 = Math.max(0, num(b.snapshot?.pvc10Length));
-        if (f1 || f2) bores++;
+        const f5 = five ? billQty(b, KEY5) : 0;
+        if (f5) size.pvc5.usedFt += f5;
+        if (f1 || f2 || f5) bores++;
         size.casing1.usedFt += f1;
         size.casing2.usedFt += f2;
     }
     const s = stockSummary({ entries, bills, rigId, rigOf });
-    for (const k of ['casing1', 'casing2']) {
+    const s5 = five ? fiveStock({ entries, bills, rigId, rigOf }) : null;
+    const keys = Object.keys(size);
+    const sum = (what) => keys.reduce((t, k) => t + (size[k][what] || 0), 0);
+    for (const k of keys) {
+        const mine = k === 'pvc5' ? s5 : s;
         size[k].bought = r1(size[k].bought);
         size[k].amount = Math.round(size[k].amount);
         size[k].used = r1(size[k].usedFt / pipeFt);
-        size[k].left = s.tracking ? Math.floor(Math.max(0, s[k].balance) / pipeFt) : null;
+        size[k].left = mine.tracking ? Math.floor(Math.max(0, k === 'pvc5' ? s5.balance : s[k].balance) / pipeFt) : null;
     }
-    const used = r1(size.casing1.used + size.casing2.used);
+    const used = r1(sum('used'));
+    const tracking = s.tracking || Boolean(s5?.tracking);
     return {
         month,
-        tracking: s.tracking,
-        bought: { pipes: r1(size.casing1.bought + size.casing2.bought), amount: size.casing1.amount + size.casing2.amount },
+        tracking,
+        bought: { pipes: r1(sum('bought')), amount: sum('amount') },
         used: { pipes: used, bores },
         perBore: bores ? r1(used / bores) : null,
-        left: { pipes: s.tracking ? size.casing1.left + size.casing2.left : null },
+        left: { pipes: tracking ? sum('left') : null },
         size
     };
 }

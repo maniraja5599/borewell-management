@@ -55,6 +55,10 @@ export const isTenInch = (name) => isInch(name, 10);
 /** − / + on the Rate box: ₹5 for 4.75" bores, ₹1 for the others. */
 export const rateStep = (dia) => (dia === SMALL_DIA ? SMALL_BASE_STEP : 1);
 
+/** Depth box, − / + : an empty box starts at 200 ft for 4.75" bores (owner, 23 Dec 2026), around 500 ft for the others. */
+export const SMALL_START_FT = 200;
+export const stepDepth = (cur, step, dia) => (cur > 0 ? cur + step : dia === SMALL_DIA ? SMALL_START_FT : 500 + step);
+
 /** A card made for one bore size, not picked as the company's default. */
 export const isSizeOnlyCard = (profiles, id) => Boolean(id && (profiles || []).some((p) => p && p.id === id && p.dia && !p.isDefault));
 

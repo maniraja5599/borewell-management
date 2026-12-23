@@ -128,7 +128,8 @@ export function initOpenReminders(app) {
         const today = todayYmd();
         const want = shouldOpen({ sigs: cards.map((c) => c.sig), seen: readSeen(), today });
         if (!want) return done();
-        if (popupBusy()) {
+        if (window.__drillrigFinishShown) return done(); // a new user: one popup per open (finishBill.js)
+        if (popupBusy() || window.__drillrigFinishPending) {
             // wait our turn (What's new waits for us: __drillrigRemindersPending)
             if (Date.now() - since > GIVE_UP_MS) return done();
             window.__drillrigRemindersPending = true;

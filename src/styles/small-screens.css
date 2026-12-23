@@ -918,3 +918,25 @@ button.dp-bar { cursor: pointer; }
 .dp-track { display: block; height: 7px; margin-top: 9px; border-radius: 7px; background: #e8edea; overflow: hidden; }
 .dp-track > b { display: block; height: 7px; border-radius: 7px; background: #15803d; }
 .sh-note.is-mid { text-align: center; }
+
+/* "Finish Kumar's bill" popup and its card on Home (23 Dec 2026) */
+.fin-two { display: flex; gap: 12px; }
+.fin-f { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.fin-f label { font: 700 15px Inter, sans-serif; color: #0f172a; }
+.fin-box { display: flex; align-items: center; gap: 6px; min-height: 58px; padding: 0 14px; border: 2px solid #cfd8d3; border-radius: 14px; background: #fff; }
+.fin-box:focus-within { border-color: #15803d; }
+.fin-box span { font: 500 15px Inter, sans-serif; color: #475569; }
+input.fin-in { flex: 1; min-width: 0; width: 100%; height: 54px; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font: 700 22px Inter, sans-serif; color: #0f172a; appearance: textfield; -moz-appearance: textfield; }
+input.fin-in.is-text { font-size: 17px; }
+input.fin-in::-webkit-inner-spin-button, input.fin-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fin-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; background: #f0fdf4; color: #14532d; font: 500 15px Inter, sans-serif; }
+.fin-total[hidden] { display: none; }
+.fin-total strong { font: 800 22px Inter, sans-serif; }
+.tt-btn.fin-go { width: 100%; min-height: 54px; justify-content: center; font-size: 17px; border-radius: 14px; }
+.tt-btn.fin-go:disabled { background: #e2e8e4 !important; border-color: #e2e8e4 !important; color: #475569 !important; opacity: 1; }
+.fin-later { width: 100%; min-height: 46px; margin-top: 6px; border: 0; background: none; font: 700 15px Inter, sans-serif; color: #334155; cursor: pointer; }
+.hm-fin { gap: 14px; }
+.hm-fin strong { color: #0f172a; }
+.hm-fin-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hm-fin-top > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hm-other { width: 100%; min-height: 50px; border: 1px solid #cfd8d3; border-radius: 14px; background: #fff; font: 700 15px Inter, sans-serif; color: #334155; cursor: pointer; }

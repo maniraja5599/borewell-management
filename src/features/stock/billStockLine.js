@@ -9,6 +9,8 @@ import { typedBores } from '../../core/bores.js';
 import { can, getCurrentRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { stockSettings, stockSummary, usesPipe7 } from './stockMath.js';
+import { billQty } from './otherStockMath.js';
+import { KEY5, NAME5, fiveStock, showsFive } from './pipe5.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const n = (v) => Math.round(v).toLocaleString('en-IN').replace('-', '−');
@@ -39,6 +41,7 @@ export function stockLineFor({ balance, savedUse = 0, nowUse = 0, quotation = fa
 
 export function initBillStockLines(app, { readStock, names }) {
     const cards = {
+        pvc5: document.getElementById('pvc5Card'),
         casing1: document.getElementById('pvc7Length')?.closest('.nb-stepper-card'),
         casing2: document.getElementById('pvc10Length')?.closest('.nb-stepper-card')
     };
@@ -57,13 +60,17 @@ export function initBillStockLines(app, { readStock, names }) {
     const savedBill = () => (app.loadedHistoryBillId ? (app.history || []).find((b) => b.id === app.loadedHistoryBillId) : null);
     const summary = (rigId) => stockSummary({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId });
 
+    const five = (rigId) => { const entries = readStock(); return showsFive(app, entries) ? fiveStock({ entries, bills: app.history || [], rigId, rigOf: billRigId }) : { tracking: false }; };
+
     /** "7″ 340 ft · 10″ 60 ft" for a rig card, or '' when its stock is not set up. */
     app.rigStockText = (rigId) => {
         if (!can('stock')) return '';
         const s = summary(multiRig() ? rigId : null);
-        if (!s.tracking) return '';
+        const f = five(multiRig() ? rigId : null);
+        const text5 = f.tracking ? `${NAME5} ${ft(f.balance)}` : '';
+        if (!s.tracking) return text5;
         const n = names(app);
-        return `${n.casing1} ${ft(s.casing1.balance)} · ${n.casing2} ${ft(s.casing2.balance)}`;
+        return `${text5 ? `${text5} · ` : ''}${n.casing1} ${ft(s.casing1.balance)} · ${n.casing2} ${ft(s.casing2.balance)}`;
     };
 
     function refresh() {
@@ -72,20 +79,23 @@ export function initBillStockLines(app, { readStock, names }) {
         const saved = savedBill();
         const rigId = multiRig() ? (saved ? billRigId(saved) : getCurrentRig()?.id || null) : null;
         const s = summary(rigId);
-        if (!s.tracking) return hideAll();
+        const f = five(rigId);
+        if (!s.tracking && !f.tracking) return hideAll();
         const st = app.state || {};
         const quotation = st.docType === 'QUOTATION';
         const snap = saved?.snapshot;
         const savedInvoice = snap?.docType === 'INVOICE';
         const savedUse = {
+            pvc5: savedInvoice ? billQty(saved, KEY5) : 0,
             casing1: savedInvoice && usesPipe7(snap) ? Math.max(0, num(snap.pvc7Length)) : 0,
             casing2: savedInvoice ? Math.max(0, num(snap.pvc10Length)) : 0
         };
         const all = typedBores(st).length ? app.lastResult || st : st; // several bores: the pipes of all of them
-        const nowUse = { casing1: num(all.pvc7Length), casing2: num(all.pvc10Length) };
+        const nowUse = { pvc5: num(all.pvc5Length), casing1: num(all.pvc7Length), casing2: num(all.pvc10Length) };
         for (const [key, line] of Object.entries(lines)) {
-            const r = stockLineFor({
-                balance: s[key].balance,
+            const mine = key === 'pvc5' ? f : s;
+            const r = !mine.tracking ? null : stockLineFor({
+                balance: key === 'pvc5' ? f.balance : s[key].balance,
                 savedUse: savedUse[key],
                 nowUse: nowUse[key],
                 quotation,

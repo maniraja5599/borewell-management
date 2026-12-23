@@ -36,7 +36,7 @@ export const HELP_TOPICS = [
             'Type the depth of the first bore, then tap Add another bore under it.',
             'The new bore copies the size, rate and bata. Type only its depth, and its casing feet if any.',
             'Tap a closed bore to open and change it. The red bin takes it off the bill.',
-            'Small bores: tap 4.75" at Bore size. Its own rates, bata, 5" and 7" casing fill in. Another size brings your usual rates back.',
+            'Small bores: tap 4.75" at Bore size. Its own rates, bata, 5" and 7" casing fill in, and + starts the depth at 200 ft. Another size brings your usual rates back.',
             'Tap the small calculator beside Rate to see the rate for each 100 ft with an example, and to change it.'
         ],
         example: 'Three 4.75" bores of 200, 300 and 500 ft: ₹26,000 + ₹40,000 + ₹77,000, bata 3 × ₹1,000 = ₹1,46,000 on one bill.',
@@ -173,7 +173,7 @@ export const HELP_TOPICS = [
         id: 'pipe-stock', group: 'money', icon: 'cylinder', title: 'Stock: pipes, other items, pipe report',
         short: 'Pipes on the rig, end caps and MS pipe, and what was used each month.',
         steps: [
-            'Tap Menu, then Stock. Casing pipes show how many pipes are left (feet under it).',
+            'Tap Menu, then Stock. Casing pipes show how many pipes are left (feet under it). 5" pipes have their own row when you drill 4.75" bores.',
             'First time: Count pipes on the rig (or tap No pipes on the rig now). Tap the number and type it; − and + change it by one. Then Add purchase adds what you buy (cost per pipe needed). Count again saves the difference.',
             'Final bills take pipes out by themselves. Quotations and Drilling only do not.',
             'Other items: Add purchase › Other items (or Other items › Add stock), pick the item (End cap, MS pipe …), type how many and the cost. Final bills with that item take it out. Collar and welding are work: never counted.',
@@ -182,7 +182,7 @@ export const HELP_TOPICS = [
         ],
         example: '40 pipes on the rig + 5 bought = 45. A bill with 120 ft of 7" pipe (20 ft each) takes 6 → 39 left.',
         ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Count pipes on the rig', 'Count again', 'No pipes on the rig now', 'Move to another rig', 'Value that goes with it'],
-        go: null, words: 'stock pipe pipes casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills move transfer shift rig to rig value all rigs'
+        go: null, words: 'stock pipe pipes 5 inch 5" 4.75 casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills move transfer shift rig to rig value all rigs'
     },
     {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',

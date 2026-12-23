@@ -12,9 +12,9 @@ import { el, btn, input, openSheet, countBox, rowIcons } from '../../ui/sheet.js
 import { paintIcons } from '../../ui/icon.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
-import { PVC5_NAME } from '../../core/boreSize.js';
 import { itemStock, lowItems, makeItemEntry, itemKey, isWork, qtyText, ITEM_KINDS } from './otherStockMath.js';
 import { buyMarks } from './stockMath.js';
+import { KEY5, isFive, showsFive } from './pipe5.js';
 import { isMove } from './moveMath.js';
 import { moveName, askDeleteMove } from './moveStore.js';
 import { dealerLine } from '../dealers/dealerPick.js';
@@ -31,7 +31,10 @@ const month = () => todayYmd().slice(0, 7);
 export const itemLows = (app) => (app?.brand?.stockItemLow && typeof app.brand.stockItemLow === 'object' ? app.brand.stockItemLow : {});
 
 export function itemsFor(app, rigId) {
-    const list = itemStock({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId, month: month() });
+    // the 5" pipe of 4.75" bores is a pipe row of its own in Stock (pipe5.js), not an other item
+    const all = readStock();
+    const entries = showsFive(app, all) ? all.filter((e) => !isFive(e)) : all;
+    const list = itemStock({ entries, bills: app.history || [], rigId, rigOf: billRigId, month: month() });
     return { list, low: lowItems(list, itemLows(app)) };
 }
 
@@ -42,8 +45,7 @@ function pickable(app, counted) {
     for (const p of app.getExtraItemPresets?.() || []) {
         if (!isWork(p.name) && !out.has(itemKey(p.name))) out.set(itemKey(p.name), { name: p.name, unit: p.unit === 'ft' ? 'ft' : p.unit || 'nos' });
     }
-    // 4.75" bores: their 5" pipe, under the name the bill uses, so bills take it out of stock.
-    if ((app.rateProfiles || []).some((p) => p?.dia) && !out.has(itemKey(PVC5_NAME))) out.set(itemKey(PVC5_NAME), { name: PVC5_NAME, unit: 'ft' });
+    if (showsFive(app, readStock())) out.delete(KEY5); // counted as pipes
     return [...out.entries()].map(([key, v]) => ({ key, ...v }));
 }
 

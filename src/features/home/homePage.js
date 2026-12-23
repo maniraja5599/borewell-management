@@ -26,10 +26,13 @@ import { shownIds } from '../reminders/remindersBox.js';
 import { moneyFor, profitSum, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
 import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
 import { svg3d } from '../../ui/icons3d.js';
+import { billOf, subOf } from '../onboarding/finishBill.js';
 import { viewOnlyLine } from '../../ui/viewOnly.js';
 import { multiRig } from '../team/rigFilter.js';
 import { stockFor, rigList } from '../stock/stockHub.js';
 import { openPipeStock } from '../stock/stockUI.js';
+import { NAME5 } from '../stock/pipe5.js';
+import { openFivePipes } from '../stock/pipe5Page.js';
 import { openDieselPage } from '../stock/dieselPage.js';
 import { rigVehicles } from '../stock/dieselForm.js';
 import { levelOf } from '../stock/dieselUI.js';
@@ -101,7 +104,7 @@ export function initHome(app) {
 
     // Stock & tools of every rig this person can see, the most worn thing first.
     function stockRows() {
-        const n = { casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' };
+        const n = { pvc5: NAME5, casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' };
         const rigs = rigList();
         const per = rigs.map((r) => ({ r, x: stockFor(app, r.id) }));
         const rn = (id) => (rigs.length > 1 && rigById(id)?.name) || ''; // which rig a number is about
@@ -125,8 +128,8 @@ export function initHome(app) {
             onclick: () => openDieselPage(app, { rigId: worst?.rigId ?? rigs[0]?.id ?? null })
         }));
         // Casing pipes: pipes left of what came in
-        for (const key of ['casing1', 'casing2']) {
-            const tracking = per.some(({ x }) => x.s.tracking);
+        for (const key of [...(per.some(({ x }) => x.s.pvc5) ? ['pvc5'] : []), 'casing1', 'casing2']) {
+            const tracking = per.some(({ x }) => (key === 'pvc5' ? x.s.pvc5.tracking : x.s.tracking));
             const bal = per.reduce((t, { x }) => t + (x.s[key].balance || 0), 0);
             const inn = per.reduce((t, { x }) => t + (x.s[key].in || 0), 0);
             const pipeFt = per[0]?.x.st.pipeFt || 20;
@@ -138,7 +141,7 @@ export function initHome(app) {
                 art: 'cylinder', name: `Pipes ${n[key]}`, value: tracking ? `${pipes} pipe${pipes === 1 ? '' : 's'}` : '—', valueCls: lowAt ? 'is-red' : '',
                 sub: !tracking ? 'Tap to count the pipes' : `${bal < 0 ? `short by ${(-bal).toLocaleString('en-IN')} ft` : `${bal.toLocaleString('en-IN')} ft left`}${lowAt ? ` · low${rn(lowAt.r.id) ? ` on ${lows.length > 1 ? `${lows.length} rigs` : rn(lowAt.r.id)}` : ''}` : ''}`,
                 pct, tone: lowAt ? 'is-red' : barTone(pct),
-                onclick: () => openPipeStock(app, { rigId: lowAt?.r.id ?? rigs[0]?.id })
+                onclick: () => (key === 'pvc5' ? openFivePipes : openPipeStock)(app, { rigId: lowAt?.r.id ?? rigs[0]?.id })
             }));
         }
         // Bits (size) and hammers (feet)
@@ -337,6 +340,20 @@ export function initHome(app) {
         const owner = seesAllSpending();
         if (!hasFirstBill(d.bills)) {
             if (isViewer()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [viewOnlyLine(), el('p', { class: 'hm-empty', text: 'No bills yet. They show here after the first one.' })])); return; }
+            const c = app.waitingBill?.();
+            if (c) {
+                const pic = el('span', { 'aria-hidden': 'true' });
+                pic.innerHTML = svg3d('file-text', 40);
+                panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
+                    el('div', { class: 'hm-first hm-fin' }, [
+                        el('div', { class: 'hm-fin-top' }, [pic, el('span', {}, [el('strong', { text: billOf(c.name) }), el('span', { text: subOf(c) })])]),
+                        el('button', { type: 'button', class: 'hm-newbill', text: 'Finish the bill', onclick: () => app.openFinishBill() })
+                    ]),
+                    el('button', { type: 'button', class: 'hm-other', text: 'New bill for another customer', onclick: () => app.startNewBill({ fresh: true }) }),
+                    el('p', { class: 'hm-empty', text: 'Your numbers show here after the first bill.' })
+                ]));
+                return;
+            }
             panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
                 el('div', { class: 'hm-first' }, [el('strong', { text: 'Make your first bill' }), el('span', { text: 'Your numbers show here after the first bill.' })]),
                 el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') })
@@ -423,7 +440,7 @@ export function initHome(app) {
         let t = 0;
         new MutationObserver(() => { clearTimeout(t); t = setTimeout(render, 300); }).observe(box2, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
     }
-    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:rewards-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
+    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
     // Phone back from another page (Full report, a website): open where the person left, not Home (owner, 23 Dec 2026).
     const came = cameBackTo();

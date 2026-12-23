@@ -169,6 +169,7 @@ export function initWhatsNew(app) {
         try { seen = storage.getRaw(SEEN_KEY); } catch { /* ignore */ }
         if (seen && cmpVersion(seen, APP_VERSION) >= 0) return;
         const busy = !!document.querySelector('#appSplashScreen:not(.fade-out)') || !!window.__drillrigSetupBusy
+            || !!window.__drillrigFinishPending || !!window.__drillrigFinishShown // "Finish Kumar's bill": the news waits for the next open
             || !!window.__drillrigRemindersPending // "Today's reminders" goes first (openReminders.js)
             || document.documentElement.classList.contains('signin-gate-open')
             || [...document.querySelectorAll('.sw-overlay, .tt-overlay, .signin-gate, [role="dialog"][aria-modal="true"]')]

@@ -123,8 +123,10 @@ export function initFirstBillCard(app) {
         const show = canBill() && !hasBills(app);
         card.hidden = !show;
         if (!show) { card.replaceChildren(); return; }
-        const d = readDraft();
-        const step = nextStep(d);
+        // a customer already waits on New Bill: go on with that one, never ask the name again
+        const wait = app.waitingBill?.();
+        const d = wait ? { name: wait.name, village: wait.village, depth: app.state?.totalDepth } : readDraft();
+        const step = wait ? (Number(d.depth) > 0 ? 4 : 3) : nextStep(d);
         const rate = Number(app.rates?.baseDrillingRate) || 0;
         const done = step - 1; // of 3
         card.replaceChildren(
@@ -133,7 +135,7 @@ export function initFirstBillCard(app) {
             row(1, 'Your drilling rate', rate ? `${inr(rate)}/ft to start · change it any time in Rates` : 'Set in Rates', 'done'),
             row(2, 'Customer, phone & village', d.name ? [d.name, d.village].filter(Boolean).join(' · ') : 'Who the bore was for', step > 2 ? 'done' : 'now'),
             row(3, 'Depth & casing', step > 3 ? `${d.depth} ft · ready to send` : 'Then the bill is ready to send on WhatsApp', step > 3 ? 'done' : step === 3 ? 'now' : 'todo'),
-            btn(d.name ? 'Finish my first bill' : 'Make my first bill', { kind: 'pri', cls: 'fb-go', onclick: () => openQuickBill(app) })
+            btn(d.name ? 'Finish my first bill' : 'Make my first bill', { kind: 'pri', cls: 'fb-go', onclick: () => (wait ? app.openFinishBill() : openQuickBill(app)) })
         );
         paintIcons();
     };

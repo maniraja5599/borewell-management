@@ -54,7 +54,7 @@ export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note,
 }
 
 /** How many of an item a final bill used (an item row with no qty counts as 1). */
-function billQty(bill, key) {
+export function billQty(bill, key) {
     let q = 0;
     for (const it of Array.isArray(bill?.snapshot?.extraItems) ? bill.snapshot.extraItems : []) {
         if (itemKey(it?.name) !== key) continue;

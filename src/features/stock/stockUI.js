@@ -19,6 +19,7 @@ import { moveName, askDeleteMove } from './moveStore.js';
 import { stockSummary, lowStock, makeStockEntry, buyMarks, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
 import { initBillStockLines } from './billStockLine.js';
+import { fiveStock, fiveIsLow, lowFive, showsFive, NAME5 } from './pipe5.js';
 
 export const readStock = () => storage.getList(STORAGE_KEYS.stock) || [];
 const saveStock = (app, list) => (app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.stock, list) : (storage.setList(STORAGE_KEYS.stock, list), true));
@@ -48,13 +49,15 @@ export function initStockUI(app) {
             const isNew = (app.history || []).length > before;
             const saved = isNew ? app.history?.[0] : (app.history || []).find((h) => h.id === app.loadedHistoryBillId);
             const snap = saved?.snapshot;
-            const used = { casing1: snap?.pvc7Mode !== 'drill' && Number(snap?.pvc7Length) > 0, casing2: Number(snap?.pvc10Length) > 0 };
+            const used = { casing1: snap?.pvc7Mode !== 'drill' && Number(snap?.pvc7Length) > 0, casing2: Number(snap?.pvc10Length) > 0, pvc5: Number(snap?.pvc5Length) > 0 };
             // Menu → Stock (3 Stock, Dec 2026) shows the stock again, so the message is back.
-            if (FEATURES.pipeStock && can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2)) {
+            if (FEATURES.pipeStock && can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2 || used.pvc5)) {
                 const rigId = multiRig() ? billRigId(saved) : null;
                 const warn = lowStock(summaryFor(app, rigId), stockSettings(app.brand).low).filter((w) => used[w.key]);
+                const five = used.pvc5 && showsFive(app, readStock()) ? fiveIsLow(fiveStock({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId }), lowFive(app.brand?.stockItemLow)) : null;
+                if (five) warn.unshift(five);
                 if (warn.length) {
-                    const n = names(app);
+                    const n = { ...names(app), pvc5: NAME5 };
                     const text = warn.map((w) => `${n[w.key]} ${w.negative ? `short by ${-w.balance} ft` : `only ${w.balance} ft left`}`).join(', ');
                     const where = rigId ? rigById(rigId)?.name : ''; // more rigs: whose pipes
                     setTimeout(() => app.showToast?.(`📦 ${where ? `${where} · ` : ''}Pipe stock: ${text}`), 1200);

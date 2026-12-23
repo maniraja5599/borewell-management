@@ -3,7 +3,7 @@ import { pageScrollTo } from '../../ui/pageScroll.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { clampGraceFt } from '../../core/slabEngine.js';
-import { PVC5_RATE, rateStep } from '../../core/boreSize.js';
+import { PVC5_RATE, rateStep, stepDepth } from '../../core/boreSize.js';
 
 export class BillFieldBehaviorListeners {
     setupBillFieldBehaviorListeners() {
@@ -17,8 +17,8 @@ export class BillFieldBehaviorListeners {
                 if (targetId === 'baseDrillingRate') step = Math.sign(step) * rateStep(this.state?.boreDia); // ₹5 for 4.75", else ₹1
                 const input = document.getElementById(targetId);
                 if (!input) return;
-                const cur = (targetId === 'totalDepth' && input.value === '') ? 500 : (parseFloat(input.value) || 0);
-                const nextVal = cur + step;
+                const cur = parseFloat(input.value) || 0;
+                const nextVal = targetId === 'totalDepth' ? stepDepth(cur, step, this.state?.boreDia) : cur + step;
                 if (emptyOnZeroIds.has(targetId)) {
                     input.value = nextVal > 0 ? nextVal : '';
                 } else {

@@ -123,6 +123,7 @@ export function initPWAAndZoomLock() {
             return (
                 !!window.__drillrigSetupBusy ||
                 !!window.__drillrigRemindersPending ||
+                !!window.__drillrigFinishPending || !!window.__drillrigFinishShown ||
                 anyPopupOpen() || // any app popup on screen (Today's reminders, What's new, sheets)
                 isVisible('.signin-gate') ||
                 isVisible('#profilePromptOverlay.show') ||
