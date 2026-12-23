@@ -33,7 +33,8 @@ import './styles/play-invite.css'; // Play Store launch invite (22 Dec 2026)
 import './styles/hire.css'; // rigs I hire, rig cost, what do you do (23 Dec 2026)
 import './styles/ledger.css'; // staff account, dealers, who gave, purchase payment (22 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
-import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
+import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)
+import './styles/notch.css'; // camera notch, home line, phone on its side (23 Dec 2026, loaded last)
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();
 import { initFitText } from './ui/fitText.js';
@@ -118,6 +119,7 @@ import { initStorage, setStorageErrorHandler, storage, storageMode } from './dat
 import { FEATURES } from './config/features.js';
 import { initKbFit } from './ui/kbFit.js';
 import { initNumPad } from './ui/numPad.js';
+import { initDateGuard } from './ui/dateGuard.js';
 import { initSignInGate } from './features/account/signInGate.js';
 import { initTestLogin } from './features/account/testLogin.js';
 import { billFooterEnquiryLink, supportWhatsAppDisplay } from './config/plans.js';
@@ -222,6 +224,7 @@ async function boot() {
         step('initDieselCard', () => { initDieselCard(window.boreBillApp); }); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
         step('initMoved', () => { initMoved(window.boreBillApp); }); // staff, bits and vehicles that went to another rig: their totals go along
         step('initKbFit', () => { initKbFit(); }); // phone keyboard: keep open sheets on screen
+        step('initDateGuard', () => { initDateGuard((t) => window.boreBillApp?.showToast?.(`⚠️ ${t}`)); }); // no day after today where it cannot be (24 Dec 2026)
         step('initNumPad', () => { initNumPad(); }); // our own number pad for every number box (23 Dec 2026)
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card
         step('initWorkGate', () => { if (FEATURES.workDetails) initWorkGate(window.boreBillApp); }); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)

@@ -177,7 +177,7 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         const brands = el('datalist', { id: brandList }, knownBrands(readTools()).map((b) => el('option', { value: b })));
         const mm = input(`tlMm${uid}`, { type: 'number', inputmode: 'decimal', min: '50', max: '400', step: '0.5', value: existing ? (existing.newMm ?? '') : toolLimits(app.brand).newBitMm });
         const price = input(`tlPrice${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 9500', value: existing?.price ?? '' });
-        const date = input(`tlDate${uid}`, { type: 'date', value: existing?.purchasedOn || todayYmd() });
+        const date = input(`tlDate${uid}`, { type: 'date', value: existing?.purchasedOn || todayYmd(), max: todayYmd() });
         const note = input(`tlNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional (bill no.)', value: existing?.note || '' });
         const fromList = `tlFroms${uid}`;
         // A Pay-later item stays with its distributor: changing it would move the due away from
@@ -354,7 +354,7 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
 
     function sellForm(t) {
         const amount = input(`tlAmt${t.id.slice(-6)}`, { type: 'number', inputmode: 'numeric', min: '0', placeholder: 'e.g. 1200' });
-        const date = input(`tlSold${t.id.slice(-6)}`, { type: 'date', value: todayYmd() });
+        const date = input(`tlSold${t.id.slice(-6)}`, { type: 'date', value: todayYmd(), max: todayYmd() });
         const buyer = input(`tlBuyer${t.id.slice(-6)}`, { type: 'text', maxlength: '80', placeholder: 'Optional' });
         const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
         return el('div', { class: 'tt-form is-inline' }, [

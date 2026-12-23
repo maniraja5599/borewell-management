@@ -96,6 +96,21 @@ export function planPush(index, hashes, defaults = null) {
     return rows;
 }
 
+/** Refused, but only for now: the record waits on this phone for room or for the renewal. */
+const WAITS = ['quota', 'too_large', 'subscription'];
+/**
+ * Records of these kinds that are only on this phone: typed or changed after the last upload, or waiting.
+ * What the server refused for good (another rig, not allowed for the role) is not among them.
+ */
+export function unsentRecords(index, hashes, rejected = {}, kinds = []) {
+    return [...index.values()].filter((rec) => {
+        const key = recordKey(rec.kind, rec.id);
+        if (!kinds.includes(rec.kind) || hashes?.[key] === rec.hash) return false;
+        const mark = rejected?.[key];
+        return !(mark && mark.hash === rec.hash && !WAITS.includes(mark.reason));
+    });
+}
+
 /**
  * Safety net: a list that suddenly became empty on this phone (storage failed to load, a bad
  * restore) must not delete the company's records in the cloud. Deletes of a kind are held back

@@ -4,11 +4,14 @@
 // (Galaxy Ultra / Note, up to 500 wide) keeps its own width: it was blown up to fit (owner, 23 Dec 2026).
 // Tablets / desktop / landscape (wider than 500) keep device-width.
 export const PHONE_BASE = 430;
+// Within 5 of it (iPhone 12-14 Pro Max / Plus: 428) the phone keeps its own width: nothing to fit, so nothing can
+// stick out. The owner's iPhone showed 428 of the 430 when the app opened (measured on it, 23 Dec 2026).
+const FIT_BELOW = PHONE_BASE - 5;
 
 export function viewportFor(screenWidth) {
     const w = Number(screenWidth) || 0;
     const tail = 'user-scalable=no, viewport-fit=cover';
-    if (w > 0 && w < PHONE_BASE) {
+    if (w > 0 && w < FIT_BELOW) {
         // The scale is said in full. Without it an iPhone zooms in when a box is tapped and stays big (23 Dec 2026).
         const fit = Math.floor((w / PHONE_BASE) * 1e4) / 1e4;
         return `width=${PHONE_BASE}, initial-scale=${fit}, minimum-scale=${fit}, maximum-scale=${fit}, ${tail}`;
@@ -28,7 +31,7 @@ export function initPhoneScale() {
     // An iPhone can keep an old zoom: the page is then wider than the screen and slides left and right (owner,
     // 23 Dec 2026). Looked at when the app opens or comes back: say the size again, and if that does not help
     // use the phone's own width, which always fits.
-    const tooWide = () => !!window.visualViewport && document.documentElement.clientWidth > window.visualViewport.width + 3;
+    const tooWide = () => !!window.visualViewport && document.documentElement.clientWidth > window.visualViewport.width + 1.5;
     const refit = async () => {
         if (refit.busy || own || !tooWide()) return;
         refit.busy = true;

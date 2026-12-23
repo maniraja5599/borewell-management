@@ -16,11 +16,25 @@ const { p, OUT, check, app, freshCompany, finish, openTile, closeSheets } = awai
 // Small, common and big phones, a tablet and a desktop (owner, 7 Dec 2026: "ella device kum").
 // The whole audit takes about 5 minutes. AUDIT_VIEWS=320,360 looks at those widths only (none = no width),
 // AUDIT_TAPS=0 leaves out the tapping at the end: parts can then run side by side.
-const VIEWS = [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024], [1280, 900]]
+// AUDIT_NOTCH=1: the iPhone app from the Home Screen, with the camera notch on top and the home line below
+// (owner, 23 Dec 2026): nothing to tap or read may sit under them. The last one is the phone on its side.
+const NOTCH = !!process.env.AUDIT_NOTCH;
+const INSETS = { 320: [20, 0, 0], 375: [50, 34, 0], 393: [59, 34, 0], 440: [62, 34, 0], 844: [0, 21, 47] };
+const VIEWS = (NOTCH ? [[320, 568], [375, 812], [393, 852], [440, 956], [844, 390]] : [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024], [1280, 900]])
     .filter(([w]) => !process.env.AUDIT_VIEWS || process.env.AUDIT_VIEWS.split(',').includes(String(w)));
 const TAPS = process.env.AUDIT_TAPS !== '0';
 const all = [];
 
+const cdp = await p.target().createCDPSession();
+async function insets(w) {
+    if (!NOTCH) return;
+    const [top, bottom, side] = INSETS[w];
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom, left: side, right: side } });
+}
+if (NOTCH) {
+    await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1');
+    await p.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); });
+}
 await freshCompany();
 const seed = await app(() => {
     const a = window.boreBillApp;
@@ -80,8 +94,9 @@ const seeded = await app(() => ({ bills: window.boreBillApp.history.length, cust
 console.log('SEEDED', JSON.stringify(seeded));
 check('sample business is loaded (bills, workers)', seeded.bills > 10 && /Staff\s*1\/2 today/.test(seeded.rows || ''), seeded);
 
+let viewNow = '';
 // ------------------------------------------------------------------ in-page checks
-const audit = () => app(() => {
+const audit = () => app((ins) => {
     const out = [];
     const vw = document.documentElement.clientWidth;
     const vis = (e) => {
@@ -104,6 +119,15 @@ const audit = () => app(() => {
         const r = e.getBoundingClientRect();
         const s = getComputedStyle(e);
         if (r.right > vw + 1 && s.position !== 'fixed' && !e.closest(sideways)) out.push(['offscreen', nm(e), `right ${Math.round(r.right)} > ${vw}`]);
+        if (ins && (e.matches('button, a[href], select, textarea, summary, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), h2, h3'))) {
+            e.scrollIntoView({ block: 'center', inline: 'nearest' });
+            const q = e.getBoundingClientRect();
+            if (q.bottom > 0 && q.top < innerHeight && q.right > 0 && q.left < vw && !e.closest(sideways)) {
+                if (q.top < ins[0] - 1) out.push(['notch', nm(e), `top ${Math.round(q.top)}, notch to ${ins[0]} "${e.textContent.trim().slice(0, 25)}"`]);
+                if (q.bottom > innerHeight - ins[1] + (e.matches('.b-nav-item') ? 4 : 1)) out.push(['home-line', nm(e), `bottom ${Math.round(q.bottom)}, line from ${innerHeight - ins[1]} "${e.textContent.trim().slice(0, 25)}"`]);
+                if (q.left < ins[2] - 1 || q.right > innerWidth - ins[2] + 1) out.push(['side-notch', nm(e), `${Math.round(q.left)} to ${Math.round(q.right)}, free ${ins[2]} to ${innerWidth - ins[2]} "${e.textContent.trim().slice(0, 25)}"`]);
+            }
+        }
         const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
         if (text) {
             const fs = parseFloat(s.fontSize);
@@ -120,7 +144,7 @@ const audit = () => app(() => {
         }
     }
     return out;
-});
+}, NOTCH ? INSETS[viewNow] : null);
 async function record(screen, view) {
     const issues = await audit();
     for (const [kind, el, detail] of issues) all.push({ screen, view, kind, el, detail });
@@ -164,7 +188,6 @@ const tapTop = (sel, text) => app((sel, text) => {
     b?.click();
     return Boolean(b);
 }, sel, text);
-let viewNow = '';
 async function openPage(name) {
     await ensureApp();
     await closeAll();
@@ -182,6 +205,7 @@ for (const [w, h] of VIEWS) {
     const view = `${w}`;
     viewNow = view;
     await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800 });
+    await insets(w);
     await wait(300);
 
     for (const [id, name] of [['tab-bill', 'New bill'], ['tab-customers', 'Customers'], ['tab-history', 'Bills'], ['tab-rates', 'Rates'], ['tab-brand', 'Settings']]) {

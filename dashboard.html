@@ -1045,6 +1045,9 @@
         .wr-mm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .wr-mm strong { color: var(--text-main); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .wr-done { display: flex; flex-direction: column; gap: 5px; padding: 10px 0; }
+        @supports (-webkit-touch-callout: none) { input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; } }
+        /* a phone on its side: nothing under the camera notch (23 Dec 2026) */
+        .dash-header, .dash-container { padding-left: max(12px, env(safe-area-inset-left, 0px)) !important; padding-right: max(12px, env(safe-area-inset-right, 0px)) !important; }
     </style>
 </head>
 <body>

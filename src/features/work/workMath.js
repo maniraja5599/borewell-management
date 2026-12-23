@@ -14,6 +14,7 @@
 import { seesRig } from '../../cloud/access.js';
 import { unseen } from '../../cloud/moved.js';
 import { boresBetween, newFeet } from '../../core/bores.js';
+import { isHired } from '../../core/hired.js';
 
 const num = (v) => {
     if (v === '' || v === null || v === undefined) return null;
@@ -107,6 +108,8 @@ export function boreSegments(bill) {
 
 const billDay = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
+/** Work of our own rig. A bill given to a hired rig later keeps its old work details, but they count nowhere. */
+const ownWork = (b) => Boolean(b?.work) && !isHired(b);
 
 /**
  * Usage of every tool across all final bills: { [toolId]: { feet, bores, firstUsedOn, lastUsedOn, mm: [{ day, billNo, mm }] } }
@@ -114,7 +117,7 @@ const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
  */
 export function toolUsage(bills) {
     const use = {};
-    const list = (bills || []).filter((b) => b && b.work && isFinal(b))
+    const list = (bills || []).filter((b) => ownWork(b) && isFinal(b))
         .sort((a, b) => billDay(a).localeCompare(billDay(b)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
     for (const b of list) {
         const day = billDay(b);
@@ -177,7 +180,7 @@ export function bitHistory(tool, points = [], sees = seesRig) {
 /** Each bit's points: { [toolId]: [{ day, billNo, ft, mm }] } in bill-date order (one row per bill). */
 export function toolPoints(bills) {
     const out = {};
-    const list = (bills || []).filter((b) => b && b.work && !b.deleted && isFinal(b))
+    const list = (bills || []).filter((b) => ownWork(b) && !b.deleted && isFinal(b))
         .sort((a, b) => billDay(a).localeCompare(billDay(b)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
     for (const b of list) {
         const per = {};
@@ -196,7 +199,7 @@ export function toolPoints(bills) {
 export function lastClosing(bills, rigId, { exceptId = null, rigOf = (b) => b.rigId || null } = {}) {
     let best = null;
     for (const b of bills || []) {
-        if (!b || b.id === exceptId || !b.work || b.work.compEnd === null || b.work.compEnd === undefined) continue;
+        if (!ownWork(b) || b.id === exceptId || b.work.compEnd === null || b.work.compEnd === undefined) continue;
         if (rigId && rigOf(b) !== rigId) continue;
         const key = `${billDay(b)} ${b.createdAt || ''}`;
         if (!best || key > best.key) best = { key, value: Number(b.work.compEnd) };
@@ -266,7 +269,7 @@ export function closeBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}
     const rig = rigOf(bill);
     let best = null;
     for (const b of bills || []) {
-        if (!b || b.id === bill?.id || b.deleted || !b.work || num(b.work.compEnd) === null) continue;
+        if (!ownWork(b) || b.id === bill?.id || b.deleted || num(b.work.compEnd) === null) continue;
         if (rigOf(b) !== rig) continue;
         const k = keyOf(b);
         if (k > mine) continue;
@@ -282,7 +285,7 @@ export function lastWorkBefore(bills, bill, { rigOf = (b) => b.rigId || null } =
     const rig = rigOf(bill);
     let best = null;
     for (const b of bills || []) {
-        if (!b || b.id === bill?.id || b.deleted || !b.work || rigOf(b) !== rig) continue;
+        if (!ownWork(b) || b.id === bill?.id || b.deleted || rigOf(b) !== rig) continue;
         const k = keyOf(b);
         if (k > mine) continue;
         if (!best || k > best.key) best = { key: k, work: b.work };
@@ -299,7 +302,7 @@ export function nextOperator(bills, bill, ids, { rigOf = (b) => b.rigId || null 
     const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
     const mine = keyOf(bill);
     const rig = rigOf(bill);
-    const turns = (bills || []).filter((b) => b && b.id !== bill?.id && !b.deleted && b.work?.operatorId && rigOf(b) === rig && keyOf(b) <= mine)
+    const turns = (bills || []).filter((b) => ownWork(b) && b.id !== bill?.id && !b.deleted && b.work.operatorId && rigOf(b) === rig && keyOf(b) <= mine)
         .sort((a, b) => keyOf(b).localeCompare(keyOf(a))).map((b) => b.work.operatorId); // newest first
     const last = turns[0];
     if (!last) return ids[0] || null;
@@ -321,7 +324,7 @@ export function avgSpeed(bills, { rig = null, rigOf = (b) => b.rigId || null, ex
     let hrs = 0;
     let n = 0;
     for (const b of bills || []) {
-        if (!b || b.deleted || !b.work || b.id === exceptId) continue;
+        if (!ownWork(b) || b.deleted || b.id === exceptId) continue;
         if (rig && rigOf(b) !== rig) continue;
         const s = boreSpeed(b.work, b.snapshot || {});
         if (!(s.hours > 0) || !(s.newFt > 0)) continue;

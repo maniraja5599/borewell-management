@@ -8,6 +8,7 @@ import { getRole } from '../../cloud/access.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { workAsCards } from '../hire/workAs.js';
 import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
+import { focusSoon } from '../../ui/focusSoon.js';
 
 /** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
 export const googlePhotoUrl = (url) => String(url || '').replace(/=s\d+(-c)?$/, '=s256-c');
@@ -196,5 +197,5 @@ function show(app, acc, { needName, needPhone }) {
 
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add('show'));
-    if (!first1) setTimeout(() => phoneIn.focus(), 300);
+    if (!first1) focusSoon(phoneIn, 300);
 }

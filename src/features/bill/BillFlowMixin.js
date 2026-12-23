@@ -2,6 +2,7 @@
 import { typedBores, boreHasWork, cleanBore } from '../../core/bores.js';
 import { PVC5_RATE, SMALL_DIA } from '../../core/boreSize.js';
 import { pageScrollTo } from '../../ui/pageScroll.js';
+import { focusSoon } from '../../ui/focusSoon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { getCurrentRig, rigPrefix, billOnCurrentRig, formatDocNo, docNoRegex } from '../../cloud/access.js';
 
@@ -208,9 +209,7 @@ export class BillFlowMixin {
                 }
                 nextEl.focus();
                 if (typeof nextEl.select === 'function' && nextEl.tagName === 'INPUT' && nextEl.type !== 'date') {
-                    setTimeout(() => {
-                        try { nextEl.select(); } catch (_) {}
-                    }, 25);
+                    focusSoon(nextEl, 25, { select: true });
                 }
                 const r = nextEl.getBoundingClientRect();
                 const vHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;

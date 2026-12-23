@@ -1,4 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { focusSoon } from '../../ui/focusSoon.js';
+
 export class BillInputListeners {
     setupBillInputListeners() {
         document.querySelectorAll('#docTypePills .doc-pill').forEach(pill => {
@@ -129,13 +131,7 @@ export class BillInputListeners {
                 const firstCard = document.querySelector('#quickCustList .wiz-cust-card');
                 if (firstCard) {
                     firstCard.click();
-                    setTimeout(() => {
-                        const depthEl = document.getElementById('totalDepth');
-                        if (depthEl) {
-                            depthEl.focus();
-                            try { depthEl.select(); } catch (_) {}
-                        }
-                    }, 60);
+                    focusSoon(document.getElementById('totalDepth'), 60, { select: true });
                 }
             }
         });
@@ -162,12 +158,7 @@ export class BillInputListeners {
             this.isEditingServiceSite = true;
             this.calculateAndRender();
             const locInput = document.getElementById('custLocation');
-            if (locInput) {
-                setTimeout(() => {
-                    locInput.focus();
-                    locInput.select();
-                }, 40);
-            }
+            focusSoon(locInput, 40, { select: true });
         });
 
         document.getElementById('clearSiteLocationBtn')?.addEventListener('click', () => {

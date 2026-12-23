@@ -26,6 +26,8 @@ describe('viewportFor', () => {
         expect(viewportFor(360)).toMatch(/^width=430,/);
         expect(viewportFor(412)).toMatch(/^width=430,/);
         expect(viewportFor(390)).toMatch(/^width=430, initial-scale=0.9069, minimum-scale=0.9069, maximum-scale=0.9069,/); // iPhone
+        expect(viewportFor(424)).toMatch(/^width=430,/);
+        expect(viewportFor(428)).toMatch(/device-width/); // iPhone 13 Pro Max
         expect(viewportFor(480)).toMatch(/device-width/);
         expect(viewportFor(800)).toMatch(/device-width/);
     });

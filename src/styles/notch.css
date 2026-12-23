@@ -1,0 +1,39 @@
+/* Nothing to tap or read sits under the camera notch, the home line or the side of a phone turned over
+   (owner, 23 Dec 2026). On phones without them every --safe-* is 0 and nothing changes. Loaded last.
+   Checked by AUDIT_NOTCH=1 node e2e/audit.e2e.mjs */
+
+/* Add customer opens from the top of the screen */
+@media (max-width: 699px) {
+    html body #crmCustomerFormDrawer .cust-popup-head { padding-top: calc(12px + var(--safe-top, 0px)) !important; }
+    html body #crmCustomerFormDrawer .cust-popup-dialog::before { top: calc(6px + var(--safe-top, 0px)); }
+}
+/* A popup squeezed above the number pad or the keyboard stops below the notch */
+html.kb-fit :is(.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop):not(#crmCustomerFormDrawer) { padding-top: calc(6px + var(--safe-top, 0px)) !important; }
+html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog) { max-height: calc(var(--kb-vh) - 12px - var(--safe-top, 0px)) !important; }
+
+/* A phone on its side: popups fit the low screen and scroll, so the title and Close stay */
+@media (max-height: 500px) {
+    .wa-preview-modal { display: flex; flex-direction: column; max-height: calc(100dvh - 12px - var(--safe-top, 0px)) !important; }
+    .wa-preview-modal > .cust-popup-head { flex: none; }
+    .wa-preview-modal > .wa-preview-body { flex: 1 1 auto; min-height: 0; max-height: none; }
+    .wa-preview-modal > .wa-preview-foot { flex: none; padding-bottom: calc(10px + var(--safe-bottom, 0px)); }
+    #crmCustomerFormDrawer .cust-popup-dialog { max-height: calc(100dvh - 12px - var(--safe-bottom, 0px)) !important; overflow-y: auto; }
+    #crmCustomerFormDrawer.cust-popup-backdrop { padding-bottom: var(--safe-bottom, 0px) !important; }
+}
+/* the number pad: two rows of six keys, so the box being typed in is still seen */
+@media (max-height: 500px) and (orientation: landscape) {
+    .np-pad { max-width: none; padding: 6px max(12px, var(--safe-right, 0px)) calc(6px + var(--safe-bottom, 0px)) max(12px, var(--safe-left, 0px)); }
+    .np-pad .np-top { margin-bottom: 6px; }
+    .np-pad .ap-keys { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 6px; }
+    .np-pad .ap-key { padding: 6px 0; min-height: 40px; }
+}
+@media (orientation: landscape) and (max-width: 1099.98px) {
+    .app-main { padding-left: max(8px, var(--safe-left, 0px)); padding-right: max(8px, var(--safe-right, 0px)); }
+    html body .bottom-nav.nav-v2 { padding-left: max(24px, var(--safe-left, 0px)) !important; padding-right: max(24px, var(--safe-right, 0px)) !important; }
+}
+/* iPhone draws a date box as wide as it likes: it went past the right edge in Add purchase, Add staff and
+   Expenses (seen on the iPhone 17 simulator, 24 Dec 2026). Plain box, its own width, date on the left. */
+@supports (-webkit-touch-callout: none) {
+    input:is([type="date"], [type="time"], [type="month"]) { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box; }
+    input:is([type="date"], [type="time"], [type="month"])::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+}

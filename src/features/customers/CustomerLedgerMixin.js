@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { boreCount, depthText, newFeet } from '../../core/bores.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { focusSoon } from '../../ui/focusSoon.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { markMatch, lastBoreDay, listSubLine, noMatchText } from './custLook.js';
 
@@ -897,12 +898,7 @@ export class CustomerLedgerMixin {
         const oldBoreInput = document.getElementById('oldBoreDepth');
         const depthInput = document.getElementById('totalDepth');
         const nextTarget = (isRepair && oldBoreInput && !oldBoreInput.value) ? oldBoreInput : depthInput;
-        if (nextTarget) {
-            setTimeout(() => {
-                nextTarget.focus();
-                try { nextTarget.select(); } catch (_) {}
-            }, 80);
-        }
+        focusSoon(nextTarget, 80, { select: true });
     }
 
     /* ==========================================================================

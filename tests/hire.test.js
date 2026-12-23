@@ -9,7 +9,8 @@ import { moneyFor } from '../src/features/money/moneyMath.js';
 import { todayFor, workFor } from '../src/features/home/homeMath.js';
 import { isCashPayment } from '../src/features/cash/cashMath.js';
 import { takesWork } from '../src/features/work/workPage.js';
-import { nextOperator } from '../src/features/work/workMath.js';
+import { nextOperator, toolUsage, toolPoints, lastClosing, closingBefore, lastWorkBefore, avgSpeed } from '../src/features/work/workMath.js';
+import { compressorHours } from '../src/features/units/compressorPage.js';
 
 const RATES = { kind: 'flat', perFt: 80, bata: 2000, casing1: 350, casing2: 600, pvc5: 250 };
 const HIRE = { id: 'hire_a', name: 'Sri Vinayaga', rates: RATES, pipe: { casing1: 'mine', casing2: 'mine', pvc5: 'mine' }, pipeRate: { casing1: 5000 }, pipeFt: 20 };
@@ -142,4 +143,27 @@ describe('operators take turns', () => {
         expect(next('', [])).toBe(null);
     });
     it('another rig\'s bores do not matter', () => expect(nextOperator([...list('A'), { id: 'z', rigId: 'q', billDate: '2026-12-20', work: { operatorId: 'B' } }], { id: 'x', rigId: 'r', billDate: '2026-12-30' }, ['A', 'B'])).toBe('B'));
+});
+
+describe('a bill given to a hired rig later keeps its work details, but they count nowhere', () => {
+    const own = (id, hire) => ({ id, billNo: id, rigId: 'r', billDate: '2026-12-20', ...(hire ? { hire: { id: 'h' } } : {}), snapshot: { docType: 'INVOICE', totalDepth: 500 }, work: { operatorId: 'A', bits: [{ toolId: 'bit', mm: 160 }], hammerId: 'ham', compStart: 890, compEnd: 900 } });
+    const next = { id: 'z', rigId: 'r', billDate: '2026-12-21' };
+    it('bit, hammer, hour meter and speed', () => {
+        const b = [own('1', true)];
+        expect(toolUsage(b)).toEqual({});
+        expect(toolPoints(b)).toEqual({});
+        expect(lastClosing(b, 'r')).toBe(null);
+        expect(closingBefore(b, next)).toBe(null);
+        expect(lastWorkBefore(b, next)).toBe(null);
+        expect(avgSpeed([own('1', true), own('2', true)])).toBe(null);
+        expect(compressorHours(b, { rigId: 'r' }, '2026-12').bores).toBe(0);
+        expect(nextOperator(b, next, ['A', 'B'])).toBe('A'); // his turn was not used up
+    });
+    it('our own rig still counts', () => {
+        const b = [own('1')];
+        expect(toolUsage(b).bit.feet).toBe(500);
+        expect(lastClosing(b, 'r')).toBe(900);
+        expect(compressorHours(b, { rigId: 'r' }, '2026-12').month).toBe(10);
+        expect(nextOperator(b, next, ['A', 'B'])).toBe('B');
+    });
 });

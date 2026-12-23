@@ -11,6 +11,7 @@ import { isOwnerOrLocal, can, onAccessChange } from '../../cloud/access.js';
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { computeBillTotals } from '../../core/slabEngine.js';
+import { focusSoon } from '../../ui/focusSoon.js';
 
 export const DRAFT_KEY = 'drillrig_first_bill_draft';
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -105,7 +106,7 @@ export function openQuickBill(app) {
         el('p', { class: 'fb-note', text: 'Next you see the bill. Check it, then Save and send it on WhatsApp. Bata, extras and advance can be added there.' })
     );
     paintIcons();
-    setTimeout(() => (nextStep(d) === 3 ? depth : name).focus(), 300);
+    focusSoon(nextStep(d) === 3 ? depth : name, 300);
 }
 
 export function initFirstBillCard(app) {

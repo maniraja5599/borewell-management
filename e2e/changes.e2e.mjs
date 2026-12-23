@@ -29,6 +29,9 @@ await step('C2a the top bar before the bill is ready says what is missing', asyn
 
 await step('C6b customer -> village / site -> depth -> Preview', async () => {
     // As a user does: a customer saved earlier, picked from the list (this opens the village box).
+    // The cursor is still in the search box (Enter on a computer): the tip has to move on all the same.
+    await app(() => document.getElementById('quickCustSearchInput')?.focus());
+    await wait(400);
     await app(() => {
         const a = window.boreBillApp;
         a.customers = [{ id: 'c_coach', name: 'Coach Test', phone: '+91 98427 12345', countryCode: '+91', village: '', sites: [] }];

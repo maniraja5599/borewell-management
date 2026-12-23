@@ -11,6 +11,7 @@ import { compSlot } from '../../ui/compressorArt.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { wasOnRig } from '../../cloud/moved.js';
 import { boreSpeed } from '../work/workMath.js';
+import { isHired } from '../../core/hired.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles, openVehicleEditor } from './unitsUI.js';
 import { openServiceDone } from './serviceUI.js';
 import { rigDiesel, dieselFor } from '../stock/dieselRate.js';
@@ -42,7 +43,7 @@ export function compressorHours(bills, v, month) {
     let hrs = 0;
     let bores = 0;
     for (const b of bills || []) {
-        if (!b || b.deleted || !b.work) continue;
+        if (!b || b.deleted || !b.work || isHired(b)) continue;
         const day = String(b.billDate || b.createdAt || '').slice(0, 10);
         if (!day.startsWith(month)) continue;
         if (v.rigLog?.length ? !wasOnRig(v, billRigId(b), day) : multiRig() && billRigId(b) !== v.rigId) continue;

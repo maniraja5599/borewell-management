@@ -10,7 +10,7 @@ import { getSupabase } from './auth.js';
 import { RESYNC_LISTS_KEY } from '../data/bigStore.js';
 import { isSafeId, sanitizeRecordData } from '../data/sanitize.js';
 import { setAccessFromServer, setPerms, clearAccess, getCurrentRig, canCreateBill, rigPrefix, formatDocNo, docNoRegex, isViewer } from './access.js';
-import { SETTING_IDS, LIST_KINDS, LIST_NAMES, holdMassDeletes, indexLocal, planPull, planPush, applyToLocal, recordKey, dropDefaultCloudSettings, isDefaultSetting, hashData, safePullRev } from './syncPlan.js';
+import { SETTING_IDS, LIST_KINDS, LIST_NAMES, holdMassDeletes, indexLocal, planPull, planPush, applyToLocal, recordKey, dropDefaultCloudSettings, isDefaultSetting, hashData, safePullRev, unsentRecords } from './syncPlan.js';
 
 const STATE_KEY = 'drillrig_sync_v1';
 const PUSH_BATCH = 200;
@@ -249,17 +249,21 @@ export function setPreferredCompany(id) {
 
 /**
  * Role, rigs or permissions changed: drop the per-rig lists on this phone (bills, pipe stock,
- * workers, bits & hammers) and download what is visible now.
+ * workers, bits & hammers) and download what is visible now. What is not in the cloud yet stays: a bill saved
+ * while the upload was running, or one waiting for storage, was lost here (24 Dec 2026).
  */
 const RIG_KINDS = ['bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'vehicle', 'asset']; // asset: owner only (0031), dropped when the role changes
 function reloadVisibleBills(app) {
     const st = ctx.state;
     // View only: customers and dealers are ticks too, so those lists go as well (nothing on this phone waits to be sent).
     const kinds = isViewer() ? [...RIG_KINDS, 'customer', 'agent', 'dealer'] : RIG_KINDS;
-    for (const kind of kinds) storage.setList(STORAGE_KEYS[LIST_KINDS[kind]], []);
+    storage.verifyNow(); // changes made in place count too
+    const keep = isViewer() ? [] : unsentRecords(indexPhone(readLocal()), st.hashes, st.rejected, kinds);
+    const kept = new Set(keep.map((r) => recordKey(r.kind, r.id)));
+    for (const kind of kinds) storage.setList(STORAGE_KEYS[LIST_KINDS[kind]], keep.filter((r) => r.kind === kind).map((r) => r.data));
     app.history = storage.getList(STORAGE_KEYS.history);
     app.customers = storage.getList(STORAGE_KEYS.customers);
-    const isRigKey = (key) => kinds.some((k) => key.startsWith(`${k}:`));
+    const isRigKey = (key) => !kept.has(key) && kinds.some((k) => key.startsWith(`${k}:`));
     for (const key of Object.keys(st.hashes)) if (isRigKey(key)) delete st.hashes[key];
     if (st.rejected) for (const key of Object.keys(st.rejected)) if (isRigKey(key)) delete st.rejected[key];
     for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'vehicles', 'assets']) {

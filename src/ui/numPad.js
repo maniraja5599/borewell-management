@@ -213,6 +213,7 @@ export function closeNumPad() { close(); }
 function close() {
     if (!pad) return;
     settle();
+    if (!pad) return; // the form closed itself on the new number
     const { box, release } = pad;
     pad = null;
     release();

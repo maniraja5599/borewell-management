@@ -113,6 +113,7 @@ export function initFirstBillGuide(app) {
     });
     let coachTip = null;
     let coachOn = null;
+    let coachN = 0; // the step the tip is about
     const clearCoach = () => {
         coachTip?.remove();
         coachTip = null;
@@ -149,13 +150,16 @@ export function initFirstBillGuide(app) {
         // Not while typing: the tip above a box vanished on the first digit and the page jumped (8 Dec 2026).
         // It moves on when the keyboard closes (focusout below).
         const typing = document.activeElement?.matches?.('#tab-bill input, #tab-bill textarea');
-        if (typing && coachTip) return;
+        // A customer is picked, not typed, so that tip always moves on (it stayed on "Pick or add the
+        // customer" when the cursor was still in the search box, 24 Dec 2026).
+        if (typing && coachTip && coachN !== 1) return;
         const step = billCoachStep(coachState());
         const target = COACH_TARGET[step.id]?.();
         if (!target || target.offsetParent === null) { clearCoach(); return; }
         if (coachOn === target && coachTip?.dataset.step === String(step.n)) return;
         clearCoach();
         coachOn = target;
+        coachN = step.n;
         target.classList.add('fbg-coach');
         coachTip = el('div', { class: 'fbg-tip', role: 'status', 'data-step': String(step.n) }, [
             // An arrow, not the number: steps that fill themselves (site from the village) were skipped,

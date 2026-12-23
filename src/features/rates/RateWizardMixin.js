@@ -2,6 +2,7 @@
 // old-bore flushing, grace (with an example), GST; then a check-everything screen, save, and
 // "use this rate on bills now?". Builds the card directly (no half-edited studio state).
 import { svg3d } from '../../ui/icons3d.js';
+import { focusSoon } from '../../ui/focusSoon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 
@@ -231,7 +232,7 @@ export class RateWizardMixin {
         }
         this.wireRateWizard(key);
         const first = body.querySelector('input');
-        if (first && key !== 'review') setTimeout(() => { first.focus(); first.select?.(); }, 60);
+        if (first && key !== 'review') focusSoon(first, 60, { select: true });
     }
 
     /** Read the current step's input; returns an error message or ''. */

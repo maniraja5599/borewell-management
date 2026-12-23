@@ -17,7 +17,7 @@ const pull = async (w, h, dx, dy) => {
 };
 const side = () => app(() => ({ x: Math.round(scrollX * 10) / 10, body: document.body.scrollLeft, off: Math.round(visualViewport.offsetLeft * 10) / 10, page: document.documentElement.clientWidth, seen: Math.round(visualViewport.width), all: document.documentElement.scrollWidth }));
 const still = (s) => s.x === 0 && s.body === 0 && s.off < 1 && Math.abs(s.page - s.seen) <= 1 && s.all <= s.page + 1;
-const SIZES = [[320, 568], [344, 882], [360, 640], [375, 667], [375, 812], [384, 832], [390, 844], [393, 852], [402, 874], [411, 914], [414, 896], [430, 932], [440, 956], [480, 1040], [600, 960], [690, 829], [768, 1024], [844, 390], [915, 412]];
+const SIZES = [[320, 568], [344, 882], [360, 640], [375, 667], [375, 812], [384, 832], [390, 844], [393, 852], [402, 874], [411, 914], [414, 896], [428, 926], [430, 932], [440, 956], [480, 1040], [600, 960], [690, 829], [768, 1024], [844, 390], [915, 412]];
 for (const [w, h] of SIZES.filter((_, i) => i % parts === part - 1)) {
     await step(`slide ${w}x${h}`, async () => {
         await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -61,6 +61,19 @@ if (part === parts) for (const [name, helps] of [['size said again', true], ['ne
         const v = await app(() => ({ meta: document.querySelector('meta[name=viewport]').content, page: document.documentElement.clientWidth, seen: Math.round(visualViewport.width), all: document.documentElement.scrollWidth, asked: window.__asked }));
         check(`old zoom kept, ${name}: the page fits`, v.asked === (helps ? 2 : 3) && Math.abs(v.page - v.seen) <= 1 && v.all <= v.page + 1 && (helps ? /width=430/ : /device-width/).test(v.meta), v);
         await p.removeScriptToEvaluateOnNewDocument(identifier);
+    });
+}
+// A phone on its side: the number pad leaves room for the box being typed in, and Close is still seen.
+if (part === parts) for (const [w, h] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
+    await step(`pad on its side ${w}`, async () => {
+        await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+        await p.reload({ waitUntil: 'domcontentloaded' }); await wait(700);
+        await app(() => { const a = window.boreBillApp; a.saveToStorage('borebill_stock', [{ id: 's1', type: 'opening', date: '2026-12-01', casing1Ft: 2400, casing2Ft: 600, createdAt: 'x' }]); a.openPurchase({}); }); await wait(500);
+        await app(() => document.querySelector('#shCount').scrollIntoView({ block: 'center' })); await wait(100);
+        const b = await (await p.$('#shCount')).boundingBox(); await p.touchscreen.tap(b.x + 20, b.y + b.height / 2); await wait(500);
+        const r = await app(() => { const q = (x) => document.querySelector(x)?.getBoundingClientRect(); const n = q('.np-pad'); const i = q('#shCount'); const c = q('.tt-sheet .is-close'); return { pad: n && Math.round(n.top), box: [Math.round(i.top), Math.round(i.bottom)], close: [Math.round(c.top), Math.round(c.bottom)] }; });
+        check(`${w}x${h}: the box is seen above the pad, Close too`, r.pad && r.close[0] >= 0 && r.box[0] >= r.close[1] && r.box[1] <= r.pad, r);
+        await closeSheets();
     });
 }
 await finish();

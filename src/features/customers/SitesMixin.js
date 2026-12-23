@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { focusSoon } from '../../ui/focusSoon.js';
 
 export class SitesMixin {
     openCustomerPopupModal({ editCust = null, fromBill = false, prefill = null } = {}) {
@@ -282,11 +283,7 @@ export class SitesMixin {
         const oldBoreInput = document.getElementById('oldBoreDepth');
         const depthInput = document.getElementById('totalDepth');
         const nextTarget = (isRepair && oldBoreInput && !oldBoreInput.value) ? oldBoreInput : depthInput;
-        if (cleanSite && nextTarget && !nextTarget.value) {
-            setTimeout(() => {
-                nextTarget.focus();
-            }, 80);
-        }
+        if (cleanSite && nextTarget && !nextTarget.value) focusSoon(nextTarget, 80);
     }
 
     renderCustomerSiteSuggestions({ showDropdown = null } = {}) {
