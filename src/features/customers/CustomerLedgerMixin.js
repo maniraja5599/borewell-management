@@ -1,5 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
-import { boreCount, depthText } from '../../core/bores.js';
+import { boreCount, depthText, newFeet } from '../../core/bores.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { markMatch, lastBoreDay, listSubLine, noMatchText } from './custLook.js';
@@ -138,7 +138,7 @@ export class CustomerLedgerMixin {
 
         activeBoreSource.forEach(b => {
             const snap = b.snapshot || {};
-            totalDrilledFt += Number(snap.totalDepth || 0);
+            totalDrilledFt += newFeet(snap);
             totalOldBoreFt += Number(snap.oldBoreDepth || 0);
             totalPvc7Ft += Number(snap.pvc7Length || 0);
             totalPvc10Ft += Number(snap.pvc10Length || 0);

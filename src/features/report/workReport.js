@@ -5,7 +5,7 @@
 //   per rig and per operator: bores, feet drilled, compressor hours, feet per hour
 //   per bit / hammer: feet in the period and in its life, mm wear bore by bore, cost per foot, warnings
 //   finished and sold lists: life used, cost, scrap amount
-import { boreCount } from '../../core/bores.js';
+import { boreCount, newFeet } from '../../core/bores.js';
 import { toolUsage, toolWarning, lastMm } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
 import { toolName, shortDate } from '../tools/toolsMath.js';
@@ -16,10 +16,7 @@ const round1 = (v) => Math.round(v * 10) / 10;
 
 /** Feet actually drilled on this bore (a re-bore starts at the old depth). */
 export function drilledFeet(bill) {
-    const s = bill?.snapshot || {};
-    const total = Math.max(0, n(s.totalDepth));
-    if (s.drillingType !== 'repair') return total;
-    return Math.max(0, total - Math.max(0, n(s.oldBoreDepth)));
+    return newFeet(bill?.snapshot);
 }
 
 /** Compressor hours on one bore (null when either reading is missing or wrong). */

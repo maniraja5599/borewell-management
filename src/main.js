@@ -46,6 +46,7 @@ import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
+import { initMyNumber } from './features/account/myNumber.js';
 import { initProfileHero } from './features/account/profileHero.js';
 import { initWhatsNew } from './features/help/helpGuide.js';
 import { initWorkEntry } from './features/work/workEntry.js';
@@ -225,6 +226,7 @@ async function boot() {
         step('initPhoneReminders', () => { initPhoneReminders(window.boreBillApp); }); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         step('initPlayInvite', () => { initPlayInvite(window.boreBillApp); }); // "Help us launch on Play Store": asked once, only Android users with bills (SQL 0039, 22 Dec 2026)
         step('initProfileHero', () => { initProfileHero(window.boreBillApp); }); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
+        step('initMyNumber', () => { initMyNumber(window.boreBillApp); }); // Menu card: my mobile number, right under the Gmail (so after the chips are placed)
         step('initMenuTiles', () => { initMenuTiles(window.boreBillApp); }); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         step('initHome', () => { initHome(window.boreBillApp); }); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)
         step('initQuickMenu', () => { initQuickMenu(window.boreBillApp); }); // bar of the pages used most: always on Home, ⊞ elsewhere; wishes from DrillRig above it (23 Dec 2026)

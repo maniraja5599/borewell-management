@@ -105,6 +105,9 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
     // Another rig from today: where it was before stays with it (cloud/moved.js).
     const log = existing && existing.rigId !== rigId ? logMove(existing, rigId, on) : existing?.rigLog;
     if (log?.length) v.rigLog = log;
+    // Compressor colour (ui/compressorArt.js): only a picture. Yellow = the usual one, not written down.
+    const color = type === 'compressor' ? clean(input?.color ?? existing?.color, 12) : '';
+    if (color && color !== 'yellow') v.color = color;
     // Papers and service are saved by their own questions: a change here keeps them.
     if (Array.isArray(existing?.papers)) v.papers = existing.papers;
     if (existing?.papersAsked) v.papersAsked = true;

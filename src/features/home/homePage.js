@@ -23,7 +23,7 @@ import { readCash, openCash } from '../cash/cashUI.js';
 import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
-import { moneyFor, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
+import { moneyFor, profitSum, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
 import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { viewOnlyLine } from '../../ui/viewOnly.js';
@@ -269,7 +269,7 @@ export function initHome(app) {
             const ft = (x) => `${x.toLocaleString('en-IN')} ft`;
             body = [monthBar, big('Drilled', ft(w.feet), '', diff(w.feet, of(prev).work.feet, prev, ft)),
                 bars(months, [{ cls: 'is-got', of: (x) => of(x).work.feet }], (x) => `${ft(of(x).work.feet)}, ${of(x).work.bores} bores`, (x) => of(x).work.feet.toLocaleString('en-IN')),
-                row({ name: 'Bores', value: String(w.bores), sub: w.bores ? `${ft(w.avgDepth)} each · ${inr(w.perFt)} per ft` : '', onclick: () => openWork(w) })];
+                row({ name: 'Bores', value: String(w.bores), sub: w.bores ? `${ft(w.avgDepth)} deep on average · ${inr(w.perFt)} per ft` : '', onclick: () => openWork(w) })];
         } else {
             const v = owner ? balanceOf(m) : m.got;
             const was = owner ? balanceOf(of(prev)) : of(prev).got;
@@ -390,7 +390,7 @@ export function initHome(app) {
             el('div', { class: 'hm-card' }, [
                 el('small', { class: 'hm-lbl', text: `Spent · ${monthLong(st.month)}` }),
                 el('strong', { class: 'hm-big is-amber', text: inr(m.spent) }),
-                isViewer() ? null : el('span', { class: 'hm-sub', text: `Billed ${inr(m.billed)} − Spent ${inr(m.spent)}${m.refunds ? ` + Refunds ${inr(m.refunds)}` : ''} = ${m.profit < 0 ? 'Loss' : 'Profit'} ${inr(m.profit)}` })
+                isViewer() ? null : el('span', { class: 'hm-sub', text: `${profitSum(m)} = ${m.profit < 0 ? 'Loss' : 'Profit'} ${inr(m.profit)}` })
             ]),
             m.groups.length ? el('div', { class: 'hm-card hm-list' }, m.groups.map((g) => el('div', { class: 'hm-sp' }, [
                 el('div', { class: 'hm-sp-top' }, [el('span', { text: g.label }), el('strong', { text: `${inr(g.amount)} · ${m.spent ? Math.round((g.amount / m.spent) * 100) : 0}%` })]),
@@ -405,7 +405,7 @@ export function initHome(app) {
         const t = (label, value, sub) => el('div', { class: 'hm-tile' }, [el('small', { text: label }), el('strong', { text: value }), sub ? el('span', { text: sub }) : null]);
         sh.body.replaceChildren(el('div', { class: 'hm-tiles' }, [
             t('Bores', String(w.bores), 'final bills'),
-            t('Feet drilled', `${w.feet.toLocaleString('en-IN')} ft`, w.bores ? `avg ${w.avgDepth.toLocaleString('en-IN')} ft` : ''),
+            t('Feet drilled', `${w.feet.toLocaleString('en-IN')} ft`, w.bores ? `avg depth ${w.avgDepth.toLocaleString('en-IN')} ft` : ''),
             t('Rate per ft', w.feet ? inr(w.perFt) : '—', 'billed ÷ feet'),
             t('Diesel per ft', w.dieselPerFt ? inr(w.dieselPerFt) : '—', w.diesel ? `${inr(w.diesel)} diesel` : 'no diesel entered')
         ]), el('a', { class: 'hm-link', href: 'dashboard.html', text: 'Full report: operators, bits, depth ›' }));

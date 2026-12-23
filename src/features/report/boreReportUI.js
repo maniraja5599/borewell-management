@@ -14,6 +14,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { canShoot, shootPaper } from '../../ui/paperShot.js';
 import { sharePng } from '../../ui/saveFile.js';
 import { noteError } from '../../cloud/errorLog.js';
+import { compColor } from '../../ui/compressorArt.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
@@ -36,9 +37,9 @@ const nowText = () => new Date().toLocaleString('en-IN', { day: 'numeric', month
 const pipeCount = (p) => (p ? `${p} pipe${p === 1 ? '' : 's'}` : '');
 
 /** A little 3D picture inside a paper cell (the thing's one picture). */
-function pic(name) {
+function pic(name, color) {
     const s = el('span', { class: 'wr-ic', 'aria-hidden': 'true' });
-    s.innerHTML = svg3d(name, 18);
+    s.innerHTML = svg3d(name, 18, color);
     return s;
 }
 const td = (text, cls = '') => el('td', { class: cls || null, text: text === null || text === undefined ? '' : String(text) });
@@ -81,6 +82,7 @@ function ctxFor(app, rigId, day = '') {
         dieselPerHr: diesel.perHr,
         dieselRupees: diesel.rupees,
         compAlerts: compressorAlerts(comp),
+        compColor: compColor(comp),
         pipeFt: st.pipeFt,
         names: {
             c1: app.getCasing1Name?.() || '7″ casing pipe',
@@ -121,8 +123,8 @@ export function borePaper(app, bill, d) {
 
     const job = [tr([th('Item'), th('Details'), th('This bore', 'r')])];
     if (!d.hasWork) job.push(tr([el('td', { colspan: '3', class: 'wr-mut', text: 'Work details not filled for this bill yet.' })]));
-    if (d.meter) job.push(tr([el('td', {}, [pic('compressor'), 'Compressor']), td(`Hour meter ${n1(d.meter.start ?? d.meter.end)} → ${n1(d.meter.end)}`), td(d.hours !== null ? `${n1(d.hours)} hrs` : '—', 'r')]));
-    if (d.diesel) job.push(tr([el('td', {}, [pic('compressor'), 'Diesel']), td(`${n1(d.hours)} hrs × ${d.diesel.perHr} L/hr`), td(`≈ ${ft(d.diesel.litres)} L${d.diesel.amount ? ` · ₹${ft(d.diesel.amount)}` : ''}`, 'r')]));
+    if (d.meter) job.push(tr([el('td', {}, [pic('compressor', d.compColor), 'Compressor']), td(`Hour meter ${n1(d.meter.start ?? d.meter.end)} → ${n1(d.meter.end)}`), td(d.hours !== null ? `${n1(d.hours)} hrs` : '—', 'r')]));
+    if (d.diesel) job.push(tr([el('td', {}, [pic('compressor', d.compColor), 'Diesel']), td(`${n1(d.hours)} hrs × ${d.diesel.perHr} L/hr`), td(`≈ ${ft(d.diesel.litres)} L${d.diesel.amount ? ` · ₹${ft(d.diesel.amount)}` : ''}`, 'r')]));
     for (const b of d.bits) job.push(tr([el('td', {}, [pic('drill'), `Bit ${b.name}`]), td([b.mm ? `${b.mm} mm` : '', b.from ? `from ${ft(b.from)} ft` : '', `total ${ft(b.lifeFt)} ft`].filter(Boolean).join(' · ')), td(`${ft(b.ft)} ft`, 'r')]));
     for (const h of d.hammers) job.push(tr([el('td', {}, [pic('hammer'), `Hammer ${h.name}`]), td(h.max ? `${ft(h.lifeFt)} of ${ft(h.max)} ft` : `${ft(h.lifeFt)} ft in all`), td(`${ft(h.ft)} ft`, 'r')]));
     if (d.team.length) job.push(tr([el('td', {}, [pic('hard-hat'), 'Team']), td(d.team.map((x) => x.name + (x.op ? ' (operator)' : '')).join(', ')), td(`${d.team.length} present`, 'r')]));
@@ -161,7 +163,7 @@ export function openBoreReport(app, billId) {
     const ctx = ctxFor(app, rigId, billDay(bill));
     const rigOf = (b) => (multiRig() ? billRigId(b) : null);
     ctx.avg = avgSpeed(app.history, { rig: rigOf(bill), rigOf, exceptId: bill.id });
-    const d = boreReportData(bill, ctx);
+    const d = { ...boreReportData(bill, ctx), compColor: ctx.compColor };
     const paper = borePaper(app, bill, d);
     return reportSheet(app, {
         title: 'Work report',
@@ -192,7 +194,7 @@ export function monthPaper(app, d, rigId) {
         ]));
     }
     if (!d.rows.length) rows.push(tr([el('td', { colspan: '11', class: 'c wr-mut', text: 'No final bills in this month.' })]));
-    else rows.push(tr([el('td', { colspan: '4', text: `Total · ${t.bores} bore${t.bores === 1 ? '' : 's'}` }), td(ft(t.depth), 'r'), td(`${ft(t.p7)} / ${ft(t.p10)}`, 'c'), td(inr(t.billed), 'r'),
+    else rows.push(tr([el('td', { colspan: '4', text: `Total · ${t.bores} bore${t.bores === 1 ? '' : 's'}` }), td(t.newFt === t.depth ? ft(t.newFt) : `${ft(t.newFt)} new`, 'r'), td(`${ft(t.p7)} / ${ft(t.p10)}`, 'c'), td(inr(t.billed), 'r'),
         td(t.due > 0 ? inr(t.due) : 'Paid', `r ${t.due > 0 ? 'wr-red' : 'wr-green'}`), td(t.hours ? n1(t.hours) : '—', 'r'), td(t.perHr ?? '—', 'r'), td('')], 'is-tot'));
 
     const pipes = [tr([th('Pipe'), th('Feet', 'r'), th('Pipes', 'r'), th('Amount', 'r')])];
@@ -206,7 +208,7 @@ export function monthPaper(app, d, rigId) {
 
     const c = d.compressor;
     const comp = [
-        tr([el('td', {}, [pic('compressor'), 'Hour meter']), td(c.from !== null ? `${n1(c.from)} → ${n1(c.to)}` : '—', 'r')]),
+        tr([el('td', {}, [pic('compressor', d.compColor), 'Hour meter']), td(c.from !== null ? `${n1(c.from)} → ${n1(c.to)}` : '—', 'r')]),
         tr([td('Hours'), td(c.hours ? `${n1(c.hours)} hrs${c.perBore ? ` · ${n1(c.perBore)} per bore` : ''}` : '—', 'r')]),
         tr([td(`Diesel (${c.perHr} L/hr)`), td(c.litres ? `≈ ${ft(c.litres)} L${c.amount ? ` · ₹${ft(c.amount)}` : ''}` : '—', 'r')]),
         ...c.alerts.map((a) => tr([el('td', { colspan: '2', class: 'wr-warn', text: a })]))
@@ -219,7 +221,7 @@ export function monthPaper(app, d, rigId) {
         head(app, rigId, [monthTitle(d.month), `1 – ${last} ${monthTitle(d.month).split(' ')[0].slice(0, 3)} ${y}`]),
         el('div', { class: 'wr-big is-6' }, [
             stat(String(t.bores), `bore${t.bores === 1 ? '' : 's'}`),
-            stat(`${ft(t.depth)} ft`, 'total depth'),
+            stat(`${ft(t.newFt)} ft`, 'drilled'),
             stat(inr(t.billed), 'billed', 'is-g'),
             stat(inr(t.collected), 'collected'),
             stat(inr(t.due), 'to collect', t.due > 0 ? 'is-o' : ''),
@@ -244,7 +246,7 @@ export function openMonthReport(app, { rigId = null, month = null } = {}) {
     const rigOf = (b) => compressorRigOf(b);
     const build = () => {
         const ctx = ctxFor(app, rid);
-        data = monthReportData(app.history || [], mon, { ...ctx, rigId: multiRig() ? rid : null, rigOf });
+        data = { ...monthReportData(app.history || [], mon, { ...ctx, rigId: multiRig() ? rid : null, rigOf }), compColor: ctx.compColor };
         return monthPaper(app, data, rid);
     };
     const rigName = () => rigs.find((r) => r.id === rid)?.name || '';

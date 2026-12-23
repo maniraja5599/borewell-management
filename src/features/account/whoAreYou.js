@@ -10,6 +10,7 @@
 // Without 0013 (older server) or offline, nothing is asked and the app works as before.
 import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
 import { getSupabase, signOut } from '../../cloud/auth.js';
+import { readMyPhone, saveMyPhone } from './myNumber.js';
 import { storage } from '../../data/storage.js';
 import { checkInvitations } from '../team/invitations.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -125,9 +126,8 @@ export function showWhoScreen(app, acc) {
             // Prefill the saved mobile (0010) so the owner's lookup shows this person's name.
             (async () => {
                 try {
-                    const sb = await getSupabase();
-                    const { data } = await sb.rpc('drillrig_my_profile');
-                    if (data?.phone && !phone.value) phone.value = String(data.phone).replace(/^\+91/, '');
+                    const saved = await readMyPhone();
+                    if (saved && !phone.value) phone.value = saved.replace(/^\+91/, '');
                 } catch { /* ignore */ }
             })();
 
@@ -136,8 +136,7 @@ export function showWhoScreen(app, acc) {
                 if (!digits) { phone.setAttribute('aria-invalid', 'true'); phone.focus(); app?.showToast?.(MOBILE_HELP); return; }
                 phone.removeAttribute('aria-invalid');
                 try { // saved, so "Add person" on the owner's phone shows who this number is
-                    const sb = await getSupabase();
-                    await sb.rpc('drillrig_set_my_phone', { p_phone: `+91${digits}` });
+                    await saveMyPhone(`+91${digits}`);
                 } catch { /* the message still goes */ }
                 const text = staffRequestText({ name: acc.name, email: acc.email, phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` });
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');

@@ -11,8 +11,8 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, can, currentUser, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { slot3d } from '../../ui/icons3d.js';
 import { rigSlot } from '../../ui/rigArt.js';
+import { compSlot } from '../../ui/compressorArt.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
 import { rigNames, rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -174,7 +174,7 @@ export function openService(app, { rigId = null } = {}) {
         const who = [rigs.length > 1 ? rigName(x.rigId) : null, vehicleTitle(x.v, list), x.v.number || null].filter(Boolean).join(' · ');
         const right = x.state === 'none' ? 'add last service' : serviceWhen(x.v, x.item);
         return el('div', { class: `pp-row is-${x.state === 'over' ? 'expired' : x.state}` }, [
-            rigSlot('pp-row-art', x.v.rigId, 30, typeOf(x.v, list).ic), // the vehicle's own picture (compressor, lorry, …)
+            x.v.type === 'compressor' ? compSlot('pp-row-art', x.v, 30) : rigSlot('pp-row-art', x.v.rigId, 30, typeOf(x.v, list).ic), // the vehicle's own picture (compressor, lorry, …)
             el('div', { class: 'pp-row-txt' }, [
                 el('strong', { text: x.item.label }),
                 el('small', { text: `${who} · every ${fmt(x.item.every)} ${x.item.meter}${x.next ? ` · due at ${fmt(x.next)}` : ''}` })
@@ -410,7 +410,7 @@ export function initServiceCards(app) {
             if (items.length > 3) lines.push(`+${items.length - 3} more`);
             card.replaceChildren(
                 // All due ones on the compressor: its picture; else the service spanner.
-                items.every((x) => x.v.type === 'compressor') ? (slot3d('un-card-ic', 'compressor', 30) || el('span', { class: 'un-card-ic' }, [icon('wrench')])) : el('span', { class: 'un-card-ic' }, [icon('wrench')]),
+                items.every((x) => x.v.type === 'compressor') ? compSlot('un-card-ic', items[0].v, 30) : el('span', { class: 'un-card-ic' }, [icon('wrench')]),
                 el('div', { class: 'un-card-txt' }, [el('strong', { text: items.length === 1 ? '1 service due' : `${items.length} services due` }), ...lines.map((t) => el('small', { text: t }))]),
                 el('div', { class: 'un-card-acts' }, [
                     btn('Open service', { kind: 'pri', onclick: () => openService(app) }),

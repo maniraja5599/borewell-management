@@ -1677,7 +1677,7 @@
             document.getElementById('kpiTotalBores').textContent = s.bores.toLocaleString('en-IN');
             document.getElementById('kpiBoresSub').textContent = s.bores ? `${s.fresh} new · ${s.rebore} re-bore` : 'No bores yet';
             document.getElementById('kpiTotalFeet').textContent = s.feet.toLocaleString('en-IN') + ' ft';
-            document.getElementById('kpiAvgDepth').textContent = s.bores ? `Avg ${s.avgDepth.toLocaleString('en-IN')} ft per bore` : '—';
+            document.getElementById('kpiAvgDepth').textContent = s.bores ? `Avg depth ${s.avgDepth.toLocaleString('en-IN')} ft` : '—';
             document.getElementById('kpiAvgBill').textContent = inr(s.avgBill);
             document.getElementById('kpiRatePerFt').textContent = s.ratePerFt ? `Drilling ₹${s.ratePerFt} per ft` : '—';
             document.getElementById('kpiTotalCasing').textContent = (s.pvc7 + s.pvc10).toLocaleString('en-IN') + ' ft';
@@ -2028,20 +2028,17 @@
         // WhatsApp Daily Summary Generator
         function generateWhatsAppSummaryText() {
             const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-            let totalFeet = 0;
+            const all = summarize(currentFilteredBills); // the same numbers as the tiles
+            const totalFeet = all.feet;
             let totalBilled = 0;
             let totalCollected = 0;
             let pvc7 = 0;
             let pvc10 = 0;
-            let fresh = 0;
-            let re = 0;
 
             currentFilteredBills.forEach(b => {
                 const s = b.snapshot || {};
-                totalFeet += (Number(s.totalDepth) || 0);
                 pvc7 += (Number(s.pvc7Length) || 0);
                 pvc10 += (Number(s.pvc10Length) || 0);
-                if (s.drillingType === 'repair') re++; else fresh++;
 
                 const grand = Math.round(Number(s.grandTotal) || 0);
                 totalBilled += grand;
@@ -2056,8 +2053,7 @@
             });
 
             const totalDue = Math.max(0, totalBilled - totalCollected);
-            const totalBores = fresh + re;
-            const avgDepth = totalBores > 0 ? Math.round(totalFeet / totalBores) : 0;
+            const { bores: totalBores, fresh, rebore: re, avgDepth } = all;
 
             let companyName = 'DrillRig Borewells';
             try {

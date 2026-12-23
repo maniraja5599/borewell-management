@@ -27,6 +27,7 @@ import { assetOf } from './assetMath.js';
 import { RIG_TANK, WARN_PCTS, DEFAULT_WARN, cleanTank } from '../stock/dieselMath.js';
 import { movedTank } from './movedSync.js';
 import { rigColor, rigSlot } from '../../ui/rigArt.js';
+import { COMP_COLOR_LIST, compColor } from '../../ui/compressorArt.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -100,7 +101,7 @@ export function openVehicles(app, { rigId = null } = {}) {
         const reads = t.meters.map((m) => readingText(v[m], m)).filter(Boolean).join(' · ');
         const sub = [v.number, reads].filter(Boolean).join(' · ') || 'No details yet';
         const row = item({
-            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true', 'data-art': t.ic, 'data-color': rigColor(v.rigId) }, [icon(t.ic)]),
+            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true', 'data-art': t.ic, 'data-color': v.type === 'compressor' ? compColor(v) : rigColor(v.rigId) }, [icon(t.ic)]),
             title: vehicleTitle(v, list),
             cls: 'is-wrap2',
             subText: sub,
@@ -272,6 +273,16 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
     const hrsField = field(`unHrs${uid}`, meterLabel('hrs'), hrs, meterHint('hrs'));
     const noField = field(`unNo${uid}`, 'Vehicle number (optional)', number);
     const typeBox = el('div', { class: 'tt-block' });
+    // Compressor colour (owner, 23 Dec 2026): the same picker as the lorry colour of a rig.
+    let color = compColor(existing);
+    const colorBox = el('div', { class: 'tt-block', hidden: true }, [
+        el('span', { class: 'tt-mini', id: `unColL${uid}`, text: 'Compressor colour' }),
+        el('div', { class: 'er-colors', role: 'radiogroup', 'aria-labelledby': `unColL${uid}` }, COMP_COLOR_LIST.map(([key, text]) => {
+            const inp = el('input', { type: 'radio', name: `unCol${uid}`, value: key, checked: key === color });
+            inp.addEventListener('change', () => { color = key; });
+            return el('label', { class: 'er-color' }, [inp, slot3d('er-color-art', 'compressor', 58, key), el('span', { text })]);
+        }))
+    ]);
     const paperBox = el('div', { class: 'tt-block pp-edit' });
     const serviceBox = el('div', { class: 'tt-block pp-edit' });
     let service = null;
@@ -348,7 +359,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
     function paintNewRig() {
         const has = otherRigLorry();
         newRigBox.hidden = !has;
-        for (const x of [removeBox, nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox]) x.style.display = has ? 'none' : '';
+        for (const x of [removeBox, colorBox, nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox]) x.style.display = has ? 'none' : '';
         const headSave = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head-save');
         if (headSave) headSave.disabled = Boolean(has);
         if (!has) return;
@@ -364,6 +375,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
     function paintFields() {
         const t = cur();
         paintNewRig();
+        colorBox.hidden = t.key !== 'compressor';
         kmField.hidden = !t.meters.includes('km');
         hrsField.hidden = !t.meters.includes('hrs');
         noField.querySelector('label').textContent = t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)';
@@ -420,7 +432,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
                 const t = cur();
                 const res = makeVehicle({
                     rigId, type, typeName: t.custom ? t.label : undefined, meters: t.custom ? t.meters : undefined,
-                    name: name.value, number: number.value,
+                    name: name.value, number: number.value, color,
                     km: t.meters.includes('km') ? km.value : undefined, hrs: t.meters.includes('hrs') ? hrs.value : undefined
                 }, { existing, list: readVehicles() });
                 if (res.error) { sheet.say(res.error); return; }
@@ -461,7 +473,7 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
         rigPick(`unRig${uid}`, unitRigs().map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; sheet.setSub(rigName(k)); paintNewRig(); })
     ]) : null;
     const removeBox = el('div', {}, [existing && canDelete() ? btn('Remove this vehicle', { kind: 'danger', ic: 'trash-2', cls: 'tt-wide un-remove', onclick: () => removeVehicle(app, existing, () => { sheet.close(); app?.showToast?.('Removed.'); }) }) : null]);
-    sheet.body.append(...[rigChoice, typeBox, newBox, newRigBox, nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox, removeBox].filter(Boolean));
+    sheet.body.append(...[rigChoice, typeBox, newBox, newRigBox, colorBox, nameField, noField, kmField, hrsField, tankBox, paperBox, serviceBox, removeBox].filter(Boolean));
     paintTypes();
     paintFields();
 }

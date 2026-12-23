@@ -1,8 +1,9 @@
 // Asked once after sign-in (after the first sync, so the company and role are known):
-//  - "Your mobile number" for everyone who has not saved one (server: drillrig_set_my_phone, 0010);
+//  - "Your mobile number" for everyone who has not saved one (myNumber.js; changed later on the Menu card);
 //  - "Business name" too, for an owner whose company still has the placeholder name.
 // Looks like the first-run setup card (sw-* styles). Before migration 0010 it stays quiet.
-import { getSupabase, getCurrentAccount } from '../../cloud/auth.js';
+import { getCurrentAccount } from '../../cloud/auth.js';
+import { readMyPhone, saveMyPhone } from './myNumber.js';
 import { getRole } from '../../cloud/access.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
@@ -63,9 +64,7 @@ export async function maybeAskProfile(app, opts = {}) {
     // synced later); the mobile number is asked another time.
     let profile = null;
     try {
-        const sb = await getSupabase();
-        const { data, error } = await sb.rpc('drillrig_my_profile');
-        if (!error) profile = data || {};
+        profile = { phone: await readMyPhone() };
     } catch { /* offline */ }
     if (!profile && !needName) return;
 
@@ -143,9 +142,7 @@ function show(app, acc, { needName, needPhone }) {
             let phoneSaved = !needPhone;
             if (needPhone) {
                 try {
-                    const sb = await getSupabase();
-                    const { error: e } = await sb.rpc('drillrig_set_my_phone', { p_phone: digits });
-                    if (e) throw new Error(e.message);
+                    await saveMyPhone(digits);
                     phoneSaved = true;
                 } catch (e) {
                     if (!needName) throw e; // nothing else to save: show the error

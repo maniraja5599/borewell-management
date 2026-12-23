@@ -203,7 +203,8 @@ export const HELP_TOPICS = [
         steps: [
             'Open New Bill and tap Re-Bore at the top.',
             'Type ① Old bore (the depth already drilled) and ② Go down to (the final depth).',
-            'The old part is charged at the old bore flushing rate, the new part at your slab rates.'
+            'The old part is charged at the old bore flushing rate, the new part at your slab rates.',
+            'Feet drilled on Home, reports and Work log count only the new feet: 200 to 500 ft counts 300 ft.'
         ],
         example: 'Old bore 200 ft, flushing ₹40/ft: 200 × ₹40 = ₹8,000. The new feet after 200 ft go at your slab rates.',
         ui: ['Re-Bore', '① Old bore', 'Go down to', 'Flushing'],
@@ -434,6 +435,18 @@ export const HELP_TOPICS = [
         go: 'company', words: 'company name logo gst phone address prefix bill number website slogan note footer thank you'
     },
     {
+        id: 'my-number', group: 'setup', icon: 'smartphone', title: 'Change my mobile number',
+        short: 'Your own number. You still sign in with the same Gmail.',
+        steps: [
+            'Tap Menu. Your number is on the card on top, under your Gmail.',
+            'Tap Change, type the new number, then Save number.',
+            'The number printed on your bills is separate: Menu, Company profile, Phone and address.'
+        ],
+        example: 'New SIM: Menu, Change, type 98427 12345, Save number. Your bills and your team stay as they are.',
+        ui: ['Change', 'My mobile number', 'Save number', 'Phone and address'],
+        go: 'menu', words: 'change my number mobile phone login sign in gmail new sim'
+    },
+    {
         id: 'team', group: 'setup', icon: 'users-round', title: 'Your team: who uses the app',
         short: 'Let your manager or office staff use DrillRig too.',
         steps: [
@@ -455,10 +468,10 @@ export const HELP_TOPICS = [
             'Tap ✏️ on a rig to change its name, lorry colour or bill prefix. Its support lorry gets the same colour.',
             'Tap Add. A vehicle for a rig you have needs no plan. A new rig gets its own bill numbers and its own plan: an extra charge later, free now.',
             'Not using a rig? Tap ✏️, then Hide this rig. Its bills stay. Hidden rigs → Show again brings it back.',
-            'On a vehicle, ✏️ changes it. Which rig is it with? moves it to another rig. Remove this vehicle takes it out.'
+            'On a vehicle, ✏️ changes it. Which rig is it with? moves it to another rig. Remove this vehicle takes it out. A compressor has six colours to choose from.'
         ],
         example: 'Rig 2 is sold: open Rigs & vehicles, ✏️ on Rig 2, Hide this rig. Its old bills are still in Bills, and no new bill goes on it.',
-        ui: ['Rigs & vehicles', 'Add', 'Lorry colour', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
+        ui: ['Rigs & vehicles', 'Add', 'Lorry colour', 'Compressor colour', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
         go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge colour color picture'
     },
     {

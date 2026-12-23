@@ -313,7 +313,7 @@ export function boreWhatsApp(d, { company = '', inr = (v) => `₹${Math.round(v)
 export function monthWhatsApp(d, { company = '', rigName = '', inr = (v) => `₹${Math.round(v).toLocaleString('en-IN')}` } = {}) {
     const t = d.totals;
     const lines = [`🛠️ *WORK REPORT* · ${monthTitle(d.month)}`, [company, rigName].filter(Boolean).join(' · '), ''];
-    lines.push(`• Bores: *${t.bores}* · ${t.depth.toLocaleString('en-IN')} ft`);
+    lines.push(`• Bores: *${t.bores}* · ${t.newFt.toLocaleString('en-IN')} ft drilled`);
     lines.push(`• Billed: *${inr(t.billed)}* · collected ${inr(t.collected)}`);
     if (t.due > 0) lines.push(`• To collect: *${inr(t.due)}*`);
     if (t.hours > 0) lines.push(`• Compressor: ${t.hours} hrs${t.perHr ? ` · ${t.perHr} ft/hr` : ''} · diesel ≈ ${d.compressor.litres.toLocaleString('en-IN')} L${d.compressor.amount ? ` (≈ ₹${d.compressor.amount.toLocaleString('en-IN')})` : ''}`);

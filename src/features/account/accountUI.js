@@ -291,6 +291,7 @@ export function initAccountUI(app) {
     const showAccount = (acc) => {
         signedOut.hidden = !!acc;
         signedIn.hidden = !acc;
+        app.showMyNumber?.(acc);
         if (!acc) {
             if (currentId) { stopSync(); currentId = null; }
             paintBadge(null);

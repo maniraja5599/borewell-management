@@ -7,7 +7,8 @@
 //   Spent      = expense + diesel + wage + advance entries dated in the month
 //                (one rig: also the value of stock moved from / to other rigs; for all rigs that is 0)
 //   Refunds    = money back from a dealer for a bit (Bits › At dealer › Refund, owner 19 Dec 2026)
-//   Profit     = Billed − Spent + Refunds
+//   GST        = GST on the month's bills: it goes to the government, so it is not profit (owner 23 Dec 2026)
+//   Profit     = Billed − GST − Spent + Refunds
 // Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
 // money, counted only under All rigs.
 import { boreCount } from '../../core/bores.js';
@@ -68,10 +69,16 @@ export function gotIn(bills, on, rig = null, defaultRig = null) {
     return Math.round(got);
 }
 
+/** GST on a bill (0 when it is not a GST bill). */
+const gstOf = (b) => (b?.snapshot?.gstEnabled ? Math.round(Number(b.snapshot.gstAmount) || 0) : 0);
+/** "Billed ₹1,18,000 − GST ₹18,000 − Spent ₹40,000": how the profit is made (Money, Home › Spent). */
+export const profitSum = (x) => `Billed ${inr(x.billed)}${x.gst ? ` − GST ${inr(x.gst)}` : ''} − Spent ${inr(x.spent)}${x.refunds ? ` + Refunds ${inr(x.refunds)}` : ''}`;
+
 /** The month for all rigs (rig null) or one rig. */
 export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null, defaultRig = null }) {
     const mine = bills.filter((b) => billIn(b, rig, defaultRig) && monthOf(billDay(b)) === month);
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
+    const gst = mine.reduce((t, b) => t + gstOf(b), 0);
     const dues = mine.filter((b) => dueOf(b) > 0);
     const groups = Object.fromEntries(SPEND_GROUPS.map((g) => [g.key, 0]));
     for (const e of cash) {
@@ -92,7 +99,7 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
         month, rig, billed, bores: mine.reduce((t, b) => t + boreCount(b.snapshot), 0),
         got: gotIn(bills, (d) => monthOf(d) === month, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map(customerOf(dues))).size,
-        spent, refunds, profit: billed - spent + refunds,
+        gst, spent, refunds, profit: billed - gst - spent + refunds,
         groups: [...SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0), ...(moved ? [{ key: 'moved', label: moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs', ic: '🚛', amount: moved }] : [])].sort((a, b) => b.amount - a.amount)
     };
 }

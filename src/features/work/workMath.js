@@ -13,7 +13,7 @@
 
 import { seesRig } from '../../cloud/access.js';
 import { unseen } from '../../cloud/moved.js';
-import { boresBetween } from '../../core/bores.js';
+import { boresBetween, newFeet } from '../../core/bores.js';
 
 const num = (v) => {
     if (v === '' || v === null || v === undefined) return null;
@@ -238,11 +238,7 @@ export function cachedToolUsage(bills, version = 0) {
  * New drilling on a bill (owner, 15 Dec 2026): a New Bore = its total depth; a Re-bore = only the
  * feet below the old bore (0 when nothing new was drilled).
  */
-export function newDrillFeet(snap) {
-    const total = Math.max(0, Number(snap?.totalDepth) || 0);
-    if (snap?.drillingType !== 'repair') return total;
-    return Math.max(0, total - Math.min(total, Math.max(0, Number(snap?.oldBoreDepth) || 0)));
-}
+export const newDrillFeet = newFeet;
 
 /**
  * Hour meter hours and feet per hour of one bore.

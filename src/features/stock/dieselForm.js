@@ -9,8 +9,8 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { currentUser, visibleRigs } from '../../cloud/access.js';
 import { el, btn, input } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
-import { slot3d } from '../../ui/icons3d.js';
 import { rigSlot } from '../../ui/rigArt.js';
+import { compSlot } from '../../ui/compressorArt.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { wasOnRig } from '../../cloud/moved.js';
@@ -47,7 +47,7 @@ export const vehicleBores = (app, v) => boresOf(app?.history || [], {
 export const vehLabel = (v, list = readVehicles()) => `${typeOf(v, list).label.replace(' vehicle', ' lorry')}${v.number ? ` · ${v.number.replace(/\s+/g, '').slice(-4)}` : v.name ? ` · ${v.name}` : ''}`;
 export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support' ? '🚛' : '⛽');
 /** The vehicle's mark: compressor, rig and support lorry have their own picture (rig colour, 23 Dec 2026), others an emoji. */
-export const vehArt = (v, cls) => ((v?.type === 'rig' || v?.type === 'support') && rigSlot(`${cls} is-art`, v.rigId, 26, v.type)) || (v?.type === 'compressor' && slot3d(`${cls} is-art`, 'compressor', 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
+export const vehArt = (v, cls) => ((v?.type === 'rig' || v?.type === 'support') && rigSlot(`${cls} is-art`, v.rigId, 26, v.type)) || (v?.type === 'compressor' && compSlot(`${cls} is-art`, v, 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
 
 export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, bunk: startBunk = '', onSaved, onCancel, say } = {}) {
     const v = existing || {};

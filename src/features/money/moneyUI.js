@@ -7,7 +7,7 @@ import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readCash } from '../cash/cashUI.js';
 import { readTools } from '../tools/toolsUI.js';
-import { moneyFor, profitTrend, moneyLine, thisMonth, addMonths, monthShort, monthLong, inr } from './moneyMath.js';
+import { moneyFor, profitSum, profitTrend, moneyLine, thisMonth, addMonths, monthShort, monthLong, inr } from './moneyMath.js';
 
 const data = (app) => ({ bills: app?.history || [], cash: readCash(), tools: readTools(), defaultRig: billRigId({}) });
 export const canSeeMoney = () => isOwnerOrLocal();
@@ -37,7 +37,7 @@ export function openMoney(app) {
             el('div', { class: `mn-profit${x.profit < 0 ? ' is-loss' : ''}` }, [
                 el('small', { text: `${x.profit < 0 ? 'Loss' : 'Profit'} · ${monthLong(st.month)}` }),
                 el('strong', { text: inr(x.profit) }),
-                el('span', { text: `Billed ${inr(x.billed)} − Spent ${inr(x.spent)}${x.refunds ? ` + Refunds ${inr(x.refunds)}` : ''}${x.billed && x.profit > 0 ? ` · ${pct}% of billed` : ''}` })
+                el('span', { text: `${profitSum(x)}${x.billed && x.profit > 0 ? ` · ${pct}% of billed` : ''}` })
             ]),
             el('div', { class: 'mn-boxes' }, [
                 box('Billed', inr(x.billed), '', `${x.bores} bore${x.bores === 1 ? '' : 's'}`),
@@ -70,7 +70,7 @@ export function openMoney(app) {
                 }),
                 el('p', { class: 'mn-note', text: 'Office expenses (no rig) count only under All rigs.' })
             ]) : null,
-            el('p', { class: 'mn-note', text: 'Profit = final bills of the month − money spent (diesel, wages, advances, EMI, papers, service and other expenses).' })
+            el('p', { class: 'mn-note', text: 'Profit = final bills of the month − money spent (diesel, wages, advances, EMI, papers, service and other expenses).' + (x.gst ? ' GST on the bills is left out: it goes to the government.' : '') })
         ].filter(Boolean)); // no "null" text for the parts left out (one rig)
     };
     draw();

@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.115.0",
+        "date": "2026-12-23",
+        "headline": "Change your own mobile number",
+        "items": [
+            {
+                "icon": "smartphone",
+                "title": "My mobile number",
+                "text": "Menu, the card on top. Tap Change, type the new number and save. You still sign in with the same Gmail."
+            },
+            {
+                "icon": "rotate-ccw",
+                "title": "Re-bore: only the new feet count",
+                "text": "A 300 ft bore taken to 600 ft now counts 300 ft in every total: Home, reports, diesel per ft and customers. Your bills stay the same."
+            },
+            {
+                "icon": "trending-up",
+                "title": "Profit without GST",
+                "text": "GST on your bills goes to the government, so Money leaves it out of profit. Billed still shows the full amount."
+            },
+            {
+                "icon": "truck",
+                "title": "Your compressor's colour",
+                "text": "Menu, Rigs & vehicles, tap the pencil on the compressor. Yellow, green, blue, white and black, red or orange."
+            }
+        ]
+    },
+    {
         "version": "2.114.0",
         "date": "2026-12-23",
         "headline": "Move stock between rigs, and rates for each rig",

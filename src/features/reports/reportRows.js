@@ -6,7 +6,7 @@
 //   { totals: [[label, value, tone]]   shown on screen and in the PDF boxes (values are ready text)
 //     cols: [{ label, w, t, x }]       t: 'date' | 'text' | 'money' | 'num'; x: true = Excel only
 //     rows: [[raw value]], foot: [raw value] or null, note, more: [{ name, cols, rows, foot }] }
-import { boreCount } from '../../core/bores.js';
+import { boreCount, newFeet } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, paidOf, dueOf, paymentsOf } from '../report/reportMath.js';
 import { duesSummary } from '../home/homeMath.js';
 import { SPEND_GROUPS, groupOf } from '../money/moneyMath.js';
@@ -52,15 +52,15 @@ const inside = (day, r) => !!day && day >= r.from && day <= r.to;
 export function billsReport({ bills = [], onRig = () => true, rigName = null }, r) {
     const list = bills.filter((b) => live(b) && isInvoice(b) && onRig(b) && inside(billDay(b), r)).sort(byDay(billDay, (b) => b.billNo));
     const cols = [col('Date', 10, 'date'), col('Bill no.', 10), col('Customer', 20), col('Mobile', 13), col('Place', 22), ...(rigName ? [col('Rig', 12)] : []),
-        col('Feet', 8, 'num'), col('GST in bill', 11, 'money', true), col('Bill total', 12, 'money'), col('Received', 12, 'money'), col('Balance', 12, 'money')];
+        col('Feet drilled', 11, 'num'), col('GST in bill', 11, 'money', true), col('Bill total', 12, 'money'), col('Received', 12, 'money'), col('Balance', 12, 'money')];
     const rows = list.map((b) => [billDay(b), b.billNo || '', cust(b), b.custPhone || '', place(b), ...(rigName ? [rigName(b)] : []),
-        num(b.snapshot?.totalDepth), b.snapshot?.gstEnabled ? Math.round(num(b.snapshot.gstAmount)) : 0, totalOf(b), Math.round(paidOf(b)), Math.round(dueOf(b))]);
+        newFeet(b.snapshot), b.snapshot?.gstEnabled ? Math.round(num(b.snapshot.gstAmount)) : 0, totalOf(b), Math.round(paidOf(b)), Math.round(dueOf(b))]);
     const total = sum(list, totalOf); const got = Math.round(sum(list, paidOf)); const due = Math.round(sum(list, dueOf));
     return {
         count: list.length, cols, rows,
         totals: [['Bills', String(list.length), ''], ['Total', inr(total), ''], ['Balance', inr(due), due ? 'owe' : 'ok']],
-        foot: ['Total', '', '', '', '', ...(rigName ? [''] : []), Math.round(sum(list, (b) => b.snapshot?.totalDepth)), sum(rows, (x) => x[rigName ? 7 : 6]), total, got, due],
-        note: 'Final bills only, by bill date. Received and Balance are as of today.'
+        foot: ['Total', '', '', '', '', ...(rigName ? [''] : []), Math.round(sum(list, (b) => newFeet(b.snapshot))), sum(rows, (x) => x[rigName ? 7 : 6]), total, got, due],
+        note: `Final bills only, by bill date. Received and Balance are as of today.${list.some((b) => b.snapshot?.drillingType === 'repair') ? ' Re-bore: only the new feet are counted.' : ''}`
     };
 }
 

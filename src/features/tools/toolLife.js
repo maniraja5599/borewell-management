@@ -6,7 +6,7 @@
 // limits (Bits & Hammers › Limits). Warn at 85% (owner can change).
 import { billDay } from '../stock/stockMath.js';
 import { seesRig } from '../../cloud/access.js';
-import { boreCount } from '../../core/bores.js';
+import { boreCount, newFeet } from '../../core/bores.js';
 import { unseen } from '../../cloud/moved.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -15,10 +15,10 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 export function billFeet(bill, size = '6.5') {
     const s = bill?.snapshot;
     if (!s || bill.deleted || (s.docType || 'QUOTATION') !== 'INVOICE') return 0;
+    if (size !== '9') return newFeet(s);
     const total = Math.max(0, num(s.totalDepth));
     const old = s.drillingType === 'repair' ? Math.min(Math.max(0, num(s.oldBoreDepth)), total) : 0;
-    if (size === '9') return Math.max(0, Math.min(num(s.pvc7Length), total) - old);
-    return total - old;
+    return Math.max(0, Math.min(num(s.pvc7Length), total) - old);
 }
 
 /** Days a tool counts: from bought / first used to finished (or today). */

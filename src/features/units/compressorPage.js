@@ -7,6 +7,7 @@
 import { el, btn, input, openSheet, label } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
+import { compSlot } from '../../ui/compressorArt.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { wasOnRig } from '../../cloud/moved.js';
 import { boreSpeed } from '../work/workMath.js';
@@ -103,7 +104,7 @@ export function openCompressor(app, { rigId = null } = {}) {
         const urgent = compressorAlerts(v)[0];
         sheet.body.replaceChildren(...[
             el('div', { class: 'cp-top' }, [
-                slot3d('cp-art', 'compressor', 96),
+                compSlot('cp-art', v, 96),
                 el('strong', { class: 'cp-hrs', text: now !== undefined && now !== null ? `${fmt(now)} hrs` : 'No reading yet' }),
                 el('p', { class: 'cp-sub', text: v.hrs?.on ? `Hour meter · last reading ${v.hrs.on.split('-').reverse().slice(0, 2).join('/')}` : 'Hour meter' })
             ]),

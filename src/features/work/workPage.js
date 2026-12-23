@@ -21,6 +21,7 @@ import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
+import { compColor } from '../../ui/compressorArt.js';
 import { readWorkers, openAddStaff } from '../workers/workersUI.js';
 import { workerAvatar, workerPill } from '../workers/workerLook.js';
 import { markDay, upsertAll, rigOnDay } from '../workers/attendanceMath.js';
@@ -84,7 +85,7 @@ export function workLine(work, snap, workers = readWorkers(), tools = readTools(
 }
 
 /** A 3D picture (the thing's one picture everywhere) or its line icon. */
-const art = (name, size, cls = 'wk-art') => slot3d(cls, name, size) || el('span', { class: cls }, [icon(name)]);
+const art = (name, size, cls = 'wk-art', color) => slot3d(cls, name, size, color) || el('span', { class: cls }, [icon(name)]);
 
 export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) {
     if (!canWork()) return null;
@@ -271,7 +272,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         const keys = el('div', { class: 'wk-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => el('button', { type: 'button', class: 'wk-key', 'aria-label': k === '⌫' ? 'Delete' : k, text: k, onclick: () => press(k) })));
         return [
             top(1),
-            el('div', { class: 'wk-comp' }, [art('compressor', 52), el('span', {}, [el('small', { text: `Compressor · ${rigName()}` }), el('strong', { class: 'wk-h', text: target === 'start' ? 'Hour meter at the start?' : 'Hour meter now?' })])]),
+            el('div', { class: 'wk-comp' }, [art('compressor', 52, 'wk-art', compColor(compressor())), el('span', {}, [el('small', { text: `Compressor · ${rigName()}` }), el('strong', { class: 'wk-h', text: target === 'start' ? 'Hour meter at the start?' : 'Hour meter now?' })])]),
             el('div', { class: `wk-big${val === '' ? ' is-empty' : ''}`, 'aria-live': 'polite' }, [val === '' ? '0.0' : val]),
             startLine,
             target === 'start' && d.compEnd !== '' || (target === 'start' && !startLocked) ? el('button', { type: 'button', class: 'wk-link', text: 'Type the close reading ›', onclick: () => { target = 'close'; render(); } }) : null,
@@ -467,7 +468,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     /** Things to look at now: compressor services, the bit at its size, the hammer past its feet. */
     function attention(work, comp) {
         const out = [];
-        for (const a of compressorAlerts(comp)) out.push({ art: 'compressor', state: a.state === 'over' ? 'bad' : 'warn', t: 'Compressor', s: a.text, go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) });
+        for (const a of compressorAlerts(comp)) out.push({ art: 'compressor', color: compColor(comp), state: a.state === 'over' ? 'bad' : 'warn', t: 'Compressor', s: a.text, go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) });
         const usage2 = cachedToolUsage(app.history, app._bigListVersion || 0);
         for (const b of (work?.bits || []).filter((x) => x.toolId)) {
             if (b.mm !== null && b.mm <= limits.bitWarnMm) { const t = toolById(b.toolId); out.push({ art: 'drill', state: 'warn', t: `Bit ${t ? chipName(t) : ''}`, s: `${b.mm} mm · at your warning size (${limits.bitWarnMm} mm)` }); }
@@ -482,7 +483,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         return out;
     }
     const attRow = (x) => el(x.go ? 'button' : 'div', { class: `wk-att is-${x.state}`, ...(x.go ? { type: 'button', onclick: x.go } : {}) }, [
-        art(x.art, 34, 'wk-att-art'), el('span', { class: 'wk-att-t' }, [el('small', { text: x.t }), el('strong', { text: x.s })]), x.go ? el('span', { class: 'wk-att-go', 'aria-hidden': 'true', text: '›' }) : null
+        art(x.art, 34, 'wk-att-art', x.color), el('span', { class: 'wk-att-t' }, [el('small', { text: x.t }), el('strong', { text: x.s })]), x.go ? el('span', { class: 'wk-att-go', 'aria-hidden': 'true', text: '›' }) : null
     ]);
 
     function shareText(rec) {
@@ -503,7 +504,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         const vs = sp.perHr > 0 && avg ? (sp.perHr > avg ? ` · faster than usual (${avg})` : sp.perHr < avg ? ` · slower than usual (${avg})` : ' · same as usual') : '';
         const items = rec.work ? attention(rec.work, comp) : [];
         // A rig without a compressor got one from this reading: say so, and where its services go.
-        if (created && comp) items.unshift({ art: 'compressor', state: 'new', t: `Compressor added · ${n1(comp.hrs?.now ?? 0)} hrs`, s: 'Add its last service', go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) });
+        if (created && comp) items.unshift({ art: 'compressor', color: compColor(comp), state: 'new', t: `Compressor added · ${n1(comp.hrs?.now ?? 0)} hrs`, s: 'Add its last service', go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) });
         return [
             el('div', { class: 'wk-hero' }, [el('span', { class: 'wk-ring', 'aria-hidden': 'true' }, [icon('check')]), el('strong', { text: rec.work ? 'Work details saved' : 'Work details cleared' }),
                 el('small', { text: `#${rec.billNo || ''}${sp.perHr !== null ? ` · ${sp.perHr} ft/hr${vs}` : ''}` })]),
@@ -526,7 +527,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         const names = [w.operatorId, ...(w.helperIds || [])].map((id) => readWorkers().find((x) => x.id === id)?.name).filter(Boolean);
         const bits = (w.bits || []).filter((b) => b.toolId).map((b) => { const t = toolById(b.toolId); return `${t ? chipName(t) : 'Bit'}${b.mm ? ` · ${b.mm} mm` : ''}${b.atFt ? ` (from ${b.atFt} ft)` : ''}`; });
         const hams = [w.hammerId, w.hammer2Id].filter(Boolean).map((id) => { const t = toolById(id); return t ? chipName(t) : 'Hammer'; });
-        const row = (a, t, v) => el('div', { class: 'wk-att' }, [art(a, 34, 'wk-att-art'), el('span', { class: 'wk-att-t' }, [el('small', { text: t }), el('strong', { text: v || '—' })])]);
+        const row = (a, t, v) => el('div', { class: 'wk-att' }, [art(a, 34, 'wk-att-art', a === 'compressor' ? compColor(compressor()) : undefined), el('span', { class: 'wk-att-t' }, [el('small', { text: t }), el('strong', { text: v || '—' })])]);
         return [
             row('compressor', 'Hour meter', w.compEnd !== null && w.compEnd !== undefined ? `${n1(w.compStart ?? w.compEnd)} → ${n1(w.compEnd)}${sp.hours !== null ? ` · ${n1(sp.hours)} hrs · ${sp.perHr} ft/hr` : ''}` : ''),
             row('hard-hat', 'Team', names.join(', ')),

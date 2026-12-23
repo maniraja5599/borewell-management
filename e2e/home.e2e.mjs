@@ -95,7 +95,7 @@ await step('H4 See: where money went, work, month by month', async () => {
     await closeAll();
     const tab = async (i) => { await app((n) => document.querySelectorAll('#tab-home .hm-tabs button')[n].click(), i); await wait(200); return app(() => document.querySelector('#tab-home .hm-mcard').innerText.replace(/\s+/g, ' ')); };
     t = await tab(1);
-    check('H4c Feet: 1,000 ft this month, 2 bores 500 ft each', /1,000 ft/.test(t) && /Bores 2 500 ft each/.test(t), t);
+    check('H4c Feet: 1,000 ft this month, 2 bores 500 ft deep on average', /1,000 ft/.test(t) && /Bores 2 500 ft deep on average/.test(t), t);
     t = await tab(2);
     check('H4c2 Depth: no place in the bills yet → says what to do', /Write the place in your bills/.test(t), t);
     await app(() => { const a = window.boreBillApp; a.history.forEach((b, i) => { b.custLocation = i < 3 ? 'Rasipuram' : 'Mohanur'; }); a.renderHome(); }); await wait(200);

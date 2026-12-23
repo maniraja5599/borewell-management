@@ -52,6 +52,17 @@ export const boreDepths = (snap) => {
     return list.length ? list.map((b) => num(b.totalDepth)) : [num(snap?.totalDepth)];
 };
 
+/**
+ * Feet really drilled for this bill (owner, 23 Dec 2026: the same everywhere): a new bore = its depth,
+ * a re-bore = only the feet below the old bore (300 → 600 ft counts 300; flushing only counts 0).
+ * Every total of feet asks here; the depth printed on the bill itself stays the full depth.
+ */
+export function newFeet(snap) {
+    const one = (b) => (snap?.drillingType === 'repair' ? Math.max(0, num(b?.totalDepth) - num(b?.oldBoreDepth)) : num(b?.totalDepth));
+    const list = savedBores(snap);
+    return list.length ? list.reduce((t, b) => t + one(b), 0) : one(snap);
+}
+
 /** "3 bores · 1,000 ft" / "300 ft" / "" */
 export function depthText(snap) {
     const ft = Math.round(num(snap?.totalDepth));

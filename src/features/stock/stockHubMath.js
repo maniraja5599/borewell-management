@@ -1,5 +1,6 @@
 // Stock hub maths (3 Stock, Dec 2026): diesel of a month per rig (from Cash → Diesel, option A:
 // only what is bought), feet drilled on final bills, shops and last price of earlier pipe purchases.
+import { newFeet } from '../../core/bores.js';
 import { dieselCost } from '../dealers/dealerMath.js';
 import { billDay, stockSummary, usesPipe7, PIPE_FT } from './stockMath.js';
 
@@ -12,7 +13,7 @@ export function feetDrilled(bills, { month, rigId = null, rigOf = (x) => x?.rigI
         if (!b || b.deleted || (b.snapshot?.docType || 'QUOTATION') !== 'INVOICE') continue;
         if (rigId && rigOf(b) !== rigId) continue;
         if (!billDay(b).startsWith(month)) continue;
-        ft += Math.max(0, num(b.snapshot?.totalDepth));
+        ft += newFeet(b.snapshot);
     }
     return ft;
 }

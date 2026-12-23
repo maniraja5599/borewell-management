@@ -1,6 +1,6 @@
 // Home (Dashboard) numbers (owner 19 Dec 2026, canvas "Dashboard options": D in the B look).
 // Pure: bills and cash in, figures out. The Home page and its "See" pages read these.
-import { boreCount } from '../../core/bores.js';
+import { boreCount, newFeet } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, dueOf, customerOf } from '../report/reportMath.js';
 import { addMonths, gotIn, groupOf, monthOf } from '../money/moneyMath.js';
 
@@ -49,23 +49,24 @@ export function duesSummary(bills, today) {
     return { total, customers, count: customers.length, over90: customers.filter((c) => c.days > 90).length, buckets };
 }
 
-/** Work in a month: bores (final bills), feet, ₹ per ft, diesel ₹ per ft. */
+/** Work in a month: bores (final bills), feet drilled (a re-bore: only the new feet), ₹ per ft, diesel ₹ per ft. */
 export function workFor({ bills = [], cash = [], month }) {
     const mine = (bills || []).filter((b) => live(b) && isInvoice(b) && monthOf(billDay(b)) === month);
-    const feet = Math.round(mine.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0));
+    const feet = Math.round(mine.reduce((t, b) => t + newFeet(b?.snapshot), 0));
+    const depth = mine.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0); // how deep the bores are, old part too
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
     let diesel = 0;
     for (const e of cash || []) if (groupOf(e) === 'diesel' && monthOf(e.date) === month) diesel += Math.round(Number(e.amount) || 0);
     const bores = mine.reduce((t, b) => t + boreCount(b.snapshot), 0); // one bill can hold several bores
     return {
         bores, feet, billed, diesel,
-        avgDepth: bores ? Math.round(feet / bores) : 0,
+        avgDepth: bores ? Math.round(depth / bores) : 0,
         perFt: feet ? Math.round(billed / feet) : 0,
         dieselPerFt: feet && diesel ? Math.round(diesel / feet) : 0
     };
 }
 
-/** Today: bores and feet of final bills dated today, money got and spent today (SQL 0044 company_today counts the same).
+/** Today: bores and feet of final bills dated today, money got and spent today (SQL 0054 company_today counts the same).
  *  split = where the spent money went: diesel, staff (wages and advances given today), other (22 Dec 2026). */
 export function todayFor({ bills = [], cash = [], day }) {
     const mine = (bills || []).filter((b) => live(b) && isInvoice(b));
@@ -77,7 +78,7 @@ export function todayFor({ bills = [], cash = [], day }) {
     }
     return {
         bores: now.reduce((t, b) => t + boreCount(b.snapshot), 0),
-        feet: Math.round(now.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0)),
+        feet: Math.round(now.reduce((t, b) => t + newFeet(b?.snapshot), 0)),
         got: gotIn(mine, (d) => String(d).slice(0, 10) === day),
         spent: split.diesel + split.staff + split.other,
         split

@@ -54,6 +54,7 @@ function go(app, where) {
         case 'rates-slabs': app.switchTab('tab-rates'); app.showRatesView?.('slabs'); break;
         case 'rates-casing': app.switchTab('tab-rates'); app.showRatesView?.('casing'); break;
         case 'rates-items': app.switchTab('tab-rates'); app.showRatesView?.('items'); break;
+        case 'menu': app.switchTab('tab-brand'); break;
         case 'company': settings('set-view-company'); break;
         case 'theme': settings('set-view-theme'); break;
         case 'backup': settings('set-view-vault'); break;
