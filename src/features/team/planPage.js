@@ -11,6 +11,7 @@ import { cachedRewards, loadRewards } from './rewardsStore.js';
 import { couponBox } from './rewards.js';
 import { EARLY_END as EARLY, dayLabel, planDays, planSummary, rigTill } from './rigPlan.js';
 import { rigSlot } from '../../ui/rigArt.js';
+import { isAgent } from '../hire/hireStore.js';
 
 const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -44,7 +45,10 @@ export function openPlan(app, vehicles = () => []) {
     const a = getAccess();
     if (!a || a.role !== 'owner' || !hasRigs()) { app?.showToast?.('Only the owner can open the plan.'); return null; }
     const n = visibleRigs().length;
-    const sheet = openSheet({ title: 'My plan', sub: `${s(n, 'rig')} · one charge per rig`, ic: 'star', onClose: () => window.removeEventListener('drillrig:rewards-changed', paint) });
+    // An agent has no rig of its own: one fee for the account, hired rigs are free (owner, 23 Dec 2026).
+    const agent = isAgent(app) && n === 1;
+    const nameOf = (r) => (agent ? 'Your plan' : r.name || 'Rig');
+    const sheet = openSheet({ title: 'My plan', sub: agent ? 'Agent account · one fee, hired rigs are free' : `${s(n, 'rig')} · one charge per rig`, ic: 'star', onClose: () => window.removeEventListener('drillrig:rewards-changed', paint) });
     const go = (fn) => () => { sheet.close(); fn(); };
     let failed = false;
     let coupon = null; // one box for the whole visit: a repaint must not lose a code being typed
@@ -57,9 +61,9 @@ export function openPlan(app, vehicles = () => []) {
         const all = p.last - p.till < 864e5; // every rig ends the same day
         const extra = p.key === 'free' ? Math.round((p.till - EARLY) / 864e5) : 0;
         const bad = p.key === 'ended' || p.key === 'soon';
-        const pay = app?.openPay ? btn(`Pay for ${p.first.name}`, { kind: 'pri', cls: 'tt-wide plan-pay', onclick: go(() => app.openPay({ rigId: p.first.id })) }) : null;
+        const pay = app?.openPay ? btn(agent ? 'Pay now' : `Pay for ${p.first.name}`, { kind: 'pri', cls: 'tt-wide plan-pay', onclick: go(() => app.openPay({ rigId: p.first.id })) }) : null;
         const hero = bad ? el('div', { class: `rp-card is-${p.key}`, id: 'planHero' }, [
-            el('span', { text: p.key === 'ended' ? `${p.first.name} ended${p.till ? ` on ${dayLabel(p.till)}` : ''}` : `${p.first.name} ends in ${s(p.days, 'day')}` }),
+            el('span', { text: p.key === 'ended' ? `${nameOf(p.first)} ended${p.till ? ` on ${dayLabel(p.till)}` : ''}` : `${nameOf(p.first)} ends in ${s(p.days, 'day')}` }),
             el('strong', { class: 'rp-big', text: p.key === 'ended' ? 'Renew to keep billing' : `Pay before ${dayLabel(p.till, false)}` }),
             pay,
             el('a', { class: 'tt-btn plan-renew', href: renewLink({ companyName: a.companyName, rigName: p.first.name, rigId: p.first.id }), target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'Renew on WhatsApp' })])
@@ -73,10 +77,10 @@ export function openPlan(app, vehicles = () => []) {
         const events = [...(r?.events || [])];
         sheet.body.replaceChildren(...[
             hero,
-            el('div', { class: 'rp-card' }, [el('h3', { text: 'Your rigs' }), ...plan.rows.map((x) => {
+            el('div', { class: 'rp-card' }, [el('h3', { text: agent ? 'Your account' : 'Your rigs' }), ...plan.rows.map((x) => {
                 const d = planDays(x.rig);
                 return el('div', { class: 'rp-ev rp-rig' }, [rigSlot('rp-ic', x.rig, 30),
-                    el('span', { class: 'rp-ev-t' }, [el('strong', { text: x.rig.name || 'Rig' }), el('small', { text: `${d > 0 ? 'Till' : 'Ended'} ${rigTill(x.rig) ? dayLabel(rigTill(x.rig)) : ''}${x.vehicles ? ` · ${s(x.vehicles, 'vehicle')}` : ''}` })]),
+                    el('span', { class: 'rp-ev-t' }, [el('strong', { text: agent ? 'Agent account' : x.rig.name || 'Rig' }), el('small', { text: `${d > 0 ? 'Till' : 'Ended'} ${rigTill(x.rig) ? dayLabel(rigTill(x.rig)) : ''}${x.vehicles ? ` · ${s(x.vehicles, 'vehicle')}` : ''}` })]),
                     el('b', { class: `rp-tag ${d <= 0 ? 'is-bad' : d <= 7 ? '' : 'is-ok'}`, text: d > 0 ? s(d, 'day') : 'Ended' })]);
             }), plan.archived.length ? el('p', { class: 'rp-note', text: `Hidden rigs are not counted: ${plan.archived.map((x) => x.name).join(', ')}` }) : null]),
             el('div', { class: 'rp-card' }, [el('h3', { text: 'How you got it' }), ...events.map(eventRow),

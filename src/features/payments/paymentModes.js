@@ -13,7 +13,7 @@ export const BUILTIN_MODES = Object.freeze([
 const MAX_MODES = 12;
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
 const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
-const RESERVED = ['advance', 'discount'];
+const RESERVED = ['advance', 'discount', 'paid to rig'];
 
 /** The business's modes: Cash always first and always cash in hand. */
 export function paymentModes(brand) {

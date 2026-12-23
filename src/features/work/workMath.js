@@ -291,6 +291,28 @@ export function lastWorkBefore(bills, bill, { rigOf = (b) => b.rigId || null } =
 }
 
 /**
+ * Operators take turns (owner, 23 Dec 2026): who drills this bore? The one who came after the last operator
+ * the time before (A, B, A, B → A; A, B, C, A, B, C → A), else the other one who drilled last, else another
+ * operator of the rig. ids = the operators here now. One operator only: him again.
+ */
+export function nextOperator(bills, bill, ids, { rigOf = (b) => b.rigId || null } = {}) {
+    const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
+    const mine = keyOf(bill);
+    const rig = rigOf(bill);
+    const turns = (bills || []).filter((b) => b && b.id !== bill?.id && !b.deleted && b.work?.operatorId && rigOf(b) === rig && keyOf(b) <= mine)
+        .sort((a, b) => keyOf(b).localeCompare(keyOf(a))).map((b) => b.work.operatorId); // newest first
+    const last = turns[0];
+    if (!last) return ids[0] || null;
+    const here = (x) => x !== last && ids.includes(x);
+    let away = false; // past the last operator's own run
+    for (let i = 1; i < turns.length; i += 1) {
+        if (turns[i] !== last) { away = true; continue; }
+        if (away && here(turns[i - 1])) return turns[i - 1];
+    }
+    return turns.find(here) || ids.find(here) || (ids.includes(last) ? last : ids[0]) || null;
+}
+
+/**
  * Average ft/hr of a rig's other bores with new drilling and hours (for "faster / slower than usual"
  * on the Saved screen, owner 20 Dec 2026). null when fewer than 2 such bores.
  */

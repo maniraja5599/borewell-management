@@ -16,10 +16,12 @@
 // Saved on the bill as bill.work (workMath.cleanWork) — the same data as before plus helperIds, so
 // old fields (9″ OB hammer, water, bit mm) are kept when present.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
+import { isHired } from '../../core/hired.js';
 import { isOwnerOrLocal, getRole, can, currentUser, seesRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { fastBtn } from '../../ui/fastBtn.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { compColor } from '../../ui/compressorArt.js';
 import { readWorkers, openAddStaff } from '../workers/workersUI.js';
@@ -29,7 +31,7 @@ import { readTools, billOfTool } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
-import { cleanWork, checkWork, boreSpeed, closeBefore, lastWorkBefore, cachedToolUsage, lastMm, halfMm, avgSpeed, teamPresent } from './workMath.js';
+import { cleanWork, checkWork, boreSpeed, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, lastMm, halfMm, avgSpeed, teamPresent } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
 import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
 import { wasOnRig } from '../../cloud/moved.js';
@@ -62,7 +64,8 @@ export const canWork = () => isOwnerOrLocal() || ['manager', 'driver'].includes(
  *  the owner switched on "Managers can edit work details" (Team › Rules). Adding new ones: always. */
 export const canEditWork = (app, bill) => isOwnerOrLocal() || (canWork() && (!bill?.work || app?.brand?.workEditManagers === true));
 /** Does this bill take work details? */
-export const takesWork = (bill) => !!bill && !bill.deleted && isFinal(bill);
+/** A hired rig's bore has no work details of ours (core/hired.js). */
+export const takesWork = (bill) => !!bill && !bill.deleted && isFinal(bill) && !isHired(bill);
 
 /** Short chip name: bit = its ID; hammer = size + brand (+ number). */
 function chipName(t) {
@@ -144,7 +147,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     };
     if (!old) {
         const ops = staff().filter((w) => isOp(w) && wasHere(w));
-        d.operatorId = (prev?.operatorId && ops.some((w) => w.id === prev.operatorId) ? prev.operatorId : ops[0]?.id) || '';
+        d.operatorId = nextOperator(app.history, bill0, ops.map((w) => w.id), { rigOf }) || '';
     }
     d.compStart = d.compStart === null || d.compStart === undefined ? '' : String(d.compStart);
     d.compEnd = d.compEnd === null || d.compEnd === undefined ? '' : String(d.compEnd);
@@ -183,7 +186,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         title: 'Work details',
         sub: `#${bill0.billNo || ''} · ${bill0.custName || 'Customer'} · ${Number(snap.totalDepth) || 0} ft`,
         ic: 'clipboard-list', // Work details = Work log's picture; hard-hat is for people
-        onClose: () => { document.removeEventListener('keydown', onKey); onClose?.(); },
+        onClose: () => { clearTimeout(meterLater); document.removeEventListener('keydown', onKey); onClose?.(); },
         // Phone back: one step back inside the steps.
         onBack: () => { if (typeof step === 'number' && step > 1) { step -= 1; render(); return true; } return false; }
     });
@@ -208,8 +211,15 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         }
         d[key] = v;
         sheet.say('');
-        render();
+        // The number at once; hours, ft/hr, diesel and the service lines a moment later, once for quick presses.
+        const big = sheet.body.querySelector('.wk-big');
+        if (big) { big.textContent = v === '' ? '0.0' : v; big.classList.toggle('is-empty', v === ''); }
+        clearTimeout(meterLater);
+        meterLater = setTimeout(render, 120);
     }
+    let meterLater = 0;
+    // One set of keys for the whole visit: never replaced under a finger.
+    const meterKeys = el('div', { class: 'wk-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => fastBtn(el('button', { type: 'button', class: 'wk-key', 'aria-label': k === '⌫' ? 'Delete' : k, text: k }), () => press(k))));
 
     const speedNow = () => boreSpeed({ compStart: d.compStart === '' ? null : d.compStart, compEnd: d.compEnd === '' ? null : d.compEnd }, snap);
     const closeBad = () => d.compStart !== '' && d.compEnd !== '' && Number(d.compEnd) < Number(d.compStart);
@@ -269,7 +279,6 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
             }, [startLocked ? icon('lock') : null, el('span', { text: target === 'start' ? 'Typing the START reading' : `Started at ${n1(d.compStart)}${startLocked ? ' · only the owner can change it' : ''}` })]);
         const c = compressor();
         const alerts = compressorAlerts(c).slice(0, 2);
-        const keys = el('div', { class: 'wk-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => el('button', { type: 'button', class: 'wk-key', 'aria-label': k === '⌫' ? 'Delete' : k, text: k, onclick: () => press(k) })));
         return [
             top(1),
             el('div', { class: 'wk-comp' }, [art('compressor', 52, 'wk-art', compColor(compressor())), el('span', {}, [el('small', { text: `Compressor · ${rigName()}` }), el('strong', { class: 'wk-h', text: target === 'start' ? 'Hour meter at the start?' : 'Hour meter now?' })])]),
@@ -279,7 +288,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
             res,
             bad ? null : dieselLine(sp, { compStart: d.compStart, compEnd: d.compEnd }),
             ...alerts.map((a) => warn(a.state === 'over' ? 'bad' : 'warn', 'compressor', a.text, c?.hrs ? `Hour meter ${n1(c.hrs.now)} hrs` : '', { text: 'Details ›', go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) })),
-            keys,
+            meterKeys,
             foot([btn(d.compEnd === '' ? 'Next · no reading' : 'Next', { kind: 'pri', cls: 'tt-wide wk-next', disabled: bad, onclick: () => next() })])
         ];
     }
@@ -547,8 +556,15 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     }
 
     function render() {
-        const kids = step === 'view' ? viewOnly() : step === 'done' ? doneView() : step === 1 ? stepMeter() : step === 2 ? stepTeam() : stepTools();
-        sheet.body.replaceChildren(...kids.filter(Boolean));
+        clearTimeout(meterLater);
+        const kids = (step === 'view' ? viewOnly() : step === 'done' ? doneView() : step === 1 ? stepMeter() : step === 2 ? stepTeam() : stepTools()).filter(Boolean);
+        const at = step === 1 && meterKeys.parentElement === sheet.body ? kids.indexOf(meterKeys) : -1;
+        if (at < 0) sheet.body.replaceChildren(...kids);
+        else {
+            for (const c of [...sheet.body.children]) if (c !== meterKeys) c.remove();
+            meterKeys.before(...kids.slice(0, at));
+            meterKeys.after(...kids.slice(at + 1));
+        }
         sheet.body.dataset.step = String(step);
         paintIcons();
     }

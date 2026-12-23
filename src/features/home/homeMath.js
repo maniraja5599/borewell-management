@@ -1,8 +1,9 @@
 // Home (Dashboard) numbers (owner 19 Dec 2026, canvas "Dashboard options": D in the B look).
 // Pure: bills and cash in, figures out. The Home page and its "See" pages read these.
 import { boreCount, newFeet } from '../../core/bores.js';
+import { isHired } from '../../core/hired.js';
 import { isInvoice, billDay, totalOf, dueOf, customerOf } from '../report/reportMath.js';
-import { addMonths, gotIn, groupOf, monthOf } from '../money/moneyMath.js';
+import { addMonths, gotIn, groupOf, monthOf, toRigIn } from '../money/moneyMath.js';
 
 const DAY = 86400000;
 const live = (b) => b && !b.deleted && !b.isSample && !b.sample;
@@ -56,13 +57,14 @@ export function workFor({ bills = [], cash = [], month }) {
     const depth = mine.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0); // how deep the bores are, old part too
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
     let diesel = 0;
+    const own = Math.round(mine.reduce((t, b) => t + (isHired(b) ? 0 : newFeet(b?.snapshot)), 0)); // our diesel drilled only these
     for (const e of cash || []) if (groupOf(e) === 'diesel' && monthOf(e.date) === month) diesel += Math.round(Number(e.amount) || 0);
     const bores = mine.reduce((t, b) => t + boreCount(b.snapshot), 0); // one bill can hold several bores
     return {
         bores, feet, billed, diesel,
         avgDepth: bores ? Math.round(depth / bores) : 0,
         perFt: feet ? Math.round(billed / feet) : 0,
-        dieselPerFt: feet && diesel ? Math.round(diesel / feet) : 0
+        dieselPerFt: own && diesel ? Math.round(diesel / own) : 0
     };
 }
 
@@ -76,6 +78,7 @@ export function todayFor({ bills = [], cash = [], day }) {
         const g = groupOf(e);
         if (g && String(e.date).slice(0, 10) === day) split[g === 'diesel' ? 'diesel' : g === 'wages' ? 'staff' : 'other'] += Math.round(Number(e.amount));
     }
+    for (const b of mine) split.other += toRigIn(b, (d) => String(d).slice(0, 10) === day); // the party paid a hired rig straight
     return {
         bores: now.reduce((t, b) => t + boreCount(b.snapshot), 0),
         feet: Math.round(now.reduce((t, b) => t + newFeet(b?.snapshot), 0)),

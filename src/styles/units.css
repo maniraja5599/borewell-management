@@ -158,8 +158,23 @@
 .df-tem.is-art, .dp-em.is-art { display: inline-flex; align-items: center; }
 .sh-chip:has(.df-cem) { display: inline-flex; align-items: center; }
 
-/* Rigs & vehicles (owner, 22 Dec 2026): plan line, rig card with a pencil, the one "+ Add", edit rig */
-.un-newrig[hidden]{display:none}
+/* Rigs & vehicles (owner, 22 Dec 2026): plan line, rig card with a pencil, "+ Add rig", edit rig */
+.un-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.un-type{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:86px;padding:8px 4px;border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;font:700 12.5px/1.2 Inter,sans-serif;text-align:center;cursor:pointer}
+.un-type>span:last-child{max-width:100%;overflow-wrap:anywhere}
+.un-type input{position:absolute;opacity:0;pointer-events:none;inset:0;margin:auto;width:1px;height:1px}
+.un-type:has(input:checked){border-color:#15803d;background:#f0fdf4;box-shadow:0 0 0 1px #15803d inset}
+.un-type:has(input:focus-visible){outline:2px solid #15803d;outline-offset:2px}
+.un-type.is-fixed{opacity:.5}
+.un-type-art{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px}
+.un-type.un-newtype-btn{border-style:dashed;color:#15803d;min-height:86px;font:700 12.5px/1.2 Inter,sans-serif}
+.un-more{border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+.un-more summary{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 12px;cursor:pointer;list-style:none;font:700 14px/1.2 Inter,sans-serif;color:#0f172a}
+.un-more summary::-webkit-details-marker{display:none}
+.un-more summary small{flex:1;min-width:0;text-align:right;font:600 12px/1.2 Inter,sans-serif;color:#64748b}
+.un-more summary svg{flex:none;width:18px;height:18px;color:#64748b}
+.un-more[open] summary svg{transform:rotate(180deg)}
+.un-more>.tt-block{margin:0 12px 12px}
 .un-planline{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border-radius:14px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;font:600 13px/1.45 Inter,sans-serif}
 .un-planline>span:last-child{flex:1;min-width:0}
 .un-planline strong{display:block;font:800 15px/1.3 Inter,sans-serif;margin-bottom:3px}

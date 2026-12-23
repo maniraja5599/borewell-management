@@ -63,10 +63,11 @@ const nextDay = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(
 export function feetSinceService(tool, bills, { sameRig = () => true, sees = seesRig } = {}) {
     const last = lastService(tool);
     if (!last) return toolFeet([tool], bills, { sameRig, sees })[tool.id]?.feet || 0;
-    const t = { ...tool, away: null, firstUsedOn: nextDay(last.date), purchasedOn: undefined };
+    const from = nextDay(last.date);
+    const t = { ...tool, away: null, firstUsedOn: from, purchasedOn: undefined };
     // On a rig before that this phone cannot see: its feet after the service, unless it was serviced after it left there.
     const before = unseen(tool, sees).filter((a) => last.date < leftOn(tool, a.rig)).reduce((s, a) => s + (Number(a.since) || 0), 0);
-    return (toolFeet([t], bills, { sameRig, sees })[tool.id]?.feet || 0) + before;
+    return (toolFeet([t], bills, { sameRig, sees, from })[tool.id]?.feet || 0) + before;
 }
 
 /** In-use hammers due for service: [{ tool, since, last }], most overdue first. everyFt empty = none. */

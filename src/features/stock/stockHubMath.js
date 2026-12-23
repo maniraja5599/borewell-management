@@ -1,19 +1,20 @@
 // Stock hub maths (3 Stock, Dec 2026): diesel of a month per rig (from Cash → Diesel, option A:
 // only what is bought), feet drilled on final bills, shops and last price of earlier pipe purchases.
 import { newFeet } from '../../core/bores.js';
+import { isHired } from '../../core/hired.js';
 import { dieselCost } from '../dealers/dealerMath.js';
-import { billDay, stockSummary, usesPipe7, PIPE_FT } from './stockMath.js';
+import { billDay, stockSummary, pipesUsed, PIPE_FT } from './stockMath.js';
 import { billQty } from './otherStockMath.js';
 import { KEY5, isFive, fiveStock, pipesOf } from './pipe5.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
-/** Feet drilled on final bills of a month (YYYY-MM) for a rig (null = all). */
+/** Feet our own rigs drilled on final bills of a month (YYYY-MM) for a rig (null = all). */
 export function feetDrilled(bills, { month, rigId = null, rigOf = (x) => x?.rigId || null } = {}) {
     let ft = 0;
     for (const b of Array.isArray(bills) ? bills : []) {
         if (!b || b.deleted || (b.snapshot?.docType || 'QUOTATION') !== 'INVOICE') continue;
-        if (rigId && rigOf(b) !== rigId) continue;
+        if (isHired(b) || (rigId && rigOf(b) !== rigId)) continue; // a hired rig burns its own diesel
         if (!billDay(b).startsWith(month)) continue;
         ft += newFeet(b.snapshot);
     }
@@ -114,8 +115,7 @@ export function pipeReport({ entries = [], bills = [], month, rigId = null, rigO
     for (const b of Array.isArray(bills) ? bills : []) {
         if (!b || b.deleted || (b.snapshot?.docType || 'QUOTATION') !== 'INVOICE' || !onRig(b)) continue;
         if (!billDay(b).startsWith(month)) continue;
-        const f1 = usesPipe7(b.snapshot) ? Math.max(0, num(b.snapshot?.pvc7Length)) : 0;
-        const f2 = Math.max(0, num(b.snapshot?.pvc10Length));
+        const { p1: f1, p2: f2 } = pipesUsed(b);
         const f5 = five ? billQty(b, KEY5) : 0;
         if (f5) size.pvc5.usedFt += f5;
         if (f1 || f2 || f5) bores++;

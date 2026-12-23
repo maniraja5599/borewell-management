@@ -2,6 +2,7 @@
 // work details — operator, compressor hours, ft/hr, bit — and the ones still missing them on top.
 // The Bills 🔔 card "N bills need work details · Fill ›" opens it. Tapping a bill opens its
 // Work details page (work/workPage.js). Totals per operator / compressor / bit stay on the Dashboard.
+import { isHired } from '../../core/hired.js';
 import { rigById } from '../../cloud/access.js';
 import { multiRig, billRigId, matchesRigFilter, rigFilterOptions } from '../team/rigFilter.js';
 import { rigPick } from '../../ui/rigPick.js';
@@ -25,7 +26,7 @@ const dayOf = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
 /** Final bills from the last 30 days (and from WORK_FROM) without work details, newest first. */
 export function pendingWorkBills(bills, { today = todayYmd(), onRig = () => true } = {}) {
     const since = addDays(today, -RECENT_DAYS);
-    return (bills || []).filter((b) => b && !b.deleted && isFinal(b) && onRig(b) && !b.work && dayOf(b) >= since && dayOf(b) >= WORK_FROM && dayOf(b) <= today)
+    return (bills || []).filter((b) => b && !b.deleted && isFinal(b) && !isHired(b) && onRig(b) && !b.work && dayOf(b) >= since && dayOf(b) >= WORK_FROM && dayOf(b) <= today)
         .sort((a, b) => dayOf(b).localeCompare(dayOf(a)));
 }
 /** Same count as the Bills 🔔 card (every rig this person sees). */
@@ -44,7 +45,7 @@ export function openWorkLog(app) {
         const today = todayYmd();
         const workers = readWorkers();
         const tools = readTools();
-        const every = (app.history || []).filter((b) => b && !b.deleted && isFinal(b))
+        const every = (app.history || []).filter((b) => b && !b.deleted && isFinal(b) && !isHired(b))
             .sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         const needAll = pendingWorkBills(every, { today });
         const onRig = (b) => matchesRigFilter(b, rig);

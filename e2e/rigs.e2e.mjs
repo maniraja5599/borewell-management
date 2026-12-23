@@ -52,15 +52,15 @@ await step('A list and + Add', async () => {
     check('A4 one Add button; no Hidden rigs yet', await app(() => document.querySelectorAll('.un-addrig').length === 1) && !/Hidden rigs/.test(t));
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`A5 nothing sticks out at ${w}`, (await wide()) === 0); }
     await p.screenshot({ path: `${OUT}/A-list.png` });
-    await clickBtn(/^Add$/);
-    const q = await sheetText();
-    check('A6 two choices: vehicle = no extra plan; new rig = extra charge later, free now', /A vehicle for a rig I have.*No extra plan/.test(q) && /A new rig.*own bill numbers.*Extra charge later\. Free now, till 31 March 2027/.test(q), q);
-    await p.screenshot({ path: `${OUT}/A-add.png` });
-    await app(() => document.querySelector('.tr-tile[data-go="rig"]').click()); await wait(400);
+    check('A6 only a rig is added here, no vehicle choice (owner, 23 Dec 2026)', !/A vehicle for a rig/.test(t) && !/Add vehicle/.test(t), t);
+    await clickBtn(/^Add rig$/);
     const r = await sheetText();
     check('A7 Add rig says the charge in words', /This is a new rig/.test(r) && /extra charge later\. Now it is free, till 31 March 2027/.test(r), r);
     await p.screenshot({ path: `${OUT}/A-newrig.png` });
     await setVal('arName', 'Rig 3'); await headSave();
+    const np = await sheetText();
+    check('A8a the new rig opens, its vehicles are added inside', /Rig 3/.test(np) && /Add vehicle \/ machine/.test(np), np.slice(0, 300));
+    await app(() => document.querySelector('.un-back').click()); await wait(300);
     check('A8 Rig 3 is in the list at once', (await cards()).length === 3 && calls.some((x) => x[0] === 'save' && x[1].p_rig === null) && (await n()) === 1, await cards());
 });
 

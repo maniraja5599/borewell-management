@@ -7,6 +7,8 @@ import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readCash } from '../cash/cashUI.js';
 import { readTools } from '../tools/toolsUI.js';
+import { isAgent } from '../hire/hireStore.js';
+import { agentMonth } from '../hire/hireMath.js';
 import { moneyFor, profitSum, profitTrend, moneyLine, thisMonth, addMonths, monthShort, monthLong, inr } from './moneyMath.js';
 
 const data = (app) => ({ bills: app?.history || [], cash: readCash(), tools: readTools(), defaultRig: billRigId({}) });
@@ -68,7 +70,7 @@ export function openMoney(app) {
                         el('b', { class: y.profit < 0 ? 'is-loss' : '', text: inr(y.profit) })
                     ]);
                 }),
-                el('p', { class: 'mn-note', text: 'Office expenses (no rig) count only under All rigs.' })
+                el('p', { class: 'mn-note', text: 'Office expenses (no rig) and rigs you hire count only under All rigs.' })
             ]) : null,
             el('p', { class: 'mn-note', text: 'Profit = final bills of the month − money spent (diesel, wages, advances, EMI, papers, service and other expenses).' + (x.gst ? ' GST on the bills is left out: it goes to the government.' : '') })
         ].filter(Boolean)); // no "null" text for the parts left out (one rig)
@@ -91,11 +93,12 @@ export function initMoneyLine(app) {
     app.openMoney = () => openMoney(app);
     const card = document.getElementById('historyTotalsStrip'); // Billed / Received / Due: the last row of the same card
     if (!card) return;
-    const line = el('button', { type: 'button', class: 'mn-billsline', id: 'moneyLine', hidden: true, onclick: () => openMoney(app) });
+    const line = el('button', { type: 'button', class: 'mn-billsline', id: 'moneyLine', hidden: true, onclick: () => (isAgent(app) ? app.switchTab('tab-home') : openMoney(app)) });
     card.append(line);
     const render = () => {
-        const x = canSeeMoney() ? moneyFor({ ...data(app), month: thisMonth() }) : null;
-        line.hidden = !x || (!x.billed && !x.spent);
+        // An agent sees the same profit here as on Home (rig cost and pipes used, not only money paid).
+        const x = canSeeMoney() ? (isAgent(app) ? agentMonth : moneyFor)({ ...data(app), month: thisMonth() }) : null;
+        line.hidden = !x || (!x.billed && !x.spent && !x.other);
         if (line.hidden) return;
         line.innerHTML = '';
         const ic = el('span', { class: 'mn-bl-ic', 'aria-hidden': 'true' });

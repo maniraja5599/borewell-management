@@ -6,9 +6,10 @@
 // rig's stock is set up (Menu → Stock) and to people who may see stock.
 // The numbers come from stockMath.stockSummary — the same count Menu → Stock shows.
 import { typedBores } from '../../core/bores.js';
+import { ourPipe } from '../../core/hired.js';
 import { can, getCurrentRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
-import { stockSettings, stockSummary, usesPipe7 } from './stockMath.js';
+import { stockSettings, stockSummary, pipesUsed } from './stockMath.js';
 import { billQty } from './otherStockMath.js';
 import { KEY5, NAME5, fiveStock, showsFive } from './pipe5.js';
 
@@ -87,8 +88,8 @@ export function initBillStockLines(app, { readStock, names }) {
         const savedInvoice = snap?.docType === 'INVOICE';
         const savedUse = {
             pvc5: savedInvoice ? billQty(saved, KEY5) : 0,
-            casing1: savedInvoice && usesPipe7(snap) ? Math.max(0, num(snap.pvc7Length)) : 0,
-            casing2: savedInvoice ? Math.max(0, num(snap.pvc10Length)) : 0
+            casing1: savedInvoice ? pipesUsed(saved).p1 : 0,
+            casing2: savedInvoice ? pipesUsed(saved).p2 : 0
         };
         const all = typedBores(st).length ? app.lastResult || st : st; // several bores: the pipes of all of them
         const nowUse = { pvc5: num(all.pvc5Length), casing1: num(all.pvc7Length), casing2: num(all.pvc10Length) };
@@ -99,7 +100,7 @@ export function initBillStockLines(app, { readStock, names }) {
                 savedUse: savedUse[key],
                 nowUse: nowUse[key],
                 quotation,
-                drillOnly: key === 'casing1' && st.pvc7Mode === 'drill',
+                drillOnly: (key === 'casing1' && st.pvc7Mode === 'drill') || !ourPipe(st, key),
                 pipeFt: stockSettings(app.brand).pipeFt
             });
             line.hidden = !r;

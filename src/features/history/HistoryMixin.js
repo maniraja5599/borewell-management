@@ -10,6 +10,7 @@ import { getCurrentRig, currentUser, can, isOwnerOrLocal } from '../../cloud/acc
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
 import { findLikelyDuplicateBill, showDuplicateBillSheet, showFutureDateSheet } from '../bill/duplicateBill.js';
 import { applyAgentBooking } from '../agents/agentBill.js';
+import { applyHire } from '../hire/hireBill.js';
 import { TRASH_SVG } from '../../ui/icons.js';
 import { askOwner, canAsk } from '../approvals/approvals.js';
 import { advanceModeFields, advancePaidByOf } from '../bill/advanceMode.js';
@@ -224,6 +225,7 @@ export class HistoryMixin {
                 if (removedPaymentIds.length) this.history[idx].removedPaymentIds = [...new Set(removedPaymentIds)];
                 else delete this.history[idx].removedPaymentIds;
                 applyAgentBooking(this, this.history[idx]); // agent + his commission payment (features/agents)
+                applyHire(this, this.history[idx]); // what the hired rig costs us (features/hire)
                 this.syncBillPaymentSnapshot(this.history[idx]);
                 const overpaid = this.getBillOverpaidAmount(this.history[idx]);
                 this.saveToStorage(STORAGE_KEYS.history, this.history, []); // replaced, not edited in place
@@ -293,6 +295,7 @@ export class HistoryMixin {
         const me = currentUser();
         if (me) record.createdBy = { id: me.id, name: me.name, role: me.role };
         applyAgentBooking(this, record); // booked through an agent (features/agents)
+        applyHire(this, record); // drilled by a hired rig (features/hire)
         this.syncBillPaymentSnapshot(record);
 
         this.history.unshift(record);

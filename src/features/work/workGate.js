@@ -11,6 +11,7 @@ import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { openWorkPage, canWork, takesWork } from './workPage.js';
+import { isAgent } from '../hire/hireStore.js';
 import { askOwner, canAsk, onAllowed } from '../approvals/approvals.js';
 
 const FROM_KEY = 'drillrig_workgate_from';
@@ -59,7 +60,7 @@ function gateFrom() {
 
 /** The bill stopping a new bill on this phone right now, or null. */
 export function pendingGate(app) {
-    if (!gateOn(app?.brand) || !canWork()) return null;
+    if (!gateOn(app?.brand) || !canWork() || isAgent(app)) return null;
     const rig = multiRig() ? getCurrentRig()?.id : null;
     return gateBill(app?.history || [], { from: gateFrom(), skipped: readSkipped(), onRig: (b) => !rig || billRigId(b) === rig });
 }

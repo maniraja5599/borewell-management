@@ -12,6 +12,7 @@ import { slot3d } from '../../ui/icons3d.js';
 import { formatDocNo, getAccess, getCurrentRig, prefixTaken, visibleRigs } from '../../cloud/access.js';
 import { openGstinSheet } from '../bill/gstGate.js';
 import { openSampleBill } from '../onboarding/sampleBill.js';
+import { openWorkAs, workAsText } from '../hire/workAs.js';
 import { openUpiQr, upiKind } from './upiQr.js';
 
 export const BILL_NOTES = [['Thank you !', 'Thank you !'], ['Thank you for your business!', 'Thank you for your business!'], ['Thank you ! Makers Of Green India !', 'Makers of Green India'], ['', 'No note']];
@@ -35,6 +36,7 @@ export function companyRows(app) {
     const upi = upiKind(b.upiId);
     return [
         ['name', 'building-2', 'Name and slogan', oneLine(b.companyName), 'Your business name'],
+        ['work', 'rig', 'What do you do?', workAsText(app), ''],
         ['contact', 'phone-user', 'Phone and address', [phoneParts(b.phones, b.phoneCountryCode || '+91').join(', '), oneLine(b.address)].filter(Boolean).join(' · '), 'Customers call this number'],
         ['numbers', 'receipt', 'Bill numbers', `Next bill ${next.bill} · quotation ${next.quote}`, ''],
         ['gst', 'percent', 'GST number', oneLine(b.gstNumber), 'Only if you are registered'],
@@ -59,7 +61,7 @@ export function initCompanyPage(app) {
     const OPEN = {
         name: () => openName(app), contact: () => openContact(app), numbers: () => openNumbers(app),
         gst: () => openGstinSheet(app, () => app.showToast?.('✅ GST number saved'), { edit: true }),
-        upi: () => openUpiQr(app), note: () => openNote(app)
+        work: () => openWorkAs(app), upi: () => openUpiQr(app), note: () => openNote(app)
     };
     app.openCompanyPart = (key) => OPEN[key]?.();
 

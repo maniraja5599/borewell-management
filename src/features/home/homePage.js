@@ -25,6 +25,8 @@ import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
 import { moneyFor, profitSum, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
 import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
+import { isAgent, showsHire } from '../hire/hireStore.js';
+import { payRigsCard, profitCard } from '../hire/agentHome.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { billOf, subOf } from '../onboarding/finishBill.js';
 import { viewOnlyLine } from '../../ui/viewOnly.js';
@@ -144,6 +146,7 @@ export function initHome(app) {
                 onclick: () => (key === 'pvc5' ? openFivePipes : openPipeStock)(app, { rigId: lowAt?.r.id ?? rigs[0]?.id })
             }));
         }
+        if (isAgent(app)) return out.slice(1); // no diesel, bits or hammers of his own
         // Bits (size) and hammers (feet)
         const ids = new Set(visibleRigs().map((r) => r.id));
         const tools = readTools();
@@ -360,12 +363,13 @@ export function initHome(app) {
             ]));
             return;
         }
+        const agent = isAgent(app) && isOwnerOrLocal(); // hires rigs: his month is the profit card (canvas 23 Dec 2026)
         const dues = duesSummary(d.bills, ymd());
         panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
             noticeBar(),
             viewOnlyLine(),
-            todayCard(d, owner),
-            chartCard(d, owner),
+            agent ? profitCard(app, d, st.month, setMonth) : todayCard(d, owner),
+            agent ? null : chartCard(d, owner),
             el('div', { class: 'hm-card hm-collect' }, [
                 el('button', { type: 'button', class: 'hm-due', onclick: () => openDues(dues) }, [
                     ic3('hand-coins'),
@@ -378,8 +382,9 @@ export function initHome(app) {
                 ]),
                 ...dues.customers.slice(0, 2).map((x) => dueRow(x))
             ]),
+            showsHire(app) ? payRigsCard(app) : null,
             cashCard(d),
-            can('stock') ? el('div', { class: 'hm-card hm-stock' }, [el('small', { class: 'hm-lbl', text: 'Stock & tools' }), ...stockRows()]) : null,
+            can('stock') ? el('div', { class: 'hm-card hm-stock' }, [el('small', { class: 'hm-lbl', text: isAgent(app) ? 'My pipes' : 'Stock & tools' }), ...stockRows()]) : null,
             owner ? referRow(d) : null,
             isViewer() ? null : el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') }),
             el('a', { class: 'hm-full', href: 'dashboard.html', text: 'Full report ›' })
@@ -440,7 +445,7 @@ export function initHome(app) {
         let t = 0;
         new MutationObserver(() => { clearTimeout(t); t = setTimeout(render, 300); }).observe(box2, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
     }
-    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
+    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:dealers-changed', 'drillrig:work-as', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
     // Phone back from another page (Full report, a website): open where the person left, not Home (owner, 23 Dec 2026).
     const came = cameBackTo();

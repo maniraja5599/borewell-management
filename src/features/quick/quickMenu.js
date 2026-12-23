@@ -13,6 +13,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { openTools } from '../tools/toolsUI.js';
+import { isAgent } from '../hire/hireStore.js';
 import { canSeeHome } from '../home/homePage.js';
 import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow } from './quickMath.js';
 
@@ -45,7 +46,7 @@ export function initQuickMenu(app) {
     const tab = () => document.querySelector('.tab-panel.active')?.id || '';
     const pages = () => {
         const list = (app.menuPages?.() || []).map((p) => ({ name: p.title, ic: p.ic, open: p.open }));
-        if (FEATURES.pipeStock && can('stock')) {
+        if (FEATURES.pipeStock && can('stock') && !isAgent(app)) { // an agent has no bits and hammers
             const at = list.findIndex((p) => p.name === 'Stock');
             list.splice(at < 0 ? list.length : at + 1, 0, { name: 'Tools', ic: 'hammer', open: () => { noteOpen('Tools'); openTools(app); } });
         }

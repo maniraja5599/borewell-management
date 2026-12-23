@@ -30,6 +30,7 @@ import './styles/gst-bills.css'; // Bills › GST tab + GST filing download (21 
 import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
 import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / Rate, slab line, pipes, Re-Bore, keypad box (21 Dec 2026)
 import './styles/play-invite.css'; // Play Store launch invite (22 Dec 2026)
+import './styles/hire.css'; // rigs I hire, rig cost, what do you do (23 Dec 2026)
 import './styles/ledger.css'; // staff account, dealers, who gave, purchase payment (22 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026, loaded last)
@@ -83,6 +84,8 @@ import { initManyBores } from './features/bill/manyBores.js';
 import { initRateSheet } from './features/bill/rateSheet.js';
 import { initBrandLogo } from './ui/brandLogo.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
+import { initHireBill, openBillHire } from './features/hire/hireBill.js';
+import { openHires } from './features/hire/hireUI.js';
 import { initUnits, readVehicles } from './features/units/unitsUI.js';
 import { initMoneyLine } from './features/money/moneyUI.js';
 import { initPayReminder } from './features/pay/payUI.js';
@@ -158,6 +161,7 @@ async function boot() {
         step('initRigBar', () => { initRigBar(window.boreBillApp); watchRigs(window.boreBillApp); });
         step('initStockUI', () => { if (FEATURES.pipeStock) initStockUI(window.boreBillApp); });
         step('initAgents', () => { if (FEATURES.agents) initAgents(window.boreBillApp); }); // agents / brokers: New Bill booking, Customers → Agents
+        step('initHireBill', () => { const a = window.boreBillApp; initHireBill(a); a.openHires = () => openHires(a); a.openBillHire = (id) => openBillHire(a, id); }); // agents who hire a rig: rig cost on a bill, their account (23 Dec 2026)
         step('initScrollLock', () => { initScrollLock(); }); // popup open = the page behind it does not scroll (16 Dec 2026)
         step('initAppFeel', () => { initAppFeel(); }); // installed app: long press = no browser link menu / word selection
         step('initCustSuggest', () => { initCustSuggest(window.boreBillApp); }); // Add Customer: name / mobile / place suggestions

@@ -12,10 +12,12 @@
 // Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
 // money, counted only under All rigs.
 import { boreCount } from '../../core/bores.js';
+import { isHired } from '../../core/hired.js';
 import { isInvoice, billDay, totalOf, dueOf, customerOf } from '../report/reportMath.js';
 
 export const SPEND_GROUPS = Object.freeze([
     { key: 'diesel', label: 'Diesel', ic: '⛽' },
+    { key: 'hire', label: 'Rigs I hire', ic: '🤝' },
     { key: 'wages', label: 'Wages & advances', ic: '👷' },
     { key: 'emi', label: 'Loan EMI', ic: '🏦' },
     { key: 'service', label: 'Service & spares', ic: '🔧' },
@@ -44,15 +46,16 @@ export function groupOf(e) {
     const c = String(e.category || '');
     if (c === 'diesel_bunk') return 'diesel'; // diesel taken on credit, paid now
     if (c === 'loan_emi') return 'emi';
+    if (c === 'rig_hire') return 'hire'; // paid to a rig we hire
     if (c === 'vehicle_papers') return 'papers';
     if (c === 'vehicle_service' || c === 'service' || c === 'spares') return 'service';
     return 'other';
 }
 
 const billRig = (b, defaultRig) => b.rigId || defaultRig || null;
-/** rig: null = all rigs. */
-const billIn = (b, rig, defaultRig) => !b?.deleted && isInvoice(b) && (rig === null || billRig(b, defaultRig) === rig);
-const cashIn = (e, rig) => rig === null || (e.rigId || null) === rig;
+/** rig: null = all rigs. A bore drilled by a hired rig, and its hire, are never the money of one of our own rigs. */
+const billIn = (b, rig, defaultRig) => !b?.deleted && isInvoice(b) && (rig === null || (!isHired(b) && billRig(b, defaultRig) === rig));
+const cashIn = (e, rig) => rig === null || ((e.rigId || null) === rig && e.category !== 'rig_hire');
 
 /** Payments received on the days `on(day)` accepts, on the bills of this rig (date of the payment; old bills: bill day). */
 export function gotIn(bills, on, rig = null, defaultRig = null) {
@@ -68,6 +71,9 @@ export function gotIn(bills, on, rig = null, defaultRig = null) {
     }
     return Math.round(got);
 }
+
+/** Money of this bill the party gave straight to a hired rig, on the days `on(day)` accepts. */
+export const toRigIn = (b, on) => (Array.isArray(b?.payments) ? b.payments : []).reduce((t, p) => t + (p?.mode === 'Paid to rig' && on(String(p.date || '').slice(0, 10) || billDay(b)) ? Math.round(Number(p.amount) || 0) : 0), 0);
 
 /** GST on a bill (0 when it is not a GST bill). */
 const gstOf = (b) => (b?.snapshot?.gstEnabled ? Math.round(Number(b.snapshot.gstAmount) || 0) : 0);
@@ -85,6 +91,8 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
         const g = groupOf(e);
         if (g && cashIn(e, rig) && monthOf(e.date) === month) groups[g] += Math.round(Number(e.amount));
     }
+    // The party paid the hired rig straight: it is in Got, and it left again to the rig.
+    for (const b of bills) if (billIn(b, rig, defaultRig)) groups.hire += toRigIn(b, (d) => monthOf(d) === month);
     // Stock moved between rigs: + on the rig that got it, − on the rig that gave it.
     const moved = Math.round(cash.reduce((t, e) => (e && !e.deleted && e.type === 'move' && cashIn(e, rig) && monthOf(e.date) === month ? t + (Number(e.amount) || 0) : t), 0));
     const spent = Object.values(groups).reduce((t, n) => t + n, 0) + moved;

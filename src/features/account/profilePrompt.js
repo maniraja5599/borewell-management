@@ -6,6 +6,7 @@ import { getCurrentAccount } from '../../cloud/auth.js';
 import { readMyPhone, saveMyPhone } from './myNumber.js';
 import { getRole } from '../../cloud/access.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
+import { workAsCards } from '../hire/workAs.js';
 import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
 
 /** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
@@ -121,7 +122,17 @@ function show(app, acc, { needName, needPhone }) {
         // (25 of 92 members had skipped the number, Dec 2026).
         el('div', { class: 'sw-actions' }, [saveBtn])
     ]);
-    const overlay = el('div', { class: 'sw-overlay', id: 'profilePromptOverlay' }, [card]);
+    // A new business first says what it does (owner, 23 Dec 2026): an agent who hires rigs sees no rig pages.
+    let workAs = 'rig';
+    const nextBtn = el('button', { type: 'button', class: 'sw-btn primary', text: 'Next' });
+    const first1 = needName ? el('div', { class: 'sw-card pp-card', id: 'ppWorkAs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ppWorkTitle' }, [
+        el('h2', { id: 'ppWorkTitle', class: 'sw-title', text: 'What do you do?' }),
+        el('p', { class: 'sw-sub', text: 'The app shows only what you need. You can change it later in Menu › Company profile.' }),
+        workAsCards(workAs, (k) => { workAs = k; }),
+        el('div', { class: 'sw-actions' }, [nextBtn])
+    ]) : null;
+    const overlay = el('div', { class: 'sw-overlay', id: 'profilePromptOverlay' }, [first1 || card]);
+    nextBtn.addEventListener('click', () => { overlay.replaceChildren(card); nameIn.focus(); });
     const close = () => { open = false; overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 250); };
     const fail = (msg, input) => { error.textContent = msg; if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); } };
 
@@ -149,11 +160,12 @@ function show(app, acc, { needName, needPhone }) {
                 }
             }
             if (needName) {
-                const patch = { companyName: name };
+                const patch = { companyName: name, ...(workAs !== 'rig' ? { workAs } : {}) };
                 if (needPhone && !String(app.brand?.phones || '').trim()) patch.phones = phoneIn.value.replace(/\D/g, '').slice(-10);
                 if (placeIn && placeIn.value.trim()) patch.address = placeIn.value.trim();
                 app.saveCompany(patch, { numbers: true });
                 app.fitHeaderTitles?.();
+                if (workAs !== 'rig') window.dispatchEvent(new CustomEvent('drillrig:work-as'));
             }
             // Mobile not saved (offline): the name is kept, the number is asked next time.
             if (phoneSaved) { try { storage.setRaw(doneKey(acc.id), '1'); } catch { /* ignore */ } }
@@ -184,5 +196,5 @@ function show(app, acc, { needName, needPhone }) {
 
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add('show'));
-    setTimeout(() => (needName ? nameIn : phoneIn).focus(), 300);
+    if (!first1) setTimeout(() => phoneIn.focus(), 300);
 }

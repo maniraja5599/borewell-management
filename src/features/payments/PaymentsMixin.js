@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { RIG_MODE } from '../hire/hireMath.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { can, currentUser, isOwnerOrLocal } from '../../cloud/access.js';
 import { paymentEditCheck, paymentEditSettings } from './paymentEditRules.js';
@@ -501,7 +502,10 @@ export class PaymentsMixin {
             return;
         }
 
-        const picked = this.rpmModes?.get() || 'Cash';
+        // The party gave it straight to the hired rig (features/hire): not cash or bank of ours.
+        const toRig = rawAmt > 0 ? this.rpmToRig?.() || null : null;
+        const chip = this.rpmModes?.get() || 'Cash';
+        const picked = toRig ? RIG_MODE : chip === RIG_MODE ? 'Cash' : chip;
         const remark = String(document.getElementById('rpmNoteInput')?.value || '').trim().slice(0, 120);
         // A mode the owner added as "cash in hand" counts in Expenses & cash like Cash does.
         const inHand = (m) => m !== 'Cash' && modeIsCash(this.brand, m);
@@ -531,6 +535,7 @@ export class PaymentsMixin {
         if (rawDisc > 0) entry.discount = rawDisc;
         if (remark) entry.note = remark;
         if (inHand(mode)) entry.inHand = true;
+        if (toRig) entry.toRig = toRig;
         // Who took it: cash a manager collects counts in their cash in hand (Expenses & cash).
         const me = currentUser();
         if (me) entry.by = { id: me.id, name: me.name || '' };
@@ -730,6 +735,7 @@ export class PaymentsMixin {
         entry.amount = amount;
         entry.mode = amount > 0 ? (mode || oldMode) : 'Discount';
         if (entry.mode !== 'Cash' && modeIsCash(this.brand, entry.mode)) entry.inHand = true; else delete entry.inHand;
+        if (entry.mode === RIG_MODE && item.hire?.id) entry.toRig = item.hire.id; else delete entry.toRig;
         if (!entry.isAdvance && !entry.agentCommission) { if (note) entry.note = note; else delete entry.note; }
         if (discount > 0) entry.discount = discount; else delete entry.discount;
         if (entry.isAdvance && item.snapshot) item.snapshot.initialAdvanceAmount = amount;

@@ -79,7 +79,7 @@ describe('several bores on one bill', () => {
     it('bits, hammers and the top bar count its bores too', () => {
         expect([boresBetween(r, 0, 1000), boresBetween(r, 0, 150), boresBetween(r, 150, 450), boresBetween(r, 500, 1000), boresBetween({ totalDepth: 600 }, 0, 600)]).toEqual([3, 1, 2, 1, 1]);
         const b = { id: 'b', billDate: '2026-12-23', snapshot: r, work: { bits: [{ toolId: 'k1', mm: 165 }, { toolId: 'k2', mm: 164, atFt: 500 }], hammerId: 'h' } };
-        expect(toolFeet([{ id: 'k', tool: 'bit' }], [b]).k).toEqual({ feet: 1000, bores: 3 });
+        expect(toolFeet([{ id: 'k', tool: 'bit' }], [{ ...b, work: null }]).k).toEqual({ feet: 1000, bores: 3 });
         const u = toolUsage([b]);
         expect([u.h, u.k1, u.k2].map((x) => [x.feet, x.bores])).toEqual([[1000, 3], [500, 2], [500, 1]]);
     });

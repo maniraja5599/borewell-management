@@ -7,6 +7,7 @@
 //   Casing: 1–4 pipe buttons, the bill's rate for this pipe, the stock line
 import { el, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
+import { fastBtn } from '../../ui/fastBtn.js';
 import { stockSettings } from '../stock/stockMath.js';
 import { SMALL_DIA, SMALL_START_FT, rateStep, stepDepth } from '../../core/boreSize.js';
 
@@ -33,23 +34,6 @@ function padSpec(app, id) {
         case 'advancePaidAmount': return { title: 'Advance received', pre: '₹', step: 1000, max: 7, zeroEmpty: true, sub: '', ic: 'hand-coins', advance: true };
         default: return null;
     }
-}
-
-/** A key that works on finger-down (no wait for the finger to lift); mouse / keyboard still click. */
-function fastBtn(b, fn) {
-    b.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' || e.button > 0) return;
-        e.preventDefault();
-        b.classList.add('is-hit');
-        setTimeout(() => b.classList.remove('is-hit'), 140);
-        fn();
-    });
-    b.addEventListener('click', (e) => {
-        if (e.detail > 0 && b.dataset.touched) return; // a finger: already done on finger-down
-        fn();
-    });
-    b.addEventListener('touchstart', () => { b.dataset.touched = '1'; }, { passive: true });
-    return b;
 }
 
 /** Opens the keypad box for one bill box. Returns the sheet, or null. */

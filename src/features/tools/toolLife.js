@@ -6,15 +6,17 @@
 // limits (Bits & Hammers › Limits). Warn at 85% (owner can change).
 import { billDay } from '../stock/stockMath.js';
 import { seesRig } from '../../cloud/access.js';
-import { boreCount, newFeet } from '../../core/bores.js';
+import { boreCount, boresBetween, newFeet } from '../../core/bores.js';
+import { isHired } from '../../core/hired.js';
 import { unseen } from '../../cloud/moved.js';
+import { boreSegments } from '../work/workMath.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 /** Feet one final bill adds to a tool of this size (0 for quotations / deleted bills). */
 export function billFeet(bill, size = '6.5') {
     const s = bill?.snapshot;
-    if (!s || bill.deleted || (s.docType || 'QUOTATION') !== 'INVOICE') return 0;
+    if (!s || bill.deleted || isHired(bill) || (s.docType || 'QUOTATION') !== 'INVOICE') return 0;
     if (size !== '9') return newFeet(s);
     const total = Math.max(0, num(s.totalDepth));
     const old = s.drillingType === 'repair' ? Math.min(Math.max(0, num(s.oldBoreDepth)), total) : 0;
@@ -31,18 +33,43 @@ const inPause = (t, day) => (t.pauses || []).some((p) => p && day >= p.from && d
 /** Feet it ran on the rigs before, when this phone cannot see their bills (a manager's phone; cloud/moved.js). */
 export const feetBefore = (t, sees = seesRig) => unseen(t, sees).reduce((s, a) => s + num(a.ft), 0);
 
+/** { [toolId]: { feet, bores } } of the kind picked in this bore's work details, each from its own depth; null = nothing picked. */
+function pickedFeet(segs, kind, snap) {
+    let out = null;
+    for (const s of segs) {
+        if (s.kind !== kind || !s.toolId) continue;
+        out = out || {};
+        const x = out[s.toolId] || (out[s.toolId] = { feet: 0, bores: 0 });
+        x.feet += Math.max(0, s.to - s.from);
+        x.bores = Math.max(x.bores, boresBetween(snap, s.from, s.to));
+    }
+    return out;
+}
+
 /**
+ * Work details say which bit and hammer drilled (owner, 23 Dec 2026): only those get the feet, a changed
+ * one from its depth. A bore without work details counts for everything in use on the rig, as before.
+ * from = only bills of this day or later.
+ *
  * Feet and bores per tool id: { [id]: { feet, bores } }.
  * sameRig(bill, tool) says whether a bill belongs to the tool's rig.
  */
-export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig } = {}) {
+export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig, from = '' } = {}) {
     const out = {};
     const list = (tools || []).filter(Boolean);
     for (const t of list) out[t.id] = { feet: feetBefore(t, sees), bores: unseen(t, sees).reduce((s, a) => s + num(a.bores), 0) };
     for (const b of Array.isArray(bills) ? bills : []) {
         if (!b?.snapshot || b.deleted || (b.snapshot.docType || 'QUOTATION') !== 'INVOICE') continue;
         const day = billDay(b);
+        if (from && day < from) continue;
+        const segs = b.work && !isHired(b) ? boreSegments(b) : [];
+        const picked = { bit: pickedFeet(segs, 'bit', b.snapshot), hammer: pickedFeet(segs, 'hammer', b.snapshot) };
         for (const t of list) {
+            const p = t.tool === 'hammer' && t.size === '9' ? null : picked[t.tool];
+            if (p) { // also when the bore was before the day it was entered in the app
+                if (p[t.id]?.feet > 0 && day <= endOf(t) && !inPause(t, day) && sameRig(b, t)) { out[t.id].feet += p[t.id].feet; out[t.id].bores += p[t.id].bores; }
+                continue;
+            }
             if (day < startOf(t) || day > endOf(t) || inPause(t, day) || !sameRig(b, t)) continue;
             const ft = billFeet(b, t.tool === 'hammer' ? t.size : '6.5');
             if (ft <= 0) continue;

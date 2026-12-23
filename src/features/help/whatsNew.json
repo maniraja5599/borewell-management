@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.117.0",
+        "date": "2026-12-23",
+        "headline": "For agents who hire a rig",
+        "items": [
+            {
+                "icon": "rig",
+                "title": "Rigs I hire",
+                "text": "Take bores and call a rig? Menu, Company profile, What do you do? Then every bill shows what to pay the rig and your profit. The party never sees it."
+            },
+            {
+                "icon": "rig",
+                "title": "Add rig, then its vehicles",
+                "text": "Rigs & vehicles now adds only a rig. Tap the rig to add its lorry, support vehicle and compressor."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "Work details",
+                "text": "The other operator is picked for the next bore. Feet go only to the bit and hammer you picked; a changed one counts from its depth."
+            }
+        ]
+    },
+    {
         "version": "2.116.0",
         "date": "2026-12-23",
         "headline": "5\" pipe stock and quicker 4.75\" bills",

@@ -4,7 +4,9 @@ import { can, isOwnerOrLocal, seesLikeOffice } from '../../cloud/access.js';
 import { canExpense } from '../cash/payPart.js';
 import { cleanName, dealerBooks, findBook, makeDealer } from './dealerMath.js';
 
-export const readDealers = () => storage.getList(STORAGE_KEYS.dealers) || [];
+/** The whole saved list. Rigs we hire (hire/hireStore.js) live in it too, so every save starts from this one. */
+export const readRawDealers = () => storage.getList(STORAGE_KEYS.dealers) || [];
+export const readDealers = () => readRawDealers().filter((d) => d?.hire !== true);
 export const canDealers = () => can('stock');
 /** Money of a dealer needs the payments too: without Expenses the "to pay" would be wrong, so it is not shown. */
 export const dealerMoney = () => canExpense();
@@ -27,8 +29,7 @@ export function saveDealer(app, input, book = null) {
     const list = readDealers();
     const r = makeDealer(input, { existing: book?.rec || null, was: book && !book.rec ? book.name : '', dealers: list });
     if (r.error) return r;
-    const next = list.some((d) => d?.id === r.dealer.id) ? list.map((d) => (d?.id === r.dealer.id ? r.dealer : d)) : [r.dealer, ...list];
-    if (!saveList(app, next)) return { error: 'Could not save. Try again.' };
+    if (!putDealer(app, r.dealer)) return { error: 'Could not save. Try again.' };
     return r;
 }
 /** Hide a dealer we do not buy from now, or show again. A shop that was only a name gets its record. */
@@ -38,10 +39,14 @@ export function hideDealer(app, book, hidden) {
     const made = book.rec ? { dealer: { ...book.rec, updatedAt: new Date().toISOString() } } : makeDealer({ name: cleanName(book.name), phone: '', sells: book.sells }, { was: book.name, dealers: list });
     if (made.error) return made;
     if (hidden) made.dealer.hidden = true; else delete made.dealer.hidden;
-    const next = list.some((d) => d?.id === made.dealer.id) ? list.map((d) => (d?.id === made.dealer.id ? made.dealer : d)) : [made.dealer, ...list];
-    return saveList(app, next) ? made : { error: 'Could not save. Try again.' };
+    return putDealer(app, made.dealer) ? made : { error: 'Could not save. Try again.' };
 }
-export const removeDealer = (app, id) => saveList(app, readDealers().filter((d) => d?.id !== id));
+export const removeDealer = (app, id) => saveList(app, readRawDealers().filter((d) => d?.id !== id));
+/** Save one record: in its old place, or on top when it is new. */
+export function putDealer(app, rec) {
+    const list = readRawDealers();
+    return saveList(app, list.some((d) => d?.id === rec.id) ? list.map((d) => (d?.id === rec.id ? rec : d)) : [rec, ...list]);
+}
 
 function saveList(app, list) {
     const ok = app?.saveToStorage ? app.saveToStorage(STORAGE_KEYS.dealers, list) : (storage.setList(STORAGE_KEYS.dealers, list), true);

@@ -9,6 +9,8 @@
 // They keep their date in `day`, not `date`, so the pipe maths (and older app versions, which only
 // read entries with a `date`) never count them.
 import { billDay, buyMarks } from './stockMath.js';
+import { PVC5_NAME } from '../../core/boreSize.js';
+import { ourPipe } from '../../core/hired.js';
 
 export const ITEM_KINDS = { opening: 'On the rig at the start', purchase: 'Bought', adjust: 'Count changed' };
 /** Work, not things: never kept in stock. */
@@ -56,6 +58,7 @@ export function makeItemEntry({ kind, name, unit = 'nos', qty, day, rigId, note,
 /** How many of an item a final bill used (an item row with no qty counts as 1). */
 export function billQty(bill, key) {
     let q = 0;
+    if (key === itemKey(PVC5_NAME) && !ourPipe(bill, 'pvc5')) return 0; // the 5" pipe was the hired rig's
     for (const it of Array.isArray(bill?.snapshot?.extraItems) ? bill.snapshot.extraItems : []) {
         if (itemKey(it?.name) !== key) continue;
         const qty = num(it.qty);

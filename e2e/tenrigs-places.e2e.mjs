@@ -84,7 +84,6 @@ await step('T11 letters: two rigs never get the same bill numbers', async () => 
     check('T11a 12 cards, each with its letters', cards.length === 12 && /SM-1/.test(cards[0]) && /R10-1/.test(cards[9]), cards);
     await shot('t11-rigs'); await fits('Rigs & vehicles');
     await top((s) => s.querySelector('.un-addrig').click()); await wait(350);
-    await app(() => document.querySelector('.tr-tile[data-go="rig"]').click()); await wait(350);
     check('T11b a new rig gets free letters', await app(() => document.getElementById('arPrefix').value) === 'R13');
     await typeIn('#arName', 'Rig 13'); await typeIn('#arPrefix', 'r5');
     await top((s) => s.querySelector('.tt-head-save').click()); await wait(300);

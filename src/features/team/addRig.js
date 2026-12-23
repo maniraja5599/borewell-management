@@ -9,9 +9,6 @@ import { slot3d } from '../../ui/icons3d.js';
 
 export const canAddRig = () => hasRigs() && (getRole() || 'owner') === 'owner';
 
-/** One short line for the "+ Add" choice. */
-export const newRigShort = (now = Date.now()) => (isEarlyAccess(now) ? `Extra charge later. Free now, till ${earlyAccessEndLabel()}.` : 'Extra charge for each rig');
-
 /** What a new rig costs, in the same words on every screen that can add one. */
 export function newRigPlanLine(now = Date.now()) {
     const price = PLANS.pricePerRigMonthlyInr ? ` Then ₹${PLANS.pricePerRigMonthlyInr}/month per rig.` : '';
@@ -46,7 +43,7 @@ export function openAddRig(app, { onDone = null } = {}) {
                     sheet.close();
                     app?.showToast?.('Rig added');
                     window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'));
-                    onDone?.();
+                    onDone?.(data);
                 } catch (err) {
                     sheet.say(err.message);
                 } finally { busy = false; }

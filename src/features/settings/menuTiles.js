@@ -8,6 +8,9 @@ import { has3d, svg3d } from '../../ui/icons3d.js';
 import { slabLadderEnd } from '../../core/slabEngine.js';
 import { agentsAllowed, getAgents } from '../agents/agentStore.js';
 import { agentsTotals } from '../agents/agentMath.js';
+import { isAgent, showsHire } from '../hire/hireStore.js';
+import { hireSub, openHires } from '../hire/hireUI.js';
+import { readWorkers } from '../workers/workersUI.js';
 import { canDealers } from '../dealers/dealerStore.js';
 import { dealersNow, dealersSub, openDealers } from '../dealers/dealersUI.js';
 import { canSeeVehicles, readVehicles, unitRigs } from '../units/unitsUI.js';
@@ -94,7 +97,9 @@ export function initMenuTiles(app) {
         renderPlan();
         app.renderProfileHero?.(); // company name / logo may have changed
         const tiles = [];
-        const money = app.openMoney ? moneyTileSub(app) : null;
+        // An agent has no rig of its own: rig pages, work log and brokers stay out of the way (23 Dec 2026).
+        const agent = isAgent(app);
+        const money = app.openMoney && !agent ? moneyTileSub(app) : null; // the agent's profit is on Home
         if (money) tiles.push(tile('trending-up', 'is-green', 'Money', money, () => app.openMoney()));
         // Customers: out of the bottom bar into the Menu (owner pick A, 19 Dec 2026: Home took its place).
         if (!isViewer() || canSeeBills()) { const n = (app.customers || []).length; tiles.push(tile('users', 'is-blue', 'Customers', n ? `${n} customer${n === 1 ? '' : 's'} · dues, bores, call` : 'Your customers and their dues', () => app.switchTab('tab-customers'))); }
@@ -103,7 +108,8 @@ export function initMenuTiles(app) {
             const end = slabLadderEnd(app.rates) || 0;
             tiles.push(tile('calculator', 'is-green', 'Rates & slabs', `${p?.name || 'Standard'}${end ? ` · to ${end.toLocaleString('en-IN')} ft` : ''}`, () => app.switchTab('tab-rates')));
         }
-        if (agentsAllowed() && app.openAgentsList) {
+        if (showsHire(app)) tiles.push(tile('rig', 'is-orange', 'Rigs I hire', hireSub(app), () => openHires(app)));
+        if (agentsAllowed() && app.openAgentsList && (!agent || getAgents().length)) {
             const agents = getAgents();
             const t = agents.length ? agentsTotals(agents, app.history || []) : null;
             const sub = !agents.length ? 'Brokers who bring bores' : t.weOwe > 0 ? `${agents.length} · we owe ${app.formatINR(t.weOwe)}` : `${agents.length} agent${agents.length === 1 ? '' : 's'} · commission`;
@@ -119,15 +125,15 @@ export function initMenuTiles(app) {
         // The tile opens Team; the big card above it said the same thing twice (owner, 15 Dec 2026).
         if (team) team.classList.toggle('is-tiled', !team.hidden);
         // Staff and Expenses & cash (owner Q2-A, Q3-A, 16 Dec 2026).
-        if (can('workers')) tiles.push(tile('hard-hat', 'is-blue', 'Staff', staffTileSub(), () => openStaff(app)));
+        if (can('workers') && (!agent || readWorkers().length)) tiles.push(tile('hard-hat', 'is-blue', 'Staff', staffTileSub(), () => openStaff(app)));
         if (can('expenses')) tiles.push(tile('wallet', 'is-green', 'Expenses', myCashLine(app), () => openCash(app)));
         // Work log (owner pick 4, 16 Dec 2026): every Final bill with its work details.
-        if (FEATURES.workDetails && canWork()) {
+        if (FEATURES.workDetails && canWork() && !agent) {
             const n = workLogPending(app);
             tiles.push(tile('clipboard-list', 'is-amber', 'Work log', n ? `${n} bill${n === 1 ? ' needs' : 's need'} details` : 'Every bore · operator, hours, bit', () => openWorkLog(app)));
         }
         if (FEATURES.pipeStock && canSeeStock() && app.openStock) tiles.push(tile('stock', 'is-orange', 'Stock', stockTileSub(app), () => app.openStock()));
-        if (canSeeVehicles() && app.openVehicles) {
+        if (canSeeVehicles() && app.openVehicles && !agent) {
             const n = readVehicles().filter((v) => v && !v.unit && !v.deleted).length;
             const rigs = unitRigs().length;
             tiles.push(tile('rig', 'is-orange', 'Rigs & vehicles', `${rigs} rig${rigs === 1 ? '' : 's'} · ${n ? `${n} vehicle${n === 1 ? '' : 's'}` : 'add your vehicles'}`, () => app.openVehicles()));
@@ -165,6 +171,8 @@ export function initMenuTiles(app) {
     const onTab = () => { if (document.getElementById('tab-brand')?.classList.contains('active') && box.isConnected) { try { render(); } catch { /* ignore */ } } };
     for (const ev of ['attendance', 'workers', 'cash', 'rewards']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
     window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key) || e.detail?.key === STORAGE_KEYS.history) onTab(); });
+    window.addEventListener('drillrig:work-as', () => app.renderMenuTiles());
+    window.addEventListener('drillrig:dealers-changed', onTab);
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } markSide(tabId); return r; };
     render();

@@ -461,17 +461,32 @@ export const HELP_TOPICS = [
         go: 'team', words: 'staff team manager office driver rig invite worker view only partner auditor accountant see permission'
     },
     {
+        id: 'hire', group: 'people', icon: 'rig', title: 'I hire a rig: rig cost, balance and my profit',
+        short: 'For agents who take a bore, call a rig and bill the party.',
+        steps: [
+            'Menu, Company profile, What do you do? Tap I am an agent, or Both if you also have your own rig.',
+            'Menu, Rigs I hire, Add a rig: name, mobile and your rate to that rig. Same per ft or Slab rates, bata and casing.',
+            'New Bill: bill the party as usual. In Rig cost choose the rig, and whose pipe it was. The app shows what to pay the rig and your profit. The party never sees this.',
+            'My pipe comes out of your Stock. Rig\'s pipe is added to what you pay the rig.',
+            'Party gave the money to the rig? Record the payment and tap The rig. You then have less to pay the rig.',
+            'Menu, Rigs I hire, tap the rig: every bore and payment. I paid notes your payment. Send account sends the list on WhatsApp without the party\'s price.'
+        ],
+        example: 'Party pays ₹67,000 for 500 ft. The rig takes ₹80 per ft and ₹2,000 bata = ₹42,000. Two of your pipes cost ₹10,000. Your profit is ₹15,000.',
+        ui: ['What do you do?', 'I am an agent', 'Rigs I hire', 'Add a rig', 'Same per ft', 'Slab rates', 'Rig cost', 'My pipe', "Rig's pipe", 'Who got the money?', 'The rig', 'I paid', 'Send account'],
+        go: null, words: 'agent broker hire rig rent owner commission profit balance pay party vadagai'
+    },
+    {
         id: 'rigs', group: 'setup', icon: 'rig', title: 'Rigs and vehicles',
         short: 'Add a rig, change its name, hide it. Add, edit, move or remove a vehicle.',
         steps: [
             'Tap Menu, then Rigs & vehicles. Tap a rig to see its vehicles.',
             'Tap ✏️ on a rig to change its name, lorry colour or bill prefix. Its support lorry gets the same colour.',
-            'Tap Add. A vehicle for a rig you have needs no plan. A new rig gets its own bill numbers and its own plan: an extra charge later, free now.',
+            'Tap Add rig for a new rig: it gets its own bill numbers and its own plan, an extra charge later, free now. Its vehicles are added inside it: tap the rig, then Add vehicle / machine. Vehicles need no plan.',
             'Not using a rig? Tap ✏️, then Hide this rig. Its bills stay. Hidden rigs → Show again brings it back.',
             'On a vehicle, ✏️ changes it. Which rig is it with? moves it to another rig. Remove this vehicle takes it out. A compressor has six colours to choose from.'
         ],
         example: 'Rig 2 is sold: open Rigs & vehicles, ✏️ on Rig 2, Hide this rig. Its old bills are still in Bills, and no new bill goes on it.',
-        ui: ['Rigs & vehicles', 'Add', 'Lorry colour', 'Compressor colour', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
+        ui: ['Rigs & vehicles', 'Add rig', 'Add vehicle / machine', 'Lorry colour', 'Compressor colour', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
         go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge colour color picture'
     },
     {

@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { isHired } from '../../core/hired.js';
 import { getAccess } from '../../cloud/access.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { buildSavedBillPaper } from './savedBillPaper.js';
@@ -57,7 +58,7 @@ export class BillDetailMixin {
             edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'
         };
         // Work details row under the status card (operator · hours · ft/hr · bit) — owner and managers.
-        const showWork = isInvoice && FEATURES.workDetails && canWork();
+        const showWork = isInvoice && !isHired(item) && FEATURES.workDetails && canWork();
         let workText = 'Compressor hours, operator, bit, hammer';
         if (showWork && item.work) {
             try { workText = workLine(item.work, snap); } catch { workText = 'Filled'; }

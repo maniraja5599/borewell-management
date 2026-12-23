@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setAccessFromServer, applyRig, getAccess, getCurrentRig, visibleRigs, clearAccess } from '../src/cloud/access.js';
 import { plansLine } from '../src/features/team/rigActions.js';
-import { newRigPlanLine, newRigShort } from '../src/features/team/addRig.js';
+import { newRigPlanLine } from '../src/features/team/addRig.js';
 import { upiKind, upiQrText } from '../src/features/settings/upiQr.js';
 import { moveValue, readAssets } from '../src/features/units/assetUI.js';
 import { storage, STORAGE_KEYS } from '../src/data/storage.js';
@@ -49,7 +49,6 @@ describe('rigs: rename, hide, show again', () => {
     });
     it('a new rig says: extra charge later, free now', () => {
         expect(newRigPlanLine(NOW_EA)).toMatch(/own plan\. Each rig will have an extra charge later\. Now it is free, till 31 March 2027/);
-        expect(newRigShort(NOW_EA)).toMatch(/Extra charge later\. Free now/);
         expect(newRigPlanLine(NOW_AFTER)).not.toMatch(/Now it is free/);
     });
 });

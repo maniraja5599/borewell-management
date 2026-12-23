@@ -12,6 +12,7 @@
 // "Tank now" (owner 2-A, 16 Dec 2026): a reading typed by hand (vehicle.tankReads) sets the level
 // at that moment; the count goes on from there.
 // Pure functions only.
+import { isHired } from '../../core/hired.js';
 import { dieselCost } from '../dealers/dealerMath.js';
 
 export const RIG_TANK = 400;
@@ -81,7 +82,7 @@ export function fillsOf(cash, vehicleId, { skipId = null } = {}) {
 /** Final bills of a rig as bores, oldest first: [{ at, day, hours (null = not noted), ft }]. on(rig, day): only those (a vehicle that moved). */
 export function boresOf(bills, { rigId = null, rigOf = (b) => b?.rigId || null, on = null } = {}) {
     return (Array.isArray(bills) ? bills : [])
-        .filter((b) => b && !b.deleted && b.snapshot?.docType === 'INVOICE' && (on ? on(rigOf(b), ymd(b.billDate || b.createdAt)) : !rigId || rigOf(b) === rigId) && ymd(b.billDate || b.createdAt))
+        .filter((b) => b && !b.deleted && !isHired(b) && b.snapshot?.docType === 'INVOICE' && (on ? on(rigOf(b), ymd(b.billDate || b.createdAt)) : !rigId || rigOf(b) === rigId) && ymd(b.billDate || b.createdAt))
         .map((b) => {
             const s = b.work?.compStart;
             const e = b.work?.compEnd;

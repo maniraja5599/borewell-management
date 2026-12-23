@@ -6,6 +6,7 @@
 //   { totals: [[label, value, tone]]   shown on screen and in the PDF boxes (values are ready text)
 //     cols: [{ label, w, t, x }]       t: 'date' | 'text' | 'money' | 'num'; x: true = Excel only
 //     rows: [[raw value]], foot: [raw value] or null, note, more: [{ name, cols, rows, foot }] }
+import { isHired } from '../../core/hired.js';
 import { boreCount, newFeet } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, paidOf, dueOf, paymentsOf } from '../report/reportMath.js';
 import { duesSummary } from '../home/homeMath.js';
@@ -214,7 +215,7 @@ export function staffReport({ workers = [], attendance = [], cash = [], worker =
 export function workReport({ bills = [], workers = [], tools = [], onRig = () => true, rigName = null, perHr = () => 0 }, r) {
     const name = new Map(workers.filter(Boolean).map((w) => [w.id, w.name || '']));
     const tool = new Map(tools.filter(Boolean).map((t) => [t.id, [t.brand, t.code].filter(Boolean).join(' ')]));
-    const list = bills.filter((b) => live(b) && isInvoice(b) && onRig(b) && inside(billDay(b), r)).sort(byDay(billDay, (b) => b.billNo)).map((b) => {
+    const list = bills.filter((b) => live(b) && isInvoice(b) && !isHired(b) && onRig(b) && inside(billDay(b), r)).sort(byDay(billDay, (b) => b.billNo)).map((b) => {
         const sp = boreSpeed(b.work, b.snapshot);
         const hours = sp.hours || 0;
         return { b, sp, hours, diesel: hours ? Math.round(hours * perHr(b)) : 0 };

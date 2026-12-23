@@ -10,6 +10,7 @@ import { FEATURES } from '../../config/features.js';
 import { can, onAccessChange } from '../../cloud/access.js';
 import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, agentOrder, itemKey, AGENT_PAY_ID, MODES } from './agentMath.js';
 import { normalizeExtraItems } from '../../core/slabEngine.js';
+import { isAgent } from '../hire/hireStore.js';
 import { getAgents, findAgent, agentsAllowed, bindAgentStore } from './agentStore.js';
 import { openAgentForm, initAgentsList, openAgentAccount } from './agentsUI.js';
 
@@ -329,7 +330,8 @@ let cardHost = null;
 
 function renderCard(app) {
     if (!cardHost) return;
-    const allowed = agentsAllowed();
+    // An agent's own app: the bores are his, so "who booked this bore?" is asked only if he added brokers.
+    const allowed = agentsAllowed() && (!isAgent(app) || Boolean(booking(app)) || getAgents().length > 0);
     cardHost.hidden = !allowed;
     if (!allowed) return;
     const b = booking(app);
@@ -562,6 +564,7 @@ export function initAgents(app) {
     // Saved bill pop-up: an "Agent" row under the status card.
     wrap('openBillDetailModal', (r, billId) => {
         if (!agentsAllowed()) return;
+        if (isAgent(app) && !getAgents().length) return;
         const item = (app.history || []).find((h) => h.id === billId);
         const status = document.querySelector('#bdmBodyContent .sbv-status');
         if (!item || !status) return;
@@ -583,5 +586,6 @@ export function initAgents(app) {
     initAgentsList(app);
     onAccessChange(() => renderCard(app));
     window.addEventListener('drillrig:agents-changed', () => renderCard(app));
+    window.addEventListener('drillrig:work-as', () => renderCard(app));
     renderCard(app);
 }

@@ -42,3 +42,20 @@ describe('bits & hammers life (A: feet from bills)', () => {
         expect(brandStats(tools, f, 'hammer', '6.5')).toEqual([{ brand: 'Mission', n: 2, avgFt: 11000, perFt: 3.45 }, { brand: 'Numa', n: 1, avgFt: 6000, perFt: 5 }]);
     });
 });
+
+describe('work details say which bit and hammer drilled (owner, 23 Dec 2026)', () => {
+    const w = (b, work) => ({ ...b, work });
+    const T = [
+        { id: 'k1', tool: 'bit', rigId: 'r1', status: 'active', purchasedOn: '2026-12-01' }, { id: 'k2', tool: 'bit', rigId: 'r1', status: 'active', purchasedOn: '2026-12-10' },
+        { id: 'h1', tool: 'hammer', size: '6.5', rigId: 'r1', status: 'active' }, { id: 'h2', tool: 'hammer', size: '6.5', rigId: 'r1', status: 'active' }
+    ];
+    it('only the picked ones get the feet; a changed bit from its depth; no work details = as before', () => {
+        const bills = [w(bill('2026-12-05', 500), { bits: [{ toolId: 'k1' }, { toolId: 'k2', atFt: 300 }], hammerId: 'h1' }), w(bill('2026-12-06', 400), { bits: [{ toolId: 'k2' }], hammerId: 'h1', hammer2Id: 'h2', hammerChangeFt: 100 })];
+        const f = toolFeet(T, bills);
+        expect(f).toEqual({ k1: { feet: 300, bores: 1 }, k2: { feet: 600, bores: 2 }, h1: { feet: 600, bores: 2 }, h2: { feet: 300, bores: 1 } });
+        expect(toolFeet(T, [bill('2026-12-11', 200)])).toEqual({ k1: { feet: 200, bores: 1 }, k2: { feet: 200, bores: 1 }, h1: { feet: 200, bores: 1 }, h2: { feet: 200, bores: 1 } });
+        expect(toolFeet(T, bills, { from: '2026-12-06' }).k1.feet).toBe(0);
+        // the operator only: the bit is not known, so it counts as before
+        expect(toolFeet(T, [w(bill('2026-12-11', 200), { operatorId: 'o', bits: [] })]).k1.feet).toBe(200);
+    });
+});

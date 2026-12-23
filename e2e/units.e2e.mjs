@@ -267,11 +267,8 @@ await step('D Menu → Vehicles', async () => {
     await clickBtn(/Add vehicle \/ machine/); await wait(400);
     const chipsNow = await app(() => [...document.querySelectorAll('input[name="unTypenew"]')].map((i) => i.value));
     check('D3 Add offers the own type again; no generator (owner, 13 Dec)', chipsNow.includes('c_water_tanker') && chipsNow.includes('compressor') && !chipsNow.includes('generator'), chipsNow);
-    check('D3b the form opens ready to fill, no new-rig notice', await app(() => document.querySelector('.un-newrig').hidden));
-    await pickChip('unTypenew', 'rig'); await wait(100);
-    const nr = await app(() => ({ t: document.querySelector('.un-newrig').textContent, hid: document.querySelector('.un-newrig').hidden, name: document.getElementById('unNamenew').offsetParent !== null, save: document.querySelector('.tt-overlay:last-of-type .tt-head-save').disabled, n: (JSON.parse(localStorage.getItem('borebill_vehicles')) || []).length }));
-    check('D3c a second rig lorry is refused: "This is a new rig", its own plan, no fields, Save off', !nr.hid && /This is a new rig/.test(nr.t) && /own bill numbers/.test(nr.t) && /Change this rig/.test(nr.t) && !nr.name && nr.save, nr);
-    await p.screenshot({ path: `${OUT}/D3c-newrig.png` });
+    check('D3b the rig has its lorry: no second one, the form starts on Support (owner, 23 Dec 2026)', !chipsNow.includes('rig') && await app(() => document.querySelector('input[name="unTypenew"]:checked').value === 'support'), chipsNow);
+    await p.screenshot({ path: `${OUT}/D3b-add.png` });
     await pickChip('unTypenew', 'compressor'); await wait(100);
     check('D4 compressor shows hours, not km', await app(() => !document.getElementById('unHrsnew').closest('.tt-field').hidden && document.getElementById('unKmnew').closest('.tt-field').hidden));
     await app(() => document.querySelector('.tt-overlay:last-of-type .tt-head-save')?.click()); await wait(400);

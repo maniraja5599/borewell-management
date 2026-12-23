@@ -8,6 +8,8 @@
 // kept and shown in feet (and whole pipes). Adjustments are in feet (cut or damaged pieces).
 // Low-stock alerts default to 7″ below 100 ft, 10″ below 25 ft (owner can change them).
 
+import { ourPipe } from '../../core/hired.js';
+
 export const PIPE_FT = 20;
 export const DEFAULT_LOW = Object.freeze({ casing1: 100, casing2: 25 });
 /** Pipe length, alerts, costs and the drilling-only rate saved in the company profile (brand). */
@@ -35,6 +37,12 @@ const num = (v) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
 };
+
+/** Feet of our own 7" and 10" pipe on a bill: none when 7" is "Drilling only", or the pipe was the hired rig's. */
+export const pipesUsed = (b) => ({
+    p1: usesPipe7(b?.snapshot) && ourPipe(b, 'casing1') ? Math.max(0, num(b?.snapshot?.pvc7Length)) : 0,
+    p2: ourPipe(b, 'casing2') ? Math.max(0, num(b?.snapshot?.pvc10Length)) : 0
+});
 
 /** YYYY-MM-DD of a bill (billDate, else the day it was created). */
 export function billDay(bill) {
@@ -67,8 +75,7 @@ export function stockSummary({ entries = [], bills = [], rigId = null, rigOf = (
         if (!b || (b.snapshot?.docType || 'QUOTATION') !== 'INVOICE' || !onRig(b)) continue;
         const day = billDay(b);
         if (!day || day < since) continue;
-        const p1 = usesPipe7(b.snapshot) ? Math.max(0, num(b.snapshot?.pvc7Length)) : 0;
-        const p2 = Math.max(0, num(b.snapshot?.pvc10Length));
+        const { p1, p2 } = pipesUsed(b);
         if (p1 || p2) billsCounted++;
         c1used += p1;
         c2used += p2;
@@ -161,8 +168,7 @@ export function stockUsage({ bills = [], since = '', rigId = null, rigOf = (x) =
         if (!b || (b.snapshot?.docType || 'QUOTATION') !== 'INVOICE' || (rigId && rigOf(b) !== rigId)) continue;
         const day = billDay(b);
         if (!day || (since && day < since)) continue;
-        const c1 = usesPipe7(b.snapshot) ? Math.max(0, num(b.snapshot?.pvc7Length)) : 0;
-        const c2 = Math.max(0, num(b.snapshot?.pvc10Length));
+        const { p1: c1, p2: c2 } = pipesUsed(b);
         if (c1 || c2) out.push({ id: b.id, billNo: b.billNo || '', custName: b.custName || '', day, casing1: c1, casing2: c2 });
     }
     return out.sort((a, b) => b.day.localeCompare(a.day)).slice(0, limit);

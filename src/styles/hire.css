@@ -1,0 +1,51 @@
+/* Rigs I hire (23 Dec 2026, canvas "DrillRig for agents"): rig cost card, rates, account type cards */
+.hr-card { display: flex; flex-direction: column; gap: 12px; padding: 14px !important; }
+.hr-card[hidden] { display: none !important; }
+.hr-head { display: flex; align-items: center; gap: 10px; }
+.hr-head strong { display: block; font: 700 16px/1.3 Inter, sans-serif; color: #0f1a14; }
+.hr-head small { display: block; font: 500 13px/1.35 Inter, sans-serif; color: #56655c; }
+.hr-ic { flex: none; display: inline-flex; }
+.hr-pick strong { white-space: normal; }
+.hr-lines { display: flex; flex-direction: column; gap: 8px; }
+.hr-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 500 14.5px/1.35 Inter, sans-serif; color: #35453b; }
+.hr-line span { min-width: 0; }
+.hr-line strong { flex: none; font-weight: 700; color: #0f1a14; font-variant-numeric: tabular-nums; }
+.hr-line.is-total { padding-top: 10px; border-top: 1px solid #dfe6e2; font-weight: 700; color: #0f1a14; }
+.hr-line.is-total strong { font-size: 17px; font-weight: 800; }
+.hr-rates { align-self: flex-start; min-height: 44px; padding: 0; }
+.hr-profit { padding: 12px 14px; border: 1px solid #b7dfc4; border-radius: 14px; background: #ecf8f0; color: #14532d; }
+.hr-profit > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 700 15px/1.3 Inter, sans-serif; }
+.hr-profit strong { font: 800 21px/1.2 'Plus Jakarta Sans', Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.hr-profit small { display: block; margin-top: 3px; font: 500 13px/1.4 Inter, sans-serif; }
+.hr-profit.is-loss { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+.hr-free { margin: 0; font: 500 13.5px/1.45 Inter, sans-serif; color: #56655c; }
+.hr-slabs { display: flex; flex-direction: column; gap: 8px; }
+.hr-slab { display: grid; grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 8px; align-items: center; font: 600 14px/1.25 Inter, sans-serif; color: #0f1a14; }
+.hr-slab.is-head { color: #56655c; }
+.hr-slab.is-head small { font: 600 13px/1.2 Inter, sans-serif; }
+.hr-x { width: 32px; height: 44px; padding: 0; border: 0; background: none; color: #56655c; cursor: pointer; }
+.hr-x svg { width: 18px; height: 18px; }
+.hr-got { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.hr-got[hidden] { display: none; }
+.hr-got .lg-lab { margin: 0; }
+.hr-gotrig { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #dfe6e2; border-radius: 14px; background: #fff; }
+.hr-gotrig strong { display: block; font: 700 15px/1.3 Inter, sans-serif; color: #0f1a14; }
+.hr-gotrig small { display: block; font: 500 13px/1.4 Inter, sans-serif; color: #56655c; }
+#rpmModePills[hidden] { display: none !important; }
+/* agent's Home */
+.hr-month { gap: 8px; }
+.hr-big { display: flex; align-items: center; gap: 10px; font: 600 15px/1.3 Inter, sans-serif; color: #35453b; }
+.hr-big strong { margin-left: auto; font: 800 26px/1.2 'Plus Jakarta Sans', Inter, sans-serif; color: #15803d; font-variant-numeric: tabular-nums; }
+.hr-big strong.is-loss { color: #b91c1c; }
+.hr-norig { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #fcd34d; border-radius: 12px; background: #fffbeb; color: #78350f; font: 600 13.5px/1.35 Inter, sans-serif; text-align: left; cursor: pointer; }
+.hr-norig i { font-style: normal; font-size: 18px; }
+/* What do you do? */
+.wa-cards { display: flex; flex-direction: column; gap: 10px; }
+.wa-cards button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 12px 14px; border: 1px solid #dfe6e2; border-radius: 16px; background: #fff; text-align: left; color: #0f1a14; cursor: pointer; }
+.wa-cards button > span:nth-child(2) { flex: 1; min-width: 0; }
+.wa-cards strong { display: block; font: 700 16px/1.3 Inter, sans-serif; }
+.wa-cards small { display: block; font: 500 13.5px/1.4 Inter, sans-serif; color: #56655c; }
+.wa-cards i { flex: none; width: 24px; height: 24px; border: 2px solid #cfd8d3; border-radius: 50%; }
+.wa-cards .is-on { border: 2px solid #15803d; background: #f0fdf4; }
+.wa-cards .is-on i { border: 7px solid #15803d; }
+.wa-ic { flex: none; display: inline-flex; }

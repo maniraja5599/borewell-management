@@ -29,7 +29,7 @@ await p.reload({ waitUntil: 'networkidle0' }); await wait(700);
 await step('L the list', async () => {
     await app(() => { window.boreBillApp.switchTab('tab-brand', false, false); window.boreBillApp.switchSettingsView('set-view-company'); }); await wait(500);
     const keys = await app(() => [...document.querySelectorAll('.cp-row')].map((x) => x.dataset.row).join(','));
-    check('L1 rows: name, contact, numbers, gst, upi, note, see my bill', keys === 'name,contact,numbers,gst,upi,note,see', keys);
+    check('L1 rows: name, what you do, contact, numbers, gst, upi, note, see my bill', keys === 'name,work,contact,numbers,gst,upi,note,see', keys);
     check('L2 what is empty says Add', /Add$/.test(await row('gst')) && !/Add$/.test(await row('name')), [await row('gst'), await row('name')]);
     await sizes('L list', () => app(() => {
         const out = document.documentElement.scrollWidth > innerWidth + 1 ? ['page is wider than the phone'] : [];

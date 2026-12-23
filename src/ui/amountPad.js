@@ -5,6 +5,7 @@
 //   onSave returns an error text (shown, popup stays) or nothing (popup closes).
 import { el, btn, input, openSheet } from './sheet.js';
 import { paintIcons } from './icon.js';
+import { fastBtn } from './fastBtn.js';
 import { todayYmd } from '../features/workers/workersMath.js';
 import { shortDate } from '../features/tools/toolsMath.js';
 
@@ -32,7 +33,7 @@ export function openAmountPad({ title, sub = '', ic = 'wallet', cats = null, cat
         if (k === '⌫') digits = digits.slice(0, -1);
         else if (digits.length < MAX_DIGITS && !(digits === '' && /^0+$/.test(k))) digits = (digits + k).slice(0, MAX_DIGITS);
         sheet.say('');
-        render();
+        paintAmount();
     }
     function save() {
         if (!amount()) { sheet.say('Type the amount.'); return; }
@@ -40,22 +41,33 @@ export function openAmountPad({ title, sub = '', ic = 'wallet', cats = null, cat
         if (err) { sheet.say(err); return; }
         sheet.close();
     }
+    // Built once: a key press changes only the number and the Save button (owner, 23 Dec 2026: typing must be fast).
+    const amtEl = el('strong');
+    const saveEl = btn(saveText, { kind: 'pri', ic: 'check', cls: 'ap-save', onclick: () => save() });
+    const keysEl = el('div', { class: 'ap-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => fastBtn(el('button', {
+        type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k
+    }), () => press(k))));
+    function paintAmount() {
+        amtEl.className = `ap-amt${digits ? '' : ' is-empty'}`;
+        amtEl.textContent = inr(amount());
+        saveEl.lastElementChild.textContent = `${saveText} ${inr(amount())}`;
+        saveEl.disabled = !amount();
+    }
     function render() {
+        paintAmount();
         const chip = (text, on, onclick, extra = {}) => el('button', { type: 'button', class: `ap-chip${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text, onclick, ...extra });
         const dateText = dateIn.value === today ? 'Today' : shortDate(dateIn.value);
         sheet.body.replaceChildren(...[
             cats && cats.length > 1 ? el('div', { class: 'ap-cats' }, cats.map((c) => chip(c.label, c.key === category, () => { category = c.key; render(); }))) : null,
-            el('div', { class: 'ap-show' }, [el('small', { text: 'How much?' }), el('strong', { class: `ap-amt${digits ? '' : ' is-empty'}`, text: inr(amount()) })]),
+            el('div', { class: 'ap-show' }, [el('small', { text: 'How much?' }), amtEl]),
             el('div', { class: 'ap-row' }, [
                 ...(paid ? [chip('Cash', paidBy === 'cash', () => { paidBy = 'cash'; render(); }), chip('UPI', paidBy === 'upi', () => { paidBy = 'upi'; render(); })] : []),
                 el('label', { class: 'ap-chip ap-date' }, [el('span', { text: `${dateText} ▾` }), dateIn]),
                 chip(noteOpen ? 'Note' : '+ Note', noteOpen, () => { noteOpen = !noteOpen; render(); if (noteOpen) noteIn.focus(); })
             ]),
             noteOpen ? el('div', { class: 'sh-box ap-note' }, [noteIn]) : null,
-            el('div', { class: 'ap-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => el('button', {
-                type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k, onclick: () => press(k)
-            }))),
-            btn(`${saveText} ${inr(amount())}`, { kind: 'pri', ic: 'check', cls: 'ap-save', disabled: !amount(), onclick: save })
+            keysEl,
+            saveEl
         ].filter(Boolean));
         paintIcons();
     }

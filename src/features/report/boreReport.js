@@ -10,6 +10,7 @@
 // Nothing here is saved and nothing on a saved bill changes: amounts come from the bill's own
 // snapshot, money received from its payments (the same rule as Home and Reports).
 import { boreCount, savedBores } from '../../core/bores.js';
+import { isHired } from '../../core/hired.js';
 import { isInvoice, billDay, totalOf, dueOf, paidOf } from './reportMath.js';
 import { boreSpeed, newDrillFeet, toolUsage, lastMm } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
@@ -177,7 +178,7 @@ export function boreReportData(bill, ctx = {}) {
 
 /** Bills of one rig in one month ('YYYY-MM'): final, not deleted, oldest first. */
 export function monthBills(bills, month, { rigId = null, rigOf = (b) => b.rigId || null } = {}) {
-    return (bills || []).filter((b) => live(b) && isInvoice(b) && billDay(b).startsWith(month) && (rigId === null || rigOf(b) === rigId))
+    return (bills || []).filter((b) => live(b) && isInvoice(b) && !isHired(b) && billDay(b).startsWith(month) && (rigId === null || rigOf(b) === rigId))
         .sort((a, b) => billDay(a).localeCompare(billDay(b)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
 }
 

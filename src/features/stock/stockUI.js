@@ -16,7 +16,8 @@ import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { isMove } from './moveMath.js';
 import { moveName, askDeleteMove } from './moveStore.js';
-import { stockSummary, lowStock, makeStockEntry, buyMarks, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
+import { ourPipe } from '../../core/hired.js';
+import { stockSummary, pipesUsed, lowStock, makeStockEntry, buyMarks, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
 import { initBillStockLines } from './billStockLine.js';
 import { fiveStock, fiveIsLow, lowFive, showsFive, NAME5 } from './pipe5.js';
@@ -49,7 +50,8 @@ export function initStockUI(app) {
             const isNew = (app.history || []).length > before;
             const saved = isNew ? app.history?.[0] : (app.history || []).find((h) => h.id === app.loadedHistoryBillId);
             const snap = saved?.snapshot;
-            const used = { casing1: snap?.pvc7Mode !== 'drill' && Number(snap?.pvc7Length) > 0, casing2: Number(snap?.pvc10Length) > 0, pvc5: Number(snap?.pvc5Length) > 0 };
+            const { p1, p2 } = pipesUsed(saved);
+            const used = { casing1: p1 > 0, casing2: p2 > 0, pvc5: Number(snap?.pvc5Length) > 0 && ourPipe(saved, 'pvc5') };
             // Menu → Stock (3 Stock, Dec 2026) shows the stock again, so the message is back.
             if (FEATURES.pipeStock && can('stock') && snap?.docType === 'INVOICE' && (used.casing1 || used.casing2 || used.pvc5)) {
                 const rigId = multiRig() ? billRigId(saved) : null;

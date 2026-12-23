@@ -12,6 +12,7 @@
 // Old entries are not changed. Logic: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses".
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
+import { isAgent } from '../hire/hireStore.js';
 import { can, isOwnerOrLocal, isViewer, seesLikeOffice, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
 import { loadTeam } from '../../cloud/teamList.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -77,7 +78,7 @@ export function myCashLine(app) {
     const all = readCash();
     if (isReceiver()) {
         const s = spendSummary(all, periodRange('this'));
-        return s.count ? `Spent in ${monthShort()} ${inr(s.total)}` : 'Diesel, wages, food, service …';
+        return s.count ? `Spent in ${monthShort()} ${inr(s.total)}` : isAgent(app) ? 'Rig payments, travel, food …' : 'Diesel, wages, food, service …';
     }
     const b = cashBook(all, app?.history || [], me().id);
     return b.lines.length ? `Cash with you ${inr(b.balance)}${b.pendingCount ? ` · ${inr(b.pending)} waiting` : ''}` : 'Diesel, wages, food, service …';

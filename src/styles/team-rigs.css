@@ -44,12 +44,6 @@ span.wrk-av.wrk-av, .tt-sheet.is-wk .wk-p .wk-av.wrk-av, .tt-sheet.is-wk .wk-p.i
 .tr-rule + .tt-block, .tr-rule + .tt-gate-who { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .tr-sw, .tr-sw::after { transition: none; } }
 
-/* Vehicles: a second rig lorry is a new rig */
-.un-newrig { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: #fffbeb; border: 1px solid #fde68a; }
-.un-newrig-h { display: flex; align-items: center; gap: 12px; }
-.un-newrig strong { display: block; font: 800 16px/1.3 var(--pp-head); color: #78350f; }
-.un-newrig p { margin: 0; font: 500 13.5px/1.5 Inter, sans-serif; color: #57534e; }
-
 /* Work details: diesel used by this bore */
 .tt-sheet.is-wk .wk-diesel { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid #bbf7d0; background: #f0fdf4; text-align: left; font: inherit; cursor: pointer; }
 .wk-diesel-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

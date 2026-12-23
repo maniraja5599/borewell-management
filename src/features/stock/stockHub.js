@@ -23,6 +23,7 @@ import { toolFeet } from '../tools/toolLife.js';
 import { toolSummary, shortDate } from '../tools/toolsMath.js';
 import { payPart, savePurchase, newBuyId, PIPE_CAT } from '../cash/payPart.js';
 import { dealerLine } from '../dealers/dealerPick.js';
+import { isAgent } from '../hire/hireStore.js';
 import { openDealers, dealersSub } from '../dealers/dealersUI.js';
 import { dieselEditor, cashRig, rigVehicles } from './dieselForm.js';
 import { lowTanks } from './dieselUI.js';
@@ -80,6 +81,7 @@ export function stockTileSub(app) {
     try { low += toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs()).length; } catch { /* ignore */ }
     try { low += lowTanks(app).length; } catch { /* ignore */ }
     const n = names(app);
+    if (isAgent(app)) return `${low ? `⚠ ${low} low · ` : ''}${c1 !== null ? `${n.casing1} ${c1.toLocaleString('en-IN')} ft` : 'Pipes and other items'}`;
     if (low) return `⚠ ${low} low · pipes, bits, diesel`;
     return c1 !== null ? `${n.casing1} ${c1.toLocaleString('en-IN')} ft · bits, diesel` : 'Pipes, bits & hammers, diesel';
 }
@@ -102,9 +104,10 @@ export function openStock(app, { rigId: startRig } = {}) {
 
     function render() {
         const n = names(app);
+        const agent = isAgent(app); // hires rigs: only pipes and items are his (23 Dec 2026)
         const { s, st, low, d } = stockFor(app, rigId);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
-        sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : 'Pipes, bits & hammers, diesel'));
+        sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : agent ? 'Pipes and other items' : 'Pipes, bits & hammers, diesel'));
         // Pipes are the big number, feet small (owner, 18 Dec 2026: pipes are counted, not feet).
         const pipe = (key) => {
             const w = low.find((x) => x.key === key);
@@ -131,7 +134,7 @@ export function openStock(app, { rigId: startRig } = {}) {
             pipe('casing2'),
             card('package', 'Other items', it.low.length ? `${it.low.length} low · ${itemSub}` : itemSub, it.list.length ? `${it.list.length} item${it.list.length === 1 ? '' : 's'}` : '—', { warn: it.low.length > 0, onclick: () => openOtherItems(app, { rigId, rigName }) }),
             // Bits and Hammers apart (owner 19 Dec 2026): each opens its own page.
-            ...['bit', 'hammer'].map((k) => {
+            ...(agent ? [] : ['bit', 'hammer']).map((k) => {
                 const tr = toolsRig(rigId);
                 const mine = readTools().filter((x) => x && x.tool === k && (!tr || tr === 'local' || x.rigId === tr));
                 const c = (st) => mine.filter((x) => (x.status || 'active') === st).length;
@@ -141,7 +144,7 @@ export function openStock(app, { rigId: startRig } = {}) {
                 return card(k === 'bit' ? 'drill' : 'hammer', k === 'bit' ? 'Bits' : 'Hammers', sub, `${c('active')} in use`, { warn: warnN > 0, onclick: () => openTools(app, { rigId: tr, kind: k }) });
             }),
             // Diesel opens its own page: tanks, this month, fills (owner, 18 Dec 2026)
-            card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { warn: lowTanks(app).some((x) => !rigId || x.v.rigId === rigId), onclick: () => openDieselPage(app, { rigId }) }),
+            agent ? null : card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { warn: lowTanks(app).some((x) => !rigId || x.v.rigId === rigId), onclick: () => openDieselPage(app, { rigId }) }),
             el('button', { type: 'button', class: 'sh-report', onclick: () => openPipeReport(app, { rigId, rigName }) }, [
                 el('span', { class: 'sh-report-t', text: `📊 Pipe report · ${monthName()}` }),
                 el('small', { text: rep.bought.pipes || rep.used.pipes
@@ -150,7 +153,7 @@ export function openStock(app, { rigId: startRig } = {}) {
                 el('span', { class: 'sh-report-go', 'aria-hidden': 'true', text: '›' })
             ]),
             btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => openPurchase(app, { rigId }) }),
-            canMove() ? el('button', { type: 'button', class: 'tt-btn sh-add mv-open is-change', onclick: () => openMoveStock(app, { rigId }) }, [rigSlot('mv-open-ic', rigId, 26, 'support'), el('span', { text: 'Move to another rig' })]) : null,
+            canMove() && !agent ? el('button', { type: 'button', class: 'tt-btn sh-add mv-open is-change', onclick: () => openMoveStock(app, { rigId }) }, [rigSlot('mv-open-ic', rigId, 26, 'support'), el('span', { text: 'Move to another rig' })]) : null,
             // every shop we buy from, one list for the whole company (22 Dec 2026)
             card('store', 'Dealers', dealersSub(app), '›', { warn: false, onclick: () => openDealers(app, { rigId }) }),
             el('p', { class: 'sh-note', text: 'Pipes and other items go down by themselves when a final bill is saved. Quotations and "Drilling only" never count.' })

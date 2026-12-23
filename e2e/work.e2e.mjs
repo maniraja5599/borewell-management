@@ -86,7 +86,7 @@ await step('W3 keypad 1254.5 → 6 hrs · 100 ft/hr; less than start → red, Ne
 await step('W4 step 2: everyone ticked; + Add helper Raju; untick Kumar', async () => {
     let s = await top();
     const ops = await app(() => [...document.querySelectorAll('.tt-sheet .wk-chip')].map((c) => ({ n: c.textContent, on: c.classList.contains('is-on') })));
-    check('W4a "Who worked today?": Kumar + Selvam ticked; operator = Selvam (last bore)', /Who worked today\?/.test(s.txt) && s.on.includes('Kumar') && s.on.includes('Selvam') && ops.find((o) => o.on)?.n === 'Selvam', { on: s.on, ops });
+    check('W4a "Who worked today?": Kumar + Selvam ticked; operator = Kumar: Selvam drilled the last bore, they take turns (owner, 23 Dec 2026)', /Who worked today\?/.test(s.txt) && s.on.includes('Kumar') && s.on.includes('Selvam') && ops.find((o) => o.on)?.n === 'Kumar', { on: s.on, ops });
     await app(() => document.querySelector('.tt-sheet .wk-p.is-add').click()); await wait(250);
     const form = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { title: s.querySelector('h2')?.textContent, type: s.querySelector('input[name="sfTypenew"]:checked')?.value }; });
     check('W4b + Add opens the one "Add staff" form (Helper picked: the rig has operators)', form.title === 'Add staff' && form.type === 'helper', form);
