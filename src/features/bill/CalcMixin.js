@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { normalizeSlabArray, getEffectiveSlabs, calculateNewBoreSlabs, calculateRepairBoreSlabs, computeBillTotals, slabLadderEnd } from '../../core/slabEngine.js';
+import { boreDepths, typedBores } from '../../core/bores.js';
 import { checkGstin, gstCodeOf, stateOfGstCode } from '../customers/place.js';
 
 // Old sanity limit; still used for saved bills (some were billed past their slabs before the limit existed).
@@ -13,7 +14,7 @@ export class CalcMixin {
         const ladder = slabLadderEnd(this.rates) || 0;
         if (this.loadedHistoryBillId) {
             const saved = (this.history || []).find((h) => h.id === this.loadedHistoryBillId);
-            return Math.max(ladder, Number(saved?.snapshot?.totalDepth) || 0) || SAVED_BILL_MAX_DEPTH;
+            return Math.max(ladder, ...boreDepths(saved?.snapshot)) || SAVED_BILL_MAX_DEPTH;
         }
         return ladder || SAVED_BILL_MAX_DEPTH;
     }
@@ -74,6 +75,26 @@ export class CalcMixin {
 
         this.lastResult = computeBillTotals(this.rates, this.state, this.gstContext());
 
+        // Several bores: the boxes, slab line and Re-Bore lines speak about the open bore only.
+        this.boreResult = typedBores(this.state).length
+            ? computeBillTotals(this.rates, { ...this.state, bores: null })
+            : this.lastResult;
+
         this.renderReceiptUI(this.lastResult, options);
+    }
+
+    /** Put one bore's figures in the boxes (several bores on one bill). */
+    fillBoreBoxes(b) {
+        const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+        for (const k of ['totalDepth', 'oldBoreDepth', 'pvc5Length', 'pvc7Length', 'pvc10Length']) set(k, b[k] > 0 ? b[k] : '');
+        set('baseDrillingRate', b.baseDrillingRate || this.rates.baseDrillingRate || 90);
+        set('billBoreBataInput', b.bata);
+    }
+
+    /** Back to a bill with one bore. */
+    clearBores() {
+        if (!this.state) return;
+        delete this.state.bores;
+        delete this.state.openBore;
     }
 }

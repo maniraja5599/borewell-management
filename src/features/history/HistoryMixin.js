@@ -1,4 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { cleanBore, depthText, savedBores } from '../../core/bores.js';
+import { PVC5_RATE } from '../../core/boreSize.js';
 import { pageScrollTo } from '../../ui/pageScroll.js';
 import { billPlaceFields } from '../customers/place.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
@@ -649,7 +651,7 @@ export class HistoryMixin {
             const dateStr = this.getHistoryItemDateStr(item);
             const dateTxt = dateStr ? this.formatPaymentDateDisplay(dateStr) : '';
             const payEntries = this.getBillPaymentEntries(item);
-            const depthTxt = snap.totalDepth ? `${snap.totalDepth} ft${snap.boreDia ? ` · ${snap.boreDia}` : ''}` : '';
+            const depthTxt = snap.totalDepth ? `${depthText(snap)}${snap.boreDia ? ` · ${snap.boreDia}` : ''}` : '';
             const placeTxt = (item.custLocation || '').trim();
             const payCount = payEntries.length;
 
@@ -806,6 +808,7 @@ export class HistoryMixin {
         const s = item.snapshot;
 
         // Show and edit the bill with the prices it was billed at, not today's rates.
+        if (!this.loadedHistoryBillId) this.state.diaBeforeSaved = this.state.boreDia; // the next new bill keeps its own size
         this.useSavedBillRates(s);
         this.loadedHistoryBillId = item.id;
         this.isSavedBillReadOnly = Boolean(viewOnly);
@@ -833,7 +836,7 @@ export class HistoryMixin {
         }
 
         // Older bills have no items / payment discount: never keep the previous bill's.
-        this.state.extraItems = Array.isArray(s.extraItems) ? s.extraItems.map((it) => ({ ...it })) : [];
+        this.state.extraItems = Array.isArray(s.extraItems) ? s.extraItems.filter((it) => it?.id !== 'pvc5').map((it) => ({ ...it })) : []; // 5" casing has its own box
         this.state.paymentDiscount = Math.round(Number(s.paymentDiscount) || 0);
         this.renderExtraItemsUI();
 
@@ -877,6 +880,16 @@ export class HistoryMixin {
         }
         if (document.getElementById('drillingSlabBufferInput')) {
             document.getElementById('drillingSlabBufferInput').value = this.rates.slabBufferFt ?? 5;
+        }
+        // 5" casing and several bores: only on the bills that have them, never left over from the last one.
+        this.state.pvc5Length = Number(s.pvc5Length) || 0;
+        document.getElementById('pvc5Length').value = s.pvc5Length > 0 ? s.pvc5Length : '';
+        document.getElementById('pvc5RateInput').value = s.pvc5Rate || this.rates.pvc5Rate || PVC5_RATE;
+        this.clearBores();
+        if (savedBores(s).length) {
+            this.state.bores = savedBores(s).map(cleanBore);
+            this.state.openBore = 0;
+            this.fillBoreBoxes(this.state.bores[0]);
         }
         document.getElementById('gstEnabledToggle').checked = Boolean(s.gstEnabled);
         const custGstRow = document.getElementById('custGstInlineRow');
@@ -988,6 +1001,12 @@ export class HistoryMixin {
 
     exitSavedBillMode(resetInputs = true) {
         this.restoreLiveRates();
+        if (resetInputs) {
+            this.clearBores();
+            if (this.state.diaBeforeSaved) this.state.boreDia = this.state.diaBeforeSaved;
+            document.querySelectorAll('#boreDiaPills .dia-pill').forEach((p) => p.classList.toggle('active', p.dataset.dia === this.state.boreDia));
+        }
+        delete this.state.diaBeforeSaved;
         // A new bill starts on the applied rate card, the same as after reopening the app. A price
         // typed into one bill (pipe ₹/ft, bata, base rate) used to carry into the next bill until reload.
         if (resetInputs && !this.isRateStudioOpen()) {
@@ -1028,6 +1047,7 @@ export class HistoryMixin {
             if (document.getElementById('drillingSlabBufferInput')) {
                 document.getElementById('drillingSlabBufferInput').value = this.rates.slabBufferFt ?? 5;
             }
+            document.getElementById('pvc5Length').value = '';
             document.getElementById('pvc7Length').value = '';
             document.getElementById('pvc10Length').value = '';
             document.getElementById('collarCapCost').value = '';
@@ -1052,6 +1072,7 @@ export class HistoryMixin {
             if (pickerPanel) pickerPanel.style.display = 'block';
             this.goToWizardStep(1, false);
         }
+        if (resetInputs && !this.isRateStudioOpen()) this.syncCardToSize?.();
         this.syncAutoBillNumber(true);
         this.updateSavedBillViewModeUI();
         this.updateBillPhoneValidationUI(false);

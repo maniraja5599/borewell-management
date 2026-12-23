@@ -68,6 +68,9 @@ export async function seed(p, app, data, access, wait) {
         a.history = a.loadFromStorage('borebill_history', []);
     }, data, KEYS, access);
     await wait(500);
+    // On a busy computer the lists take longer to reach the disk: a reload before that keeps old rows.
+    for (let i = 0; i < 100 && await app(() => window.drillrigStorageStatus().pending > 0); i++) await wait(100);
+    await wait(300);
     await p.reload({ waitUntil: 'networkidle0' });
     await wait(900);
 }

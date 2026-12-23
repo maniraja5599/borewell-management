@@ -96,7 +96,7 @@ export class ExtraItemsMixin {
             byKey.set(key, { name: n, unit: EXTRA_ITEM_UNITS.includes(unit) ? unit : 'ft', rate: r, uses, order: order++ });
         };
         (this.savedExtras || []).filter((x) => x?.type === 'item' && !x.hidden).forEach((x) => push(x.label, x.unit, x.amount, 0));
-        (this.history || []).forEach((b) => (b.snapshot?.extraItems || []).forEach((it) => push(it.name, it.unit, it.rate)));
+        (this.history || []).forEach((b) => (b.snapshot?.extraItems || []).forEach((it) => it?.id !== 'pvc5' && push(it.name, it.unit, it.rate)));
         return [...byKey.values()]
             .sort((a, b) => b.uses - a.uses || a.order - b.order)
             .slice(0, MAX_PRESETS)
@@ -120,7 +120,7 @@ export class ExtraItemsMixin {
 
     /** After a bill is saved: remember its items (name, unit, rate) for the next bill. */
     recordExtraItemsForNextTime(items) {
-        const list = normalizeExtraItems(items);
+        const list = normalizeExtraItems((items || []).filter((it) => it?.id !== 'pvc5')); // 5" casing has its own box
         if (!list.length) return;
         if (!Array.isArray(this.savedExtras)) this.savedExtras = [];
         list.slice().reverse().forEach((it) => {

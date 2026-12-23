@@ -1,0 +1,73 @@
+// Several bores on one bill (owner, 23 Dec 2026: a well rig drills 200, 300 and 500 ft for one party).
+//
+// While a bill is typed: state.bores = [{ totalDepth, oldBoreDepth, baseDrillingRate, pvc5Length,
+// pvc7Length, pvc10Length, bata }] and state.openBore = the one in the boxes. No list, or a list of
+// one = a bill with one bore, exactly as before.
+//
+// On a saved bill: snapshot.bores = the same rows + drillingCost, only when there are two or more.
+// The snapshot's own totalDepth, casing feet, drillingCost and bata are the SUMS, so stock, tools,
+// diesel and money read one bill as before; only counts ("5 bores") and depth averages ask here.
+
+export const MAX_BORES = 20;
+const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+
+export function cleanBore(b) {
+    return {
+        totalDepth: Math.round(num(b?.totalDepth)),
+        oldBoreDepth: Math.round(num(b?.oldBoreDepth)),
+        baseDrillingRate: num(b?.baseDrillingRate),
+        pvc5Length: num(b?.pvc5Length),
+        pvc7Length: num(b?.pvc7Length),
+        pvc10Length: num(b?.pvc10Length),
+        bata: num(b?.bata)
+    };
+}
+
+/** A bore with nothing typed yet is not billed (no bata either) and not saved. */
+export const boreHasWork = (b) => num(b?.totalDepth) > 0 || num(b?.oldBoreDepth) > 0
+    || num(b?.pvc5Length) > 0 || num(b?.pvc7Length) > 0 || num(b?.pvc10Length) > 0;
+
+/** The rows typed on the bill, damaged rows left out. [] when the bill has one bore. */
+export function typedBores(state) {
+    const list = Array.isArray(state?.bores) ? state.bores.filter((b) => b && typeof b === 'object') : [];
+    return list.length > 1 ? list.slice(0, MAX_BORES).map(cleanBore) : [];
+}
+
+/** The bores of a saved bill: two or more rows, else []. */
+export const savedBores = (snap) => (Array.isArray(snap?.bores) && snap.bores.length > 1 ? snap.bores.filter(Boolean) : []);
+
+/** How many bores a bill stands for (1 for every ordinary bill). */
+export const boreCount = (snap) => savedBores(snap).length || 1;
+
+/** Each bore's depth: [200, 300, 500], or [total] for an ordinary bill. */
+export const boreDepths = (snap) => {
+    const list = savedBores(snap);
+    return list.length ? list.map((b) => num(b.totalDepth)) : [num(snap?.totalDepth)];
+};
+
+/** "3 bores · 1,000 ft" / "300 ft" / "" */
+export function depthText(snap) {
+    const ft = Math.round(num(snap?.totalDepth));
+    const n = savedBores(snap).length;
+    if (!ft) return n ? `${n} bores` : '';
+    return `${n ? `${n} bores · ` : ''}${n ? ft.toLocaleString('en-IN') : ft} ft`;
+}
+
+/** The slab rows of a bill in bores: [{ n, depth, cost, slabs }] (n null for an ordinary bill). */
+export function slabGroups(snap) {
+    const slabs = Array.isArray(snap?.slabDetails) ? snap.slabDetails : [];
+    const list = savedBores(snap);
+    if (!list.length) return [{ n: null, depth: num(snap?.totalDepth), cost: num(snap?.drillingCost), slabs }];
+    return list.map((b, i) => ({ n: i + 1, depth: num(b.totalDepth), cost: num(b.drillingCost), slabs: slabs.filter((s) => s.bore === i + 1) }));
+}
+
+/** "Bore 2 · 1–200 ft" → "1–200 ft" (under a "Bore 2" heading the name is not said twice). */
+export const plainRange = (range) => String(range || '').replace(/^Bore \d+ · /, '');
+
+/** "(3 bores × ₹1,000)" when every bore has the same bata, "(3 bores)" when not, '' for one bore. */
+export function bataNote(snap) {
+    const list = savedBores(snap);
+    if (!list.length) return '';
+    const same = list.every((b) => num(b.bata) === num(list[0].bata));
+    return same ? `(${list.length} bores × ₹${num(list[0].bata).toLocaleString('en-IN')})` : `(${list.length} bores)`;
+}

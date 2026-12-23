@@ -5,6 +5,7 @@
 //   per rig and per operator: bores, feet drilled, compressor hours, feet per hour
 //   per bit / hammer: feet in the period and in its life, mm wear bore by bore, cost per foot, warnings
 //   finished and sold lists: life used, cost, scrap amount
+import { boreCount } from '../../core/bores.js';
 import { toolUsage, toolWarning, lastMm } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
 import { toolName, shortDate } from '../tools/toolsMath.js';
@@ -36,9 +37,10 @@ function blank(extra = {}) {
 }
 function add(acc, bill) {
     const feet = drilledFeet(bill);
-    acc.bores += 1;
+    const bores = boreCount(bill.snapshot);
+    acc.bores += bores;
     acc.feet += feet;
-    if (bill.work) acc.withWork += 1;
+    if (bill.work) acc.withWork += bores;
     const h = boreHours(bill.work);
     if (h !== null) { acc.hours += h; acc.feetTimed += feet; acc.timed += 1; }
 }

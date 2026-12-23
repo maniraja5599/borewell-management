@@ -1,7 +1,7 @@
 // The "Sign in with Google" card at the top of Settings.
 // Sign-in itself is required before the app opens (signInGate.js); this card shows the account and sync.
 import { getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../../cloud/auth.js';
-import { startSync, stopSync, syncNow, checkPhoneOwner, clearPhoneData, setPreferredCompany, getSyncInfo } from '../../cloud/sync.js';
+import { startSync, stopSync, syncNow, checkPhoneOwner, clearPhoneAndReload, setPreferredCompany, getSyncInfo } from '../../cloud/sync.js';
 import { checkInvitations, showSwitchCard } from '../team/invitations.js';
 import { maybeAskProfile } from './profilePrompt.js';
 import { reportSeen } from '../../cloud/seen.js';
@@ -157,9 +157,7 @@ export function initAccountUI(app) {
             confirmBtnLabel: 'Remove & continue',
             requireTypeText: other.unsynced ? 'REMOVE' : null,
             onConfirm: () => {
-                clearPhoneData();
-                // Reload so every screen starts clean; the Google session is kept.
-                window.location.reload();
+                clearPhoneAndReload(); // every screen starts clean; the Google session is kept
             }
         });
     };
@@ -172,8 +170,7 @@ export function initAccountUI(app) {
     let blockedErr = null;
     const startOver = (preferredCompany) => {
         setPreferredCompany(preferredCompany || null);
-        clearPhoneData();
-        window.location.reload(); // every screen starts clean; the Google session is kept
+        clearPhoneAndReload(); // every screen starts clean; the Google session is kept
     };
     const explainBlocked = (err) => {
         if (err.code === 'DRILLRIG_SUSPENDED') {

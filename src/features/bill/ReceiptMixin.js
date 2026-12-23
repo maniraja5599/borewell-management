@@ -1,4 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { bataNote, depthText } from '../../core/bores.js';
+import { slabRowsHtml } from './slabRows.js';
 import { addressText, siteText, checkGstin } from '../customers/place.js';
 import { slabLines, deeperText } from './drillLook.js';
 import { pickedSubLine, lastBoreDay } from '../customers/custLook.js';
@@ -452,23 +454,16 @@ export class ReceiptMixin {
             ? `Re-Bore (${res.boreDia})`
             : `New Bore (${res.boreDia})`;
         document.getElementById('rcptWorkType').textContent = typeStr;
-        document.getElementById('rcptTotalDepth').textContent = res.totalDepth > 0 ? `${res.totalDepth} ft` : '—';
+        document.getElementById('rcptTotalDepth').textContent = depthText(res) || '—';
         document.getElementById('rcptBaseRate').textContent = `₹${res.baseDrillingRate}/ft`;
         document.getElementById('rcptCasingSummary').textContent = `${res.pvc7Length || 0}ft / ${res.pvc10Length || 0}ft`;
         // Bill-book paper: one "Work" line in the customer box (the four summary boxes are hidden).
         const workLine = document.getElementById('rcptWorkLine');
-        if (workLine) workLine.textContent = res.totalDepth > 0 ? `${typeStr} · ${res.totalDepth} ft` : typeStr;
+        if (workLine) workLine.textContent = res.totalDepth > 0 ? `${typeStr} · ${depthText(res)}` : typeStr;
 
         const slabContainer = document.getElementById('receiptSlabRows');
         if (res.slabDetails && res.slabDetails.length > 0) {
-            slabContainer.innerHTML = res.slabDetails.map(s => `
-                <div class="slab-row">
-                    <span class="s-range">${s.slabIndex === -1 ? 'Flushing' : 'Drilling'} ${String(s.range).replace(/\s*\(Flush\)/i, '').replace(/^0+(?=\d)/, '').replace(/\s*ft$/i, '')}</span>
-                    <span class="s-feet">${s.depth}</span>
-                    <span class="s-rate">₹${s.rate}</span>
-                    <span class="s-cost">${this.formatINR(s.cost)}</span>
-                </div>
-            `).join('');
+            slabContainer.innerHTML = slabRowsHtml(res, (v) => this.formatINR(v), (v) => this.escapeHtml(String(v)));
         } else {
             slabContainer.innerHTML = `
                 <div class="slab-row">
@@ -491,7 +486,7 @@ export class ReceiptMixin {
 
         // One line "500 ft · 3 slabs ₹49,000"; tap opens simple lines (owner, 21 Dec 2026, canvas F07).
         if (lsaWrap && lsaTitle && lsaTotal && lsaTable) {
-            const sl = slabLines(res);
+            const sl = slabLines(this.boreResult || res);
             if (sl) {
                 lsaWrap.style.display = 'block';
                 lsaTitle.textContent = sl.title;
@@ -505,8 +500,9 @@ export class ReceiptMixin {
         const deeperEl = document.getElementById('nbDeeperRates');
         if (deeperEl) {
             let slabsNow = [];
-            try { slabsNow = this.getEffectiveSlabs(res.baseDrillingRate, res.totalDepth) || []; } catch { /* ignore */ }
-            deeperEl.textContent = deeperText(slabsNow, res);
+            const one = this.boreResult || res;
+            try { slabsNow = this.getEffectiveSlabs(one.baseDrillingRate, one.totalDepth) || []; } catch { /* ignore */ }
+            deeperEl.textContent = deeperText(slabsNow, one);
             deeperEl.hidden = !deeperEl.textContent;
         }
 
@@ -534,6 +530,8 @@ export class ReceiptMixin {
         }
 
         document.getElementById('rcptBataAmount').textContent = this.formatINR(res.boreBataCost);
+        const bataLbl = document.getElementById('rcptBataLabel');
+        if (bataLbl) bataLbl.textContent = bataNote(res) ? `Bore Bata ${bataNote(res)}` : (I18N_DICTIONARY[this.lang]?.boreBataCharge || 'Bore Bata (Per Bore)');
 
         this.toggleChargeRow('rcptCollarRow', 'rcptCollarAmount', res.collarCapCost);
         this.toggleChargeRow('rcptTransportRow', 'rcptTransportAmount', res.transportSurveyCost);
@@ -665,6 +663,7 @@ export class ReceiptMixin {
     }
 
     renderInlineSmartSlabDropdown(res = this.lastResult, { skipRowsRebuild = false } = {}) {
+        res = this.boreResult || res; // several bores: the open one
         const triggerBtn = document.getElementById('smartSlabDropdownBtn');
         const triggerTxt = document.getElementById('smartSlabDropdownBtnText');
         const triggerArrow = document.getElementById('smartSlabDropdownArrow');

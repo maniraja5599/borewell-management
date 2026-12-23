@@ -74,6 +74,9 @@ import { initPreviewTag } from './features/bill/previewTag.js';
 import { initTopBar } from './features/bill/topBar.js';
 import { initReboreBox } from './features/bill/reboreBox.js';
 import { initDrillPad } from './features/bill/drillPad.js';
+import { initBoreSize } from './features/rates/boreSizeCard.js';
+import { initManyBores } from './features/bill/manyBores.js';
+import { initRateSheet } from './features/bill/rateSheet.js';
 import { initBrandLogo } from './ui/brandLogo.js';
 import { initRecycleBin } from './features/bin/recycleBin.js';
 import { initUnits, readVehicles } from './features/units/unitsUI.js';
@@ -170,6 +173,9 @@ async function boot() {
         step('initReboreBox', () => { initReboreBox(window.boreBillApp); }); // Re-Bore section: ① old bore, ② go down to, how it is billed (11 Dec 2026, new look 21 Dec)
         step('initBrandLogo', () => { initBrandLogo(); }); // "DrillRig" shows as the logo everywhere (21 Dec 2026)
         step('initDrillPad', () => { initDrillPad(window.boreBillApp); }); // New Bill: tap a number = keypad box with − / +, Bill total now (21 Dec 2026)
+        step('initBoreSize', () => { initBoreSize(window.boreBillApp); }); // 4.75" bores: own rate card, 5" and 7" casing (23 Dec 2026)
+        step('initManyBores', () => { initManyBores(window.boreBillApp); }); // several bores on one bill
+        step('initRateSheet', () => { initRateSheet(window.boreBillApp); }); // small icon beside Rate: the rate card, with an example
         step('initTopBar', () => { initTopBar(window.boreBillApp); }); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         step('captureJoinCode', () => { captureJoinCode(); }); // ?join=CODE from a WhatsApp invite link: used right after sign-in
         step('captureRefCode', () => { captureRefCode(); }); // ?ref=CODE from a referral link: saved for the new business after sign-in

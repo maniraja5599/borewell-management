@@ -123,6 +123,7 @@ function clearAgent(app, { quiet = false } = {}) {
     }
     if (b.noName) clearNoName(app);
     setBooking(app, null);
+    app.syncCardToSize?.(); // the size may have changed while his card was on
     app.calculateAndRender?.();
     renderCard(app);
     if (!quiet) app.showToast('Direct bill (no agent)');

@@ -143,8 +143,8 @@ await step('D8 big numbers and a wide phone font: nothing cut', async () => {
             r({ ph: i.placeholder, fits: c.scrollWidth <= c.clientWidth + 1, plusIn: plus.right <= box.right + 1 }); }, 100));
     });
     check('D8c empty depth shows 0, + button whole', empty.ph === '0' && empty.fits && empty.plusIn, empty);
-    const hint = await app(() => document.getElementById('nbTapHint')?.textContent);
-    check('D8b hint: Tap any underlined number to type it', /Tap any underlined number to type it/.test((hint || '').replace(/\s+/g, ' ')), hint);
+    const clean = await app(() => ({ hint: !!document.getElementById('nbTapHint'), field: getComputedStyle(document.getElementById('totalDepth').parentElement, '::before').backgroundColor, line: getComputedStyle(document.getElementById('totalDepth')).backgroundImage }));
+    check('D8b clean number box: soft green field, no hint box, no dashed line', !clean.hint && clean.field === 'rgb(236, 249, 241)' && clean.line === 'none', clean);
 });
 
 await step('D9 bore site row + Before you save rows', async () => {

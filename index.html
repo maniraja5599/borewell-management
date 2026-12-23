@@ -333,6 +333,7 @@
                         <button type="button" class="dia-pill" data-dia='10"'>10"</button>
                         <button type="button" class="dia-pill" data-dia='12"'>12"</button>
                     </div>
+                    <span class="dia-rate-note" id="diaRateNote" hidden></span>
                 </div>
 
                 <!-- Live Doc Number & Fresh Bill Quick Bar -->
@@ -503,7 +504,6 @@
                         <span class="simple-card-title"><span class="step-t">Drilling &amp; Casing</span></span>
                         <strong class="simple-card-amount" id="liveInlineDrillingCostBadge">₹0</strong>
                     </div>
-                    <p class="nb-tap-hint" id="nbTapHint"><span class="nth-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span><span class="nth-tx"><strong>Tap any <u>underlined number</u> to type it</strong><small>Depth, Rate, casing feet, bata · − / + for small steps</small></span></p>
 
                     <!-- Re-Bore only (shown by drillingType): a short hint; ① Old bore is the first card in the grid below -->
                     <div class="simple-rebore-box rbx" id="oldBoreRow" style="display: none;">
@@ -550,6 +550,11 @@
                         <div class="nb-stepper-card">
                             <div class="nb-stepper-head">
                                 <label for="baseDrillingRate">Rate</label>
+                                <!-- Small icon: the rate card with an example, and where to change it (rateSheet.js, 23 Dec 2026) -->
+                                <button type="button" class="nb-rate-chip nb-rate-card" id="rateCardBtn" title="See and change your rates" aria-label="See and change your rates">
+                                    <span class="nrc-ic" aria-hidden="true"></span>
+                                    <i data-lucide="pencil" class="icon-xs"></i>
+                                </button>
                                 <!-- The slab panel opens from the rate keypad now (drillPad.js); this button stays for old code paths. -->
                                 <button type="button" class="nb-rate-edit-btn" id="smartSlabDropdownBtn" tabindex="-1" title="Slab rates" aria-label="Change slab rates" hidden>
                                     <i data-lucide="pencil" class="icon-xs"></i>
@@ -563,6 +568,26 @@
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="baseDrillingRate" data-step="1" aria-label="Increase Base Rate">+</button>
                             </div>
                             <span class="nb-deeper" id="nbDeeperRates" aria-live="polite"></span>
+                        </div>
+
+                        <!-- 5" casing: only for 4.75" bores (boreSize.js, 23 Dec 2026) -->
+                        <div class="nb-stepper-card" id="pvc5Card" hidden>
+                            <div class="nb-stepper-head">
+                                <label for="pvc5Length">5" Casing</label>
+                                <button type="button" class="nb-rate-chip" data-pad-for="pvc5Length" aria-label="Change 5 inch casing rate">
+                                    <span class="nb-rate-tag" id="hintPvc5Rate">₹300</span>
+                                    <i data-lucide="pencil" class="icon-xs"></i>
+                                </button>
+                            </div>
+                            <div class="nb-stepper-control">
+                                <button type="button" class="nb-step-btn step-btn" data-target="pvc5Length" data-step="-10" aria-label="Decrease 5 inch casing length">−</button>
+                                <input type="number" id="pvc5Length" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <span class="nb-unit" aria-hidden="true">ft</span>
+                                <button type="button" class="nb-step-btn step-btn plus" data-target="pvc5Length" data-step="10" aria-label="Increase 5 inch casing length">+</button>
+                            </div>
+                            <div class="nb-inline-rate-pop" style="display: none;">
+                                <input type="number" id="pvc5RateInput" value="300" min="1" inputmode="numeric" aria-label="5 inch casing rate" autocomplete="off">
+                            </div>
                         </div>
 
                         <!-- 3. 7" PVC Length (ft) -->
@@ -1006,7 +1031,7 @@
                         </div>
                         <div id="rcptExtraItemRows"></div>
                         <div class="charge-line" id="rcptBataRow">
-                            <span data-i18n="boreBataCharge">Bore Bata (Per Bore)</span>
+                            <span id="rcptBataLabel" data-i18n="boreBataCharge">Bore Bata (Per Bore)</span>
                             <strong id="rcptBataAmount">₹2,000</strong>
                         </div>
                         <div class="charge-line" id="rcptCollarRow" style="display: none;">

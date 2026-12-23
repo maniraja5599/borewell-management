@@ -1,6 +1,8 @@
 // Numbers behind the owner report (dashboard.html). Pure functions: bills in, figures out.
 // Dates are local 'YYYY-MM-DD' strings throughout, so a bill made at 11 pm stays on its own day.
 
+import { boreCount, boreDepths } from '../../core/bores.js';
+
 const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const parseYmd = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
@@ -84,14 +86,14 @@ export function summarize(bills) {
         s.collected += Math.min(paidOf(b), totalOf(b) || paidOf(b));
         s.due += dueOf(b);
         s.feet += Number(snap.totalDepth) || 0;
-        if (snap.drillingType === 'repair') s.rebore++; else s.fresh++;
+        if (snap.drillingType === 'repair') s.rebore += boreCount(snap); else s.fresh += boreCount(snap);
         s.pvc7 += Number(snap.pvc7Length) || 0;
         s.pvc10 += Number(snap.pvc10Length) || 0;
         s.drilling += Number(snap.drillingCost) || 0;
     }
     s.bores = s.fresh + s.rebore;
     s.avgDepth = s.bores ? Math.round(s.feet / s.bores) : 0;
-    s.avgBill = s.bores ? Math.round(s.billed / s.bores) : 0;
+    s.avgBill = s.bills ? Math.round(s.billed / s.bills) : 0;
     s.ratePerFt = s.feet && s.drilling ? Math.round(s.drilling / s.feet) : 0;
     s.collectedPct = s.billed ? Math.round((s.collected / s.billed) * 100) : 0;
     return s;
@@ -152,7 +154,7 @@ export function trend(invoices, r) {
         const day = billDay(bill);
         if (inRange(day, r)) {
             const b = index.get(bucketStart(day, size));
-            if (b) { b.billed += totalOf(bill); b.bores++; b.feet += Number(bill.snapshot?.totalDepth) || 0; }
+            if (b) { b.billed += totalOf(bill); b.bores += boreCount(bill.snapshot); b.feet += Number(bill.snapshot?.totalDepth) || 0; }
         }
         for (const p of paymentsOf(bill)) {
             if (!inRange(p.date, r)) continue;
@@ -214,9 +216,9 @@ export const DEPTH_BANDS = [
 export function depthBands(invoices) {
     const rows = DEPTH_BANDS.map((d) => ({ label: d.label, bores: 0 }));
     for (const b of invoices) {
-        const depth = Number(b.snapshot?.totalDepth) || 0;
-        if (depth <= 0) continue;
-        rows[DEPTH_BANDS.findIndex((d) => depth <= d.max)].bores++;
+        for (const depth of boreDepths(b.snapshot)) {
+            if (depth > 0) rows[DEPTH_BANDS.findIndex((d) => depth <= d.max)].bores++;
+        }
     }
     return rows;
 }

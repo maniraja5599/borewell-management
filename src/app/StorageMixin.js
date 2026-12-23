@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { isSizeOnlyCard } from '../core/boreSize.js';
 import { storage, STORAGE_KEYS, isBigKey } from '../data/storage.js';
 
 export class StorageMixin {
@@ -28,6 +29,8 @@ export class StorageMixin {
         if (key === STORAGE_KEYS.rates && this.ratesBeforeBillEdit && data === this.rates) {
             data = this.ratesBeforeBillEdit;
         }
+        // The 4.75" card is for one size: it prices the bill, but never becomes the company's live rates.
+        if (key === STORAGE_KEYS.rates && isSizeOnlyCard(this.rateProfiles, data?.profileId)) return true;
         try {
             if (isBigKey(key)) {
                 this._bigListVersion = (this._bigListVersion || 0) + 1; // screens rebuild their indexes

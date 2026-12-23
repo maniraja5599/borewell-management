@@ -8,21 +8,23 @@
 import { el, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { stockSettings } from '../stock/stockMath.js';
+import { rateStep } from '../../core/boreSize.js';
 
-const PAD_IDS = ['totalDepth', 'baseDrillingRate', 'pvc7Length', 'pvc10Length', 'oldBoreDepth', 'billBoreBataInput'];
+const PAD_IDS = ['totalDepth', 'baseDrillingRate', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'oldBoreDepth', 'billBoreBataInput'];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
 function padSpec(app, id) {
     const repair = app.state?.drillingType === 'repair';
     const pipeFt = stockSettings(app.brand).pipeFt;
     const casing = (n) => {
-        const name = (document.getElementById(n === 7 ? 'labelPvc7Name' : 'labelPvc10Name')?.textContent || `${n}″ casing`).trim();
+        const name = n === 5 ? '5" Casing' : (document.getElementById(n === 7 ? 'labelPvc7Name' : 'labelPvc10Name')?.textContent || `${n}″ casing`).trim();
         return { title: name, unit: 'ft', step: 10, max: 4, zeroEmpty: true, sub: `− / + moves 10 ft · 1 pipe = ${pipeFt} ft`, casing: n, pipeFt };
     };
     switch (id) {
         case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: '− / + moves 50 ft', emptyAs: 500 };
         case 'oldBoreDepth': return { title: '① Old bore', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: 'Already drilled · billed as flushing' };
-        case 'baseDrillingRate': return { title: 'Drilling rate', pre: '₹', unit: '/ft', step: 1, max: 4, min: 1, sub: '− / + moves ₹1 · all slabs move together', slabs: true };
+        case 'baseDrillingRate': return { title: 'Drilling rate', pre: '₹', unit: '/ft', step: rateStep(app.state?.boreDia), max: 4, min: 1, sub: `− / + moves ₹${rateStep(app.state?.boreDia)} · all slabs move together`, slabs: true };
+        case 'pvc5Length': return casing(5);
         case 'pvc7Length': return casing(7);
         case 'pvc10Length': return casing(10);
         case 'billBoreBataInput': return { title: 'Bore bata', pre: '₹', step: 500, max: 6, sub: 'Per bore · − / + moves ₹500' };
@@ -154,7 +156,7 @@ export function openDrillPad(app, id) {
             onclick: () => { fresh = true; setNum(n * spec.pipeFt); }
         }));
         parts.push(el('div', { class: 'dp-pipes' }, pipeBtns));
-        const realRate = document.getElementById(spec.casing === 7 ? 'pvc7RateInput' : 'pvc10RateInput');
+        const realRate = document.getElementById(`pvc${spec.casing}RateInput`);
         if (realRate) {
             rateIn = el('input', { type: 'number', class: 'dp-rate-in', id: 'dpCasingRate', min: '1', inputmode: 'numeric', autocomplete: 'off', 'aria-label': `${spec.title} rate per foot for this bill`, value: realRate.value });
             rateIn.addEventListener('input', () => { realRate.value = rateIn.value; realRate.dispatchEvent(new Event('input', { bubbles: true })); paint(); });
@@ -209,7 +211,7 @@ export function openDrillPad(app, id) {
         if (spec.casing) {
             const ft = Number(digits || 0);
             pipeBtns.forEach((b, i) => b.classList.toggle('is-on', ft === (i + 1) * spec.pipeFt));
-            const line = document.querySelector(`.nb-stock-line[data-casing="${spec.casing === 7 ? 'casing1' : 'casing2'}"]`);
+            const line = spec.casing === 5 ? null : document.querySelector(`.nb-stock-line[data-casing="${spec.casing === 7 ? 'casing1' : 'casing2'}"]`);
             if (stockEl) {
                 stockEl.hidden = !line || line.hidden || !line.textContent;
                 stockEl.textContent = line?.textContent || '';
@@ -242,6 +244,11 @@ export function initDrillPad(app) {
             inp.blur();
             openDrillPad(app, id);
         });
+        // The whole soft green field is the number (23 Dec 2026), not only the digits in its middle.
+        inp.closest('.nb-stepper-control')?.addEventListener('click', (e) => {
+            if (e.target === inp || e.target.closest('button') || inp.disabled || inp.readOnly) return;
+            if (finger) openDrillPad(app, id); else { inp.focus(); inp.select?.(); }
+        });
         let start = null;
         inp.addEventListener('touchstart', (e) => { const t = e.touches[0]; start = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
         inp.addEventListener('touchend', (e) => {
@@ -260,7 +267,7 @@ export function initDrillPad(app) {
     document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-pad-open]'); if (b) openDrillPad(app, b.dataset.padOpen); });
 
     // Each card box is as wide as its number, so "500 ft" and "₹90 /ft" sit in the middle (measured in fitOne).
-    const boxes = ['totalDepth', 'baseDrillingRate', 'pvc7Length', 'pvc10Length', 'oldBoreDepth'].map((id) => document.getElementById(id)).filter(Boolean);
+    const boxes = ['totalDepth', 'baseDrillingRate', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'oldBoreDepth'].map((id) => document.getElementById(id)).filter(Boolean);
     // Measured, not guessed: a phone's font can be wider than the test browser's (owner, 21 Dec 2026:
     // "numbers hide"). If the number still does not fit, "ft" / "/ft" goes first, then the font gets smaller.
     const ctx = document.createElement('canvas').getContext('2d');

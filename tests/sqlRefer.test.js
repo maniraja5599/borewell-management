@@ -147,6 +147,9 @@ describe('0044 the 8 PM message', () => {
         expect((await db.query(`select kind, only_to, data from drillrig.alert_queue`)).rows).toEqual([{ kind: 'today', only_to: BIG, data: { bores: 1, feet: 540, got: 20000, spent: 6000 } }]);
         expect((await one(`select drillrig.today_message_tick() as n`)).n).toBe(0);
         await db.exec(`delete from drillrig.today_sent; delete from drillrig.alert_queue`);
+        // 0052: one bill with three bores counts as three.
+        await push(c, [{ ...bill('t3'), data: { ...bill('t3').data, snapshot: { ...bill('t3').data.snapshot, bores: [{}, {}, {}] } } }]);
+        expect((await one(`select drillrig.company_today($1) as r`, [c])).r.bores).toBe(4);
         await db.query(`update drillrig.record set deleted = true where company_id = $1`, [c]);
         expect((await one(`select drillrig.today_message_tick() as n`)).n).toBe(0);
     });

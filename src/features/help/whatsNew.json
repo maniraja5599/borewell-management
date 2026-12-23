@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.112.0",
+        "date": "2026-12-23",
+        "headline": "4.75\" rates and several bores in one bill",
+        "items": [
+            {
+                "icon": "calculator",
+                "title": "4.75\" bore rates",
+                "text": "Tap 4.75\" on New Bill: its own rates, bata, 5\" and 7\" casing fill in. Any other size brings your usual rates back."
+            },
+            {
+                "icon": "file-plus-2",
+                "title": "Several bores, one bill",
+                "text": "Same party, 200 ft, 300 ft and 500 ft? Tap Add another bore and type only the depth. The bill shows each bore and one total."
+            },
+            {
+                "icon": "trending-up",
+                "title": "See and change your rates",
+                "text": "Tap the small calculator beside Rate: the rate for each 100 ft, with an example. Change them there."
+            },
+            {
+                "icon": "ruler",
+                "title": "Cleaner number boxes",
+                "text": "Tap the green field to type the number. − and + work as before."
+            }
+        ]
+    },
+    {
         "version": "2.111.0",
         "date": "2026-12-23",
         "headline": "New Company profile, dealers and reports",

@@ -10,7 +10,7 @@
 // company at a time, so opening the new one first uploads everything (or waits) and they can
 // switch back from Settings at any time.
 import { getSupabase } from '../../cloud/auth.js';
-import { setPreferredCompany, clearPhoneData, flushSync, getSyncInfo } from '../../cloud/sync.js';
+import { setPreferredCompany, clearPhoneAndReload, flushSync, getSyncInfo } from '../../cloud/sync.js';
 import { pendingJoinCode, clearJoinCode, consumeJoinCode } from './joinLink.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { rigNames } from '../../ui/rigPick.js';
@@ -111,8 +111,7 @@ export async function openCompanySafely(app, companyId, { phoneHasCompany = true
     const left = await flushSync(app);
     if (left > 0) return { ok: false, why: `${left} change${left === 1 ? ' is' : 's are'} still only on this phone. Wait for "Synced", then try again.` };
     setPreferredCompany(companyId);
-    clearPhoneData();
-    window.location.reload();
+    await clearPhoneAndReload();
     return { ok: true, reload: true };
 }
 

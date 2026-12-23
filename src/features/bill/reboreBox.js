@@ -56,7 +56,7 @@ export function initReboreBox(app) {
         const repair = app.state?.drillingType === 'repair';
         section.classList.toggle('is-rebore', repair);
         if (depthLab) depthLab.textContent = repair ? '② Go down to' : depthText;
-        const sp = repair ? reboreSplit(app.lastResult) : null;
+        const sp = repair ? reboreSplit(app.boreResult || app.lastResult) : null;
         if (newFt) {
             newFt.hidden = !(sp && sp.newFt > 0);
             newFt.textContent = sp && sp.newFt > 0 ? `New drilling ${sp.newFt} ft` : '';

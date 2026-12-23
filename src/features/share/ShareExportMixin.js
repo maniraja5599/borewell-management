@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { bataNote, depthText, plainRange, slabGroups } from '../../core/bores.js';
 import { billFooterEnquiryLink } from '../../config/plans.js';
 import { gstLines, isTaxInvoice, posText } from '../../core/gstTax.js';
 import { checkGstin } from '../customers/place.js';
@@ -61,19 +62,19 @@ export class ShareExportMixin {
         if (cleanClientGst) lines.push(`🧾 *Client GSTIN:* ${cleanClientGst}`);
         if (res.gstMode && cfg.gst !== false) lines.push(`📍 *Place of supply:* ${posText(res)}`);
         lines.push(`🕳️ *Work:* ${res.drillingType === 'repair' ? 'Re-Bore / Flushing' : 'New Borewell'} (${res.boreDia || '6.5"'})`);
-        lines.push(`📏 *Total Depth:* *${res.totalDepth || 0} ft*`);
+        lines.push(`📏 *Total Depth:* *${depthText(res) || '0 ft'}*`);
         lines.push(`──────────────────────`);
 
         // 4. Drilling Charges (Slab-wise Breakup)
         if (cfg.slabBreakup !== false && Array.isArray(res.slabDetails) && res.slabDetails.length > 0) {
             lines.push(`*📊 1. DRILLING CHARGES (SLAB-WISE):*`);
-            res.slabDetails.forEach(s => {
-                lines.push(`• ${s.range} : ${s.depth} ft × ₹${s.rate} = *${this.formatINR(s.cost)}*`);
-            });
+            slabGroups(res).forEach((g) => { if (g.n) lines.push(`*Bore ${g.n} · ${g.depth} ft : ${this.formatINR(g.cost)}*`); g.slabs.forEach(s => {
+                lines.push(`• ${plainRange(s.range)} : ${s.depth} ft × ₹${s.rate} = *${this.formatINR(s.cost)}*`);
+            }); });
             lines.push(`▸ *Drilling Total : ${this.formatINR(res.drillingCost)}*`);
             lines.push(`──────────────────────`);
         } else if (cfg.slabBreakup === false) {
-            lines.push(`▸ *Drilling Charges (${res.totalDepth || 0} ft) : ${this.formatINR(res.drillingCost)}*`);
+            lines.push(`▸ *Drilling Charges (${depthText(res) || '0 ft'}) : ${this.formatINR(res.drillingCost)}*`);
             lines.push(`──────────────────────`);
         }
 
@@ -106,7 +107,7 @@ export class ShareExportMixin {
 
         if (cfg.extras !== false) {
             if (res.boreBataCost > 0) {
-                otherLines.push(`• Bore Bata : *${this.formatINR(res.boreBataCost)}*`);
+                otherLines.push(`• Bore Bata${bataNote(res) ? ` ${bataNote(res)}` : ''} : *${this.formatINR(res.boreBataCost)}*`);
             }
             if (res.collarCapCost > 0) {
                 otherLines.push(`• Collar / Cap / Welding : *${this.formatINR(res.collarCapCost)}*`);
@@ -412,7 +413,7 @@ export class ShareExportMixin {
             matchingBills.slice(0, 6).forEach(mb => {
                 const dStr = this.getHistoryItemDateStr(mb);
                 const snap = mb.snapshot || {};
-                lines.push(`• *#${mb.billNo}* (${mb.custLocation || 'Site'} • ${snap.totalDepth || 0}ft • ${dStr}) : *${this.formatINR(snap.grandTotal || 0)}*`);
+                lines.push(`• *#${mb.billNo}* (${mb.custLocation || 'Site'} • ${depthText(snap) || '0 ft'} • ${dStr}) : *${this.formatINR(snap.grandTotal || 0)}*`);
             });
             lines.push(`──────────────────────`);
             lines.push(`*💰 Total Billed : ${this.formatINR(agg.totalBilled)}*`);

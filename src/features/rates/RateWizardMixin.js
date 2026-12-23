@@ -93,6 +93,7 @@ export class RateWizardMixin {
             customSteps: [],
             pvc7: Number(r.pvc7Rate) || 400,
             pvc10: Number(r.pvc10Rate) || 700,
+            pvc5: Number(r.pvc5Rate) || 0,
             bata: r.boreBataRate ?? 2000,
             flush: Number(r.oldBoreRate) || 40,
             grace: r.slabBufferFt ?? 5,
@@ -394,6 +395,7 @@ export class RateWizardMixin {
                 slabBufferFt: all.grace,
                 pvc7Rate: all.pvc7,
                 pvc10Rate: all.pvc10,
+                ...(all.pvc5 > 0 ? { pvc5Rate: all.pvc5 } : {}),
                 boreBataRate: all.bata,
                 gstPercentage: all.gst,
                 slabRates: this.normalizeSlabArray(all.slabs, all.base)

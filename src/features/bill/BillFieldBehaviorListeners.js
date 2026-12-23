@@ -3,16 +3,18 @@ import { pageScrollTo } from '../../ui/pageScroll.js';
 import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { clampGraceFt } from '../../core/slabEngine.js';
+import { PVC5_RATE, rateStep } from '../../core/boreSize.js';
 
 export class BillFieldBehaviorListeners {
     setupBillFieldBehaviorListeners() {
-        const emptyOnZeroIds = new Set(['totalDepth', 'oldBoreDepth', 'pvc7Length', 'pvc10Length']);
+        const emptyOnZeroIds = new Set(['totalDepth', 'oldBoreDepth', 'pvc5Length', 'pvc7Length', 'pvc10Length']);
 
         // Stepper buttons (+/- adjusters)
         document.querySelectorAll('.step-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const targetId = btn.dataset.target;
-                const step = parseFloat(btn.dataset.step) || 0;
+                let step = parseFloat(btn.dataset.step) || 0;
+                if (targetId === 'baseDrillingRate') step = Math.sign(step) * rateStep(this.state?.boreDia); // ₹5 for 4.75", else ₹1
                 const input = document.getElementById(targetId);
                 if (!input) return;
                 const cur = (targetId === 'totalDepth' && input.value === '') ? 500 : (parseFloat(input.value) || 0);
@@ -162,6 +164,9 @@ export class BillFieldBehaviorListeners {
                 if (inp.id === 'oldBoreRateInput') {
                     inp.value = this.rates.oldBoreRate || 40;
                     this.calculateAndRender();
+                } else if (inp.id === 'pvc5RateInput') {
+                    inp.value = this.rates.pvc5Rate || PVC5_RATE;
+                    this.calculateAndRender();
                 } else if (inp.id === 'pvc7RateInput') {
                     inp.value = this.rates.pvc7Rate || 400;
                     this.calculateAndRender();
@@ -238,7 +243,7 @@ export class BillFieldBehaviorListeners {
         // Live Inputs (including Instant Pipe Rates, Old Bore Rate, Bore Bata, Client GSTIN & Optional Note in New Bill)
         const liveInputIds = [
             'oldBoreDepth', 'oldBoreRateInput', 'totalDepth', 'baseDrillingRate', 'billBoreBataInput',
-            'pvc7Length', 'pvc10Length', 'pvc7RateInput', 'pvc10RateInput',
+            'pvc5Length', 'pvc7Length', 'pvc10Length', 'pvc5RateInput', 'pvc7RateInput', 'pvc10RateInput',
             'custName', 'custPhone', 'custLocation', 'custGstInput', 'billNoInput', 'billDateInput',
             'collarCapCost', 'transportSurveyCost', 'customExtraLabel', 'customExtraAmount',
             'discountAmount', 'advancePaidAmount', 'billCustomNoteInput', 'drillingSlabBufferInput'
@@ -397,6 +402,7 @@ export class BillFieldBehaviorListeners {
         });
 
         document.getElementById('resetCalcInputsBtn')?.addEventListener('click', () => {
+            this.clearBores();
             const defProf = this.getDefaultRateProfile();
             if (defProf) {
                 this.applyRateProfileToBill(defProf.id, false);
@@ -420,6 +426,7 @@ export class BillFieldBehaviorListeners {
             if (document.getElementById('drillingSlabBufferInput')) {
                 document.getElementById('drillingSlabBufferInput').value = this.rates.slabBufferFt ?? 5;
             }
+            document.getElementById('pvc5Length').value = '';
             document.getElementById('pvc7Length').value = '';
             document.getElementById('pvc10Length').value = '';
             document.getElementById('collarCapCost').value = '';
@@ -450,6 +457,7 @@ export class BillFieldBehaviorListeners {
             this.renderSavedExtrasUI({ showDropdown: false });
             this.renderSavedNotesUI();
             this.calculateAndRender();
+            this.syncCardToSize?.();
             this.showToast(`↺ Cleared depths & restored Default Rate (${defProf?.name || 'Standard'})`);
         });
 

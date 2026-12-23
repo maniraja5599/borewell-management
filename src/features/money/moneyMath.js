@@ -9,6 +9,7 @@
 //   Profit     = Billed − Spent + Refunds
 // Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
 // money, counted only under All rigs.
+import { boreCount } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
 
 export const SPEND_GROUPS = Object.freeze([
@@ -85,7 +86,7 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
         for (const r of t.dealerLog || []) if (r && r.result === 'refund' && r.fromDue !== true && monthOf(r.resultOn) === month) refunds += Math.round(Number(r.amount) || 0);
     }
     return {
-        month, rig, billed, bores: mine.length,
+        month, rig, billed, bores: mine.reduce((t, b) => t + boreCount(b.snapshot), 0),
         got: gotIn(bills, (d) => monthOf(d) === month, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map((b) => b.custName || b.id)).size,
         spent, refunds, profit: billed - spent + refunds,

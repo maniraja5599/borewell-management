@@ -21,13 +21,27 @@ export const HELP_TOPICS = [
         steps: [
             'Tap the green New Bill button at the bottom.',
             'Pick the customer, or type a name and tap Add as new customer. Type the site location.',
-            'Enter the depth in feet: tap the number for a keypad, or use − / +. The drilling amount is worked out from your slab rates. Tap the Rate box to change the rate or the slab rates for this bill.',
+            'Enter the depth in feet: tap the number for a keypad, or use − / +. The drilling amount is worked out from your slab rates. Tap the Rate box to change the rate for this bill, or the small calculator beside it to see your rate card.',
             'Put the 7" and 10" casing feet if you used pipes. Tap an Other items chip (MS pipe, cap …) if you used any.',
             'The Bill so far bar above the menu shows the total. Tap Preview & Save.'
         ],
         example: '450 ft on the standard ₹90 rate: 300 ft × ₹90 + 100 ft × ₹100 + 50 ft × ₹120 = ₹43,000. Add bata ₹2,000 → total ₹45,000.',
         ui: ['New Bill', 'as new customer', 'Service Site Location', 'Bill total now', 'Bill so far', 'Preview & Save'],
         go: 'bill', words: 'new bill invoice bore drilling depth feet podu create make'
+    },
+    {
+        id: 'many-bores', group: 'bill', icon: 'file-plus-2', title: 'Several bores in one bill, and 4.75" bores',
+        short: 'One party, two or more bores: one bill, one total.',
+        steps: [
+            'Type the depth of the first bore, then tap Add another bore under it.',
+            'The new bore copies the size, rate and bata. Type only its depth, and its casing feet if any.',
+            'Tap a closed bore to open and change it. The red bin takes it off the bill.',
+            'Small bores: tap 4.75" at Bore size. Its own rates, bata, 5" and 7" casing fill in. Another size brings your usual rates back.',
+            'Tap the small calculator beside Rate to see the rate for each 100 ft with an example, and to change it.'
+        ],
+        example: 'Three 4.75" bores of 200, 300 and 500 ft: ₹26,000 + ₹40,000 + ₹77,000, bata 3 × ₹1,000 = ₹1,46,000 on one bill.',
+        ui: ['Add another bore', 'Change these rates'],
+        go: 'bill', words: 'many bores two bore 2 bore second same party well 4.75 small rig 5 inch casing rendu bore kinaru'
     },
     {
         id: 'sample', group: 'bill', icon: 'receipt-text', title: 'See a sample bill',

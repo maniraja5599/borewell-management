@@ -2,6 +2,8 @@
 // Covered by tests/slabEngine.test.js (golden results recorded from the original app).
 import { DEPTH_SLABS_DEFINITION } from '../config/constants.js';
 import { gstSplit, SAC_BOREWELL } from './gstTax.js';
+import { typedBores, boreHasWork } from './bores.js';
+import { PVC5_NAME, PVC5_RATE } from './boreSize.js';
 
 // Grace feet: a few extra feet billed at the slab's rate instead of the next one. Kept to 0–50 ft:
 // a bigger number (e.g. 2000 typed into this box by mistake) would bill the whole bore at the
@@ -215,6 +217,47 @@ export function normalizeExtraItems(list) {
     return out;
 }
 
+/** One bore's drilling: re-bore (flushing + new feet) or new bore. */
+function boreSlabs(rates, s, b) {
+    return s.drillingType === 'repair'
+        ? calculateRepairBoreSlabs(rates, b.oldBoreDepth, b.totalDepth, b.baseDrillingRate)
+        : calculateNewBoreSlabs(rates, b.totalDepth, b.baseDrillingRate);
+}
+
+/** 7″ rate of this bill: the pipe's, or "drilling only" (casing hole drilled, no pipe from stock). */
+const rate7Of = (rates, s) => (s.pvc7Mode === 'drill' ? (Number(s.pvc7DrillRate) > 0 ? Number(s.pvc7DrillRate) : 200) : rates.pvc7Rate);
+const rate5Of = (rates) => (Number(rates.pvc5Rate) > 0 ? Number(rates.pvc5Rate) : PVC5_RATE);
+
+/** What one bore of a bill with several comes to: { drilling, casing, bata, total } (an empty bore = 0). */
+export function boreAmounts(rates, s, b) {
+    if (!boreHasWork(b)) return { drilling: 0, casing: 0, bata: 0, total: 0 };
+    const drilling = boreSlabs(rates, s, b).totalCost;
+    const casing = b.pvc5Length * rate5Of(rates) + b.pvc7Length * rate7Of(rates, s) + b.pvc10Length * rates.pvc10Rate;
+    return { drilling, casing, bata: b.bata, total: Math.round(drilling + casing + b.bata) };
+}
+
+/**
+ * A bill with several bores: the figures of all of them, added up, and the rows to keep.
+ * null = one bore (then the bill is worked out exactly as before); { one } = only one row has work.
+ */
+function sumBores(rates, s) {
+    const list = typedBores(s);
+    if (!list.length) return null;
+    const live = list.filter(boreHasWork);
+    if (live.length < 2) return { one: live[0] || list[0] };
+    const out = { totalDepth: 0, oldBoreDepth: 0, pvc5Length: 0, pvc7Length: 0, pvc10Length: 0, bata: 0, totalCost: 0, slabDetails: [], rows: [] };
+    live.forEach((b, i) => {
+        const calc = boreSlabs(rates, s, b);
+        for (const k of ['totalDepth', 'oldBoreDepth', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'bata']) out[k] += b[k];
+        out.totalCost += calc.totalCost;
+        // The bore's name is inside the range too: every screen, and phones still on an older version,
+        // then say which bore a line belongs to.
+        for (const d of calc.slabDetails) out.slabDetails.push({ ...d, range: `Bore ${i + 1} · ${d.range.replace(/^0+(?=\d)/, '')}`, bore: i + 1 });
+        out.rows.push({ ...b, drillingCost: calc.totalCost });
+    });
+    return out;
+}
+
 /**
  * Full bill totals from the bill being edited (`s` = session state) and the active rate profile.
  * Returns the same object the app stores as `lastResult` and renders on the receipt.
@@ -222,11 +265,19 @@ export function normalizeExtraItems(list) {
  * bill gets CGST + SGST or IGST and its place of supply (tax invoice); without, one GST line as before.
  */
 export function computeBillTotals(rates, s, gst = null) {
-    const totalDepth = s.totalDepth;
-    const oldBoreDepth = s.oldBoreDepth;
-    const baseDrillingRate = s.baseDrillingRate;
-    const pvc7Length = s.pvc7Length;
-    const pvc10Length = s.pvc10Length;
+    let many = sumBores(rates, s);
+    if (many?.one) {
+        rates = { ...rates, boreBataRate: many.one.bata };
+        s = { ...s, ...many.one };
+        many = null;
+    }
+    const totalDepth = many ? many.totalDepth : s.totalDepth;
+    const oldBoreDepth = many ? many.oldBoreDepth : s.oldBoreDepth;
+    const baseDrillingRate = many ? many.rows[0].baseDrillingRate : s.baseDrillingRate;
+    const pvc7Length = many ? many.pvc7Length : s.pvc7Length;
+    const pvc10Length = many ? many.pvc10Length : s.pvc10Length;
+    const pvc5Length = many ? many.pvc5Length : Math.max(0, Number(s.pvc5Length) || 0);
+    const pvc5Rate = rate5Of(rates);
     const gstEnabled = s.gstEnabled;
     const custGst = (s.custGst || '').trim().toUpperCase();
 
@@ -237,25 +288,25 @@ export function computeBillTotals(rates, s, gst = null) {
     const customNote = (s.customNote || '').trim();
     const discountAmount = s.discountAmount;
     const advancePaidAmount = s.advancePaidAmount;
-    const extraItems = normalizeExtraItems(s.extraItems);
+    // 5" casing (4.75" bores) is billed as an item line, so every paper, message and report shows it
+    // the same way (also phones still on an older version). Its feet and rate are kept beside it.
+    const extraItems = normalizeExtraItems([
+        ...(pvc5Length > 0 ? [{ id: 'pvc5', name: PVC5_NAME, qty: pvc5Length, unit: 'ft', rate: pvc5Rate }] : []),
+        ...(Array.isArray(s.extraItems) ? s.extraItems.filter((it) => it?.id !== 'pvc5') : [])
+    ]);
     const extraItemsCost = extraItems.reduce((sum, it) => sum + it.amount, 0);
     // Discount given while recording a payment (sum of the bill's payment discounts). It comes
     // off after GST; grandTotal is what the customer finally owes, so every screen that reads
     // grandTotal − payments (Bills, Customers, report, cloud) stays in step.
     const paymentDiscount = Math.max(0, Math.round(Number(s.paymentDiscount) || 0));
 
-    let slabCalc;
-    if (s.drillingType === 'repair') {
-        slabCalc = calculateRepairBoreSlabs(rates, oldBoreDepth, totalDepth, baseDrillingRate);
-    } else {
-        slabCalc = calculateNewBoreSlabs(rates, totalDepth, baseDrillingRate);
-    }
+    const slabCalc = many || boreSlabs(rates, s, { oldBoreDepth, totalDepth, baseDrillingRate });
 
     const drillingCost = slabCalc.totalCost;
     // 7″ casing: with pipe (rates.pvc7Rate) or "drilling only" — casing hole drilled, no pipe from
     // stock (e.g. pulled out of a dry bore) — at the bill's own drilling-only rate.
     const pvc7Mode = s.pvc7Mode === 'drill' ? 'drill' : 'pipe';
-    const pvc7Rate = pvc7Mode === 'drill' ? (Number(s.pvc7DrillRate) > 0 ? Number(s.pvc7DrillRate) : 200) : rates.pvc7Rate;
+    const pvc7Rate = rate7Of(rates, s);
     const pvc7Cost = pvc7Length * pvc7Rate;
     const pvc10Cost = pvc10Length * rates.pvc10Rate;
     // Show ₹0 initially before any depth, pipe, or extra charge is entered; auto-apply Bore Bata as soon as billing starts
@@ -269,7 +320,7 @@ export function computeBillTotals(rates, s, gst = null) {
         customExtraAmount > 0 ||
         extraItemsCost > 0
     );
-    const boreBataCost = hasAnyBillActivity ? (rates.boreBataRate ?? 2000) : 0;
+    const boreBataCost = many ? many.bata : (hasAnyBillActivity ? (rates.boreBataRate ?? 2000) : 0);
 
     const grossSubtotal = drillingCost + pvc7Cost + pvc10Cost + extraItemsCost + boreBataCost + collarCapCost + transportSurveyCost + customExtraAmount;
     const taxableAmount = Math.max(0, grossSubtotal - discountAmount);
@@ -280,7 +331,9 @@ export function computeBillTotals(rates, s, gst = null) {
     const balancePayable = Math.max(0, grandTotal - advancePaidAmount);
     const avgPerFoot = totalDepth > 0 ? (drillingCost / totalDepth) : 0;
 
-    const validOldBoreDepth = s.drillingType === 'repair'
+    const validOldBoreDepth = many
+        ? (s.drillingType === 'repair' ? many.rows.reduce((t, b) => t + (b.totalDepth > 0 ? Math.min(b.oldBoreDepth, b.totalDepth) : b.oldBoreDepth), 0) : 0)
+        : s.drillingType === 'repair'
         ? (totalDepth > 0 ? Math.min(oldBoreDepth, totalDepth) : oldBoreDepth)
         : 0;
     const oldBoreRate = rates.oldBoreRate || 40;
@@ -303,6 +356,9 @@ export function computeBillTotals(rates, s, gst = null) {
         pvc10Length,
         pvc10Rate: rates.pvc10Rate,
         pvc10Cost,
+        // Only on bills that have them: every other bill stays exactly as before.
+        ...(pvc5Length > 0 ? { pvc5Length, pvc5Rate, pvc5Cost: Math.round(pvc5Length * pvc5Rate) } : {}),
+        ...(many ? { bores: many.rows } : {}),
         extraItems,
         extraItemsCost,
         boreBataCost,

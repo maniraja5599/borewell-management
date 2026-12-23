@@ -7,6 +7,8 @@
 //  - everything else (number, date, customer, table, totals) comes from the saved bill's own
 //    snapshot. Nothing is recalculated and nothing on the New Bill screen is touched.
 
+import { bataNote, depthText } from '../../core/bores.js';
+import { slabRowsHtml } from '../bill/slabRows.js';
 import { siteText, checkGstin } from '../customers/place.js';
 import { rupeesInWords } from '../../core/amountWords.js';
 import { paidLabel } from '../payments/paidLabel.js';
@@ -63,7 +65,7 @@ export function buildSavedBillPaper(app, item) {
         ['Site:', item.custLocation ? siteText(item.custLocation, item.custDistrict, item.custState, { keepWhole: true }) : ''],
         ['Client GSTIN:', snap.gstEnabled && (!snap.gstMode || checkGstin(item.custGst || snap.custGst).ok) ? (item.custGst || snap.custGst || '') : ''],
         ['Supply:', snap.gstMode ? `${posText(snap)} · bore site` : ''],
-        ['Work:', depth > 0 ? `${typeStr} · ${depth} ft` : typeStr]
+        ['Work:', depth > 0 ? `${typeStr} · ${depthText(snap)}` : typeStr]
     ].filter(([, v]) => String(v || '').trim());
     const custHtml = `<div class="receipt-customer-box"><div class="cust-grid">${custRows.map(([l, v]) =>
         `<div><span class="c-lbl">${esc(l)}</span> <strong>${esc(v)}</strong></div>`).join('')}</div></div>`;
@@ -71,12 +73,7 @@ export function buildSavedBillPaper(app, item) {
     // ---- Table ----
     const slabs = Array.isArray(snap.slabDetails) ? snap.slabDetails : [];
     const slabRows = slabs.length
-        ? slabs.map((s) => `<div class="slab-row">
-                <span class="s-range">${s.slabIndex === -1 ? 'Flushing' : 'Drilling'} ${esc(String(s.range || '').replace(/\s*\(Flush\)/i, '').replace(/^0+(?=\d)/, '').replace(/\s*ft$/i, ''))}</span>
-                <span class="s-feet">${esc(s.depth)}</span>
-                <span class="s-rate">₹${esc(s.rate)}</span>
-                <span class="s-cost">${inr(s.cost)}</span>
-            </div>`).join('')
+        ? slabRowsHtml(snap, inr, esc)
         : `<div class="slab-row"><span class="s-range">—</span><span class="s-feet">—</span><span class="s-rate">₹${esc(snap.baseDrillingRate || 0)}</span><span class="s-cost">₹0</span></div>`;
 
     const line = (label, amount, cls = '') => `<div class="charge-line ${cls}"><span>${esc(label)}</span><strong>${amount}</strong></div>`;
@@ -90,7 +87,7 @@ export function buildSavedBillPaper(app, item) {
     }
     if (Number(snap.pvc10Length) > 0) lines.push(pipeRow(c2, snap.pvc10Length, snap.pvc10Rate, snap.pvc10Cost));
     (snap.extraItems || []).forEach((it) => lines.push(line(app.extraItemBillLabel ? app.extraItemBillLabel(it) : (it.name || 'Other item'), inr(it.amount))));
-    lines.push(line('Bore Bata (Per Bore)', inr(snap.boreBataCost)));
+    lines.push(line(bataNote(snap) ? `Bore Bata ${bataNote(snap)}` : 'Bore Bata (Per Bore)', inr(snap.boreBataCost)));
     if (n(snap.collarCapCost) > 0) lines.push(line('Collar / Cap / Welding', inr(snap.collarCapCost)));
     if (n(snap.transportSurveyCost) > 0) lines.push(line('Transport / Survey', inr(snap.transportSurveyCost)));
     if (n(snap.customExtraAmount) > 0) lines.push(line(snap.customExtraLabel || 'Extra Charges', inr(snap.customExtraAmount)));

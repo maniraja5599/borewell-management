@@ -4,6 +4,7 @@ import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { clampGraceFt } from '../../core/slabEngine.js';
 import { ratesForSavedBill } from '../../core/billRates.js';
+import { PVC5_NAME, PVC5_RATE } from '../../core/boreSize.js';
 
 export class RatesMixin {
     getDefaultRateProfile() {
@@ -162,7 +163,7 @@ export class RatesMixin {
                     <div class="rc2-figs">
                         <div><span>Drilling</span><strong>₹${r.baseDrillingRate}<small>/ft</small></strong><em>1–${firstEnd} ft</em></div>
                         <div><span>${this.escapeHtml((this.getCasing1Name?.() || '7"').replace(/\s*casing\s*pipe/i, ''))} pipe</span><strong>₹${r.pvc7Rate}<small>/ft</small></strong></div>
-                        <div><span>${this.escapeHtml((this.getCasing2Name?.() || '10"').replace(/\s*casing\s*pipe/i, ''))} pipe</span><strong>₹${r.pvc10Rate}<small>/ft</small></strong></div>
+                        <div><span>${p.dia && r.pvc5Rate ? '5"' : this.escapeHtml((this.getCasing2Name?.() || '10"').replace(/\s*casing\s*pipe/i, ''))} pipe</span><strong>₹${p.dia && r.pvc5Rate ? r.pvc5Rate : r.pvc10Rate}<small>/ft</small></strong></div>
                         <div><span>Slabs</span><strong>${slabs.length}</strong><em>to ${endFt.toLocaleString('en-IN')} ft</em></div>
                     </div>
                     <div class="rc2-actions">
@@ -260,7 +261,7 @@ export class RatesMixin {
                     ${fig('Drilling', `₹${r.baseDrillingRate}/ft`, baseRangeText)}
                     ${fig('Old bore flushing', `₹${r.oldBoreRate}/ft`)}
                     ${fig(this.escapeHtml(this.getCasing1Name?.() || '7" casing pipe'), `₹${r.pvc7Rate}/ft`)}
-                    ${fig(this.escapeHtml(this.getCasing2Name?.() || '10" casing pipe'), `₹${r.pvc10Rate}/ft`)}
+                    ${p.dia && r.pvc5Rate ? fig(PVC5_NAME, `₹${r.pvc5Rate}/ft`) : fig(this.escapeHtml(this.getCasing2Name?.() || '10" casing pipe'), `₹${r.pvc10Rate}/ft`)}
                     ${fig('Bore bata', this.formatINR(r.boreBataRate ?? 2000), 'per bore')}
                     ${fig('GST · grace', `${r.gstPercentage ?? 18}%`, `${r.slabBufferFt ?? 5} ft grace`)}
                 </div>
@@ -510,6 +511,10 @@ export class RatesMixin {
         const baseInput = document.getElementById('baseDrillingRate');
         if (baseInput) baseInput.value = this.rates.baseDrillingRate;
 
+        // Several bores on the bill: every bore takes the card's rate and bata.
+        if (Array.isArray(this.state.bores)) {
+            this.state.bores = this.state.bores.map((b) => ({ ...b, baseDrillingRate: this.rates.baseDrillingRate, bata: this.rates.boreBataRate }));
+        }
         this.populateRateInputsUI(prof);
         this.renderMasterSlabsGrid();
         this.renderRateProfilesUI();
@@ -554,7 +559,10 @@ export class RatesMixin {
         const bataInstant = document.getElementById('billBoreBataInput');
         const bufferInstant = document.getElementById('drillingSlabBufferInput');
         if (oldBoreInstant) oldBoreInstant.value = r.oldBoreRate || 40;
-        if (pvc7Instant) pvc7Instant.value = r.pvc7Rate;
+        const pvc5Instant = document.getElementById('pvc5RateInput');
+        if (pvc5Instant) pvc5Instant.value = r.pvc5Rate || PVC5_RATE;
+        // "Drilling only": the box holds that bill's own rate, not the pipe rate.
+        if (pvc7Instant && this.state?.pvc7Mode !== 'drill') pvc7Instant.value = r.pvc7Rate;
         if (pvc10Instant) pvc10Instant.value = r.pvc10Rate;
         if (bataInstant) bataInstant.value = bataVal;
         if (bufferInstant) bufferInstant.value = r.slabBufferFt ?? 5;

@@ -1,6 +1,7 @@
 // One clean layout for a saved bill, used by the bill popup (Bills page) and by each bore in the
 // customer popup, so both always show the same lines and the same totals.
 // Numbers come from the saved snapshot + payments (PaymentsMixin), never recomputed here.
+import { bataNote, depthText, savedBores } from '../../core/bores.js';
 import { currentUser } from '../../cloud/access.js';
 
 export class BillSheetMixin {
@@ -16,7 +17,7 @@ export class BillSheetMixin {
     billSheetWorkLine(snap) {
         const type = snap.drillingType === 'repair' ? 'Re-bore' : 'New bore';
         const depth = Number(snap.totalDepth || 0);
-        return `${type} · ${snap.boreDia || '6.5"'}${depth > 0 ? ` · ${depth.toLocaleString('en-IN')} ft` : ''}`;
+        return `${type} · ${snap.boreDia || '6.5"'}${depth > 0 ? ` · ${savedBores(snap).length ? depthText(snap) : `${depth.toLocaleString('en-IN')} ft`}` : ''}`;
     }
 
     /** Charge lines of a saved bill, in bill order. Each: { label, detail, amount, kind } */
@@ -25,14 +26,15 @@ export class BillSheetMixin {
         const n = (v) => Math.round(Number(v) || 0);
         const slabs = Array.isArray(snap.slabDetails) ? snap.slabDetails : [];
         const drillRates = slabs.filter((s) => s.slabIndex !== -1).map((s) => Number(s.rate) || 0).filter(Boolean);
-        const flush = slabs.find((s) => s.slabIndex === -1);
+        const flushRows = slabs.filter((s) => s.slabIndex === -1);
+        const flush = flushRows.length ? { rate: flushRows[0].rate, depth: flushRows.reduce((t, s) => t + (Number(s.depth) || 0), 0) } : null;
         const rateTxt = drillRates.length
             ? (Math.min(...drillRates) === Math.max(...drillRates) ? `₹${Math.min(...drillRates)}/ft` : `₹${Math.min(...drillRates)}–₹${Math.max(...drillRates)}/ft`)
             : '';
         const depth = Number(snap.totalDepth || 0);
         if (n(snap.drillingCost) > 0 || depth > 0) {
             const parts = [];
-            if (depth > 0) parts.push(`${depth.toLocaleString('en-IN')} ft`);
+            if (depth > 0) parts.push(savedBores(snap).length ? depthText(snap) : `${depth.toLocaleString('en-IN')} ft`);
             if (flush) parts.push(`flush ${flush.depth} ft × ₹${flush.rate}`);
             if (rateTxt) parts.push(rateTxt);
             lines.push({ label: 'Drilling', detail: parts.join(' · '), amount: n(snap.drillingCost), slabs });
@@ -46,7 +48,7 @@ export class BillSheetMixin {
             const qty = Number(it.qty) || 0;
             lines.push({ label: it.name || 'Other item', detail: qty > 0 ? `${qty} ${it.unit} × ₹${Number(it.rate).toLocaleString('en-IN')}/${it.unit}` : '', amount: n(it.amount) });
         });
-        if (n(snap.boreBataCost) > 0) lines.push({ label: 'Bore bata', detail: '', amount: n(snap.boreBataCost) });
+        if (n(snap.boreBataCost) > 0) lines.push({ label: 'Bore bata', detail: bataNote(snap).replace(/[()]/g, ''), amount: n(snap.boreBataCost) });
         if (n(snap.collarCapCost) > 0) lines.push({ label: 'Collar / cap / welding', detail: '', amount: n(snap.collarCapCost) });
         if (n(snap.transportSurveyCost) > 0) lines.push({ label: 'Transport / survey', detail: '', amount: n(snap.transportSurveyCost) });
         if (n(snap.customExtraAmount) > 0) lines.push({ label: (snap.customExtraLabel || 'Extra charges').trim(), detail: '', amount: n(snap.customExtraAmount) });

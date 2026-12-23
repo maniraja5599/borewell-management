@@ -9,6 +9,7 @@
 //
 // Nothing here is saved and nothing on a saved bill changes: amounts come from the bill's own
 // snapshot, money received from its payments (the same rule as Home and Reports).
+import { boreCount, savedBores } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, dueOf, paidOf } from './reportMath.js';
 import { boreSpeed, newDrillFeet, toolUsage, lastMm } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
@@ -43,7 +44,7 @@ export function billLines(snap, { c1 = '7″ casing pipe', c2 = '10″ casing pi
     if (num(s.pvc7Length) > 0) lines.push({ label: c7Name || c1, qty: `${num(s.pvc7Length)} ft`, rate: num(s.pvc7Rate), amount: Math.round(num(s.pvc7Cost)) });
     if (num(s.pvc10Length) > 0) lines.push({ label: c2, qty: `${num(s.pvc10Length)} ft`, rate: num(s.pvc10Rate), amount: Math.round(num(s.pvc10Cost)) });
     for (const it of s.extraItems || []) if (num(it?.amount) > 0) lines.push({ label: extraLabel ? extraLabel(it) : (it.name || 'Other item'), qty: '', rate: null, amount: Math.round(num(it.amount)) });
-    if (num(s.boreBataCost) > 0) lines.push({ label: 'Bore bata', qty: '', rate: null, amount: Math.round(num(s.boreBataCost)) });
+    if (num(s.boreBataCost) > 0) lines.push({ label: 'Bore bata', qty: savedBores(s).length ? `${savedBores(s).length} bores` : '', rate: null, amount: Math.round(num(s.boreBataCost)) });
     if (num(s.collarCapCost) > 0) lines.push({ label: 'Collar / cap / welding', qty: '', rate: null, amount: Math.round(num(s.collarCapCost)) });
     if (num(s.transportSurveyCost) > 0) lines.push({ label: 'Transport / survey', qty: '', rate: null, amount: Math.round(num(s.transportSurveyCost)) });
     if (num(s.customExtraAmount) > 0) lines.push({ label: s.customExtraLabel || 'Extra charges', qty: '', rate: null, amount: Math.round(num(s.customExtraAmount)) });
@@ -204,7 +205,7 @@ export function monthReportData(bills, month, ctx = {}) {
         const total = totalOf(b);
         const due = dueOf(b);
         const op = b.work?.operatorId ? nameOf(workers, b.work.operatorId) : null;
-        t.bores += 1; t.depth += bore.depth; t.newFt += bore.newFt;
+        t.bores += boreCount(s); t.depth += bore.depth; t.newFt += bore.newFt;
         t.p7 += p7; t.p10 += p10;
         t.p7Amt += Math.round(num(s.pvc7Cost)); t.p10Amt += Math.round(num(s.pvc10Cost));
         if (s.pvc7Mode !== 'drill') t.p7Pipes += p7;
@@ -220,7 +221,7 @@ export function monthReportData(bills, month, ctx = {}) {
         for (const id of [b.work?.operatorId, b.work?.operator2Id].filter(Boolean)) {
             if (!ops.has(id)) { const p = nameOf(workers, id); ops.set(id, { name: p ? String(p.name || '').trim() || 'Worker' : '(removed)', bores: 0, feet: 0, hours: 0, timedFt: 0, days: new Set() }); }
             const o = ops.get(id);
-            o.bores += 1; o.feet += bore.newFt; o.days.add(billDay(b));
+            o.bores += boreCount(s); o.feet += bore.newFt; o.days.add(billDay(b));
             if (sp.hours > 0) { o.hours += sp.hours; o.timedFt += sp.newFt; }
         }
         return {
@@ -262,7 +263,7 @@ export function monthReportData(bills, month, ctx = {}) {
     return {
         month,
         rows,
-        totals: { ...t, perHr, missing: t.bores - t.withWork },
+        totals: { ...t, perHr, missing: list.length - t.withWork },
         pipes,
         operators: [...ops.values()].map((o) => ({ name: o.name, bores: o.bores, feet: o.feet, perHr: o.hours > 0 ? Math.round(o.timedFt / o.hours) : null, days: o.days.size }))
             .sort((a, b) => b.feet - a.feet || a.name.localeCompare(b.name)),

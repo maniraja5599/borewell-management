@@ -4,6 +4,7 @@
 // fills them, hidden by CSS (html.ui-v3 .sticky-live-bar.tb-b).
 
 import { paintIcons } from '../../ui/icon.js';
+import { depthText } from '../../core/bores.js';
 
 const r = (v) => Math.round(Number(v) || 0);
 
@@ -35,7 +36,7 @@ export function headLines(res) {
     if (!res || !(r(res.grandTotal) > 0)) return [];
     // slabDetails already holds the Re-Bore flushing line, so oldBoreCost is not added again.
     const drill = r((res.slabDetails || []).reduce((a, x) => a + (Number(x.cost) || 0), 0));
-    const casing = r((Number(res.pvc7Cost) || 0) + (Number(res.pvc10Cost) || 0));
+    const casing = r((Number(res.pvc5Cost) || 0) + (Number(res.pvc7Cost) || 0) + (Number(res.pvc10Cost) || 0));
     const others = r(res.grandTotal) - drill - casing;
     return [['Drilling', drill], ['Casing', casing], ['Others', others]].filter(([, v]) => v !== 0);
 }
@@ -173,7 +174,7 @@ export function initTopBar(app) {
         hName.textContent = name || 'No customer yet';
         hName.classList.toggle('is-empty', !name);
         const depth = r(res.totalDepth);
-        hInfo.textContent = depth > 0 ? `${depth} ft${res.boreDia ? ' · ' + String(res.boreDia).replace(/"+$/, '') + '"' : ''}` : '';
+        hInfo.textContent = depth > 0 ? `${depthText(res)}${res.boreDia ? ' · ' + String(res.boreDia).replace(/"+$/, '') + '"' : ''}` : '';
         hInfo.hidden = !hInfo.textContent;
         const total = r(res.grandTotal);
         if (!(total > 0)) { hr.innerHTML = '<span class="tb-hl-empty">₹0<small>Type depth to start</small></span>'; hr.disabled = true; return; }

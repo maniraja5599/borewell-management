@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { boreCount, depthText } from '../../core/bores.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { markMatch, lastBoreDay, listSubLine, noMatchText } from './custLook.js';
@@ -142,11 +143,11 @@ export class CustomerLedgerMixin {
             totalPvc7Ft += Number(snap.pvc7Length || 0);
             totalPvc10Ft += Number(snap.pvc10Length || 0);
             totalDrillingCost += Math.round(snap.drillingCost || 0);
-            totalPipeCost += Math.round((snap.pvc7Cost || 0) + (snap.pvc10Cost || 0));
+            totalPipeCost += Math.round((snap.pvc5Cost || 0) + (snap.pvc7Cost || 0) + (snap.pvc10Cost || 0));
             if (snap.drillingType === 'repair') {
-                reBoresCount++;
+                reBoresCount += boreCount(snap);
             } else {
-                newBoresCount++;
+                newBoresCount += boreCount(snap);
             }
         });
 
@@ -158,7 +159,7 @@ export class CustomerLedgerMixin {
             billsCount: matchingBills.length,
             finalBillsCount: invoices.length,
             quotesCount: quotes.length,
-            boresCount: activeBoreSource.length,
+            boresCount: newBoresCount + reBoresCount,
             newBoresCount,
             reBoresCount,
             totalBilled,
@@ -585,7 +586,7 @@ export class CustomerLedgerMixin {
             const open = this.cdmOpenBores.has(item.id);
             const ymd = this.getHistoryItemDateStr(item);
             const site = item.custLocation || cust.village || '';
-            const l2 = [ymd ? this.formatPaymentDateDisplay(ymd) : '', Number(snap.totalDepth) > 0 ? `${Number(snap.totalDepth).toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(' · ');
+            const l2 = [ymd ? this.formatPaymentDateDisplay(ymd) : '', Number(snap.totalDepth) > 0 ? (boreCount(snap) > 1 ? depthText(snap) : `${Number(snap.totalDepth).toLocaleString('en-IN')} ft`) : ''].filter(Boolean).join(' · ');
             return `
             <div class="cb-item is-${st.kind}${open ? ' is-open' : ''}">
                 <button type="button" class="cb-row clickable-bore-head" data-toggle-bore="${esc(item.id)}" aria-expanded="${open}">

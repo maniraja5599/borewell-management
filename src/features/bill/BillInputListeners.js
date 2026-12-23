@@ -31,10 +31,7 @@ export class BillInputListeners {
         // Bore Diameter Pills
         document.querySelectorAll('#boreDiaPills .dia-pill').forEach(pill => {
             pill.addEventListener('click', () => {
-                document.querySelectorAll('#boreDiaPills .dia-pill').forEach(p => p.classList.remove('active'));
-                pill.classList.add('active');
-                this.state.boreDia = pill.dataset.dia;
-                this.calculateAndRender();
+                this.setBoreSize(pill.dataset.dia); // 4.75" brings its own rate card (rates/boreSizeCard.js)
             });
         });
 

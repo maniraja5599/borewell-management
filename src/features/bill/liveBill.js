@@ -5,6 +5,8 @@
 //      and Preview & Save. Hidden while the keyboard is open, in a saved bill's view and
 //      on the other tabs. Everything comes from app.lastResult (same numbers as the bill).
 
+import { bataNote, savedBores } from '../../core/bores.js';
+
 const r = (n) => Math.round(Number(n) || 0);
 
 /** The bill's lines in print order: [{ label, amount, kind }] (kind: 'minus' / 'plus' / ''). */
@@ -26,7 +28,7 @@ export function billLines(res) {
     add(`7" ${res.pvc7Mode === 'drill' ? 'drilling' : 'casing'} ${r(res.pvc7Length)} ft`, res.pvc7Cost, '', `${r(res.pvc7Length)}×₹${r(res.pvc7Rate)}`);
     add(`10" casing ${r(res.pvc10Length)} ft`, res.pvc10Cost, '', `${r(res.pvc10Length)}×₹${r(res.pvc10Rate)}`);
     (res.extraItems || []).forEach((it) => add(it.qty > 0 ? `${it.name} ${it.qty} ${it.unit}` : it.name, it.amount));
-    add('Bore bata', res.boreBataCost);
+    add(`Bore bata${bataNote(res) ? ` ${bataNote(res)}` : ''}`, res.boreBataCost);
     add('Collar cap', res.collarCapCost);
     add('Transport / survey', res.transportSurveyCost);
     add(String(res.customExtraLabel || '').trim() || 'Extra', res.customExtraAmount);
@@ -39,8 +41,10 @@ export function billLines(res) {
 /** Chips for the top bar: feet, not money (owner, 7 Dec 2026: only the total is an amount). */
 export function billChips(res) {
     if (!res) return [];
+    const n = savedBores(res).length;
     return [
-        ['Drill', r(res.totalDepth)],
+        [n ? `${n} bores` : 'Drill', r(res.totalDepth)],
+        ['5"', r(res.pvc5Length)],
         [res.pvc7Mode === 'drill' ? '7" drill' : '7"', r(res.pvc7Length)],
         ['10"', r(res.pvc10Length)],
         ['Old bore', r(res.oldBoreDepth)]
@@ -76,7 +80,7 @@ export function initLiveBill(app) {
     const bataRow = h('div', 'nb-bata-row');
     const bataLbl = h('label', 'nb-bata-lbl');
     bataLbl.htmlFor = 'nbBataQuick';
-    bataLbl.append(h('strong', '', 'Bore bata'), h('small', '', 'Per bore · ₹500 steps'));
+    bataLbl.append(h('strong', '', 'Bore bata'), h('small', '', 'Per bore'));
     const bataBox = h('span', 'nb-bata-box');
     const bataIn = h('input');
     // Text box so the amount reads "2,000" (owner 21 Dec 2026); only digits go into the bill.

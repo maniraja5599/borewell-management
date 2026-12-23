@@ -1,5 +1,6 @@
 // Home (Dashboard) numbers (owner 19 Dec 2026, canvas "Dashboard options": D in the B look).
 // Pure: bills and cash in, figures out. The Home page and its "See" pages read these.
+import { boreCount } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
 import { addMonths, gotIn, groupOf, monthOf } from '../money/moneyMath.js';
 
@@ -54,9 +55,10 @@ export function workFor({ bills = [], cash = [], month }) {
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
     let diesel = 0;
     for (const e of cash || []) if (groupOf(e) === 'diesel' && monthOf(e.date) === month) diesel += Math.round(Number(e.amount) || 0);
+    const bores = mine.reduce((t, b) => t + boreCount(b.snapshot), 0); // one bill can hold several bores
     return {
-        bores: mine.length, feet, billed, diesel,
-        avgDepth: mine.length ? Math.round(feet / mine.length) : 0,
+        bores, feet, billed, diesel,
+        avgDepth: bores ? Math.round(feet / bores) : 0,
         perFt: feet ? Math.round(billed / feet) : 0,
         dieselPerFt: feet && diesel ? Math.round(diesel / feet) : 0
     };
@@ -73,7 +75,7 @@ export function todayFor({ bills = [], cash = [], day }) {
         if (g && String(e.date).slice(0, 10) === day) split[g === 'diesel' ? 'diesel' : g === 'wages' ? 'staff' : 'other'] += Math.round(Number(e.amount));
     }
     return {
-        bores: now.length,
+        bores: now.reduce((t, b) => t + boreCount(b.snapshot), 0),
         feet: Math.round(now.reduce((t, b) => t + (Number(b?.snapshot?.totalDepth) || 0), 0)),
         got: gotIn(mine, (d) => String(d).slice(0, 10) === day),
         spent: split.diesel + split.staff + split.other,
@@ -96,7 +98,7 @@ export function depthByPlace(bills, max = 5) {
         if (!live(b) || !isInvoice(b) || ft <= 0 || !place) continue;
         const k = place.toLowerCase();
         const x = by.get(k) || { place, n: 0, sum: 0 };
-        x.n += 1; x.sum += ft;
+        x.n += boreCount(b.snapshot); x.sum += ft;
         by.set(k, x);
     }
     return [...by.values()].map((x) => ({ place: x.place, n: x.n, avg: Math.round(x.sum / x.n) })).sort((a, b) => b.n - a.n || b.avg - a.avg).slice(0, max);

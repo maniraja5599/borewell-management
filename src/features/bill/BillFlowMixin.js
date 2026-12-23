@@ -1,4 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { typedBores, boreHasWork, cleanBore } from '../../core/bores.js';
+import { PVC5_RATE, SMALL_DIA } from '../../core/boreSize.js';
 import { pageScrollTo } from '../../ui/pageScroll.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { getCurrentRig, rigPrefix, billOnCurrentRig, formatDocNo, docNoRegex } from '../../cloud/access.js';
@@ -252,7 +254,7 @@ export class BillFlowMixin {
         const s = this.state || {};
         const n = (v) => Number(v) > 0;
         return Boolean(String(s.custName || '').trim())
-            || n(s.totalDepth) || n(s.oldBoreDepth) || n(s.pvc7Length) || n(s.pvc10Length)
+            || n(s.totalDepth) || n(s.oldBoreDepth) || n(s.pvc5Length) || n(s.pvc7Length) || n(s.pvc10Length) || typedBores(s).some(boreHasWork)
             || n(s.collarCapCost) || n(s.transportSurveyCost) || n(s.customExtraAmount)
             || (Array.isArray(s.extraItems) && s.extraItems.some((it) => String(it?.name || '').trim() || n(it?.rate)))
             || n(s.discountAmount) || n(s.advancePaidAmount);
@@ -262,7 +264,7 @@ export class BillFlowMixin {
     hasBillFiguresTyped() {
         const s = this.state || {};
         const n = (v) => Number(v) > 0;
-        return n(s.totalDepth) || n(s.oldBoreDepth) || n(s.pvc7Length) || n(s.pvc10Length)
+        return n(s.totalDepth) || n(s.oldBoreDepth) || n(s.pvc5Length) || n(s.pvc7Length) || n(s.pvc10Length) || typedBores(s).some(boreHasWork)
             || n(s.collarCapCost) || n(s.transportSurveyCost) || n(s.customExtraAmount)
             || (Array.isArray(s.extraItems) && s.extraItems.some((it) => String(it?.name || '').trim() || n(it?.rate)))
             || n(s.discountAmount) || n(s.advancePaidAmount);
@@ -378,13 +380,16 @@ export class BillFlowMixin {
         // Restore in-progress depths & pipes if > 0, otherwise keep completely empty "" (Never show 0!)
         setPosVal('oldBoreDepth', s.oldBoreDepth);
         setPosVal('totalDepth', s.totalDepth);
+        setPosVal('pvc5Length', s.pvc5Length);
         setPosVal('pvc7Length', s.pvc7Length);
         setPosVal('pvc10Length', s.pvc10Length);
 
         // Instant Rate & Bore Bata fields in New Bill
         setVal('baseDrillingRate', s.baseDrillingRate || this.rates.baseDrillingRate || 90);
         setVal('oldBoreRateInput', s.oldBoreRate || this.rates.oldBoreRate || 40);
-        setVal('billBoreBataInput', this.rates.boreBataRate ?? 2000);
+        const boreNow = typedBores(s)[s.openBore || 0]; // several bores: the open one's own bata
+        setVal('billBoreBataInput', boreNow ? boreNow.bata : (this.rates.boreBataRate ?? 2000));
+        setVal('pvc5RateInput', this.rates.pvc5Rate || PVC5_RATE);
         setVal('pvc7RateInput', s.pvc7Mode === 'drill' ? (s.pvc7DrillRate || this.casing7DrillRate?.() || 200) : (this.rates.pvc7Rate || 400));
         setVal('pvc10RateInput', this.rates.pvc10Rate || 700);
 
@@ -435,6 +440,12 @@ export class BillFlowMixin {
             if (this.state?.pvc7Mode === 'drill') this.state.pvc7DrillRate = Math.max(1, parseFloat(pvc7RateInput.value) || this.state.pvc7DrillRate || 200);
             else this.rates.pvc7Rate = Math.max(1, parseFloat(pvc7RateInput.value) || this.rates.pvc7Rate || 400);
         }
+        // 5" casing: only 4.75" bores have it, so other bills and cards stay as they were.
+        const pvc5RateInput = document.getElementById('pvc5RateInput');
+        const pvc5Ft = Math.max(0, parseFloat(document.getElementById('pvc5Length')?.value) || 0);
+        if ((pvc5Ft > 0 || this.state?.boreDia === SMALL_DIA) && pvc5RateInput && pvc5RateInput.value !== '') {
+            this.rates.pvc5Rate = Math.max(1, parseFloat(pvc5RateInput.value) || this.rates.pvc5Rate || PVC5_RATE);
+        }
         if (pvc10RateInput && pvc10RateInput.value !== '') {
             this.rates.pvc10Rate = Math.max(1, parseFloat(pvc10RateInput.value) || this.rates.pvc10Rate || 700);
         }
@@ -454,6 +465,7 @@ export class BillFlowMixin {
             // Capped even while typing, so the price (and a save) never uses depth past the last slab.
             totalDepth: Math.min(this.getBillDepthLimit?.() || Infinity, Math.max(0, parseInt(document.getElementById('totalDepth')?.value, 10) || 0)),
             baseDrillingRate: Math.max(1, parseFloat(document.getElementById('baseDrillingRate')?.value) || this.rates.baseDrillingRate),
+            pvc5Length: pvc5Ft,
             pvc7Length: Math.max(0, parseFloat(document.getElementById('pvc7Length')?.value) || 0),
             pvc10Length: Math.max(0, parseFloat(document.getElementById('pvc10Length')?.value) || 0),
             gstEnabled: Boolean(document.getElementById('gstEnabledToggle')?.checked),
@@ -473,6 +485,16 @@ export class BillFlowMixin {
             loadedHistoryBillId: this.loadedHistoryBillId || null,
             isSavedBillReadOnly: Boolean(this.isSavedBillReadOnly)
         };
+        // Several bores: the boxes hold the open one; keep its row in step.
+        if (Array.isArray(this.state.bores)) {
+            const rows = typedBores(this.state);
+            if (rows.length) {
+                const i = Math.min(rows.length - 1, Math.max(0, Math.floor(Number(this.state.openBore) || 0)));
+                rows[i] = cleanBore({ ...this.state, bata: this.rates.boreBataRate });
+                this.state.bores = rows;
+                this.state.openBore = i;
+            } else this.clearBores();
+        }
         this.saveToStorage(STORAGE_KEYS.lastSession, this.state);
     }
 

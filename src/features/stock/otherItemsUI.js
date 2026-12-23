@@ -12,6 +12,7 @@ import { el, btn, input, openSheet, countBox, rowIcons } from '../../ui/sheet.js
 import { paintIcons } from '../../ui/icon.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
+import { PVC5_NAME } from '../../core/boreSize.js';
 import { itemStock, lowItems, makeItemEntry, itemKey, isWork, qtyText, ITEM_KINDS } from './otherStockMath.js';
 import { buyMarks } from './stockMath.js';
 import { dealerLine } from '../dealers/dealerPick.js';
@@ -39,6 +40,8 @@ function pickable(app, counted) {
     for (const p of app.getExtraItemPresets?.() || []) {
         if (!isWork(p.name) && !out.has(itemKey(p.name))) out.set(itemKey(p.name), { name: p.name, unit: p.unit === 'ft' ? 'ft' : p.unit || 'nos' });
     }
+    // 4.75" bores: their 5" pipe, under the name the bill uses, so bills take it out of stock.
+    if ((app.rateProfiles || []).some((p) => p?.dia) && !out.has(itemKey(PVC5_NAME))) out.set(itemKey(PVC5_NAME), { name: PVC5_NAME, unit: 'ft' });
     return [...out.entries()].map(([key, v]) => ({ key, ...v }));
 }
 

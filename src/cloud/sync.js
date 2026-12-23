@@ -4,6 +4,7 @@
 //   - downloads what other phones changed, uploads what this phone changed,
 //   - reserves bill numbers on the server while online.
 // It hooks the app at two points only: saveToStorage and saveCurrentBillToHistory.
+import { isSizeOnlyCard } from '../core/boreSize.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { getSupabase } from './auth.js';
 import { RESYNC_LISTS_KEY } from '../data/bigStore.js';
@@ -103,6 +104,7 @@ function writeLocal(app, local, changed) {
         storage.setRaw(STORAGE_KEYS[id], JSON.stringify(v));
         app[id] = isArray ? v : { ...JSON.parse(JSON.stringify(defaults || {})), ...v };
     };
+    const sizeCard = isSizeOnlyCard(app.rateProfiles, app.activeRateProfileId) && !app.ratesBeforeBillEdit ? { id: app.activeRateProfileId, rates: app.rates } : null;
     merge('brand', app.defaultBrand);
     merge('rates', app.defaultRates);
     merge('waFormat', app.defaultWaFormat);
@@ -119,6 +121,14 @@ function writeLocal(app, local, changed) {
             app.activeRateProfileId = fromCard;
             if (app.state) app.state.activeRateProfileId = fromCard;
         }
+        // A 4.75" bill is being typed: it keeps its size's rates (boreSizeCard.js).
+        if (sizeCard && app.rateProfiles?.some((p) => p.id === sizeCard.id)) {
+            app.rates = sizeCard.rates;
+            app.activeRateProfileId = sizeCard.id;
+            if (app.state) app.state.activeRateProfileId = sizeCard.id;
+        }
+        // A phone on an older version made the 4.75" card the live one: a bill of another size does not take it.
+        else if (isSizeOnlyCard(app.rateProfiles, app.activeRateProfileId) && app.state?.boreDia !== app.getActiveRateProfile()?.dia) run(() => app.syncCardToSize?.());
         run(() => app.populateRateInputsUI(app.getActiveRateProfile()));
         run(() => app.renderMasterSlabsGrid());
         run(() => app.renderRateProfilesUI());
@@ -691,6 +701,16 @@ export function clearPhoneData() {
         try { storage.remove(k); } catch { /* ignore */ }
     }
     clearAccess();
+}
+
+/**
+ * The same, then open the app again. Waits until the lists are really gone from the disk: a reload in the
+ * middle left some records of the old business on a slow phone, and they would go into the new one.
+ */
+export async function clearPhoneAndReload(reload = () => window.location.reload()) {
+    clearPhoneData();
+    await Promise.race([storage.flush().catch(() => {}), new Promise((done) => setTimeout(done, 10000))]);
+    reload();
 }
 
 /**

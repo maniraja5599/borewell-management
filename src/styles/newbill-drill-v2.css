@@ -30,23 +30,7 @@ html #tab-bill #progDrillingSection .nb-pre { flex: none; font: 800 17px/1 Inter
 html #tab-bill #progDrillingSection .nb-unit { flex: none; font: 600 12.5px/1 Inter, sans-serif; color: #6b7280; padding-left: 1px; white-space: nowrap; }
 html #tab-bill #progDrillingSection #smartSlabDropdownBtn[hidden] { display: none !important; }
 html #tab-bill #progDrillingSection .nb-stepper-control[data-long] .nb-unit { display: none; }
-/* "Tap a number" hint (owner 21 Dec 2026): one clear line with a finger, and every tappable number has
-   the same dashed green underline, so Depth, Rate, casing feet and bata all read as "tap me". */
-html #tab-bill #progDrillingSection .nb-tap-hint { display: flex; align-items: center; gap: 10px; margin: -2px 0 12px; padding: 8px 12px; border-radius: 12px; background: #f0fdf4; border: 1px solid #dcfce7; }
-html #tab-bill #progDrillingSection .nth-ic { width: 32px; height: 32px; flex: none; border-radius: 10px; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; }
-html #tab-bill #progDrillingSection .nth-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-html #tab-bill #progDrillingSection .nth-tx strong { font: 700 13.5px/1.25 Inter, sans-serif; color: #14532d; }
-html #tab-bill #progDrillingSection .nth-tx u { text-decoration: underline dashed #16a34a; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-html #tab-bill #progDrillingSection .nth-tx small { font: 500 12px/1.3 Inter, sans-serif; color: #4b5563; }
-/* Phone Chrome does not draw text underlines in number boxes: the dash line is drawn as a background
-   under the number (the box is as wide as its number, measured in drillPad.js). */
-html #tab-bill #progDrillingSection .nb-stepper-control input {
-    text-decoration: none !important; cursor: pointer;
-    background: linear-gradient(to right, #16a34a 0 5px, transparent 5px 8px) left 0 top calc(50% + 13px) / 8px 2px repeat-x !important;
-}
-html #tab-bill #progDrillingSection .nb-stepper-control input:placeholder-shown {
-    background: linear-gradient(to right, #86efac 0 5px, transparent 5px 8px) left 0 top calc(50% + 13px) / 8px 2px repeat-x !important;
-}
+html #tab-bill #progDrillingSection .nb-stepper-control input { text-decoration: none !important; cursor: pointer; }
 html #tab-bill #nbBataQuick { cursor: pointer; }
 html #tab-bill #progDrillingSection .nb-deeper { font: 500 12px/1.3 Inter, sans-serif; color: #6b7280; margin-top: -2px; }
 html #tab-bill #progDrillingSection .nb-deeper[hidden] { display: none; }
@@ -201,7 +185,7 @@ html #tab-bill #extraItemsBox .ei-add-btn svg { width: 18px; height: 18px; }
 html #tab-bill #extraItemsBox .ei-row { border: 1px solid #eef0f2 !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); padding: 12px !important; }
 html #tab-bill #extraItemsBox .ei-row .ei-amt { font: 800 16px Inter, sans-serif; color: #111827; }
 html #tab-bill #extraItemsBox .ei-list { gap: 10px !important; margin-bottom: 10px; }
-html body #tab-bill #progDrillingSection .nb-bata-box #nbBataQuick { text-decoration: underline dashed #16a34a !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px !important; height: 40px !important; line-height: 40px !important; padding-bottom: 0 !important; }
+html body #tab-bill #progDrillingSection .nb-bata-box #nbBataQuick { text-decoration: none !important; height: 40px !important; line-height: 40px !important; padding-bottom: 0 !important; }
 html.dp-finger #tab-bill #progDrillingSection .nb-stepper-control input,
 html.dp-finger #tab-bill #nbBataQuick { caret-color: transparent; }
 html.dp-finger #tab-bill #progDrillingSection .nb-stepper-control input::selection,
@@ -220,3 +204,80 @@ html.dp-finger #tab-bill #nbBataQuick::selection { background: transparent; colo
 .gg-row small { font: 500 12.5px Inter, sans-serif; color: #6b7280; }
 .gg-row.is-on { background: #ecfdf5; color: #166534; font-weight: 800; }
 #custGstHint:empty { display: none; } /* no empty line under the customer GSTIN box (phone check, 21 Dec 2026) */
+
+/* ---------- Clean number boxes (owner pick A, 23 Dec 2026): the number sits in a soft green field ---------- */
+html #tab-bill #progDrillingSection .nb-stepper-control { position: relative; cursor: pointer; }
+html #tab-bill #progDrillingSection .nb-stepper-control::before { content: ""; position: absolute; inset: 3px 46px; border-radius: 9px; background: #ecf9f1; }
+html #tab-bill #progDrillingSection .nb-stepper-control > * { position: relative; }
+html #tab-bill #progDrillingSection .nb-stepper-control:focus-within::before { box-shadow: 0 0 0 2px rgba(21, 128, 61, .35); }
+html #tab-bill #progDrillingSection .nb-bata-box { background: #ecf9f1; border-radius: 9px; padding: 0 10px; }
+/* Small rate icon beside "Rate" */
+html #tab-bill #progDrillingSection .nb-rate-card { min-width: 48px; min-height: 32px; background: #e9f9ef; justify-content: center; }
+html #tab-bill #progDrillingSection .nb-rate-card > svg { color: #15803d; }
+html #tab-bill #progDrillingSection .nrc-ic { display: inline-flex; }
+html #tab-bill #progDrillingSection .nrc-ic svg { width: 20px; height: 20px; }
+html #tab-bill #progDrillingSection .nb-stepper-card[hidden] { display: none !important; }
+html.ui-v3 #tab-bill .dia-rate-note { grid-column: 1 / -1; font: 500 13px/1.35 Inter, sans-serif; color: #51625a; padding-top: 2px; }
+html.ui-v3 #tab-bill .dia-rate-note[hidden] { display: none; }
+
+/* ---------- Several bores on one bill (manyBores.js) ---------- */
+html #tab-bill #progDrillingSection .nb-bore-tag { font: 700 12.5px/1 Inter, sans-serif; background: #dcfce7; color: #14532d; border-radius: 20px; padding: 7px 11px; white-space: nowrap; }
+html #tab-bill #progDrillingSection :is(.nb-bore-tag, .nb-bore-head, .nb-bore-note, .nb-bore-add, #liveInlineDrillingCostBadge)[hidden] { display: none !important; }
+html #tab-bill #progDrillingSection.is-many .nb-bore-open { border: 2px solid #15803d; border-radius: 16px; padding: 11px; margin-bottom: 10px; }
+html #tab-bill #progDrillingSection .nb-bore-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+html #tab-bill #progDrillingSection .nb-bore-n { width: 34px; height: 34px; flex: none; border-radius: 10px; background: #e9f9ef; color: #14532d; font: 800 15px/1 Inter, sans-serif; display: flex; align-items: center; justify-content: center; }
+html #tab-bill #progDrillingSection .nb-bore-head .nb-bore-n { background: #15803d; color: #fff; }
+html #tab-bill #progDrillingSection .nb-bore-t { flex: 1; min-width: 0; font: 800 15.5px/1.25 Inter, sans-serif; color: #111827; }
+html #tab-bill #progDrillingSection .nb-bore-del { width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; background: #fdf0ee; color: #b42318; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+html #tab-bill #progDrillingSection .nb-bore-del svg { width: 18px; height: 18px; }
+html #tab-bill #progDrillingSection .nb-bore-row { display: flex; align-items: center; gap: 11px; width: 100%; margin-bottom: 10px; padding: 11px 12px; border: 1px solid #dfe6e2; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: #111827; cursor: pointer; }
+html #tab-bill #progDrillingSection .nb-bore-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html #tab-bill #progDrillingSection .nb-bore-mid b { font: 700 15px/1.25 Inter, sans-serif; }
+html #tab-bill #progDrillingSection .nb-bore-mid small { font: 500 13px/1.3 Inter, sans-serif; color: #51625a; }
+html #tab-bill #progDrillingSection .nb-bore-row > strong { font: 800 15.5px/1 Inter, sans-serif; white-space: nowrap; }
+html #tab-bill #progDrillingSection .nb-bore-row > svg { width: 16px; height: 16px; flex: none; color: #51625a; }
+html #tab-bill #progDrillingSection .nb-bore-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin-top: 10px; border: 0; border-radius: 14px; background: #e9f9ef; color: #14532d; font: 700 15.5px/1 Inter, sans-serif; cursor: pointer; }
+html #tab-bill #progDrillingSection .nb-bore-add svg { width: 18px; height: 18px; }
+html #tab-bill #progDrillingSection .nb-bore-note { margin: 8px 2px 0; font: 500 13px/1.4 Inter, sans-serif; color: #51625a; }
+html.ui-v3 .slab-row.bore-head { grid-template-columns: minmax(0, 1fr) auto !important; }
+html.ui-v3 .slab-row.bore-head :is(.s-range, .s-cost) { font-weight: 800 !important; color: #101814 !important; }
+
+/* ---------- Rate card sheet (rateSheet.js) ---------- */
+.rs-sheet .tt-content { display: flex; flex-direction: column; gap: 12px; }
+.rs-card { background: #fff; border: 1px solid #e3e9e5; border-radius: 16px; padding: 12px 14px; }
+.rs-table { width: 100%; border-collapse: collapse; font: 500 15px/1.3 Inter, sans-serif; color: #111827; font-variant-numeric: tabular-nums; }
+.rs-table th { text-align: left; font: 600 12.5px/1.3 Inter, sans-serif; color: #51625a; padding: 0 0 7px; }
+.rs-table td { padding: 9px 0; border-top: 1px solid #e9eeeb; }
+.rs-table :is(th, td):last-child { text-align: right; }
+.rs-table .is-up { color: #15803d; font-weight: 700; }
+.rs-more { width: 100%; min-height: 44px; border: 0; background: none; color: #15803d; font: 700 14.5px Inter, sans-serif; cursor: pointer; }
+.rs-ex { display: flex; flex-direction: column; gap: 3px; background: #fff8e6; border: 1px solid #f6dfa0; border-radius: 14px; padding: 11px 13px; font: 500 14.5px/1.45 Inter, sans-serif; color: #4c3a0c; }
+.rs-ex b { color: #2c2107; }
+.rs-sheet .rs-go { width: 100%; min-height: 50px; justify-content: center; font-size: 16px; }
+.rs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rs-two .tt-btn { min-height: 50px; justify-content: center; padding: 0 8px; }
+.rs-note { margin: 0; text-align: center; font: 500 13.5px/1.45 Inter, sans-serif; color: #51625a; }
+.rs-row { display: grid; grid-template-columns: 1.25fr 1fr .75fr; gap: 8px; align-items: center; min-height: 50px; font: 600 14.5px/1.2 Inter, sans-serif; color: #111827; }
+.rs-row.is-head { min-height: 26px; font: 600 12.5px/1.3 Inter, sans-serif; color: #51625a; }
+.rs-row > :last-child { text-align: right; }
+.rs-first { display: flex; align-items: center; gap: 6px; }
+.rs-first .rs-in { width: 62px !important; min-width: 0; height: 42px; min-height: 0; padding: 0 4px !important; text-align: center; font-weight: 800; background: #ecf9f1; border: 0; }
+.rs-box { display: flex; align-items: center; justify-content: center; gap: 1px; height: 42px; padding: 0 8px; border: 1px solid #cfd8d3; border-radius: 11px; background: #fff; font: 700 16px/1 Inter, sans-serif; cursor: text; }
+.rs-box:focus-within { border-color: #15803d; box-shadow: 0 0 0 2px rgba(21, 128, 61, .2); }
+.rs-box .rs-in { width: 5ch !important; field-sizing: content; min-width: 2ch; height: 38px; min-height: 0; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none; text-align: center; font: 700 16px/1 Inter, sans-serif; }
+.rs-box .rs-in, .rs-line .rs-box .rs-in { appearance: textfield; -moz-appearance: textfield; }
+@supports (field-sizing: content) { .rs-box .rs-in, .rs-line .rs-box .rs-in { width: auto !important; } }
+.rs-add { display: flex; gap: 8px; margin-top: 6px; }
+.rs-add .tt-btn { flex: 1; min-height: 44px; justify-content: center; }
+.rs-del { width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: #fdf0ee; color: #b42318; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.rs-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; font: 600 15px/1.25 Inter, sans-serif; color: #111827; }
+.rs-line + .rs-line { border-top: 1px solid #eef2f0; }
+.rs-line .rs-box { width: 112px; }
+.rs-line .rs-box .rs-in { width: 7ch !important; }
+.rs-cards { display: flex; flex-direction: column; gap: 8px; }
+.rs-pick { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 14px; border: 1px solid #dfe6e2; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: #111827; cursor: pointer; }
+.rs-pick > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rs-pick b { font: 700 15.5px/1.25 Inter, sans-serif; }
+.rs-pick small { font: 500 13px/1.3 Inter, sans-serif; color: #51625a; }
+.rs-pick.is-on { border: 2px solid #15803d; background: #eefcf3; }
+.rs-pick svg { color: #15803d; width: 20px; height: 20px; }

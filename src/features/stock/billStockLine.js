@@ -5,6 +5,7 @@
 // rig does not have enough. Editing a saved bill counts only the change. Shown only after the
 // rig's stock is set up (Menu → Stock) and to people who may see stock.
 // The numbers come from stockMath.stockSummary — the same count Menu → Stock shows.
+import { typedBores } from '../../core/bores.js';
 import { can, getCurrentRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { stockSettings, stockSummary, usesPipe7 } from './stockMath.js';
@@ -80,7 +81,8 @@ export function initBillStockLines(app, { readStock, names }) {
             casing1: savedInvoice && usesPipe7(snap) ? Math.max(0, num(snap.pvc7Length)) : 0,
             casing2: savedInvoice ? Math.max(0, num(snap.pvc10Length)) : 0
         };
-        const nowUse = { casing1: num(st.pvc7Length), casing2: num(st.pvc10Length) };
+        const all = typedBores(st).length ? app.lastResult || st : st; // several bores: the pipes of all of them
+        const nowUse = { casing1: num(all.pvc7Length), casing2: num(all.pvc10Length) };
         for (const [key, line] of Object.entries(lines)) {
             const r = stockLineFor({
                 balance: s[key].balance,
