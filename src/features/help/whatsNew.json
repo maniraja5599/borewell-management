@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.119.0",
+        "date": "2026-12-24",
+        "headline": "Hired rig account in Excel or PDF",
+        "items": [
+            {
+                "icon": "rig",
+                "title": "Rigs I hire, as a file",
+                "text": "Menu, Reports, Rigs I hire. Choose the rig and the dates. The file for the rig has its bores, feet, paid and balance, never the party's price."
+            },
+            {
+                "icon": "file-text",
+                "title": "Your own copy with profit",
+                "text": "Tap Me only: party bills, rig cost, your pipes and your profit for each bore. Only the owner can make it."
+            },
+            {
+                "icon": "wallet",
+                "title": "Payment dates",
+                "text": "A payment can be dated today or earlier, not later. A cheque for a later day: add it when the money comes."
+            }
+        ]
+    },
+    {
         "version": "2.118.0",
         "date": "2026-12-23",
         "headline": "Type numbers faster",

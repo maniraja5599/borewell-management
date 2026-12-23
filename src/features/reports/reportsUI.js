@@ -23,6 +23,8 @@ import { noteError } from '../../cloud/errorLog.js';
 import { rigDiesel } from '../stock/dieselRate.js';
 import { moveName } from '../stock/moveStore.js';
 import { PERIODS, periodRange, billsReport, paymentsReport, collectReport, expensesReport, dealersReport, staffReport, workReport, reportSheets, reportPdf } from './reportRows.js';
+import { hiredReport } from './hiredReport.js';
+import { canHire, hireNow, readHireRigs, seesProfit } from '../hire/hireStore.js';
 
 const read = (k) => storage.getList(STORAGE_KEYS[k]) || [];
 const money = () => can('reports');
@@ -34,6 +36,7 @@ const REPORTS = [
     { key: 'collect', group: 'Money', title: 'To collect', sub: 'Customers who still have to pay', ic: 'users', ok: money, unit: ['customer', 'customers'], rigs: true, now: true },
     { key: 'expenses', group: 'Money', title: 'Expenses', sub: 'By date and by type', ic: 'trending-up', ok: () => can('expenses'), unit: ['entry', 'entries'], rigs: true, office: true },
     { key: 'dealers', group: 'Dealers, staff, work', title: 'Dealers', sub: 'One dealer or all: bought, paid, to pay', ic: 'store', ok: () => canDealers() && dealerMoney(), unit: ['line', 'lines'] },
+    { key: 'hires', group: 'Dealers, staff, work', title: 'Rigs I hire', sub: 'Bores, feet, paid, to pay', ic: 'rig', ok: () => canHire() && readHireRigs().length > 0 },
     { key: 'staff', group: 'Dealers, staff, work', title: 'Staff', sub: 'Salary, given, balance', ic: 'hard-hat', ok: () => can('workers'), unit: ['line', 'lines'], rigs: true },
     { key: 'work', group: 'Dealers, staff, work', title: 'Work log', sub: 'Feet, hours, diesel for each bore', ic: 'clipboard-list', ok: canWork, unit: ['bill', 'bills'], rigs: true }
 ];
@@ -50,7 +53,7 @@ export function openReports(app) {
     if (line) sheet.body.append(line);
     const list = mine();
     for (const g of new Set(list.map((r) => r.group))) {
-        sheet.body.append(label(g), ledgerList(list.filter((r) => r.group === g), (r) => [el('button', { type: 'button', class: 'lg-drow', 'data-report': r.key, onclick: () => openReport(app, r.key) }, [
+        sheet.body.append(label(g.startsWith('Dealers') && list.some((r) => r.key === 'hires') ? 'Dealers, rigs, staff, work' : g), ledgerList(list.filter((r) => r.group === g), (r) => [el('button', { type: 'button', class: 'lg-drow', 'data-report': r.key, onclick: () => openReport(app, r.key) }, [
             pic(r.ic), el('span', { class: 'lg-dtx' }, [el('strong', { text: r.title }), el('small', { text: r.sub })]), icon('chevron-right')
         ])]));
     }
@@ -58,7 +61,7 @@ export function openReports(app) {
     return sheet;
 }
 
-/** The list for this choice. st: { rig: 'all' | 'office' | id, dealer, kind, worker }. */
+/** The list for this choice. st: { rig: 'all' | 'office' | id, dealer, kind, worker, hire, me }. */
 function build(app, key, r, st) {
     const today = todayYmd();
     const bills = app.history || [];
@@ -73,18 +76,20 @@ function build(app, key, r, st) {
     // Expenses: "Office" = money of no rig.
     if (key === 'expenses') return expensesReport({ moveText: moveName, cash: read('cash').map((e) => (rig === 'office' && e && !e.rigId ? { ...e, rigId: 'office' } : e)), rig, rigName: multi ? (e) => nameOf(e.rigId) || 'Office' : null }, r);
     if (key === 'dealers') return dealersReport({ books: booksNow(app), dealer: st.dealer, kind: st.kind, full: seesAll(), today, rigName: multi ? (x) => nameOf(x.rigId) : null }, r);
+    if (key === 'hires') return hiredReport({ books: hireNow(app), rig: st.hire, me: st.me && seesProfit() }, r);
     if (key === 'staff') return staffReport({ workers: read('workers'), attendance: read('attendance'), cash: read('cash'), worker: st.worker, rig, rigName: multi ? (w) => nameOf(w.rigId) || 'Office' : null }, r);
     const rate = new Map();
     const perHr = (b) => { const id = billRigId(b); if (!rate.has(id)) rate.set(id, rigDiesel(app, id).perHr || 0); return rate.get(id); };
     return workReport({ bills, workers: read('workers'), tools: read('tools'), onRig, rigName: ofBill, perHr }, r);
 }
 
-export function openReport(app, key, { dealer = '', worker = '' } = {}) {
+export function openReport(app, key, { dealer = '', worker = '', hire = '' } = {}) {
     const def = REPORTS.find((r) => r.key === key);
     if (!def || !def.ok()) { app?.showToast?.(lockedText('Reports')); return null; }
     if (def.open) return def.open(app);
     const today = todayYmd();
-    const st = { period: dealer || worker ? 'year' : 'month', from: '', to: '', rig: 'all', dealer, kind: '', worker, type: 'xlsx' };
+    const st = { period: dealer || worker ? 'year' : 'month', from: '', to: '', rig: 'all', dealer, kind: '', worker, hire, me: false, type: key === 'hires' ? 'pdf' : 'xlsx' };
+    if (key === 'hires' && !hire) { const only = hireNow(app); if (only.length === 1) st.hire = only[0].id; }
     const sheet = openSheet({ title: def.title, sub: 'Download', ic: def.ic });
     let rep = null;
     let range = null;
@@ -92,7 +97,9 @@ export function openReport(app, key, { dealer = '', worker = '' } = {}) {
 
     // ---- which dealer / which staff
     const who = el('div', { class: 'rx-who' });
+    const HIRED = { key: '', label: 'All rigs', pic: pic('rig') };
     function paintWho() {
+        if (key === 'hires') { paintHire(); return; }
         if (key !== 'dealers' && key !== 'staff') return;
         const books = key === 'dealers' ? booksNow(app) : [];
         const people = key === 'staff' ? read('workers').filter((w) => w && !w.deleted && w.id) : [];
@@ -110,6 +117,23 @@ export function openReport(app, key, { dealer = '', worker = '' } = {}) {
         who.replaceChildren(el('span', { class: 'lg-lab', text: key === 'dealers' ? 'Which dealer?' : 'Which staff?' }), line);
         paintIcons();
     }
+    /** Which hired rig, and for one rig: is the file for that rig or for me only? */
+    function paintHire() {
+        const books = hireNow(app);
+        const one = books.find((b) => b.id === st.hire);
+        who.replaceChildren(...[
+            el('span', { class: 'lg-lab', text: 'Which rig?' }),
+            pickLine('rxWho', { text: one?.name || HIRED.label, title: 'Which rig?', ic: 'rig', value: st.hire, find: 'Search rig, mobile or place',
+                options: [HIRED, ...books.map((b) => ({ key: b.id, label: b.name, sub: b.place || '', pic: pic('rig'), find: `${b.phone} ${b.place}` }))],
+                onPick: (k) => { st.hire = k; paintWho(); paint(); } }),
+            one && seesProfit() ? el('span', { class: 'lg-lab rx-for', text: 'Who is it for?' }) : null,
+            one && seesProfit() ? seg('rxFor', [{ key: 'rig', label: 'The rig' }, { key: 'me', label: 'Me only' }], st.me ? 'me' : 'rig', (k) => { st.me = k === 'me'; paint(); }) : null
+        ].filter(Boolean));
+        paintIcons();
+    }
+    const hireName = () => hireNow(app).find((b) => b.id === st.hire)?.name || HIRED.label;
+    /** The name on the file. */
+    const fileTitle = () => (key !== 'hires' ? def.title : !st.hire ? 'Rigs I hire' : st.me ? 'Rigs I hire, my copy' : 'Rig account');
     const whoText = (books, people) => (key === 'dealers' ? books.find((b) => b.key === st.dealer)?.name || DEALER_KINDS.find((k) => k.key === st.kind)?.label || 'All dealers' : people.find((w) => w.id === st.worker)?.name || 'All staff');
 
     // ---- dates
@@ -138,6 +162,7 @@ export function openReport(app, key, { dealer = '', worker = '' } = {}) {
     const send = btn('Send on WhatsApp', { cls: 'lg-wide', onclick: () => make(true) });
 
     function paint() {
+        sheet.say(''); // "Saved ..." was about the file before this choice
         range = def.now ? { from: today, to: today, label: `As of ${periodRange('dates', today, { from: today, to: today }).label}` } : periodRange(st.period, today, st);
         chips.querySelectorAll('button').forEach((b) => { const on = b.dataset.p === st.period; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
         from.value = range.from; to.value = range.to;
@@ -148,9 +173,12 @@ export function openReport(app, key, { dealer = '', worker = '' } = {}) {
     function paintButtons() {
         const none = !rep?.count;
         const big = st.type === 'pdf' && rep && rep.rows.length > PDF_ROWS;
-        hint.textContent = none ? 'Nothing in these dates.' : big ? `${rep.rows.length.toLocaleString('en-IN')} lines are too many for a PDF. Choose Excel, or fewer dates.` : `${rep.rows.length.toLocaleString('en-IN')} ${def.unit[rep.rows.length === 1 ? 0 : 1]} in the file. ${rep.note}`;
+        hint.textContent = none ? 'Nothing in these dates.' : big ? `${rep.rows.length.toLocaleString('en-IN')} lines are too many for a PDF. Choose Excel, or fewer dates.` : `${rep.rows.length.toLocaleString('en-IN')} ${def.unit?.[rep.rows.length === 1 ? 0 : 1]} in the file. ${rep.note}`;
+        if (rep?.hint && !none && !big) hint.textContent = rep.hint;
         go.disabled = none || big || busy;
         send.disabled = go.disabled;
+        // A file with my profit, or with every rig's money, must not go to a rig by a wrong tap.
+        send.hidden = key === 'hires' && (!st.hire || st.me);
     }
 
     async function make(share) {
@@ -159,9 +187,9 @@ export function openReport(app, key, { dealer = '', worker = '' } = {}) {
         if (pdf && !pdfReady()) { sheet.say('PDF maker not loaded yet. Check the internet and try again, or choose Excel.'); return; }
         busy = true; paintButtons();
         try {
-            const choice = key === 'dealers' ? whoText(booksNow(app), []) : key === 'staff' ? whoText([], read('workers').filter(Boolean)) : '';
-            const about = { title: def.title, company: app?.brand?.companyName || getAccess()?.companyName || '', period: range.label, choice, today, rig: rigBox ? rigOpts.find((o) => o.key === st.rig)?.label : '' };
-            const name = `${fileSafe(['DrillRig', def.title, st.dealer || st.kind || st.worker ? choice : '', st.rig !== 'all' ? about.rig : '', range.label].filter(Boolean).join('-'))}.${st.type}`;
+            const choice = key === 'dealers' ? whoText(booksNow(app), []) : key === 'staff' ? whoText([], read('workers').filter(Boolean)) : key === 'hires' ? hireName() : '';
+            const about = { title: fileTitle(), company: app?.brand?.companyName || getAccess()?.companyName || '', period: range.label, choice, today, rig: rigBox ? rigOpts.find((o) => o.key === st.rig)?.label : '' };
+            const name = `${fileSafe(['DrillRig', fileTitle(), st.dealer || st.kind || st.worker || st.hire ? choice : '', st.rig !== 'all' ? about.rig : '', range.label].filter(Boolean).join('-'))}.${st.type}`;
             const mime = pdf ? 'application/pdf' : XLSX_TYPE;
             const blob = pdf ? await tablePdf(reportPdf(rep, about)) : new Blob([makeXlsx(reportSheets(rep, about))], { type: XLSX_TYPE });
             const did = share ? await shareFile(blob, name, mime) : 'no';
@@ -175,7 +203,7 @@ export function openReport(app, key, { dealer = '', worker = '' } = {}) {
         } finally { busy = false; paintButtons(); }
     }
 
-    if (who && (key === 'dealers' || key === 'staff')) { paintWho(); sheet.body.append(who); }
+    if (key === 'dealers' || key === 'staff' || key === 'hires') { paintWho(); sheet.body.append(who); }
     sheet.body.append(...[dates, rigBox, sums, type, hint, go, send].filter(Boolean));
     paint();
     paintIcons();

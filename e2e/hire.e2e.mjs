@@ -120,7 +120,7 @@ await step("the rig's account", async () => {
     t = await top();
     check('H5 12,000 left, as on the canvas', /I have to pay ₹12,000/.test(t) && /I paid/.test(t), t);
     const cs = JSON.stringify(await big('cash')); check('H6 in Expenses as Rig hire', cs.includes('"category":"rig_hire"') && cs.includes('"hirePay":true') && cs.includes('"amount":10000'), cs);
-    await tap('Edit rig and rates'); check('H7 a rig with money cannot be hidden or deleted', await tap('Not calling this rig now? Hide') && /still have to pay/.test(await top()), await top());
+    await tap('Edit rig'); check('H7 a rig with money cannot be hidden or deleted', await tap('Not calling this rig now? Hide') && /still have to pay/.test(await top()), await top());
     await closeSheets();
 });
 await step('Home of an agent', async () => {

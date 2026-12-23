@@ -228,13 +228,14 @@ export const HELP_TOPICS = [
         id: 'reports', group: 'money', icon: 'file-text', title: 'Reports: Excel or PDF',
         short: 'Bills, payments, expenses, dealers, staff and work, for any dates.',
         steps: [
-            'Open Menu, tap Reports. Tap the one you want: GST bills only, All bills, Payments received, To collect, Expenses, Dealers, Staff or Work log.',
+            'Open Menu, tap Reports. Tap the one you want: GST bills only, All bills, Payments received, To collect, Expenses, Dealers, Rigs I hire, Staff or Work log.',
             'Choose the dates: This month, Last month, 3 months, This year (Apr to Mar) or Choose dates. With more than one rig, choose the rig too.',
-            'The total shows at once. Pick Excel or PDF, then Download, or Send on WhatsApp.'
+            'The total shows at once. Pick Excel or PDF, then Download, or Send on WhatsApp.',
+            'Rigs I hire: choose one rig, then who it is for. The rig: only its work and money, never the party\'s price. Me only: your price and profit too, so it can only be downloaded.'
         ],
         example: 'For one shop: Reports › Dealers, choose Sri Balaji Pipes and This year. The file has every bill and payment, and what is still to pay.',
-        ui: ['Payments received', 'To collect', 'This year (Apr to Mar)', 'Choose dates', 'Send on WhatsApp'],
-        go: 'reports', words: 'report download excel pdf auditor accounts date wise dealer wise statement list tax kanakku'
+        ui: ['Payments received', 'To collect', 'This year (Apr to Mar)', 'Choose dates', 'Send on WhatsApp', 'Who is it for?', 'Me only'],
+        go: 'reports', words: 'report download excel pdf auditor accounts date wise dealer wise statement list tax kanakku hired rig account'
     },
     {
         id: 'dealers', group: 'money', icon: 'store', title: 'Dealers: what you buy and what you owe',
@@ -470,10 +471,10 @@ export const HELP_TOPICS = [
             'New Bill: bill the party as usual. In Rig cost choose the rig, and whose pipe it was. The app shows what to pay the rig and your profit. The party never sees this.',
             'My pipe comes out of your Stock. Rig\'s pipe is added to what you pay the rig.',
             'Party gave the money to the rig? Record the payment and tap The rig. You then have less to pay the rig.',
-            'Menu, Rigs I hire, tap the rig: every bore and payment. I paid notes your payment. Send account sends the list on WhatsApp without the party\'s price.'
+            'Menu, Rigs I hire, tap the rig: every bore and payment. I paid notes your payment. Send account sends the list on WhatsApp, Excel / PDF makes a file. The party\'s price is not in them.'
         ],
         example: 'Party pays ₹67,000 for 500 ft. The rig takes ₹80 per ft and ₹2,000 bata = ₹42,000. Two of your pipes cost ₹10,000. Your profit is ₹15,000.',
-        ui: ['What do you do?', 'I am an agent', 'Rigs I hire', 'Add a rig', 'Same per ft', 'Slab rates', 'Rig cost', 'My pipe', "Rig's pipe", 'Who got the money?', 'The rig', 'I paid', 'Send account'],
+        ui: ['What do you do?', 'I am an agent', 'Rigs I hire', 'Add a rig', 'Same per ft', 'Slab rates', 'Rig cost', 'My pipe', "Rig's pipe", 'Who got the money?', 'The rig', 'I paid', 'Send account', 'Excel / PDF'],
         go: null, words: 'agent broker hire rig rent owner commission profit balance pay party vadagai'
     },
     {

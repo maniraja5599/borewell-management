@@ -228,12 +228,13 @@ export function openHire(app, id) {
             ledgerList(b.lines, row, { empty: 'No bore yet. Choose this rig on a new bill.' }),
             footActs([
                 b.phone ? { text: 'Call', href: `tel:+91${b.phone}` } : null,
-                b.rec ? { text: 'Edit rig and rates', onclick: () => details(b) } : null,
-                b.lines.length ? { text: 'Share picture', onclick: () => sharePicture(app, sheet, shareCard({
+                b.rec ? { text: 'Edit rig', onclick: () => details(b) } : null,
+                b.lines.length ? { text: 'Picture', onclick: () => sharePicture(app, sheet, shareCard({
                     company: company(), name: `${b.name} · on ${shortDate(todayYmd())}`, box: bigBox({ label: b.due < 0 ? 'Advance with you' : 'Balance to pay you', amount: inr(Math.abs(b.due)), tone: b.due > 0 ? 'owe' : 'ok' }),
                     rows: b.lines.slice(0, SHARE_LINES).flatMap((l) => ledgerRow({ ...lineText(l), ...(l.kind === 'paid' ? { title: 'Paid to you' } : l.kind === 'direct' ? { title: `${partyOf(l.bill)} paid you` } : {}) })),
                     note: b.lines.length > SHARE_LINES ? `Last ${SHARE_LINES} lines` : ''
-                }), `${b.name.replace(/[^\w]+/g, '-') || 'rig'}-account.png`, `${b.name} account`) } : null
+                }), `${b.name.replace(/[^\w]+/g, '-') || 'rig'}-account.png`, `${b.name} account`) } : null,
+                b.lines.length && app.openReport ? { text: 'Excel / PDF', onclick: () => app.openReport('hires', { hire: b.id }) } : null
             ]),
             el('p', { class: 'hr-free', text: "Send account shares this list on WhatsApp. The party's price is not in it." }),
             b.hidden && b.rec ? btn('Show again', { kind: 'soft', cls: 'lg-wide', onclick: () => { hideHireRig(app, b.rec, false); render(); } }) : null

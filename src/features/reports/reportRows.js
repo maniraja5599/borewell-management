@@ -241,6 +241,9 @@ export function workReport({ bills = [], workers = [], tools = [], onRig = () =>
 export const cellText = (v, t) => (v === '' || v === null || v === undefined ? '' : t === 'money' ? inr(v) : t === 'num' ? (v ? num(v).toLocaleString('en-IN') : '—') : t === 'date' ? (/^\d{4}-/.test(v) ? gstDate(v) : String(v)) : String(v));
 const cellRaw = (v, t) => (t === 'date' && /^\d{4}-/.test(String(v)) ? gstDate(v) : v ?? '');
 
+/** The numbers on top of a file: the screen's totals and more, or the list's own order (head). */
+const headOf = (rep) => (rep.head || [...rep.totals, ...(rep.boxes || [])]).map(([k, v]) => [k, v]);
+
 /** The Excel sheets: the list first (heads stay on top), then its extra lists, then what the file is about. */
 export function reportSheets(rep, about) {
     const sheet = ({ name, cols, rows, foot }) => ({
@@ -249,7 +252,7 @@ export function reportSheets(rep, about) {
     });
     return [
         sheet({ name: about.title, ...rep }), ...(rep.more || []).map(sheet),
-        { name: 'About', widths: [22, 44], rows: [['Report', about.title], ['Business', about.company || ''], ...(about.choice ? [['Which', about.choice]] : []), ['Dates', about.period], ...(about.rig ? [['Rig', about.rig]] : []), ['Made on', dayText(about.today)], [], ...[...rep.totals, ...(rep.boxes || [])].map(([k, v]) => [k, v]), [], [rep.note || '']] }
+        { name: 'About', widths: [22, 44], rows: [['Report', about.title], ['Business', about.company || ''], ...(about.choice ? [['Which', about.choice]] : []), ['Dates', about.period], ...(about.rig ? [['Rig', about.rig]] : []), ['Made on', dayText(about.today)], [], ...headOf(rep), [], [rep.note || '']] }
     ];
 }
 
@@ -259,7 +262,7 @@ export function reportPdf(rep, about) {
     const line = (r) => keep.map((i) => cellText(r[i], rep.cols[i].t));
     return {
         company: about.company, sub: [about.choice, about.rig].filter(Boolean).join(' · '), title: about.title, period: about.period,
-        boxes: [...rep.totals, ...(rep.boxes || [])].map(([k, v]) => [k, v]),
+        boxes: headOf(rep),
         cols: keep.map((i) => ({ label: rep.cols[i].label, w: rep.cols[i].w, num: ['money', 'num'].includes(rep.cols[i].t) })),
         rows: rep.rows.map(line), foot: rep.foot ? line(rep.foot) : null, note: rep.note
     };
