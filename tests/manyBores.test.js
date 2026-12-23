@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeBillTotals, boreAmounts } from '../src/core/slabEngine.js';
-import { boreCount, boreDepths, bataNote, cleanBore, depthText, plainRange, savedBores, slabGroups, typedBores } from '../src/core/bores.js';
+import { boreCount, boreDepths, boresBetween, bataNote, cleanBore, depthText, plainRange, savedBores, slabGroups, typedBores } from '../src/core/bores.js';
 import { firstSmallCard, isSampleLadder, isSizeOnlyCard, isTenInch, ownsFiveInch, rateStep, smallCard, smallSlabs } from '../src/core/boreSize.js';
 import { slabsFromForm } from '../src/features/bill/rateSheet.js';
 import { slabRowsHtml } from '../src/features/bill/slabRows.js';
@@ -10,6 +10,9 @@ import { headLines } from '../src/features/bill/topBar.js';
 import { summarize, depthBands } from '../src/features/report/reportMath.js';
 import { workFor, depthByPlace } from '../src/features/home/homeMath.js';
 import { itemStock, makeItemEntry } from '../src/features/stock/otherStockMath.js';
+import { toolFeet } from '../src/features/tools/toolLife.js';
+import { toolUsage } from '../src/features/work/workMath.js';
+import { HeaderMixin } from '../src/ui/HeaderMixin.js';
 import { DEPTH_SLABS_DEFINITION as SAMPLE } from '../src/config/constants.js';
 
 const rates = smallCard({}).rates;
@@ -72,6 +75,23 @@ describe('several bores on one bill', () => {
         expect(r.bores.map((b) => b.drillingCost)).toEqual([26000, 40000, 77000]);
         expect(r.slabDetails.reduce((t, s) => t + s.cost, 0)).toBe(r.drillingCost);
         expect(boreAmounts(rates, three, cleanBore(bore(300, { pvc5Length: 20 }))).total).toBe(47000);
+    });
+    it('bits, hammers and the top bar count its bores too', () => {
+        expect([boresBetween(r, 0, 1000), boresBetween(r, 0, 150), boresBetween(r, 150, 450), boresBetween(r, 500, 1000), boresBetween({ totalDepth: 600 }, 0, 600)]).toEqual([3, 1, 2, 1, 1]);
+        const b = { id: 'b', billDate: '2026-12-23', snapshot: r, work: { bits: [{ toolId: 'k1', mm: 165 }, { toolId: 'k2', mm: 164, atFt: 500 }], hammerId: 'h' } };
+        expect(toolFeet([{ id: 'k', tool: 'bit' }], [b]).k).toEqual({ feet: 1000, bores: 3 });
+        const u = toolUsage([b]);
+        expect([u.h, u.k1, u.k2].map((x) => [x.feet, x.bores])).toEqual([[1000, 3], [500, 2], [500, 1]]);
+    });
+    it('the top bar: bores and feet of today, never a quotation, and an odd date in one bill does not stop it', () => {
+        const spans = {}; const el = (id) => (spans[id] ||= { style: {}, classList: { contains: () => false, add() {}, remove() {} }, textContent: '' });
+        const old = globalThis.document; globalThis.document = { getElementById: el, querySelectorAll: () => [], querySelector: () => null };
+        try {
+            const day = '2026-12-23'; const bill = (o) => ({ billDate: day, snapshot: r, ...o });
+            const app = Object.assign(Object.create(HeaderMixin.prototype), { history: [bill({}), bill({ snapshot: { docType: 'QUOTATION', totalDepth: 700 } }), bill({ billDate: '2026-12-01', createdAt: 1766467200000 }), bill({ billDate: 20261201, createdAt: null })], toLocalYMD: () => day, getBillPendingAmount: () => 0, formatINR: String, _topMarqueeTimer: 1 });
+            app.updateTopHeaderDynamicMarquee();
+            expect([spans.marqueeTodayWorkTitle.textContent, spans.marqueeTodayDepthBadge.textContent]).toEqual(['3 Bores', '1000 FT']);
+        } finally { globalThis.document = old; }
     });
     it('own rate and own bata per bore', () => {
         const x = computeBillTotals(rates, st({ bores: [bore(200, { baseDrillingRate: 150 }), bore(200, { bata: 500 })] }));

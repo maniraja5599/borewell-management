@@ -6,6 +6,7 @@
 //   { totals: [[label, value, tone]]   shown on screen and in the PDF boxes (values are ready text)
 //     cols: [{ label, w, t, x }]       t: 'date' | 'text' | 'money' | 'num'; x: true = Excel only
 //     rows: [[raw value]], foot: [raw value] or null, note, more: [{ name, cols, rows, foot }] }
+import { boreCount } from '../../core/bores.js';
 import { isInvoice, billDay, totalOf, paidOf, dueOf, paymentsOf } from '../report/reportMath.js';
 import { duesSummary } from '../home/homeMath.js';
 import { SPEND_GROUPS, groupOf } from '../money/moneyMath.js';
@@ -221,15 +222,17 @@ export function workReport({ bills = [], workers = [], tools = [], onRig = () =>
     const r1 = (n) => Math.round(n * 10) / 10;
     const feet = Math.round(sum(list, (x) => x.sp.newFt)); const hours = r1(sum(list, (x) => x.hours)); const diesel = sum(list, (x) => x.diesel);
     const missing = list.filter((x) => !x.b.work).length;
+    const bores = sum(list, (x) => boreCount(x.b.snapshot)); // one line = one bill; it can hold several bores
+    const kind = (s) => { const n = boreCount(s); const re = s?.drillingType === 'repair'; return n > 1 ? `${n} ${re ? 're-bores' : 'bores'}` : re ? 'Re-bore' : 'New bore'; };
     return {
         count: list.length,
-        totals: [['Bores', String(list.length), ''], ['Feet', feet.toLocaleString('en-IN'), ''], ['Hours', hours.toLocaleString('en-IN'), '']],
+        totals: [['Bores', String(bores), ''], ['Feet', feet.toLocaleString('en-IN'), ''], ['Hours', hours.toLocaleString('en-IN'), '']],
         boxes: [['Diesel, about', `${diesel.toLocaleString('en-IN')} L`]],
         cols: [col('Date', 10, 'date'), col('Bill no.', 10), col('Customer', 18), col('Place', 19), ...(rigName ? [col('Rig', 11)] : []), col('Work', 9), col('Feet drilled', 8, 'num'), col('Hours', 7, 'num'), col('Feet per hour', 8, 'num'), col('Diesel, about (L)', 9, 'num'), col('Operator', 14), col('Bit', 14), col('Water (inch)', 8, 'num', true), col('Note', 24, 'text', true)],
-        rows: list.map(({ b, sp, hours: h, diesel: d }) => [billDay(b), b.billNo || '', cust(b), place(b), ...(rigName ? [rigName(b)] : []), b.snapshot?.drillingType === 'repair' ? 'Re-bore' : 'New bore', Math.round(sp.newFt), h, h ? sp.perHr || 0 : 0, d,
+        rows: list.map(({ b, sp, hours: h, diesel: d }) => [billDay(b), b.billNo || '', cust(b), place(b), ...(rigName ? [rigName(b)] : []), kind(b.snapshot), Math.round(sp.newFt), h, h ? sp.perHr || 0 : 0, d,
             name.get(b.work?.operatorId) || '', (b.work?.bits || []).map((x) => tool.get(x?.toolId)).filter(Boolean).join(', '), num(b.work?.waterIn), b.work?.note || '']),
         foot: ['Total', '', '', '', ...(rigName ? [''] : []), '', feet, hours, hours ? Math.round(sum(list.filter((x) => x.hours), (x) => x.sp.newFt) / hours) : 0, diesel, '', '', '', ''],
-        note: `Diesel is worked out from the hours, not measured.${missing ? ` ${missing} bore${missing === 1 ? ' has' : 's have'} no work details yet.` : ''}`
+        note: `Diesel is worked out from the hours, not measured.${list.some((x) => x.b.snapshot?.drillingType === 'repair') ? ' A re-bore counts its new feet only.' : ''}${missing ? ` ${missing} bill${missing === 1 ? ' has' : 's have'} no work details yet.` : ''}`
     };
 }
 

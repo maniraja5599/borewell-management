@@ -1,7 +1,7 @@
 // Home (Dashboard) numbers (owner 19 Dec 2026, canvas "Dashboard options": D in the B look).
 // Pure: bills and cash in, figures out. The Home page and its "See" pages read these.
 import { boreCount } from '../../core/bores.js';
-import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
+import { isInvoice, billDay, totalOf, dueOf, customerOf } from '../report/reportMath.js';
 import { addMonths, gotIn, groupOf, monthOf } from '../money/moneyMath.js';
 
 const DAY = 86400000;
@@ -26,6 +26,7 @@ export function daysSince(day, today) {
  */
 export function duesSummary(bills, today) {
     const by = new Map();
+    const who = customerOf(bills);
     const buckets = { fresh: 0, mid: 0, old: 0 };
     for (const b of bills || []) {
         if (!live(b) || !isInvoice(b)) continue;
@@ -36,7 +37,7 @@ export function duesSummary(bills, today) {
         if (days > 90) buckets.old += due; else if (days > 30) buckets.mid += due; else buckets.fresh += due;
         const name = String(b.custName || '').trim() || 'No name';
         const phone = String(b.custPhone || '').trim();
-        const key = `${name.toLowerCase()}|${phone.replace(/\D/g, '').slice(-10)}`;
+        const key = who(b);
         const row = by.get(key) || { name, phone, place: String(b.custLocation || '').trim(), custId: b.customerId || null, due: 0, bills: 0, days: 0, billIds: [] };
         row.due += due; row.bills += 1; row.days = Math.max(row.days, days); row.billIds.push(b.id);
         if (!row.phone && phone) row.phone = phone;

@@ -6,6 +6,7 @@
 // 10 minutes. If a newer build is live, a pill offers "Update"; tapping it saves the bill being
 // typed (persistCurrentSession) and reloads. Nothing reloads by itself: a half-typed bill is
 // never cut off. After the reload a message says which version is now running.
+// The new files come while the pill is on the screen (public/sw.js), so Update opens the new version at once.
 
 import { APP_BUILD_ID, APP_VERSION } from '../config/version.js';
 import { toastIcon3dSvg } from '../ui/toastIcons3d.js';
@@ -13,6 +14,20 @@ import { toastIcon3dSvg } from '../ui/toastIcons3d.js';
 const CHECK_EVERY_MS = 10 * 60 * 1000;
 const MIN_GAP_MS = 60 * 1000;
 const UPDATED_KEY = 'drillrig-updated-from';
+
+const READY_MS = 12000;
+
+/** The service worker gets the new version with all its files: true when they are on the phone. */
+function getReady() {
+    return new Promise((done) => {
+        const sw = navigator.serviceWorker?.controller;
+        if (!sw) { done(false); return; }
+        const line = new MessageChannel();
+        line.port1.onmessage = (e) => done(e.data === true);
+        setTimeout(() => done(false), READY_MS);
+        sw.postMessage({ type: 'drillrig-get-update' }, [line.port2]);
+    });
+}
 
 export function initUpdateNotice(app) {
     if (!APP_BUILD_ID || !import.meta.env.PROD) return;
@@ -45,6 +60,7 @@ export function initUpdateNotice(app) {
     }
 
     function show(version, headline = '') {
+        const ready = getReady();
         document.getElementById('appUpdatePill')?.remove();
         const pill = document.createElement('div');
         pill.id = 'appUpdatePill';
@@ -79,9 +95,10 @@ export function initUpdateNotice(app) {
             try { app?.persistCurrentSession?.(); } catch { /* still update */ }
             try { sessionStorage.setItem(UPDATED_KEY, APP_BUILD_ID); } catch { /* ignore */ }
             const reload = () => window.location.reload();
-            // Let the service worker fetch the new files first when it can; reload either way.
-            navigator.serviceWorker?.getRegistration?.().then((reg) => reg?.update()).catch(() => {}).finally(() => setTimeout(reload, 150));
-            setTimeout(reload, 2500);
+            // Weak signal when the pill came: one more try. Then reload either way (it opens the version on the phone).
+            navigator.serviceWorker?.getRegistration?.().then((reg) => reg?.update()).catch(() => {});
+            ready.then((ok) => ok || getReady()).then(() => setTimeout(reload, 150));
+            setTimeout(reload, READY_MS + 2500);
         });
         // "Later": hide it; it comes back the next time the app is opened from the background.
         later.addEventListener('click', () => { pill.remove(); shownFor = ''; lastCheck = Date.now(); });

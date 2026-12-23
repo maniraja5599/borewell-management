@@ -11,7 +11,7 @@
 // Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
 // money, counted only under All rigs.
 import { boreCount } from '../../core/bores.js';
-import { isInvoice, billDay, totalOf, dueOf } from '../report/reportMath.js';
+import { isInvoice, billDay, totalOf, dueOf, customerOf } from '../report/reportMath.js';
 
 export const SPEND_GROUPS = Object.freeze([
     { key: 'diesel', label: 'Diesel', ic: '⛽' },
@@ -91,7 +91,7 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
     return {
         month, rig, billed, bores: mine.reduce((t, b) => t + boreCount(b.snapshot), 0),
         got: gotIn(bills, (d) => monthOf(d) === month, rig, defaultRig),
-        toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map((b) => b.custName || b.id)).size,
+        toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map(customerOf(dues))).size,
         spent, refunds, profit: billed - spent + refunds,
         groups: [...SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0), ...(moved ? [{ key: 'moved', label: moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs', ic: '🚛', amount: moved }] : [])].sort((a, b) => b.amount - a.amount)
     };

@@ -6,6 +6,7 @@
 // limits (Bits & Hammers › Limits). Warn at 85% (owner can change).
 import { billDay } from '../stock/stockMath.js';
 import { seesRig } from '../../cloud/access.js';
+import { boreCount } from '../../core/bores.js';
 import { unseen } from '../../cloud/moved.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -46,7 +47,7 @@ export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig } 
             const ft = billFeet(b, t.tool === 'hammer' ? t.size : '6.5');
             if (ft <= 0) continue;
             out[t.id].feet += ft;
-            out[t.id].bores += 1;
+            out[t.id].bores += boreCount(b.snapshot);
         }
     }
     return out;

@@ -39,6 +39,13 @@ export const savedBores = (snap) => (Array.isArray(snap?.bores) && snap.bores.le
 /** How many bores a bill stands for (1 for every ordinary bill). */
 export const boreCount = (snap) => savedBores(snap).length || 1;
 
+/** How many bores of the bill a bit or hammer worked in, from this foot to that foot of the whole bill (at least 1). */
+export function boresBetween(snap, from, to) {
+    let at = 0; let n = 0;
+    for (const b of savedBores(snap)) { const end = at + num(b.totalDepth); if (end > from && at < to) n += 1; at = end; }
+    return Math.max(1, n);
+}
+
 /** Each bore's depth: [200, 300, 500], or [total] for an ordinary bill. */
 export const boreDepths = (snap) => {
     const list = savedBores(snap);

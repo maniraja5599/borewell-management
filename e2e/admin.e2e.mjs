@@ -86,6 +86,7 @@ const p = await browser.newPage();
 const errors = [];
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 const noticeCalls = [];
+let slowRpc = ''; // this one answers a second late
 await p.setRequestInterception(true);
 p.on('request', (r) => {
     const u = r.url();
@@ -94,6 +95,7 @@ p.on('request', (r) => {
     if (r.method() === 'OPTIONS') return r.respond({ status: 204, headers: cors });
     const m = u.match(/\/rpc\/([a-z_]+)/);
     if (m) {
+        if (slowRpc && m[1] === slowRpc) { slowRpc = ''; setTimeout(() => r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) }), 1000); return; }
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
         if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
         if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
@@ -116,31 +118,21 @@ const app = (fn, ...a) => p.evaluate(fn, ...a);
 const shot = (n) => p.screenshot({ path: path.join(OUT, `${n}.png`), fullPage: true });
 const clickText = (sel, text) => app((sel, text) => { const b = [...document.querySelectorAll(sel)].find((x) => x.textContent.trim() === text); if (!b) return false; b.click(); return true; }, sel, text);
 
-// Every visible field in a row of the coupon grid: control tops line up, nothing spills outside the form.
-const alignment = () => app(() => {
-    const form = document.querySelector('.coupon-form'); if (!form) return { ok: false, why: 'no form' };
-    const fr = form.getBoundingClientRect();
+// Nothing on the page sticks out of its button or box, and the page does not slide sideways.
+const fits = () => app(() => {
     const bad = [];
-    for (const grid of form.querySelectorAll('.cf-grid')) {
-        const flds = [...grid.children].filter((f) => f.offsetParent !== null);
-        const rows = new Map();
-        for (const f of flds) {
-            const r = f.getBoundingClientRect();
-            const key = Math.round(r.top);
-            const ctl = f.children[1]?.getBoundingClientRect();
-            if (!rows.has(key)) rows.set(key, []);
-            rows.get(key).push({ label: f.children[0]?.textContent, ctlTop: Math.round(ctl?.top || 0), ctlH: Math.round(ctl?.height || 0) });
-            if (r.left < fr.left - 1 || r.right > fr.right + 1) bad.push(`${f.children[0]?.textContent} spills out`);
-        }
-        for (const row of rows.values()) {
-            const tops = new Set(row.map((x) => x.ctlTop)); const hs = new Set(row.map((x) => x.ctlH));
-            if (tops.size > 1) bad.push(`tops differ: ${row.map((x) => `${x.label}@${x.ctlTop}`).join(', ')}`);
-            if (hs.size > 1) bad.push(`heights differ: ${row.map((x) => `${x.label}=${x.ctlH}`).join(', ')}`);
-        }
+    for (const b of document.querySelectorAll('.pg button, .pg .btn, .cpn-tile, .cpn-row, .cpn-ticket, .cpn-codebox')) {
+        if (!b.offsetParent) continue;
+        const r = document.createRange(); r.selectNodeContents(b);
+        const t = r.getBoundingClientRect(); const q = b.getBoundingClientRect();
+        if (t.width && (t.left < q.left - 1 || t.right > q.right + 1 || t.bottom > q.bottom + 2)) bad.push(`${b.textContent.trim().slice(0, 30)} sticks out`);
     }
-    if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${window.innerWidth})`);
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push('page scrolls sideways');
     return { ok: !bad.length, bad };
 });
+const typeIn = (label, v) => app((label, v) => { const i = document.querySelector(`.cpn-form input[aria-label="${label}"]`); i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, label, v);
+const ticket = () => app(() => [...document.querySelector('.cpn-ticket > div').children].map((x) => x.textContent).join(' | '));
+const till = (d) => new Date(now + d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
 for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }], ['desktop', { width: 1280, height: 900 }]]) {
     await p.setViewport(vp);
@@ -148,36 +140,59 @@ for (const [label, vp] of [['phone', { width: 390, height: 844, deviceScaleFacto
     await p.goto(`${BASE}/admin.html#tab=coupons`, { waitUntil: 'networkidle0' });
     await wait(800);
     const list = await app(() => document.body.innerText);
-    check(`${label} 1 coupon list shows one-business + bonus days`, /ANAND10/.test(list) && /10% off \+ 15 free days/.test(list) && /only Anand borewell/.test(list), list.slice(0, 300));
-    await clickText('button', '+ New coupon'); await wait(300);
-    for (const kind of ['Free days', '% off', '₹ off']) {
-        await clickText('.coupon-form .seg button', kind); await wait(150);
-        for (const who of ['Everyone', 'One business']) {
-            await clickText('.coupon-form .seg button', who); await wait(150);
-            const a = await alignment();
-            check(`${label} 2 aligned: ${kind} / ${who}`, a.ok, a.bad);
-            const bonusShown = await app(() => [...document.querySelectorAll('.coupon-form .fld')].some((f) => f.offsetParent !== null && /Extra free days/.test(f.textContent)));
-            if (who === 'Everyone') check(`${label} 2b extra days field only for % / ₹: ${kind}`, bonusShown === (kind !== 'Free days'));
-        }
+    check(`${label} 1 coupon list: who, what and until when`, /FREE30/.test(list) && list.includes(`Everyone, till ${till(30)}`) && /10% off \+ 15 free days/.test(list) && /Only Anand borewell, till/.test(list), list.slice(0, 500));
+    const pills = await app(() => [...document.querySelectorAll('.cpn-top .cpn-pill')].map((x) => x.textContent));
+    check(`${label} 1b filters: All, Live, Off`, pills.join() === 'All 2,Live 2,Off 0', pills);
+    await clickText('.cpn-pill', 'Off 0'); await wait(100);
+    check(`${label} 1c an empty filter says so`, /None here/.test(await app(() => document.querySelector('.cpn-list').innerText)));
+    await clickText('.cpn-pill', 'All 2'); await app(() => { const x = document.querySelector('.cpn-sort select'); x.value = 'code'; x.dispatchEvent(new Event('change')); }); await wait(100);
+    check(`${label} 1d sorted by code`, /^ANAND10/.test(await app(() => document.querySelector('.cpn-list').innerText)));
+    { const a = await fits(); check(`${label} 1e list fits`, a.ok, a.bad); }
+    await shot(`${label}-coupons`);
+    await clickText('button', 'New coupon'); await wait(300);
+    check(`${label} 2 opens ready to make: 30 days, everyone, 30 days, a code not used yet`, await ticket() === `FREE30B | 30 free days for every rig | Everyone, once each, till ${till(30)}`, await ticket());
+    await shot(`${label}-form`);
+    for (const kind of ['days', 'percent', 'flat']) for (const who of ['all', 'one']) {
+        await app((k, w) => { document.querySelector(`.cpn-tile[data-k=${k}]`).click(); document.querySelector(`.cpn-tile[data-k=${w}]`).click(); }, kind, who); await wait(80);
+        const a = await fits(); check(`${label} 2b fits: ${kind} / ${who}`, a.ok, a.bad);
+        const seen = await app(() => { const t = (x) => [...document.querySelectorAll('.cpn-sec h2')].some((h) => h.textContent === x && h.offsetParent); return [t('Free days too?'), !!document.querySelector('.bp').offsetParent]; });
+        check(`${label} 2c only what is needed shows: ${kind} / ${who}`, seen[0] === (kind !== 'days') && seen[1] === (who === 'one'), seen);
     }
-    await shot(`${label}-form-one-business`);
+    saved.length = 0;
+    await clickText('.cpn-form button', 'Create coupon'); await wait(200);
+    check(`${label} 2d no business picked: says so, nothing sent`, /Pick the business/.test(await app(() => document.querySelector('.cpn-err').innerText)) && !saved.length);
     // pick a business through the search
-    await p.type(".bp input", "anand"); await wait(700);
+    await p.type('.bp input', 'anand'); await wait(700);
     await app(() => document.querySelector('.bp-opt')?.click()); await wait(200);
     const chosen = await app(() => document.querySelector('.bp-chosen')?.textContent || '');
     check(`${label} 3 business picked`, /Anand borewell/.test(chosen), chosen);
-    await clickText('.coupon-form .seg button', '% off');
-    await app(() => { const s = (lbl, v) => { const i = document.querySelector(`.coupon-form input[aria-label="${lbl}"]`); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }; s('Coupon code', 'ANAND15'); s('Amount', '15'); s('Extra free days', '20'); });
-    await wait(150);
-    const sum = await app(() => document.querySelector('.cf-summary')?.textContent || '');
-    check(`${label} 4 summary reads % off + days, one business`, /15% off \+ 20 free days/.test(sum) && /only Anand borewell/.test(sum) && /once per business/.test(sum), sum);
-    const a2 = await alignment();
-    check(`${label} 4b aligned after picking`, a2.ok, a2.bad);
+    await app(() => document.querySelector('.cpn-tile[data-k=percent]').click()); await wait(80);
+    check(`${label} 3b the code follows the business and the offer`, /^ANAND10B \| 10% off the next renewal \| Only Anand borewell, once, till/.test(await ticket()), await ticket());
+    await app(() => { const o = [...document.querySelectorAll('.cpn-pill')].filter((x) => x.textContent === 'Other'); o[0].click(); }); await wait(80);
+    await typeIn('Amount', '15');
+    await app(() => { const o = [...document.querySelectorAll('.cpn-pill')].filter((x) => x.textContent === 'Other'); o[1].click(); }); await wait(80);
+    await typeIn('Extra free days', '20'); await typeIn('Coupon code', 'anand-15'); await wait(100);
+    const sum = await ticket();
+    check(`${label} 4 ticket reads % off + days, one business, your own code`, /^ANAND15 \| 15% off the next renewal \+ 20 free days \| Only Anand borewell, once, till/.test(sum), sum);
+    await clickText('.cpn-pill', '90 days'); await wait(80);
+    await app(() => document.querySelector('.cpn-more').click()); await wait(120);
+    { const a = await fits(); check(`${label} 4b fits with everything open`, a.ok, a.bad); }
+    const rowsSeen = await app(() => [...document.querySelectorAll('.cpn-row')].filter((r) => r.offsetParent).map((r) => r.innerText.trim()));
+    check(`${label} 4c one business: no total limit and no new-only rule`, rowsSeen.length === 4 && !rowsSeen.some((x) => /How many|new businesses/.test(x)), rowsSeen);
     await shot(`${label}-form-filled`);
-    saved.length = 0;
-    await clickText('.coupon-form button', 'Create coupon'); await wait(500);
+    await app(() => document.querySelector('.cpn-code').focus()); await p.keyboard.press('Enter'); await wait(200);
+    check(`${label} 4d Enter on the keyboard does not make the coupon`, !saved.length && await app(() => !!document.querySelector('.cpn-form')));
+    await clickText('.cpn-form button', 'Create coupon'); await wait(700);
     const s0 = saved[0] || {};
-    check(`${label} 5 save sends bonus_days + for_company, once per business`, s0.kind === 'percent' && s0.bonus_days === 20 && s0.for_company === COMPANY.id && String(s0.per_business) === '1' && s0.max_uses === null, s0);
+    check(`${label} 5 save sends bonus_days + for_company, once per business`, saved.length === 1 && s0.kind === 'percent' && s0.value === 15 && s0.bonus_days === 20 && s0.for_company === COMPANY.id && String(s0.per_business) === '1' && s0.max_uses === null && s0.code === 'ANAND15' && s0.active === true && s0.ends_at.slice(0, 10) === new Date(now + 90 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), s0);
+    check(`${label} 5b back on the list`, await app(() => !document.querySelector('.cpn-form') && !!document.querySelector('.cpn-list')));
+    // Edit from the details, then the phone's Back button: the list again, not the page before.
+    await app(() => [...document.querySelectorAll('.cpn-list .rw')].find((x) => /ANAND10/.test(x.innerText)).click()); await wait(300);
+    await clickText('dialog.sheet button', 'Edit'); await wait(400);
+    const ed = await app(() => [document.querySelector('.cpn-head h1')?.textContent, document.querySelector('.bp-chosen')?.textContent]);
+    check(`${label} 5c edit opens filled`, ed[0] === 'Edit ANAND10' && /Anand borewell/.test(ed[1]) && /^ANAND10 \| 10% off the next renewal \+ 15 free days/.test(await ticket()), [ed, await ticket()]);
+    await p.goBack().catch(() => {}); await wait(500);
+    check(`${label} 5d Back closes the form and stays on Coupons`, await app(() => !document.querySelector('.cpn-form') && !!document.querySelector('.cpn-list') && /tab=coupons/.test(location.hash)));
 
     // Businesses → open → Report: short money
     await p.goto('about:blank');
@@ -283,11 +298,11 @@ await clickText('#dayMsg button', 'Send now'); await wait(300);
 check('home: Send now says so', /Sent\. It shows on your phone/.test(await app(() => document.body.innerText)));
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
-const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=payments] .tab-badge')?.textContent }; });
-check('phone: five in the bottom bar, red number on Payments', bar.n.join() === 'Home,Business,Users,Payments,Menu' && bar.bottom === bar.low && !bar.small && bar.pay === '1', bar);
+const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=menu] .tab-badge')?.textContent, wide: b.filter((x) => x.querySelector('.tab-t').scrollWidth > x.clientWidth).length }; });
+check('phone: five in the bottom bar, number of waiting payments on Menu', bar.n.join() === 'Home,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '1', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: eleven pages, number on Play testers and App errors', mn.length === 11 && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Usage', mn);
+check('menu: eleven pages, number on Payments, Play testers and App errors', mn.length === 11 && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Usage', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -355,6 +370,12 @@ const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button'
 check('computer: side menu with the DrillRig logo and all 15 pages', dk.rows === 15 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
+{   // Two quick taps on a slow signal: the first page answers last and must not cover the second.
+    slowRpc = 'drillrig_admin_agents'; await at('overview'); await app(() => document.getElementById('refreshBtn').click()); await wait(300);
+    await app(() => document.querySelector('.tabs [data-tab=agents]').click()); await wait(50); await app(() => document.querySelector('.tabs [data-tab=log]').click()); await wait(1700); slowRpc = '';
+    const seen = await app(() => [document.querySelector('.pg-head h1').textContent, document.querySelector('.pg').innerText]);
+    check('a slow page never covers the page opened after it', seen[0] === 'Admin log' && !/Murugan/.test(seen[1]), seen[1].slice(0, 200));
+}
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);
 check('admin page cannot zoom or slide sideways', /user-scalable=no/.test(vp) && / clip$/.test(vp), vp);
 await shot('phone-tab-agents');

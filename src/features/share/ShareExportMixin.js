@@ -3,6 +3,8 @@ import { bataNote, depthText, plainRange, slabGroups } from '../../core/bores.js
 import { billFooterEnquiryLink } from '../../config/plans.js';
 import { gstLines, isTaxInvoice, posText } from '../../core/gstTax.js';
 import { checkGstin } from '../customers/place.js';
+import { canShoot, shootPaper } from '../../ui/paperShot.js';
+import { noteError } from '../../cloud/errorLog.js';
 export class ShareExportMixin {
     formatWhatsAppBubbleHtml(rawText) {
         const safe = String(rawText || '')
@@ -449,7 +451,7 @@ export class ShareExportMixin {
         this.calculateAndRender();
 
         const card = document.getElementById('printableBillCard');
-        if (!card || typeof html2canvas === 'undefined') {
+        if (!card || !canShoot()) {
             this.showToast('⏳ Loading image generator, please try again.');
             return;
         }
@@ -471,12 +473,7 @@ export class ShareExportMixin {
             cloneHost.appendChild(clonedCard);
             document.body.appendChild(cloneHost);
 
-            const canvas = await html2canvas(cloneHost, {
-                scale: 2.5,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                windowWidth: 600
-            });
+            const canvas = await shootPaper(cloneHost, { scale: 2.5, useCORS: true, windowWidth: 600 });
 
             const billNo = (document.getElementById('billNoInput')?.value || 'Bill').replace(/[^a-zA-Z0-9_-]/g, '_');
             const compSafe = (this.brand.companyName || 'BoreBill').trim().replace(/\s+/g, '_');
@@ -528,6 +525,7 @@ export class ShareExportMixin {
             this.showToast('✅ Bill Image Saved!');
         } catch (err) {
             console.error('exportBillAsImage error:', err);
+            noteError(err, 'bill picture');
             this.showToast('❌ Could not save image.');
         } finally {
             if (cloneHost && cloneHost.parentNode) {
@@ -558,7 +556,7 @@ export class ShareExportMixin {
         if (!opts.card) this.calculateAndRender();
 
         const card = opts.card || document.getElementById('printableBillCard');
-        if (!card || typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+        if (!card || !canShoot() || typeof window.jspdf === 'undefined') {
             this.showToast('⏳ Loading PDF engine, please try again.');
             return;
         }
@@ -581,12 +579,7 @@ export class ShareExportMixin {
             cloneHost.appendChild(clonedCard);
             document.body.appendChild(cloneHost);
 
-            const canvas = await html2canvas(cloneHost, {
-                scale: 2.6,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                windowWidth: 600
-            });
+            const canvas = await shootPaper(cloneHost, { scale: 2.6, useCORS: true, windowWidth: 600 });
             const imgData = canvas.toDataURL('image/png');
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({
@@ -635,6 +628,7 @@ export class ShareExportMixin {
             this.showToast('✅ Official A4 PDF Downloaded!');
         } catch (err) {
             console.error('exportBillAsPDF error:', err);
+            noteError(err, 'bill PDF');
             this.showToast('❌ PDF generation failed.');
         } finally {
             if (cloneHost && cloneHost.parentNode) {

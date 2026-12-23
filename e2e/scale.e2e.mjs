@@ -147,7 +147,7 @@ check('S7 customer search "Customer 12" shows the matching customers (first page
 // ---------- S8: report totals ----------
 const exp8 = await p.evaluate(() => window.boreBillApp.history.filter((b) => b.snapshot?.docType === 'INVOICE').reduce((s, b) => s + b.snapshot.grandTotal, 0));
 await p.goto(`${BASE}/dashboard.html`, { waitUntil: 'load' });
-await p.waitForFunction(() => document.getElementById('kpiTotalBilled')?.textContent && document.getElementById('kpiTotalBilled').textContent !== '₹0', { polling: 50 });
+await p.waitForFunction(() => /^₹[1-9]/.test(document.getElementById('kpiTotalBilled')?.textContent || ''), { polling: 50 });
 const reportMs = await p.evaluate(() => Math.round(performance.now()));
 await p.evaluate(() => document.querySelector('#timePillGroup [data-range="all"]').click());
 await new Promise((r) => setTimeout(r, 300));

@@ -67,6 +67,23 @@ await step('H3 See: who owes, oldest first, Call', async () => {
     await closeAll();
 });
 
+await step('H3c a customer who owes: their page, or their unpaid bills when not in the customer book', async () => {
+    const row = (name) => app((n) => { const b = [...document.querySelectorAll('.tt-sheet .hm-row-tx')].find((x) => x.querySelector('strong')?.textContent === n); b?.click(); return !!b; }, name);
+    // Bills was left on Quotations, today's only: the bill must still show.
+    await app(() => { const a = window.boreBillApp; a.historyDocFilter = 'QUOTATION'; a.historyDatePreset = 'today'; a.historyPayFilter = 'paid'; });
+    await ask(/To collect/i); await wait(400);
+    await row('Murugan'); await wait(600);
+    const s = await app(() => ({ tab: document.querySelector('.tab-panel.active')?.id, find: document.getElementById('historySearchInput').value, sum: document.getElementById('historyFilterSummary').textContent, list: document.getElementById('savedBillsList').innerText.replace(/\s+/g, ' '), sheets: document.querySelectorAll('.tt-sheet').length }));
+    check('H3c not in the book: Bills with the name and Unpaid', s.tab === 'tab-history' && s.find === 'Murugan' && s.sum === '1 bill · Unpaid' && /SM-1/.test(s.list) && s.sheets === 0, s);
+    await app(() => { const a = window.boreBillApp; a.customers = [{ id: 'cu1', name: 'Kumar', phone: '+91 9876543210', village: 'Salem' }]; const f = document.getElementById('historySearchInput'); f.value = ''; a.resetHistoryFilters(true); document.querySelector('.b-nav-item[data-tab="tab-home"]').click(); });
+    await wait(400); await ask(/To collect/i); await wait(400);
+    await row('Kumar'); await wait(600);
+    const c = await app(() => ({ open: getComputedStyle(document.getElementById('custDetailModalOverlay')).display !== 'none', name: document.getElementById('cdmName').textContent, tab: document.querySelector('.tab-panel.active')?.id }));
+    check('H3d in the book (found by the number): the customer page', c.open && c.name === 'Kumar' && c.tab === 'tab-home', c);
+    await app(() => { window.boreBillApp.closeCustomerDetailModal?.(); document.getElementById('custDetailModalOverlay').style.display = 'none'; window.boreBillApp.customers = []; });
+    await closeAll();
+});
+
 await step('H4 See: where money went, work, month by month', async () => {
     await ask(/^Spent/); await wait(400);
     let t = await top();

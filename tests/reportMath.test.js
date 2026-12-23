@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    rangeFor, summarize, change, bucketSize, trend, paymentModes, topDues, depthBands, billDay, dueOf, collectedPctLabel
+    rangeFor, summarize, change, bucketSize, trend, paymentModes, topDues, customerOf, depthBands, billDay, dueOf, collectedPctLabel
 } from '../src/features/report/reportMath.js';
 
 const bill = (o) => ({
@@ -102,6 +102,20 @@ describe('lists', () => {
             bill({ date: '2026-11-03', name: 'Kumar', phone: '+91 90000 11111', total: 45000 })
         ]);
         expect(d.map((x) => [x.name, x.due, x.bills, x.oldest])).toEqual([['Ravi', 60000, 2, '2026-10-01'], ['Kumar', 45000, 1, '2026-11-03']]);
+    });
+    it('whose bill: the book id or the number; a bill without a number goes by its name', () => {
+        const who = (list) => { const f = customerOf(list); return list.map(f); };
+        const [a, b, c] = who([{ customerId: 'c1', custName: 'Ravi', custPhone: '+91 98427 11111' }, { custName: 'Ravi Kumar', custPhone: '9842711111' }, { custName: ' ravi ' }]);
+        expect(b).toBe(a); expect(c).toBe(a);
+        const two = who([{ custName: 'Ravi', custPhone: '9842711111' }, { custName: 'Ravi', custPhone: '9842722222' }, { custName: 'Ravi' }]);
+        expect(new Set(two).size).toBe(3);
+        // The number was changed in the book: old bill and new bill have one id, a third only the new number.
+        const moved = who([{ customerId: 'c1', custPhone: '9842711111' }, { customerId: 'c1', custPhone: '9842733333' }, { custName: 'x', custPhone: '9842733333' }]);
+        expect(new Set(moved).size).toBe(1);
+        // Removed from the book and added again: a new id, the same number.
+        expect(new Set(who([{ customerId: 'c1', custPhone: '9842711111' }, { customerId: 'c9', custPhone: '9842711111' }])).size).toBe(1);
+        expect(new Set(who([{}, { custName: '' }, null])).size).toBe(1);
+        expect(customerOf(null)({ custName: 'A' })).toBe('name a');
     });
     it('depth bands: shallow to deep, bills without depth skipped', () => {
         const rows = depthBands([300, 301, 500, 650, 701, 900, 0].map((depth) => bill({ date: '2026-11-01', depth })));

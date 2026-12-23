@@ -85,6 +85,7 @@ export function sanitizeList(list, idPrefix = 'item') {
  * objects, and a list with nothing wrong as the same list.
  */
 const TEXT_FIELDS = ['billDate', 'date', 'name', 'custName', 'custPhone', 'custLocation', 'phone', 'billNo', 'status', 'type', 'dealer', 'from', 'purchasedOn', 'finishedOn', 'code', 'note', 'number'];
+const STAMP_FIELDS = ['createdAt', 'updatedAt']; // "2026-12-23T10:00:00.000Z"
 const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers', 'rigLog', 'pauses', 'own', 'tankReads']; // papers = [{ key, till }] (unitMath.js)
 const OBJECT_FIELDS = ['opening', 'work', 'away'];
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -95,6 +96,11 @@ export function repairRecord(name, v) {
         const x = v[k];
         if (x === undefined || x === null || typeof x === 'string') continue;
         (fix ||= {})[k] = typeof x === 'number' ? String(x) : '';
+    }
+    for (const k of STAMP_FIELDS) {
+        const x = v[k];
+        if (x === undefined || x === null || typeof x === 'string') continue;
+        (fix ||= {})[k] = typeof x === 'number' && x > 1e11 && x < 1e13 ? new Date(x).toISOString() : '';
     }
     for (const k of LIST_FIELDS) {
         const x = v[k];
@@ -112,6 +118,24 @@ export function repairList(name, list) {
     const out = [];
     for (const v of list) { const r = repairRecord(name, v); if (r !== v) changed = true; if (r) out.push(r); }
     return changed ? out : list;
+}
+
+/** Rate cards that can price a bill: one without readable rates stopped the app from opening (23 Dec 2026). */
+export const usableCards = (list) => (Array.isArray(list) ? list : []).filter((c) => isObj(c) && isObj(c.rates));
+
+/**
+ * A saved setting (company profile, rates, the bill being typed) with every value of the kind the app expects:
+ * a phone number kept as a number is text again; what cannot be read is the default (23 Dec 2026).
+ */
+export function repairSetting(defaults, v) {
+    const out = { ...JSON.parse(JSON.stringify(defaults)), ...(isObj(v) ? v : {}) };
+    for (const [k, d] of Object.entries(defaults)) {
+        const x = out[k];
+        if (typeof d === 'string' && typeof x !== 'string') out[k] = typeof x === 'number' ? String(x) : d;
+        else if (typeof d === 'number' && !Number.isFinite(x)) out[k] = typeof x === 'string' && x.trim() && Number.isFinite(Number(x)) ? Number(x) : d;
+        else if (Array.isArray(d) && !Array.isArray(x)) out[k] = JSON.parse(JSON.stringify(d));
+    }
+    return out;
 }
 
 /** Clean one downloaded sync record's data. Returns null to drop the record. */

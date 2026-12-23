@@ -1,14 +1,11 @@
 // DrillRig offline service worker.
-// Built JS/CSS files have content hashes in their names (from Vite), so they never go stale;
-// we fetch network-first and fall back to cache when the rig site has no signal.
+// Built JS/CSS files have content hashes in their names (from Vite), so they never go stale. Pages are asked from
+// the server first; with no signal (or half a page) the copy on the phone opens. e2e/offline.e2e.mjs checks all this.
 // The live app (drillrig.in/) and the test copy (drillrig.in/beta/) share one website, so each
 // keeps its own caches (prefix) and only ever clears its own old ones.
 const CACHE_PREFIX = /\/beta\//.test(new URL(self.registration?.scope || self.location.href).pathname) ? 'drillrig-beta-v' : 'drillrig-v';
 const CACHE_NAME = `${CACHE_PREFIX}2.41`;
 const PRECACHE = [
-  './',
-  './index.html',
-  './dashboard.html',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
@@ -24,6 +21,9 @@ const PRECACHE = [
   './privacy.html',
   './terms.html'
 ];
+// The pages that must open with no signal: kept together with every file they need (keepPage).
+const APP = new URL('./', self.registration?.scope || self.location.href);
+const REPORT = new URL('./dashboard.html', APP);
 
 // Pinned third-party libraries (icons, PDF & image export), cached so bills can be exported offline.
 const CDN_ASSETS = [
@@ -33,37 +33,95 @@ const CDN_ASSETS = [
 ];
 const CDN_HOSTS = ['unpkg.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
-// Files whose name changes when their content changes (main-Ab12Cd34.js) and the pinned libraries: the copy
+// Files whose name changes when their content changes (main-Ab12Cd34.js, the fonts) and the pinned libraries: the copy
 // on the phone is always right, so it is used at once (fast on weak signal, no data used).
 const HASHED = /\/assets\/(.+)-[\w-]{8}\.(\w+)$/;
-const isFixedFile = (url) => (url.origin === self.location.origin && HASHED.test(url.pathname)) || CDN_ASSETS.includes(url.href);
-/** Keep the two newest of each built file; every release used to leave its old copies on the phone. */
-async function dropOldBuilds(cache, url) {
-  const m = HASHED.exec(url.pathname);
-  if (!m) return;
-  const same = (await cache.keys()).filter((r) => {
-    const x = HASHED.exec(new URL(r.url).pathname);
-    return x && x[1] === m[1] && x[2] === m[2];
-  });
-  await Promise.all(same.slice(0, -2).map((r) => cache.delete(r)));
+const isFixedFile = (url) => (url.origin === self.location.origin && HASHED.test(url.pathname)) || CDN_ASSETS.includes(url.href) || url.hostname === 'fonts.gstatic.com';
+const coming = new Map(); // files on their way: the page and keepPage share one download
+function fixedFile(href) {
+  if (!coming.has(href)) {
+    coming.set(href, (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const hit = await cache.match(href);
+      if (hit) return hit;
+      const res = await fetch(href);
+      if (res.status === 200) await cache.put(href, res.clone());
+      return res;
+    })().finally(() => coming.delete(href)));
+  }
+  return coming.get(href).then((res) => res.clone());
+}
+
+/** One copy of each page: drillrig.in/, /index.html and /?reminders=1 are the same page. */
+const pageKey = (url) => url.origin + url.pathname.replace(/\/index\.html$/, '/');
+const isPageUrl = (url) => url.origin === self.location.origin && /\/$|\.html?$/.test(url.pathname);
+/** Always asks the server whether the page changed: the host lets browsers keep a page 10 minutes. */
+const askPage = (url) => fetch(new Request(url.href, { cache: 'no-cache', credentials: 'same-origin' }));
+const filesOf = (html, url) => [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => new URL(m[1], url).href);
+/**
+ * A page goes on the phone only when every file it needs is there (23 Dec 2026: an update that came half, because the
+ * signal went, left the app closed until there was signal again). Fails when a file did not come: the page kept
+ * before stays, with its own files. True = files of a new version came.
+ */
+async function keepPage(url, res) {
+  const cache = await caches.open(CACHE_NAME);
+  const files = filesOf(await res.clone().text(), url);
+  const isNew = (await Promise.all(files.map((f) => cache.match(f)))).some((hit) => !hit);
+  if (!(await Promise.all(files.map(fixedFile))).every((f) => f.status === 200)) throw new Error('A file of the page did not come');
+  await cache.put(pageKey(url), res);
+  if (isNew) await dropOldBuilds(cache);
+  return isNew;
+}
+/** Every release used to leave its files on the phone: the two newest of each stay, and all that a kept page needs. */
+async function dropOldBuilds(cache) {
+  const urls = (await cache.keys()).map((r) => r.url);
+  const needed = new Set();
+  for (const u of urls) if (isPageUrl(new URL(u))) for (const f of filesOf(await (await cache.match(u)).text(), u)) needed.add(f);
+  const byName = new Map();
+  for (const u of urls) {
+    const m = HASHED.exec(new URL(u).pathname);
+    if (m) byName.set(`${m[1]}.${m[2]}`, [...(byName.get(`${m[1]}.${m[2]}`) || []), u]);
+  }
+  for (const same of byName.values()) for (const u of same.slice(0, -2)) if (!needed.has(u)) await cache.delete(u);
+}
+/** Get a page and all its files. */
+const getPage = (url) => askPage(url).then((res) => { if (res.status !== 200) throw new Error(`${url.pathname} ${res.status}`); return keepPage(url, res); });
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+/** The list of fonts a kept page asks for (Google): a page waits for it before it shows anything, so it is on the phone too. */
+async function keepFontsList(url) {
+  const cache = await caches.open(CACHE_NAME);
+  const html = await (await cache.match(pageKey(url)))?.text() || '';
+  for (const m of html.matchAll(/href="(https:\/\/fonts\.googleapis\.com\/[^"]+)"/g)) {
+    const href = m[1].replace(/&amp;/g, '&');
+    if (await cache.match(href)) continue;
+    const res = await fetch(href);
+    if (res.status === 200) await cache.put(href, res);
+  }
+}
+/** Copies older versions left behind: the same page under each of its links, and every version check. */
+async function tidy() {
+  const cache = await caches.open(CACHE_NAME);
+  for (const r of await cache.keys()) {
+    const u = new URL(r.url);
+    if (u.origin === self.location.origin && (/\/(version\.json|index\.html)$/.test(u.pathname) || (isPageUrl(u) && u.search))) await cache.delete(r);
+  }
 }
 /** Weak signal: a page that does not answer in this time opens from the phone; the new one is kept for next time. */
 const PAGE_WAIT_MS = 4000;
+/** No fonts list on the phone and no answer: the page shows with the phone's own letters. */
+const FONTS_WAIT_MS = 2500;
+const noFonts = () => wait(FONTS_WAIT_MS).then(() => new Response('', { headers: { 'Content-Type': 'text/css' } }));
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await cache.addAll(PRECACHE);
-      await Promise.all(CDN_ASSETS.map((url) => cache.add(new Request(url, { mode: 'cors' })).catch(() => {})));
-      // Also cache the current hashed app bundle so the very first offline launch works
-      try {
-        const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
-        const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
-        await cache.addAll(assets);
-      } catch (_) { /* best effort */ }
-    })
-  );
+  event.waitUntil((async () => {
+    await (await caches.open(CACHE_NAME)).addAll(PRECACHE);
+    await getPage(APP);
+    await getPage(REPORT);
+    // Files from other servers: a server that does not answer must not stop the rest.
+    await Promise.race([Promise.all([...CDN_ASSETS.map(fixedFile), keepFontsList(APP), keepFontsList(REPORT)].map((x) => x.catch(() => {}))), wait(15000)]);
+    await tidy().catch(() => {});
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -74,56 +132,53 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/** A page: the newest when it comes whole in time, else the one on the phone (always whole). */
+function openPage(event, url) {
+  const net = askPage(url);
+  const whole = net.then(async (res) => {
+    if (res.status === 200 && /html/.test(res.headers.get('content-type') || '')) {
+      const isNew = await keepPage(url, res.clone());
+      // A new version of the app: the report page's new files too, so it also opens with no signal.
+      if (isNew && pageKey(url) === APP.href) event.waitUntil(getPage(REPORT).catch(() => {}));
+    }
+    return res;
+  });
+  event.waitUntil(whole.then(() => keepFontsList(url)).catch(() => {}));
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const old = await cache.match(pageKey(url));
+    if (!old) return net.catch(async () => (event.request.mode === 'navigate' && await cache.match(APP.href)) || Response.error());
+    const res = await Promise.race([whole, wait(PAGE_WAIT_MS).then(() => old)]).catch(() => old);
+    return res.status >= 500 ? old : res;
+  })());
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   const isSameOrigin = url.origin === self.location.origin;
-  const isCdn = CDN_HOSTS.includes(url.hostname);
-  if (!isSameOrigin && !isCdn) return;
-  // Vite dev server files: never cache
-  if (isSameOrigin && (url.pathname.includes('/@vite') || url.pathname.includes('/src/') || url.pathname.includes('/node_modules/'))) return;
+  if (!isSameOrigin && !CDN_HOSTS.includes(url.hostname)) return;
+  // Vite dev server files: never cache. The version check asks the server itself (a copy of each check piled up).
+  if (isSameOrigin && /\/@vite|\/src\/|\/node_modules\/|\/version\.json$/.test(url.pathname)) return;
+  if (isSameOrigin && (event.request.mode === 'navigate' || isPageUrl(url))) { openPage(event, url); return; }
+  if (isFixedFile(url)) { event.respondWith(fixedFile(url.href)); return; }
+  // Pictures and the list of fonts: the copy on the phone at once, a newer one for next time. Asking the server
+  // first kept the whole screen white on a weak signal, because a page waits for its fonts list.
+  const newer = fetch(isSameOrigin ? event.request : url.href).then(async (res) => {
+    if (res.status === 200) await (await caches.open(CACHE_NAME)).put(event.request, res.clone());
+    return res;
+  });
+  event.waitUntil(newer.catch(() => {}));
+  event.respondWith(caches.match(event.request).then((hit) => hit || (url.hostname === 'fonts.googleapis.com' ? Promise.race([newer, noFonts()]) : newer)).catch(async () => (await caches.match(event.request, { ignoreSearch: true })) || Response.error()));
+});
 
-  // Pages (index.html, admin.html, ...) always ask the server whether they changed: the host lets
-  // browsers keep a page 10 minutes, which left an old admin page on phones right after a deploy.
-  const isPage = isSameOrigin && (event.request.mode === 'navigate' || /\.html?$/.test(url.pathname));
-  if (isFixedFile(url)) {
-    event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
-      const hit = await cache.match(event.request);
-      if (hit) return hit;
-      const res = await fetch(event.request);
-      if (res.status === 200) { await cache.put(event.request, res.clone()); await dropOldBuilds(cache, url); }
-      return res;
-    }));
-    return;
-  }
-  const req = isPage ? new Request(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : event.request;
-  const net = fetch(req);
-  const quick = event.request.mode === 'navigate'
-    ? new Promise((resolve) => setTimeout(() => caches.match(event.request, { ignoreSearch: true }).then(resolve), PAGE_WAIT_MS)).then((hit) => hit || net)
-    : net;
-  const kept = net
-      .then((networkResponse) => {
-        if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
-        }
-        return networkResponse;
-      });
-  event.waitUntil(kept.catch(() => {}));
-  event.respondWith(
-    Promise.race([kept, quick])
-      .catch(async () => {
-        const hit = await caches.match(event.request) || await caches.match(event.request, { ignoreSearch: true });
-        if (hit) return hit;
-        if (event.request.mode === 'navigate') {
-          if (url.pathname.includes('dashboard')) {
-            return (await caches.match('./dashboard.html')) || caches.match('./index.html');
-          }
-          return caches.match('./index.html');
-        }
-        return Response.error();
-      })
-  );
+/** "New update ready" in the app: its files come first, so Update opens the new version at once (src/pwa/updateNotice.js). */
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'drillrig-get-update') return;
+  event.waitUntil(getPage(APP).then(() => true, () => false).then((ok) => {
+    if (event.ports[0]) event.ports[0].postMessage(ok);
+    return ok ? getPage(REPORT).catch(() => {}) : null;
+  }));
 });
 
 // Phone reminders (1d-2): one message a day from the server; tap opens Bills with the reminders box.

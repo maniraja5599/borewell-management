@@ -45,6 +45,11 @@ await step('A pages', async () => {
         const toast = await app(() => [...document.querySelectorAll('[class*=toast]')].filter((e) => e.getClientRects().length).map((e) => e.innerText).join('|'));
         check(`A4 ${t}: no "View only" message just for opening it`, !/View only/.test(toast), toast);
     }
+    await go('tab-home');
+    await app(() => [...document.querySelectorAll('#tab-home button')].find((b) => /^Spent/.test(b.innerText.trim()))?.click()); await wait(400);
+    const spent = await app(() => [...document.querySelectorAll('.tt-sheet')].at(-1)?.innerText || '');
+    check('A4b Home > Spent: the spending, no profit, never the word "null"', /Spent/.test(spent) && !/null|Profit|Loss/.test(spent), spent.slice(0, 300));
+    await closeSheets();
     check('A5 no reminders on the bell', await app(() => !document.getElementById('headerBellBtn')?.classList.contains('has-n')));
 });
 

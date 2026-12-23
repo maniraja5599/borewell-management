@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;850&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous" async></script>
     <style>
         html { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* fixed root with meta text-scale */
         :root {
@@ -1111,7 +1111,7 @@
                 <span class="rp-label" id="rpHeroLabel">Total Billed</span>
                 <span class="rp-period" id="periodLabel"></span>
             </div>
-            <strong class="rp-hero-val" id="kpiTotalBilled">₹0</strong>
+            <strong class="rp-hero-val" id="kpiTotalBilled">…</strong>
             <span class="rp-delta" id="kpiBilledDelta"></span>
 
             <div class="rp-meter" id="collectMeter" role="img" aria-label="Collected and pending">
@@ -1121,11 +1121,11 @@
             <div class="rp-split">
                 <div>
                     <span class="rp-label"><i class="rp-dot paid"></i>Collected</span>
-                    <strong id="kpiCollected">₹0</strong>
+                    <strong id="kpiCollected">…</strong>
                 </div>
                 <div>
                     <span class="rp-label"><i class="rp-dot due"></i>Pending</span>
-                    <strong id="kpiPendingDue">₹0</strong>
+                    <strong id="kpiPendingDue">…</strong>
                 </div>
                 <div>
                     <span class="rp-label">Collected %</span>
@@ -1138,22 +1138,22 @@
         <section class="rp-tiles">
             <div class="rp-tile">
                 <span class="rp-label">Bores</span>
-                <strong id="kpiTotalBores">0</strong>
+                <strong id="kpiTotalBores">…</strong>
                 <small id="kpiBoresSub">—</small>
             </div>
             <div class="rp-tile">
                 <span class="rp-label">Footage drilled</span>
-                <strong id="kpiTotalFeet">0 ft</strong>
+                <strong id="kpiTotalFeet">…</strong>
                 <small id="kpiAvgDepth">—</small>
             </div>
             <div class="rp-tile">
                 <span class="rp-label">Average bill</span>
-                <strong id="kpiAvgBill">₹0</strong>
+                <strong id="kpiAvgBill">…</strong>
                 <small id="kpiRatePerFt">—</small>
             </div>
             <div class="rp-tile">
                 <span class="rp-label">Casing pipe</span>
-                <strong id="kpiTotalCasing">0 ft</strong>
+                <strong id="kpiTotalCasing">…</strong>
                 <small id="kpiCasingSub">—</small>
             </div>
         </section>
@@ -1211,12 +1211,12 @@
                 </div>
                 <div class="rp-tile">
                     <span class="rp-label">Work details</span>
-                    <strong id="wrFilled">0</strong>
+                    <strong id="wrFilled">…</strong>
                     <small id="wrFilledSub">—</small>
                 </div>
                 <div class="rp-tile" id="wrToolsTile">
                     <span class="rp-label">Bits &amp; hammers</span>
-                    <strong id="wrToolsCount">0</strong>
+                    <strong id="wrToolsCount">…</strong>
                     <small id="wrToolsSub">—</small>
                 </div>
             </section>
@@ -1356,7 +1356,8 @@
         import { toolLimits, shortDate } from './src/features/tools/toolsMath.js';
         import './src/styles/small-screens.css';
         import { initFitText } from './src/ui/fitText.js';
-        import { can } from './src/cloud/access.js';
+        import { can, getAccess } from './src/cloud/access.js';
+        import { iconsWhenReady, paintIcons } from './src/ui/icon.js';
         initFitText();
 
         // Demo Dataset for Borewell Rig Owners
@@ -1500,13 +1501,7 @@
         let activeRigId = 'all';
 
         // Several rigs (cloud, see src/cloud/access.js): add a "which rig" filter.
-        function readRigs() {
-            try {
-                const a = JSON.parse(localStorage.getItem('drillrig_access_v1') || 'null');
-                return Array.isArray(a?.rigs) ? a.rigs : [];
-            } catch (e) { return []; }
-        }
-        const dashRigs = readRigs();
+        const dashRigs = getAccess()?.rigs || [];
         const defaultRigId = (dashRigs.find(r => r.is_default) || dashRigs[0])?.id || null;
         const billRigId = (b) => b.rigId || defaultRigId;
         function activeRigName() {
@@ -1558,7 +1553,7 @@
             // must not get round it. One phone without sign-in (no access saved) stays allowed.
             if (!can('reports')) { showLocked(true); return; }
             await initStorage(); // bills live in IndexedDB
-            lucide.createIcons();
+            iconsWhenReady();
             loadBrandProfile();
             setupRigFilter();
             bindEvents();
@@ -1621,7 +1616,7 @@
             document.getElementById('boresMoreBtn')?.addEventListener('click', () => {
                 boresShown += BORES_PAGE;
                 renderBores(currentFilteredBills);
-                lucide.createIcons();
+                paintIcons();
             });
         }
 
@@ -1657,7 +1652,7 @@
             renderLists(invoices, inPeriod, r);
             renderBores(inPeriod);
             renderWork(inPeriod);
-            lucide.createIcons();
+            paintIcons();
         }
 
         function renderKPIs(s, before, r) {

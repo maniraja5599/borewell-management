@@ -286,10 +286,24 @@ export function initHome(app) {
             el('div', { class: 'hm-tabs', role: 'group', 'aria-label': 'Charts' }, [tab('money', 'Money'), tab('feet', 'Feet'), tab('depth', 'Depth')]), ...body.filter(Boolean)]);
     }
 
+    /** A customer who owes: the customer page, or their unpaid bills when they are not in the customer book. */
+    function openDue(c) {
+        const inBook = (id) => (app.customers || []).some((x) => x?.id && x.id === id);
+        const id = inBook(c.custId) ? c.custId : app.findCustomerIdForBill(c.name, c.phone);
+        if (id) { app.openCustomerDetailModal(id); return; }
+        const find = document.getElementById('historySearchInput');
+        if (find) find.value = c.name === 'No name' ? '' : c.name;
+        Object.assign(app, { historyDocFilter: 'INVOICE', historyGstView: false, historyRigFilter: null });
+        app.resetHistoryFilters(false);
+        app.historyPayFilter = 'unpaid';
+        app.renderHistoryList(find?.value || '');
+        app.switchTab('tab-history');
+    }
+
     /** One customer who owes: Home (two oldest) and the To collect page. */
     function dueRow(c, before = () => {}) {
         return el('div', { class: 'hm-row' }, [
-            el('button', { type: 'button', class: 'hm-row-tx', onclick: () => { if (c.custId && app.openCustomerDetailModal) { before(); app.openCustomerDetailModal(c.custId); } } }, [
+            el('button', { type: 'button', class: 'hm-row-tx', onclick: () => { before(); openDue(c); } }, [
                 el('strong', { text: c.name }),
                 el('small', { class: c.days > 90 ? 'is-red' : c.days > 30 ? 'is-amber' : '', text: `${inr(c.due)} · ${c.days} day${c.days === 1 ? '' : 's'} old${c.bills > 1 ? ` · ${c.bills} bills` : ''}` })
             ]),
@@ -372,7 +386,7 @@ export function initHome(app) {
     function openSpent(m) {
         const sh = openSheet({ title: 'Spent', sub: monthLong(st.month), ic: 'wallet' });
         const max = Math.max(1, ...m.groups.map((g) => g.amount));
-        sh.body.replaceChildren(
+        sh.body.replaceChildren(...[
             el('div', { class: 'hm-card' }, [
                 el('small', { class: 'hm-lbl', text: `Spent · ${monthLong(st.month)}` }),
                 el('strong', { class: 'hm-big is-amber', text: inr(m.spent) }),
@@ -383,7 +397,7 @@ export function initHome(app) {
                 el('i', { class: 'hm-sp-bar' }, [el('b', { style: `width:${Math.max(3, Math.round((g.amount / max) * 100))}%` })])
             ]))) : el('p', { class: 'hm-empty', text: isViewer() ? 'No expenses this month.' : 'No expenses this month. Add diesel, wages and other costs in Expenses.' }),
             app.openMoney && !isViewer() ? el('button', { type: 'button', class: 'hm-link', text: 'Open Money (rig-wise) ›', onclick: () => { sh.close(); app.openMoney(); } }) : null
-        );
+        ].filter(Boolean)); // a null here is written on the screen as the word "null"
     }
 
     function openWork(w) {

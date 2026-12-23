@@ -1,7 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { resetSyncBaseline } from '../../cloud/sync.js';
-import { neutralize, sanitizeList } from '../../data/sanitize.js';
+import { neutralize, repairSetting, sanitizeList, usableCards } from '../../data/sanitize.js';
 
 export class BackupMixin {
     applyBackupPayload(rawParsed) {
@@ -13,15 +13,15 @@ export class BackupMixin {
                 try { resetSyncBaseline(); } catch (_) { /* not signed in */ }
                 try {
                     if (isObj(parsed.brand)) {
-                        this.brand = { ...this.defaultBrand, ...parsed.brand };
+                        this.brand = repairSetting(this.defaultBrand, parsed.brand);
                         this.saveToStorage(STORAGE_KEYS.brand, this.brand);
                     }
                     if (isObj(parsed.rates)) {
-                        this.rates = { ...this.defaultRates, ...parsed.rates };
+                        this.rates = repairSetting(this.defaultRates, parsed.rates);
                         this.saveToStorage(STORAGE_KEYS.rates, this.rates);
                     }
-                    if (Array.isArray(parsed.rateProfiles) && parsed.rateProfiles.length > 0) {
-                        this.rateProfiles = parsed.rateProfiles.filter(isObj);
+                    if (usableCards(parsed.rateProfiles).length > 0) {
+                        this.rateProfiles = usableCards(parsed.rateProfiles);
                         this.saveToStorage(STORAGE_KEYS.rateProfiles, this.rateProfiles);
                     }
                     if (Array.isArray(parsed.customers)) {
@@ -33,11 +33,11 @@ export class BackupMixin {
                         this.saveToStorage(STORAGE_KEYS.history, this.history, []);
                     }
                     if (Array.isArray(parsed.savedExtras)) {
-                        this.savedExtras = parsed.savedExtras.filter((x) => x !== null && x !== undefined);
+                        this.savedExtras = parsed.savedExtras.filter(isObj);
                         this.saveToStorage(STORAGE_KEYS.savedExtras, this.savedExtras);
                     }
                     if (isObj(parsed.waFormat)) {
-                        this.waFormat = { ...this.defaultWaFormat, ...parsed.waFormat };
+                        this.waFormat = repairSetting(this.defaultWaFormat, parsed.waFormat);
                         this.saveToStorage(STORAGE_KEYS.waFormat, this.waFormat);
                     }
                     if (Array.isArray(parsed.stock)) {
@@ -60,7 +60,7 @@ export class BackupMixin {
                         try { window.dispatchEvent(new CustomEvent(`drillrig:${evt}-changed`)); } catch (_) { /* ignore */ }
                     }
                     if (Array.isArray(parsed.savedNotes)) {
-                        this.savedNotes = parsed.savedNotes.filter((x) => x !== null && x !== undefined);
+                        this.savedNotes = parsed.savedNotes.filter((x) => typeof x === 'string');
                         this.saveToStorage(STORAGE_KEYS.savedNotes, this.savedNotes);
                     }
                     this.migrateStoredPhonesWithCountryCode();

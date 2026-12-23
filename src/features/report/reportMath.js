@@ -189,13 +189,36 @@ export function paymentModes(invoices, r) {
     return [...by].map(([mode, amount]) => ({ mode, amount })).sort((a, b) => b.amount - a.amount);
 }
 
+/**
+ * Whose bill it is, the same on Home, Money and the reports: (bills) => (bill) => key. As in the customer book: the
+ * book's id, or the last ten digits of the number (two people called Ravi are two; one number is one customer). Only a
+ * bill without a number goes by its name, to the one customer who has that name.
+ */
+export function customerOf(bills) {
+    const tel = (b) => String(b?.custPhone || '').replace(/\D/g, '').slice(-10);
+    const nameOf = (b) => String(b?.custName || '').trim().toLowerCase();
+    const up = new Map(); // an id and a number that are one customer point to the same key
+    const top = (k) => { let x = k; while (up.has(x)) x = up.get(x); return x; };
+    const join = (a, b) => { const x = top(a); const y = top(b); if (x !== y) up.set(y, x); };
+    const own = (b) => (b?.customerId ? `id ${b.customerId}` : tel(b) ? `tel ${tel(b)}` : '');
+    for (const b of bills || []) if (b?.customerId && tel(b)) join(`id ${b.customerId}`, `tel ${tel(b)}`);
+    const named = new Map();
+    for (const b of bills || []) if (own(b) && nameOf(b)) named.set(nameOf(b), (named.get(nameOf(b)) || new Set()).add(top(own(b))));
+    return (b) => {
+        if (own(b)) return top(own(b));
+        const same = named.get(nameOf(b));
+        return same?.size === 1 ? [...same][0] : `name ${nameOf(b)}`;
+    };
+}
+
 /** Customers with the most money pending on these bills; largest first. */
 export function topDues(invoices, n = 5) {
+    const who = customerOf(invoices);
     const by = new Map();
     for (const b of invoices) {
         const due = dueOf(b);
         if (due <= 0) continue;
-        const key = b.customerId || `${(b.custName || '').trim().toLowerCase()}|${String(b.custPhone || '').replace(/\D/g, '').slice(-10)}`;
+        const key = who(b);
         const row = by.get(key) || { name: b.custName || 'Customer', phone: b.custPhone || '', place: b.custLocation || '', due: 0, bills: 0, oldest: billDay(b) };
         row.due += due;
         row.bills++;

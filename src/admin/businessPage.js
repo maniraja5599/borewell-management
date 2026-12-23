@@ -301,7 +301,7 @@ export function businessPages(ui) {
         const trial = h('input', { type: 'date', value: ymd(r.trial_ends_at), 'aria-label': `${r.name} free until` });
         const paid = h('input', { type: 'date', value: ymd(r.paid_until), 'aria-label': `${r.name} paid until` });
         const save = async (args) => { await write('drillrig_admin_set_rig_dates', { p_rig: r.id, p_trial_ends_at: null, p_paid_until: null, p_clear_paid: false, ...args }); toast(`${r.name} updated`); await again(); };
-        const addMonths = (n) => { const d = new Date(Math.max(Date.now(), Date.parse(r.paid_until || '') || 0)); d.setMonth(d.getMonth() + n); return save({ p_paid_until: endOfDayIst(d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) }); };
+        const addMonths = (n) => { const d = new Date(Math.max(Date.now(), Date.parse(r.paid_until || '') || 0)); const day = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== day) d.setDate(0); return save({ p_paid_until: endOfDayIst(d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) }); };
         return h('section', { class: 'card rig-plan' }, [h('div', { class: 'rig-card-head' }, [h('strong', { text: `${r.name} · ${r.bill_prefix}` }), chip(r.state), r.archived_at ? null : validBadge(validOf(r), true)]),
             h('div', { class: 'date2' }, [h('label', {}, [h('span', { text: 'Free until' }), trial]), h('label', {}, [h('span', { text: 'Paid until' }), paid])]),
             h('div', { class: 'three-btn' }, [askBtn('btn', 'Save dates', () => save({ p_trial_ends_at: endOfDayIst(trial.value), p_paid_until: endOfDayIst(paid.value), p_clear_paid: !paid.value })), askBtn('btn', '+1 month', () => addMonths(1)), askBtn('btn', '+12 months', () => addMonths(12))])]);

@@ -8,15 +8,22 @@ import { storage } from '../data/storage.js';
 
 const KEY = 'drillrig_access_v1';
 const listeners = new Set();
+// 'driver' is retired (0014 made every driver a manager) but kept so an old saved state still loads.
+const ROLES = ['owner', 'manager', 'office', 'viewer', 'driver'];
+const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const rows = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
 let access = load();
 
+/** What the phone kept, in the shape the app expects: a damaged one stopped the app from opening (23 Dec 2026). */
+export function readAccess(raw) {
+    let v = null;
+    try { v = JSON.parse(raw || 'null'); } catch { /* not readable: the next sync writes it again */ }
+    if (!isObj(v) || !(v.userId || v.companyId)) return null;
+    // An unknown role never gets owner rights (the server decides anyway).
+    return { ...v, role: ROLES.includes(v.role) ? v.role : 'manager', perms: isObj(v.perms) ? v.perms : {}, rigs: rows(v.rigs).filter((r) => r.id), companies: rows(v.companies), invites: rows(v.invites) };
+}
 function load() {
-    try {
-        const v = JSON.parse(storage.getRaw(KEY) || 'null');
-        return v && typeof v === 'object' ? v : null;
-    } catch {
-        return null;
-    }
+    try { return readAccess(storage.getRaw(KEY)); } catch { return null; }
 }
 
 function save() {
@@ -33,8 +40,6 @@ function emit() {
     }
 }
 
-// 'driver' is retired (0014 made every driver a manager) but kept so an old saved state still loads.
-const ROLES = ['owner', 'manager', 'office', 'viewer', 'driver'];
 /** Office staff permissions the owner can tick (server: drillrig.clean_perms, migrations 0014 / 0021). */
 export const PERMS = ['bills', 'reports', 'pnl', 'team', 'workers', 'stock', 'expenses', 'agents'];
 /** What the owner can tick for a "View only" person (server: drillrig.viewer_perms, 0053). Seeing only. */

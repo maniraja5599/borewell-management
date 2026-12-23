@@ -42,7 +42,14 @@ export async function startHarness(label, { android = false } = {}) {
     const cdp = await p.target().createCDPSession();
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL.replace(/\//g, '\\') });
     // Headless Chrome cannot show a share sheet: test the download path (the share path is checked separately).
-    await p.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); });
+    await p.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true, writable: true }); });
+    // append(null) writes the word "null" on the screen (Home > Spent for a view-only person, found 23 Dec 2026): every suite fails on it.
+    await p.evaluateOnNewDocument(() => {
+        for (const C of [Element, Document, DocumentFragment]) for (const m of ['append', 'prepend', 'replaceChildren', 'before', 'after', 'replaceWith']) {
+            const f = C.prototype[m]; if (!f) continue;
+            C.prototype[m] = function guarded(...a) { if (a.some((x) => x === null || x === undefined)) console.error(`"null" written on the screen: ${m}() on ${this.id || this.className || this.nodeName} ${String(new Error().stack).split('\n')[2] || ''}`); return f.apply(this, a); };
+        }
+    });
     // "Work details before the next bill" (v2.98.0) would stop most suites' second bill: only work.e2e tests it.
     await p.evaluateOnNewDocument(() => { window.__e2eNoWorkGate = true; });
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });

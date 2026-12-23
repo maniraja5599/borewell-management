@@ -3,6 +3,9 @@
 // a small row of buttons at the bottom, and "Share as picture".
 import { el, btn, openSheet, input } from './sheet.js';
 import { icon, paintIcons } from './icon.js';
+import { canShoot, shootPaper } from './paperShot.js';
+import { sharePng } from './saveFile.js';
+import { noteError } from '../cloud/errorLog.js';
 
 export const inr = (n) => { const v = Math.round(Number(n) || 0); return `${v < 0 ? '−' : ''}₹${Math.abs(v).toLocaleString('en-IN')}`; };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -105,23 +108,13 @@ export const pickLine = (id, { text, title, ...list }) => el('button', {
 
 /** The ledger as a picture (WhatsApp it): `card` is drawn off screen, shared or saved. */
 export async function sharePicture(app, sheet, card, fileName, title) {
-    if (typeof html2canvas === 'undefined') { sheet.say('Picture maker not loaded yet. Check the internet and try again.'); return; }
+    if (!canShoot()) { sheet.say('Picture maker not loaded yet. Check the internet and try again.'); return; }
     const host = el('div', { class: 'sp-share-host' }, [card]);
     document.body.appendChild(host);
     try {
-        // eslint-disable-next-line no-undef
-        const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', logging: false });
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-        const file = blob ? new File([blob], fileName, { type: 'image/png' }) : null;
-        if (file && navigator.canShare?.({ files: [file] })) {
-            try { await navigator.share({ files: [file], title }); } catch { /* closed */ }
-        } else if (blob) {
-            const a = el('a', { href: URL.createObjectURL(blob), download: fileName });
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-            app?.showToast?.('Picture saved');
-        } else sheet.say('Could not make the picture. Try again.');
-    } catch {
+        await sharePng(app, await shootPaper(card, { scale: 2 }), fileName, title);
+    } catch (e) {
+        noteError(e, 'account picture');
         sheet.say('Could not make the picture. Try again.');
     } finally { host.remove(); }
 }

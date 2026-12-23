@@ -425,9 +425,7 @@ export class HistoryMixin {
         const allQuotes = (this.history || []).filter(h => (h.snapshot?.docType || 'QUOTATION') === 'QUOTATION');
         const unpaidInvoices = allInvoices.filter(h => this.isBillItemUnpaid(h));
 
-        // 1. Bottom Nav Badge & Sub-Tab Counts
-        const navBadgeEl = document.getElementById('navHistoryCount');
-        if (navBadgeEl) navBadgeEl.textContent = allInvoices.length;
+        // 1. Sub-tab counts
         const billsTabCountEl = document.getElementById('histBillsTabCount');
         if (billsTabCountEl) billsTabCountEl.textContent = allInvoices.length;
         const quotesTabCountEl = document.getElementById('histQuotesTabCount');

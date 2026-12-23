@@ -44,7 +44,7 @@ export function initWorkEntry(app) {
     }
 
     // ---- Bills → Reminders
-    const anchor = document.getElementById('stockLowCard') || document.getElementById('moneyLine') || document.getElementById('unitSetupCard');
+    const anchor = document.getElementById('stockLowCard') || document.getElementById('unitSetupCard');
     const due = el('button', { type: 'button', class: 'sh-billcard is-work', id: 'workDueCard', hidden: true });
     anchor?.insertAdjacentElement('afterend', due);
     function paintDue() {

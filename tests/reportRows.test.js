@@ -108,7 +108,16 @@ describe('Reports: staff, work, files', () => {
         const done = x.rows.find((l) => l[1] === 'SM-10');
         expect(done.slice(5, 10)).toEqual([400, 4, 100, 240, 'Kumar']);
         expect(x.foot).toHaveLength(x.cols.length);
-        expect(x.note).toMatch(/1 bore has no work details/);
+        expect(x.note).toMatch(/1 bill has no work details/);
+    });
+    it('work log: a bill with three bores counts three (like Home and Money); a re-bore says which feet are counted', () => {
+        const many = { ...BILLS[0], id: 'm', billNo: 'SM-30', snapshot: { ...BILLS[0].snapshot, drillingType: 'new', totalDepth: 900, bores: [{ totalDepth: 200 }, { totalDepth: 300 }, { totalDepth: 400 }] } };
+        const re = { ...BILLS[0], id: 'r', billNo: 'SM-31', snapshot: { ...BILLS[0].snapshot, drillingType: 'repair', oldBoreDepth: 300, totalDepth: 500 } };
+        const x = workReport({ bills: [many, re] }, r);
+        expect(x.totals.slice(0, 2)).toEqual([['Bores', '4', ''], ['Feet', '1,100', '']]);
+        expect(x.count).toBe(2);
+        expect(x.rows.map((l) => l[4]).sort()).toEqual(['3 bores', 'Re-bore']);
+        expect(x.note).toMatch(/re-bore counts its new feet only/);
     });
     it('empty app: every report answers with nothing, never an error', () => {
         for (const x of [billsReport({}, r), paymentsReport({}, r), collectReport({ today: TODAY }), expensesReport({}, r), dealersReport({ today: TODAY }, r), staffReport({}, r), workReport({}, r)]) {

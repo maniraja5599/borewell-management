@@ -371,35 +371,6 @@
         }
         .tab-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .68rem; font-weight: 800; display: inline-grid; place-items: center; line-height: 1; }
         main > .tabs button.on .tab-badge { background: #fff; color: #b91c1c; }
-        /* v2.34.2: coupon form — sections, one control height, unit inside the box */
-        .coupon-form { display: flex; flex-direction: column; gap: 10px; }
-        .cf-sec { border: 0; padding: 0; margin: 0; min-width: 0; }
-        .cf-sec legend { font-size: .7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; padding: 0; }
-        .cf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; align-items: start; }
-        .coupon-form .fld[hidden] { display: none; }
-        .coupon-form .fld small { display: block; min-height: 1.35em; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .coupon-form .fld .cf-presets { min-height: 1.35em; }
-        .coupon-form .fld > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .coupon-form input[type="text"], .coupon-form input[type="number"], .coupon-form input[type="date"], .coupon-form input[type="search"] { height: 38px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; width: 100%; min-width: 0; font-size: .9rem; }
-        .coupon-form input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-        .coupon-form input[type="number"]::-webkit-inner-spin-button, .coupon-form input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        .coupon-form .code-in { text-transform: uppercase; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .06em; font-weight: 700; }
-        .coupon-form .in-row { gap: 6px; }
-        .coupon-form .icon-btn { height: 38px; width: 44px; padding: 0; flex: none; font-size: 1rem; border-radius: 10px; }
-        .seg-full { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 38px; box-sizing: border-box; border-radius: 10px; padding: 3px; }
-        .seg-full button { padding: 0 6px; border-radius: 8px; white-space: nowrap; }
-        .in-group { display: flex; align-items: stretch; height: 38px; box-sizing: border-box; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; overflow: hidden; }
-        .in-group:focus-within { outline: 2px solid #bbf7d0; border-color: var(--brand); }
-        .coupon-form .in-group input { border: 0 !important; outline: none !important; background: transparent !important; height: 100%; border-radius: 0; flex: 1; }
-        .affix { display: flex; align-items: center; padding: 0 12px; font-size: .8rem; font-weight: 700; color: var(--muted); background: #eef2f6; white-space: nowrap; }
-        .affix.pre { padding: 0 10px; }
-        .affix[hidden] { display: none; }
-        .cf-presets { display: flex; gap: 4px; flex-wrap: wrap; }
-        .chip-btn { font: inherit; font-size: .7rem; font-weight: 700; border: 0; background: #eef2f6; color: #334155; border-radius: 999px; padding: 3px 9px; cursor: pointer; }
-        .chip-btn:hover { background: #e2e8f0; }
-        .cf-summary { background: var(--brand-soft); color: var(--brand-dark); border-radius: 10px; padding: 9px 12px; font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
-        .cf-summary strong { font-weight: 800; }
-        .cf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid #eef1f4; padding-top: 10px; }
         .bp { position: relative; }
         .bp-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 10px 24px rgba(15,23,42,.12); max-height: 260px; overflow-y: auto; }
         .bp-list[hidden], .bp-chosen[hidden], .bp input[hidden] { display: none; }
@@ -411,16 +382,6 @@
         .bp-chosen strong { font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         .bp-chosen small { flex: 1; min-width: 0; }
         .bp-chosen .btn { margin-left: auto; flex: none; }
-        .cf-actions .check { margin: 0; }
-        .cf-spacer { flex: 1; }
-        .cf-actions .btn { height: 38px; padding: 0 18px; }
-        @media (max-width: 640px) {
-            .cf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
-            .cf-sec:first-of-type .fld, .cf-sec:last-of-type .fld:last-child, .cf-sec .fld.cf-wide { grid-column: 1 / -1; }
-            .cf-actions .check { flex-basis: 100%; }
-            .cf-actions .btn { flex: 1; }
-            .cf-spacer { display: none; }
-        }
         /* Compact (Dec 2026): less white space everywhere in the admin. */
         main { gap: 10px; padding: 12px; }
         .card { padding: 12px 14px; }
@@ -457,6 +418,7 @@
         header h1 img { height: 40px; width: auto; display: block; }
         header h1 span { font-size: .78rem; font-weight: 700; color: #bbf7d0; border-left: 1px solid rgba(255,255,255,.3); padding-left: 10px; }
         header #refreshBtn, header .app-link, header #signOutBtn { min-width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; font-weight: 700; font-size: .84rem; }
+        @media (max-width: 380px) { header h1 { gap: 8px; } header h1 img { height: 34px; } header h1 span { padding-left: 8px; } }
         header [hidden], body.shell header #signOutBtn, body.shell header .who, body:not(.shell) header #refreshBtn { display: none !important; }
         .rf { width: 20px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2 6M20 4v7h-7'/%3E%3C/svg%3E") center / contain no-repeat; }
         main { gap: 12px; padding: 14px 16px 24px; }
@@ -480,10 +442,6 @@
         .btn.warn { border-color: #fde68a; }
         .two-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .two-btn .btn { min-height: 50px; font-size: .95rem; }
-        .coupon-form .icon-btn { width: auto; padding: 0 14px; font-size: .84rem; }
-        .chip-btn { min-height: 28px; }
-        .coupon-form input[type="text"], .coupon-form input[type="number"], .coupon-form input[type="date"], .coupon-form input[type="search"], .coupon-form .in-group, .coupon-form .icon-btn, .coupon-form .seg-full { height: 44px; min-height: 44px; border-radius: 12px; }
-        .coupon-form .in-group input { height: 100%; min-height: 0; }
         .bp-chosen { height: 44px; border-radius: 12px; } .bp-chosen .btn { min-height: 34px; padding: 0 12px; }
         /* today */
         .t4 { display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 4px; text-align: center; }
@@ -556,7 +514,6 @@
         .seg button.on { color: #15803d; }
         .seg.big, .stack > .seg { display: flex; }
         .seg.big button, .stack > .seg button { flex: 1; min-height: 42px; padding: 0 4px; font-size: .85rem; }
-        .seg-full { height: 44px; } .seg-full button { min-height: 0; }
         input[type="search"] { min-height: 48px; border-radius: 14px; font-size: 1rem; background-color: #fff; border: 1.5px solid #dbe2de; }
         select { min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid #dbe2de; }
         .tools { margin: 0 0 8px; }

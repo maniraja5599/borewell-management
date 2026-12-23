@@ -44,6 +44,7 @@ await step('A Help guide from the Menu', async () => {
 await step('B search', async () => {
     await app(() => window.boreBillApp.openHelp());
     await until('#helpSearch');
+    await wait(150); // the popup puts the cursor on its X after 50 ms; no person types sooner
     await p.type('#helpSearch', 'kaasu');
     await p.waitForFunction(() => document.querySelector('.hg-topic.is-open'), { timeout: 5000 }).catch(() => {}); // the list follows the typing a moment later
     const first = await app(() => document.querySelector('.hg-topic')?.dataset.topic);

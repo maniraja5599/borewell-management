@@ -11,6 +11,9 @@ import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { canShoot, shootPaper } from '../../ui/paperShot.js';
+import { sharePng } from '../../ui/saveFile.js';
+import { noteError } from '../../cloud/errorLog.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readTools } from '../tools/toolsUI.js';
@@ -318,36 +321,22 @@ function offscreen(paper) {
 }
 
 async function shoot(paper) {
-    // eslint-disable-next-line no-undef
-    if (typeof html2canvas === 'undefined') return null;
     const { host, copy } = offscreen(paper);
-    try {
-        // eslint-disable-next-line no-undef
-        return await html2canvas(copy, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
-    } finally { host.remove(); }
+    try { return await shootPaper(copy, { scale: 2, useCORS: true }); } finally { host.remove(); }
 }
 
 async function makePicture(app, paper, name, sheet) {
-    if (typeof html2canvas === 'undefined') { sheet.say('Picture maker not loaded yet. Check the internet and try again.'); return; }
+    if (!canShoot()) { sheet.say('Picture maker not loaded yet. Check the internet and try again.'); return; }
     try {
-        const canvas = await shoot(paper);
-        const blob = canvas ? await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')) : null;
-        if (!blob) throw new Error('no picture');
-        const fileObj = new File([blob], `${name}.png`, { type: 'image/png' });
-        if (navigator.canShare?.({ files: [fileObj] })) {
-            try { await navigator.share({ files: [fileObj], title: 'Work report' }); } catch { /* closed */ }
-            return;
-        }
-        const a = el('a', { href: URL.createObjectURL(blob), download: `${name}.png` });
-        document.body.appendChild(a); a.click(); a.remove();
-        app?.showToast?.('Picture saved');
-    } catch {
+        await sharePng(app, await shoot(paper), `${name}.png`, 'Work report');
+    } catch (e) {
+        noteError(e, 'report picture');
         sheet.say('Could not make the picture. Try again.');
     }
 }
 
 async function makePdf(app, paper, name, landscape, sheet) {
-    if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') { sheet.say('PDF maker not loaded yet. Check the internet and try again.'); return; }
+    if (!canShoot() || typeof window.jspdf === 'undefined') { sheet.say('PDF maker not loaded yet. Check the internet and try again.'); return; }
     try {
         app?.showToast?.('Making the PDF…');
         const canvas = await shoot(paper);
@@ -371,7 +360,8 @@ async function makePdf(app, paper, name, landscape, sheet) {
         pdf.setProperties({ title: name.replace(/-/g, ' '), creator: 'DrillRig' });
         pdf.save(`${name}.pdf`);
         app?.showToast?.('PDF saved');
-    } catch {
+    } catch (e) {
+        noteError(e, 'report PDF');
         sheet.say('Could not make the PDF. Try again.');
     }
 }

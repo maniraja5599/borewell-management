@@ -9,6 +9,12 @@ export function icon(name, cls = 'icon-xs') {
     return i;
 }
 
+/** The icon file comes from another server: draw now if it is here, and again when it comes (or never: the page works without). */
+export function iconsWhenReady() {
+    paintIcons();
+    if (!window.lucide) document.querySelector('script[src*="/lucide@"]')?.addEventListener('load', paintIcons, { once: true });
+}
+
 let queued = false;
 export function paintIcons() {
     if (queued || typeof window === 'undefined') return;

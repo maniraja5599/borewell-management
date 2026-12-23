@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { moneyFor, profitTrend, groupOf, addMonths, moneyLine, monthLong } from '../src/features/money/moneyMath.js';
+import { duesSummary } from '../src/features/home/homeMath.js';
 
 const bill = (id, day, total, pays = [], extra = {}) => ({ id, billDate: day, custName: id, snapshot: { docType: 'INVOICE', grandTotal: total }, payments: pays, ...extra });
 const bills = [
@@ -40,6 +41,11 @@ describe('moneyMath', () => {
         expect(x.profit).toBe(180000 - 64700);
         expect(x.groups[0]).toMatchObject({ key: 'emi', amount: 28000 });
         expect(x.groups.map((g) => g.key)).toEqual(['emi', 'diesel', 'wages', 'papers', 'service', 'other']);
+    });
+    it('two customers with one name are two (as on Home); one customer on two bills is one', () => {
+        const two = [bill('a', '2026-12-02', 100, [], { custName: 'Ravi', custPhone: '+91 98427 11111' }), bill('b', '2026-12-03', 100, [], { custName: 'Ravi', custPhone: '98427 22222' }), bill('c', '2026-12-04', 100, [], { custName: ' ravi ', custPhone: '9842711111' })];
+        expect(moneyFor({ bills: two, cash: [], month: '2026-12' }).dueCount).toBe(2);
+        expect(duesSummary(two, '2026-12-23').count).toBe(2);
     });
     it('one rig: default rig takes bills without a rig; office money stays out', () => {
         const r1 = moneyFor({ bills, cash, month: '2026-12', rig: 'r1', defaultRig: 'r1' });

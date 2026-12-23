@@ -1,4 +1,4 @@
-// 1f Money view (owner only): Menu → Money, and one line on Bills. Picked on the canvas 13 Dec 2026.
+// 1f Money view (owner only): Menu → Money, and this month's profit as the last row of the totals card on Bills. Picked on the canvas 13 and 23 Dec 2026.
 // Reads the bills and cash entries already on the phone; nothing new is typed or synced.
 import { getAccess, isOwnerOrLocal, onAccessChange } from '../../cloud/access.js';
 import { billRigId, multiRig, rigFilterOptions } from '../team/rigFilter.js';
@@ -77,6 +77,7 @@ export function openMoney(app) {
     return sh;
 }
 
+const monthName = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1).toLocaleDateString('en-IN', { month: 'long' });
 /** Menu tile data: { title, sub } or null when this person must not see money. */
 export function moneyTileSub(app) {
     if (!canSeeMoney()) return null;
@@ -88,19 +89,19 @@ export function moneyTileSub(app) {
 export function initMoneyLine(app) {
     if (typeof document === 'undefined' || !app) return;
     app.openMoney = () => openMoney(app);
-    const anchor = document.getElementById('emiCard') || document.getElementById('readingsCard') || document.getElementById('serviceDueCard') || document.getElementById('unitSetupCard');
-    if (!anchor) return;
+    const card = document.getElementById('historyTotalsStrip'); // Billed / Received / Due: the last row of the same card
+    if (!card) return;
     const line = el('button', { type: 'button', class: 'mn-billsline', id: 'moneyLine', hidden: true, onclick: () => openMoney(app) });
-    anchor.insertAdjacentElement('afterend', line);
+    card.append(line);
     const render = () => {
-        if (!canSeeMoney()) { line.hidden = true; return; }
-        const x = moneyFor({ ...data(app), month: thisMonth() });
-        line.hidden = !x.billed && !x.spent;
+        const x = canSeeMoney() ? moneyFor({ ...data(app), month: thisMonth() }) : null;
+        line.hidden = !x || (!x.billed && !x.spent);
         if (line.hidden) return;
         line.innerHTML = '';
         const ic = el('span', { class: 'mn-bl-ic', 'aria-hidden': 'true' });
-        ic.innerHTML = svg3d('trending-up', 26);
-        line.append(ic, el('span', { class: 'mn-bl-tx', text: `${monthShort(x.month)} so far: ${moneyLine(x)}` }), el('span', { class: 'mn-bl-go', 'aria-hidden': 'true', text: '›' }));
+        ic.innerHTML = svg3d('trending-up', 28);
+        line.append(ic, el('span', { class: 'mn-bl-tx', text: `${monthName(x.month)} ${x.profit < 0 ? 'loss' : 'profit'}` }),
+            el('strong', { class: x.profit < 0 ? 'is-loss' : '', text: inr(Math.abs(x.profit)) }), el('span', { class: 'mn-bl-go', 'aria-hidden': 'true' }));
     };
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return r; };

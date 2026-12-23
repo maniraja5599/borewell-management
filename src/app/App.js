@@ -2,7 +2,9 @@
 import { onPageScroll, pageScrollTo, pageTop } from '../ui/pageScroll.js';
 import { DEPTH_SLABS_DEFINITION } from '../config/constants.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
+import { usableCards } from '../data/sanitize.js';
 import { applyMixins } from './applyMixins.js';
+import { step } from './safeStep.js';
 import { StorageMixin } from './StorageMixin.js';
 import { IosViewportMixin } from '../platform/IosViewportMixin.js';
 import { BillFlowMixin } from '../features/bill/BillFlowMixin.js';
@@ -131,8 +133,8 @@ export class BoreBillSaaSApp {
         this.rates = this.loadFromStorage(STORAGE_KEYS.rates, this.defaultRates);
         this.history = this.loadFromStorage(STORAGE_KEYS.history, []);
         this.customers = this.loadFromStorage(STORAGE_KEYS.customers, []);
-        this.savedExtras = this.loadFromStorage(STORAGE_KEYS.savedExtras, []);
-        this.savedNotes = this.loadFromStorage(STORAGE_KEYS.savedNotes, []);
+        this.savedExtras = this.loadFromStorage(STORAGE_KEYS.savedExtras, []).filter((x) => x && typeof x === 'object');
+        this.savedNotes = this.loadFromStorage(STORAGE_KEYS.savedNotes, []).filter((x) => typeof x === 'string');
         this.showAllInlineSlabs = false;
 
         const initialProfiles = [
@@ -166,7 +168,8 @@ export class BoreBillSaaSApp {
         ];
 
         this.rateProfiles = this.loadFromStorage(STORAGE_KEYS.rateProfiles, initialProfiles);
-        if (!Array.isArray(this.rateProfiles) || this.rateProfiles.length === 0) {
+        this.rateProfiles = usableCards(this.rateProfiles);
+        if (this.rateProfiles.length === 0) {
             this.rateProfiles = initialProfiles;
         }
         if (!this.rateProfiles.some(p => p.isDefault)) {
@@ -207,7 +210,7 @@ export class BoreBillSaaSApp {
         };
 
         this.state = this.loadFromStorage(STORAGE_KEYS.lastSession, this.defaultSession);
-        this.migrateStoredPhonesWithCountryCode();
+        step('phones', () => this.migrateStoredPhonesWithCountryCode());
         // Always default to Final Bill ('INVOICE') view and GST OFF unless viewing a specific saved bill
         if (!this.state.loadedHistoryBillId) {
             this.state.docType = 'INVOICE';
@@ -251,46 +254,47 @@ export class BoreBillSaaSApp {
     }
 
     init() {
-        this.setupIosPwaViewportFix();
-        this.restoreRememberedSessionUI();
-        this.applyBrandToUI();
-        this.populateRateInputsUI(this.getActiveRateProfile());
-        this.renderMasterSlabsGrid();
-        this.renderRateProfilesUI();
-        this.renderHistoryList();
-        this.renderCustomerDirectory();
+        step('viewport', () => this.setupIosPwaViewportFix());
+        step('session', () => this.restoreRememberedSessionUI());
+        step('brand', () => this.applyBrandToUI());
+        step('rate boxes', () => this.populateRateInputsUI(this.getActiveRateProfile()));
+        step('slabs', () => this.renderMasterSlabsGrid());
+        step('rate cards', () => this.renderRateProfilesUI());
+        step('bills list', () => this.renderHistoryList());
+        step('customer list', () => this.renderCustomerDirectory());
         this.setupEventListeners();
-        this.applyLanguage(this.lang);
+        step('language', () => this.applyLanguage(this.lang));
 
         // Restore exact Wizard Step or Saved Bill state where user left off
         // A saved bill that was only being looked at is not opened again on launch: the app starts clean.
         // (A saved bill being edited still comes back.)
-        const droppedSavedView = Boolean(this.loadedHistoryBillId && this.isSavedBillReadOnly);
-        if (droppedSavedView) this.loadedHistoryBillId = null;
-        if (this.loadedHistoryBillId && this.history.some(h => h.id === this.loadedHistoryBillId)) {
-            this.loadBillFromHistory(this.loadedHistoryBillId, this.isSavedBillReadOnly, false);
-        } else {
-            this.loadedHistoryBillId = null;
-            this.isSavedBillReadOnly = false;
-            this.isBillPreviewOpen = false;
-            this.isBillSavedAndReadyToShare = false;
-            if (droppedSavedView) {
-                this.exitSavedBillMode(true); // its customer, depth and number must not stay in New Bill
+        step('last bill', () => {
+            const droppedSavedView = Boolean(this.loadedHistoryBillId && this.isSavedBillReadOnly);
+            if (droppedSavedView) this.loadedHistoryBillId = null;
+            if (this.loadedHistoryBillId && this.history.some(h => h.id === this.loadedHistoryBillId)) {
+                this.loadBillFromHistory(this.loadedHistoryBillId, this.isSavedBillReadOnly, false);
             } else {
-                const restoredStep = Math.max(1, Math.min(2, parseInt(this.state.currentWizardStep, 10) || 1));
-                this.goToWizardStep(restoredStep, false);
+                this.loadedHistoryBillId = null;
+                this.isSavedBillReadOnly = false;
+                this.isBillPreviewOpen = false;
+                this.isBillSavedAndReadyToShare = false;
+                if (droppedSavedView) {
+                    this.exitSavedBillMode(true); // its customer, depth and number must not stay in New Bill
+                } else {
+                    const restoredStep = Math.max(1, Math.min(2, parseInt(this.state.currentWizardStep, 10) || 1));
+                    this.goToWizardStep(restoredStep, false);
+                }
             }
-        }
+        });
 
         // Always default to New Bill tab on app launch
         this.state.activeTab = 'tab-bill';
-        this.switchTab('tab-bill', false, false);
-        this.syncIosTopSafeBarColor();
-        this.syncTopHeaderWrapLock();
-        this.calculateAndRender();
-        this.renderCustomerSiteSuggestions();
-        this.renderSavedExtrasUI();
-        this.renderSavedNotesUI();
+        step('first page', () => this.switchTab('tab-bill', false, false));
+        step('top bar', () => { this.syncIosTopSafeBarColor(); this.syncTopHeaderWrapLock(); });
+        step('new bill', () => this.calculateAndRender());
+        step('sites', () => this.renderCustomerSiteSuggestions());
+        step('saved extras', () => this.renderSavedExtrasUI());
+        step('saved notes', () => this.renderSavedNotesUI());
         this.refreshIcons();
 
         // Launch splash: stays ~0.85s after the app is ready, then fades
@@ -354,18 +358,9 @@ export class BoreBillSaaSApp {
        ========================================================================== */
 
     setupEventListeners() {
-        this.setupShellListeners();
-        this.setupBillInputListeners();
-        this.setupCustomerListeners();
-        this.setupHistoryFilterListeners();
-        this.setupBillFieldBehaviorListeners();
-        this.setupExtraItemsListeners();
-        this.setupCustomerFilterListeners();
-        this.setupBillDrawerAndRateListeners();
-        this.setupRatesHub();
-        this.setupSettingsListeners();
-        this.setupShareListeners();
-        this.setupHistoryAndBackupListeners();
+        for (const part of ['setupShellListeners', 'setupBillInputListeners', 'setupCustomerListeners', 'setupHistoryFilterListeners', 'setupBillFieldBehaviorListeners',
+            'setupExtraItemsListeners', 'setupCustomerFilterListeners', 'setupBillDrawerAndRateListeners', 'setupRatesHub', 'setupSettingsListeners', 'setupShareListeners',
+            'setupHistoryAndBackupListeners']) step(part, () => this[part]());
     }
 }
 

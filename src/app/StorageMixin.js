@@ -2,6 +2,7 @@
 import { isSizeOnlyCard } from '../core/boreSize.js';
 import { isViewer } from '../cloud/access.js';
 import { storage, STORAGE_KEYS, isBigKey } from '../data/storage.js';
+import { repairSetting } from '../data/sanitize.js';
 
 /** What a "View only" person can never save on this phone: every list and company setting. */
 const COMPANY_KEYS = new Set(['rateProfiles', 'rates', 'brand', 'savedExtras', 'savedNotes', 'waFormat'].map((k) => STORAGE_KEYS[k]));
@@ -15,7 +16,7 @@ export class StorageMixin {
             if (!raw) return JSON.parse(JSON.stringify(fallback));
             const parsed = JSON.parse(raw);
             if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : [];
-            return { ...JSON.parse(JSON.stringify(fallback)), ...parsed };
+            return repairSetting(fallback, parsed);
         } catch (e) {
             return JSON.parse(JSON.stringify(fallback));
         }

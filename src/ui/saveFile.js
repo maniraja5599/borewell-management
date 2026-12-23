@@ -11,13 +11,27 @@ export function saveFile(app, blob, name) {
     app?.showToast?.(`Saved ${name}`);
 }
 
-/** The Share list. Returns 'shared', 'closed' (the person closed it) or 'no' (this phone cannot share files). */
-export async function shareFile(blob, name, type) {
+/**
+ * The Share list. Returns 'shared', 'closed' (the person closed it) or 'no': this phone cannot share the file
+ * (Android refuses Excel even after it said yes), or the tap was too long ago.
+ */
+export async function shareFile(blob, name, type, title = name) {
     const file = new File([blob], name, { type });
     if (!navigator.canShare?.({ files: [file] })) return 'no';
-    try { await navigator.share({ files: [file], title: name }); return 'shared'; } catch (e) { return e?.name === 'AbortError' ? 'closed' : 'no'; }
+    try { await navigator.share({ files: [file], title }); return 'shared'; } catch (e) { return e?.name === 'AbortError' ? 'closed' : 'no'; }
 }
 
-export async function shareOrSave(app, blob, name, type) {
-    if (await shareFile(blob, name, type) === 'no') saveFile(app, blob, name);
+/** The Share list, or saved on this phone when it does not open. Returns 'shared' | 'closed' | 'saved'. */
+export async function shareOrSave(app, blob, name, type, title) {
+    const did = await shareFile(blob, name, type, title);
+    if (did !== 'no') return did;
+    saveFile(app, blob, name);
+    return 'saved';
+}
+
+/** A drawn paper (canvas) as a picture file: Share list or saved. */
+export async function sharePng(app, canvas, name, title) {
+    const blob = canvas ? await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')) : null;
+    if (!blob) throw new Error('no picture');
+    return shareOrSave(app, blob, name, 'image/png', title);
 }

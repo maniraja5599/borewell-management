@@ -348,7 +348,7 @@ export function initStockCard(app) {
     app.openStock = (o) => openStock(app, o);
     app.openPurchase = (o) => openPurchase(app, o);
     app.openDealers = (o) => openDealers(app, o);
-    const anchor = document.getElementById('moneyLine') || document.getElementById('emiCard') || document.getElementById('unitSetupCard');
+    const anchor = document.getElementById('emiCard') || document.getElementById('unitSetupCard');
     if (!anchor) return;
     const cardEl = el('button', { type: 'button', class: 'sh-billcard', id: 'stockLowCard', hidden: true });
     anchor.insertAdjacentElement('afterend', cardEl);

@@ -124,7 +124,7 @@ export function openPay(app, { rigId = null } = {}) {
 export function initPayReminder(app) {
     if (typeof document === 'undefined' || !app) return;
     app.openPay = (opts) => openPay(app, opts);
-    const anchor = document.getElementById('moneyLine') || document.getElementById('emiCard') || document.getElementById('readingsCard');
+    const anchor = document.getElementById('emiCard') || document.getElementById('readingsCard');
     if (!anchor) return;
     const card = el('div', { class: 'un-card pp-card', id: 'payCard', hidden: true });
     anchor.insertAdjacentElement('afterend', card);

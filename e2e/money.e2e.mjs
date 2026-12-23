@@ -35,11 +35,21 @@ async function seed(role) {
 }
 
 await freshCompany();
-await step('M1 owner: Bills line shows this month profit and to collect', async () => {
+await step('M0 no bills yet: no card of zeros on Bills', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
+    check('M0 no bills yet: no card of zeros on Bills', await app(() => !document.getElementById('historyTotalsStrip').offsetParent));
+});
+await step('M1 owner: the totals card on Bills ends with this month profit', async () => {
     await seed('owner');
-    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(500);
+    await app(() => { window.boreBillApp.renderHistoryList(''); window.boreBillApp.switchTab('tab-history'); }); await wait(500);
     const t = await app(() => { const l = document.getElementById('moneyLine'); return l && !l.hidden ? l.innerText : ''; });
-    check('M1 owner: Bills line shows this month profit and to collect', /profit ₹1,00,000 · ₹40,000 to collect/.test(t), t);
+    check('M1 owner: the totals card on Bills ends with this month profit', /^[A-Z][a-z]+ profit\s+₹1,00,000$/.test(t.trim()), t);
+    const row = await app(() => { const l = document.getElementById('moneyLine'); const c = document.getElementById('historyTotalsStrip'); const a = l.getBoundingClientRect(); const b = c.getBoundingClientRect(); return { inCard: l.parentElement === c, wide: Math.abs(a.width - b.width) <= 3, tall: a.height >= 44, last: Math.abs(a.bottom - b.bottom) <= 2 }; });
+    check('M1b it is one full row at the end of the card', Object.values(row).every(Boolean), row);
+    await p.screenshot({ path: `${OUT}/bills-profit.png` });
+    await app(() => document.getElementById('moneyLine').click()); await wait(400);
+    check('M1c a tap opens Money', /Profit/.test(await app(() => document.querySelector('.tt-sheet')?.innerText || '')));
+    await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
 });
 await step('M2 owner: Menu has a Money tile with a 3D icon', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(500);

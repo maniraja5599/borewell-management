@@ -27,7 +27,7 @@
 html:not(.ui-v3) .step-n { margin-right: 8px; }
 .cl-line2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .wiz-cc-right { display: inline-flex; align-items: center; gap: 8px; flex: none; }
-.hist-totals[hidden] { display: none !important; }
+html.ui-v3 .hist-totals[hidden] { display: none !important; }
 
 html.ui-v3 {
     --v3-bg: #f2f5f3;

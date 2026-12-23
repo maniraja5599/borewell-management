@@ -35,7 +35,7 @@ const REPORTS = [
     { key: 'expenses', group: 'Money', title: 'Expenses', sub: 'By date and by type', ic: 'trending-up', ok: () => can('expenses'), unit: ['entry', 'entries'], rigs: true, office: true },
     { key: 'dealers', group: 'Dealers, staff, work', title: 'Dealers', sub: 'One dealer or all: bought, paid, to pay', ic: 'store', ok: () => canDealers() && dealerMoney(), unit: ['line', 'lines'] },
     { key: 'staff', group: 'Dealers, staff, work', title: 'Staff', sub: 'Salary, given, balance', ic: 'hard-hat', ok: () => can('workers'), unit: ['line', 'lines'], rigs: true },
-    { key: 'work', group: 'Dealers, staff, work', title: 'Work log', sub: 'Feet, hours, diesel for each bore', ic: 'clipboard-list', ok: canWork, unit: ['bore', 'bores'], rigs: true }
+    { key: 'work', group: 'Dealers, staff, work', title: 'Work log', sub: 'Feet, hours, diesel for each bore', ic: 'clipboard-list', ok: canWork, unit: ['bill', 'bills'], rigs: true }
 ];
 const mine = () => REPORTS.filter((r) => r.ok());
 /** Menu tile: shown when there is a report this person may open. */

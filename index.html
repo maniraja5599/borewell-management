@@ -105,12 +105,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Lucide Icons (Official Modern SaaS Vector Icon Library) -->
-    <script src="https://unpkg.com/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous" defer></script>
+    <!-- Lucide Icons. async, like the export libraries below: a server that does not answer never holds the app back (main.js draws the icons when they come). -->
+    <script src="https://unpkg.com/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous" async></script>
 
     <!-- Export Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" async></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" async></script>
 
 
     <!-- Inline Fail-Safe: Dismiss Splash Screen within 1500ms under any network/script latency -->
@@ -1118,7 +1118,6 @@
                         </div>
                         <a class="receipt-saas-branding" id="rcptDrillrigLink" href="https://wa.me/918300030123" target="_blank" rel="noopener" aria-label="Made with DrillRig. Want this billing app for your rig? Message DrillRig on WhatsApp, 83000 30123">
                             <span class="rsb-made">
-                                <img src="icon.svg" alt="" class="rsb-logo">
                                 <span>Made with <strong class="rsb-name">DrillRig.</strong></span>
                             </span>
                             <span class="rsb-cta">
@@ -2824,7 +2823,6 @@
         <button type="button" class="b-nav-item" data-tab="tab-history">
             <span class="b-nav-icon"><i data-lucide="receipt"></i></span>
             <span class="b-nav-label" data-i18n="navHistory">Bills</span>
-            <span class="b-nav-badge" id="navHistoryCount">0</span>
         </button>
         <button type="button" class="b-nav-item b-nav-fab active" data-tab="tab-bill" aria-label="New Bill">
             <span class="b-nav-icon"><i data-lucide="plus"></i></span>

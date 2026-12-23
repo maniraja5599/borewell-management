@@ -5022,18 +5022,6 @@ body.keyboard-open .bottom-nav {
     border-radius: 0 0 3px 3px;
 }
 
-.b-nav-badge {
-    position: absolute;
-    top: 4px;
-    right: calc(50% - 20px);
-    background: var(--brand-primary);
-    color: #fff;
-    font-size: var(--fs-2xs);
-    font-weight: 800;
-    padding: 1px 4px;
-    border-radius: 99px;
-}
-
 /* ==================== TOAST NOTIFICATION ==================== */
 .toast-container {
     position: fixed;
@@ -5720,6 +5708,9 @@ body.keyboard-open .bottom-nav {
 }
 
 .site-status-pill {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--fs-xs);
     font-weight: 800;
     padding: 3px 9px;
@@ -11180,27 +11171,6 @@ input.is-select-all-ready,
         line-height: 1 !important;
     }
 
-    /* Place count badge neatly on the side next to label */
-    .b-nav-badge {
-        position: static !important;
-        margin-left: 4px !important;
-        font-size: var(--fs-xs) !important;
-        font-weight: 800 !important;
-        padding: 2px 7px !important;
-        line-height: 1 !important;
-        border-radius: 99px !important;
-        background: #10b981 !important;
-        color: #ffffff !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
-    }
-
-    .b-nav-item.active .b-nav-badge {
-        background: #059669 !important;
-    }
-
     /* Multi-column grid for Khata bills and customer lists */
     .khata-list {
         display: grid !important;
@@ -11309,27 +11279,6 @@ input.is-select-all-ready,
         line-height: 1 !important;
     }
 
-    /* Place count badge neatly on the side next to label */
-    .b-nav-badge {
-        position: static !important;
-        margin-left: 3px !important;
-        font-size: var(--fs-xs) !important;
-        font-weight: 800 !important;
-        padding: 2px 7px !important;
-        line-height: 1 !important;
-        border-radius: 99px !important;
-        background: #10b981 !important;
-        color: #ffffff !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
-    }
-
-    .b-nav-item.active .b-nav-badge {
-        background: #059669 !important;
-    }
-
     /* Bills Ledger & Customer List: 3-column grid on desktop */
     .khata-list {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -11435,12 +11384,6 @@ input.is-select-all-ready,
     gap: 5px;
     white-space: nowrap;
 }
-.receipt-saas-branding .rsb-logo {
-    width: 14px;
-    height: 14px;
-    object-fit: contain;
-    border-radius: 3px;
-}
 .receipt-saas-branding .rsb-name {
     font-weight: 800;
     color: #334155;
@@ -11467,10 +11410,6 @@ a.receipt-saas-branding:focus-visible {
     margin-top: 12px !important;
     padding-top: 8px !important;
     font-size: var(--fs-xs) !important;
-}
-.pdf-a4-export-sheet .receipt-saas-branding .rsb-logo {
-    width: 15px !important;
-    height: 15px !important;
 }
 /* ==================== v124 UI POLISH: mobile fit, empty states, accessibility ==================== */
 /* Money & numbers line up in columns */
@@ -13343,6 +13282,7 @@ html.role-driver .stock-card { display: none !important; }
 .bl-card .bl-meta {
     display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
     font-size: 0.8rem; color: #64748b; font-weight: 600; white-space: normal; margin: 0;
+    overflow-wrap: anywhere;
 }
 .bl-card .bl-no { color: #334155; font-weight: 800; font-variant-numeric: tabular-nums; }
 .bl-card .bl-dot { color: #cbd5e1; }

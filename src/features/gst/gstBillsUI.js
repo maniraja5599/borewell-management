@@ -9,6 +9,7 @@ import { gstRow, gstRows, gstSummary, filingSheets, monthOf, monthRange, quarter
 import { makeXlsx, XLSX_TYPE } from './xlsx.js';
 import { fileSafe, shareOrSave } from '../../ui/saveFile.js';
 import { PDF_ROWS, pdfReady, tablePdf } from '../../ui/tablePdf.js';
+import { osOf } from '../../cloud/seen.js';
 
 const $ = (id) => document.getElementById(id);
 const rupee = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
@@ -88,7 +89,7 @@ export function openGstDownload(app) {
         typeCard('pdf', 'PDF list', 'To read or print: every GST bill + totals')
     ]);
     const go = btn('Download', { kind: 'pri', ic: 'download', cls: 'gd-go' });
-    const hint = el('p', { class: 'gd-hint', text: 'On a phone, share it to your auditor on WhatsApp from the next screen.' });
+    const hint = el('p', { class: 'gd-hint' });
 
     let cur = null;
     function paint() {
@@ -104,13 +105,15 @@ export function openGstDownload(app) {
         types.querySelectorAll('.gd-type').forEach((b) => { const on = b.dataset.k === st.type; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
         go.querySelector('span').textContent = `Download ${st.mode === 'dates' ? 'these dates' : r.label}`;
         go.disabled = !t.count;
+        // Android shares a PDF but not an Excel file: that one is saved, and attached by hand. An iPhone shares both.
+        hint.textContent = st.type === 'pdf' || osOf(navigator.userAgent) === 'ios' ? 'On a phone, choose WhatsApp on the next screen to send it to your auditor.' : 'The file is saved in Downloads. Attach it in WhatsApp to send it to your auditor.';
     }
     go.addEventListener('click', async () => {
         if (!cur?.sum.total.count) return;
         go.disabled = true;
         try {
-            if (st.type === 'xlsx') await saveExcel(app, cur.sum, cur.r);
-            else await savePdf(app, cur.sum, cur.r, sh);
+            const did = st.type === 'xlsx' ? await saveExcel(app, cur.sum, cur.r) : await savePdf(app, cur.sum, cur.r, sh);
+            if (did === 'saved') sh.say(`Saved ${fileName(cur.r, st.type)} in Downloads. Attach it in WhatsApp.`, true);
         } finally { go.disabled = false; }
     });
 
@@ -129,7 +132,7 @@ const fileName = (r, ext) => `DrillRig-GST-${fileSafe(r.label)}.${ext}`;
 export async function saveExcel(app, sum, r) {
     const biz = { name: app.brand?.companyName || '', gstin: checkGstin(app.brand?.gstNumber || '').value };
     const bytes = makeXlsx(filingSheets(sum, biz, r));
-    await shareOrSave(app, new Blob([bytes], { type: XLSX_TYPE }), fileName(r, 'xlsx'), XLSX_TYPE);
+    return shareOrSave(app, new Blob([bytes], { type: XLSX_TYPE }), fileName(r, 'xlsx'), XLSX_TYPE);
 }
 
 /** The PDF list: every GST bill with totals (ui/tablePdf.js, the same maker as Menu › Reports). */
@@ -147,10 +150,10 @@ export function gstPdf(app, sum, r) {
 }
 
 async function savePdf(app, sum, r, sh) {
-    if (!pdfReady()) { sh.say('PDF maker not loaded yet. Check the internet and try again.'); return; }
-    if (sum.rows.length > PDF_ROWS) { sh.say('Too many bills for a PDF. Choose Excel, or fewer dates.'); return; }
+    if (!pdfReady()) { sh.say('PDF maker not loaded yet. Check the internet and try again.'); return null; }
+    if (sum.rows.length > PDF_ROWS) { sh.say('Too many bills for a PDF. Choose Excel, or fewer dates.'); return null; }
     try {
         app?.showToast?.('Making the PDF…');
-        await shareOrSave(app, await tablePdf(gstPdf(app, sum, r)), fileName(r, 'pdf'), 'application/pdf');
-    } catch { sh.say('Could not make the PDF. Try again.'); }
+        return await shareOrSave(app, await tablePdf(gstPdf(app, sum, r)), fileName(r, 'pdf'), 'application/pdf');
+    } catch { sh.say('Could not make the PDF. Try again.'); return null; }
 }

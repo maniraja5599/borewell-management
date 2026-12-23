@@ -13,6 +13,7 @@
 
 import { seesRig } from '../../cloud/access.js';
 import { unseen } from '../../cloud/moved.js';
+import { boresBetween } from '../../core/bores.js';
 
 const num = (v) => {
     if (v === '' || v === null || v === undefined) return null;
@@ -122,7 +123,7 @@ export function toolUsage(bills) {
             const u = use[seg.toolId] || (use[seg.toolId] = { feet: 0, bores: 0, firstUsedOn: day, lastUsedOn: day, mm: [] });
             u.feet += Math.max(0, seg.to - seg.from);
             u.lastUsedOn = day;
-            if (!seen.has(seg.toolId)) { u.bores += 1; seen.add(seg.toolId); }
+            if (!seen.has(seg.toolId)) { u.bores += boresBetween(b.snapshot, seg.from, seg.to); seen.add(seg.toolId); }
             if (seg.kind === 'bit' && seg.mm !== null && seg.mm !== undefined) u.mm.push({ day, billNo: b.billNo, mm: seg.mm });
         }
     }

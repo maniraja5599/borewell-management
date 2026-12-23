@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { boreCount } from '../core/bores.js';
 export class HeaderMixin {
     // Header rotator text is sized by CSS for the screen width. A title that still does not fit
     // (a long company name on a small phone) is shrunk step by step, down to 12px; past that it
@@ -176,10 +177,10 @@ export class HeaderMixin {
             let todayBores = 0;
             let todayDepth = 0;
             (this.history || []).forEach(b => {
-                const dateRaw = b.billDate || b.date || '';
-                if (dateRaw.startsWith(todayStr) || (b.createdAt && b.createdAt.startsWith(todayStr))) {
-                    todayBores++;
-                    todayDepth += (b.snapshot?.totalDepth || 0);
+                if ((b.snapshot?.docType || 'QUOTATION') !== 'INVOICE') return; // a quotation is not a bore drilled
+                if (String(b.billDate || b.date || '').startsWith(todayStr) || String(b.createdAt || '').startsWith(todayStr)) {
+                    todayBores += boreCount(b.snapshot);
+                    todayDepth += Number(b.snapshot?.totalDepth) || 0;
                 }
             });
             if (todayBores > 0) {

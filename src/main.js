@@ -39,6 +39,8 @@ import { initFitText } from './ui/fitText.js';
 import { initDesktopKeys } from './ui/desktopKeys.js';
 import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
+import { step } from './app/safeStep.js';
+import { iconsWhenReady } from './ui/icon.js';
 import { initPWAAndZoomLock } from './pwa/initPwa.js';
 import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
@@ -128,11 +130,6 @@ if (import.meta.env.VITE_CHANNEL === 'beta') {
     document.body.appendChild(tag);
 }
 
-// One part that cannot start (a damaged row in an old list, say) must not stop the parts after it (22 Dec 2026).
-function step(name, start) {
-    try { start(); } catch (err) { console.error(`DrillRig start step ${name}:`, err); noteError(err, `start ${name}`); }
-}
-
 watchErrors(); // before anything else starts: errors go to the super admin's "App errors" (23 Dec 2026)
 
 async function boot() {
@@ -144,6 +141,7 @@ async function boot() {
         initPWAAndZoomLock();
         applyRoleClass(); // staff role from the last sync, so the app looks right offline too
         window.boreBillApp = new BoreBillSaaSApp();
+        iconsWhenReady();
         setStorageErrorHandler((e) => {
             console.error('Save failed:', e);
             noteError(e, 'save');

@@ -68,7 +68,7 @@ export function initProfileHero(app) {
         const edit = isOwnerOrLocal() && app.switchSettingsView
             ? el('button', { type: 'button', class: 'acc-hero-edit', 'aria-label': 'Edit company profile', title: 'Company profile', onclick: () => app.switchSettingsView('set-view-company') }, [icon('pencil')])
             : null;
-        hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null]), edit);
+        hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null]), ...(edit ? [edit] : [])); // staff have no edit button: no "null" text
 
         const kids = [];
         if (isEarlyAccess()) {

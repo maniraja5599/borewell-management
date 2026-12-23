@@ -58,6 +58,24 @@ const cspMeta = () => ({
     }
 });
 
+// Files the app asks for only later (the cloud part) are named in index.html too: the browser gets them when it is
+// free, and public/sw.js keeps them with the page. Without this, an update opened with no signal had no cloud part.
+const laterFiles = () => ({
+    name: 'drillrig-later-files',
+    apply: 'build',
+    transformIndexHtml: {
+        order: 'post',
+        handler(html, ctx) {
+            if (!/index\.html$/.test(ctx.filename) || !ctx.bundle) return html;
+            const now = new Set();
+            const add = (name) => { if (!now.has(name) && ctx.bundle[name]) { now.add(name); (ctx.bundle[name].imports || []).forEach(add); } };
+            add(ctx.chunk.fileName);
+            const later = new Set([...now].flatMap((name) => ctx.bundle[name].dynamicImports || []).filter((name) => !now.has(name)));
+            return html.replace('</head>', `${[...later].map((f) => `  <link rel="prefetch" as="script" crossorigin href="./${f}">\n`).join('')}</head>`);
+        }
+    }
+});
+
 export default defineConfig({
     // Relative paths so the build works on GitHub Pages under /borewell-management/
     base: './',
@@ -67,7 +85,7 @@ export default defineConfig({
         __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
         __APP_BUILD_ID__: JSON.stringify(BUILD_ID)
     },
-    plugins: [versionJson(), cspMeta()],
+    plugins: [versionJson(), laterFiles(), cspMeta()],
     build: {
         outDir: 'dist',
         // No public source maps: they would publish the full readable source on drillrig.in
