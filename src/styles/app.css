@@ -201,7 +201,7 @@ html {
     overscroll-behavior-y: none;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    touch-action: pan-x pan-y;
+    touch-action: pan-y; /* the page never slides sideways; a row that scrolls by itself still does (owner, 23 Dec 2026) */
 }
 
 html.ios-device,
@@ -219,7 +219,7 @@ body {
     min-height: 100dvh;
     padding-bottom: calc(62px + var(--safe-bottom));
     overscroll-behavior-y: none;
-    touch-action: pan-x pan-y;
+    touch-action: pan-y;
     -webkit-user-select: none;
     user-select: none;
     -webkit-font-smoothing: antialiased;

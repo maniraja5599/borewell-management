@@ -23,7 +23,7 @@ export function initPWAAndZoomLock() {
         const now = Date.now();
         if (now - lastTouchEnd <= 280) {
             const tag = (e.target?.tagName || '').toLowerCase();
-            if (tag !== 'input' && tag !== 'textarea' && !e.target.closest('.step-btn')) {
+            if (e.cancelable && tag !== 'input' && tag !== 'textarea' && !e.target.closest('.step-btn')) {
                 e.preventDefault();
             }
         }

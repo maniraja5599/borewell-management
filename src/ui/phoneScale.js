@@ -19,11 +19,36 @@ export function viewportFor(screenWidth) {
 export function initPhoneScale() {
     const meta = document.querySelector('meta[name="viewport"]');
     if (!meta) return;
+    let own = false; // this phone would not fit the page: its own width is used
     const apply = () => {
-        const next = viewportFor(screen.width);
+        const next = viewportFor(own ? 0 : screen.width);
         if (meta.getAttribute('content') !== next) meta.setAttribute('content', next);
     };
     apply();
+    // An iPhone can keep an old zoom: the page is then wider than the screen and slides left and right (owner,
+    // 23 Dec 2026). Looked at when the app opens or comes back: say the size again, and if that does not help
+    // use the phone's own width, which always fits.
+    const tooWide = () => !!window.visualViewport && document.documentElement.clientWidth > window.visualViewport.width + 3;
+    const refit = async () => {
+        if (refit.busy || own || !tooWide()) return;
+        refit.busy = true;
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        for (let i = 0; i < 2 && tooWide(); i++) {
+            meta.setAttribute('content', viewportFor(0));
+            await wait(60);
+            apply();
+            await wait(250);
+        }
+        if (tooWide()) { own = true; apply(); }
+        refit.busy = false;
+    };
+    const look = () => [300, 1500].forEach((ms) => setTimeout(refit, ms));
+    look();
+    window.addEventListener('load', look);
+    window.addEventListener('pageshow', look);
+    window.addEventListener('orientationchange', look);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+    window.addEventListener('scroll', () => { if (window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true });
     screen.orientation?.addEventListener?.('change', apply);
     window.addEventListener('orientationchange', apply);
     window.addEventListener('resize', apply); // a folding phone opened or closed

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { topBarSub } from '../src/features/bill/topBar.js';
 const fmt = (n) => `₹${n}`;
@@ -27,6 +28,16 @@ describe('viewportFor', () => {
         expect(viewportFor(390)).toMatch(/^width=430, initial-scale=0.9069, minimum-scale=0.9069, maximum-scale=0.9069,/); // iPhone
         expect(viewportFor(480)).toMatch(/device-width/);
         expect(viewportFor(800)).toMatch(/device-width/);
+    });
+    it('the line at the top of index.html sets the very same size, before the first paint', () => {
+        const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+        const code = html.match(/<script id="phoneSizeFirst">([\s\S]*?)<\/script>/)[1];
+        const plain = html.match(/<meta name="viewport" content="([^"]+)"/)[1];
+        for (let w = 300; w <= 900; w++) {
+            let now = plain;
+            new Function('screen', 'document', code)({ width: w }, { querySelector: () => ({ setAttribute: (_, v) => { now = v; } }) });
+            expect(now).toBe(viewportFor(w));
+        }
     });
 });
 

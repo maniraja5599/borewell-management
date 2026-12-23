@@ -3,6 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- The phone size before the first paint: an iPhone that starts at one size and gets another later can keep
+         the old zoom, and the page then slides left and right (owner, 23 Dec 2026). Same rule as src/ui/phoneScale.js. -->
+    <script id="phoneSizeFirst">
+        (function () {
+            var w = screen.width, k = Math.floor((w / 430) * 1e4) / 1e4, m = document.querySelector('meta[name="viewport"]');
+            if (m && w > 0 && w < 430) m.setAttribute('content', 'width=430, initial-scale=' + k + ', minimum-scale=' + k + ', maximum-scale=' + k + ', user-scalable=no, viewport-fit=cover');
+        })();
+    </script>
     <!-- Same layout whatever the phone's font size (owner, 2 Dec 2026): Chrome stops zooming the page for a
          big system font; our root font-size is fixed at 16px (app.css), so text and buttons stay the same. -->
     <meta name="text-scale" content="scale">
