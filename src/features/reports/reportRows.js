@@ -9,6 +9,7 @@
 import { isInvoice, billDay, totalOf, paidOf, dueOf, paymentsOf } from '../report/reportMath.js';
 import { duesSummary } from '../home/homeMath.js';
 import { SPEND_GROUPS, groupOf } from '../money/moneyMath.js';
+import { moveTitle } from '../stock/moveMath.js';
 import { DEALER_KINDS, billText, dealerLedger, yearTotals } from '../dealers/dealerMath.js';
 import { byWorker, groupDays, halfDays, ledger } from '../workers/attendanceMath.js';
 import { typeOf } from '../workers/workersMath.js';
@@ -108,23 +109,28 @@ export function collectReport({ bills = [], onRig = () => true, rigName = null, 
 }
 
 /** Money spent, by date and by type (the groups of the Money page). rig: null = all. */
-export function expensesReport({ cash = [], rig = null, rigName = null }, r) {
+export function expensesReport({ cash = [], rig = null, rigName = null, moveText = moveTitle }, r) {
     const mine = cash.filter((e) => live(e) && inside(String(e.date || '').slice(0, 10), r) && (rig === null || (e.rigId || null) === rig));
     const list = mine.map((e) => ({ e, g: groupOf(e) })).filter((x) => x.g).sort((a, b) => a.e.date.localeCompare(b.e.date) || String(a.e.createdAt || '').localeCompare(String(b.e.createdAt || '')));
+    // One rig: stock that came from or went to another rig counts too (for all rigs it adds up to 0).
+    const moves = rig === null ? [] : mine.filter((e) => e.type === 'move' && num(e.amount));
+    const moved = Math.round(sum(moves, (e) => num(e.amount)));
     const later = mine.filter((e) => e.payLater === true && !(num(e.amount) > 0)).length;
-    const total = sum(list, (x) => Math.round(num(x.e.amount)));
+    const total = sum(list, (x) => Math.round(num(x.e.amount))) + moved;
     const groups = SPEND_GROUPS.map((g) => { const of = list.filter((x) => x.g === g.key); return { label: g.label, n: of.length, amount: sum(of, (x) => Math.round(num(x.e.amount))) }; }).filter((g) => g.n).sort((a, b) => b.amount - a.amount);
     const label = Object.fromEntries(SPEND_GROUPS.map((g) => [g.key, g.label]));
     const what = (e) => (e.type === 'diesel' ? [e.vehicleName || '', num(e.litres) ? `${num(e.litres).toLocaleString('en-IN')} L` : '', e.bunk || '', e.note || ''] : e.type === 'expense' ? [e.categoryLabel || e.category || '', e.note || ''] : [e.type === 'advance' ? 'Advance' : 'Wages', e.workerName || '', e.note || '']).filter(Boolean).join(' · ');
     return {
-        count: list.length,
+        count: list.length + moves.length,
         cols: [col('Date', 10, 'date'), col('Type', 17), col('What', 36), ...(rigName ? [col('Rig', 12)] : []), col('Given by', 15), col('How', 8), col('Amount', 12, 'money')],
-        rows: list.map(({ e, g }) => [String(e.date).slice(0, 10), label[g], what(e), ...(rigName ? [rigName(e)] : []), e.holderName || '', HOW[e.paidBy] || '', Math.round(num(e.amount))]),
-        totals: [['Entries', String(list.length), ''], ['Total', inr(total), '']],
+        rows: list.map(({ e, g }) => [String(e.date).slice(0, 10), label[g], what(e), ...(rigName ? [rigName(e)] : []), e.holderName || '', HOW[e.paidBy] || '', Math.round(num(e.amount))])
+            .concat(moves.map((e) => [String(e.date).slice(0, 10), 'Moved stock', [moveText(e), e.note || ''].filter(Boolean).join(' · '), ...(rigName ? [rigName(e)] : []), e.holderName || '', 'Not cash', Math.round(num(e.amount))]))
+            .sort((a, b) => a[0].localeCompare(b[0])),
+        totals: [['Entries', String(list.length + moves.length), ''], ['Total', inr(total), '']],
         boxes: groups.slice(0, 4).map((g) => [g.label, inr(g.amount)]),
         foot: ['Total', '', '', ...(rigName ? [''] : []), '', '', total],
         note: later ? `${later} diesel bill${later === 1 ? '' : 's'} on credit not counted here: ${later === 1 ? 'it counts' : 'they count'} on the day you pay the bunk.` : 'By the day the money was paid.',
-        more: [{ name: 'By type', cols: [col('Type', 24), col('Entries', 10, 'num'), col('Amount', 14, 'money')], rows: groups.map((g) => [g.label, g.n, g.amount]), foot: ['Total', list.length, total] }]
+        more: [{ name: 'By type', cols: [col('Type', 24), col('Entries', 10, 'num'), col('Amount', 14, 'money')], rows: [...groups.map((g) => [g.label, g.n, g.amount]), ...(moves.length ? [['Moved stock', moves.length, moved]] : [])], foot: ['Total', list.length + moves.length, total] }]
     };
 }
 

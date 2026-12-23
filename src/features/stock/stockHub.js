@@ -13,6 +13,7 @@ import { paintIcons } from '../../ui/icon.js';
 import { el, btn, input, seg, openSheet, countBox } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
+import { rigSlot } from '../../ui/rigArt.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
 import { readStock, openPipeStock } from './stockUI.js';
@@ -32,6 +33,8 @@ import { toolLimits } from '../tools/toolsMath.js';
 import { dieselMonth, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
 import { itemsFor, openOtherItems, addForm as itemAddForm } from './otherItemsUI.js';
 import { qtyText } from './otherStockMath.js';
+import { openMoveStock } from './moveUI.js';
+import { canMove } from './moveStore.js';
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -139,6 +142,7 @@ export function openStock(app, { rigId: startRig } = {}) {
                 el('span', { class: 'sh-report-go', 'aria-hidden': 'true', text: '›' })
             ]),
             btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => openPurchase(app, { rigId }) }),
+            canMove() ? el('button', { type: 'button', class: 'tt-btn sh-add mv-open is-change', onclick: () => openMoveStock(app, { rigId }) }, [rigSlot('mv-open-ic', rigId, 26, 'support'), el('span', { text: 'Move to another rig' })]) : null,
             // every shop we buy from, one list for the whole company (22 Dec 2026)
             card('store', 'Dealers', dealersSub(app), '›', { warn: false, onclick: () => openDealers(app, { rigId }) }),
             el('p', { class: 'sh-note', text: 'Pipes and other items go down by themselves when a final bill is saved. Quotations and "Drilling only" never count.' })
@@ -174,7 +178,7 @@ export function openPipeReport(app, { rigId = null, rigName = '' } = {}) {
             ]),
             el('div', { class: 'sh-lab', text: 'BY SIZE' }),
             el('div', { class: 'dp-fills' }, ['casing1', 'casing2'].map((k) => el('div', { class: 'dp-fill' }, [
-                el('span', { class: 'dp-tx' }, [el('strong', { text: n[k] }), el('small', { text: `bought ${r.size[k].bought} · used ${r.size[k].used}` })]),
+                el('span', { class: 'dp-tx' }, [el('strong', { text: n[k] }), el('small', { text: `bought ${r.size[k].bought} · used ${r.size[k].used}${r.size[k].moved ? ` · ${r.size[k].moved > 0 ? `${r.size[k].moved} from` : `${-r.size[k].moved} to`} other rigs` : ''}` })]),
                 el('span', { class: 'dp-amt' }, [el('b', { text: inr(r.size[k].amount) })])
             ]))),
             el('p', { class: 'sh-note', text: 'Used = casing feet on final bills ÷ pipe length. Quotations and "Drilling only" are not counted.' })

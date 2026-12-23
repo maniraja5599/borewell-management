@@ -21,6 +21,7 @@ import { dealerPic, kindsText } from '../dealers/dealerPick.js';
 import { canWork } from '../work/workPage.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { rigDiesel } from '../stock/dieselRate.js';
+import { moveName } from '../stock/moveStore.js';
 import { PERIODS, periodRange, billsReport, paymentsReport, collectReport, expensesReport, dealersReport, staffReport, workReport, reportSheets, reportPdf } from './reportRows.js';
 
 const read = (k) => storage.getList(STORAGE_KEYS[k]) || [];
@@ -70,7 +71,7 @@ function build(app, key, r, st) {
     if (key === 'payments') return paymentsReport({ bills, onRig, rigName: ofBill }, r);
     if (key === 'collect') return collectReport({ bills, onRig, rigName: ofBill, today });
     // Expenses: "Office" = money of no rig.
-    if (key === 'expenses') return expensesReport({ cash: read('cash').map((e) => (rig === 'office' && e && !e.rigId ? { ...e, rigId: 'office' } : e)), rig, rigName: multi ? (e) => nameOf(e.rigId) || 'Office' : null }, r);
+    if (key === 'expenses') return expensesReport({ moveText: moveName, cash: read('cash').map((e) => (rig === 'office' && e && !e.rigId ? { ...e, rigId: 'office' } : e)), rig, rigName: multi ? (e) => nameOf(e.rigId) || 'Office' : null }, r);
     if (key === 'dealers') return dealersReport({ books: booksNow(app), dealer: st.dealer, kind: st.kind, full: seesAll(), today, rigName: multi ? (x) => nameOf(x.rigId) : null }, r);
     if (key === 'staff') return staffReport({ workers: read('workers'), attendance: read('attendance'), cash: read('cash'), worker: st.worker, rig, rigName: multi ? (w) => nameOf(w.rigId) || 'Office' : null }, r);
     const rate = new Map();

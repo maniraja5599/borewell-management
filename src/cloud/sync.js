@@ -104,7 +104,7 @@ function writeLocal(app, local, changed) {
         storage.setRaw(STORAGE_KEYS[id], JSON.stringify(v));
         app[id] = isArray ? v : { ...JSON.parse(JSON.stringify(defaults || {})), ...v };
     };
-    const sizeCard = isSizeOnlyCard(app.rateProfiles, app.activeRateProfileId) && !app.ratesBeforeBillEdit ? { id: app.activeRateProfileId, rates: app.rates } : null;
+    const sizeCard = (isSizeOnlyCard(app.rateProfiles, app.activeRateProfileId) || app.hasRigCards?.()) && !app.ratesBeforeBillEdit ? { id: app.activeRateProfileId, rates: app.rates } : null;
     merge('brand', app.defaultBrand);
     merge('rates', app.defaultRates);
     merge('waFormat', app.defaultWaFormat);
@@ -121,7 +121,7 @@ function writeLocal(app, local, changed) {
             app.activeRateProfileId = fromCard;
             if (app.state) app.state.activeRateProfileId = fromCard;
         }
-        // A 4.75" bill is being typed: it keeps its size's rates (boreSizeCard.js).
+        // A 4.75" bill is being typed: it keeps its size's rates (boreSizeCard.js). A bill with its rig's card: the same (rigCard.js).
         if (sizeCard && app.rateProfiles?.some((p) => p.id === sizeCard.id)) {
             app.rates = sizeCard.rates;
             app.activeRateProfileId = sizeCard.id;
@@ -132,6 +132,10 @@ function writeLocal(app, local, changed) {
         run(() => app.populateRateInputsUI(app.getActiveRateProfile()));
         run(() => app.renderMasterSlabsGrid());
         run(() => app.renderRateProfilesUI());
+    }
+    if (changed.has('brand') || changed.has('rates') || changed.has('rateProfiles')) {
+        run(() => app.refreshRigCard?.());
+        if (changed.has('brand')) { run(() => app.renderRateProfilesUI()); run(() => app.renderRigBox?.()); }
     }
     run(() => app.renderHistoryList(document.getElementById('historySearchInput')?.value || ''));
     run(() => app.renderCustomerDirectory(document.getElementById('crmSearchInput')?.value || ''));

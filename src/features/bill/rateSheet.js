@@ -77,7 +77,7 @@ export function openRateSheet(app) {
         sheet.body.replaceChildren(el('div', { class: 'rs-cards' }, app.rateProfiles.map((p) => {
             const on = p.id === card.id;
             const s = app.normalizeSlabArray(p.rates.slabRates, p.rates.baseDrillingRate);
-            return el('button', { type: 'button', class: `rs-pick${on ? ' is-on' : ''}`, onclick: () => { app.applyRateProfileToBill(p.id, true); sheet.close(); } }, [
+            return el('button', { type: 'button', class: `rs-pick${on ? ' is-on' : ''}`, onclick: () => { sheet.close(); app.pickRateCard(p.id, true); } }, [
                 el('span', {}, [el('b', { text: p.name }), el('small', { text: `${inr(p.rates.baseDrillingRate)}/ft till ${s[0]?.end || 300} ft, then more` })]),
                 on ? icon('check') : null
             ]);

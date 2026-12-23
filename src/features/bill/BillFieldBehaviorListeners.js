@@ -403,9 +403,9 @@ export class BillFieldBehaviorListeners {
 
         document.getElementById('resetCalcInputsBtn')?.addEventListener('click', () => {
             this.clearBores();
-            const defProf = this.getDefaultRateProfile();
-            if (defProf) {
-                this.applyRateProfileToBill(defProf.id, false);
+            const defId = this.newBillCardId?.() || this.getDefaultRateProfile()?.id;
+            if (defId) {
+                this.applyRateProfileToBill(defId, false);
             }
             document.getElementById('totalDepth').value = '';
             document.getElementById('oldBoreDepth').value = '';
@@ -458,7 +458,7 @@ export class BillFieldBehaviorListeners {
             this.renderSavedNotesUI();
             this.calculateAndRender();
             this.syncCardToSize?.();
-            this.showToast(`↺ Cleared depths & restored Default Rate (${defProf?.name || 'Standard'})`);
+            this.showToast(`↺ Cleared depths & restored Default Rate (${this.getActiveRateProfile()?.name || 'Standard'})`);
         });
 
         // Compact Smart Slab Rate Dropdown right below Drilling Depth (#totalDepth)

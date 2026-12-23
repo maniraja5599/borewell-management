@@ -26,8 +26,10 @@ import {
     undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers, spendSummary, daySpend, dayBook, entryTitle, entryLine, inr
 } from './cashMath.js';
 import { dieselEditor } from '../stock/dieselForm.js';
+import { moveName, askDeleteMove } from '../stock/moveStore.js';
 import { openStaffMoneyPick } from '../workers/staffMoneyPick.js';
 import { readWorkers } from '../workers/workersUI.js';
+import { rigSlot } from '../../ui/rigArt.js';
 import { workerAvatar } from '../workers/workerLook.js';
 import { openStaffPerson } from '../workers/staffPerson.js';
 import { addDays } from '../workers/attendanceMath.js';
@@ -35,6 +37,7 @@ import { addDays } from '../workers/attendanceMath.js';
 export const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 /** 🗑 on a saved money entry: the one question for it (Expenses rows and a staff person's account). */
 export function askDeleteEntry(app, e, onDone) {
+    if (e.type === 'move') { askDeleteMove(app, e, onDone); return; }
     app.confirmDeleteModal({
         title: 'Delete this entry?',
         subtitle: 'Only if it was added by mistake',
@@ -259,6 +262,14 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
     const mineOrWho = (e) => (who === ALL ? true : e.holderId === who);
     const inPlace = (e) => (place === LOCAL ? true : place === OFFICE ? !e.rigId : e.rigId === place);
 
+    /** "Came from Rig 1" / "Went to Rig 2" when it is one rig this month, else "Stock from / to other rigs". */
+    function moveWords(all) {
+        const ms = all.filter((e) => e.type === 'move' && inPlace(e) && e.date >= `${day.slice(0, 8)}01` && e.date <= day);
+        const names = new Set(ms.map(moveName));
+        if (names.size === 1) return [...names][0].replace(/^From/, 'Came from').replace(/^To/, 'Went to');
+        return ms.every((e) => e.amount > 0) ? 'Came from other rigs' : ms.every((e) => e.amount < 0) ? 'Went to other rigs' : 'From and to other rigs';
+    }
+
     function hero(all) {
         const ds = daySpend(all.filter(inPlace), { day, holderId: who === ALL ? null : who });
         const month = spendSummary(all.filter(inPlace), { start: `${day.slice(0, 8)}01`, end: day, holderId: who === ALL ? null : who });
@@ -267,7 +278,9 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
             el('small', { text: day === todayYmd() ? 'Spent today' : `Spent on ${shortDate(day)}` }),
             el('strong', { class: 'ex-big', text: inr(ds.total) }),
             el('div', { class: 'ex-mini' }, [mini('Diesel', ds.diesel), mini('Staff', ds.staff), mini('Other', ds.other)]),
-            el('p', { class: 'ex-month', text: `${new Date(`${day}T00:00:00`).toLocaleString('en-IN', { month: 'long' })} so far ${inr(month.total)}` })
+            ds.moved ? el('p', { class: 'ex-month', text: `${ds.moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs'} ${inr(ds.moved)} is in it, not cash` }) : null,
+            el('p', { class: 'ex-month', text: `${new Date(`${day}T00:00:00`).toLocaleString('en-IN', { month: 'long' })} so far ${inr(month.total)}` }),
+            month.moved ? el('div', { class: 'ex-parts' }, [['Paid in cash or UPI', month.total - month.moved], [moveWords(all), month.moved]].map(([t, v]) => el('div', {}, [el('span', { text: t }), el('b', { text: inr(v) })]))) : null
         ]);
         if (isReceiver()) return [spent];
         const b = cashBook(all, app.history || [], me().id);
@@ -355,7 +368,21 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
         })))])];
     }
 
+    /** Stock from / to another rig: its value, no cash. Deleting it puts both rigs back. */
+    function moveRow(e) {
+        return item({
+            avatar: rigSlot('tt-avatar is-tool ca-mv', e.rigId, 26, 'support'), title: moveName(e), subText: [e.note, 'not cash'].filter(Boolean).join(' · '),
+            pill: pill(inr(e.amount), 'is-muted'),
+            icons: { what: 'entry', edit: false, del: isOwnerOrLocal() },
+            bodyKids: () => [
+                el('p', { class: 'ca-note', text: 'Stock moved between rigs. The value counts on the rig that got it and comes off the rig that gave it.' }),
+                isOwnerOrLocal() ? el('div', { class: 'tt-acts' }, [btn('Delete', { kind: 'danger', ic: 'trash-2', onclick: () => askDeleteEntry(app, e, render) })]) : null
+            ]
+        });
+    }
+
     function row(e) {
+        if (e.type === 'move') return moveRow(e);
         const mine = e.holderId === me().id;
         const worker = (e.type === 'advance' || e.type === 'wage') && e.workerId ? readWorkers().find((w) => w.id === e.workerId) : null;
         const amt = e.type === 'diesel' && !e.amount ? `${e.litres} L` : `${e.type === 'in' ? '+' : '−'}${inr(e.amount)}`;

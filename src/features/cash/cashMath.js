@@ -5,6 +5,8 @@
 //   type 'in'        cash given to this person (by the owner, the office or someone else)
 //   type 'handover'  cash handed to the owner or the office; it leaves the person's cash only after
 //                    the receiver ticks "Received ✓"
+//   type 'move'      stock moved between two rigs (stock/moveMath.js): − on the rig that gave, + on the rig that got.
+//                    Counts in a rig's spending, adds up to 0 for the company, never touches anyone's cash.
 //
 // rigId: the rig (null = office). holderId / holderName: whose cash it is (the signed-in person;
 // 'me' on a phone that does not use the cloud).
@@ -251,7 +253,7 @@ export function collections(bills, holderId) {
  * lines: { date, kind: 'entry'|'collection', amount (+in / −out / 0 pending), entry?, bill? }
  */
 export function cashBook(entries, bills, holderId) {
-    const mine = (entries || []).filter((e) => e && !e.deleted && e.holderId === holderId);
+    const mine = (entries || []).filter((e) => e && !e.deleted && e.holderId === holderId && e.type !== 'move');
     const got = collections(bills, holderId);
     const t = { received: 0, collected: 0, spent: 0, handedOver: 0, pending: 0, pendingCount: 0 };
     const lines = [];
@@ -275,7 +277,7 @@ export function cashBook(entries, bills, holderId) {
 /** Everyone who holds cash (entries or cash collections), with their balance; biggest first. */
 export function holders(entries, bills, me = null) {
     const names = new Map();
-    for (const e of entries || []) if (e && !e.deleted && e.holderId) names.set(e.holderId, e.holderName || names.get(e.holderId) || '');
+    for (const e of entries || []) if (e && !e.deleted && e.holderId && e.type !== 'move') names.set(e.holderId, e.holderName || names.get(e.holderId) || '');
     for (const b of bills || []) for (const p of (Array.isArray(b?.payments) ? b.payments : [])) {
         if (p && isCashPayment(p) && p.by?.id && !names.has(p.by.id)) names.set(p.by.id, p.by.name || '');
     }
@@ -294,13 +296,17 @@ export function pendingHandovers(entries, { to = null } = {}) {
 
 /**
  * Money spent in a period (expenses + diesel, any payment way), for one rig, the office (rigId 'office')
- * or everything (null). { total, count, byCategory: [{ key, label, amount, count }], diesel: { litres, amount, rate, count } }
+ * or everything (null). moved = the value of stock that came from (+) or went to (−) other rigs, part of total.
+ * { total, moved, count, byCategory: [{ key, label, amount, count }], diesel: { litres, amount, rate, count } }
  */
 export function spendSummary(entries, { rigId = null, start = '', end = '9999-12-31', holderId = null } = {}) {
     const list = (entries || []).filter((e) => e && !e.deleted && ['expense', 'diesel', 'advance', 'wage'].includes(e.type)
         && e.date >= start && e.date <= end
         && (!holderId || e.holderId === holderId)
         && (rigId === null || (rigId === 'office' ? !e.rigId : e.rigId === rigId)));
+    // Seen by rig: for one person (holderId) a move is not something they spent.
+    const moved = holderId ? 0 : (entries || []).reduce((t, e) => (e && !e.deleted && e.type === 'move' && e.date >= start && e.date <= end
+        && (rigId === null || (rigId === 'office' ? !e.rigId : e.rigId === rigId)) ? t + (Number(e.amount) || 0) : t), 0);
     const cats = new Map();
     const diesel = { litres: 0, amount: 0, rate: null, count: 0, pricedLitres: 0 };
     let total = 0;
@@ -326,17 +332,17 @@ export function spendSummary(entries, { rigId = null, start = '', end = '9999-12
     const byCategory = [...cats.values()].sort((a, b) => b.amount - a.amount);
     if (diesel.count) byCategory.unshift({ key: 'diesel', label: 'Diesel', amount: diesel.amount, count: diesel.count });
     byCategory.sort((a, b) => b.amount - a.amount);
-    return { total, count: list.length, byCategory, diesel };
+    return { total: total + moved, moved, count: list.length, byCategory, diesel };
 }
 
 /**
  * One day's spending in three parts (Expenses "Spent today", owner 20 Dec 2026):
- * { total, diesel, staff (advances + wages), other, count }.
+ * { total, diesel, staff (advances + wages), other, moved (stock from / to other rigs), count }.
  */
 export function daySpend(entries, { day, rigId = null, holderId = null } = {}) {
     const s = spendSummary(entries, { rigId, start: day, end: day, holderId });
     const staff = s.byCategory.find((c) => c.key === 'wages')?.amount || 0;
-    return { total: s.total, diesel: s.diesel.amount, staff, other: s.total - s.diesel.amount - staff, count: s.count };
+    return { total: s.total, diesel: s.diesel.amount, staff, other: s.total - s.moved - s.diesel.amount - staff, moved: s.moved, count: s.count };
 }
 
 /**

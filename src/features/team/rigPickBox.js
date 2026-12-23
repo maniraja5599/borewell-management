@@ -81,7 +81,7 @@ export function initRigPickBox(app, { sub = () => '', statusOf = () => '' } = {}
             locked ? el('span', { class: 'nbrig-tile is-small', 'aria-hidden': 'true' }, [icon('lock')]) : rigSlot('nbrig-tile is-small', rig, 26),
             el('span', { class: 'nbrig-main' }, [
                 el('strong', { text: rig?.name || 'Rig' }),
-                el('small', { text: locked ? 'Saved bill · rig cannot change' : (statusOf(rig) || 'Stock comes from this rig') })
+                el('small', { text: locked ? 'Saved bill · rig cannot change' : (statusOf(rig) || app.rigCardLine?.() || 'Stock comes from this rig') })
             ]),
             locked ? null : el('button', {
                 type: 'button', class: 'nbrig-change', 'aria-label': `Rig: ${rig?.name || ''}. Change rig`,

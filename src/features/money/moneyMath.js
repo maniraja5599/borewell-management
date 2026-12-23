@@ -5,6 +5,7 @@
 //   Got        = payments received in the month (on any bill)
 //   To collect = what is still due on the month's bills
 //   Spent      = expense + diesel + wage + advance entries dated in the month
+//                (one rig: also the value of stock moved from / to other rigs; for all rigs that is 0)
 //   Refunds    = money back from a dealer for a bit (Bits › At dealer › Refund, owner 19 Dec 2026)
 //   Profit     = Billed − Spent + Refunds
 // Rigs: a bill without rigId belongs to the default rig; a cash entry without rigId is "office"
@@ -77,7 +78,9 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
         const g = groupOf(e);
         if (g && cashIn(e, rig) && monthOf(e.date) === month) groups[g] += Math.round(Number(e.amount));
     }
-    const spent = Object.values(groups).reduce((t, n) => t + n, 0);
+    // Stock moved between rigs: + on the rig that got it, − on the rig that gave it.
+    const moved = Math.round(cash.reduce((t, e) => (e && !e.deleted && e.type === 'move' && cashIn(e, rig) && monthOf(e.date) === month ? t + (Number(e.amount) || 0) : t), 0));
+    const spent = Object.values(groups).reduce((t, n) => t + n, 0) + moved;
     // Dealer refunds for bits dated in the month (on the bit's record; its price stays the same).
     // fromDue: no money came back, it was taken off what we owe (we pay the dealer less later).
     let refunds = 0;
@@ -90,7 +93,7 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
         got: gotIn(bills, (d) => monthOf(d) === month, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map((b) => b.custName || b.id)).size,
         spent, refunds, profit: billed - spent + refunds,
-        groups: SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0).sort((a, b) => b.amount - a.amount)
+        groups: [...SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0), ...(moved ? [{ key: 'moved', label: moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs', ic: '🚛', amount: moved }] : [])].sort((a, b) => b.amount - a.amount)
     };
 }
 

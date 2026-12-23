@@ -40,6 +40,8 @@ export class StorageMixin {
         }
         // The 4.75" card is for one size: it prices the bill, but never becomes the company's live rates.
         if (key === STORAGE_KEYS.rates && isSizeOnlyCard(this.rateProfiles, data?.profileId)) return true;
+        // Each rig has its own card: only the company's card is the live one (phones on an older version use it).
+        if (key === STORAGE_KEYS.rates && this.hasRigCards?.() && data?.profileId && data.profileId !== this.companyCardId()) return true;
         try {
             if (isBigKey(key)) {
                 this._bigListVersion = (this._bigListVersion || 0) + 1; // screens rebuild their indexes

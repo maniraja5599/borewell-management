@@ -182,7 +182,7 @@ describe('one day (Expenses day page and Day book, owner 20 Dec 2026)', () => {
         mk({ type: 'expense', category: 'food', amount: 999, date: '2026-11-20' }, { me: OWN })
     ];
     it('daySpend: diesel, staff, other for one day, one person or everyone', () => {
-        expect(daySpend(list, { day: '2026-11-20', holderId: 'u-m' })).toEqual({ total: 4100, diesel: 2000, staff: 1000, other: 1100, count: 4 });
+        expect(daySpend(list, { day: '2026-11-20', holderId: 'u-m' })).toEqual({ total: 4100, diesel: 2000, staff: 1000, other: 1100, moved: 0, count: 4 });
         expect(daySpend(list, { day: '2026-11-20' }).total).toBe(5099);
         expect(daySpend(list, { day: '2026-11-20', rigId: 'r2' }).total).toBe(0);
     });

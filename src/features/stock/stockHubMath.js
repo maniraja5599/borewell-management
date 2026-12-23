@@ -40,6 +40,35 @@ export function dieselMonth(cash, bills, { month, rigId = null, rigOf } = {}) {
     };
 }
 
+/**
+ * Diesel of a month, rig by rig, most litres first (owner, 23 Dec 2026): [{ id, litres, amount, feet, perFt }].
+ * id null = Office (no rig). Only rigs with diesel or feet; the rows add up to dieselMonth of all rigs.
+ */
+export function dieselByRig(cash, bills, { month, rigIds = [], rigOf } = {}) {
+    const known = new Set(rigIds);
+    const by = new Map(rigIds.map((id) => [id, []]));
+    by.set(null, []);
+    for (const e of Array.isArray(cash) ? cash : []) if (e && e.type === 'diesel') by.get(known.has(e.rigId) ? e.rigId : null).push(e);
+    return [...by].map(([id, list]) => {
+        if (id) return { id, ...dieselMonth(list, bills, { month, rigId: id, rigOf }) };
+        return { id: null, ...dieselMonth(list, [], { month }) };
+    }).filter((x) => x.litres > 0 || x.feet > 0).sort((a, b) => b.litres - a.litres || b.feet - a.feet);
+}
+
+/** Fills of one month put together by vehicle, most litres first: [{ vehicleId, litres, amount }] ('' = not marked). */
+export function dieselByVehicle(fills, vehicleIds = []) {
+    const known = new Set(vehicleIds);
+    const by = new Map();
+    for (const e of fills || []) {
+        const k = known.has(e.vehicleId) ? e.vehicleId : '';
+        const x = by.get(k) || { vehicleId: k, litres: 0, amount: 0 };
+        x.litres += num(e.litres);
+        x.amount += dieselCost(e);
+        by.set(k, x);
+    }
+    return [...by.values()].map((x) => ({ ...x, litres: Math.round(x.litres * 100) / 100, amount: Math.round(x.amount) })).sort((a, b) => b.litres - a.litres);
+}
+
 /** Cost per pipe paid last time for a size ('casing1' | 'casing2'), or 0. */
 export function lastPipeCost(entries, key) {
     const cost = key === 'casing1' ? 'cost1' : 'cost2';
@@ -57,11 +86,13 @@ export function pipeReport({ entries = [], bills = [], month, rigId = null, rigO
     const onRig = (x) => !rigId || rigOf(x) === rigId;
     const r1 = (n) => Math.round(n * 10) / 10;
     const size = {
-        casing1: { bought: 0, amount: 0, usedFt: 0, used: 0, left: 0 },
-        casing2: { bought: 0, amount: 0, usedFt: 0, used: 0, left: 0 }
+        casing1: { bought: 0, amount: 0, usedFt: 0, used: 0, moved: 0, left: 0 },
+        casing2: { bought: 0, amount: 0, usedFt: 0, used: 0, moved: 0, left: 0 }
     };
     for (const e of Array.isArray(entries) ? entries : []) {
-        if (!e || e.type !== 'purchase' || !onRig(e) || !String(e.date || '').startsWith(month)) continue;
+        if (!e || !onRig(e) || !String(e.date || '').startsWith(month)) continue;
+        if (e.type === 'move') { size.casing1.moved += num(e.casing1Pipes); size.casing2.moved += num(e.casing2Pipes); }
+        if (e.type !== 'purchase') continue;
         const ft = (k) => num(e[`${k}Ft`]);
         for (const [k, pk, ck] of [['casing1', 'casing1Pipes', 'cost1'], ['casing2', 'casing2Pipes', 'cost2']]) {
             const pipes = e[pk] !== undefined ? num(e[pk]) : ft(k) / (num(e.pipeFt) || pipeFt);

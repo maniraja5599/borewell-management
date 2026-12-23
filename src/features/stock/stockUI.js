@@ -14,6 +14,8 @@ import { el, btn, field, input, openSheet, item, label, countBox } from '../../u
 import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
+import { isMove } from './moveMath.js';
+import { moveName, askDeleteMove } from './moveStore.js';
 import { stockSummary, lowStock, makeStockEntry, buyMarks, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
 import { initBillStockLines } from './billStockLine.js';
@@ -184,11 +186,11 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             const pf = Number(e.pipeFt) || stockSettings(app.brand).pipeFt;
             // "Count again" saves feet only: show whole pipes too (−2 pipes · −40 ft)
             const p = Number(e[pipesKey]) || (e.type === 'adjust' && f % pf === 0 ? f / pf : 0);
-            const sign = f > 0 && e.type === 'adjust' ? '+' : '';
+            const sign = f > 0 && (e.type === 'adjust' || isMove(e)) ? '+' : '';
             return `${n[key]}: ${p ? `${sign}${p} pipe${Math.abs(p) === 1 ? '' : 's'} · ` : ''}${sign}${f.toLocaleString('en-IN')} ft`;
         };
         const counted = e.type === 'adjust' && e.note === 'Counted again';
-        const kind = e.type === 'opening' ? 'Opening count' : counted ? 'Count again' : (STOCK_TYPES[e.type] || e.type);
+        const kind = isMove(e) ? moveName(e) : e.type === 'opening' ? 'Opening count' : counted ? 'Count again' : (STOCK_TYPES[e.type] || e.type);
         return item({
             cls: 'ps-entry',
             avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type === 'adjust' ? 'handover' : e.type === 'purchase' ? 'in' : 'diesel'}`, 'aria-hidden': 'true' }, [icon(e.type === 'adjust' && !counted ? 'pencil' : e.type === 'purchase' ? 'shopping-cart' : 'cylinder')]),
@@ -197,7 +199,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             icons: { what: 'stock entry', edit: Boolean(STOCK_TYPES[e.type]), del: isOwnerOrLocal() },
             bodyKids: () => [STOCK_TYPES[e.type] ? entryForm(e.type, { existing: e, onCancel: () => render() }) : null, isOwnerOrLocal() ? el('div', { class: 'tt-acts' }, [btn('Delete', {
                 kind: 'danger', ic: 'trash-2',
-                onclick: () => app.confirmDeleteModal({
+                onclick: () => isMove(e) ? askDeleteMove(app, e, render) : app.confirmDeleteModal({
                     title: 'Delete this stock entry?',
                     subtitle: 'Only if it was added by mistake',
                     itemLabel: `${STOCK_TYPES[e.type] || e.type} · ${shortDate(e.date)}`,

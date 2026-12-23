@@ -177,12 +177,12 @@ export const HELP_TOPICS = [
             'First time: Count pipes on the rig (or tap No pipes on the rig now). Tap the number and type it; − and + change it by one. Then Add purchase adds what you buy (cost per pipe needed). Count again saves the difference.',
             'Final bills take pipes out by themselves. Quotations and Drilling only do not.',
             'Other items: Add purchase › Other items (or Other items › Add stock), pick the item (End cap, MS pipe …), type how many and the cost. Final bills with that item take it out. Collar and welding are work: never counted.',
-            'Pipe report: bought, used in bills, per bore and left now, for this month or the last 3 months.',
-            'Diesel: tap it to see each tank, this month\'s litres and ₹, and every fill.'
+            'Pipe report: bought, used in bills, per bore and left now, for this month or the last 3 months. Diesel: litres and ₹ of all rigs, one rig or each vehicle.',
+            'Two or more rigs: Move to another rig takes pipes and items off one rig and adds them to the other. Their value moves in Expenses too; no cash moves (owner and office staff).'
         ],
         example: '40 pipes on the rig + 5 bought = 45. A bill with 120 ft of 7" pipe (20 ft each) takes 6 → 39 left.',
-        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Count pipes on the rig', 'Count again', 'No pipes on the rig now'],
-        go: null, words: 'stock pipe pipes casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills'
+        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Count pipes on the rig', 'Count again', 'No pipes on the rig now', 'Move to another rig', 'Value that goes with it'],
+        go: null, words: 'stock pipe pipes casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills move transfer shift rig to rig value all rigs'
     },
     {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',
@@ -361,10 +361,11 @@ export const HELP_TOPICS = [
             'Slab rates: your drilling rate cards (rate per foot by depth, bata, flushing, GST).',
             'Casing pipes: the names and rates of your two pipes.',
             'Other items: things you add to bills often, with your usual rate.',
+            'Two or more rigs: each card shows the rigs that use it. Tap Choose rigs to change it. On New Bill, the rig brings its own card.',
             'New bills use the new rates. Saved bills keep their own prices.'
         ],
         example: 'Change 7" pipe from ₹400 to ₹420: the next bill uses ₹420. Yesterday\'s saved bill still shows ₹400.',
-        ui: ['Rates', 'Slab rates', 'Casing pipes', 'Other items'],
+        ui: ['Rates', 'Slab rates', 'Casing pipes', 'Other items', 'Choose rigs'],
         go: 'rates', words: 'rate price slab per foot vilai cost casing bata'
     },
     {

@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.114.0",
+        "date": "2026-12-23",
+        "headline": "Move stock between rigs, and rates for each rig",
+        "items": [
+            {
+                "icon": "truck",
+                "title": "Move to another rig",
+                "text": "Menu, Stock. Pipes and items come off one rig and go to the other, and their value moves in Expenses too. No cash moves, and the company total stays the same."
+            },
+            {
+                "icon": "calculator",
+                "title": "Each rig, its own rates",
+                "text": "Pick a rate card for a rig once. Choose that rig on New Bill and its rates are filled in. Rates shows which rig uses which card."
+            },
+            {
+                "icon": "fuel",
+                "title": "Diesel of all rigs",
+                "text": "Menu, Stock, Diesel. All rigs shows the total litres and amount, then each rig. Tap a rig to see each vehicle."
+            }
+        ]
+    },
+    {
         "version": "2.113.0",
         "date": "2026-12-23",
         "headline": "View only for your partner or auditor",

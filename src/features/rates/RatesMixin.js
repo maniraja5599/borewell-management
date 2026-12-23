@@ -123,7 +123,7 @@ export class RatesMixin {
 
             billPillsEl.querySelectorAll('.rp-chip[data-rpid]').forEach(chip => {
                 chip.addEventListener('click', () => {
-                    this.applyRateProfileToBill(chip.dataset.rpid, true);
+                    this.pickRateCard(chip.dataset.rpid, true);
                 });
             });
 
@@ -136,11 +136,13 @@ export class RatesMixin {
         // 2. Rates page: one card per rate (figures, slab ladder, Use / Edit / Default / Delete)
         const headSub = document.getElementById('ratesHeadSub');
         if (headSub && activeProf) {
-            headSub.textContent = `New bills use ${activeProf.name}`;
+            headSub.textContent = this.showsRigsOnCards?.() ? 'One list for the company. Change a card once and every rig on it gets the new rates. Saved bills do not change.' : `New bills use ${activeProf.name}`;
         }
         const listEl = document.getElementById('savedRateProfilesList');
         if (!listEl) return;
         const canDelete = this.rateProfiles.length > 1;
+        const byRig = Boolean(this.showsRigsOnCards?.()); // 2 or more rigs: chips of the rigs instead of Default / Applied
+        const setRigs = Boolean(this.canSetRigCards?.());
 
         listEl.innerHTML = this.rateProfiles.map((p, idx) => {
             const num = idx + 1;
@@ -156,7 +158,7 @@ export class RatesMixin {
                         <span class="rc2-num">${num}</span>
                         <div class="rc2-title">
                             <span class="rcr-name">${this.escapeHtml(p.name)}</span>
-                            <span class="rc2-tags">${p.isDefault ? '<span class="rcr-tag rcr-def-tag">Default</span>' : ''}${isActive ? '<span class="rcr-tag rcr-active-tag">Applied</span>' : ''}</span>
+                            <span class="rc2-tags"${byRig ? ' hidden' : ''}>${p.isDefault ? '<span class="rcr-tag rcr-def-tag">Default</span>' : ''}${isActive ? '<span class="rcr-tag rcr-active-tag">Applied</span>' : ''}</span>
                         </div>
                         <span class="rc2-chev" aria-hidden="true">›</span>
                     </div>
@@ -166,10 +168,11 @@ export class RatesMixin {
                         <div><span>${p.dia && r.pvc5Rate ? '5"' : this.escapeHtml((this.getCasing2Name?.() || '10"').replace(/\s*casing\s*pipe/i, ''))} pipe</span><strong>₹${p.dia && r.pvc5Rate ? r.pvc5Rate : r.pvc10Rate}<small>/ft</small></strong></div>
                         <div><span>Slabs</span><strong>${slabs.length}</strong><em>to ${endFt.toLocaleString('en-IN')} ft</em></div>
                     </div>
-                    <div class="rc2-actions">
-                        <button type="button" class="rcr-action-btn rcr-apply-btn ${isActive ? 'is-applied' : ''}" data-applybtn="${p.id}" title="${isActive ? 'New bills use this rate' : 'Use this rate on bills'}">${isActive ? '✓ In use on bills' : 'Use on bills'}</button>
+                    ${byRig ? `<div class="rk-chips" data-cardrigs="${p.id}">${this.rigChipsHtml(p.id)}</div>` : ''}
+                    <div class="rc2-actions${byRig ? ' is-rigs' : ''}">
+                        ${setRigs ? (p.dia && !p.isDefault ? '' : `<button type="button" class="rcr-action-btn rk-choose is-change" data-rigsbtn="${p.id}">Choose rigs</button>`) : `<button type="button" class="rcr-action-btn rcr-apply-btn ${isActive ? 'is-applied' : ''}" data-applybtn="${p.id}" title="${isActive ? 'New bills use this rate' : 'Use this rate on bills'}">${isActive ? '✓ In use on bills' : 'Use on bills'}</button>`}
                         <button type="button" class="rcr-action-btn rcr-edit-btn" data-editbtn="${p.id}" title="Edit this rate"><i data-lucide="pencil" class="icon-xs"></i><span>Edit</span></button>
-                        <button type="button" class="rcr-icon-btn rcr-default-btn ${p.isDefault ? 'is-def' : ''}" data-defbtn="${p.id}" title="${p.isDefault ? 'Default rate' : 'Make default'}" aria-label="${p.isDefault ? 'Default rate' : 'Make default'}">★</button>
+                        ${byRig ? '' : `<button type="button" class="rcr-icon-btn rcr-default-btn ${p.isDefault ? 'is-def' : ''}" data-defbtn="${p.id}" title="${p.isDefault ? 'Default rate' : 'Make default'}" aria-label="${p.isDefault ? 'Default rate' : 'Make default'}">★</button>`}
                         ${canDelete ? `<button type="button" class="rcr-icon-btn rcr-del-btn" data-delbtn="${p.id}" title="Delete rate" aria-label="Delete ${this.escapeHtml(p.name)}"><i data-lucide="trash-2" class="icon-xs"></i></button>` : ''}
                     </div>
                 </div>
@@ -183,6 +186,8 @@ export class RatesMixin {
                 this.openRateProfileInStudio(btn.dataset.editbtn);
             });
         });
+
+        listEl.querySelectorAll('.rk-choose').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.openCardRigs(b.dataset.rigsbtn); }));
 
         listEl.querySelectorAll('.rcr-del-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -206,7 +211,7 @@ export class RatesMixin {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const targetId = btn.dataset.applybtn;
-                this.applyRateProfileToBill(targetId, true);
+                this.pickRateCard(targetId, true);
             });
         });
 
@@ -253,8 +258,8 @@ export class RatesMixin {
         const fig = (lbl, val, sub = '') => `<div class="rd2-fig"><span>${lbl}</span><strong>${val}</strong>${sub ? `<em>${sub}</em>` : ''}</div>`;
         bodyEl.innerHTML = `
             <div class="rd2-chips">
-                ${p.isDefault ? '<span class="rd2-chip is-def">★ Default rate</span>' : ''}
-                ${isActive ? '<span class="rd2-chip is-use">✓ In use on bills</span>' : '<span class="rd2-chip">Not in use</span>'}
+                ${this.showsRigsOnCards?.() ? this.rigChipsHtml(p.id) : `${p.isDefault ? '<span class="rd2-chip is-def">★ Default rate</span>' : ''}
+                ${isActive ? '<span class="rd2-chip is-use">✓ In use on bills</span>' : '<span class="rd2-chip">Not in use</span>'}`}
             </div>
             <section class="rd2-card" aria-label="Prices">
                 <div class="rd2-figs">
@@ -279,13 +284,15 @@ export class RatesMixin {
             </section>
         `;
 
+        const byRig = Boolean(this.showsRigsOnCards?.());
+        const setRigs = Boolean(this.canSetRigCards?.()) && !(p.dia && !p.isDefault);
         footEl.innerHTML = `
-            <button type="button" class="bdm-act is-pri" id="rdmFootApplyBtn">${isActive ? '✓ In use · New bill' : 'Use on bills'}</button>
+            <button type="button" class="bdm-act is-pri" id="rdmFootApplyBtn">${setRigs ? 'Choose rigs' : isActive ? '✓ In use · New bill' : 'Use on bills'}</button>
             <button type="button" class="bdm-act" id="rdmFootEditBtn">Edit</button>
-            <button type="button" class="bdm-act ${p.isDefault ? 'is-def-on' : ''}" id="rdmMakeDefaultBtn">${p.isDefault ? '★ Default' : '☆ Make default'}</button>
+            ${byRig ? '' : `<button type="button" class="bdm-act ${p.isDefault ? 'is-def-on' : ''}" id="rdmMakeDefaultBtn">${p.isDefault ? '★ Default' : '☆ Make default'}</button>`}
             ${this.rateProfiles.length > 1 ? '<button type="button" class="bdm-act is-danger" id="rdmFootDeleteBtn">Delete</button>' : ''}
         `;
-        footEl.classList.toggle('has-four', this.rateProfiles.length > 1);
+        footEl.classList.toggle('has-four', this.rateProfiles.length > 1 && !byRig);
 
         document.getElementById('rdmMakeDefaultBtn')?.addEventListener('click', () => {
             if (!p.isDefault) {
@@ -308,9 +315,10 @@ export class RatesMixin {
 
         document.getElementById('rdmFootApplyBtn')?.addEventListener('click', () => {
             this.closeRateDetailModal();
+            if (setRigs) { this.openCardRigs(p.id); return; }
             // "In use · New bill": a saved bill open on the form is closed first, so the rate goes to a new bill
             if (this.loadedHistoryBillId) this.startNewBill({ quiet: true });
-            this.applyRateProfileToBill(p.id, true);
+            this.pickRateCard(p.id, true);
             this.switchTab('tab-bill');
         });
 
@@ -343,7 +351,7 @@ export class RatesMixin {
                 }
                 if (wasActive) {
                     const fallback = this.getDefaultRateProfile();
-                    if (fallback) this.applyRateProfileToBill(fallback.id, false);
+                    if (fallback) this.applyRateProfileToBill(this.newBillCardId?.() || fallback.id, false);
                 }
                 this.saveToStorage(STORAGE_KEYS.rateProfiles, this.rateProfiles);
                 this.renderRateProfilesUI();
@@ -533,7 +541,7 @@ export class RatesMixin {
             p.isDefault = (p.id === profileId);
         });
         this.saveToStorage(STORAGE_KEYS.rateProfiles, this.rateProfiles);
-        this.applyRateProfileToBill(profileId, false);
+        if (!this.keepRigCards?.(profileId)) this.pickRateCard(profileId, false); // 2 or more rigs: the card of rigs without their own
         this.showToast(`★ "${target.name}" set as Default Rate!`);
     }
 
@@ -660,9 +668,10 @@ export class RatesMixin {
         this.saveToStorage(STORAGE_KEYS.rateProfiles, this.rateProfiles);
         this.ratesBeforeStudio = null; // saved: nothing to put back
         this.toggleRateStudio(false);
-        this.applyRateProfileToBill(targetProfile.id, false);
+        const byRig = this.keepRigCards?.(isDefChecked ? targetProfile.id : null); // 2 or more rigs: each keeps its own card
+        if (!byRig) this.applyRateProfileToBill(targetProfile.id, false);
         pageScrollTo({ top: 0, behavior: 'smooth' });
-        this.showToast(`💾 Saved "${targetProfile.name}" & applied!`);
+        this.showToast(byRig ? `💾 Saved "${targetProfile.name}"` : `💾 Saved "${targetProfile.name}" & applied!`);
     }
 
     getSuggestedNextSlabStep() {

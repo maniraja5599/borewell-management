@@ -329,7 +329,7 @@ export class RateWizardMixin {
         document.getElementById('rwApplyYes')?.addEventListener('click', () => {
             const id = d.savedId;
             this.closeRateWizard();
-            this.applyRateProfileToBill(id, true);
+            this.pickRateCard(id, true);
         });
         document.getElementById('rwApplyNo')?.addEventListener('click', () => {
             const nm = d.name;

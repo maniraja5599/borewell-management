@@ -127,7 +127,7 @@ await step('X7 Diesel card opens the Diesel page: this month and the fills', asy
     const c = await cardText(/Diesel ·/);
     await card(/Diesel ·/); await wait(400);
     const t = await top();
-    check('X7a card 400 L; page: TANKS NOW, Bought 400 L, Spent ₹38,000, Per ft 1.33 L, the fill', /400 L/.test(c) && /^Diesel/.test(t) && /TANKS NOW/.test(t) && /Bought 400 L/.test(t) && /Spent ₹38,000/.test(t) && /Per ft drilled 1\.33 L/.test(t) && /Not marked/.test(t) && /IOC Mohanur/.test(t), { c, t: t.slice(0, 600) });
+    check('X7a card 400 L; page: TANKS NOW, Litres 400 L, Amount ₹38,000, Per ft 1.33 L, the fill', /400 L/.test(c) && /^Diesel/.test(t) && /TANKS NOW/.test(t) && /Litres 400 L/.test(t) && /Amount ₹38,000/.test(t) && /Per ft 1\.33 L/.test(t) && /Not marked/.test(t) && /IOC Mohanur/.test(t), { c, t: t.slice(0, 600) });
     const probs = await popupProblems('Diesel');
     check('X7b nothing overlapping in the Diesel page', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/diesel.png` });

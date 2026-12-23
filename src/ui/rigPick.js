@@ -32,7 +32,8 @@ function rigSub(id) {
 
 const artOf = (key) => (rigById(key) ? rigSlot('tt-tile', key, 30) : el('span', { class: 'tt-tile is-grey' }, [icon(/off|none|^$/i.test(String(key)) ? 'building-2' : 'list')]));
 
-function openList(title, options, value, onPick) {
+/** The list of rigs with a search box, opened straight away. */
+export function pickRig(title, options, value, onPick) {
     const sheet = openSheet({ title, sub: `${options.filter((o) => rigById(o.key)).length} rigs`, ic: 'rig' });
     const list = el('div', { class: 'tt-card tt-picks', role: 'radiogroup', 'aria-label': title });
     const none = el('p', { class: 'tt-empty', text: 'No rig with this name.', hidden: true });
@@ -71,7 +72,7 @@ export function rigPick(name, options, value, onChange, { title = 'Which rig?' }
     const change = el('small', { text: 'Change', hidden: !options.some((o) => o.key === now) }); // nothing chosen yet = nothing to change
     const box = el('button', {
         type: 'button', class: 'rp-line', id: `${name}Pick`, 'aria-haspopup': 'dialog', 'aria-label': `${title} ${text.textContent}`,
-        onclick: () => openList(title, options, now, (k) => {
+        onclick: () => pickRig(title, options, now, (k) => {
             now = k;
             swapArt();
             text.textContent = options.find((o) => o.key === k)?.label || '';

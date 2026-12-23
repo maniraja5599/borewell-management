@@ -715,7 +715,7 @@ export class ReceiptMixin {
             rpPillsEl.querySelectorAll('[data-inline-rpid]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     this.isBillSavedAndReadyToShare = false;
-                    this.applyRateProfileToBill(btn.dataset.inlineRpid, true);
+                    this.pickRateCard(btn.dataset.inlineRpid, true);
                 });
             });
         }

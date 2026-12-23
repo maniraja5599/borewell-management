@@ -15,6 +15,8 @@ import { shortDate } from '../tools/toolsMath.js';
 import { PVC5_NAME } from '../../core/boreSize.js';
 import { itemStock, lowItems, makeItemEntry, itemKey, isWork, qtyText, ITEM_KINDS } from './otherStockMath.js';
 import { buyMarks } from './stockMath.js';
+import { isMove } from './moveMath.js';
+import { moveName, askDeleteMove } from './moveStore.js';
 import { dealerLine } from '../dealers/dealerPick.js';
 import { payPart, savePurchase, newBuyId, ITEM_CAT } from '../cash/payPart.js';
 import { cashRig } from './dieselForm.js';
@@ -235,12 +237,12 @@ export function openItem(app, { rigId = null, key }) {
             isOwnerOrLocal() ? el('div', { class: 'sh-box' }, [lowIn, btn('Save', { kind: 'soft', cls: 'oi-low-save', onclick: saveLow })]) : null,
             el('div', { class: 'sh-lab', text: 'ENTRIES' }),
             el('div', { class: 'dp-fills' }, it.entries.slice(0, 40).flatMap((e) => [el('div', { class: 'dp-fill' }, [
-                el('span', { class: 'dp-tx' }, [el('strong', { text: `${ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}` }), e.amount || e.note ? el('small', { text: [e.amount ? `${qtyText(e.qty, it.unit)} × ${inr(e.cost)} = ${inr(e.amount)}` : '', e.note].filter(Boolean).join(' · ') }) : null]),
-                el('span', { class: 'dp-amt' }, [el('b', { text: `${e.kind === 'adjust' && e.qty > 0 ? '+' : ''}${qtyText(e.qty, it.unit)}` })]),
+                el('span', { class: 'dp-tx' }, [el('strong', { text: `${isMove(e) ? moveName(e) : ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}` }), e.amount || e.note ? el('small', { text: [e.amount ? `${qtyText(e.qty, it.unit)} × ${inr(e.cost)} = ${inr(e.amount)}` : '', e.note].filter(Boolean).join(' · ') }) : null]),
+                el('span', { class: 'dp-amt' }, [el('b', { text: `${(e.kind === 'adjust' || isMove(e)) && e.qty > 0 ? '+' : ''}${qtyText(e.qty, it.unit)}` })]),
                 rowIcons({
                     what: 'entry',
-                    onEdit: () => { editId = editId === e.id ? null : e.id; sheet.say(''); render(); },
-                    onDelete: isOwnerOrLocal() ? () => app.confirmDeleteModal?.({
+                    onEdit: isMove(e) ? null : () => { editId = editId === e.id ? null : e.id; sheet.say(''); render(); },
+                    onDelete: isOwnerOrLocal() ? () => isMove(e) ? askDeleteMove(app, e) : app.confirmDeleteModal?.({
                         title: 'Delete this entry?', subtitle: 'Only if it was added by mistake', itemLabel: `${it.name} · ${ITEM_KINDS[e.kind] || e.kind} · ${shortDate(e.day)}`,
                         message: 'The count changes at once.', confirmBtnLabel: 'Delete',
                         onConfirm: () => { save(app, readStock().filter((x) => x.id !== e.id)); changed(); }

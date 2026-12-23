@@ -4,7 +4,8 @@
 // logo (white "Drill", mint "Rig"). The word stays inside for screen readers and copy (sr-only).
 // Typing boxes, the tab title and WhatsApp / SMS texts stay plain words.
 
-const WORD_RE = /DrillRig\.?/g;
+// not in a file name: "DrillRig-All-bills.pdf" stays plain words
+const WORD_RE = /DrillRig(?![-_\w])\.?/g;
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'TITLE', 'NOSCRIPT', 'CODE', 'PRE', 'svg']);
 
 /** Pieces of a text: plain strings and { logo: true } where the word was (pure, tested). */
@@ -56,9 +57,11 @@ function swapText(t) {
     if (!t.nodeValue || !t.nodeValue.includes('DrillRig') || skip(t)) return;
     const parent = t.parentElement;
     if (!parent) return;
+    const pieces = splitWord(t.nodeValue);
+    if (!pieces.some((p) => p.logo)) return; // leaving the text alone also keeps the observer quiet
     const light = isLightColour(getComputedStyle(parent).color);
     const frag = document.createDocumentFragment();
-    for (const piece of splitWord(t.nodeValue)) frag.append(typeof piece === 'string' ? document.createTextNode(piece) : logoEl(piece.text, light));
+    for (const piece of pieces) frag.append(typeof piece === 'string' ? document.createTextNode(piece) : logoEl(piece.text, light));
     t.replaceWith(frag);
 }
 

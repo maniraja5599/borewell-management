@@ -1010,7 +1010,7 @@ export class HistoryMixin {
         // A new bill starts on the applied rate card, the same as after reopening the app. A price
         // typed into one bill (pipe ₹/ft, bata, base rate) used to carry into the next bill until reload.
         if (resetInputs && !this.isRateStudioOpen()) {
-            this.applyRateProfileToBill(this.activeRateProfileId, false);
+            this.applyRateProfileToBill(this.newBillCardId?.() || this.activeRateProfileId, false);
         }
         this.loadedHistoryBillId = null;
         this.isSavedBillReadOnly = false;
