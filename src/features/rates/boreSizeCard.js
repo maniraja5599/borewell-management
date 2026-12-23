@@ -66,5 +66,10 @@ export function initBoreSize(app) {
     }
     const orig = app.calculateAndRender.bind(app);
     app.calculateAndRender = (...a) => { const out = orig(...a); try { paint(); } catch (e) { console.warn('[boreSize]', e); } return out; };
+    // A draft with 4.75" chosen before this card existed (or on an older version) takes it when the app opens,
+    // but only while no feet are typed: a bill half done keeps its rate.
+    const s = app.state || {};
+    const typed = [s.totalDepth, s.oldBoreDepth, s.pvc5Length, s.pvc7Length, s.pvc10Length].some((v) => Number(v) > 0) || (Array.isArray(s.bores) && s.bores.length);
+    if (s.boreDia === SMALL_DIA && !typed) app.syncCardToSize();
     paint();
 }

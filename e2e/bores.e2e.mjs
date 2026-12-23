@@ -123,6 +123,23 @@ await step('remove a bore', async () => {
     check('X3 one bore = an ordinary bill', r.total === 29000 && r.bores === 0 && (await app(() => document.querySelector('.nb-bore-tag').hidden)), r);
 });
 
+await step('a draft from the version before', async () => {
+    const reopen = async (ft) => {
+        await freshCompany();
+        await app(() => document.querySelector('#boreDiaPills [data-dia^="4.75"]').click()); await wait(200);
+        // As the older version left it: the size chosen, the usual card on.
+        await app((ft) => {
+            const a = window.boreBillApp; const d = a.rateProfiles.find((x) => x.isDefault);
+            a.applyRateProfileToBill(d.id, false); a.rateProfiles = a.rateProfiles.filter((x) => !x.dia); a.saveToStorage('borebill_rate_profiles', a.rateProfiles);
+            const i = document.getElementById('totalDepth'); i.value = ft; i.dispatchEvent(new Event('input', { bubbles: true })); a.persistCurrentSession();
+        }, ft);
+        await wait(300); await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+        return [await app(() => window.boreBillApp.state.boreDia), await val('baseDrillingRate'), await val('totalDepth')].join();
+    };
+    const empty = await reopen(''); check('D1 no feet yet: the 4.75" rates fill in', empty === '4.75",130,', empty);
+    const half = await reopen('250'); check('D2 feet typed: its rate stays', half === '4.75",90,250', half);
+});
+
 await step('own prices are kept; own 5" pipe is not asked twice', async () => {
     await app(() => {
         const a = window.boreBillApp;
