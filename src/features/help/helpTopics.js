@@ -74,12 +74,12 @@ export const HELP_TOPICS = [
             'Save a Final Bill. Tap Add work details under the share buttons (or Fill in Work log).',
             'Step 1 Hour meter now? Type the compressor close reading on the keypad. Start is the last close of this rig (only the owner changes it). You see hours and ft/hr, and compressor service warnings right there: Details › opens the Compressor page.',
             'Step 2 Who worked today? Everyone on the rig is ticked. Tap a name to untick. Ticked people get Present for that day. + Add adds staff.',
-            'Step 3 Same bit and hammer? Check the bit size with − / +, then Yes, save. Changed bit or hammer opens the lists (+ Bit changed in this bore, New bit, New hammer).',
+            'Step 3 Bit and hammer: the last ones are already picked. Check the bit size with − / +. Change opens the list, biggest size first; the bin takes one out, Add new bit adds one. Changed in the middle? + Bit changed in this bore and type the depth: each one gets its own feet. Then Save work details.',
             'After saving: Needs attention shows compressor service, a bit at your size or a hammer past its feet. New Bill starts the next bill.',
             'Menu → Team → Rules → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip; Skip this time says what goes wrong first.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
-        ui: ['Add work details', 'Hour meter now?', 'Who worked today?', 'Same bit and hammer?', 'Yes, save', 'Changed bit or hammer', '+ Bit changed in this bore', 'New bit', 'New hammer', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Work log'],
+        ui: ['Add work details', 'Hour meter now?', 'Who worked today?', 'Bit and hammer', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Add new bit', 'Save work details', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Work log'],
         go: 'history', words: 'work details hour meter rpm compressor hours operator helper team present attendance bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
     },
     {
@@ -144,7 +144,7 @@ export const HELP_TOPICS = [
         id: 'staff-wages', group: 'money', icon: 'hard-hat', title: 'Staff: add, attendance, advance and wages',
         short: 'Each person with their advance left or wages to pay, like a passbook.',
         steps: [
-            'Tap Menu, then Staff. Tap Add staff: name and mobile are a must. Pay per day or per month, address, reference, Aadhaar, licence and more are optional.',
+            'Tap Menu, then Staff. Tap Add staff: only the name is a must. Mobile, pay per day or per month, address, reference, Aadhaar, licence and more are optional.',
             'Tap Mark today: present, half day or absent for each person. All present marks everyone at once.',
             'Tap a name to open their page: Give advance, Pay wages, today\'s attendance and this month.',
             'Wrong advance or wages? The owner taps that line in Account, then Delete.',
@@ -515,10 +515,10 @@ export const HELP_TOPICS = [
         short: 'Free days when a friend joins. My plan shows till which day you can use DrillRig.',
         steps: [
             'Tap Menu, then Refer and earn. Share your link with another rig owner.',
-            'When they make 3 bills on 2 or more days, you both get free days. You see how far each friend is.',
+            'When they have made 6 bills and used DrillRig for 10 days, you both get free days. You see how far each friend is.',
             'Menu, then My plan: the date for each rig, and how you got the days. A coupon code goes here too.'
         ],
-        example: 'You have 1 rig. A friend joins and makes 3 bills: you get 30 days, they get 15 days.',
+        example: 'You have 1 rig. A friend joins on 1 January and makes 6 bills by 8 January: on 11 January you get 30 days, they get 15 days.',
         ui: ['Refer and earn', 'My plan'],
         go: 'refer', words: 'offer coupon referral free days share friend plan validity till date subscription'
     },

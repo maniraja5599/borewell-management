@@ -11,7 +11,7 @@ describe('staff and worker mobile numbers', () => {
     });
     it('workers: a wrong number is refused with a clear message; empty is refused for a new person (owner 20 Dec 2026)', () => {
         expect(makeWorker({ name: 'A', phone: '1234567890' }).error).toMatch(/6, 7, 8 or 9/);
-        expect(makeWorker({ name: 'A', phone: '' }).error).toMatch(/mobile number/);
+        expect(makeWorker({ name: 'A', phone: '' }).worker).toMatchObject({ name: 'A', phone: '' }); // some labour have no phone (23 Dec 2026)
         expect(makeWorker({ name: 'A', phone: '+91 98427 12345' }).worker.phone).toBe('9842712345');
     });
 });

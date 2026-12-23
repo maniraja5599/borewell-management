@@ -29,6 +29,8 @@ const startOf = (t) => t.firstUsedOn || t.purchasedOn || '0000-00-00';
 const endOf = (t) => (t.status === 'active' ? '9999-12-31' : (t.pausedOn || t.finishedOn || t.soldOn || '9999-12-31'));
 // Days it was out of use before (godown, dealer) and came back: those bills do not count.
 const inPause = (t, day) => (t.pauses || []).some((p) => p && day >= p.from && day < p.to);
+// Named in a bore's work details on the very day it was put away: it did drill that bore.
+const awayThen = (t, day) => (t.pauses || []).some((p) => p && day > p.from && day < p.to);
 
 /** Feet it ran on the rigs before, when this phone cannot see their bills (a manager's phone; cloud/moved.js). */
 export const feetBefore = (t, sees = seesRig) => unseen(t, sees).reduce((s, a) => s + num(a.ft), 0);
@@ -67,7 +69,7 @@ export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig, f
         for (const t of list) {
             const p = t.tool === 'hammer' && t.size === '9' ? null : picked[t.tool];
             if (p) { // also when the bore was before the day it was entered in the app
-                if (p[t.id]?.feet > 0 && day <= endOf(t) && !inPause(t, day) && sameRig(b, t)) { out[t.id].feet += p[t.id].feet; out[t.id].bores += p[t.id].bores; }
+                if (p[t.id]?.feet > 0 && day <= endOf(t) && !awayThen(t, day) && sameRig(b, t)) { out[t.id].feet += p[t.id].feet; out[t.id].bores += p[t.id].bores; }
                 continue;
             }
             if (day < startOf(t) || day > endOf(t) || inPause(t, day) || !sameRig(b, t)) continue;
@@ -79,6 +81,18 @@ export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig, f
     }
     return out;
 }
+
+/** A bit's bar (owner, 23 Dec 2026): from its new size (165 mm) to 158 mm; a lower warning size of the owner = its end. */
+export const BIT_END_MM = 158;
+export function bitWear(mm, t, limits) {
+    const end = Math.min(BIT_END_MM, limits.bitWarnMm);
+    const top = Math.max(num(t?.newMm) || limits.newBitMm, end + 1);
+    const m = mm === null || mm === undefined || mm === '' ? null : num(mm);
+    const pct = m === null ? 0 : Math.max(0, Math.min(100, Math.round(((top - m) / (top - end)) * 100)));
+    return { top, end, pct, state: m === null ? 'ok' : m <= end ? 'over' : m <= limits.bitWarnMm ? 'warn' : 'ok' };
+}
+/** A hammer's life in feet (10,000; 15,000 for 9″; the owner can change it). */
+export const hammerMax = (t, limits) => limits.hammerWarnFt[t?.size || '6.5'] || limits.hammerWarnFt['6.5'];
 
 const key = (t) => `${t.tool}|${t.size || '6.5'}|${String(t.brand || '').trim().toLowerCase()}`;
 const round100 = (n) => Math.round(n / 100) * 100;

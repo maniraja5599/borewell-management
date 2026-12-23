@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.118.0",
+        "date": "2026-12-23",
+        "headline": "Type numbers faster",
+        "items": [
+            {
+                "icon": "calculator",
+                "title": "Our own number pad",
+                "text": "Tap any number box: big keys open at the bottom, and the box stays in view. Next goes to the next number."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "Bit and hammer in Work details",
+                "text": "The last bit and hammer are already picked. Tap Change to see all, biggest bit first. Bars show how much life is left. Add a new one or take one out right there."
+            },
+            {
+                "icon": "file-text",
+                "title": "Right size on every phone",
+                "text": "Text is a little smaller on big Samsung phones and in the iPhone app, so more fits on the screen."
+            },
+            {
+                "icon": "hard-hat",
+                "title": "Staff without a phone",
+                "text": "Add staff: only the name is a must. Leave the mobile number empty if they have none."
+            }
+        ]
+    },
+    {
         "version": "2.117.0",
         "date": "2026-12-23",
         "headline": "For agents who hire a rig",

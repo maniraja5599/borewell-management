@@ -13,10 +13,12 @@ export function initKbFit() {
     let raf = 0;
     const apply = () => {
         raf = 0;
-        const kbUp = vv.height < window.innerHeight - 120;
+        // Our own number pad (numPad.js) takes room at the bottom like a keyboard.
+        const pad = root.classList.contains('np-open') ? parseInt(root.style.getPropertyValue('--np-h'), 10) || 0 : 0;
+        const kbUp = pad > 0 || vv.height < window.innerHeight - 120;
         root.classList.toggle('kb-fit', kbUp);
         if (!kbUp) return;
-        root.style.setProperty('--kb-vh', `${Math.round(vv.height)}px`);
+        root.style.setProperty('--kb-vh', `${Math.round(vv.height - pad)}px`);
         root.style.setProperty('--kb-top', `${Math.round(vv.offsetTop)}px`);
         const a = document.activeElement;
         if (a && a.closest?.(SHEETS) && a.matches('input, textarea, select')) {

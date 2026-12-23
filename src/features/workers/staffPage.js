@@ -108,7 +108,7 @@ export function openStaff(app) {
             const groups = place === 'all' && rigs.length > 1 ? groupByRig(hit) : [['', hit]];
             people.replaceChildren(...(hit.length
                 ? groups.flatMap(([name, list]) => [name ? label(name, list.length) : null, el('div', { class: 'sf-people' }, list.map(row))]).filter(Boolean)
-                : [el('p', { class: 'tt-empty', text: query ? 'Nobody with this name.' : all.length ? 'Nobody here.' : 'No staff yet. Tap Add staff: name and mobile are enough.' })]));
+                : [el('p', { class: 'tt-empty', text: query ? 'Nobody with this name.' : all.length ? 'Nobody here.' : 'No staff yet. Tap Add staff: only the name is a must.' })]));
             paintIcons();
         };
         sheet.setSub(all.length ? `${s.active} working · tap a name to open` : 'Add your operators, drivers and helpers');

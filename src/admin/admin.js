@@ -1390,7 +1390,7 @@ async function referrals() {
     const s = r.settings || {};
     const numIn = (v, min, max) => h('input', { type: 'number', min, max, value: v });
     const on = h('input', { type: 'checkbox', checked: !!s.referrals_on });
-    const inputs = { referrer_days: numIn(s.referrer_days, 0, 365), referee_days: numIn(s.referee_days, 0, 365), min_bills: numIn(s.min_bills, 0, 1000),
+    const inputs = { referrer_days: numIn(s.referrer_days, 0, 365), referee_days: numIn(s.referee_days, 0, 365), min_bills: numIn(s.min_bills, 0, 1000), min_days: numIn(s.min_days ?? 0, 0, 365),
         new_business_days: numIn(s.new_business_days, 1, 365), max_rewards: numIn(s.max_rewards, 0, 1000) };
     const settings = h('form', { class: 'card', onsubmit: async (e) => {
         e.preventDefault();
@@ -1405,6 +1405,7 @@ async function referrals() {
             field('Referrer gets (days)', inputs.referrer_days, 'With 1 working rig. More rigs share it: at 30, 2 rigs get 20 each, 3 get 17, 4 get 15. Friend 3, 5 and 10 give double'),
             field('New business gets (days)', inputs.referee_days, 'Added after the bills below (0 = nothing)'),
             field('Both get them after', inputs.min_bills, 'real bills of the new business, on 2 or more days'),
+            field('and after (days)', inputs.min_days, 'since the new business joined. Friends who joined earlier keep the old rule'),
             field('Code can be entered within', inputs.new_business_days, 'days of the new business joining'),
             field('Max friends in a year', inputs.max_rewards, 'for one business (0 = no limit)')
         ]),
@@ -1422,7 +1423,8 @@ async function referrals() {
                     h('button', { type: 'button', class: 'btn sm primary', text: 'Approve now', onclick: () => decide(true) }), sureButton('Reject', () => decide(false))]) : null,
                 kv([['New business', h('button', { type: 'button', class: 'link', text: x.referred, onclick: () => openBusiness(x.referred_id) })],
                     ['Referred by', h('button', { type: 'button', class: 'link', text: x.referrer, onclick: () => openBusiness(x.referrer_id) })],
-                    ['When', `${when(x.at)} · ${full(x.at)}`, true], ['Bills made', `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(s.min_bills)} needed` : ''}`],
+                    ['When', `${when(x.at)} · ${full(x.at)}`, true], ['Bills made', `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(x.need_bills ?? s.min_bills)} needed` : ''}`],
+                    ['Days given from', x.status === 'pending' && x.free_from ? full(x.free_from) : '—'],
                     ['Referrer got', Number(x.referrer_days) ? `${num(x.referrer_days)} days` : '—'], ['New business got', Number(x.referee_days) ? `${num(x.referee_days)} days` : '—'],
                     ['Note', x.note, true]])
             ]
@@ -1433,7 +1435,7 @@ async function referrals() {
         filters: [['all', 'All', () => true], ['pending', 'Waiting', (x) => x.status === 'pending'], ['rewarded', 'Rewarded', (x) => x.status === 'rewarded'], ['rejected', 'Rejected', (x) => x.status === 'rejected']],
         sorts: [['at', 'Newest', byTime((x) => x.at)], ['bills', 'Most bills', byNum((x) => x.referred_bills)], ['referrer', 'Referrer A–Z', byText((x) => x.referrer)]],
         item: (x) => rowItem({ name: x.referred, title: x.referred, sub: `referred by ${x.referrer}`,
-            meta: `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(s.min_bills)}` : ''} bills${x.note ? ` · ${x.note}` : ''}`,
+            meta: `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(x.need_bills ?? s.min_bills)}` : ''} bills${x.note ? ` · ${x.note}` : ''}`,
             side: [refChip(x), timeTag(x.at)], onOpen: () => refSheet(x) }),
         csv: { name: 'referrals', head: ['New business', 'Referred by', 'When', 'Bills', 'Status', 'Referrer days', 'New business days'],
             line: (x) => [x.referred, x.referrer, ymd(x.at), x.referred_bills, x.status, x.referrer_days, x.referee_days] }

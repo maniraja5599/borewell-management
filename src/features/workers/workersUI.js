@@ -13,7 +13,7 @@ export { readWorkers };
 /** "+ Add staff" (Staff page): the staff form in its own popup. onDone(worker) after saving. */
 export function openAddStaff(app, { rigId = null, type = 'operator', onDone } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Workers')); return null; }
-    const sheet = openSheet({ title: 'Add staff', sub: 'Only name and mobile are a must', ic: 'hard-hat' });
+    const sheet = openSheet({ title: 'Add staff', sub: 'Only the name is a must', ic: 'hard-hat' });
     sheet.body.replaceChildren(staffForm(app, { rigId, type, onSaved: (w) => { sheet.close(); app?.showToast?.(`${workerLabel(w)} added`); onDone?.(w); } }));
     paintIcons();
     setTimeout(() => document.getElementById('sfNamenew')?.focus(), 80);

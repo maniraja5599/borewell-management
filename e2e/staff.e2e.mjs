@@ -74,7 +74,7 @@ await step('S3 Mark today → All present → back: Staff popup and Menu tile sh
 });
 const pickSeg = (name, label) => app((name, label) => { const r = [...document.querySelectorAll(`input[name="${name}"]`)].find((i) => i.closest('label').innerText.trim() === label); r?.click(); return !!r; }, name, label);
 const msg = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sf-form .tt-msg:not([hidden]), .tt-msg:not([hidden])')?.innerText || '');
-await step('S4 Add staff: name and mobile a must, Aadhaar 12 digits, per month, + chips, advance already with them', async () => {
+await step('S4 Add staff: only the name a must (mobile optional), Aadhaar 12 digits, per month, + chips, advance already with them', async () => {
     await tapTile(/^Staff/); await wait(400);
     await clickIn(/^Add staff$/); await wait(400);
     const h = await sheets();
@@ -85,9 +85,7 @@ await step('S4 Add staff: name and mobile a must, Aadhaar 12 digits, per month, 
     await clickIn(/^Add staff$/); await wait(200);
     check('S4c empty: "Enter the name."', /Enter the name/.test(await msg()), await msg());
     await type('#sfNamenew', 'Murugan');
-    await clickIn(/^Add staff$/); await wait(200);
-    check('S4d no mobile: "Enter the mobile number."', /Enter the mobile number/.test(await msg()), await msg());
-    await type('#sfPhonenew', '98765 43210');
+    check('S4d mobile is optional', await app(() => /optional/.test(document.querySelector('label[for="sfPhonenew"]').textContent)));
     await pickSeg('sfKindnew', 'Per month'); await wait(100);
     const lab = await app(() => document.querySelector('label[for="sfAmtnew"]').textContent);
     check('S4e Per month: box says "Monthly salary (₹)"', lab === 'Monthly salary (₹)', lab);
@@ -105,8 +103,8 @@ await step('S4 Add staff: name and mobile a must, Aadhaar 12 digits, per month, 
     await clickIn(/^Add staff$/); await wait(500);
     const after = await sheets();
     const w = await app(() => (window.boreBillApp.loadFromStorage('borebill_workers', []) || []).find((x) => x.name === 'Murugan'));
-    check('S4g saved: back on Staff; per month 15,000, Aadhaar 1234 5678 9012, B+, PAN, advance before joining 5,000',
-        after.join('|') === 'Staff' && w && w.wages[0].perMonth === 15000 && w.aadhaar === '1234 5678 9012' && w.blood === 'B+' && w.own[0].label === 'PAN' && w.opening.amount === 5000, { after, w });
+    check('S4g saved without a mobile: back on Staff; per month 15,000, Aadhaar 1234 5678 9012, B+, PAN, advance before joining 5,000',
+        after.join('|') === 'Staff' && w && !w.phone && w.wages[0].perMonth === 15000 && w.aadhaar === '1234 5678 9012' && w.blood === 'B+' && w.own[0].label === 'PAN' && w.opening.amount === 5000, { after, w });
     const row = await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Murugan/.test(b.innerText))?.innerText.replace(/\s+/g, ' '));
     check('S4h Murugan in the list: "₹15,000/month", "Advance left ₹5,000"', /₹15,000\/month/.test(row || '') && /Advance left ₹5,000/.test(row || ''), row);
 });
@@ -191,25 +189,24 @@ await step('S7 Work details: + New bit → purchase popup → Save → the new b
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     await app(() => document.getElementById('workDueCard').click()); await wait(500); // → Work log (owner 7-A)
     await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /Add details/.test(b.innerText)).click()); await wait(500);
-    // Work details steps (v2.98.0): Next, Next, then "Changed bit or hammer" shows the lists
     await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
     await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
-    await app(() => document.querySelector('.tt-sheet .wk-changed').click()); await wait(300);
-    const add = await app(() => [...document.querySelectorAll('.tt-sheet button.wkp-chip.is-add')].map((b) => b.innerText.trim()));
-    check('S7a chips "New bit" and "New hammer" in Work details', add.includes('New bit') && add.includes('New hammer'), add);
-    await app(() => [...document.querySelectorAll('.tt-sheet button.wkp-chip.is-add')].find((b) => b.innerText.trim() === 'New bit').click()); await wait(500);
+    await app(() => document.querySelector('.tt-sheet .is-bit .wt-change').click()); await wait(300);
+    await app(() => document.querySelector('.tp-add').click()); await wait(400);
     const h = await sheets();
-    check('S7b purchase bill opens with "Add a bit" on top', h.join('|') === 'Work log|Work details|New purchase|Add a bit', h);
-    await type('#bbCode', 'KB-3001');
-    await type('#bbPrice', '9000');
+    check('S7a Change → Which bit? → Add new bit', h.join('|') === 'Work log|Work details|Which bit?|Add new bit', h);
+    await type('#tpCode', 'KB-3001');
+    await type('#tpPrice', '9000');
+    await clickIn(/^More details/); await wait(500);
+    const full = await app(() => ({ code: document.getElementById('bbCode')?.value, price: document.getElementById('bbPrice')?.value }));
+    check('S7b More details → the purchase bill with what was typed', full.code === 'KB-3001' && full.price === '9000', full);
     await clickIn(/^Add to bill$/); await wait(300);
     await app(() => document.querySelector('.bb-go').click()); await wait(600);
     const r = await app(() => {
-        const s = [...document.querySelectorAll('.tt-sheet')].pop();
-        return { title: s?.querySelector('h2')?.textContent, checked: [...s.querySelectorAll('.wkp-chip input:checked')].map((i) => i.closest('.wkp-chip').innerText.split('\n')[0]),
-            mm: s?.querySelector('input[aria-label="Bit size in mm"]')?.value };
+        const all = [...document.querySelectorAll('.tt-sheet')]; const s = all.pop();
+        return { title: s?.querySelector('h2')?.textContent, n: all.length, bit: s.querySelector('.is-bit .wt-ht strong')?.textContent, mm: s?.querySelector('input[aria-label="Bit size in mm"]')?.value };
     });
-    check('S7c back in Work details: KB-3001 ticked (165 mm)', r.title === 'Work details' && r.checked.includes('KB-3001') && r.mm === '165', r);
+    check('S7c back in Work details: KB-3001 picked (165 mm)', r.title === 'Work details' && r.bit === 'KB-3001' && r.mm === '165', r);
     await p.screenshot({ path: `${OUT}/s7-work.png` });
     await closeAll();
 });

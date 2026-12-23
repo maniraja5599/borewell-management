@@ -127,7 +127,7 @@ export async function startHarness(label, { android = false } = {}) {
             const pop = pops[pops.length - 1];
             const box = (pop.querySelector('[role="dialog"], .tt-sheet, .modal, .modal-content, .bottom-sheet') || pop).getBoundingClientRect();
             const sel = 'button, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), select, textarea, a[href], [role="button"]';
-            const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.opacity !== '0' && e.closest('[hidden]') === null && e.offsetParent !== null; };
+            const vis = (e) => { if (e.checkVisibility && !e.checkVisibility()) return false; /* inside a closed Settings box */ const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.opacity !== '0' && e.closest('[hidden]') === null && e.offsetParent !== null; };
             const ctrls = [...pop.querySelectorAll(sel)].filter(vis).filter((e) => !e.closest('label')?.querySelector('input[type=radio], input[type=checkbox]') || e.matches('button, input, select, textarea'));
             const out = [];
             const name = (e) => (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.id || e.className || e.tagName).toString().replace(/\s+/g, ' ').trim().slice(0, 40) || e.tagName;

@@ -21,10 +21,11 @@ describe('dateLabel (option A)', () => {
     });
 });
 describe('viewportFor', () => {
-    it('draws phones 411 wide, leaves 411 phones and tablets alone', () => {
-        expect(viewportFor(360)).toMatch(/^width=411,/);
-        expect(viewportFor(430)).toMatch(/^width=411,/);
-        expect(viewportFor(411)).toMatch(/device-width/);
+    it('draws phones 430 wide and fitted, leaves big phones and tablets alone', () => {
+        expect(viewportFor(360)).toMatch(/^width=430,/);
+        expect(viewportFor(412)).toMatch(/^width=430,/);
+        expect(viewportFor(390)).toMatch(/^width=430, initial-scale=0.9069, minimum-scale=0.9069, maximum-scale=0.9069,/); // iPhone
+        expect(viewportFor(480)).toMatch(/device-width/);
         expect(viewportFor(800)).toMatch(/device-width/);
     });
 });

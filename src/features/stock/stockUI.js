@@ -102,8 +102,8 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         let cost2;
         const total = el('strong', { class: 'ca-total' });
         if (type === 'adjust') {
-            a1 = input(`psA1${uid}`, { type: 'number', inputmode: 'decimal', step: '1', placeholder: 'e.g. -8', value: existing ? String(existing.casing1Ft || '') : '' });
-            a2 = input(`psA2${uid}`, { type: 'number', inputmode: 'decimal', step: '1', placeholder: '0', value: existing ? String(existing.casing2Ft || '') : '' });
+            a1 = input(`psA1${uid}`, { type: 'number', inputmode: 'decimal', step: '1', 'data-pad': 'signed', placeholder: 'e.g. -8', value: existing ? String(existing.casing1Ft || '') : '' });
+            a2 = input(`psA2${uid}`, { type: 'number', inputmode: 'decimal', step: '1', 'data-pad': 'signed', placeholder: '0', value: existing ? String(existing.casing2Ft || '') : '' });
             kids.push(el('p', { class: 'ca-note', text: 'In feet. A minus number takes pipe out (cut, damaged, returned).' }));
             kids.push(el('div', { class: 'tt-fields is-half' }, [field(a1.id, `${n.casing1} feet`, a1), field(a2.id, `${n.casing2} feet`, a2)]));
         } else {

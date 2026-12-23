@@ -7,7 +7,7 @@ const dir = new URL('../supabase/drillrig/', import.meta.url);
 const id = (n) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
 const BIG = id(1); // the owner with rigs
 const DAY = 864e5;
-let db; let big;
+let db; let big; let first;
 const as = (uid) => db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid]);
 const one = async (q, p) => (await db.query(q, p)).rows[0];
 const rpc = async (name, args = '', params = []) => Object.values(await one(`select public.${name}(${args}) as r`, params))[0];
@@ -43,6 +43,8 @@ beforeAll(async () => {
     for (const f of files) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
     await as(BIG);
     big = (await one(`select * from public.drillrig_my_company('Sri Murugan Borewells', 'SM')`)).company_id;
+    first = await one(`select min_bills, min_days from drillrig.reward_settings`);
+    await db.exec(`update drillrig.reward_settings set min_bills = 3, min_days = 0`); // the 0044 checks; 0055 has its own below
 }, 120000);
 
 describe('0044 days for one friend', () => {
@@ -132,12 +134,58 @@ describe('0044 days for one friend', () => {
     });
 });
 
+describe('0055 six bills and ten days', () => {
+    const joined = (c, days) => db.query(`update drillrig.company set created_at = now() - make_interval(days => $2) where id = $1`, [c, days]);
+    const six = async (f, n = 6) => { await as(f.uid); const k = f.uid.slice(-3); await push(f.c, [bill(`${k}x1`)]); await older(f.c, `${k}x1`); await push(f.c, Array.from({ length: n - 1 }, (_, i) => bill(`${k}x${i + 2}`))); };
+    const mine = async (f) => (await as(f.uid), (await rpc('drillrig_my_rewards', '$1', [f.c])).referred_by);
+    let code;
+    it('starts at 6 bills and 10 days; running the file again keeps what the admin chose', async () => {
+        expect(first).toEqual({ min_bills: 6, min_days: 10 });
+        await db.exec(`update drillrig.reward_settings set min_bills = 8, min_days = 5`);
+        await db.exec(readFileSync(new URL('0055_refer_stricter.sql', dir), 'utf8'));
+        expect(await one(`select min_bills, min_days from drillrig.reward_settings`)).toEqual({ min_bills: 8, min_days: 5 });
+        await db.exec(`update drillrig.reward_settings set min_bills = 6, min_days = 10`);
+        await db.exec(`update drillrig.reward_settings set max_rewards = 100`);
+        await as(BIG); code = (await rpc('drillrig_my_rewards', '$1', [big])).code;
+    });
+    it('6 bills on day 3 wait; the daily look gives the days after day 10, once', async () => {
+        const f = await friend('Quick', code);
+        expect(f.r.message).toBe('Saved. Make 6 bills, use DrillRig for 10 days and you get 15 free days.');
+        await joined(f.c, 3); const his = await rigs(f.c);
+        await six(f);
+        expect(await mine(f)).toMatchObject({ status: 'pending', bills: 6, need: 6, other_day: false });
+        expect((Date.parse((await mine(f)).from) - Date.now()) / DAY).toBeCloseTo(7, 1);
+        await one(`select drillrig.refer_tick() as n`);
+        expect(await added(f.c, his)).toEqual([0]);
+        await joined(f.c, 10);
+        expect((await one(`select drillrig.refer_tick() as n`)).n).toBe(1);
+        expect((await one(`select drillrig.refer_tick() as n`)).n).toBe(0);
+        expect(await added(f.c, his)).toEqual([15]);
+    });
+    it('10 days but only 5 bills wait; the 6th bill gives the days itself', async () => {
+        const f = await friend('Slow', code); await joined(f.c, 20); const his = await rigs(f.c);
+        await six(f, 5);
+        await one(`select drillrig.refer_tick() as n`); expect(await added(f.c, his)).toEqual([0]);
+        await push(f.c, [bill('slow6')]); expect(await added(f.c, his)).toEqual([15]);
+    });
+    it('a friend who joined under the 3-bill rule keeps it', async () => {
+        const f = await friend('Early', code); const his = await rigs(f.c);
+        await db.query(`update drillrig.referral set need_bills = 3, need_days = 0 where referred_company = $1`, [f.c]);
+        expect(await mine(f)).toMatchObject({ need: 3 });
+        await six(f, 3);
+        expect(await added(f.c, his)).toEqual([15]);
+    });
+    it('nobody outside can call the daily look', async () => {
+        for (const fn of ['drillrig.refer_tick()', 'drillrig.refer_from(uuid,integer)']) expect(await one(`select has_function_privilege('authenticated', '${fn}', 'execute') as a, has_function_privilege('anon', '${fn}', 'execute') as b`)).toEqual({ a: false, b: false });
+    });
+});
+
 describe('0044 the 8 PM message', () => {
     it('counts today like Home, goes only to owners who want it, once, and not on an empty day', async () => {
         await as(BIG);
         const c = big;
         await db.query(`update drillrig.record set deleted = true where company_id = $1`, [c]);
-        await push(c, [bill('t1', { payments: [{ id: 'p', amount: 20000, date: today }, { id: 'o', amount: 9, date: '2026-01-01' }] }),
+        await push(c, [bill('t1', { payments: [{ id: 'p', amount: 20000, date: today }, { id: 'o', amount: 9, date: '2026-01-01' }, { id: 'h', amount: 5000, date: today, mode: 'Paid to rig' }] }),
             { kind: 'cash', id: 'c1', data: { id: 'c1', type: 'diesel', amount: 6000, date: today } }, { kind: 'cash', id: 'c2', data: { id: 'c2', type: 'in', amount: 777, date: today } }]);
         expect(await one(`select drillrig.company_today($1) as r`, [c])).toEqual({ r: { bores: 1, feet: 540, got: 20000, spent: 6000 } });
         const save = (n, kinds) => rpc('drillrig_push_save', '$1, $2, $3, $4, 8, $5', [c, `https://fcm.googleapis.com/fcm/send/${n}-12345678901234567890`, 'k'.repeat(40), 'a'.repeat(12), kinds]);

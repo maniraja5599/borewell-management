@@ -17,7 +17,7 @@ import {
 } from './toolsMath.js';
 import { billDay } from '../stock/stockMath.js';
 import { cachedToolUsage, lastMm, bitHistory, toolPoints } from '../work/workMath.js';
-import { toolFeet, lifeInfo, brandStats } from './toolLife.js';
+import { toolFeet, lifeInfo, brandStats, bitWear } from './toolLife.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { wasOnRig, withAway } from '../../cloud/moved.js';
 import { toolAway } from '../units/movedSync.js';
@@ -117,6 +117,18 @@ export function saveTools(app, list) {
     return ok;
 }
 
+/** Delete one added by mistake, with its price in Expenses when asked. Returns saved or not. */
+export function dropTool(app, t, withExpense = false) {
+    const cash = storage.getList(STORAGE_KEYS.cash) || [];
+    const e = withExpense ? linkedExpense(cash, t) : null;
+    if (e) {
+        const r = takeOffExpense(e, t.price);
+        if (!app.saveToStorage(STORAGE_KEYS.cash, r.remove ? cash.filter((x) => x.id !== e.id) : cash.map((x) => (x.id === e.id ? r.entry : x)))) return false;
+        window.dispatchEvent(new CustomEvent('drillrig:cash-changed'));
+    }
+    return saveTools(app, readTools().filter((x) => x.id !== t.id));
+}
+
 const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud yet)
 
 /** Is this bill a bore of this bit / hammer: made on the rig it was on that day? The ONE rule for every feet count. */
@@ -145,16 +157,7 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
                 : 'Use "Mark finished" for a worn-out one. Expenses stay as they are. This cannot be undone.',
             confirmBtnLabel: 'Delete',
             onConfirm: () => {
-                if (withExpense) {
-                    const cash = readCash();
-                    const e = linkedExpense(cash, t);
-                    if (e) {
-                        const r = takeOffExpense(e, t.price);
-                        const next = r.remove ? cash.filter((x) => x.id !== e.id) : cash.map((x) => (x.id === e.id ? r.entry : x));
-                        if (!app.saveToStorage(STORAGE_KEYS.cash, next)) return;
-                    }
-                }
-                saveTools(app, readTools().filter((x) => x.id !== t.id));
+                if (!dropTool(app, t, withExpense)) return;
                 sheet.say(`${toolName(t)} deleted${withExpense ? ` · ${inr(t.price)} off Expenses` : ''}.`, true);
                 render();
             }
@@ -469,12 +472,11 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
     // Life bar under the name (in use only).
     function lifeBar(t) {
         if (t.tool === 'bit') {
-            // Size from new (165) down to the owner's warning size (160): full = at the warning size.
+            // From new (165) to 158 mm, the same bar as in Work details (owner, 23 Dec 2026).
             const mm = lastMm(t, usage);
-            const top = Number(t.newMm) || limits.newBitMm;
-            const span = Math.max(0.5, top - limits.bitWarnMm);
-            const pct = mm === null ? 0 : Math.max(0, Math.round(((top - mm) / span) * 100));
-            const cls = mm !== null && mm <= limits.bitWarnMm ? 'is-over' : pct >= 70 ? 'is-warn' : 'is-ok';
+            const w = bitWear(mm, t, limits);
+            const pct = w.pct;
+            const cls = `is-${w.state}`;
             return el('span', { class: `tl-life ${cls}`, title: `${mm ?? '—'} mm · warning at ${limits.bitWarnMm} mm` }, [
                 el('span', { class: 'tl-bar' }, [el('span', { class: 'tl-fill', style: `width:${Math.min(100, pct)}%` })]),
                 el('b', { text: mm === null ? '—' : `${mm}` })

@@ -1,0 +1,196 @@
+// Work details, step 3: Bit and hammer on one page (owner pick, canvas "Bit and hammer", 23 Dec 2026).
+// Bit card: Change (the list, biggest size first), size − / +, small bar 165 → 158 mm, "+ Bit changed in
+// this bore". Hammer card: Change, feet out of 10,000, "+ Hammer changed in this bore"; the hammer picked
+// once stays for the next bores. Changed ones: a parts bar with each one's own feet of this bore.
+// Feet shown = every other bore + this one, as it is picked now.
+import { el } from '../../ui/sheet.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+import { slot3d } from '../../ui/icons3d.js';
+import { readTools, billOfTool } from '../tools/toolsUI.js';
+import { pickTool, addTool, bitBar, hammerBar, chipName } from '../tools/toolPick.js';
+import { toolFeet, hammerMax } from '../tools/toolLife.js';
+import { NEW_BIT_MM } from '../tools/toolsMath.js';
+import { boreSegments, cleanWork, halfMm, lastMm } from './workMath.js';
+
+const ft = (n) => Math.round(Number(n) || 0).toLocaleString('en-IN');
+const COLORS = ['#15803d', '#5b9bd5', '#d97706', '#7c3aed', '#0f766e', '#be123c', '#475569', '#a16207'];
+
+/**
+ * toolStep({ app, bill, d, limits, usage, tools(), startMm(id), prevPoint(id), here(t), lastHammer, rigId, canChange, render })
+ *   → { cards(), problem() }  d.bits / d.hammerId / d.hammer2Id / d.hammerChangeFt are changed in place.
+ */
+export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoint, here, lastHammer = '', rigId = null, canChange = false, render }) {
+    const snap = bill.snapshot || {};
+    const total = Number(snap.totalDepth) || 0;
+    const byId = (id) => readTools().find((t) => t.id === id);
+    let rest = null; // feet from every other bore, read once (again after a bit was added or taken out)
+    const segs = () => boreSegments({ snapshot: snap, work: cleanWork({ ...(bill.work || {}), ...d, hammerChangeFt: d.hammer2Id ? d.hammerChangeFt : '' }) });
+    const startFt = () => boreSegments({ snapshot: snap, work: cleanWork({ obFeet: bill.work?.obFeet, bits: [{ toolId: 'x' }] }) })[0]?.from || 0;
+    const ran = (id) => {
+        rest = rest || toolFeet(readTools(), (app.history || []).filter((b) => b.id !== bill.id), { sameRig: billOfTool });
+        return Math.round((rest[id]?.feet || 0) + segs().filter((s) => s.toolId === id).reduce((n, s) => n + s.to - s.from, 0));
+    };
+    const mmOf = (t) => {
+        const now = d.bits.filter((b) => b.toolId === t.id).pop();
+        return (now ? halfMm(now.mm) : null) ?? lastMm(t, usage) ?? limits.newBitMm ?? NEW_BIT_MM['6.5'];
+    };
+    const title = (id, kind) => { const t = byId(id); return t ? chipName(t) : kind === 'bit' ? 'Old bit' : 'Old hammer'; };
+    /** Said under the name when it is not one of the rig's own in use now. */
+    const tag = (id) => { const t = byId(id); return !t ? 'deleted from Stock' : !here(t) ? 'not on this rig now' : (t.status || 'active') !== 'active' ? 'not in use now' : ''; };
+
+    /** The list, or straight the short form when there is nothing to choose from. */
+    function choose(kind, value, skip, onPick) {
+        const list = () => tools().filter((t) => t.tool === kind && !skip.includes(t.id));
+        const done = (id) => { rest = null; onPick(id); render(); };
+        if (!list().length && canChange && !tools().some((t) => t.tool === kind)) { addTool(app, { kind, rigId, limits, onSaved: (t) => done(t.id) }); return; }
+        pickTool(app, {
+            kind, value, list, mmOf, ran, limits, rigId, canChange, onPick: done,
+            onGone: (t, how) => {
+                rest = null;
+                // Deleted fully: it cannot stay on this bore. Finished or given away: it did drill it.
+                if (how === 'mistake') {
+                    d.bits = d.bits.filter((b, i) => i === 0 || b.toolId !== t.id).map((b) => (b.toolId === t.id ? { toolId: '' } : b));
+                    if (d.hammer2Id === t.id) { d.hammer2Id = ''; d.hammerChangeFt = ''; }
+                    if (d.hammerId === t.id) d.hammerId = '';
+                }
+                render();
+            }
+        });
+    }
+
+    const stepBtn = (ic, label, fn) => el('button', { type: 'button', class: 'wkp-step', 'aria-label': label, onclick: fn }, [icon(ic)]);
+    const changeBtn = (text, onclick, label) => el('button', { type: 'button', class: 'wt-change', text, 'aria-label': label, onclick });
+    const binBtn = (label, onclick) => el('button', { type: 'button', class: 'tp-bin', 'aria-label': label, onclick }, [icon('trash-2')]);
+    const plusLink = (text, onclick) => el('button', { type: 'button', class: 'wkp-link', text, onclick });
+    const head = (kind, name, sub, right) => el('div', { class: 'wt-h' }, [
+        slot3d('wk-art', kind === 'bit' ? 'drill' : 'hammer', 46),
+        el('span', { class: 'wt-ht' }, [el('small', { text: kind === 'bit' ? 'Bit' : 'Hammer' }), el('strong', { text: name }), sub ? el('small', { class: 'wt-sub', text: sub }) : null]), right || null
+    ]);
+
+    /** Size − / + 0.5 mm with its small bar, the change from the point before, and a light warning. */
+    function sizeRow(b, label = 'Size now') {
+        const val = el('input', { type: 'number', inputmode: 'decimal', step: '0.5', class: 'tt-input wkp-num wkp-mm', value: b.mm ?? '', 'aria-label': 'Bit size in mm' });
+        const bar = el('div', { class: 'wt-bar' });
+        const change = el('p', { class: 'wkp-mmchg' });
+        const low = el('p', { class: 'wkp-mmwarn', hidden: true });
+        const prev = prevPoint(b.toolId);
+        const paint = () => {
+            const m = halfMm(b.mm);
+            const isLow = m !== null && m <= limits.bitWarnMm; // AT the owner's size too; a light warning only
+            low.hidden = !isLow;
+            low.textContent = isLow ? `Bit is ${m} mm: at your warning size (${limits.bitWarnMm} mm). You can keep using it.` : '';
+            val.classList.toggle('is-low', isLow);
+            bar.replaceChildren(bitBar(m, byId(b.toolId) || {}, limits));
+            const c = m !== null && prev ? Math.round((m - prev.mm) * 2) / 2 : null;
+            change.hidden = !prev;
+            change.textContent = prev ? `${prev.billNo ? `Last bore (#${prev.billNo})` : 'New'} ${prev.mm} mm${c === null ? '' : c === 0 ? ', same size' : `, ${Math.abs(c)} mm ${c > 0 ? 'more' : 'less'} now`}` : '';
+        };
+        const step = (dx) => { b.mm = halfMm((halfMm(b.mm) ?? limits.newBitMm) + dx); val.value = String(b.mm); paint(); };
+        val.addEventListener('input', () => { b.mm = val.value; paint(); });
+        val.addEventListener('blur', () => { if (val.value !== '') { b.mm = halfMm(val.value); val.value = String(b.mm); paint(); } });
+        paint();
+        return el('div', {}, [
+            el('div', { class: 'wkp-mmrow' }, [el('span', { class: 'wkp-mmlbl', text: label }), el('div', { class: 'wkp-mmbox' }, [stepBtn('minus', 'Minus 0.5 mm', () => step(-0.5)), val, el('span', { text: 'mm' }), stepBtn('plus', 'Plus 0.5 mm', () => step(0.5))])]),
+            bar, change, low
+        ]);
+    }
+
+    /** "Changed at − 300 ft +": typed, or 10 ft a tap. */
+    function atRow(kind, value, onChange) {
+        const val = el('input', { type: 'number', inputmode: 'decimal', step: '1', placeholder: 'ft', class: 'tt-input wkp-num wkp-mm', value: value ?? '', 'aria-label': `${kind === 'bit' ? 'Bit' : 'Hammer'} changed at feet` });
+        const step = (dx) => {
+            const from = startFt();
+            const now = Number(val.value) || 0;
+            const next = now > 0 ? now + dx : Math.round((from + total) / 20) * 10; // first tap = the middle
+            const v = Math.max(from + 1, Math.min(Math.max(from + 1, total - 1), next));
+            val.value = String(v);
+            onChange(val.value);
+        };
+        val.addEventListener('input', () => onChange(val.value));
+        return el('div', { class: 'wkp-mmrow' }, [el('span', { class: 'wkp-mmlbl', text: 'Changed at' }), el('div', { class: 'wkp-mmbox' }, [stepBtn('minus', 'Minus 10 ft', () => step(-10)), val, el('span', { text: 'ft' }), stepBtn('plus', 'Plus 10 ft', () => step(10))])]);
+    }
+
+    /** The parts of this bore, each one in its colour with its feet. Repainted while the depth is typed. */
+    function partsBar(kind) {
+        const box = el('div', { class: 'wt-parts', 'aria-live': 'polite' });
+        const paint = () => {
+            const missing = kind === 'bit' ? d.bits.slice(1).some((b) => !(Number(b.atFt) > 0)) : !(Number(d.hammerChangeFt) > 0);
+            const main = d.hammerId === bill.work?.obHammerId ? null : d.hammerId;
+            const list = missing ? [] : segs().filter((s) => s.kind === kind && (kind === 'bit' || s.toolId === main || s.toolId === d.hammer2Id));
+            box.replaceChildren(...(list.length ? list.map((s, i) => el('span', { class: 'wt-part', style: `flex:${Math.max(1, s.to - s.from)} 1 0` }, [
+                el('i', { style: `background:${COLORS[i % COLORS.length]}` }),
+                el('b', { text: title(s.toolId, kind) }), el('small', { text: `${ft(s.from)} to ${ft(s.to)}` }), el('strong', { text: `${ft(s.to - s.from)} ft` })
+            ])) : [el('p', { class: 'wt-ask', text: `Type the depth where the ${kind} was changed.` })]));
+        };
+        paint();
+        return { box, paint };
+    }
+
+    function bitCard() {
+        const first = d.bits[0];
+        const put = (b) => (id) => { if (id === b.toolId) return; b.toolId = id; b.mm = startMm(id); }; // the same one again keeps its size
+        const pickFor = (i) => choose('bit', d.bits[i].toolId, [d.bits[i - 1]?.toolId, d.bits[i + 1]?.toolId].filter(Boolean), put(d.bits[i]));
+        const more = plusLink('+ Bit changed in this bore', () => choose('bit', '', [d.bits.at(-1).toolId], (id) => d.bits.push({ toolId: id, mm: startMm(id), atFt: '' })));
+        const canMore = first.toolId && total - startFt() > 1 && d.bits.length < 8;
+        if (d.bits.length < 2) {
+            return el('section', { class: 'wk-tool is-bit' }, [
+                head('bit', first.toolId ? title(first.toolId, 'bit') : 'No bit picked', first.toolId ? [`${ft(ran(first.toolId))} ft run`, tag(first.toolId)].filter(Boolean).join(', ') : '',
+                    changeBtn(first.toolId ? 'Change' : 'Choose', () => pickFor(0), 'Change the bit')),
+                first.toolId ? sizeRow(first) : null, canMore ? more : null
+            ].filter(Boolean));
+        }
+        const parts = partsBar('bit');
+        return el('section', { class: 'wk-tool is-bit' }, [
+            head('bit', `${d.bits.length} bits in this bore`, `${ft(total - startFt())} ft new drilling`), parts.box,
+            ...d.bits.map((b, i) => el('div', { class: `wt-sub-box${i ? ' is-change' : ''}` }, [
+                el('div', { class: 'wt-line' }, [el('i', { class: 'wt-dot', style: `background:${COLORS[i % COLORS.length]}` }), el('strong', { text: title(b.toolId, 'bit') }), changeBtn('Change', () => pickFor(i), `Change bit ${i + 1}`),
+                    i ? binBtn(`Remove ${title(b.toolId, 'bit')} from this bore`, () => { d.bits.splice(i, 1); render(); }) : null]),
+                i ? atRow('bit', b.atFt, (v) => { b.atFt = v; parts.paint(); }) : null,
+                b.toolId ? sizeRow(b, i ? 'Size going in' : 'Size now') : null
+            ])), canMore ? more : null
+        ].filter(Boolean));
+    }
+
+    function hammerCard() {
+        const id = d.hammerId;
+        const t = byId(id);
+        const life = (hid) => {
+            const x = byId(hid);
+            if (!x) return [];
+            const run = ran(hid);
+            const max = hammerMax(x, limits);
+            return [el('div', { class: 'wt-bar' }, [hammerBar(run, x, limits)]), el('div', { class: `wt-life${run >= max ? ' is-past' : ''}` }, [el('strong', { text: `${ft(run)} ft run` }), el('span', { text: run >= max ? `Past ${ft(max)} ft. You can keep using it.` : `${ft(max - run)} ft left of ${ft(max)}` })])];
+        };
+        const more = plusLink('+ Hammer changed in this bore', () => choose('hammer', '', [d.hammerId], (h) => { d.hammer2Id = h; d.hammerChangeFt = ''; }));
+        if (!d.hammer2Id) {
+            return el('section', { class: 'wk-tool is-hammer' }, [
+                head('hammer', id ? title(id, 'hammer') : 'No hammer picked', id ? tag(id) || (id === lastHammer ? 'Same as the last bore' : '') : '', changeBtn(id ? 'Change' : 'Choose', () => choose('hammer', id, [], (h) => { d.hammerId = h; }), 'Change the hammer')),
+                ...(t ? life(id) : []), id && total - startFt() > 1 ? more : null
+            ].filter(Boolean));
+        }
+        const parts = partsBar('hammer');
+        const lifeBox = el('div', {});
+        const paint = () => { parts.paint(); lifeBox.replaceChildren(...life(d.hammer2Id)); };
+        lifeBox.append(...life(d.hammer2Id));
+        return el('section', { class: 'wk-tool is-hammer' }, [
+            head('hammer', '2 hammers in this bore', `${ft(total - startFt())} ft new drilling`), parts.box,
+            el('div', { class: 'wt-sub-box' }, [el('div', { class: 'wt-line' }, [el('i', { class: 'wt-dot', style: `background:${COLORS[0]}` }), el('strong', { text: title(d.hammerId, 'hammer') }), changeBtn('Change', () => choose('hammer', d.hammerId, [d.hammer2Id], (h) => { d.hammerId = h; }), 'Change the first hammer')])]),
+            el('div', { class: 'wt-sub-box is-change' }, [
+                el('div', { class: 'wt-line' }, [el('i', { class: 'wt-dot', style: `background:${COLORS[1]}` }), el('strong', { text: title(d.hammer2Id, 'hammer') }), changeBtn('Change', () => choose('hammer', d.hammer2Id, [d.hammerId], (h) => { d.hammer2Id = h; }), 'Change the second hammer'),
+                    binBtn(`Remove ${title(d.hammer2Id, 'hammer')} from this bore`, () => { d.hammer2Id = ''; d.hammerChangeFt = ''; render(); })]),
+                atRow('hammer', d.hammerChangeFt, (v) => { d.hammerChangeFt = v; paint(); }), lifeBox
+            ])
+        ]);
+    }
+
+    /** What stops the save here (a depth outside the new drilling), in plain words; '' = fine. */
+    function problem() {
+        const from = startFt();
+        const bad = (v) => !(Number(v) > from && Number(v) < total);
+        if (d.bits.slice(1).some((b) => b.toolId && bad(b.atFt))) return `Bit changed at: type a depth between ${ft(from)} and ${ft(total)} ft.`;
+        if (d.hammer2Id && bad(d.hammerChangeFt)) return `Hammer changed at: type a depth between ${ft(from)} and ${ft(total)} ft.`;
+        return '';
+    }
+
+    return { cards: () => { setTimeout(paintIcons, 0); return [bitCard(), hammerCard()]; }, problem };
+}

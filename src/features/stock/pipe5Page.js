@@ -65,7 +65,7 @@ export function openFivePipes(app, { rigId: startRig = null } = {}) {
         const id = String(e.id).slice(-6);
         const adjust = e.kind === 'adjust';
         const n = adjust
-            ? input(`p5n${id}`, { type: 'number', inputmode: 'decimal', step: 'any', value: String(e.qty), 'aria-label': 'Feet, minus takes out' })
+            ? input(`p5n${id}`, { type: 'number', inputmode: 'decimal', step: 'any', 'data-pad': 'signed', value: String(e.qty), 'aria-label': 'Feet, minus takes out' })
             : countBox(`p5n${id}`, { value: pipesOf(e, pipeFt()), decimal: true, after: (c) => `pipe${c === 1 ? '' : 's'}`, label: `${NAME5} pipes` });
         const cost = e.kind === 'purchase' ? input(`p5c${id}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(e.costPipe || Math.round((Number(e.cost) || 0) * pipeFt()) || ''), 'aria-label': 'Cost per pipe' }) : null;
         const day = input(`p5d${id}`, { type: 'date', value: e.day, max: todayYmd(), 'aria-label': 'Date' });

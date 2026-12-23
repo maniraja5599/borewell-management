@@ -43,7 +43,7 @@ import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
 import { toolLimits } from '../tools/toolsMath.js';
 import { toolFeet, lifeInfo } from '../tools/toolLife.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
-import { cachedRewards, loadRewards, nextFriend } from '../team/rewardsStore.js';
+import { cachedRewards, loadRewards, needOf, nextFriend, waitDays } from '../team/rewardsStore.js';
 import { canRefer, remindText } from '../team/referPage.js';
 
 export const HOME_OFF_KEY = 'drillrig_home_start_off'; // tests only: keep New Bill as the start screen
@@ -325,14 +325,13 @@ export function initHome(app) {
         if (!r?.me) return null;
         const line = (title, sub, side) => el('div', { class: 'hm-card hm-refer' }, [ic3('gift'),
             el('button', { type: 'button', class: 'hm-row-tx', onclick: () => app.openRefer() }, [el('strong', { text: title }), el('small', { text: sub })]), side || null]);
-        const need = r.settings.min_bills;
         const g = r.referred_by;
         const bills = (n) => (n > 0 ? `${n} more bill${n === 1 ? '' : 's'}` : '1 more bill on another day');
-        if (g?.status === 'pending') return line(bills(need - g.bills), g.will_get ? `Then you get ${g.will_get} free days` : `Then ${g.name} gets free days`);
+        if (g?.status === 'pending') return line(needOf(g, r) - g.bills <= 0 && !g.other_day && waitDays(g) ? `Bills done · ${waitDays(g)} day${waitDays(g) === 1 ? '' : 's'} to go` : bills(needOf(g, r) - g.bills), g.will_get ? `Then you get ${g.will_get} free days` : `Then ${g.name} gets free days`);
         const f = nextFriend(r);
         const each = r.me.days * (r.me.next_double ? 2 : 1);
-        if (f) return line(`${f.x.name}: ${f.left > 0 ? `${f.left} bill${f.left === 1 ? '' : 's'} left` : '1 more day'}`, `Then you get ${each} days${r.me.rigs > 1 ? ' on each rig' : ''}`,
-            el('a', { class: 'hm-call', href: `https://wa.me/?text=${encodeURIComponent(remindText(f.left))}`, target: '_blank', rel: 'noopener', text: 'Remind' }));
+        if (f) return line(`${f.x.name}: ${f.left > 0 ? `${f.left} bill${f.left === 1 ? '' : 's'} left` : f.x.other_day || !waitDays(f.x) ? '1 more day' : `bills done, ${waitDays(f.x)} day${waitDays(f.x) === 1 ? '' : 's'} to go`}`, `Then you get ${each} days${r.me.rigs > 1 ? ' on each rig' : ''}`,
+            f.left > 0 || f.x.other_day ? el('a', { class: 'hm-call', href: `https://wa.me/?text=${encodeURIComponent(remindText(f.left))}`, target: '_blank', rel: 'noopener', text: 'Remind' }) : null);
         return d.bills.filter((b) => b && !b.deleted && !b.isSample && !b.sample).length >= 3 && r.me.left > 0 ? line(`${each} free days for each friend`, 'Share DrillRig with another rig owner', el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })) : null;
     }
 

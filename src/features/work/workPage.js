@@ -7,9 +7,9 @@
 //   2 Who worked today? everyone on the rig ticked (owner 5: all Present, one tap to untick); the
 //                       operator among them; "+ Add" = the one staff form. On save each ticked person
 //                       gets Present on the bill's day (a mark already there is kept).
-//   3 Same bit and hammer? the ones used last on this rig, bit size − / + 0.5 mm, warnings (bit at
-//                       the owner's size, hammer past its feet); "Changed bit or hammer" opens the
-//                       lists ("+ Bit changed" / "+ Hammer changed" at a depth, "+ New bit / hammer").
+//   3 Bit and hammer    toolStep.js: the ones used last on this rig, Change = the list (biggest bit
+//                       first), bit size − / + with a bar 165 → 158 mm, hammer feet out of 10,000,
+//                       "+ Bit / Hammer changed in this bore" at a depth.
 //   Saved               speed vs the rig's usual, "Needs attention" (compressor service, bit, hammer),
 //                       + New Bill.
 // Opens from the "Bill saved" screen, the saved bill's pop-up, Work log and the New Bill gate.
@@ -28,10 +28,11 @@ import { readWorkers, openAddStaff } from '../workers/workersUI.js';
 import { workerAvatar, workerPill } from '../workers/workerLook.js';
 import { markDay, upsertAll, rigOnDay } from '../workers/attendanceMath.js';
 import { readTools, billOfTool } from '../tools/toolsUI.js';
-import { openBuyBill } from '../tools/buyBill.js';
+import { chipName } from '../tools/toolPick.js';
+import { toolStep } from './toolStep.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
-import { cleanWork, checkWork, boreSpeed, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, lastMm, halfMm, avgSpeed, teamPresent } from './workMath.js';
+import { cleanWork, checkWork, boreSpeed, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, lastMm, avgSpeed, teamPresent } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
 import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
 import { wasOnRig } from '../../cloud/moved.js';
@@ -66,12 +67,6 @@ export const canEditWork = (app, bill) => isOwnerOrLocal() || (canWork() && (!bi
 /** Does this bill take work details? */
 /** A hired rig's bore has no work details of ours (core/hired.js). */
 export const takesWork = (bill) => !!bill && !bill.deleted && isFinal(bill) && !isHired(bill);
-
-/** Short chip name: bit = its ID; hammer = size + brand (+ number). */
-function chipName(t) {
-    if (t.tool === 'bit') return String(t.code || '').trim() || `${t.size || '6.5'}″ bit`;
-    return [`${t.size || '6.5'}″`, String(t.brand || '').trim() || 'Hammer', t.code ? `No. ${t.code}` : ''].filter(Boolean).join(' ');
-}
 
 /** "Kumar · 6.5 hrs · 100 ft/hr · KB-1023" for rows and the saved bill. */
 export function workLine(work, snap, workers = readWorkers(), tools = readTools()) {
@@ -155,7 +150,6 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     // Start is locked for managers once it has a value: the last close on this rig, or what is saved
     // (owner pick 2-A, 16 Dec 2026). Only the owner changes it. First bore on a rig: anyone types it.
     const startLocked = !isOwnerOrLocal() && (old ? (old.compStart !== null && old.compStart !== undefined && old.compStart !== '') : startWasAuto);
-    let showHm2 = !!(d.hammer2Id || d.hammerChangeFt !== '');
 
     const ro = !canEditWork(app, bill0);
     const limits = toolLimits(app.brand);
@@ -178,7 +172,6 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
 
     let step = ro ? 'view' : 1;
     let target = d.compStart === '' && !startLocked ? 'start' : 'close'; // what the keypad types into
-    let showTools = !!(old && ((old.bits || []).length > 1 || old.hammer2Id)); // the lists of step 3
     let noteOpen = !!d.note;
     let saved = null; // { rec, comp } after Save
 
@@ -329,148 +322,20 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         ];
     }
 
-    // ---- step 3: bit and hammer
-    const canBuy = !ro && can('stock');
-    function buyChip(kind, pick) {
-        if (!canBuy) return {};
-        return {
-            addLabel: kind === 'bit' ? 'New bit' : 'New hammer',
-            onAdd: () => openBuyBill(app, {
-                rigId: billRigId(bill0) || null, start: kind,
-                onSaved: (res) => {
-                    const t = (res?.tools || []).find((x) => x.tool === kind);
-                    if (t) pick(t.id);
-                    render();
-                }
-            })
-        };
-    }
-    let uid = 0;
-    /** One radio chip group. options: [{ value, label, sub }] */
-    function chips(options, value, onPick, { addLabel, onAdd } = {}) {
-        const name = `wkp${Date.now().toString(36)}${uid++}`;
-        const wrap = el('div', { class: 'wkp-chips', role: 'radiogroup' }, options.map((o) => {
-            const r = el('input', { type: 'radio', name, value: o.value, checked: o.value === value });
-            r.addEventListener('change', () => onPick(o.value));
-            return el('label', { class: 'wkp-chip' }, [r, el('span', { class: 'wkp-chip-in' }, [el('strong', { text: o.label }), o.sub ? el('small', { text: o.sub }) : null])]);
-        }));
-        if (onAdd) wrap.appendChild(el('button', { type: 'button', class: 'wkp-chip is-add', onclick: onAdd }, [icon('plus'), el('span', { text: addLabel || 'Add' })]));
-        return wrap;
-    }
-    const numIn = (value, attrs) => el('input', { type: 'number', inputmode: 'decimal', class: 'tt-input wkp-num', value: value ?? '', ...attrs });
-
-    /** Bit size at this point: − / + 0.5 mm. The app shows the change from the point before (no questions). */
-    function mmStepper(b) {
-        const val = numIn(b.mm, { step: '0.5', 'aria-label': 'Bit size in mm' });
-        val.classList.add('wkp-mm');
-        const warnEl = el('p', { class: 'wkp-mmwarn', hidden: true });
-        const prevP = prevPoint(b.toolId);
-        const change = el('p', { class: 'wkp-mmchg' });
-        const paint = () => {
-            const m = halfMm(b.mm);
-            // Owner 19 Dec 2026: warn AT the owner's size too (160 is not the end; a light warning only).
-            const low = m !== null && m <= limits.bitWarnMm;
-            warnEl.hidden = !low;
-            warnEl.textContent = low ? `Bit is ${m} mm: at your warning size (${limits.bitWarnMm} mm). You can keep using it.` : '';
-            val.classList.toggle('is-low', low);
-            const c = m !== null && prevP ? Math.round((m - prevP.mm) * 2) / 2 : null;
-            change.hidden = !prevP;
-            change.textContent = prevP ? `${prevP.billNo ? `Last point (#${prevP.billNo})` : 'New'}: ${prevP.mm} mm${c === null ? '' : c === 0 ? ' · same size' : ` · change ${c > 0 ? '+' : '−'}${Math.abs(c)} mm`}` : '';
-        };
-        const stepMm = (dx) => {
-            const base = halfMm(b.mm) ?? limits.newBitMm ?? NEW_BIT_MM['6.5'];
-            b.mm = halfMm(base + dx);
-            val.value = String(b.mm);
-            paint();
-        };
-        val.addEventListener('input', () => { b.mm = val.value; paint(); });
-        val.addEventListener('blur', () => { if (val.value !== '') { b.mm = halfMm(val.value); val.value = String(b.mm); paint(); } });
-        const minus = el('button', { type: 'button', class: 'wkp-step', 'aria-label': 'Minus 0.5 mm', onclick: () => stepMm(-0.5) }, [icon('minus')]);
-        const plus = el('button', { type: 'button', class: 'wkp-step', 'aria-label': 'Plus 0.5 mm', onclick: () => stepMm(0.5) }, [icon('plus')]);
-        paint();
-        return el('div', {}, [
-            el('div', { class: 'wkp-mmrow' }, [el('span', { class: 'wkp-mmlbl', text: 'Size now' }), el('div', { class: 'wkp-mmbox' }, [minus, val, el('span', { text: 'mm' }), plus])]),
-            change,
-            warnEl
-        ]);
-    }
-
+    // ---- step 3: bit and hammer (toolStep.js)
+    const step3 = toolStep({
+        app, bill: bill0, d, limits, usage, tools, startMm, prevPoint, here: (t) => onRig(t) || then(t),
+        lastHammer: old ? '' : lastHammer, rigId: billRigId(bill0) || null, canChange: !ro && can('stock'), render: () => render()
+    });
     function stepTools() {
-        const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
-        const ran = (id) => feet[id]?.feet || 0;
-        const list = tools();
-        const kids = [top(3), el('h3', { class: 'wk-title', text: showTools ? 'Bit and hammer' : 'Same bit and hammer?' }),
-            el('p', { class: 'wk-sub', text: showTools ? 'Pick what was used in this bore.' : `From the last bore on ${rigName()}` })];
-        if (!showTools) {
-            const bit = toolById(d.bits[0]?.toolId);
-            const ham = toolById(d.hammerId);
-            if (bit) {
-                kids.push(el('div', { class: 'wk-tool' }, [
-                    el('div', { class: 'wk-tool-h' }, [art('drill', 46), el('span', {}, [el('strong', { text: `Bit ${chipName(bit)}` }), el('small', { text: `${ran(bit.id).toLocaleString('en-IN')} ft run` })])]),
-                    mmStepper(d.bits[0])
-                ]));
-            }
-            if (ham) {
-                const max = limits.hammerWarnFt[ham.size || '6.5'] || limits.hammerWarnFt['6.5'];
-                const r = ran(ham.id);
-                kids.push(el('div', { class: 'wk-tool' }, [
-                    el('div', { class: 'wk-tool-h' }, [art('hammer', 46), el('span', {}, [el('strong', { text: `Hammer ${chipName(ham)}` }), el('small', { text: `${r.toLocaleString('en-IN')} ft run` })])]),
-                    r >= max ? warn('warn', 'hammer', `Past ${max.toLocaleString('en-IN')} ft`, 'You can keep using it.') : warn('ok', 'hammer', 'Good', `${(max - r).toLocaleString('en-IN')} ft left of ${max.toLocaleString('en-IN')}`)
-                ]));
-            }
-            if (!bit && !ham) kids.push(el('p', { class: 'wk-sub', text: d.bits[0]?.toolId || d.hammerId ? 'Its bit and hammer are not on this rig any more. They stay as saved.' : list.length ? 'No bit or hammer picked yet.' : 'No bits or hammers in Stock for this rig yet.' }));
-        } else {
-            // The lists: bits (+ changed at a depth), hammer (+ changed at a depth).
-            const bitOpts = list.filter((t) => t.tool === 'bit').map((t) => ({ value: t.id, label: chipName(t), sub: `${lastMm(t, usage) ?? NEW_BIT_MM['6.5']} mm · ${ran(t.id).toLocaleString('en-IN')} ft` }));
-            const hammerOpts = list.filter((t) => t.tool === 'hammer').sort((a, b) => ((a.size || '6.5') === '6.5' ? 0 : 1) - ((b.size || '6.5') === '6.5' ? 0 : 1))
-                .map((t) => ({ value: t.id, label: chipName(t), sub: `${ran(t.id).toLocaleString('en-IN')} ft used` }));
-            const keepPicked = (opts, id) => {
-                if (!id || opts.some((o) => o.value === id)) return opts;
-                const t = toolById(id);
-                return [...opts, { value: id, label: chipName(t || { tool: 'bit', code: 'Old' }), sub: !t || !(onRig(t) || then(t)) ? 'not on this rig now' : 'finished' }];
-            };
-            const bitBlocks = d.bits.map((b, i) => {
-                const at = i ? numIn(b.atFt, { step: '1', placeholder: 'ft', 'aria-label': 'Bit changed at feet' }) : null;
-                at?.addEventListener('input', () => { b.atFt = at.value; });
-                const mmBox = el('div', {});
-                const drawMm = () => mmBox.replaceChildren(...(b.toolId ? [mmStepper(b)] : []));
-                drawMm();
-                return el('div', { class: `wkp-sub${i ? ' is-change' : ''}` }, [
-                    i ? el('div', { class: 'wkp-at' }, [el('span', { text: 'Changed at' }), at, el('span', { text: 'ft' }),
-                        el('button', { type: 'button', class: 'wkp-link is-danger', text: 'Remove', onclick: () => { d.bits.splice(i, 1); render(); } })]) : null,
-                    bitOpts.length || b.toolId || canBuy ? chips(keepPicked(bitOpts, b.toolId), b.toolId, (v) => { b.toolId = v; b.mm = startMm(v); drawMm(); paintIcons(); },
-                        buyChip('bit', (id) => { b.toolId = id; b.mm = startMm(id); })) : el('p', { class: 'wkp-empty', text: 'No bits in Stock for this rig yet.' }),
-                    mmBox
-                ]);
-            });
-            let hm2 = null;
-            if (showHm2) {
-                const at = numIn(d.hammerChangeFt, { step: '1', placeholder: 'ft', 'aria-label': 'Hammer changed at feet' });
-                at.addEventListener('input', () => { d.hammerChangeFt = at.value; });
-                hm2 = el('div', { class: 'wkp-sub is-change' }, [
-                    el('div', { class: 'wkp-at' }, [el('span', { text: 'Changed at' }), at, el('span', { text: 'ft' }),
-                        el('button', { type: 'button', class: 'wkp-link is-danger', text: 'Remove', onclick: () => { d.hammer2Id = ''; d.hammerChangeFt = ''; showHm2 = false; render(); } })]),
-                    chips(keepPicked(hammerOpts, d.hammer2Id), d.hammer2Id, (v) => { d.hammer2Id = v; }, buyChip('hammer', (id) => { d.hammer2Id = id; }))
-                ]);
-            }
-            kids.push(
-                el('section', { class: 'wk-tool' }, [el('div', { class: 'wk-tool-h' }, [art('drill', 36), el('strong', { text: 'Bit' })]), ...bitBlocks,
-                    el('button', { type: 'button', class: 'wkp-link', text: '+ Bit changed in this bore', onclick: () => { d.bits.push({ toolId: '' }); render(); } })]),
-                el('section', { class: 'wk-tool' }, [el('div', { class: 'wk-tool-h' }, [art('hammer', 36), el('strong', { text: 'Hammer' })]),
-                    hammerOpts.length || d.hammerId || canBuy ? chips(keepPicked(hammerOpts, d.hammerId), d.hammerId, (v) => { d.hammerId = v; }, buyChip('hammer', (id) => { d.hammerId = id; })) : el('p', { class: 'wkp-empty', text: 'No hammers in Stock for this rig yet.' }),
-                    hm2 || el('button', { type: 'button', class: 'wkp-link', text: '+ Hammer changed in this bore', onclick: () => { showHm2 = true; render(); } })]),
-                !list.length && !canBuy ? el('button', { type: 'button', class: 'wkp-link', text: 'Add bits & hammers in Stock ›', onclick: () => app.openStock?.() }) : null
-            );
-        }
         const note = noteOpen ? el('input', { type: 'text', class: 'tt-input wk-note', id: 'wkNote', maxlength: '200', value: d.note, placeholder: 'Note: hard rock at 300 ft, water at 380 ft …', 'aria-label': 'Note' }) : null;
         note?.addEventListener('input', () => { d.note = note.value; });
-        kids.push(note || el('button', { type: 'button', class: 'wk-link', text: '+ Note (water, rock …)', onclick: () => { noteOpen = true; render(); setTimeout(() => document.getElementById('wkNote')?.focus(), 30); } }));
-        kids.push(el('p', { class: 'wkp-lock' }, [icon('lock'), el('span', { text: 'Not on the customer’s bill.' })]));
-        kids.push(foot([
-            btn(showTools ? 'Save work details' : 'Yes, save', { kind: 'pri', ic: 'check', cls: 'tt-wide wk-save', onclick: () => save() }),
-            showTools ? null : btn('Changed bit or hammer', { cls: 'tt-wide wk-changed', onclick: () => { showTools = true; render(); } })
-        ]));
-        return kids;
+        return [
+            top(3), el('h3', { class: 'wk-title', text: 'Bit and hammer' }), ...step3.cards(),
+            note || el('button', { type: 'button', class: 'wk-link', text: '+ Note (water, rock …)', onclick: () => { noteOpen = true; render(); setTimeout(() => document.getElementById('wkNote')?.focus(), 30); } }),
+            el('p', { class: 'wkp-lock' }, [icon('lock'), el('span', { text: 'Not on the customer’s bill.' })]),
+            foot([btn('Save work details', { kind: 'pri', ic: 'check', cls: 'tt-wide wk-save', onclick: () => save() })])
+        ];
     }
 
     // ---- after Save / view only
@@ -591,7 +456,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
             note: d.note
         });
         if (d.bits.some((x) => x.toolId && (x.mm === '' || x.mm === null || x.mm === undefined))) { sheet.say('Enter the bit size (mm).'); return; }
-        const problem = checkWork(work, { totalDepth: Number(s.totalDepth) || 0 });
+        const problem = step3.problem() || checkWork(work, { totalDepth: Number(s.totalDepth) || 0 });
         if (problem) { sheet.say(problem); return; }
         const rec = { ...bill };
         if (work) rec.work = work; else delete rec.work;

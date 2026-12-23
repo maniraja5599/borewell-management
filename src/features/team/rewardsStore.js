@@ -53,10 +53,14 @@ export async function loadRewards({ force = false } = {}) {
 /** Days on each rig for one friend: the same sum as drillrig.refer_days (SQL 0044). */
 export const referDays = (base, rigs) => { const n = Math.max(1, rigs); return Math.ceil((base * (n + 2)) / (3 * n)); };
 
+/** Whole days until the days since joining are enough (0 = over, or an older server). Owner, 23 Dec 2026: 10 days. */
+export const waitDays = (x, now = Date.now()) => { const t = Date.parse(x?.from || ''); return Number.isFinite(t) ? Math.max(0, Math.ceil((t - now) / 864e5)) : 0; };
+/** Bills this friend has to make: the promise they joined with. */
+export const needOf = (x, r) => x?.need || r?.settings?.min_bills || 6;
+
 /** The friend closest to the finish: { x, left } or null. */
 export function nextFriend(r) {
-    const need = r?.settings?.min_bills || 3;
-    const w = (r?.referrals || []).filter((x) => x.status === 'pending').map((x) => ({ x, left: Math.max(0, need - (x.bills || 0)) }))
-        .sort((a, b) => a.left - b.left);
+    const w = (r?.referrals || []).filter((x) => x.status === 'pending').map((x) => ({ x, left: Math.max(0, needOf(x, r) - (x.bills || 0)) }))
+        .sort((a, b) => a.left - b.left || waitDays(a.x) - waitDays(b.x));
     return w[0] || null;
 }

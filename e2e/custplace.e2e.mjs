@@ -33,7 +33,7 @@ await step('C1 new customer: state + district typeahead', async () => {
 await step('C2 address + pincode + GSTIN check', async () => {
     await p.click('#pfAddAddrBtn'); await wait(150);
     await p.type('#crmCustAddress', '3/45, Kongu Nagar, near Murugan temple, Erode Main Road');
-    await p.type('#crmCustPincode', '63a7303');
+    await p.type('#crmCustPincode', '63a7303'); await wait(300); // the number pad has moved the popup up
     check('C2 pincode keeps digits only', (await val('crmCustPincode')) === '637303', await val('crmCustPincode'));
     await p.click('#pfAddGstBtn'); await wait(150);
     await p.type('#crmCustGst', '33abcde1234f1'); await wait(150);

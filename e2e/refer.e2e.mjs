@@ -10,12 +10,13 @@ const at = (d) => `2026-12-${d}T10:00:00+05:30`;
 const base = {
     code: 'SRIMK7P2', can_enter_referral: false, earned_days: 20, coupons: [],
     me: { rigs: 2, days: 20, base: 30, done: 1, left: 11, next_double: false },
-    settings: { on: true, referrer_days: 20, referee_days: 15, min_bills: 3, new_business_days: 30, max: 12 },
+    settings: { on: true, referrer_days: 20, referee_days: 15, min_bills: 6, min_days: 10, new_business_days: 30, max: 12 },
     referred_by: null,
     referrals: [
-        { name: 'Selvam Drillers', at: at(12), status: 'pending', days: 0, bills: 2, other_day: false, last_at: at(19) },
-        { name: 'Ravi Borewells', at: at('02'), status: 'rewarded', days: 20, done_at: at(18), bills: 3, other_day: false, last_at: at(18) },
-        { name: 'Kumar Rigs', at: at(20), status: 'pending', days: 0, bills: 0, other_day: false, last_at: null }
+        { name: 'Selvam Drillers', at: at(12), status: 'pending', days: 0, bills: 5, need: 6, from: at(22), other_day: false, last_at: at(19) },
+        { name: 'Ravi Borewells', at: at('02'), status: 'rewarded', days: 20, done_at: at(18), bills: 3, need: 3, from: at('02'), other_day: false, last_at: at(18) },
+        { name: 'Kumar Rigs', at: at(20), status: 'pending', days: 0, bills: 0, need: 6, from: at(30), other_day: false, last_at: null },
+        { name: 'Muthu Rigs', at: at(20), status: 'pending', days: 0, bills: 6, need: 6, from: new Date(Date.now() + 4.5 * 864e5).toISOString(), other_day: false, last_at: at(23) }
     ],
     events: [{ kind: 'friend', name: 'Ravi Borewells', days: 20, rigs: 2, at: at(18) }]
 };
@@ -60,15 +61,16 @@ await step('R1 owner: Refer and earn', async () => {
     check('R1a Menu tile "20 days for each friend"', /20 days for each friend/.test(t0), t0);
     const t = await text();
     check('R1b +20 days on each of 2 working rigs, friend 15, code', /\+20 days on each of your 2 working rigs\. Your friend gets 15 days\./.test(t) && /SRIMK7P2/.test(t), t.slice(0, 300));
-    check('R1c counts and plan date', /3 Joined 1 Finished 20 days You earned/i.test(t) && /Your plan now goes till 20 Apr 2027, not 31 Mar 2027/.test(t), t.slice(200, 500));
-    check('R1d every friend: how far', /Selvam Drillers 2 of 3 bills · 1 more bill to go/.test(t) && /1 bill left/.test(t) && /Ravi Borewells 3 of 3 bills · given on 18 Dec/.test(t) && /Kumar Rigs Joined 20 Dec · no bill yet/.test(t), t.slice(300));
+    check('R1c counts and plan date', /4 Joined 1 Finished 20 days You earned/i.test(t) && /Your plan now goes till 20 Apr 2027, not 31 Mar 2027/.test(t), t.slice(200, 500));
+    check('R1d every friend: how far', /Selvam Drillers 5 of 6 bills · 1 more bill to go/.test(t) && /1 bill left/.test(t) && /Ravi Borewells 3 of 3 bills · given on 18 Dec/.test(t) && /Kumar Rigs Joined 20 Dec · no bill yet/.test(t), t.slice(300));
     check('R1e double days: friend 3', /Friend 3 gives double days 1 of 3 done\. Next doubles: 5 and 10/.test(t), t.slice(-300));
     const wa = await app(() => decodeURIComponent(document.querySelector('.rp-share').href));
-    check('R1f WhatsApp share has the link with the code', /^https:\/\/wa\.me\/\?text=/.test(wa) && /\?ref=SRIMK7P2/.test(wa) && /3 bills/.test(wa), wa);
+    check('R1f WhatsApp share has the link with the code', /^https:\/\/wa\.me\/\?text=/.test(wa) && /\?ref=SRIMK7P2/.test(wa) && /make 6 bills, use it for 10 days/.test(wa), wa);
+    check('R1f2 bills done, waiting for the 10 days', /Muthu Rigs 6 of 6 bills · 5 days to go/.test(t), t.slice(300));
     await sizes('refer');
     await app(() => document.querySelector('.rp-friend').click()); await wait(500);
     const f = await text();
-    check('R1g friend: steps, only a count, Remind', /Selvam Drillers/.test(f) && /2 of 3 bills made Last bill on 19 Dec/.test(f) && /Bills on 2 different days/.test(f) && /never see their customers or money/.test(f) && /Remind on WhatsApp/.test(f), f);
+    check('R1g friend: steps, only a count, Remind', /Selvam Drillers/.test(f) && /5 of 6 bills made Last bill on 19 Dec/.test(f) && /Bills on 2 different days/.test(f) && /never see their customers or money/.test(f) && /Remind on WhatsApp/.test(f), f);
     await sizes('friend');
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(400);
     await clickIn(/How it works/); await wait(500);
@@ -96,21 +98,25 @@ await step('R2 My plan while free', async () => {
 await step('R3 Home: refer line', async () => {
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(600);
     const t = await app(() => document.querySelector('.hm-refer')?.innerText.replace(/\s+/g, ' ') || '');
-    check('R3a closest friend + Remind', /Selvam Drillers: 1 bill left Then you get 20 days on each rig Remind/.test(t), t);
+    check('R3a closest friend: bills done, days to go', /Muthu Rigs: bills done, 5 days to go Then you get 20 days on each rig/.test(t), t);
     await app(() => document.querySelector('.hm-refer').scrollIntoView()); await p.screenshot({ path: `${OUT}/home-refer.png` });
 });
 
 await step('R4 the friend side, a code typed later, a rig that ended', async () => {
     answer = { ...base, earned_days: 0, me: { rigs: 1, days: 30, base: 30, done: 0, left: 12, next_double: false }, referrals: [], events: [],
-        referred_by: { name: 'Mani Borewells', status: 'pending', days: 0, will_get: 15, bills: 2, other_day: false, at: at(20) } };
+        referred_by: { name: 'Mani Borewells', status: 'pending', days: 0, will_get: 15, bills: 5, need: 6, from: at(30), other_day: false, at: at(20) } };
     await as('owner', { paid: null, bills: 2 });
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(900);
     const h = await app(() => document.querySelector('.hm-refer')?.innerText.replace(/\s+/g, ' ') || '');
     check('R4a Home: my own free days first', /1 more bill Then you get 15 free days/.test(h), h);
     await app(() => window.boreBillApp.openRefer()); await wait(700);
     let t = await text();
-    check('R4b joined-through card', /1 more bill and you get 15 free days\. Mani Borewells gets free days too/.test(t) && /can see your business name and how many of the first 3 bills/.test(t) && /Nobody has joined with your code yet/.test(t), t.slice(0, 400));
+    check('R4b joined-through card', /1 more bill and you get 15 free days\. Mani Borewells gets free days too/.test(t) && /can see your business name and how many of the first 6 bills/.test(t) && /Nobody has joined with your code yet/.test(t), t.slice(0, 400));
     await sizes('gift');
+    await close(); await wait(300);
+    answer = { ...answer, referred_by: { ...answer.referred_by, bills: 6, from: new Date(Date.now() + 3.5 * 864e5).toISOString() } };
+    await app(() => window.boreBillApp.openRefer()); await wait(700);
+    check('R4b2 bills done, days to go', /Bills done\. 4 days to go/.test(await text()), (await text()).slice(0, 200));
     await close(); await wait(300);
     answer = { ...answer, referred_by: null, can_enter_referral: true };
     await app(() => window.boreBillApp.openRefer()); await wait(700);

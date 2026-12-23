@@ -117,6 +117,7 @@ import { initLegalLinks } from './ui/legalPage.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
 import { initKbFit } from './ui/kbFit.js';
+import { initNumPad } from './ui/numPad.js';
 import { initSignInGate } from './features/account/signInGate.js';
 import { initTestLogin } from './features/account/testLogin.js';
 import { billFooterEnquiryLink, supportWhatsAppDisplay } from './config/plans.js';
@@ -221,6 +222,7 @@ async function boot() {
         step('initDieselCard', () => { initDieselCard(window.boreBillApp); }); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
         step('initMoved', () => { initMoved(window.boreBillApp); }); // staff, bits and vehicles that went to another rig: their totals go along
         step('initKbFit', () => { initKbFit(); }); // phone keyboard: keep open sheets on screen
+        step('initNumPad', () => { initNumPad(); }); // our own number pad for every number box (23 Dec 2026)
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card
         step('initWorkGate', () => { if (FEATURES.workDetails) initWorkGate(window.boreBillApp); }); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)
         step('initApprovals', () => { initApprovals(window.boreBillApp); }); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)

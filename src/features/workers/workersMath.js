@@ -93,7 +93,7 @@ export function cleanAadhaar(v) {
 
 /**
  * Check and build a worker from the form. Returns { worker } or { error }.
- * Name and mobile are a must (owner, 20 Dec 2026); everything else is optional.
+ * Only the name is a must; some labour have no phone (owner, 23 Dec 2026).
  * A changed wage is added from its date, so old days keep the old wage.
  * payKind 'day' (amount = wage a day) or 'month' (amount = salary a month).
  * opening = advance the person already had before being added (not taken from today's cash).
@@ -103,7 +103,6 @@ export function makeWorker(input, { existing = null, workers = [], now = new Dat
     if (!name) return { error: 'Enter the name.' };
     const type = TYPE[input?.type] ? input.type : 'operator';
     const phoneRaw = String(input?.phone || '').trim();
-    if (!phoneRaw && !(existing && !existing.phone)) return { error: 'Enter the mobile number.' };
     const phone = cleanPhone(phoneRaw);
     if (phoneRaw && !phone) return { error: MOBILE_HELP };
     const refRaw = String(input?.refPhone || '').trim();

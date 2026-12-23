@@ -166,7 +166,7 @@ export function openItem(app, { rigId = null, key }) {
     function entryEdit(e, it) {
         const minus = e.kind === 'adjust';
         const q = minus
-            ? { input: input(`oiEq${e.id.slice(-6)}`, { type: 'number', inputmode: 'decimal', step: 'any', value: String(e.qty), 'aria-label': 'Count change' }) }
+            ? { input: input(`oiEq${e.id.slice(-6)}`, { type: 'number', inputmode: 'decimal', step: 'any', 'data-pad': 'signed', value: String(e.qty), 'aria-label': 'Count change' }) }
             : countBox(`oiEq${e.id.slice(-6)}`, { value: e.qty, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: 'How many' });
         const cost = e.kind === 'purchase' ? input(`oiEc${e.id.slice(-6)}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: e.cost ? String(e.cost) : '', placeholder: 'Optional' }) : null;
         const day = input(`oiEd${e.id.slice(-6)}`, { type: 'date', value: e.day, max: todayYmd() });

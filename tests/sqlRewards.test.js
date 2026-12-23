@@ -111,7 +111,7 @@ describe('0021 coupons', () => {
 describe('0021 referrals', () => {
     it('a new business uses a code; the referrer gets days once the referee has made enough bills', async () => {
         await as(ADMIN);
-        await rpc('drillrig_admin_reward_settings', '$1::jsonb', [JSON.stringify({ referrer_days: 30, referee_days: 15, min_bills: 1 })]);
+        await rpc('drillrig_admin_reward_settings', '$1::jsonb', [JSON.stringify({ referrer_days: 30, referee_days: 15, min_bills: 1, min_days: 0 })]);
         await as(OWNER);
         const mine = await rpc('drillrig_my_rewards', '$1', [murugan]);
         expect(mine.code).toMatch(/^SRIM[A-Z0-9]{4}$/);

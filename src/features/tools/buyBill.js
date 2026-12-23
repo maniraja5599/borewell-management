@@ -26,7 +26,7 @@ export { canExpense };
 /** Shop names for the lists under a text box. */
 export const dealersOf = (app) => dealerNamesNow(app);
 
-export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet = {}, onSaved, start = null, askRig = false } = {}) {
+export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet = {}, onSaved, start = null, askRig = false, prefill = null } = {}) {
     let dealer = startDealer || '';
     let items = [];
     let adding = null; // 'bit' | 'hammer' | null — the item popup is open
@@ -228,6 +228,17 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     }
 
     render();
-    if (start === 'bit' || start === 'hammer') openItem(start);
+    if (start === 'bit' || start === 'hammer') {
+        openItem(start);
+        // Typed already in the short form of Work details (toolPick.js).
+        if (prefill && itemSheet) {
+            codeIn.value = prefill.code || '';
+            if (prefill.mm) mmIn.value = prefill.mm;
+            if (start === 'hammer' && prefill.size) hSize = prefill.size;
+            if (prefill.brand) brand = prefill.brand.trim();
+            if (prefill.price) { priceIn.value = prefill.price; priceAuto = false; }
+            paintItem();
+        }
+    }
     return sheet;
 }

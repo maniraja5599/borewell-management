@@ -24,9 +24,8 @@ describe('workers', () => {
         expect(makeWorker({ name: '  ' }).error).toMatch(/name/);
         expect(makeWorker({ name: 'A', phone: '12345' }).error).toMatch(/10-digit/);
         expect(makeWorker({ name: 'A', phone: '+91 98427 12345' }).worker.phone).toBe('9842712345');
-        expect(makeWorker({ name: 'A' }).error).toMatch(/mobile number/);
+        expect(makeWorker({ name: 'A' }).worker.phone).toBe(''); // some labour have no phone
         expect(makeWorker({ name: 'A', phone: '9842712345', perDay: '-5' }).error).toMatch(/wage/);
-        // an old worker saved before the mobile was a must can still be edited without one
         expect(makeWorker({ name: 'Old' }, { existing: { id: 'o', name: 'Old', code: 'OP-001', type: 'operator', wages: [] } }).worker.name).toBe('Old');
     });
 

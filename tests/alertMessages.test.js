@@ -30,6 +30,7 @@ describe('instant alert messages', () => {
         expect(alertMessage('today', { bores: 1, feet: 1540, got: 20000, spent: 6500 })).toMatchObject({ title: 'Today: 1 bore, 1,540 ft', body: 'Got ₹20,000 · Spent ₹6,500' });
         expect(alertMessage('today', { bores: 0, feet: 0, got: 500, spent: 0 }).title).toBe('Today: no bore');
         expect(alertMessage('refer', { step: 'joined', name: 'Ravi', need: 3 })).toMatchObject({ title: 'Ravi joined with your code', body: 'When they make 3 bills, you both get free days.', url: './?refer=1' });
+        expect(alertMessage('refer', { step: 'joined', name: 'Ravi', need: 6, use_days: 10 }).body).toBe('When they make 6 bills and use DrillRig for 10 days, you both get free days.');
         expect(alertMessage('refer', { step: 'done', name: 'Ravi', days: 20, rigs: 2 }).title).toBe('You got 20 free days on each rig');
         expect(alertMessage('refer', { step: 'gift', name: 'Mani', days: 15, rigs: 1 }).title).toBe('You got 15 free days');
         expect(joinAlerts([{ kind: 'today', data: {} }, { kind: 'refer', data: {} }])).toHaveLength(2);

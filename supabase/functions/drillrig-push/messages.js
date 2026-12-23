@@ -59,7 +59,7 @@ export function alertMessage(kind, d = {}, a = null) {
     if (kind === 'notice') return d.title ? { title: cut(d.title, 70), body: cut(d.body || 'Open DrillRig to see it.', 180), url: './', tag: `notice-${d.id}` } : null;
     if (kind === 'refer') {
         const days = `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
-        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills, you both get free days.`]
+        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills${d.use_days > 0 ? ` and use DrillRig for ${d.use_days} days` : ''}, you both get free days.`]
             : d.step === 'done' ? [Number(d.days) > 0 ? `You got ${days}` : `${d.name} finished`, Number(d.days) > 0 ? `${d.name} made their first bills. Tap to see your plan date.` : 'You reached this year\'s limit of friends.']
             : [`You got ${days}`, `You joined through ${d.name} and made your first bills.`];
         return { title: cut(m[0], 70), body: cut(m[1], 180), url: './?refer=1', tag: `refer-${d.step}-${d.name}` };

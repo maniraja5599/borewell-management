@@ -1,6 +1,6 @@
 // The ONE staff form (owner, 20 Dec 2026: one form per thing; other screens link to it).
 // Add staff (Staff page), Edit (staff person page) and the Workers list all use this.
-//   Must: name, mobile. Work: type, rig (new rigs: only in Menu → Rigs & vehicles),
+//   Must: name (mobile is optional: some labour have no phone). Work: type, rig (new rigs: only in Menu → Rigs & vehicles),
 //   pay per day or per month, joined on, when wages are paid, advance already with them.
 //   Address & reference. More details: Aadhaar, driving licence, + chips (bank / UPI, emergency
 //   contact, blood group, date of birth, your own field).
@@ -45,7 +45,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
     let rigId = existing ? (existing.rigId || '') : (firstRig || visibleRigs()[0]?.id || '');
 
     const name = input(id('Name'), { type: 'text', maxlength: '80', placeholder: 'e.g. Kumar', value: existing?.name || '' });
-    const phone = input(id('Phone'), { type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: 'e.g. 98765 43210', value: showPhone(existing?.phone) });
+    const phone = input(id('Phone'), { type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: 'Leave empty if no phone', value: showPhone(existing?.phone) });
     const amount = input(id('Amt'), { type: 'number', inputmode: 'numeric', min: '0', step: '10', placeholder: 'e.g. 800', value: wageNow ? (Number(wageNow.perMonth) || Number(wageNow.perDay) || '') : '' });
     const amountLabel = el('label', { for: amount.id });
     const payHint = el('small', { class: 'tt-hint' });
@@ -152,9 +152,8 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
     });
     const sec = (t) => el('span', { class: 'sf-sec', text: t });
     return el('div', { class: 'tt-form sf-form' }, [
-        sec('Must'),
         field(name.id, 'Name *', name),
-        field(phone.id, 'Mobile number *', phone),
+        field(phone.id, 'Mobile number (optional)', phone),
         sec('Work'),
         typeSeg,
         rigBox,
