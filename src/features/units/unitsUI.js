@@ -7,7 +7,7 @@
 // Owner: everything. Manager: their rigs. Office: with the "stock" tick. Only the owner deletes.
 // Nothing here is printed on bills (owner, 11 Dec 2026). Logic: unitMath.js. Styles: units.css.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange, hasRigs, rigBillsText } from '../../cloud/access.js';
+import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange, hasRigs, rigBillsText, seesLikeOffice } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d, slot3d } from '../../ui/icons3d.js';
 import { canAddRig, openAddRig, newRigPlanLine, newRigShort } from '../team/addRig.js';
@@ -48,7 +48,7 @@ export const putVehicle = (app, v) => upsert(app, [v]);
 
 export const unitRigs = () => (visibleRigs().length ? visibleRigs() : [{ id: LOCAL_RIG, name: 'Rig 1' }]);
 const rigName = (rigId) => unitRigs().find((r) => r.id === rigId)?.name || 'Rig 1';
-export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' || (getRole() === 'office' && can('stock'));
+export const canSeeVehicles = () => isOwnerOrLocal() || getRole() === 'manager' || (seesLikeOffice() && can('stock'));
 const canDelete = () => isOwnerOrLocal();
 /** Remove one vehicle: asks first. The row's 🗑 and "Remove this vehicle" in its form are the same thing. */
 function removeVehicle(app, v, onDone) {

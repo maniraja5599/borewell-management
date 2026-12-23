@@ -14,7 +14,7 @@ import { el } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const ROLE = { owner: 'Owner', manager: 'Manager', office: 'Office staff', driver: 'Manager' };
+const ROLE = { owner: 'Owner', manager: 'Manager', office: 'Office staff', viewer: 'View only', driver: 'Manager' };
 
 /** Initials for a business with no logo: "ANJANEYA BOREWELLS" → "AB". */
 export function initials(name) {

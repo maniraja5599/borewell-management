@@ -23,7 +23,7 @@ import { rigNames } from '../../ui/rigPick.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { openStaff } from '../workers/staffPage.js';
 
-const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', office: 'Office staff', driver: 'Manager' };
+const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', office: 'Office staff', viewer: 'View only', driver: 'Manager' };
 /** What the owner can tick for office staff (server: drillrig.clean_perms, migration 0014). */
 const PERM_INFO = [
     ['bills', 'Make bills & take payments', 'All rigs'],
@@ -88,6 +88,53 @@ function permChecks(selected, name) {
             el('span', { class: 'tt-perm-txt' }, [el('strong', { text: t }), el('small', { text: d })])
         ])));
 }
+/** View only (owner, 23 Dec 2026): what the owner can tick (server: drillrig.viewer_perms, 0053). */
+const VIEW_INFO = [
+    ['bills', 'receipt', 'Bills and customers', 'Bill book, who has to pay'],
+    ['reports', 'bar-chart-3', 'Reports', 'Month totals, GST, downloads'],
+    ['expenses', 'wallet', 'Expenses and cash', 'Diesel, spending, cash'],
+    ['workers', 'worker-operator', 'Staff and salary', 'Attendance, advance, salary'],
+    ['stock', 'stock', 'Stock and dealers', 'Pipes, bits, vehicles, dealers']
+];
+const DEFAULT_VIEW = { bills: true, reports: true, expenses: true, all_rigs: true };
+/** "What can they see?" and "Which rigs?" of a View only person. value() = { perms, rigIds, error }. */
+function viewPart(rigs, { perms = DEFAULT_VIEW, rigIds = [] } = {}, name) {
+    const tick = Object.fromEntries(VIEW_INFO.map(([k]) => [k, el('input', { type: 'checkbox', name, value: k, checked: !!perms[k] })]));
+    // Reports are made from the bills: with one comes the other.
+    tick.reports.addEventListener('change', () => { if (tick.reports.checked) tick.bills.checked = true; });
+    tick.bills.addEventListener('change', () => { if (!tick.bills.checked) tick.reports.checked = false; });
+    const live = rigs.filter((r) => !r.archived);
+    const all = el('input', { type: 'checkbox', class: 'tt-all-rigs', checked: perms.all_rigs === true || live.length < 2 });
+    const some = live.map((r) => el('input', { type: 'checkbox', name: `${name}Rig`, value: r.id, checked: !all.checked && rigIds.includes(r.id) }));
+    all.addEventListener('change', () => { if (all.checked) some.forEach((t) => { t.checked = false; }); else all.checked = !some.some((t) => t.checked); });
+    some.forEach((t) => t.addEventListener('change', () => { all.checked = !some.some((x) => x.checked); }));
+    const chip = (box, text) => el('label', { class: 'tt-chip' }, [box, icon('check', 'tt-chip-tick'), el('span', { text })]);
+    return {
+        el: el('div', { class: 'tt-block tt-view' }, [
+            el('span', { class: 'tt-mini', text: 'What can they see?' }),
+            el('div', { class: 'tt-perms', role: 'group', 'aria-label': 'What can they see?' }, VIEW_INFO.map(([k, art, t, d]) => el('label', { class: 'tt-perm' }, [
+                tick[k], slot3d('tt-perm-pic', art, 28),
+                el('span', { class: 'tt-perm-txt' }, [el('strong', { text: t }), el('small', { text: d })]),
+                el('span', { class: 'tt-perm-box', 'aria-hidden': 'true' }, [icon('check')])
+            ]))),
+            live.length > 1 ? el('span', { class: 'tt-mini', text: 'Which rigs?' }) : null,
+            live.length > 1 ? el('div', { class: 'tt-chips', role: 'group', 'aria-label': 'Which rigs?' }, [chip(all, 'All rigs'), ...live.map((r, i) => chip(some[i], r.name))]) : null
+        ]),
+        value: () => {
+            const p = Object.fromEntries(VIEW_INFO.filter(([k]) => tick[k].checked).map(([k]) => [k, true]));
+            const ids = all.checked ? [] : some.filter((t) => t.checked).map((t) => t.value);
+            return { perms: all.checked ? { ...p, all_rigs: true } : p, rigIds: ids, error: Object.keys(p).length ? '' : 'Tick at least one thing they can see' };
+        }
+    };
+}
+/** "Opened today, 10:20 am": when a View only person last opened the app. */
+function openedText(at, now = new Date()) {
+    const d = at ? new Date(at) : null;
+    if (!d || Number.isNaN(d.getTime())) return 'Not opened yet';
+    const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+    const day = days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    return `Opened ${day}, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`;
+}
 const permsOf = (root, name) => Object.fromEntries(checkedIds(root, name).map((k) => [k, true]));
 
 /** Rig chips (tick the rigs this person works on). Four rigs and more: "All rigs" first, one tap for all of them. */
@@ -115,7 +162,7 @@ function roleCards(name, roles, value, onChange) {
         input.addEventListener('change', () => onChange(r));
         wrap.appendChild(el('label', { class: `tt-role is-${r}` }, [
             input,
-            el('span', { class: 'tt-tile' }, [icon(c.icon)]),
+            slot3d('tt-tile is-3d', c.art, 32),
             el('span', { class: 'tt-role-txt' }, [el('strong', { text: c.title }), el('span', { text: c.text })]),
             el('span', { class: 'tt-radio', 'aria-hidden': 'true' })
         ]));
@@ -324,7 +371,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         if (!team) return;
         const activeIds = new Set(team.rigs.filter((r) => !r.archived).map((r) => r.id));
         const isOwner = (team.my_role || 'owner') === 'owner';
-        const onRig = (role) => role !== 'owner' && role !== 'office';
+        const onRig = (role) => !['owner', 'office', 'viewer'].includes(role);
         const hasRig = (x) => (x.rig_ids || []).some((id) => activeIds.has(id));
         const noRig = team.members.filter((m) => onRig(m.role) && !hasRig(m));
         const noRigInvites = team.invites.filter((iv) => onRig(iv.role) && !hasRig(iv));
@@ -384,11 +431,12 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
             ...group('Owners', (x) => x === 'owner'),
             ...group('Managers · bills on their rig', onRig),
             ...group('Office staff', (x) => x === 'office'),
+            ...group('View only', (x) => x === 'viewer'),
             firstTime ? el('div', { class: 'tt-card tt-first' }, [
                 el('strong', { text: 'Add your manager' }),
                 el('span', { text: 'Their bills come under your rig, on your phone too. 1 minute: mobile number → WhatsApp → they tap Accept.' })
             ]) : null,
-            addPersonBlock(isOwner ? ['manager', 'office', 'owner'] : ['manager'])
+            addPersonBlock(isOwner ? ['manager', 'office', 'viewer', 'owner'] : ['manager'])
         ];
     }
 
@@ -445,7 +493,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
     function personItem(m) {
         const name = `${m.name || m.email || 'Staff'}${m.is_me ? ' (you)' : ''}`;
         const contact = m.phone ? showPhone(m.phone) : m.email || '';
-        const onRigs = (m.role === 'manager' || m.role === 'driver') ? rigNamesOf(m.rig_ids) : '';
+        const onRigs = (m.role === 'manager' || m.role === 'driver') ? rigNamesOf(m.rig_ids) : m.role === 'viewer' ? openedText(m.seen_at) : '';
         const subText = [m.is_creator ? 'Started the company' : '', onRigs, contact].filter(Boolean).join(' · ');
         const pill = pillOf(ROLE_LABEL[m.role] || m.role, `is-${m.role}`);
         // You cannot change yourself here, and nobody else can change the person who started the company.
@@ -453,55 +501,73 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
 
         const i = m.user_id;
         const isOwner = (team.my_role || 'owner') === 'owner';
+        const view = m.role === 'viewer';
         let role = m.role === 'driver' ? 'manager' : m.role;
         const help = el('p', { class: 'tt-hint', text: ROLE_INFO[role]?.text || '' });
         const chips = rigChips(team.rigs, m.rig_ids || [], `ttRigs${i}`);
         const rigsBlock = el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Works on' }), chips]);
         const perms = permChecks(m.perms || {}, `ttPerms${i}`);
         const permsBlock = el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'What can they do?' }), perms]);
-        const showFor = (r) => { rigsBlock.hidden = r !== 'manager'; permsBlock.hidden = r !== 'office'; };
+        const seeing = viewPart(team.rigs, view ? { perms: m.perms || {}, rigIds: m.rig_ids || [] } : {}, `ttView${i}`);
+        const showFor = (r) => { rigsBlock.hidden = r !== 'manager'; permsBlock.hidden = r !== 'office'; seeing.el.hidden = r !== 'viewer'; };
         // Office staff (with "team") change managers' rigs only; the owner chooses roles.
-        const seg = isOwner ? el('div', { class: 'tt-seg', role: 'radiogroup', 'aria-label': 'Role' }, ['manager', 'office', 'owner'].map((r) => {
-            const input = el('input', { type: 'radio', name: `ttRole${i}`, value: r, checked: r === role });
+        const roleTicks = {};
+        const seg = isOwner ? el('div', { class: 'tt-seg is-roles', role: 'radiogroup', 'aria-label': 'Role' }, ['manager', 'office', 'viewer', 'owner'].map((r) => {
+            const input = roleTicks[r] = el('input', { type: 'radio', name: `ttRole${i}`, value: r, checked: r === role });
             input.addEventListener('change', () => { role = r; help.textContent = ROLE_INFO[r]?.text || ''; showFor(r); });
             return el('label', {}, [input, el('span', { text: ROLE_LABEL[r] })]);
         })) : null;
         showFor(role);
-        return item({
-            cls: 'is-wrap2', avatar: avatarOf(m.name || m.email), title: name, subText, pill,
-            bodyKids: [
+        const remove = () => app.confirmDeleteModal({
+            title: view ? 'Stop access?' : 'Remove from team?',
+            subtitle: view ? 'They see nothing from their next sync' : 'They lose access on their next sync',
+            itemLabel: m.name || m.email,
+            message: view ? 'Your bills stay as they are. You can invite them again later.' : 'The bills they made stay in your bill book. You can invite them again later.',
+            confirmBtnLabel: view ? 'Stop access' : 'Remove',
+            onConfirm: () => run(() => rpc('drillrig_set_member', {
+                p_company: company, p_user: m.user_id, p_role: m.role, p_rig_ids: [], p_active: false
+            }), view ? 'Access stopped' : 'Removed from the team')
+        });
+        // View only (canvas screen 7): what they see now and three buttons; the form opens under them.
+        const formEl = el('div', { hidden: view }, []);
+        const start = view ? el('div', { class: 'tt-block' }, [
+            el('dl', { class: 'tt-facts' }, [
+                el('dt', { text: 'Sees' }), el('dd', { text: VIEW_INFO.filter(([k]) => m.perms?.[k]).map((x) => x[2]).join(', ') || 'Nothing' }),
+                el('dt', { text: 'Rigs' }), el('dd', { text: m.perms?.all_rigs ? 'All rigs' : rigNamesOf(m.rig_ids) || 'None' })
+            ]),
+            btn('Change what they see', { ic: 'pencil', cls: 'tt-wide', onclick: () => openForm('viewer') }),
+            btn('Let them edit too', { ic: 'user-check', cls: 'tt-wide', onclick: () => openForm('office') }),
+            btn('Stop access', { kind: 'danger', ic: 'user-minus', cls: 'tt-wide', onclick: remove })
+        ]) : null;
+        function openForm(r) {
+            role = r; roleTicks[r].checked = true; help.textContent = ROLE_INFO[r].text; showFor(r);
+            start.hidden = true; formEl.hidden = false;
+        }
+        formEl.append(...[
                 el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Role' }), seg, help]),
                 rigsBlock,
                 permsBlock,
+                seeing.el,
                 el('div', { class: 'tt-acts' }, [
                     btn('Save', {
                         kind: 'pri', ic: 'check',
                         onclick: () => {
-                            const rigIds = role === 'manager' ? checkedIds(chips, `ttRigs${i}`) : [];
+                            const v = role === 'viewer' ? seeing.value() : null;
+                            if (v?.error) { say(v.error); return; }
+                            const rigIds = v ? v.rigIds : role === 'manager' ? checkedIds(chips, `ttRigs${i}`) : [];
                             if (role === 'manager' && !rigIds.length) { say('Choose at least one rig'); return; }
                             const args = { p_company: company, p_user: m.user_id, p_role: role, p_rig_ids: rigIds, p_active: true };
+                            if (v) args.p_perms = v.perms;
                             if (role === 'office') args.p_perms = permsOf(perms, `ttPerms${i}`);
                             run(() => rpc('drillrig_set_member', args),
                                 `${m.name || 'Updated'}: saved. Their phone changes on its next sync.`);
                         }
                     }),
                     m.phone ? el('a', { class: 'tt-btn', href: `tel:${m.phone}` }, [icon('phone'), el('span', { text: 'Call' })]) : null,
-                    btn('Remove', {
-                        kind: 'danger', ic: 'user-minus',
-                        onclick: () => app.confirmDeleteModal({
-                            title: 'Remove from team?',
-                            subtitle: 'They lose access on their next sync',
-                            itemLabel: m.name || m.email,
-                            message: 'The bills they made stay in your bill book. You can invite them again later.',
-                            confirmBtnLabel: 'Remove',
-                            onConfirm: () => run(() => rpc('drillrig_set_member', {
-                                p_company: company, p_user: m.user_id, p_role: m.role, p_rig_ids: [], p_active: false
-                            }), 'Removed from the team')
-                        })
-                    })
+                    view ? btn('Cancel', { onclick: () => { formEl.hidden = true; start.hidden = false; } }) : btn('Remove', { kind: 'danger', ic: 'user-minus', onclick: remove })
                 ])
-            ]
-        });
+        ]);
+        return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email), title: name, subText, pill, bodyKids: [start, formEl].filter(Boolean) });
     }
 
     // ----- an invitation: waiting / rejected / expired -----
@@ -521,7 +587,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
             cls: `is-invite is-wrap2 ${state.cls}`,
             avatar: el('span', { class: `tt-avatar ${state.cls}`, 'aria-hidden': 'true' }, [icon(state.ic)]),
             title: who,
-            subText: [ROLE_LABEL[iv.role] || iv.role, iv.role === 'manager' ? rigNamesOf(iv.rig_ids) : '', contact].filter(Boolean).join(' · '),
+            subText: [ROLE_LABEL[iv.role] || iv.role, iv.role === 'manager' || (iv.role === 'viewer' && iv.rig_ids?.length) ? rigNamesOf(iv.rig_ids) : '', contact].filter(Boolean).join(' · '),
             pill: pillOf(state.pill, state.cls),
             bodyKids: [
                 el('p', { class: 'tt-hint', text: state.text }),
@@ -553,8 +619,9 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         const rigPick = roles.includes('manager') ? rigChips(team.rigs, liveRigs.length === 1 ? [liveRigs[0].id] : [], `ttNewRigs${uid}`) : null;
         const rigBlock = rigPick ? el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Which rig?' }), rigPick]) : null;
         const permBlock = perms ? el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'What can they do?' }), perms]) : null;
-        const showRole = () => { if (rigBlock) rigBlock.hidden = role !== 'manager'; if (permBlock) permBlock.hidden = role !== 'office'; };
-        const extra = () => (role === 'office' && perms ? { p_perms: permsOf(perms, `ttNewPerms${uid}`) } : {});
+        const seeing = roles.includes('viewer') ? viewPart(team.rigs, {}, `ttNewView${uid}`) : null;
+        const showRole = () => { if (rigBlock) rigBlock.hidden = role !== 'manager'; if (permBlock) permBlock.hidden = role !== 'office'; if (seeing) seeing.el.hidden = role !== 'viewer'; };
+        const extra = () => (role === 'viewer' ? { p_perms: seeing.value().perms } : role === 'office' && perms ? { p_perms: permsOf(perms, `ttNewPerms${uid}`) } : {});
         const setSendLabel = () => { sendBtn.querySelector('span').textContent = byEmail ? 'Send invite' : 'Send on WhatsApp'; };
 
         // Who is this number? (owner-only lookup, migration 0012; quietly skipped on an older server)
@@ -613,7 +680,9 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
             switchBtn.textContent = byEmail ? 'Invite by mobile number instead' : 'Invite by Gmail address instead';
         });
         sendBtn.addEventListener('click', () => {
-            const rigIds = role !== 'manager' ? [] : checkedIds(rigPick, `ttNewRigs${uid}`);
+            const v0 = role === 'viewer' ? seeing.value() : null;
+            if (v0?.error) { say(v0.error); return undefined; }
+            const rigIds = v0 ? v0.rigIds : role !== 'manager' ? [] : checkedIds(rigPick, `ttNewRigs${uid}`);
             if (role === 'manager' && !rigIds.length) { say('Choose their rig'); return undefined; }
             const names = rigNames(team.rigs.filter((r) => rigIds.includes(r.id)).map((r) => r.name), { all: liveRigs.length });
             const where = names ? ` on ${names}` : '';
@@ -650,6 +719,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
             roles.length > 1 ? roleCards(`ttRole${uid}`, roles, role, (r) => { role = r; showRole(); }) : el('p', { class: 'tt-hint', text: ROLE_INFO[roles[0]].text }),
             rigBlock,
             permBlock,
+            seeing?.el,
             el('div', { class: 'tt-acts is-two' }, [btn('Cancel', { onclick: onCancel }), sendBtn]),
             switchBtn
         ]);

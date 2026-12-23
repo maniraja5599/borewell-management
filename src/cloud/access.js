@@ -34,9 +34,11 @@ function emit() {
 }
 
 // 'driver' is retired (0014 made every driver a manager) but kept so an old saved state still loads.
-const ROLES = ['owner', 'manager', 'office', 'driver'];
+const ROLES = ['owner', 'manager', 'office', 'viewer', 'driver'];
 /** Office staff permissions the owner can tick (server: drillrig.clean_perms, migrations 0014 / 0021). */
 export const PERMS = ['bills', 'reports', 'pnl', 'team', 'workers', 'stock', 'expenses', 'agents'];
+/** What the owner can tick for a "View only" person (server: drillrig.viewer_perms, 0053). Seeing only. */
+export const VIEW_PERMS = ['bills', 'reports', 'expenses', 'workers', 'stock'];
 // What each role may do without ticks. Office staff get only what the owner ticked.
 /**
  * Paid features that stop when the subscription has ended on EVERY rig (bills stay viewable,
@@ -85,7 +87,7 @@ export function setAccessFromServer(row, userId, userName = '') {
 export function setPerms(perms) {
     if (!access) return;
     const clean = {};
-    for (const k of PERMS) if (perms && perms[k] === true) clean[k] = true;
+    for (const k of [...PERMS, 'all_rigs']) if (perms && perms[k] === true) clean[k] = true;
     if (JSON.stringify(clean) === JSON.stringify(access.perms || {})) return;
     access.perms = clean;
     save();
@@ -95,13 +97,24 @@ export function setPerms(perms) {
 /**
  * May the person on this phone do this? Single-user mode and owners: everything.
  * Managers: their rigs' bills, reports, workers, stock, expenses. Office: what was ticked.
+ * View only: what was ticked, to see. 'bills' means making bills, so it is never theirs (seeing them: canSeeBills).
  */
 export function can(perm) {
     if (PREMIUM.includes(perm) && subscriptionEnded()) return false;
     if (!access || access.role === 'owner') return true;
     if (access.role === 'office') return access.perms?.[perm] === true;
+    if (access.role === 'viewer') return perm !== 'bills' && VIEW_PERMS.includes(perm) && access.perms?.[perm] === true;
     return (ROLE_PERMS[access.role] || []).includes(perm);
 }
+
+/** View only: a partner or an auditor (0053). Nothing they do is saved. */
+export const isViewer = () => access?.role === 'viewer';
+/** People who see the whole business, not only their own rig and cash: office staff and view only. */
+export const seesLikeOffice = () => ['office', 'viewer'].includes(access?.role);
+/** Bill book and customers. */
+export const canSeeBills = () => can('bills') || can('reports') || (isViewer() && access.perms?.bills === true);
+/** The money spent is complete on this phone: a viewer without the staff tick has no salary in it. */
+export const seesAllSpending = () => isOwnerOrLocal() || (isViewer() && can('expenses') && can('workers'));
 
 /** Has the subscription ended on every (not archived) rig? Then new entries and premium features stop. */
 export function subscriptionEnded() {
@@ -131,7 +144,10 @@ export function isOwnerOrLocal() { return !access || access.role === 'owner'; }
 export function hasRigs() { return !!access && access.rigs.length > 0; }
 export function visibleRigs() { return (access?.rigs || []).filter((r) => !r.archived); }
 /** Does this phone get the records of that rig (null = office)? A manager's phone: only their rigs (server: drillrig.can_see). */
-export function seesRig(id) { return !['manager', 'driver'].includes(access?.role) || access.rigs.some((r) => r.id === id); }
+export function seesRig(id) {
+    const some = ['manager', 'driver'].includes(access?.role) || (isViewer() && access.perms?.all_rigs !== true);
+    return !some || access.rigs.some((r) => r.id === id);
+}
 
 /** One rig as the server saved it (added, renamed, hidden, shown again): on screen now, not after the next sync. */
 export function applyRig(rig) {
@@ -221,7 +237,7 @@ export function onAccessChange(cb) {
     return () => listeners.delete(cb);
 }
 
-/** <html class="role-owner|role-manager|role-office"> and "no-<perm>" drive what CSS hides. */
+/** <html class="role-owner|role-manager|role-office|role-viewer"> and "no-<perm>" drive what CSS hides. */
 export function applyRoleClass() {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -230,6 +246,7 @@ export function applyRoleClass() {
     root.classList.toggle('sub-ended', subscriptionEnded());
     if (access?.role) root.classList.add(`role-${access.role}`);
     if (access) for (const p of PERMS) if (!can(p)) root.classList.add(`no-${p}`);
+    root.classList.toggle('view-bills', isViewer() && canSeeBills());
 }
 
 /** Days left on a rig's trial/paid period (negative = ended). */

@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { isViewer } from '../cloud/access.js';
 import { pageScrollTo } from './pageScroll.js';
 import { svg3d } from './icons3d.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
@@ -27,6 +28,7 @@ export class ShellMixin {
     }
 
     switchTab(tabId, persist = true, scroll = true) {
+        if (isViewer() && (tabId === 'tab-bill' || tabId === 'tab-rates')) tabId = 'tab-home'; // view only: nothing to make here
         // Leaving Rates with the editor open: drop the unsaved draft first, so the
         // brand save below never writes draft rates to storage (and the cloud).
         if (tabId !== 'tab-rates' && this.isRateStudioOpen()) {

@@ -170,7 +170,7 @@ export function openDealer(app, key, { rigId = null } = {}) {
                 money ? { text: 'Share picture', onclick: () => share(b, led, lines) } : null,
                 money && app.openReport ? { text: 'Download', onclick: () => app.openReport('dealers', { dealer: b.key }) } : null
             ]),
-            b.hidden || (!led.due && !b.pays.length && !b.bills.length && !b.rec) ? null : el('button', { type: 'button', class: 'dk-link', text: 'Not buying from them now? Hide', onclick: () => hide(b, true) }),
+            b.hidden || (!led.due && !b.pays.length && !b.bills.length && !b.rec) ? null : el('button', { type: 'button', class: 'dk-link is-change', text: 'Not buying from them now? Hide', onclick: () => hide(b, true) }),
             b.hidden ? btn('Show again', { kind: 'soft', cls: 'lg-wide', onclick: () => hide(b, false) }) : null
         ].filter(Boolean));
         paintIcons();

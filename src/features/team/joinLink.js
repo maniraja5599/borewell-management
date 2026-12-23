@@ -7,7 +7,7 @@ import { setPreferredCompany } from '../../cloud/sync.js';
 import { storage } from '../../data/storage.js';
 
 const KEY = 'drillrig_join_code';
-const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', driver: 'Driver' };
+const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', office: 'Office staff', viewer: 'View only', driver: 'Manager' };
 
 export const cleanJoinCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
 

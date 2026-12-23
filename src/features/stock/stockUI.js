@@ -282,7 +282,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             // never counted: one door, "Count pipes on the rig"; then Purchase, Count again, Adjustment
             !s.tracking
                 ? (adding ? null : btn('Count pipes on the rig', { kind: 'pri', ic: 'cylinder', cls: 'tt-wide ps-count', onclick: () => { adding = 'opening'; render(); } }))
-                : el('div', { class: 'ps-acts' }, [
+                : el('div', { class: 'ps-acts is-change' }, [
                     acts('purchase', 'Purchase', 'shopping-cart', 'Bought new pipes'),
                     acts('count', 'Count again', 'cylinder', 'You counted the pipes on the rig'),
                     acts('adjust', 'Adjustment', 'pencil', 'Pipe cut, damaged, given or returned')

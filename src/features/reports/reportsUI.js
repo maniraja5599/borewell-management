@@ -7,6 +7,7 @@ import { multiRig, billRigId } from '../team/rigFilter.js';
 import { btn, el, field, input, label, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
+import { viewOnlyLine } from '../../ui/viewOnly.js';
 import { ledgerList, pickLine, totals } from '../../ui/ledger.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { PDF_ROWS, pdfReady, tablePdf } from '../../ui/tablePdf.js';
@@ -44,6 +45,8 @@ const pic = (ic, cls = 'lg-ini') => { const s = el('span', { class: `${cls} is-p
 export function openReports(app) {
     if (!canReports()) { app?.showToast?.(lockedText('Reports')); return null; }
     const sheet = openSheet({ title: 'Reports', sub: 'Download as Excel or PDF', ic: 'file-text' });
+    const line = viewOnlyLine();
+    if (line) sheet.body.append(line);
     const list = mine();
     for (const g of new Set(list.map((r) => r.group))) {
         sheet.body.append(label(g), ledgerList(list.filter((r) => r.group === g), (r) => [el('button', { type: 'button', class: 'lg-drow', 'data-report': r.key, onclick: () => openReport(app, r.key) }, [

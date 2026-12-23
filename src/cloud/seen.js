@@ -4,6 +4,7 @@
 // the device id is a random id kept in this browser.
 import { getSupabase } from './auth.js';
 import { storage } from '../data/storage.js';
+import { isViewer } from './access.js';
 import { APP_VERSION } from '../config/version.js';
 
 const DEVICE_KEY = 'drillrig_device_id';
@@ -54,7 +55,8 @@ export async function reportSeen() {
         const standalone = window.navigator?.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
         const as = openedAs({ referrer: document.referrer, fromPlay, standalone });
         const last = Number(storage.getRaw(sentKey(as)) || 0);
-        if (Date.now() - last < DAY_MS) return;
+        // View only: the owner sees in Team when they last opened it, so hourly.
+        if (Date.now() - last < (isViewer() ? 36e5 : DAY_MS)) return;
         const sb = await getSupabase();
         const { error } = await sb.rpc('drillrig_seen', {
             p_device: deviceId(), p_opened_as: as, p_os: osOf(navigator.userAgent), p_version: String(APP_VERSION).slice(0, 20)

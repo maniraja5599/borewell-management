@@ -17,7 +17,8 @@ const RIGS = [
 export const TEST_ACCOUNTS = [
     { key: 'owner', email: 'owner@test.local', name: 'Test Owner', role: 'owner', rigs: RIGS, about: 'Owner · both rigs · everything' },
     { key: 'manager', email: 'manager@test.local', name: 'Test Manager', role: 'manager', rigs: [RIGS[0]], about: 'Manager · Rig 1 only' },
-    { key: 'office', email: 'office@test.local', name: 'Test Office', role: 'office', rigs: RIGS, perms: { bills: true, reports: true, workers: true, stock: true, expenses: true }, about: 'Office staff · bills, reports, workers, stock, expenses' }
+    { key: 'office', email: 'office@test.local', name: 'Test Office', role: 'office', rigs: RIGS, perms: { bills: true, reports: true, workers: true, stock: true, expenses: true }, about: 'Office staff · bills, reports, workers, stock, expenses' },
+    { key: 'viewer', email: 'viewer@test.local', name: 'Test Partner', role: 'viewer', rigs: RIGS, perms: { bills: true, reports: true, expenses: true, all_rigs: true }, about: 'View only · bills, reports, expenses' }
 ];
 
 const testMode = () => {
@@ -55,7 +56,7 @@ export function initTestLogin(app) {
             el('p', { class: 'tt-note is-tip' }, [icon('info'), el('span', { text: 'Google sign-in works only on drillrig.in. Here you can see the app as each role. Nothing syncs; all accounts share this phone\'s bills.' })]),
             el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, [
                 ...TEST_ACCOUNTS.map((a) => {
-                    const row = item({ avatar: avatar(a.name), title: a.email, subText: a.about, pill: now?.key === a.key ? pill('Signed in', 'is-ok') : pill(a.role === 'office' ? 'Office' : a.role === 'manager' ? 'Manager' : 'Owner', `is-${a.role === 'office' ? 'office' : 'operator'}`) });
+                    const row = item({ avatar: avatar(a.name), title: a.email, subText: a.about, pill: now?.key === a.key ? pill('Signed in', 'is-ok') : pill(a.role === 'office' ? 'Office' : a.role === 'viewer' ? 'View only' : a.role === 'manager' ? 'Manager' : 'Owner', `is-${a.role === 'office' ? 'office' : 'operator'}`) });
                     row.classList.add('tl-row');
                     row.addEventListener('click', () => { signInTest(a.key); location.reload(); });
                     return row;

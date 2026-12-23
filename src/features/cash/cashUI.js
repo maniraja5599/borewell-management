@@ -12,7 +12,7 @@
 // Old entries are not changed. Logic: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses".
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, isViewer, seesLikeOffice, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
 import { loadTeam } from '../../cloud/teamList.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
@@ -52,7 +52,7 @@ function saveCash(app, list) {
 }
 export const me = () => currentUser() || LOCAL_HOLDER;
 /** Owner / office: tick hand-overs, see everyone's cash. */
-const isReceiver = () => isOwnerOrLocal() || getRole() === 'office';
+const isReceiver = () => isOwnerOrLocal() || seesLikeOffice();
 const OFFICE = 'office';
 const LOCAL = 'local';
 const ICONS = { expense: 'receipt', diesel: 'fuel', in: 'arrow-down-left', handover: 'arrow-up-right', advance: 'hand-coins', wage: 'indian-rupee' };
@@ -127,7 +127,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
     }
     // Server rule (0016): managers change only their own entries; office staff (with "expenses") any.
     // A manager's hand-over is fixed once saved (the owner / office may tick it at any moment).
-    const mayEdit = (e) => isReceiver() || (!e.receivedAt && e.type !== 'handover' && e.holderId === me().id);
+    const mayEdit = (e) => !isViewer() && (isReceiver() || (!e.receivedAt && e.type !== 'handover' && e.holderId === me().id));
 
     // ------------------------------------------------------------------ forms
     function entryForm(type, existing, onDone) {
@@ -296,7 +296,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
         if (!isReceiver()) return null;
         const hs = holders(all.filter(inPlace), app.history || [], me()).filter((h) => h.id);
         if (hs.length < 2 && who === ALL) return null;
-        const mine = hs.filter((h) => h.id === me().id);
+        const mine = isViewer() ? [] : hs.filter((h) => h.id === me().id);
         const others = hs.filter((h) => h.id !== me().id);
         const opts = [{ key: ALL, label: 'Everyone' }, ...mine.map((h) => ({ key: h.id, label: 'Me' })), ...others.map((h) => ({ key: h.id, label: h.name }))];
         if (!opts.some((o) => o.key === who)) who = ALL;
@@ -332,6 +332,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
     }
 
     function tiles() {
+        if (isViewer()) return [];
         return [
             el('div', { class: 'sh-lab', text: 'ADD · TAP ONE' }),
             el('div', { class: 'ex-tiles' }, TILES.map((t) => el('button', { type: 'button', class: 'ex-tile', 'data-tile': t.key, onclick: () => openTile(t) }, [
@@ -347,7 +348,7 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
             avatar: el('span', { class: 'tt-avatar is-tool ca-av is-handover', 'aria-hidden': 'true' }, [icon('arrow-up-right')]),
             title: `${inr(e.amount)} to ${e.to === 'office' ? 'office' : 'owner'}`,
             subText: [`from ${e.holderName || 'someone'}`, shortDate(e.date), placeName(e.rigId), e.toName, e.note].filter(Boolean).join(' · '),
-            pill: btn('Received ✓', {
+            pill: isViewer() ? null : btn('Received ✓', {
                 kind: 'pri',
                 onclick: () => { upsert(markReceived(e, me())); sheet.say(`${inr(e.amount)} from ${e.holderName || 'them'} received.`, true); render(); }
             })
@@ -429,19 +430,20 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
         const today = all.filter((e) => inPlace(e) && mineOrWho(e) && e.date === day)
             .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         const where = placeName(rigIdOf(place));
-        sheet.setSub(isReceiver() ? (where || 'Tap what you spent on') : `${me().name || 'You'}${where ? ` · ${where}` : ''}`);
+        sheet.setSub(isReceiver() ? (where || (isViewer() ? 'What was spent' : 'Tap what you spent on')) : `${me().name || 'You'}${where ? ` · ${where}` : ''}`);
         sheet.body.replaceChildren(...[
             places.length > 1 ? rigPick('caPlace', places, place, (v) => { place = v; render(); }) : null,
             dateBar(),
             seg('caView', [{ key: 'spent', label: 'Spent' }, { key: 'book', label: 'Day book' }], view, (v) => { view = v; render(); }),
             whoChips(all),
+            isViewer() && !can('workers') ? el('p', { class: 'ca-note', text: 'Staff salary and advances are not shown to you.' }) : null,
             ...(view === 'book' ? bookView(all) : [
                 ...hero(all),
                 ...tiles(),
                 !isReceiver() ? btn('Give cash back to owner', { kind: 'soft', ic: 'arrow-up-right', cls: 'tt-wide ex-back', onclick: giveBack }) : null,
                 ...(isReceiver() ? waiting(all) : []),
                 label(day === todayYmd() ? 'Today' : shortDate(day), today.length || null),
-                today.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, today.map(row))]) : el('p', { class: 'tt-empty', text: 'Nothing on this day. Tap a picture above.' }),
+                today.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, today.map(row))]) : el('p', { class: 'tt-empty', text: isViewer() ? 'Nothing on this day.' : 'Nothing on this day. Tap a picture above.' }),
                 isOwnerOrLocal() ? categoriesFold() : null
             ])
         ].filter(Boolean));

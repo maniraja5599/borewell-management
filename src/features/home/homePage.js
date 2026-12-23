@@ -18,7 +18,7 @@ import { el, openSheet } from '../../ui/sheet.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readAttendance } from '../workers/attendanceUI.js';
 import { daySummary, isActive } from '../workers/attendanceMath.js';
-import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser, rigById } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser, rigById, isViewer, seesAllSpending } from '../../cloud/access.js';
 import { readCash, openCash } from '../cash/cashUI.js';
 import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
@@ -26,6 +26,7 @@ import { shownIds } from '../reminders/remindersBox.js';
 import { moneyFor, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
 import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
 import { svg3d } from '../../ui/icons3d.js';
+import { viewOnlyLine } from '../../ui/viewOnly.js';
 import { multiRig } from '../team/rigFilter.js';
 import { stockFor, rigList } from '../stock/stockHub.js';
 import { openPipeStock } from '../stock/stockUI.js';
@@ -279,7 +280,7 @@ export function initHome(app) {
                 owner ? el('div', { class: 'hm-key' }, [key('is-got', 'Got'), key('is-spent', 'Spent')]) : null,
                 row({ name: 'Billed', value: inr(m.billed), sub: `${w.bores} bore${w.bores === 1 ? '' : 's'} · ${w.feet.toLocaleString('en-IN')} ft`, onclick: () => openWork(w) }),
                 owner ? row({ name: 'Got', value: inr(m.got) }) : null,
-                owner ? row({ name: 'Spent', value: inr(m.spent), sub: m.groups[0] ? `Most: ${m.groups[0].label} ${inr(m.groups[0].amount)}` : '', onclick: () => openSpent(m) }) : null];
+                owner ? row({ name: 'Spent', value: inr(m.spent), sub: m.groups[0] ? `Most: ${m.groups[0].label} ${inr(m.groups[0].amount)}` : '', onclick: () => openSpent(m) }) : isViewer() && can('expenses') ? row({ name: 'Spent', value: inr(m.spent), sub: 'Without staff salary', onclick: () => openSpent(m) }) : null];
         }
         return el('div', { class: 'hm-card hm-mcard' }, [
             el('div', { class: 'hm-tabs', role: 'group', 'aria-label': 'Charts' }, [tab('money', 'Money'), tab('feet', 'Feet'), tab('depth', 'Depth')]), ...body.filter(Boolean)]);
@@ -319,8 +320,9 @@ export function initHome(app) {
         if (!panel.classList.contains('active')) return;
         if (!canSeeHome()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [el('p', { class: 'hm-empty', text: 'Your owner has not given you reports.' })])); return; }
         const d = data();
-        const owner = isOwnerOrLocal();
+        const owner = seesAllSpending();
         if (!hasFirstBill(d.bills)) {
+            if (isViewer()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [viewOnlyLine(), el('p', { class: 'hm-empty', text: 'No bills yet. They show here after the first one.' })])); return; }
             panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
                 el('div', { class: 'hm-first' }, [el('strong', { text: 'Make your first bill' }), el('span', { text: 'Your numbers show here after the first bill.' })]),
                 el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') })
@@ -330,6 +332,7 @@ export function initHome(app) {
         const dues = duesSummary(d.bills, ymd());
         panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
             noticeBar(),
+            viewOnlyLine(),
             todayCard(d, owner),
             chartCard(d, owner),
             el('div', { class: 'hm-card hm-collect' }, [
@@ -347,7 +350,7 @@ export function initHome(app) {
             cashCard(d),
             can('stock') ? el('div', { class: 'hm-card hm-stock' }, [el('small', { class: 'hm-lbl', text: 'Stock & tools' }), ...stockRows()]) : null,
             owner ? referRow(d) : null,
-            el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') }),
+            isViewer() ? null : el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') }),
             el('a', { class: 'hm-full', href: 'dashboard.html', text: 'Full report ›' })
         ]));
     }
@@ -373,13 +376,13 @@ export function initHome(app) {
             el('div', { class: 'hm-card' }, [
                 el('small', { class: 'hm-lbl', text: `Spent · ${monthLong(st.month)}` }),
                 el('strong', { class: 'hm-big is-amber', text: inr(m.spent) }),
-                el('span', { class: 'hm-sub', text: `Billed ${inr(m.billed)} − Spent ${inr(m.spent)}${m.refunds ? ` + Refunds ${inr(m.refunds)}` : ''} = ${m.profit < 0 ? 'Loss' : 'Profit'} ${inr(m.profit)}` })
+                isViewer() ? null : el('span', { class: 'hm-sub', text: `Billed ${inr(m.billed)} − Spent ${inr(m.spent)}${m.refunds ? ` + Refunds ${inr(m.refunds)}` : ''} = ${m.profit < 0 ? 'Loss' : 'Profit'} ${inr(m.profit)}` })
             ]),
             m.groups.length ? el('div', { class: 'hm-card hm-list' }, m.groups.map((g) => el('div', { class: 'hm-sp' }, [
                 el('div', { class: 'hm-sp-top' }, [el('span', { text: g.label }), el('strong', { text: `${inr(g.amount)} · ${m.spent ? Math.round((g.amount / m.spent) * 100) : 0}%` })]),
                 el('i', { class: 'hm-sp-bar' }, [el('b', { style: `width:${Math.max(3, Math.round((g.amount / max) * 100))}%` })])
-            ]))) : el('p', { class: 'hm-empty', text: 'No expenses this month. Add diesel, wages and other costs in Expenses.' }),
-            app.openMoney ? el('button', { type: 'button', class: 'hm-link', text: 'Open Money (rig-wise) ›', onclick: () => { sh.close(); app.openMoney(); } }) : null
+            ]))) : el('p', { class: 'hm-empty', text: isViewer() ? 'No expenses this month.' : 'No expenses this month. Add diesel, wages and other costs in Expenses.' }),
+            app.openMoney && !isViewer() ? el('button', { type: 'button', class: 'hm-link', text: 'Open Money (rig-wise) ›', onclick: () => { sh.close(); app.openMoney(); } }) : null
         );
     }
 

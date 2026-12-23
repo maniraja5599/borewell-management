@@ -5,7 +5,7 @@
 // More rigs (23 Dec 2026): "All" shows the people rig by rig, the numbers on top are of the rig picked,
 // "Mark today" opens that rig, and a long list has a search box.
 // Add staff = the one staff form; Mark today = the Attendance & wages page (one editor per value).
-import { can, visibleRigs, isOwnerOrLocal, getRole } from '../../cloud/access.js';
+import { can, visibleRigs, isOwnerOrLocal, seesLikeOffice } from '../../cloud/access.js';
 import { el, openSheet, btn, input, label } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -90,7 +90,7 @@ export function openStaff(app) {
         const bal = new Map(all.map((w) => [w.id, ledger(w, ...mine(w.id)).balance]));
         const marks = marksOn(att, todayYmd());
         const rigs = visibleRigs();
-        const officeToo = isOwnerOrLocal() || getRole() === 'office';
+        const officeToo = isOwnerOrLocal() || seesLikeOffice();
         const places = rigs.length ? [{ key: 'all', label: `All ${all.filter(isActive).length}` }, ...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo && all.some((w) => !w.rigId) ? [{ key: 'office', label: 'Office' }] : [])] : [];
         if (!places.some((p) => p.key === place)) place = 'all';
         const here = (w) => place === 'all' || (place === 'office' ? !w.rigId : w.rigId === place);

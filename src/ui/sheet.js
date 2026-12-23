@@ -4,6 +4,7 @@ import { icon, paintIcons } from './icon.js';
 import { askSaveChanges, formSnapshot } from './unsavedGuard.js';
 import { pushBack } from './backGuard.js';
 import { has3d, svg3d } from './icons3d.js';
+import { isChange } from './viewOnly.js';
 
 export function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -20,7 +21,7 @@ export function el(tag, attrs = {}, children = []) {
 
 /** One button style everywhere: [icon] label. kind: '' (white), 'pri', 'soft', 'danger'. */
 export function btn(label, { kind = '', ic = null, onclick, cls = '', disabled = false } = {}) {
-    return el('button', { type: 'button', class: `tt-btn${kind ? ` is-${kind}` : ''}${cls ? ` ${cls}` : ''}`, onclick, disabled },
+    return el('button', { type: 'button', class: `tt-btn${kind ? ` is-${kind}` : ''}${isChange(label) ? ' is-change' : ''}${cls ? ` ${cls}` : ''}`, onclick, disabled },
         [ic ? icon(ic) : null, el('span', { text: label })]);
 }
 
@@ -159,7 +160,7 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
  */
 export function rowIcons({ onEdit = null, onDelete = null, what = 'entry' } = {}) {
     if (!onEdit && !onDelete) return null;
-    return el('span', { class: 'tt-rowacts' }, [
+    return el('span', { class: 'tt-rowacts is-change' }, [
         onEdit ? el('button', { type: 'button', class: 'tt-icon-btn tt-ra-edit', 'aria-label': `Edit this ${what}`, title: 'Edit', onclick: (e) => { e.stopPropagation(); onEdit(e); } }, [icon('pencil')]) : null,
         onDelete ? el('button', { type: 'button', class: 'tt-icon-btn tt-ra-del', 'aria-label': `Delete this ${what}`, title: 'Delete', onclick: (e) => { e.stopPropagation(); onDelete(e); } }, [icon('trash-2')]) : null
     ]);

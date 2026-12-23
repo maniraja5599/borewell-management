@@ -1,6 +1,6 @@
 // Dealers on this phone: read, save, and the books of every shop (dealerMath.js).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, seesLikeOffice } from '../../cloud/access.js';
 import { canExpense } from '../cash/payPart.js';
 import { cleanName, dealerBooks, findBook, makeDealer } from './dealerMath.js';
 
@@ -9,7 +9,7 @@ export const canDealers = () => can('stock');
 /** Money of a dealer needs the payments too: without Expenses the "to pay" would be wrong, so it is not shown. */
 export const dealerMoney = () => canExpense();
 /** Sees the whole company (a manager sees the bills of their rigs only, so the old balance is left out). */
-export const seesAll = () => isOwnerOrLocal() || getRole() === 'office';
+export const seesAll = () => isOwnerOrLocal() || seesLikeOffice();
 
 export function booksNow(app, opts = {}) {
     return dealerBooks({

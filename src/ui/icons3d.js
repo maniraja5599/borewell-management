@@ -20,24 +20,24 @@ const lg=(id,n,a,b,x2=0,y2=1)=>`<linearGradient id="${id}${n}" x1="0" y1="0" x2=
 const lorryDefs=(id,c)=>lg(id,'c','#fff8e1','#efdcae')+lg(id,'g',c[0],c[1])+lg(id,'y','#ffe25a','#e3a008',1,0)+lg(id,'w','#d3efff','#4aa8df',1,1)+lg(id,'r','#f4625a','#b3191b')+lg(id,'b','#b98046','#6a3d1b')+lg(id,'k','#ffd93b','#e39c06');
 const lorryFloor='<ellipse cx="33" cy="59.4" rx="29.5" ry="2.4" fill="#0f1a14" opacity=".17"/>';
 const lorryWheel=(x)=>`<circle cx="${x}" cy="54" r="4.9" fill="#1a2129"/><circle cx="${x}" cy="54" r="3" fill="#4b5563"/><circle cx="${x}" cy="54" r="2.4" fill="#cbd5dc"/><circle cx="${x}" cy="54" r="1.1" fill="#d32626"/>`;
-const L=46; // back of the cabin
-const lorryCab=(id,c)=>`<path d="M${L} 33.6c0-1.3.8-2.1 2.1-2.1h9.7c1.4 0 2.2.7 2.5 2l1.9 9.3.5 8.9H${L}z" fill="url(#${id}c)" stroke="${c[2]}" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M${L} 35.2v-1.6c0-1.3.8-2.1 2.1-2.1h9.7c1.4 0 2.2.7 2.5 2l.4 1.7z" fill="url(#${id}g)"/>
-<path d="M${L} 46.4h16.4l.3 5.3H${L}z" fill="url(#${id}g)"/>
-<path d="M48 37h3v5.6h-3zM52 37h3.7v5.6H52z" fill="url(#${id}w)" stroke="#27343d" stroke-width=".7"/><path d="M57.3 36.6h2.8l1.4 6.4h-4.2z" fill="url(#${id}w)" stroke="#27343d" stroke-width=".7" stroke-linejoin="round"/>
+// L: back of the cabin. 46 = support lorry; the rig has a longer cabin (owner, 23 Dec 2026).
+const lorryCab=(id,c,L=46)=>{const d=46-L;return `<path d="M${L} 33.6c0-1.3.8-2.1 2.1-2.1h${9.7+d}c1.4 0 2.2.7 2.5 2l1.9 9.3.5 8.9H${L}z" fill="url(#${id}c)" stroke="${c[2]}" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M${L} 35.2v-1.6c0-1.3.8-2.1 2.1-2.1h${9.7+d}c1.4 0 2.2.7 2.5 2l.4 1.7z" fill="url(#${id}g)"/>
+<path d="M${L} 46.4h${16.4+d}l.3 5.3H${L}z" fill="url(#${id}g)"/>
+<path d="M${48-d} 37h${3+d/2}v5.6H${48-d}zM${52-d/2} 37h${3.7+d/2}v5.6H${52-d/2}z" fill="url(#${id}w)" stroke="#27343d" stroke-width=".7"/><path d="M57.3 36.6h2.8l1.4 6.4h-4.2z" fill="url(#${id}w)" stroke="#27343d" stroke-width=".7" stroke-linejoin="round"/>
 <path d="M58.2 37.6l1.4 3.6" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".9"/>
-<circle cx="49.6" cy="44.8" r="1.25" fill="#e11d48"/><circle cx="52" cy="45.5" r=".8" fill="#e11d48"/>
-<rect x="51.6" y="28.4" width="9.2" height="3.3" rx=".8" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".5"/><path d="M53.4 30.1h5.6" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+<circle cx="${49.6-d}" cy="44.8" r="1.25" fill="#e11d48"/><circle cx="${52-d}" cy="45.5" r=".8" fill="#e11d48"/>
+<rect x="${51.6-d*.75}" y="28.4" width="${9.2+d*.75}" height="3.3" rx=".8" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".5"/><path d="M${53.4-d*.75} 30.1h${5.6+d*.75}" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
 <path d="M59.4 50.2h4v2.2h-4z" fill="#e5e7eb" stroke="#475569" stroke-width=".5"/><rect x="61" y="46.8" width="2" height="2" rx=".6" fill="#ffe08a" stroke="#8a5a06" stroke-width=".4"/>
-<path d="M48.6 53.4a5.6 5.6 0 0 1 11 0z" fill="#101820"/>`;
-const lorryDeck=(id,c,x)=>`<rect x="${x+2}" y="49.4" width="${45-x}" height="3.4" fill="#26313a"/><rect x="${x}" y="44.4" width="${L-x}" height="5.4" rx=".7" fill="url(#${id}c)" stroke="${c[2]}" stroke-width=".9"/><path d="M${x+.4} 47.3H${L}v2.2H${x+.4}z" fill="${c[1]}"/><path d="M${x+5} 46H${L-4}" stroke="#d32626" stroke-width="1.1" stroke-dasharray="6 1.2 9 1.2"/>`;
+<path d="M48.6 53.4a5.6 5.6 0 0 1 11 0z" fill="#101820"/>`;};
+const lorryDeck=(id,c,x,L=46)=>`<rect x="${x+2}" y="49.4" width="${L-1-x}" height="3.4" fill="#26313a"/><rect x="${x}" y="44.4" width="${L-x}" height="5.4" rx=".7" fill="url(#${id}c)" stroke="${c[2]}" stroke-width=".9"/><path d="M${x+.4} 47.3H${L}v2.2H${x+.4}z" fill="${c[1]}"/><path d="M${x+5} 46H${L-4}" stroke="#d32626" stroke-width="1.1" stroke-dasharray="6 1.2 9 1.2"/>`;
 const lorryBox=(x,w)=>`<rect x="${x}" y="50" width="${w}" height="4.6" rx=".5" fill="#64748b" stroke="#26313a" stroke-width=".5"/><path d="M${x+w/2} 50.4v3.8" stroke="#26313a" stroke-width=".5"/>`;
 /** Borewell rig at work: tall yellow mast, drill rods, red jack, hose. */
-const rigArt=(id,c=RIG_COLORS.green)=>{let rods='';[37.6,40,42.4].forEach((y,i)=>{rods+=`<rect x="${19+i%2}" y="${y}" width="${26.2-i%2}" height="2.3" rx="1.1" fill="url(#${id}b)" stroke="#4a2a10" stroke-width=".35"/>`});
-let br='';for(let y=7;y<37;y+=5)br+=`M9.9 ${y}l4 5M13.9 ${y}l-4 5`;
-return `<defs>${lorryDefs(id,c)}</defs>${lorryFloor}${rods}<rect x="22.2" y="33.6" width="2.7" height="11" rx=".5" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".4"/><rect x="38.4" y="36.4" width="1.6" height="8.4" fill="#e5e7eb" stroke="#64748b" stroke-width=".4"/>${lorryDeck(id,c,6)}${lorryBox(33,9)}${lorryCab(id,c)}
+const rigArt=(id,c=RIG_COLORS.green)=>{const L=41.5;let rods='';[37.6,40,42.4].forEach((y,i)=>{rods+=`<rect x="${19+i%2}" y="${y}" width="${L+.2-19-i%2}" height="2.3" rx="1.1" fill="url(#${id}b)" stroke="#4a2a10" stroke-width=".35"/>`});
+let br='';for(let y=7;y<37;y+=5)br+=`M11.5 ${y}l2.6 5M14.1 ${y}l-2.6 5`;
+return `<defs>${lorryDefs(id,c)}</defs>${lorryFloor}${rods}<rect x="22.2" y="33.6" width="2.7" height="11" rx=".5" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".4"/><rect x="36.4" y="36.4" width="1.6" height="8.4" fill="#e5e7eb" stroke="#64748b" stroke-width=".4"/>${lorryDeck(id,c,6,L)}${lorryBox(31,8)}${lorryCab(id,c,L)}
 <path d="M20.4 44.6 15 29.5" stroke="#6d0f10" stroke-width="3" stroke-linecap="round"/><path d="M20.4 44.6 15 29.5" stroke="#dc3a34" stroke-width="2.1" stroke-linecap="round"/><path d="M16.4 33.4 14.6 28.4" stroke="#e5e7eb" stroke-width="1.4"/>
-<path d="M8.6 4h6.6v42H8.6z" fill="#7a4d05"/><path d="${br}" stroke="#ffd84a" stroke-width=".9"/><rect x="8" y="3.6" width="2.5" height="43" rx=".5" fill="url(#${id}y)" stroke="#7a4d05" stroke-width=".4"/><rect x="13.2" y="3.6" width="2.5" height="43" rx=".5" fill="url(#${id}y)" stroke="#7a4d05" stroke-width=".4"/>
+<path d="M11 4h4.2v42H11z" fill="#7a4d05"/><path d="${br}" stroke="#ffd84a" stroke-width=".9"/><rect x="10.4" y="3.6" width="1.9" height="43" rx=".5" fill="url(#${id}y)" stroke="#7a4d05" stroke-width=".4"/><rect x="13.6" y="3.6" width="1.9" height="43" rx=".5" fill="url(#${id}y)" stroke="#7a4d05" stroke-width=".4"/>
 <path d="M4.4 4.6 6 1.8h10.6v3H4.4z" fill="#e3a008" stroke="#7a4d05" stroke-width=".5" stroke-linejoin="round"/><circle cx="6.4" cy="3.6" r="1.5" fill="#334155"/>
 <rect x="4.6" y="16" width="1.9" height="42" fill="url(#${id}b)" stroke="#4a2a10" stroke-width=".3"/><path d="M4.4 14.5C0 17 .4 27 3 30.5s4 6 5 8" fill="none" stroke="#1a2129" stroke-width="1"/>
 <rect x="3.4" y="11.4" width="7.8" height="5.6" rx="1" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".5"/><path d="M5 13.6h3" stroke="#fff" stroke-width=".8" opacity=".75" stroke-linecap="round"/>

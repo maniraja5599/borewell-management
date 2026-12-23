@@ -4,6 +4,7 @@
 // top bar, the line on Bills, or a tap on the phone message). Each card keeps its own logic, buttons
 // and "Later": this only orders and counts them, and lends the list to the page while it is open.
 import { el } from '../../ui/sheet.js';
+import { isViewer } from '../../cloud/access.js';
 
 export const ORDER = ['storageCard', 'paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'toolLifeCard', 'hammerServiceCard', 'dieselLowCard', 'workDueCard', 'readingsCard', 'unitSetupCard'];
 
@@ -18,7 +19,7 @@ let homeEl = null;
 export const remindersList = () => listEl;
 /** Ids of the cards shown now, most urgent first. */
 export function shownIds() {
-    if (!listEl) return [];
+    if (!listEl || isViewer()) return []; // view only: papers, service and stock to do are not theirs
     return orderShown([...listEl.children].filter((c) => c.id && !c.hidden).map((c) => c.id));
 }
 /** Put the list back where it lives (hidden on Bills) when the page closes. */

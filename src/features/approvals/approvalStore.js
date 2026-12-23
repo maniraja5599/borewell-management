@@ -1,6 +1,6 @@
 // The list of questions ("Ask the owner", SQL 0038) on this phone: loads it, keeps it, tells the screens.
 // Owners get everybody's, staff their own. Kept small on purpose: the 🔔 button reads it too.
-import { getAccess, getRole, isOwnerOrLocal } from '../../cloud/access.js';
+import { getAccess, getRole, isOwnerOrLocal, isViewer } from '../../cloud/access.js';
 import { getSupabase } from '../../cloud/auth.js';
 
 const DONE_KEY = 'drillrig_asks_done';     // answers this phone already dealt with
@@ -18,8 +18,8 @@ export const grants = () => read(GRANT_KEY);
 export const addGrant = (g) => write(GRANT_KEY, [g, ...grants().filter((x) => x.id !== g.id)]);
 export const dropGrant = (id) => write(GRANT_KEY, grants().filter((x) => x.id !== id));
 
-/** A signed-in person who is not the owner. */
-export const isStaff = () => Boolean(getAccess()) && !isOwnerOrLocal();
+/** A signed-in person who works here but is not the owner (view only has nothing to ask). */
+export const isStaff = () => Boolean(getAccess()) && !isOwnerOrLocal() && !isViewer();
 export const askRows = () => rows;
 /** Owner: questions waiting for an answer. */
 export const needsMyOk = () => (getRole() === 'owner' ? rows.filter((r) => r.status === 'waiting' && !r.mine) : []);

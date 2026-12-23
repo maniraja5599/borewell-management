@@ -438,12 +438,13 @@ export const HELP_TOPICS = [
         steps: [
             'Tap Menu, then Team.',
             'Tap App users, then Add person. Type their mobile number and send the link on WhatsApp.',
-            'Choose what they do: manager (one rig), office staff or owner.',
+            'Choose what they do: manager (one rig), office staff, view only or owner.',
+            'View only is for a partner or auditor: tick what they can see. They can download, but cannot add, change or delete.',
             'Tap Rules to choose what managers and office staff can do.'
         ],
         example: 'Your office staff Murugan joins as "office": he can make bills but cannot delete them.',
-        ui: ['Team', 'App users', 'Add person', 'Rules'],
-        go: 'team', words: 'staff team manager office driver rig invite worker'
+        ui: ['Team', 'App users', 'Add person', 'View only', 'Rules'],
+        go: 'team', words: 'staff team manager office driver rig invite worker view only partner auditor accountant see permission'
     },
     {
         id: 'rigs', group: 'setup', icon: 'rig', title: 'Rigs and vehicles',

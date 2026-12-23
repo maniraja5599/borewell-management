@@ -246,7 +246,7 @@ export function openStaffDetails(app, workerId, { onGone } = {}) {
     function head(w) {
         const call = w.phone ? el('a', { class: 'sp-act', href: `tel:+91${w.phone}` }, [icon('phone'), el('span', { text: 'Call' })]) : null;
         const wa = w.phone ? el('a', { class: 'sp-act', href: `https://wa.me/91${w.phone}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'WhatsApp' })]) : null;
-        const edit = el('button', { type: 'button', class: 'sp-act', onclick: () => openEditStaff(app, w, { onDone: render }) }, [icon('pencil'), el('span', { text: 'Edit' })]);
+        const edit = el('button', { type: 'button', class: 'sp-act is-change', onclick: () => openEditStaff(app, w, { onDone: render }) }, [icon('pencil'), el('span', { text: 'Edit' })]);
         return el('div', { class: 'sp-acts' }, [call, wa, edit].filter(Boolean));
     }
 

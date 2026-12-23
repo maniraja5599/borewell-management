@@ -62,7 +62,7 @@ await step('P add person', async () => {
     await goTo('users');
     await app(() => document.querySelector('.tt-addperson').click()); await wait(300);
     const rigPick = await app(() => [...document.querySelectorAll('input[name^="ttNewRigs"]')].length);
-    check('P3 one Add person form: role cards (3) and a rig choice for managers', (await app(() => document.querySelectorAll('.tt-roles input').length)) === 3 && rigPick === 2);
+    check('P3 one Add person form: role cards (4) and a rig choice for managers', (await app(() => document.querySelectorAll('.tt-roles input').length)) === 4 && rigPick === 2);
     await app(() => document.querySelector('.tt-roles input[value="office"]').click()); await wait(100);
     check('P4 Office staff: rig choice hidden, permissions shown', await app(() => document.querySelector('input[name^="ttNewRigs"]').closest('.tt-block').hidden && !document.querySelector('.tt-form .tt-perms').closest('.tt-block').hidden));
     await app(() => document.querySelector('.tt-roles input[value="manager"]').click()); await wait(100);
@@ -74,6 +74,25 @@ await step('P add person', async () => {
     await clickBtn(/Send on WhatsApp/); await wait(800);
     const inv = calls.find((c) => c[0] === 'invite');
     check('P6 invite sent for the chosen rig', inv && inv[1].p_role === 'manager' && JSON.stringify(inv[1].p_rig_ids) === JSON.stringify([R2]), inv);
+});
+
+await step('V view only', async () => {
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    await app(() => window.boreBillApp.openTeam({ view: 'users' })); await wait(900);
+    await app(() => document.querySelector('.tt-addperson').click()); await wait(300);
+    await app(() => document.querySelector('.tt-roles input[value="viewer"]').click()); await wait(100);
+    const v = await app(() => { const b = [...document.querySelectorAll('.tt-view')].find((x) => x.getClientRects().length); b?.classList.add('is-test'); return { ticks: [...b.querySelectorAll('.tt-perms input')].map((x) => `${x.value}:${x.checked}`), shown: b.getClientRects().length > 0, rigs: b.querySelectorAll('.tt-chips input').length }; });
+    check('V1 five ticks and the rigs show', v.shown && v.ticks.length === 5 && v.rigs === 3, v);
+    const set = (val, on) => app((val, on) => { const x = document.querySelector(`.tt-view.is-test .tt-perms input[value="${val}"]`); if (x.checked !== on) x.click(); }, val, on);
+    await set('bills', false); await set('reports', true);
+    check('V2 Reports brings Bills', await app(() => document.querySelector('.tt-view.is-test .tt-perms input[value="bills"]').checked));
+    await app((r) => document.querySelector(`.tt-view.is-test .tt-chips input[value="${r}"]`).click(), R2);
+    check('V3 one rig chosen: All rigs is off', await app(() => !document.querySelector('.tt-view.is-test .tt-all-rigs').checked));
+    for (const k of ['expenses', 'workers', 'stock']) await set(k, false);
+    await p.type('input[type=tel][id^="ttPhone"]', '9840066666'); await p.type('input[id^="ttName"]', 'Auditor'); await wait(400);
+    await clickBtn(/Send on WhatsApp/); await wait(800);
+    const inv = calls.filter((c) => c[0] === 'invite').at(-1)?.[1];
+    check('V4 the invite carries the ticks and the rig', inv?.p_role === 'viewer' && JSON.stringify(inv.p_rig_ids) === JSON.stringify([R2]) && JSON.stringify(inv.p_perms) === '{"bills":true,"reports":true}', inv);
 });
 
 await finish();

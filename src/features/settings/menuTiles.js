@@ -1,7 +1,7 @@
 // Menu (was Settings): four big tiles at the top for what people open most —
 // Rates & slabs, Team, Rigs & vehicles, Company profile, Backup — each with a live line.
 // The full list of settings stays below them.
-import { isOwnerOrLocal, getAccess, getRole, can, onAccessChange, hasRigs } from '../../cloud/access.js';
+import { isOwnerOrLocal, getAccess, getRole, can, canSeeBills, isViewer, onAccessChange, hasRigs } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
 import { has3d, svg3d } from '../../ui/icons3d.js';
@@ -97,7 +97,7 @@ export function initMenuTiles(app) {
         const money = app.openMoney ? moneyTileSub(app) : null;
         if (money) tiles.push(tile('trending-up', 'is-green', 'Money', money, () => app.openMoney()));
         // Customers: out of the bottom bar into the Menu (owner pick A, 19 Dec 2026: Home took its place).
-        { const n = (app.customers || []).length; tiles.push(tile('users', 'is-blue', 'Customers', n ? `${n} customer${n === 1 ? '' : 's'} · dues, bores, call` : 'Your customers and their dues', () => app.switchTab('tab-customers'))); }
+        if (!isViewer() || canSeeBills()) { const n = (app.customers || []).length; tiles.push(tile('users', 'is-blue', 'Customers', n ? `${n} customer${n === 1 ? '' : 's'} · dues, bores, call` : 'Your customers and their dues', () => app.switchTab('tab-customers'))); }
         if (isOwnerOrLocal()) {
             const p = app.getActiveRateProfile?.();
             const end = slabLadderEnd(app.rates) || 0;
@@ -172,7 +172,7 @@ export function initMenuTiles(app) {
     // Office staff without "bills" never stay on New Bill.
     onAccessChange(() => {
         if (!can('bills') && document.getElementById('tab-bill')?.classList.contains('active')) {
-            try { app.switchTab(can('reports') ? 'tab-history' : 'tab-brand', false, false); } catch { /* ignore */ }
+            try { app.switchTab(canSeeBills() ? 'tab-history' : 'tab-brand', false, false); } catch { /* ignore */ }
         }
     });
     // Team card shows / hides with sign-in and access: redraw so the tile (not the card) is the one shown.

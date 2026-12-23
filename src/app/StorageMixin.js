@@ -1,6 +1,10 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { isSizeOnlyCard } from '../core/boreSize.js';
+import { isViewer } from '../cloud/access.js';
 import { storage, STORAGE_KEYS, isBigKey } from '../data/storage.js';
+
+/** What a "View only" person can never save on this phone: every list and company setting. */
+const COMPANY_KEYS = new Set(['rateProfiles', 'rates', 'brand', 'savedExtras', 'savedNotes', 'waFormat'].map((k) => STORAGE_KEYS[k]));
 
 export class StorageMixin {
     loadFromStorage(key, fallback) {
@@ -24,6 +28,11 @@ export class StorageMixin {
      *   (added, removed or replaced records are found without this)
      */
     saveToStorage(key, data, changed) {
+        if (isViewer() && (isBigKey(key) || COMPANY_KEYS.has(key))) {
+            // Only for a list and after a tap: every page change also saves the company settings by itself.
+            if (isBigKey(key) && navigator.userActivation?.isActive) this.showToast?.('🔒 View only. Only the owner can change this.');
+            return false;
+        }
         // While a saved bill is open, this.rates holds that bill's old prices. The stored
         // (and cloud-synced) rates must stay the company's live rates.
         if (key === STORAGE_KEYS.rates && this.ratesBeforeBillEdit && data === this.rates) {

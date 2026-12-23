@@ -7,7 +7,7 @@
 // workers of their rigs. Office staff (no rig) are marked only by the owner / office (server 0017).
 // Logic: attendanceMath.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText, seesRig } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, seesLikeOffice, visibleRigs, getCurrentRig, currentUser, lockedText, seesRig } from '../../cloud/access.js';
 import { paintIcons } from '../../ui/icon.js';
 import { el, btn, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
@@ -42,7 +42,7 @@ function attendanceLine(active) {
 export function openAttendance(app, { tab: startTab = 'day', place: startPlace = null } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Attendance')); return; }
     const rigs = visibleRigs();
-    const officeToo = isOwnerOrLocal() || getRole() === 'office';
+    const officeToo = isOwnerOrLocal() || seesLikeOffice();
     const places = rigs.length
         ? [...(rigs.length > 1 ? [{ key: ALL, label: 'All rigs' }] : []), ...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo ? [{ key: OFFICE, label: 'Office' }] : [])]
         : [{ key: LOCAL, label: '' }];

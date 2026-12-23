@@ -6,7 +6,7 @@
 //   initMoved(app)             keeps them right: after every save on this phone; on the owner's phone also after a
 //                              download (the old rig's phone may send its last rows later) and when the app opens
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, getAccess, getRole, seesRig } from '../../cloud/access.js';
+import { can, getAccess, getRole, isViewer, seesRig } from '../../cloud/access.js';
 import { isReloading } from '../../cloud/sync.js';
 import { rigKey, withAway, wasOnRig } from '../../cloud/moved.js';
 import { attId, awayStaff, byWorker, staffMoved } from '../workers/attendanceMath.js';
@@ -77,6 +77,7 @@ export function freshTools(tools, bills, sees = seesRig) {
 /** Everything right again on this phone. Only by a phone that has the rows and may save the record. */
 export function refreshMoved(app) {
     const role = getRole();
+    if (isViewer()) return; // sees the totals as they were saved
     if (!getAccess()?.rigs?.length || isReloading()) return;
     const office = role === 'office';
     if (can('workers') && (!office || can('expenses') || can('pnl'))) {

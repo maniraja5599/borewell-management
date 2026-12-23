@@ -9,7 +9,7 @@ import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { getSupabase } from './auth.js';
 import { RESYNC_LISTS_KEY } from '../data/bigStore.js';
 import { isSafeId, sanitizeRecordData } from '../data/sanitize.js';
-import { setAccessFromServer, setPerms, clearAccess, getCurrentRig, canCreateBill, rigPrefix, formatDocNo, docNoRegex } from './access.js';
+import { setAccessFromServer, setPerms, clearAccess, getCurrentRig, canCreateBill, rigPrefix, formatDocNo, docNoRegex, isViewer } from './access.js';
 import { SETTING_IDS, LIST_KINDS, LIST_NAMES, holdMassDeletes, indexLocal, planPull, planPush, applyToLocal, recordKey, dropDefaultCloudSettings, isDefaultSetting, hashData, safePullRev } from './syncPlan.js';
 
 const STATE_KEY = 'drillrig_sync_v1';
@@ -193,8 +193,8 @@ async function refreshAccess() {
     }
 
     setAccessFromServer(row, ctx.account.id, ctx.account.name || String(ctx.account.email || '').split('@')[0]);
-    // Office staff: what the owner ticked (0014). Kept as it was when offline or on an older server.
-    if (row.role === 'office') {
+    // Office staff and view only: what the owner ticked (0014, 0053). Kept as it was when offline or on an older server.
+    if (row.role === 'office' || row.role === 'viewer') {
         try { setPerms(await rpc('drillrig_my_perms', { p_company: row.company_id })); } catch { /* keep last known */ }
     }
     const rev = row.access_rev === undefined || row.access_rev === null ? null : String(row.access_rev);
@@ -250,9 +250,12 @@ export function setPreferredCompany(id) {
 const RIG_KINDS = ['bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'vehicle', 'asset']; // asset: owner only (0031), dropped when the role changes
 function reloadVisibleBills(app) {
     const st = ctx.state;
-    for (const kind of RIG_KINDS) storage.setList(STORAGE_KEYS[LIST_KINDS[kind]], []);
+    // View only: customers and dealers are ticks too, so those lists go as well (nothing on this phone waits to be sent).
+    const kinds = isViewer() ? [...RIG_KINDS, 'customer', 'agent', 'dealer'] : RIG_KINDS;
+    for (const kind of kinds) storage.setList(STORAGE_KEYS[LIST_KINDS[kind]], []);
     app.history = storage.getList(STORAGE_KEYS.history);
-    const isRigKey = (key) => RIG_KINDS.some((k) => key.startsWith(`${k}:`));
+    app.customers = storage.getList(STORAGE_KEYS.customers);
+    const isRigKey = (key) => kinds.some((k) => key.startsWith(`${k}:`));
     for (const key of Object.keys(st.hashes)) if (isRigKey(key)) delete st.hashes[key];
     if (st.rejected) for (const key of Object.keys(st.rejected)) if (isRigKey(key)) delete st.rejected[key];
     for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'vehicles', 'assets']) {
@@ -283,6 +286,7 @@ function allowedWipes() {
  */
 const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers' };
 export function filterPushable(rows, role, rejected = {}, caps = []) {
+    if (role === 'viewer') return []; // view only (0053): nothing ever goes up
     return rows.filter((r) => {
         if (KIND_CAP[r.kind] && (!caps.includes(KIND_CAP[r.kind]) || role === 'driver')) return false;
         if (role && role !== 'owner' && (r.kind === 'setting' || r.deleted)) return false;

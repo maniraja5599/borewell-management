@@ -282,6 +282,21 @@
 .tt-perm-txt { display: flex; flex-direction: column; min-width: 0; }
 .tt-perm-txt strong { font: 700 13px/1.3 Inter, sans-serif; color: #0f172a; }
 .tt-perm-txt small { font: 500 12px/1.35 Inter, sans-serif; color: #64748b; }
+.tt-pill.is-viewer { background: #e8f1fb; color: #1d4f86; border-color: #c3daf3; }
+/* View only (owner, 23 Dec 2026): ui/viewOnly.js, teamUI.js viewPart */
+html.role-viewer :is(.is-change, .tt-form, .un-addrig, #toggleAddCustomerDrawerBtn, #bdmFootEditBtn, #cdmEditCustomerBtn, #cdmNewBillBtn, #cdmEmptyCreateBillBtn, .cdm-bore-edit-btn, #emptyStateNewBillBtn, .bs-add-pay, #tab-brand .settings-menu) { display: none !important; }
+/* These four pages never open for staff: a row for them led to an empty page */
+html:is(.role-manager, .role-office, .role-driver) #tab-brand .settings-menu :is(.set-seg-company, .set-seg-theme, .set-seg-whatsapp, .set-seg-vault) { display: none !important; }
+.vo-line { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid #c3daf3; background: #e8f1fb; color: #143a5f; font: 500 13.5px/1.35 Inter, sans-serif; }
+.vo-line > span:first-child { flex: none; display: flex; }
+.vo-line strong { display: block; font-size: 14.5px; }
+.tt-view .tt-perms { grid-template-columns: 1fr; }
+.tt-perm-pic { flex: none; display: flex; }
+.tt-perm-pic + .tt-perm-txt { flex: 1 1 auto; }
+.tt-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font: 500 14px/1.4 Inter, sans-serif; }
+.tt-facts dt { color: #51625a; }
+.tt-facts dd { margin: 0; text-align: right; font-weight: 600; }
+.tt-seg.is-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tt-role.is-office .tt-tile, .tt-pill.is-office { background: #ede9fe; color: #6d28d9; }
 
 /* ===== Staff, Bits & Hammers and the other popups (ui/sheet.js) ===== */

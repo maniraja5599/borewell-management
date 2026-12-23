@@ -227,7 +227,7 @@ export function initAccountUI(app) {
     const bizSlot = document.createElement('div');
     bizSlot.className = 'acc-biz-slot';
     signedIn.insertAdjacentElement('afterend', bizSlot);
-    const ROLE = { owner: 'Owner', manager: 'Manager', office: 'Office staff', driver: 'Manager' };
+    const ROLE = { owner: 'Owner', manager: 'Manager', office: 'Office staff', viewer: 'View only', driver: 'Manager' };
     const switchTo = (companyId, name) => showSwitchCard(app, companyId, name);
     const renderCompany = () => {
         const a = getAccess();

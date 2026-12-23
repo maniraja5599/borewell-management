@@ -10,7 +10,7 @@ import { todayYmd } from '../workers/workersMath.js';
 import { paperSlideItems, paperListForSlide, openPaperQuick, openPapers } from '../units/papersUI.js';
 import { vehicleTitle } from '../units/unitMath.js';
 import { ORDER, shownIds } from './remindersBox.js';
-import { onAccessChange } from '../../cloud/access.js';
+import { onAccessChange, isViewer } from '../../cloud/access.js';
 import { needsMyOk } from '../approvals/approvalStore.js';
 
 export const SLIDE_PAPERS = ['insurance', 'fc', 'permit', 'road_tax'];
@@ -75,6 +75,7 @@ export function reminderCards() {
 }
 
 function shownCards() {
+    if (isViewer()) return []; // view only: papers, service and money to do are not theirs
     return ORDER.map((id) => document.getElementById(id))
         .filter((c) => c && !c.hidden && c.id !== 'unitSetupCard') // set-up is a to-do, not a reminder
         .map((c) => {

@@ -16,11 +16,12 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { rigNames } from '../../ui/rigPick.js';
 
 export const ROLE_INFO = {
-    manager: { icon: 'clipboard-list', title: 'Manager', text: 'Runs their rig: makes bills, takes payments, workers and stock of their rigs. Cannot change rates or the team.' },
-    office: { icon: 'building-2', title: 'Office staff', text: 'Works from the office on every rig, but only on what the owner ticks (bills, reports, workers, stock).' },
+    manager: { icon: 'clipboard-list', art: 'rig', title: 'Manager', text: 'Runs their rig: makes bills, takes payments, workers and stock of their rigs. Cannot change rates or the team.' },
+    office: { icon: 'building-2', art: 'worker-office', title: 'Office staff', text: 'Works from the office on every rig, but only on what the owner ticks (bills, reports, workers, stock).' },
+    viewer: { icon: 'shield-check', art: 'shield', title: 'View only', text: 'Partner or auditor. Sees and downloads what the owner ticks. Cannot add, change or delete anything.' },
     // Retired role (migration 0014 made drivers managers); kept so an old invitation still shows.
     driver: { icon: 'clipboard-list', title: 'Manager', text: 'Runs their rig: makes bills, takes payments, workers and stock of their rigs. Cannot change rates or the team.' },
-    owner: { icon: 'crown', title: 'Owner / Partner', text: 'Full access: all rigs, all bills, rates, team and settings.' }
+    owner: { icon: 'crown', art: 'medal', title: 'Owner / Partner', text: 'Full access: all rigs, all bills, rates, team and settings.' }
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -174,7 +175,7 @@ function showCard(app, iv, phoneHasCompany) {
                 el('span', { class: `tt-tile is-${iv.role}` }, [icon(info.icon)]),
                 el('div', {}, [el('strong', { text: info.title }), el('span', { text: info.text })])
             ]),
-            iv.role !== 'owner' && iv.role !== 'office' ? el('p', { class: 'iv-rigs' }, [el('b', { text: 'Rig: ' }), rigs.length ? rigNames(rigs, { show: 4 }) : 'chosen by the owner later']) : null,
+            iv.role !== 'owner' && iv.role !== 'office' && (iv.role !== 'viewer' || rigs.length) ? el('p', { class: 'iv-rigs' }, [el('b', { text: 'Rig: ' }), rigs.length ? rigNames(rigs, { show: 4 }) : 'chosen by the owner later']) : null,
             myCompany ? el('p', { class: 'iv-note', text: `Your own company "${myCompany}" stays safe in the cloud. You can switch between the two in Settings.` }) : null,
             error,
             el('div', { class: 'sw-actions' }, [rejectBtn, acceptBtn]),

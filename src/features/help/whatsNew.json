@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.113.0",
+        "date": "2026-12-23",
+        "headline": "View only for your partner or auditor",
+        "items": [
+            {
+                "icon": "eye",
+                "title": "View only",
+                "text": "Menu, Team, App users, Add person. Choose View only and tick what they can see: bills, reports, expenses, staff, stock. They cannot add, change or delete."
+            },
+            {
+                "icon": "users-round",
+                "title": "Stop it any time",
+                "text": "Tap their name in App users to see when they last opened the app, change what they see, or stop access."
+            }
+        ]
+    },
+    {
         "version": "2.112.0",
         "date": "2026-12-23",
         "headline": "4.75\" rates and several bores in one bill",
