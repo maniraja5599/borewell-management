@@ -49,7 +49,8 @@ await step('L3 a toast with DrillRig shows the logo; typing boxes stay words', a
     const t = await app(() => !!document.querySelector('.toast .dr-logo, [class*="toast"] .dr-logo'));
     check('L3 toast logo', t);
     await p.screenshot({ path: `${OUT}/logo-toast.png` });
-    const box = await app(() => { const i = document.getElementById('brandCompanyName'); return i ? i.value : 'none'; });
+    await app(() => window.boreBillApp.openCompanyPart('name')); await wait(300);
+    const box = await app(() => { const i = document.getElementById('cpName'); return i ? i.value : 'dr-logo: no box'; });
     check('L3b company-name box keeps plain text', !/dr-logo/.test(box), box);
 });
 

@@ -39,6 +39,7 @@ export function groupOf(e) {
     if (e.type === 'diesel') return 'diesel';
     if (e.type === 'wage' || e.type === 'advance') return 'wages';
     const c = String(e.category || '');
+    if (c === 'diesel_bunk') return 'diesel'; // diesel taken on credit, paid now
     if (c === 'loan_emi') return 'emi';
     if (c === 'vehicle_papers') return 'papers';
     if (c === 'vehicle_service' || c === 'service' || c === 'spares') return 'service';

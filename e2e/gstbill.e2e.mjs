@@ -46,8 +46,8 @@ await step('G1 GST without the business GSTIN opens "Add your GSTIN first"', asy
     }
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(200);
     await app(() => document.querySelector('.gg-save').click()); await wait(600);
-    const r2 = await app(() => ({ on: document.getElementById('gstEnabledToggle').checked, gstin: window.boreBillApp.brand.gstNumber, box: document.getElementById('brandGstNumber').value, sheet: !!document.querySelector('.tt-sheet') }));
-    check('G1c saved in Menu › Company, GST turned on', r2.on && r2.gstin === '33ABCDE1234F1Z7' && r2.box === '33ABCDE1234F1Z7' && !r2.sheet, r2);
+    const r2 = await app(() => ({ on: document.getElementById('gstEnabledToggle').checked, gstin: window.boreBillApp.brand.gstNumber, sheet: !!document.querySelector('.tt-sheet') }));
+    check('G1c saved in Menu › Company, GST turned on', r2.on && r2.gstin === '33ABCDE1234F1Z7' && !r2.sheet, r2);
 });
 
 await step('G2 same state: CGST + SGST, place of supply = bore site state', async () => {

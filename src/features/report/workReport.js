@@ -6,6 +6,7 @@
 //   per bit / hammer: feet in the period and in its life, mm wear bore by bore, cost per foot, warnings
 //   finished and sold lists: life used, cost, scrap amount
 import { toolUsage, toolWarning, lastMm } from '../work/workMath.js';
+import { feetBefore } from '../tools/toolLife.js';
 import { toolName, shortDate } from '../tools/toolsMath.js';
 import { workerLabel } from '../workers/workersMath.js';
 
@@ -83,7 +84,7 @@ export function workReport({ invoices = [], allBills = [], tools = [], workers =
     const inPeriod = toolUsage(invoices);
     const toolRows = (tools || []).filter(Boolean).map((t) => {
         const u = life[t.id];
-        const feet = u?.feet || 0;
+        const feet = (u?.feet || 0) + feetBefore(t);
         const price = n(t.price);
         const scrap = t.status === 'sold' ? n(t.soldAmount) : 0;
         const nowMm = t.tool === 'bit' ? lastMm(t, life) : null;

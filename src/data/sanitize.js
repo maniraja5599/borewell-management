@@ -85,8 +85,8 @@ export function sanitizeList(list, idPrefix = 'item') {
  * objects, and a list with nothing wrong as the same list.
  */
 const TEXT_FIELDS = ['billDate', 'date', 'name', 'custName', 'custPhone', 'custLocation', 'phone', 'billNo', 'status', 'type', 'dealer', 'from', 'purchasedOn', 'finishedOn', 'code', 'note', 'number'];
-const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers']; // papers = [{ key, till }] (unitMath.js)
-const OBJECT_FIELDS = ['opening', 'work'];
+const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers', 'rigLog', 'pauses', 'own', 'tankReads']; // papers = [{ key, till }] (unitMath.js)
+const OBJECT_FIELDS = ['opening', 'work', 'away'];
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 export function repairRecord(name, v) {
     if (!isObj(v)) return null;

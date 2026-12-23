@@ -30,7 +30,7 @@ export class PhoneMixin {
         } catch (e) { /* ignore */ }
 
         if (syncAllSelects) {
-            ['crmCustCountryCode', 'waPreviewCountryCode', 'brandPhoneCountryCode'].forEach(selId => {
+            ['crmCustCountryCode', 'waPreviewCountryCode'].forEach(selId => {
                 const sel = document.getElementById(selId);
                 if (sel && sel.value !== meta.code) {
                     sel.value = meta.code;

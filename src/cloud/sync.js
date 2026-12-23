@@ -709,6 +709,9 @@ export function resetSyncBaseline() {
     if (ctx) { ctx.again = true; scheduleSync(500); }
 }
 
+/** Signed in, and this phone's lists are being downloaded from the start: they are not complete now. */
+export function isReloading() { return Boolean(ctx?.state) && !ctx.state.lastRev; }
+
 export function getSyncInfo() {
     const st = ctx?.state || loadState();
     return st ? { companyName: st.companyName, role: st.role, lastSyncAt: st.lastSyncAt, companyId: st.companyId, userId: st.userId } : null;
@@ -760,4 +763,3 @@ export async function setStartNumber(docType, next) {
 }
 
 // Exposed for tests / debugging.
-export const __internal = { readLocal, recordKey };

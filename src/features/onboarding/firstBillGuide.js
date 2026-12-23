@@ -87,7 +87,7 @@ export function initFirstBillGuide(app) {
                 if (shown) return;
                 app.switchTab('tab-brand');
                 app.switchSettingsView?.('set-view-company');
-                setTimeout(() => document.getElementById('brandCompanyName')?.focus(), 300);
+                setTimeout(() => app.openCompanyPart?.('name'), 300);
             });
         } else if (id === 'rates') {
             set(RATES_SEEN_KEY);

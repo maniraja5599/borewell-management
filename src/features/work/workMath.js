@@ -11,6 +11,9 @@
 //
 // Usage (feet per bit / hammer, mm history) is worked out from all bills, never stored twice.
 
+import { seesRig } from '../../cloud/access.js';
+import { unseen } from '../../cloud/moved.js';
+
 const num = (v) => {
     if (v === '' || v === null || v === undefined) return null;
     const n = Number(v);
@@ -128,9 +131,11 @@ export function toolUsage(bills) {
 }
 
 /** The bit's latest measured size: last work entry, else its new size. */
-export function lastMm(tool, usage) {
+export function lastMm(tool, usage, sees = seesRig) {
     const m = usage?.[tool?.id]?.mm;
-    const used = m && m.length ? m[m.length - 1] : null;
+    let used = m && m.length ? m[m.length - 1] : null;
+    // Its size when it left a rig whose bills this phone cannot see (cloud/moved.js).
+    for (const a of unseen(tool, sees)) if (num(a.mm) !== null && (!used || String(a.day) > String(used.day))) used = { day: a.day, mm: num(a.mm) };
     // Sharpened on or after its last bore (Bits & Hammers → Sharpened, 16 Dec 2026): that size counts.
     const sh = (tool?.sharpens || []).filter((x) => x && num(x.mmAfter) !== null).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     if (sh && (!used || String(sh.date) >= String(used.day))) return num(sh.mmAfter);
@@ -139,27 +144,31 @@ export function lastMm(tool, usage) {
 
 /**
  * A bit's life, start to end (owner 19 Dec 2026): bought, every point (bill, feet, size used and
- * the change from the point before), old size notes, dealer visits. Oldest first.
+ * the change from the point before), old size notes, dealer visits, moves to another rig ('away' = all its
+ * points on a rig before that this phone cannot see, in one line). Oldest first.
  * points = toolPoints(bills)[bit.id]. No "sharpen": the app only compares sizes.
  */
-export function bitHistory(tool, points = []) {
+export function bitHistory(tool, points = [], sees = seesRig) {
     const ev = [];
     if (tool?.purchasedOn || tool?.newMm) ev.push({ kind: 'bought', day: tool.purchasedOn || '', mm: num(tool.newMm), price: num(tool.price) });
     for (const s of tool?.sharpens || []) if (s && num(s.mmAfter) !== null) ev.push({ kind: 'size', day: s.date, mm: num(s.mmAfter) });
     for (const p of points) ev.push({ kind: 'point', day: p.day, billNo: p.billNo, ft: p.ft, mm: p.mm });
+    for (const a of unseen(tool, sees)) ev.push({ kind: 'away', day: a.day || '', ft: num(a.ft) || 0, bores: num(a.bores) || 0, mm: num(a.mm) });
     for (const d of tool?.dealerLog || []) {
         ev.push({ kind: 'sent', day: d.sentOn, problem: d.problem, to: d.to, mm: d.mm });
         if (d.result) ev.push({ kind: d.result, day: d.resultOn, amount: num(d.amount) });
     }
-    const order = { bought: 0, size: 1, point: 2, sent: 3, repaired: 4, rejected: 4, refund: 4 };
+    (tool?.rigLog || []).forEach((m, i, log) => ev.push({ kind: 'moved', day: m.until, rigId: log[i + 1]?.rigId || tool.rigId }));
+    const order = { bought: 0, size: 1, away: 2, point: 2, sent: 3, repaired: 4, rejected: 4, refund: 4, moved: 5 };
     ev.sort((a, b) => String(a.day).localeCompare(String(b.day)) || order[a.kind] - order[b.kind]);
     let prev = null; let n = 0;
     for (const e of ev) {
+        if (e.kind === 'away') n += e.bores;
         if (e.kind === 'point') {
             n += 1; e.n = n;
             e.change = e.mm !== null && e.mm !== undefined && prev !== null ? Math.round((e.mm - prev) * 2) / 2 : null;
         }
-        if ((e.kind === 'point' || e.kind === 'bought' || e.kind === 'size') && e.mm !== null && e.mm !== undefined) prev = e.mm;
+        if (['point', 'bought', 'size', 'away'].includes(e.kind) && e.mm !== null && e.mm !== undefined) prev = e.mm;
     }
     return ev;
 }
@@ -252,7 +261,9 @@ export function boreSpeed(work, snap) {
  * Hour meter close of the rig's bore just BEFORE this bill (so filling an old bill late still
  * starts from the right reading). Falls back to null.
  */
-export function closingBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
+export const closingBefore = (bills, bill, opts) => closeBefore(bills, bill, opts)?.value ?? null;
+/** The same with its day: { value, day } or null. */
+export function closeBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
     const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
     const mine = keyOf(bill);
     const rig = rigOf(bill);
@@ -262,9 +273,9 @@ export function closingBefore(bills, bill, { rigOf = (b) => b.rigId || null } = 
         if (rigOf(b) !== rig) continue;
         const k = keyOf(b);
         if (k > mine) continue;
-        if (!best || k > best.key) best = { key: k, value: Number(b.work.compEnd) };
+        if (!best || k > best.key) best = { key: k, value: Number(b.work.compEnd), day: billDay(b) };
     }
-    return best ? best.value : null;
+    return best ? { value: best.value, day: best.day } : null;
 }
 
 /** The latest work details on the rig before this bill (to tick the same operator / bit / hammer). */

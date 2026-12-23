@@ -1,7 +1,7 @@
 {
   "name": "drillrig-borewell-billing",
   "private": true,
-  "version": "2.110.0",
+  "version": "2.111.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,7 +35,8 @@
     "e2e:agentflow": "node e2e/agentflow.e2e.mjs",
     "e2e:xss": "node e2e/xss.e2e.mjs",
     "e2e:admin": "node e2e/admin.e2e.mjs",
-    "e2e:care": "node e2e/care.e2e.mjs"
+    "e2e:care": "node e2e/care.e2e.mjs",
+    "e2e:tenrigs": "node e2e/run-all.mjs tenrigs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.13",

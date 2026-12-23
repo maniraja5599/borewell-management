@@ -4,7 +4,7 @@
 // 15 Dec 2026 (owner pick P1): new purchases are a purchase bill (buyBill.js); price at each dealer;
 // brands as a best-value medal list. 22 Dec 2026: the Distributors tab became the Dealers page (dealers/).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, visibleRigs, getCurrentRig, lockedText, currentUser, rigById } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill, rowIcons } from '../../ui/sheet.js';
@@ -13,11 +13,14 @@ import { todayYmd } from '../workers/workersMath.js';
 import {
     TOOL_KINDS, TOOL_SIZES, NEW_BIT_MM, STATUS, toolLimits, makeTool, finishTool, sellTool, reuseTool,
     toolName, toolLine, toolSummary, knownBrands, shortDate, BIT_PROBLEMS, WARN_MM_CHIPS, PAUSED,
-    parkTool, sendToDealer, dealerAnswer, openDealer
+    parkTool, sendToDealer, dealerAnswer, openDealer, moveTool
 } from './toolsMath.js';
+import { billDay } from '../stock/stockMath.js';
 import { cachedToolUsage, lastMm, bitHistory, toolPoints } from '../work/workMath.js';
 import { toolFeet, lifeInfo, brandStats } from './toolLife.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
+import { wasOnRig, withAway } from '../../cloud/moved.js';
+import { toolAway } from '../units/movedSync.js';
 import { openBuyBill, dealersOf, canExpense } from './buyBill.js';
 import { lastPrices, bestValue, linkedExpense, takeOffExpense } from './buyMath.js';
 import { dealersSub, openDealers } from '../dealers/dealersUI.js';
@@ -115,11 +118,14 @@ export function saveTools(app, list) {
 }
 
 const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud yet)
+
+/** Is this bill a bore of this bit / hammer: made on the rig it was on that day? The ONE rule for every feet count. */
+export const billOfTool = (b, t) => t.rigId === LOCAL_RIG || (!multiRig() && !t.rigLog?.length) || wasOnRig(t, billRigId(b), billDay(b));
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 /**
  * kind: 'bit' | 'hammer' = only that one (Stock has a Bits card and a Hammers card, owner 19 Dec 2026);
- * none = both (Rig work tile, old links).
+ * none = both (old links).
  */
 export function openTools(app, { add = false, rigId: startRig, kind: only = null } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Bits and hammers')); return; }
@@ -227,6 +233,7 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
     // ---- What happened to it (owner 19 Dec 2026). Bit: Send to dealer / Kept in godown / Life over /
     // Sold as scrap. Hammer: Kept in godown / Handed over to office / Life over / Sold as scrap.
     // Godown or office → only Life over / Sold as scrap here (Back to use is below).
+    // More than one rig: also Move to another rig (from the godown: Use on another rig).
     function actionForm(t) {
         const uid = t.id.slice(-6);
         const st = t.status || 'active';
@@ -235,6 +242,8 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
             ? (bit ? [['dealer', 'Send to dealer'], ['godown', 'Kept in godown'], ['life', 'Life over'], ['scrap', 'Sold as scrap']]
                 : [['godown', 'Kept in godown'], ['office', 'Handed over to office'], ['life', 'Life over'], ['scrap', 'Sold as scrap']])
             : [...(bit ? [['dealer', 'Send to dealer']] : []), ['life', 'Life over'], ['scrap', 'Sold as scrap']]).map(([key, lbl]) => ({ key, label: lbl }));
+        const others = rigs.filter((r) => r.id !== t.rigId);
+        if (others.length) opts.push({ key: 'move', label: st === 'active' ? 'Move to another rig' : 'Use on another rig' });
         let pick = '';
         let problem = '';
         const box = el('div', { class: 'tt-block' });
@@ -267,6 +276,16 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
                     btn('Life over', { kind: 'pri', ic: 'flag', cls: 'tt-wide', onclick: () => done(finishTool(t, { date: date.value, reason: ['Life over', note.value.trim()].filter(Boolean).join(' · ') }), `${toolName(t)} ended.`) }));
             } else if (pick === 'scrap') {
                 kids.push(sellForm(t));
+            } else if (pick === 'move') {
+                let to = '';
+                const go = btn('Move', { kind: 'pri', ic: 'check', cls: 'tt-wide', onclick: () => {
+                    const r = moveTool(t, { rigId: to, date: date.value });
+                    if (r.error) { fail(r.error); return; }
+                    done(withAway(r.tool, toolAway(r.tool, app.history)), `${toolName(t)} is on ${rigs.find((x) => x.id === to)?.name || 'the other rig'} now.`);
+                } });
+                kids.push(el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'To which rig?' }),
+                    rigPick(`tlMove${uid}`, others.map((r) => ({ key: r.id, label: r.name })), to, (k) => { to = k; err.hidden = true; }, { title: 'Choose the rig' })]),
+                field(date.id, 'From', date, 'Bores from this day count on the new rig. The feet it ran before stay with it.'), go);
             }
             box.replaceChildren(...kids);
             paintIcons();
@@ -415,7 +434,6 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         if (bit && mmNow !== null) parts.unshift(`${mmNow} mm`);
         return parts.filter(Boolean).join(' · ');
     }
-    const sameRig = (b, t) => t.rigId === LOCAL_RIG || !multiRig() || billRigId(b) === t.rigId;
     /** Hammer: services + due line + "Serviced"; bit: sharpenings + "Sharpened" (owner 5-B). */
     function careBlock(t) {
         const st = t.status || 'active';
@@ -424,7 +442,7 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         const recs = t.services || [];
         if (st !== 'active' && !recs.length) return null;
         const every = limits.hammerServiceFt;
-        const since = hammer ? feetSinceService(t, app.history, { sameRig }) : 0;
+        const since = hammer ? feetSinceService(t, app.history, { sameRig: billOfTool }) : 0;
         const last = hammer ? lastService(t) : null;
         const due = hammer && st === 'active' && every > 0 && since >= every;
         const recLine = (r) => el('li', {}, [
@@ -482,6 +500,8 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
             if (e.kind === 'sent') return [`Sent to dealer · ${e.problem}${e.to ? ` · ${e.to}` : ''} · ${shortDate(e.day)}`, e.mm ? `${e.mm} mm` : ''];
             if (e.kind === 'repaired') return [`Repaired, given back · ${shortDate(e.day)}`, e.amount ? inr(e.amount) : '₹0'];
             if (e.kind === 'refund') return [`Refund · ${shortDate(e.day)}`, inr(e.amount)];
+            if (e.kind === 'away') return [`On another rig before · ${e.bores} point${e.bores === 1 ? '' : 's'} · ${e.ft.toLocaleString('en-IN')} ft${e.day ? ` · till ${shortDate(e.day)}` : ''}`, e.mm !== null ? `${e.mm} mm` : ''];
+            if (e.kind === 'moved') return [`Moved to ${rigById(e.rigId)?.name || 'another rig'} · ${shortDate(e.day)}`, ''];
             return [`Dealer said no · ${shortDate(e.day)}`, ''];
         };
         const rows = ev.slice(-30).map((e) => { const [a, b] = line(e); return el('li', { class: `tl-ev is-${e.kind}` }, [el('span', { text: a }), el('strong', { text: b })]); });
@@ -501,13 +521,16 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
         const extra = st === 'finished' ? `Ended ${shortDate(t.finishedOn)}${t.finishReason ? ` · ${t.finishReason}` : ''}`
             : st === 'sold' ? `Sold ${shortDate(t.soldOn)} for ${inr(t.soldAmount)}${t.buyer ? ` · ${t.buyer}` : ''}`
                 : st === 'dealer' && dl ? `At dealer since ${shortDate(dl.sentOn)} · ${dl.problem}`
-                    : PAUSED.includes(st) ? `${STATUS[st]} since ${shortDate(t.pausedOn)}` : '';
+                    : PAUSED.includes(st) ? `${STATUS[st]} since ${shortDate(t.pausedOn)}`
+                        : t.rigLog?.length ? `from ${rigById(t.rigLog.at(-1).rigId)?.name || 'another rig'} on ${shortDate(t.rigLog.at(-1).until)}` : '';
         const it = item({
             avatar: (() => { const sp = el('span', { class: `tt-avatar is-tool is-${t.tool} is-3d`, 'aria-hidden': 'true' }); sp.innerHTML = svg3d(t.tool === 'bit' ? 'drill' : 'hammer', 30); return sp; })(),
             title: toolName(named),
-            subText: [usageLine(t), toolLine(t), extra].filter(Boolean).join(' · '),
+            cls: 'is-wrap2 is-2lines',
+            subText: [usageLine(t), extra, toolLine(t)].filter(Boolean).join(' · '), // what matters now comes first: a closed row shows two lines
             icons: { what: t.tool, edit: st === 'active', del: isOwnerOrLocal() },
-            pill: st === 'dealer' ? pill('Pending', 'is-warn') : warn ? pill(t.tool === 'bit' ? 'Warning size' : 'Past its feet', 'is-warn') : (t.tool === 'hammer' && st === 'active' && limits.hammerServiceFt > 0 && feetSinceService(t, app.history, { sameRig }) >= limits.hammerServiceFt) ? pill('Service due', 'is-warn') : pill(st === 'active' ? (t.tool === 'bit' ? 'Bit' : 'Hammer') : STATUS[st], st === 'active' ? 'is-ok' : st === 'sold' ? 'is-muted' : 'is-warn'),
+            pill: st === 'dealer' ? pill('Pending', 'is-warn') : warn ? pill(t.tool === 'bit' ? 'Warning size' : 'Past its feet', 'is-warn') : (t.tool === 'hammer' && st === 'active' && limits.hammerServiceFt > 0 && feetSinceService(t, app.history, { sameRig: billOfTool }) >= limits.hammerServiceFt) ? pill('Service due', 'is-warn')
+                : st === 'active' ? (only ? null : pill(t.tool === 'bit' ? 'Bit' : 'Hammer', 'is-ok')) : pill(STATUS[st], st === 'sold' ? 'is-muted' : 'is-warn'), // on the Bits page every row is a bit
             bodyKids: () => [
                 warn ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: `${warn}.` })]) : null,
                 t.tool === 'bit' ? historyBlock(t) : null,
@@ -602,11 +625,11 @@ export function openTools(app, { add = false, rigId: startRig, kind: only = null
 
     function render() {
         usage = cachedToolUsage(app.history, app._bigListVersion || 0);
-        feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === LOCAL_RIG || !multiRig() || billRigId(b) === t.rigId });
+        feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
         limits = toolLimits(app.brand);
         points = toolPoints(app.history);
         const forRig = readTools().filter((t) => (rigId === LOCAL_RIG ? true : t.rigId === rigId) && (!only || t.tool === only));
-        const s = toolSummary(forRig);
+        const s = toolSummary(readTools().filter((t) => t && (!only || t.tool === only)), { rigId: rigId === LOCAL_RIG ? null : rigId });
         const rigLabel = rigs.find((r) => r.id === rigId)?.name;
         const inUseTxt = only === 'bit' ? `${s.bitsInUse} in use` : only === 'hammer' ? `${s.hammersInUse} in use`
             : `${s.bitsInUse} bit${s.bitsInUse === 1 ? '' : 's'} and ${s.hammersInUse} hammer${s.hammersInUse === 1 ? '' : 's'} in use`;

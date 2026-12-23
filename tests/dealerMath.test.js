@@ -145,3 +145,26 @@ describe('dealers: bulk and broken data', () => {
         expect(dealerBooks()).toEqual([]);
     });
 });
+
+describe('dealer kinds, last used first, diesel on credit (23 Dec 2026)', () => {
+    const cash = [
+        { id: 'a', type: 'diesel', date: '2026-12-02', litres: 100, bunk: 'KP Bunk', amount: 0, dueAmount: 9500, payLater: true },
+        { id: 'b', type: 'diesel', date: '2026-12-03', litres: 50, bunk: 'KP Bunk', amount: 4750, paidBy: 'cash' },
+        { id: 'c', type: 'diesel', date: '2026-12-03', litres: 50, bunk: 'Support lorry', source: 'vehicle', amount: 0 }
+    ];
+    it('a bunk is a dealer: owes only the fill on credit; diesel from a vehicle is not a purchase', () => {
+        const books = dealerBooks({ cash });
+        expect(books.map((b) => b.name)).toEqual(['KP Bunk']);
+        expect(books[0]).toMatchObject({ due: 9500, sells: ['diesel'] });
+        expect(dealerBooks({ cash: [...cash, { id: 'p', type: 'expense', amount: 9500, date: '2026-12-20', dealer: 'kp bunk', dealerPay: true }] })[0].due).toBe(0);
+    });
+    it('the shop used last comes first, a hidden one keeps its mark', () => {
+        const tools = [{ id: 't1', tool: 'bit', from: 'Old', purchasedOn: '2026-01-05', price: 1 }, { id: 't2', tool: 'bit', from: 'New', purchasedOn: '2026-12-22', price: 1 }];
+        const books = dealerBooks({ cash, tools, dealers: [{ id: 'd', name: 'Old', hidden: true, sells: ['spare'], createdAt: '2026-01-01T00:00:00Z' }] });
+        expect(books.map((b) => b.name)).toEqual(['New', 'KP Bunk', 'Old']);
+        expect(books[2]).toMatchObject({ hidden: true, sells: ['tool', 'spare'] });
+    });
+    it('the form keeps the kinds and drops unknown ones', () => {
+        expect(makeDealer({ name: 'X', sells: ['diesel', 'zzz', 'pipe'] }).dealer.sells).toEqual(['pipe', 'diesel']);
+    });
+});

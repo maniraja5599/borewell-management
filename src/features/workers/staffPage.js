@@ -2,12 +2,14 @@
 // at work today and wages to pay, "+ Add staff" and "Mark today" on top, then every person with
 // today's mark and their money (orange = advance left, green = to pay). Tap a name → their page
 // (staffPerson.js). Inactive people fold at the bottom, then (owner) company cash with each manager.
+// More rigs (23 Dec 2026): "All" shows the people rig by rig, the numbers on top are of the rig picked,
+// "Mark today" opens that rig, and a long list has a search box.
 // Add staff = the one staff form; Mark today = the Attendance & wages page (one editor per value).
 import { can, visibleRigs, isOwnerOrLocal, getRole } from '../../cloud/access.js';
-import { el, openSheet, btn } from '../../ui/sheet.js';
+import { el, openSheet, btn, input, label } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { readWorkers, openAddStaff } from './workersUI.js';
+import { readWorkers, openAddStaff, groupByRig, fixSameCodes } from './workersUI.js';
 import { openAttendance, readAttendance } from './attendanceUI.js';
 import { readCash, staffCashPart } from '../cash/cashUI.js';
 import { daySummary, isActive, marksOn, ledger, byWorker, STATUSES } from './attendanceMath.js';
@@ -20,9 +22,11 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 /** Saved lists that change the Staff numbers. */
 export const STAFF_KEYS = [STORAGE_KEYS.workers, STORAGE_KEYS.attendance, STORAGE_KEYS.cash];
 
-/** Numbers for the tile and the popup: { active, atWork, unmarked, toPay }. */
-export function staffToday() {
-    const active = readWorkers().filter(isActive);
+const SEARCH_FROM = 9; // a list this long gets a search box
+
+/** Numbers for the tile and the popup: { active, atWork, unmarked, toPay }. here(worker): only these people. */
+export function staffToday(here = () => true) {
+    const active = readWorkers().filter((w) => isActive(w) && here(w));
     const att = readAttendance();
     const day = daySummary(active, att, todayYmd());
     const cash = readCash();
@@ -44,6 +48,8 @@ export function openStaff(app) {
     if (!can('workers')) return null;
     if (open?.body.isConnected) return open;
     let place = 'all';
+    let query = '';
+    fixSameCodes(app);
     const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
     const onChange = () => { try { render(); } catch { /* ignore */ } };
     const onSaved = (e) => { if (STAFF_KEYS.includes(e.detail?.key)) onChange(); };
@@ -70,8 +76,13 @@ export function openStaff(app) {
         ]);
     }
 
+    // One box for the whole time the popup is open: typing redraws only the list, never the box.
+    const find = input('sfFind', { type: 'search', placeholder: 'Search name, ID or mobile', 'aria-label': 'Search staff' });
+    const people = el('div', { class: 'sf-list' });
+    let drawPeople = () => {};
+    find.addEventListener('input', () => { query = find.value.trim().toLowerCase(); drawPeople(); });
+
     function render() {
-        const s = staffToday();
         const all = readWorkers();
         const att = readAttendance();
         const cash = readCash();
@@ -83,10 +94,23 @@ export function openStaff(app) {
         const places = rigs.length ? [{ key: 'all', label: `All ${all.filter(isActive).length}` }, ...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo && all.some((w) => !w.rigId) ? [{ key: 'office', label: 'Office' }] : [])] : [];
         if (!places.some((p) => p.key === place)) place = 'all';
         const here = (w) => place === 'all' || (place === 'office' ? !w.rigId : w.rigId === place);
+        const s = staffToday(here);
         const active = all.filter((w) => isActive(w) && here(w));
         const left = all.filter((w) => !isActive(w) && here(w));
         const pct = s.active ? Math.round((s.atWork / s.active) * 100) : 0;
-        const advOut = all.filter(isActive).reduce((sum, w) => sum + Math.max(0, -bal.get(w.id)), 0);
+        const advOut = active.reduce((sum, w) => sum + Math.max(0, -bal.get(w.id)), 0);
+        const long = active.length >= SEARCH_FROM;
+        if (!long) { query = ''; find.value = ''; }
+        const row = (w) => person(w, marks, bal.get(w.id));
+        drawPeople = () => {
+            const hit = query ? active.filter((w) => `${w.name} ${w.code || ''} ${w.phone || ''}`.toLowerCase().includes(query)) : active;
+            // With more rigs "All" is shown rig by rig: two people called Ravi are never mixed up.
+            const groups = place === 'all' && rigs.length > 1 ? groupByRig(hit) : [['', hit]];
+            people.replaceChildren(...(hit.length
+                ? groups.flatMap(([name, list]) => [name ? label(name, list.length) : null, el('div', { class: 'sf-people' }, list.map(row))]).filter(Boolean)
+                : [el('p', { class: 'tt-empty', text: query ? 'Nobody with this name.' : all.length ? 'Nobody here.' : 'No staff yet. Tap Add staff: name and mobile are enough.' })]));
+            paintIcons();
+        };
         sheet.setSub(all.length ? `${s.active} working · tap a name to open` : 'Add your operators, drivers and helpers');
         sheet.body.replaceChildren(...[
             el('section', { class: 'sf-today', 'aria-label': 'Today' }, [
@@ -98,24 +122,24 @@ export function openStaff(app) {
                 el('div', { class: 'sf-stat' }, [
                     el('small', { text: 'Wages to pay' }),
                     el('strong', { text: inr(s.toPay) }),
-                    el('span', { class: 'sf-note', text: advOut ? `${inr(advOut)} advance with staff` : s.unmarked && s.active ? `${s.unmarked} not marked today` : 'All marked today' })
+                    el('span', { class: 'sf-note', text: advOut ? `${inr(advOut)} advance with staff` : !s.active ? 'No staff here' : s.unmarked ? `${s.unmarked} not marked today` : 'All marked today' })
                 ])
             ]),
             el('div', { class: 'sf-top-acts' }, [
                 btn('Add staff', { kind: 'pri', ic: 'user-plus', onclick: () => openAddStaff(app, { rigId: place !== 'all' && place !== 'office' ? place : null }) }),
-                s.active ? btn('Mark today', { kind: 'soft', ic: 'check', onclick: () => openAttendance(app) }) : null
+                s.active ? btn('Mark today', { kind: 'soft', ic: 'check', onclick: () => openAttendance(app, { place }) }) : null
             ].filter(Boolean)),
             places.length > 2 ? rigPick('sfPlace', places, place, (v) => { place = v; render(); }, { title: 'Show staff of' }) : null,
-            active.length ? el('div', { class: 'sf-people' }, active.map((w) => person(w, marks, bal.get(w.id))))
-                : el('p', { class: 'tt-empty', text: all.length ? 'Nobody here.' : 'No staff yet. Tap Add staff: name and mobile are enough.' }),
+            long ? find : null,
+            people,
             left.length ? el('details', { class: 'tt-fold tt-card sf-left' }, [
                 el('summary', {}, [el('span', { class: 'tt-tile is-grey' }, [icon('user-x')]), el('span', { class: 'tt-fold-title', text: `Inactive (${left.length})` }), el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])]),
                 el('div', { class: 'tt-fold-body sf-people' }, left.map((w) => person(w, marks, bal.get(w.id))))
             ]) : null,
             // company cash with each manager + Give cash (Expenses C, owner 18 Dec 2026)
-            staffCashPart(app)
+            place === 'office' ? null : staffCashPart(app, { rigId: place === 'all' ? null : place })
         ].filter(Boolean));
-        paintIcons();
+        drawPeople();
     }
     render();
     return sheet;

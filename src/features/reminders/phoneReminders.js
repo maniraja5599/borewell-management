@@ -67,13 +67,14 @@ export function collectItems(today = todayYmd(), doc = document) {
     }
     try {
         const list = readVehicles();
-        const rigs = unitRigs().map((r) => r.id);
-        for (const x of papersDue(list, rigs, today)) {
+        const rigs = unitRigs();
+        const whose = (x) => (rigs.length > 1 ? [rigs.find((r) => r.id === x.rigId)?.name, x.v.number].filter(Boolean).join(' · ') : '');
+        for (const x of papersDue(list, rigs.map((r) => r.id), today)) {
             if (x.state !== 'ok' || x.days > 120) continue; // due / expired ones are already on the card
             out.push({
                 kind: 'papers',
                 title: `${x.paper.label.replace(' (fitness)', '')} · ${vehicleTitle(x.v, list)}`.slice(0, 80),
-                text: `Due ${shortYmd(x.paper.till, true)}`,
+                text: [`Due ${shortYmd(x.paper.till, true)}`, whose(x)].filter(Boolean).join(' · ').slice(0, 200),
                 on: addDays(x.paper.till, -15), until: addDays(x.paper.till, 30)
             });
             if (out.length >= 30) break;

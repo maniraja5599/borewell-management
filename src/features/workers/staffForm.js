@@ -6,12 +6,14 @@
 //   contact, blood group, date of birth, your own field).
 // Logic and checks: workersMath.makeWorker.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { getRole, visibleRigs } from '../../cloud/access.js';
+import { getRole, visibleRigs, rigById } from '../../cloud/access.js';
 import { el, btn, field, input, seg } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { WORKER_TYPES, EXTRA_FIELDS, makeWorker, wageEntryOn, todayYmd } from './workersMath.js';
 import { PAY_CYCLES, payCycleOf } from './attendanceMath.js';
+import { rigKey } from '../../cloud/moved.js';
+import { movedStaff } from '../units/movedSync.js';
 
 export const readWorkers = () => storage.getList(STORAGE_KEYS.workers) || [];
 
@@ -65,7 +67,19 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
 
     // Rig: the rigs this person may use (managers keep staff on their own rigs).
     const rigBox = el('div', { class: 'sf-rigs' });
+    const moveHint = el('p', { class: 'tt-hint sf-move', hidden: true });
+    const newRig = () => (type === 'office' && !manager ? null : rigId || null);
+    /** Another rig picked for someone who is here already: say from when, and that their money goes along. */
+    function paintMove() {
+        const moves = Boolean(existing) && rigKey(existing.rigId) !== rigKey(newRig());
+        moveHint.hidden = !moves;
+        if (moves) moveHint.textContent = `From today. Days before stay with ${existing.rigId ? rigById(existing.rigId)?.name || 'the old rig' : 'Office'}; the advance or salary still open goes along.`;
+    }
     function paintRigs() {
+        drawRigs();
+        paintMove();
+    }
+    function drawRigs() {
         const rigs = visibleRigs();
         // Office staff work in the office: no rig question, saved with no rig (a manager keeps staff on their own rigs).
         if (type === 'office' && !manager) { rigBox.replaceChildren(el('p', { class: 'tt-hint sf-office', text: 'Works in the office. No rig needed. Salary goes under Office.' })); return; }
@@ -75,7 +89,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
         if (!options.some((o) => o.key === rigId)) rigId = options[0]?.key ?? '';
         rigBox.replaceChildren(...[
             rigs.length ? el('span', { class: 'tt-mini', text: 'Rig' }) : null,
-            options.length > 1 ? rigPick(id('Rig'), options, rigId, (v) => { rigId = v; }, { title: 'Works on which rig?' }) : null
+            options.length > 1 ? rigPick(id('Rig'), options, rigId, (v) => { rigId = v; paintMove(); }, { title: 'Works on which rig?' }) : null
         ].filter(Boolean));
     }
     paintRigs();
@@ -114,15 +128,18 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
             const extra = Object.fromEntries(EXTRA_FIELDS.map((f) => [f.key, extraInputs[f.key].value]));
             const own = [...ownList.querySelectorAll('.sf-own-row')].map((r) => { const [l, v] = r.querySelectorAll('input'); return { label: l.value, value: v.value }; });
             const res = makeWorker({
-                name: name.value, type, phone: phone.value, rigId: type === 'office' && !manager ? null : rigId || null,
+                name: name.value, type, phone: phone.value, rigId: newRig(),
                 payKind, amount: amount.value, wageFrom: wageFrom ? wageFrom.value : joined.value, joinedOn: joined.value, payCycle,
                 opening: opening.value, address: address.value, refName: refName.value, refPhone: refPhone.value,
                 aadhaar: aadhaar.value, licence: licence.value, ...extra, own
             }, { existing, workers: list });
             if (res.error) { err.hidden = false; err.textContent = res.error; err.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); return; }
-            const next = existing ? list.map((w) => (w.id === existing.id ? res.worker : w)) : [res.worker, ...list];
+            // Another rig: where they were, what is open there and today's mark go along (units/movedSync.js).
+            const { worker, attendance } = movedStaff(existing, res.worker, { attendance: storage.getList(STORAGE_KEYS.attendance) || [], cash: storage.getList(STORAGE_KEYS.cash) || [] });
+            const next = existing ? list.map((w) => (w.id === existing.id ? worker : w)) : [worker, ...list];
             if (!saveWorkers(app, next)) return;
-            onSaved?.(res.worker, !existing);
+            if (attendance) { if (app?.saveToStorage) app.saveToStorage(STORAGE_KEYS.attendance, attendance); else storage.setList(STORAGE_KEYS.attendance, attendance); }
+            onSaved?.(worker, !existing);
         }
     });
 
@@ -141,6 +158,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
         sec('Work'),
         typeSeg,
         rigBox,
+        moveHint,
         el('span', { class: 'tt-mini', text: 'Pay' }),
         seg(id('Kind'), PAY_KINDS, payKind, (v) => { payKind = v; paintPay(); }),
         el('div', { class: 'tt-fields is-half' }, [

@@ -7,7 +7,7 @@
 // Owner: everything. Manager: their rigs. Office: with the "stock" tick. Only the owner deletes.
 // Nothing here is printed on bills (owner, 11 Dec 2026). Logic: unitMath.js. Styles: units.css.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange, hasRigs } from '../../cloud/access.js';
+import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange, hasRigs, rigBillsText } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d, slot3d } from '../../ui/icons3d.js';
 import { canAddRig, openAddRig, newRigPlanLine, newRigShort } from '../team/addRig.js';
@@ -18,13 +18,15 @@ import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
     LOCAL_RIG, EXTRA_KEYS, allTypes, typeOf, makeType, makeVehicle, makeUnit, unitOf, vehiclesOf,
-    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor, setPapers, papersDue, paperVehicles, setService, serviceVehicles, servicesDue
+    vehicleTitle, readingText, missingItems, setupSteps, remindDate, cardFor, setPapers, papersDue, paperVehicles, setService, serviceVehicles, servicesDue, compressorLeft
 } from './unitMath.js';
 import { setPaperDeps, paperChips, paperBoxes, savePaperBoxes, openPapers, initPapersCard } from './papersUI.js';
 import { setServiceDeps, serviceChips, serviceBoxes, openService, openReadings, initServiceCards } from './serviceUI.js';
 import { setAssetDeps, readAssets, valueBoxes, saveValues, loanBoxes, saveLoan, openMoney, moveValue, initEmiCard } from './assetUI.js';
 import { assetOf } from './assetMath.js';
 import { RIG_TANK, WARN_PCTS, DEFAULT_WARN, cleanTank } from '../stock/dieselMath.js';
+import { movedTank } from './movedSync.js';
+import { rigColor, rigSlot } from '../../ui/rigArt.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -33,13 +35,13 @@ function saveVehicles(app, list) {
     return ok;
 }
 /** Put records in (replace by id). */
-function upsert(app, records) {
-    const list = readVehicles();
+function withRecords(list, records) {
     const byId = new Map(records.map((r) => [r.id, r]));
     const next = list.map((v) => (byId.has(v.id) ? byId.get(v.id) : v));
     for (const r of records) if (!list.some((v) => v.id === r.id)) next.push(r);
-    return saveVehicles(app, next);
+    return next;
 }
+const upsert = (app, records) => saveVehicles(app, withRecords(readVehicles(), records));
 
 /** Save one vehicle record (e.g. a "Tank now" reading from Stock → Diesel). */
 export const putVehicle = (app, v) => upsert(app, [v]);
@@ -53,7 +55,7 @@ function removeVehicle(app, v, onDone) {
     app.confirmDeleteModal({
         title: 'Remove this vehicle?', subtitle: rigName(v.rigId), itemLabel: vehicleTitle(v, readVehicles()),
         message: 'It goes out of this rig with its papers and service reminders. Bills and expenses do not change.', confirmBtnLabel: 'Remove',
-        onConfirm: () => { if (saveVehicles(app, readVehicles().filter((x) => x.id !== v.id))) onDone?.(); }
+        onConfirm: () => { if (saveVehicles(app, withRecords(readVehicles(), compressorLeft(readVehicles(), v)).filter((x) => x.id !== v.id))) onDone?.(); }
     });
 }
 setPaperDeps({ readVehicles, upsert, unitRigs, canSeeVehicles });
@@ -98,8 +100,9 @@ export function openVehicles(app, { rigId = null } = {}) {
         const reads = t.meters.map((m) => readingText(v[m], m)).filter(Boolean).join(' · ');
         const sub = [v.number, reads].filter(Boolean).join(' · ') || 'No details yet';
         const row = item({
-            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true', 'data-art': t.ic }, [icon(t.ic)]),
+            avatar: el('span', { class: 'tt-avatar un-ic', 'aria-hidden': 'true', 'data-art': t.ic, 'data-color': rigColor(v.rigId) }, [icon(t.ic)]),
             title: vehicleTitle(v, list),
+            cls: 'is-wrap2',
             subText: sub,
             pill: t.custom ? el('span', { class: 'tt-pill un-own', text: 'own type' }) : null,
             icons: { what: 'vehicle', onEdit: () => openVehicleEditor(app, { rigId: v.rigId, existing: v }), del: canDelete() },
@@ -123,7 +126,7 @@ export function openVehicles(app, { rigId = null } = {}) {
         const left = missingItems(list, r.id).length;
         return el('div', { class: 'tt-card un-rig' }, [
             el('div', { class: 'un-rig-head' }, [
-                slot3d('tt-tile', 'rig', 30),
+                rigSlot('tt-tile', r, 30),
                 el('div', { class: 'un-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: mine.length === 1 ? '1 vehicle / machine' : `${mine.length} vehicles & machines` })])
             ]),
             el('div', { class: 'tt-list' }, mine.length ? mine.map((v) => vehicleRow(v, list)) : [el('p', { class: 'tt-empty', text: 'Nothing added yet.' })]),
@@ -147,10 +150,10 @@ export function openVehicles(app, { rigId = null } = {}) {
             : dueN ? el('span', { class: 'un-badge', text: `Papers due ${dueN}` })
             : svcN ? el('span', { class: 'un-badge', text: `Service ${svcN}` }) : null;
         const card = el('button', { type: 'button', class: 'un-rigcard', 'data-rig': r.id, onclick: () => { sel = r.id; render(); sheet.scroller.scrollTo({ top: 0 }); } }, [
-            el('span', { class: 'un-rc-ic', 'data-art': 'rig' }),
+            el('span', { class: 'un-rc-ic', 'data-art': 'rig', 'data-color': rigColor(r) }),
             el('span', { class: 'un-rc-txt' }, [
                 el('strong', { text: r.name }),
-                el('small', { text: [plate && !same(plate, r.name) ? plate : '', r.bill_prefix ? `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` : ''].filter(Boolean).join(' · ') || (plate ? '' : 'No number yet') }),
+                el('small', { text: [plate && !same(plate, r.name) ? plate : '', r.bill_prefix ? rigBillsText(r, app.brand?.billPrefix) : ''].filter(Boolean).join(' · ') || (plate ? '' : 'No number yet') }),
                 el('span', { class: 'un-rc-kinds', text: kinds.length ? kinds.join(' · ') : 'Nothing added yet' })
             ]),
             badge,
@@ -217,12 +220,12 @@ export function openVehicles(app, { rigId = null } = {}) {
         const r = shown[0];
         sheet.setSub(`${r.name} · ${what}`);
         sheet.body.replaceChildren(...[
-            fromList ? el('button', { type: 'button', class: 'un-back', onclick: () => { sel = null; render(); } }, [icon('chevron-left'), el('span', { text: 'All rigs' })]) : null,
+            fromList ? el('button', { type: 'button', class: 'tt-backrow un-back', onclick: () => { sel = null; render(); } }, [icon('chevron-left'), el('span', { text: 'All rigs' })]) : null,
             acts.length ? el('div', { class: 'un-acts-grid' }, acts) : null,
             rigBlock(r, list),
             canAddRig() || app.canOpenTeam?.() ? el('div', { class: 'tt-card tr-rows' }, [
                 app.canOpenTeam?.() ? moreRow('phone-user', 'Who works on this rig', 'Managers are in Menu › Team', () => { sheet.close(); app.openTeam({ view: 'users' }); }) : null,
-                canAddRig() ? moreRow('rig', 'Edit rig', 'Name, bill prefix, plan', () => openEditRig(app, r.id), 'un-editrig') : null,
+                canAddRig() ? moreRow('rig', 'Edit rig', 'Name, colour, bill prefix, plan', () => openEditRig(app, r.id), 'un-editrig') : null,
                 canAddRig() && rigs.length > 1 ? moreRow('eye-off', 'Hide this rig', 'Not using it now? Its bills stay.', () => hideRig(app, r), 'un-hiderig') : null
             ]) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'One rig with all its vehicles is one unit. None of this is printed on bills.' })])
@@ -237,7 +240,7 @@ export function openVehicles(app, { rigId = null } = {}) {
 
 // 3D art in place of line icons: [data-art] slots, and the Papers / Service / … tiles.
 function paint3d(root) {
-    root.querySelectorAll('[data-art]').forEach((s) => { if (has3d(s.dataset.art)) { s.innerHTML = svg3d(s.dataset.art, s.classList.contains('un-ic') ? 30 : 36); s.classList.add('is-3d'); } });
+    root.querySelectorAll('[data-art]').forEach((s) => { if (has3d(s.dataset.art)) { s.innerHTML = svg3d(s.dataset.art, s.classList.contains('un-ic') ? 30 : 36, s.dataset.color); s.classList.add('is-3d'); } });
     const head = root.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
     [head, ...root.querySelectorAll('.un-rig-head .tt-tile')].forEach((t) => { if (t && !t.classList.contains('is-3d')) { t.innerHTML = svg3d('rig', 30); t.classList.add('is-3d'); } });
     const tileArt = { 'file-text': 'file-text', wrench: 'wrench', landmark: 'landmark', gauge: 'gauge', plus: 'plus' };
@@ -440,8 +443,9 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
                     veh = { ...veh };
                     if (tk.tank) veh.tank = tk.tank; else delete veh.tank;
                 }
-                if (!upsert(app, [veh])) return;
                 const moved = Boolean(existing) && veh.rigId !== fromRig;
+                if (moved) veh = movedTank(app, existing, veh);
+                if (!upsert(app, [veh, ...(moved ? compressorLeft(readVehicles(), existing) : [])])) return;
                 if (moved) moveValue(app, veh.id, fromRig, veh.rigId);
                 window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
                 app?.showToast?.(`${vehicleTitle(veh, readVehicles())} ${moved ? `is with ${rigName(veh.rigId)} now` : existing ? 'saved' : 'added'}`);

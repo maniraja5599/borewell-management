@@ -94,8 +94,8 @@ dialog.biz .act-row { justify-content: flex-start; gap: 8px; }
 .nt-form input, .nt-form textarea { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 12px; height: 46px; font: inherit; font-size: 1rem; color: inherit; background: #fff; border: 1px solid #cfd8d3; border-radius: 12px; }
 .nt-form textarea { height: 84px; padding: 10px 12px; line-height: 1.4; resize: none; }
 .nt-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.nt-form .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.nt-form .seg button { padding: 0 4px; min-height: 40px; white-space: nowrap; }
+.nt-form .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.nt-form .seg button { padding: 0 2px; min-height: 40px; white-space: nowrap; }
 .nt-pics { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); gap: 8px; }
 .nt-pics button { height: 54px; padding: 0; border: 1px solid #dfe6e2; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .nt-pics button.on { border: 2px solid #15803d; background: #f0fdf4; }
@@ -103,3 +103,5 @@ dialog.biz .act-row { justify-content: flex-start; gap: 8px; }
 .nt-look > span:last-child { min-width: 0; overflow-wrap: anywhere; } .nt-look strong { display: block; } .nt-look small { display: block; color: #6b4a12; }
 .nt-err { margin: 0; color: #b91c1c; font-weight: 600; font-size: .9rem; } .nt-err[hidden] { display: none; }
 .nt-send { min-height: 50px; width: 100%; font-size: 1rem; }
+.er-msg { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fef2f2; color: #7f1d1d; font-weight: 600; overflow-wrap: anywhere; }
+.er-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; } .er-acts .btn { flex: 1 1 150px; min-height: 46px; }

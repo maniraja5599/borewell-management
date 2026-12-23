@@ -286,6 +286,5 @@ export function initEmiCard(app) {
     onAccessChange?.(() => { try { render(); } catch { /* ignore */ } });
     const orig = app.switchTab?.bind(app);
     if (orig) app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return r; };
-    app.openMoney = (rigId) => openMoney(app, rigId);
     render();
 }

@@ -5,15 +5,22 @@
 // options: [{ key, label, sub? }]. "All" and "Office" are options like any other.
 import { el, openSheet, seg, input } from './sheet.js';
 import { icon, paintIcons } from './icon.js';
-import { slot3d } from './icons3d.js';
 import { rigById } from '../cloud/access.js';
 import { storage, STORAGE_KEYS } from '../data/storage.js';
+import { rigSlot } from './rigArt.js';
 
 const BUTTONS = 4; // most buttons in a row group (3 rigs + All / Office)
 const SHORT = 13; // letters that fit a button on a 360 px phone
 const SEARCH_FROM = 7;
 
 export const needsList = (options) => options.length > BUTTONS || options.some((o) => String(o.label).length > SHORT);
+
+/** Rig names in one line: "Rig 1, Rig 2"; many → "Rig 1, Rig 2 + 8 more"; every one of `all` rigs → "All 12 rigs". */
+export function rigNames(names, { all = 0, show = 2 } = {}) {
+    const list = (names || []).filter(Boolean);
+    if (all > show + 1 && list.length === all) return `All ${all} rigs`;
+    return list.length > show + 1 ? `${list.slice(0, show).join(', ')} + ${list.length - show} more` : list.join(', ');
+}
 
 /** "TN 45 AB 1210 · 3 staff" under a rig's name in the list. */
 function rigSub(id) {
@@ -23,7 +30,7 @@ function rigSub(id) {
     return [lorry !== rigById(id).name ? lorry : '', n ? `${n} staff` : ''].filter(Boolean).join(' · ');
 }
 
-const artOf = (key) => (rigById(key) ? slot3d('tt-tile', 'rig', 30) : el('span', { class: 'tt-tile is-grey' }, [icon(/off|none|^$/i.test(String(key)) ? 'building-2' : 'list')]));
+const artOf = (key) => (rigById(key) ? rigSlot('tt-tile', key, 30) : el('span', { class: 'tt-tile is-grey' }, [icon(/off|none|^$/i.test(String(key)) ? 'building-2' : 'list')]));
 
 function openList(title, options, value, onPick) {
     const sheet = openSheet({ title, sub: `${options.filter((o) => rigById(o.key)).length} rigs`, ic: 'rig' });
@@ -59,14 +66,19 @@ export function rigPick(name, options, value, onChange, { title = 'Which rig?' }
     if (!needsList(options)) return seg(name, options, value, onChange);
     let now = value;
     const text = el('strong', { text: options.find((o) => o.key === now)?.label || title });
+    let art = rigSlot('rp-ic', now, 24);
+    const swapArt = () => { const n = rigSlot('rp-ic', now, 24); art.replaceWith(n); art = n; };
+    const change = el('small', { text: 'Change', hidden: !options.some((o) => o.key === now) }); // nothing chosen yet = nothing to change
     const box = el('button', {
         type: 'button', class: 'rp-line', id: `${name}Pick`, 'aria-haspopup': 'dialog', 'aria-label': `${title} ${text.textContent}`,
         onclick: () => openList(title, options, now, (k) => {
             now = k;
+            swapArt();
             text.textContent = options.find((o) => o.key === k)?.label || '';
+            change.hidden = false;
             box.setAttribute('aria-label', `${title} ${text.textContent}`);
             onChange(k);
         })
-    }, [slot3d('rp-ic', 'rig', 24), text, el('small', { text: 'Change' }), icon('chevron-down')]);
+    }, [art, text, change, icon('chevron-down')]);
     return box;
 }

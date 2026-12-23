@@ -64,6 +64,30 @@ export async function startHarness(label, { android = false } = {}) {
     const clickId = (id) => app((id) => { const e = document.getElementById(id); if (!e) return false; e.click(); return true; }, id);
     const text = (id) => app((id) => document.getElementById(id)?.textContent.trim() || '', id);
     const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, 'THREW: ' + e.message); } };
+    /** Menu → tap a tile by its name ("Staff", "Expenses", "Stock" …). Returns the tile's text, or null when it is not there. */
+    async function openTile(title) {
+        await app(() => window.boreBillApp.switchTab('tab-brand', false, false));
+        await wait(300);
+        const t = await app((title) => {
+            const b = [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => x.querySelector('strong')?.textContent.trim() === title);
+            if (!b) return null;
+            const txt = b.innerText.replace(/\s+/g, ' ').trim();
+            b.click();
+            return txt;
+        }, title);
+        await wait(400);
+        return t;
+    }
+    /** What the popup on top says ('' = none open). */
+    const topSheet = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '');
+    /** Close every open popup, the top one first; what was typed and not saved is left ("Don't save"). */
+    async function closeSheets() {
+        for (let i = 0; i < 8; i++) {
+            const more = await app(() => { const b = document.querySelector('.unsaved-overlay .unsaved-discard') || [...document.querySelectorAll('.tt-sheet .is-close')].pop(); b?.click(); return Boolean(b); });
+            if (!more) return;
+            await wait(60);
+        }
+    }
 
     /** A brand-new company with no bills, no customers and the standard rates. */
     async function freshCompany() {
@@ -160,5 +184,5 @@ export async function startHarness(label, { android = false } = {}) {
         process.exitCode = pass === results.length ? 0 : 1;
     }
 
-    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems };
+    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems, openTile, topSheet, closeSheets };
 }

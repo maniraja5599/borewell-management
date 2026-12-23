@@ -1,6 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
-import { drawUpiQr, upiKind } from './upiQr.js';
+import { drawUpiQr } from './upiQr.js';
 import { openLogoCropper } from './logoCropper.js';
 
 export class BrandMixin {
@@ -40,18 +40,12 @@ export class BrandMixin {
     syncCasingNamesUI() {
         const c1 = this.getCasing1Name();
         const c2 = this.getCasing2Name();
-        const c1Short = this.getCasing1ShortName();
-        const c2Short = this.getCasing2ShortName();
 
         // New bill stage 3 labels: clean header without trailing "Pipe" so ₹badge never causes truncation
         const lbl1 = document.getElementById('labelPvc7Name');
         if (lbl1) lbl1.textContent = c1.replace(/\s+Pipe$/i, '');
         const lbl2 = document.getElementById('labelPvc10Name');
         if (lbl2) lbl2.textContent = c2.replace(/\s+Pipe$/i, '');
-
-        // Company Card spec
-        const specEl = document.getElementById('brandCardCasingSpecText');
-        if (specEl) specEl.textContent = `${c1Short} & ${c2Short}`;
 
         // Rates › Casing pipes (the only place pipe names and rates are edited)
         const s1 = document.getElementById('setCasing1Name');
@@ -91,38 +85,24 @@ export class BrandMixin {
         this.calculateAndRender();
     }
 
-    syncBrandFromInputs(saveStorage = true) {
-        const nameEl = document.getElementById('brandCompanyName');
-        if (!nameEl) return;
-        const brandPhoneCodeEl = document.getElementById('brandPhoneCountryCode');
-        const brandCode = brandPhoneCodeEl?.value || this.brand.phoneCountryCode || this.defaultCountryCode || '+91';
-        this.brand.phoneCountryCode = brandCode;
-        this.brand.companyName = (nameEl.value || '').trim() || 'MY BOREWELLS';
-        this.brand.tagline = (document.getElementById('brandCompanyTagline')?.value || '').trim();
-        const rawCompPhones = (document.getElementById('brandCompanyPhones')?.value || '').trim();
-        this.brand.phones = rawCompPhones ? this.formatCompanyPhonesWithCountryCode(rawCompPhones, brandCode) : '';
-        this.brand.billPrefix = String(document.getElementById('brandBillPrefix')?.value ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-        this.brand.nextQuoteSeq = Math.max(1, parseInt(document.getElementById('brandNextQuoteSeq')?.value, 10) || 101);
-        this.brand.nextBillSeq = Math.max(1, parseInt(document.getElementById('brandNextBillSeq')?.value, 10) || 101);
-        this.brand.address = (document.getElementById('brandCompanyAddress')?.value || '').trim();
-        this.brand.website = (document.getElementById('brandWebsite')?.value || '').trim();
-        this.brand.gstNumber = (document.getElementById('brandGstNumber')?.value || '').trim().toUpperCase();
-        // The UPI ID has its own popup (upiQr.js), the only place that changes it.
-        this.brand.termsNote = (document.getElementById('brandTermsNote')?.value || '').trim();
-        const billTermsEl = document.getElementById('brandFinalBillTermsNote');
-        if (billTermsEl) {
-            let cleanBillTerms = (billTermsEl.value || '').trim();
-            if (/பாறை கடினம்|rock strata|எங்கள் நிறுவனத்தைத்|நன்றி/i.test(cleanBillTerms)) {
-                cleanBillTerms = 'Thank you !';
-                billTermsEl.value = cleanBillTerms;
-            }
-            this.brand.finalBillTermsNote = cleanBillTerms;
-        }
+    /** The company's details in their clean form (Company profile, first-day setup, share). Saves them. */
+    tidyBrand(saveStorage = true) {
+        const b = this.brand;
+        const text = (v) => String(v ?? '').trim();
+        b.phoneCountryCode = b.phoneCountryCode || this.defaultCountryCode || '+91';
+        b.companyName = text(b.companyName) || 'MY BOREWELLS';
+        b.tagline = text(b.tagline);
+        b.phones = text(b.phones) ? this.formatCompanyPhonesWithCountryCode(text(b.phones), b.phoneCountryCode) : '';
+        b.billPrefix = text(b.billPrefix).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        b.nextQuoteSeq = Math.max(1, parseInt(b.nextQuoteSeq, 10) || 101);
+        b.nextBillSeq = Math.max(1, parseInt(b.nextBillSeq, 10) || 101);
+        b.address = text(b.address);
+        b.website = text(b.website);
+        b.gstNumber = text(b.gstNumber).toUpperCase();
+        b.termsNote = text(b.termsNote);
+        b.finalBillTermsNote = this.getDocFooterTermsNote('INVOICE');
 
         // Pipe rates are saved only by Rates › Casing pipes › Save (applyCasingSettings).
-        // Reading them here on every tab switch let a stale settings field overwrite
-        // the bill's rates (and an open saved bill's prices).
-
         if (saveStorage) {
             this.saveToStorage(STORAGE_KEYS.brand, this.brand);
             this.saveToStorage(STORAGE_KEYS.rates, this.rates);
@@ -157,8 +137,6 @@ export class BrandMixin {
         const brandPhoneCode = b.phoneCountryCode || this.defaultCountryCode || '+91';
         const phones = this.formatCompanyPhonesWithCountryCode((b.phones || '').trim(), brandPhoneCode);
         const website = (b.website || '').trim();
-        const quoteTermsNote = this.getDocFooterTermsNote('QUOTATION');
-        const finalBillTermsNote = this.getDocFooterTermsNote('INVOICE');
 
         const headerCompEl = document.getElementById('headerCompanyName');
         if (headerCompEl) {
@@ -211,46 +189,10 @@ export class BrandMixin {
             rcptWebBox.style.display = website ? 'block' : 'none';
         }
 
-        // Populate Official Company Digital Business Card & Top KPI Strip (Tab 5)
         const setCardTxt = (id, val) => {
             const el = document.getElementById(id);
             if (el) el.textContent = val;
         };
-        const prefix = String(b.billPrefix ?? '').toUpperCase();
-        const nextQ = this.getNextAutoDocNumber ? this.getNextAutoDocNumber('QUOTATION') : `${prefix ? prefix + '-' : ''}Q${b.nextQuoteSeq || 101}`;
-        const nextB = this.getNextAutoDocNumber ? this.getNextAutoDocNumber('INVOICE') : `${prefix ? prefix + '-' : ''}${b.nextBillSeq || 101}`;
-        const totalRevenue = (this.history || []).reduce((sum, item) => sum + (Number(item.grandTotal ?? item.snapshot?.grandTotal) || 0), 0);
-
-        setCardTxt('companyKpiNextQuote', nextQ);
-        setCardTxt('companyKpiNextBill', nextB);
-        setCardTxt('companyKpiTotalBilled', this.formatINR(totalRevenue));
-
-        setCardTxt('brandCardNameText', compName);
-        setCardTxt('brandCardTaglineText', tagline);
-        setCardTxt('brandCardAddressText', address || 'Address not set');
-        setCardTxt('brandCardPhoneText', phones || 'Phone not set');
-        setCardTxt('brandCardPrefixText', `#${prefix}`);
-        setCardTxt('brandCardNextSeqText', `${nextQ.replace(prefix + '-', '')} / ${nextB.replace(prefix + '-', '')}`);
-        setCardTxt('brandCardGstText', (b.gstNumber && b.gstNumber.trim()) ? b.gstNumber.trim() : 'Optional');
-        const upiTxt = (b.upiId && b.upiId.trim()) 
-            ? (b.upiName ? `${b.upiId.trim()} (${b.upiName})` : b.upiId.trim()) 
-            : 'Not Set';
-        setCardTxt('brandCardUpiText', upiTxt);
-        setCardTxt('brandUpiOpenText', upiKind(b.upiId) === 'empty' ? 'Add your UPI ID' : b.upiId.trim());
-        setCardTxt('brandCardTermsText', quoteTermsNote || '— None (Hidden on Quotation) —');
-        setCardTxt('brandCardFinalBillTermsText', finalBillTermsNote || '— None (Hidden on Final Bill) —');
-        const brandCardWebEl = document.getElementById('brandCardWebsiteText');
-        if (brandCardWebEl) {
-            brandCardWebEl.textContent = website ? `🌐 ${website}` : '';
-            brandCardWebEl.style.display = website ? 'block' : 'none';
-        }
-
-        // Highlight active preset chip in Company Settings for Final Bill Footer Note
-        document.querySelectorAll('#finalBillTermsPresetChips .fsb-preset-chip').forEach(chip => {
-            const chipVal = (chip.dataset.billNote || '').trim();
-            chip.classList.toggle('active', chipVal === finalBillTermsNote);
-        });
-
         // Populate Data Vault Stats (Tab 5)
         setCardTxt('vaultStatCustomers', (this.customers || []).length);
         setCardTxt('vaultStatBills', (this.history || []).length);
@@ -291,7 +233,7 @@ export class BrandMixin {
         const hasLogo = Boolean(b.logoDataUrl);
         // Bill paper: the letterhead keeps the logo's own shape, and is centred when there is none.
         document.getElementById('printableBillCard')?.classList.toggle('has-logo', hasLogo);
-        ['headerLogo', 'receiptLogo', 'brandTabLogo'].forEach(p => {
+        ['headerLogo', 'receiptLogo'].forEach(p => {
             const img = document.getElementById(`${p}Img`);
             const fb = document.getElementById(`${p}Fallback`);
             if (img && fb) {
@@ -306,28 +248,6 @@ export class BrandMixin {
                 }
             }
         });
-
-        const setInputIfNotFocused = (id, val) => {
-            const el = document.getElementById(id);
-            if (el && document.activeElement !== el) {
-                el.value = val;
-            }
-        };
-        const brandCodeSelect = document.getElementById('brandPhoneCountryCode');
-        if (brandCodeSelect && document.activeElement !== brandCodeSelect) {
-            brandCodeSelect.value = brandPhoneCode;
-        }
-        setInputIfNotFocused('brandCompanyName', b.companyName || '');
-        setInputIfNotFocused('brandCompanyTagline', b.tagline || '');
-        setInputIfNotFocused('brandCompanyPhones', phones || '');
-        setInputIfNotFocused('brandBillPrefix', b.billPrefix ?? '');
-        setInputIfNotFocused('brandNextQuoteSeq', b.nextQuoteSeq || 101);
-        setInputIfNotFocused('brandNextBillSeq', b.nextBillSeq || 101);
-        setInputIfNotFocused('brandCompanyAddress', b.address || '');
-        setInputIfNotFocused('brandWebsite', b.website || '');
-        setInputIfNotFocused('brandGstNumber', b.gstNumber || '');
-        setInputIfNotFocused('brandTermsNote', quoteTermsNote);
-        setInputIfNotFocused('brandFinalBillTermsNote', finalBillTermsNote);
 
         const themeLabels = {
             emerald: 'Emerald Green',
@@ -357,6 +277,7 @@ export class BrandMixin {
         });
 
         this.syncCasingNamesUI();
+        this.renderCompanyPage?.();
     }
 
     handleLogoUpload(file) {

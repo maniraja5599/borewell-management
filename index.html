@@ -340,7 +340,6 @@
                     <div class="cdm-left">
                         <span class="saved-status-pill" id="autoSeqHintBadge"></span>
                         <span class="cdm-date-txt" id="controlLiveDateBadge">Today</span>
-                        <button type="button" class="rig-chip" id="rigPickerBtn" aria-haspopup="dialog" hidden></button>
                     </div>
                     <button type="button" class="cdm-fresh-btn" id="freshBillQuickBtn" title="Clear this form and start a new bill">
                         <i data-lucide="file-plus-2" class="icon-xs"></i>
@@ -1732,9 +1731,6 @@
             </div>
         </section>
 
-        <!-- RIG WORK: attendance, expenses & cash, work log, pipes, bits & hammers, workers (settings/rigWork.js) -->
-        <section class="tab-panel" id="tab-rigwork" aria-label="Rig work"></section>
-
         <!-- ====================================================================
              TAB 5: MENU (was Settings): quick tiles, company profile, casing, themes, data vault
              ==================================================================== -->
@@ -1820,260 +1816,12 @@
                 <strong class="settings-back-title" id="settingsBackTitle"></strong>
             </div>
 
-            <!-- VIEW 1: COMPANY PROFILE (Direct Entry + Live Preview) -->
+            <!-- VIEW 1: COMPANY PROFILE (short list + popups) -->
             <div class="settings-view-panel" id="set-view-company" data-display="flex">
 
-                <!-- 1. Direct Business Details Entry Form Card -->
-                <div class="ui-card clean-settings-card" id="companyEditStudioCard" style="display: block; margin-bottom: 16px;">
-                    <div class="clean-section-head">
-                        <div class="csh-left">
-                            <span class="csh-icon"><i data-lucide="building-2" class="icon-sm"></i></span>
-                            <div>
-                                <h3 class="csh-title" data-i18n="companyBrandingTitle">Company Profile &amp; Billing Info</h3>
-                                <p class="csh-sub">Business identity, bill counters, UPI &amp; terms shown on receipts</p>
-                            </div>
-                        </div>
-                        <button type="button" class="btn-brand-sm" id="jumpToPreviewBtn" title="Scroll down to View Live Header & Business Card">
-                            <i data-lucide="eye" class="icon-xs"></i>
-                            <span>Preview</span>
-                        </button>
-                    </div>
-
-                    <!-- Clean Block 1: Business Identity & Contact -->
-                    <div class="clean-settings-block">
-                        <div class="csb-header">
-                            <i data-lucide="badge-info" class="icon-xs"></i>
-                            <span>1. Business Identity &amp; Contact</span>
-                        </div>
-                        <div class="form-row-2">
-                            <div class="field-group full-col">
-                                <label for="brandCompanyName" data-i18n="companyNameLabel">Company Name *</label>
-                                <input type="text" id="brandCompanyName" value="DrillRig." placeholder="Enter Company Name">
-                            </div>
-                            <div class="field-group full-col">
-                                <label for="brandCompanyTagline" data-i18n="companySloganLabel">Tagline / Slogan</label>
-                                <input type="text" id="brandCompanyTagline" value="ஆழமான நம்பிக்கை! • High Power Compressor Drilling" placeholder="Slogan (Optional)">
-                            </div>
-                            <div class="field-group full-col">
-                                <label for="brandCompanyPhones" data-i18n="contactNumbersLabel">Contact Phone Numbers *</label>
-                                <div class="country-phone-input-group">
-                                    <select id="brandPhoneCountryCode" class="country-code-select" aria-label="Company Country Code" title="Select Country Code">
-                                        <option value="+91">🇮🇳 +91</option>
-                                        <option value="+65">🇸🇬 +65</option>
-                                        <option value="+971">🇦🇪 +971</option>
-                                        <option value="+60">🇲🇾 +60</option>
-                                        <option value="+94">🇱🇰 +94</option>
-                                        <option value="+966">🇸🇦 +966</option>
-                                        <option value="+974">🇶🇦 +974</option>
-                                        <option value="+965">🇰🇼 +965</option>
-                                        <option value="+968">🇴🇲 +968</option>
-                                        <option value="+973">🇧🇭 +973</option>
-                                        <option value="+1">🇺🇸 +1</option>
-                                        <option value="+44">🇬🇧 +44</option>
-                                        <option value="+61">🇦🇺 +61</option>
-                                        <option value="+27">🇿🇦 +27</option>
-                                        <option value="+977">🇳🇵 +977</option>
-                                    </select>
-                                    <input type="text" id="brandCompanyPhones" value="" placeholder="Phone numbers">
-                                </div>
-                            </div>
-                            <div class="field-group full-col">
-                                <label for="brandCompanyAddress" data-i18n="officeAddressLabel">Office Address (Optional)</label>
-                                <input type="text" id="brandCompanyAddress" value="" placeholder="Address (optional)">
-                            </div>
-                            <div class="field-group full-col">
-                                <label for="brandWebsite">🌐 Website (Optional — shown on Receipt, PDF &amp; Image)</label>
-                                <input type="text" id="brandWebsite" placeholder="e.g. www.yourcompany.com" value="">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Clean Block 2: Auto Bill & Quotation Numbering -->
-                    <div class="clean-settings-block">
-                        <div class="csb-header">
-                            <i data-lucide="hash" class="icon-xs"></i>
-                            <span>2. Bill &amp; Quotation Numbering</span>
-                        </div>
-                        <div class="rate-tiles-grid-3">
-                            <div class="rate-metric-tile highlight-tile">
-                                <label for="brandBillPrefix" data-i18n="billPrefixLabel">Prefix Code</label>
-                                <div class="rmt-input-row">
-                                    <input type="text" id="brandBillPrefix" value="" maxlength="6" placeholder="Optional, e.g. SM" style="text-transform: uppercase;">
-                                    <span class="rmt-unit">#</span>
-                                </div>
-                            </div>
-                            <div class="rate-metric-tile">
-                                <label for="brandNextQuoteSeq">Quotation starts at</label>
-                                <div class="rmt-input-row">
-                                    <input type="number" id="brandNextQuoteSeq" value="101" min="1" inputmode="numeric">
-                                    <span class="rmt-unit">Q#</span>
-                                </div>
-                            </div>
-                            <div class="rate-metric-tile">
-                                <label for="brandNextBillSeq">Final Bill starts at</label>
-                                <div class="rmt-input-row">
-                                    <input type="number" id="brandNextBillSeq" value="101" min="1" inputmode="numeric">
-                                    <span class="rmt-unit">B#</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Clean Block 3: GSTIN, UPI Payment & Footer Notes -->
-                    <div class="clean-settings-block">
-                        <div class="csb-header">
-                            <i data-lucide="receipt" class="icon-xs"></i>
-                            <span>3. Tax, UPI &amp; Footer Notes</span>
-                        </div>
-                        <div class="form-row-2">
-                            <div class="field-group">
-                                <label for="brandGstNumber" data-i18n="gstinNumberLabel">GSTIN (Optional)</label>
-                                <input type="text" id="brandGstNumber" placeholder="33AAAAA0000A1Z5">
-                            </div>
-                            <div class="field-group">
-                                <span class="uq-lbl">UPI QR on your bill</span>
-                                <button type="button" class="uq-open" id="brandUpiOpenBtn"><span id="brandUpiOpenText">Add your UPI ID</span><i data-lucide="chevron-right" class="icon-xs"></i></button>
-                            </div>
-
-                            <!-- A. Quotation-Only Footer Disclaimer -->
-                            <div class="field-group full-col footer-setting-block quote-setting-block">
-                                <div class="fsb-head">
-                                    <label for="brandTermsNote" data-i18n="footerTermsLabel">📋 Quotation Footer Note (Quotation Only)</label>
-                                    <div class="fsb-actions">
-                                        <button type="button" class="fsb-mini-btn" id="restoreDefaultQuoteTermsBtn" title="Restore default quotation disclaimer">↺ Default</button>
-                                        <button type="button" class="fsb-mini-btn danger" id="clearQuoteTermsBtn" title="Clear quotation footer note">✕ Clear</button>
-                                    </div>
-                                </div>
-                                <input type="text" id="brandTermsNote" placeholder="Quotation-only note" value="⚠️ மண் & பாறை கடினம் மற்றும் டீசல் விலைக்கு ஏற்ப இறுதி கட்டணம் மாறுபடலாம். • Prices subject to rock strata & depth.">
-                                <small class="fsb-hint">Shown ONLY on Quotations (Receipt, Image, PDF & WhatsApp). Never shown on Final Bills.</small>
-                            </div>
-
-                            <!-- B. Final Bill-Only Footer Note -->
-                            <div class="field-group full-col footer-setting-block bill-setting-block">
-                                <div class="fsb-head">
-                                    <label for="brandFinalBillTermsNote" data-i18n="finalBillFooterTermsLabel">🧾 Final Bill Footer Note (Final Bill Only)</label>
-                                    <div class="fsb-actions">
-                                        <button type="button" class="fsb-mini-btn" id="restoreDefaultBillTermsBtn" title="Set Thank you !">🙏 Default</button>
-                                        <button type="button" class="fsb-mini-btn danger" id="clearFinalBillTermsBtn" title="Leave empty / hide on Final Bill">✕ Empty</button>
-                                    </div>
-                                </div>
-                                <input type="text" id="brandFinalBillTermsNote" placeholder="Footer note (e.g. Thank you!)" value="Thank you !">
-                                <div class="fsb-preset-chips" id="finalBillTermsPresetChips">
-                                    <button type="button" class="fsb-preset-chip" data-bill-note="Thank you !">🙏 Thank you !</button>
-                                    <button type="button" class="fsb-preset-chip" data-bill-note="Thank you for your business!">🤝 Thank you for your business!</button>
-                                    <button type="button" class="fsb-preset-chip" data-bill-note="Thank you ! Makers Of Green India !">🌱 Makers Of Green India</button>
-                                    <button type="button" class="fsb-preset-chip clear-chip" data-bill-note="">🚫 None (Empty)</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="save-bar-bottom" style="margin-top: 14px;">
-                        <button type="button" class="btn-brand-full" id="saveBrandProfileBtn">
-                            <i data-lucide="check-circle-2" class="icon-sm"></i>
-                            <span data-i18n="saveCompanyBranding">Save Company Profile</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 2. Live Interactive Business Card Preview (Shown Below Details) -->
-                <div class="ui-card biz-suite-card" id="companyLiveHeroCard">
-                    <div class="bsc-top-bar">
-                        <span class="bsc-verified-badge">
-                            <i data-lucide="badge-check" class="icon-xs"></i>
-                            <span>Live Header &amp; Card Preview</span>
-                        </span>
-                        <span class="page-sub" style="font-size: 0.72rem; color: var(--text-muted);">Real-time reflection</span>
-                    </div>
-
-                    <!-- Main Identity Row: Interactive Logo + Company Name & Tagline -->
-                    <div class="bsc-identity-row">
-                        <div class="bsc-logo-wrap">
-                            <div class="bsc-logo-box" id="brandTabLogoPreview">
-                                <img id="brandTabLogoImg" src="" alt="Uploaded Logo" style="display: none;">
-                                <span id="brandTabLogoFallback">
-                                    <img src="icon.svg" alt="3D DrillRig Flow Logo" style="width: 100%; height: 100%; object-fit: contain;">
-                                </span>
-                            </div>
-                            <label for="logoFileInput" class="bsc-logo-cam-btn" title="Upload or Change Logo">
-                                <i data-lucide="camera" class="icon-xs"></i>
-                            </label>
-                        </div>
-                        <div class="bsc-title-block">
-                            <div class="bsc-name-action-row">
-                                <h2 id="brandCardNameText">DrillRig.</h2>
-                                <div class="bsc-logo-quick-btns">
-                                    <label for="logoFileInput" class="bsc-logo-action-chip" title="Upload New Company Logo">
-                                        <i data-lucide="upload" class="icon-xs"></i>
-                                        <span>Logo</span>
-                                    </label>
-                                    <button type="button" class="bsc-logo-action-chip danger" id="removeLogoBtn" title="Remove Company Logo" aria-label="Remove company logo">
-                                        <i data-lucide="trash-2" class="icon-xs"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            <p id="brandCardTaglineText">ஆழமான நம்பிக்கை! • High Power Compressor Drilling</p>
-                        </div>
-                    </div>
-
-                    <!-- Hidden file input for logo upload -->
-                    <input type="file" id="logoFileInput" accept="image/png, image/jpeg, image/webp, image/svg+xml" style="display: none;">
-
-                    <!-- Contact & Location Details Grid -->
-                    <div class="bsc-contact-grid">
-                        <div class="bsc-contact-card">
-                            <span class="bsc-contact-icon"><i data-lucide="phone-call" class="icon-xs"></i></span>
-                            <div class="bsc-contact-txt">
-                                <small>Contact Numbers</small>
-                                <strong id="brandCardPhoneText"></strong>
-                            </div>
-                        </div>
-                        <div class="bsc-contact-card">
-                            <span class="bsc-contact-icon"><i data-lucide="map-pin" class="icon-xs"></i></span>
-                            <div class="bsc-contact-txt">
-                                <small>Office Address</small>
-                                <strong id="brandCardAddressText"></strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 4-Column Business Meta Spec Strip -->
-                    <div class="bsc-specs-grid">
-                        <div class="bsc-spec-cell">
-                            <span class="bsc-spec-lbl">Prefix</span>
-                            <strong class="bsc-spec-val text-brand" id="brandCardPrefixText">#AB</strong>
-                        </div>
-                        <div class="bsc-spec-cell">
-                            <span class="bsc-spec-lbl">Auto Counter</span>
-                            <strong class="bsc-spec-val" id="brandCardNextSeqText">Q101 / 101</strong>
-                        </div>
-                        <div class="bsc-spec-cell">
-                            <span class="bsc-spec-lbl">GSTIN</span>
-                            <strong class="bsc-spec-val" id="brandCardGstText">Optional</strong>
-                        </div>
-                        <div class="bsc-spec-cell">
-                            <span class="bsc-spec-lbl">UPI / GPay</span>
-                            <strong class="bsc-spec-val" id="brandCardUpiText">Not Set</strong>
-                        </div>
-                        <div class="bsc-spec-cell">
-                            <span class="bsc-spec-lbl">Casing Spec</span>
-                            <strong class="bsc-spec-val text-brand" id="brandCardCasingSpecText">7" &amp; 10"</strong>
-                        </div>
-                    </div>
-
-                    <!-- Quotation & Final Bill Separate Footer Notes Preview -->
-                    <div class="bsc-footer-note bsc-dual-footer-notes">
-                        <div class="bsc-fn-item is-quote-fn">
-                            <span class="bsc-fn-label">📋 QUOTATION FOOTER NOTE (Quotation Only):</span>
-                            <p id="brandCardTermsText">⚠️ மண் &amp; பாறை கடினம் மற்றும் டீசல் விலைக்கு ஏற்ப இறுதி கட்டணம் மாறுபடலாம். • Prices subject to rock strata &amp; depth.</p>
-                        </div>
-                        <div class="bsc-fn-item is-bill-fn">
-                            <span class="bsc-fn-label">🧾 FINAL BILL FOOTER NOTE &amp; WEBSITE:</span>
-                            <p id="brandCardFinalBillTermsText">Thank you !</p>
-                            <p id="brandCardWebsiteText" style="display: none; margin-top: 3px; font-weight: 700; color: var(--brand-primary);"></p>
-                        </div>
-                    </div>
-                </div>
+                <!-- Rows and popups: src/features/settings/companyPage.js -->
+                <div id="companyRows" class="cp-page"></div>
+                <input type="file" id="logoFileInput" accept="image/png, image/jpeg, image/webp, image/svg+xml" style="display: none;">
             </div>
             <!-- END VIEW 1: COMPANY PROFILE -->
 
@@ -3042,7 +2790,7 @@
 
     <!-- ==================== BOTTOM NAVIGATION BAR (LUCIDE ICONS) ==================== -->
     <!-- Home · Bills · + New Bill (centre) · Rates · Menu (owner 19 Dec 2026, pick A: Customers moved to a Menu tile).
-         (22 Nov 2026 it was Rig work in the 4th place; 2 Dec 2026 the owner put the rate card there.) -->
+         (2 Dec 2026: the owner put the rate card in the 4th place.) -->
     <nav class="bottom-nav nav-v2" aria-label="Main">
         <button type="button" class="b-nav-item" data-tab="tab-home">
             <span class="b-nav-icon"><i data-lucide="house"></i></span>
@@ -3057,7 +2805,7 @@
             <span class="b-nav-icon"><i data-lucide="plus"></i></span>
             <span class="b-nav-label" data-i18n="navCalculator">New Bill</span>
         </button>
-        <!-- Rates (rate card) in place of Rig work (owner, 2 Dec 2026; FEATURES.rigWork) -->
+        <!-- Rates (rate card): owner, 2 Dec 2026 -->
         <button type="button" class="b-nav-item" data-tab="tab-rates">
             <span class="b-nav-icon"><i data-lucide="calculator"></i></span>
             <span class="b-nav-label">Rates</span>

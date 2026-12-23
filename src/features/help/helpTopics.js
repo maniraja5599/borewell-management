@@ -210,6 +210,31 @@ export const HELP_TOPICS = [
         go: 'history', words: 'gst tax invoice cgst sgst igst gstin filing gstr auditor excel pdf month quarter vari'
     },
     {
+        id: 'reports', group: 'money', icon: 'file-text', title: 'Reports: Excel or PDF',
+        short: 'Bills, payments, expenses, dealers, staff and work, for any dates.',
+        steps: [
+            'Open Menu, tap Reports. Tap the one you want: GST bills only, All bills, Payments received, To collect, Expenses, Dealers, Staff or Work log.',
+            'Choose the dates: This month, Last month, 3 months, This year (Apr to Mar) or Choose dates. With more than one rig, choose the rig too.',
+            'The total shows at once. Pick Excel or PDF, then Download, or Send on WhatsApp.'
+        ],
+        example: 'For one shop: Reports › Dealers, choose Sri Balaji Pipes and This year. The file has every bill and payment, and what is still to pay.',
+        ui: ['Payments received', 'To collect', 'This year (Apr to Mar)', 'Choose dates', 'Send on WhatsApp'],
+        go: 'reports', words: 'report download excel pdf auditor accounts date wise dealer wise statement list tax kanakku'
+    },
+    {
+        id: 'dealers', group: 'money', icon: 'store', title: 'Dealers: what you buy and what you owe',
+        short: 'Pipe shops, bit shops, diesel bunks: every bill, payment and balance.',
+        steps: [
+            'Open Menu › Dealers (or Stock › Dealers) and tap Add dealer. Only the name is a must. Tap what you buy from them: Pipes, Bits, hammers, Spares, repair, Diesel, Other items.',
+            'The dealer you used last is on top. Tap a kind to see only those shops.',
+            'Diesel on credit: in the diesel entry choose Pay later. The bunk shows it under To pay. It counts as spent on the day you pay the bunk.',
+            'Not buying from a shop now? Open it and tap Hide. Hidden dealers at the end of the list brings it back.'
+        ],
+        example: '100 L at ₹95 on credit from the bunk: To pay ₹9,500. At the end of the month tap Pay dealer ₹9,500 → All paid.',
+        ui: ['Add dealer', 'Pay later', 'Pay dealer', 'Hidden dealers', 'Spares, repair'],
+        go: null, words: 'dealer shop distributor bunk petrol diesel credit kadan due balance pipe bit supplier hide category'
+    },
+    {
         id: 'edit-bill', group: 'bill', icon: 'pencil', title: 'Find or change a saved bill',
         short: 'All bills are in the Bills tab.',
         steps: [
@@ -385,13 +410,13 @@ export const HELP_TOPICS = [
         short: 'What is printed on top of every bill.',
         steps: [
             'Tap Menu, then Company profile.',
-            'Type your business name, mobile and address.',
-            'Add your logo. For the UPI QR, see "UPI QR on your bill".',
-            'Set your bill number prefix and the next bill number.'
+            'Tap the picture on top to add or change your logo.',
+            'Tap a row to change it: Name and slogan, Phone and address, Bill numbers, GST number, UPI QR, Note under the bill. Then Save.',
+            'Tap See my bill to see how it looks for the customer.'
         ],
-        example: 'Prefix SM and next number 101: your next bill is SM-101, then SM-102.',
-        ui: ['Company profile'],
-        go: 'company', words: 'company name logo gst phone address prefix bill number'
+        example: 'Letters SM and next bill 101: your next bill is SM-101, then SM-102.',
+        ui: ['Company profile', 'Name and slogan', 'Phone and address', 'Bill numbers', 'GST number', 'Note under the bill', 'See my bill'],
+        go: 'company', words: 'company name logo gst phone address prefix bill number website slogan note footer thank you'
     },
     {
         id: 'team', group: 'setup', icon: 'users-round', title: 'Your team: who uses the app',
@@ -411,26 +436,26 @@ export const HELP_TOPICS = [
         short: 'Add a rig, change its name, hide it. Add, edit, move or remove a vehicle.',
         steps: [
             'Tap Menu, then Rigs & vehicles. Tap a rig to see its vehicles.',
-            'Tap ✏️ on a rig to change its name or bill prefix.',
+            'Tap ✏️ on a rig to change its name, lorry colour or bill prefix. Its support lorry gets the same colour.',
             'Tap Add. A vehicle for a rig you have needs no plan. A new rig gets its own bill numbers and its own plan: an extra charge later, free now.',
             'Not using a rig? Tap ✏️, then Hide this rig. Its bills stay. Hidden rigs → Show again brings it back.',
             'On a vehicle, ✏️ changes it. Which rig is it with? moves it to another rig. Remove this vehicle takes it out.'
         ],
         example: 'Rig 2 is sold: open Rigs & vehicles, ✏️ on Rig 2, Hide this rig. Its old bills are still in Bills, and no new bill goes on it.',
-        ui: ['Rigs & vehicles', 'Add', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
-        go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge'
+        ui: ['Rigs & vehicles', 'Add', 'Lorry colour', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
+        go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge colour color picture'
     },
     {
         id: 'upiqr', group: 'setup', icon: 'qr-code', title: 'UPI QR on your bill',
         short: 'Type your UPI ID once. Every bill gets a QR.',
         steps: [
-            'Tap Menu, then UPI QR.',
+            'Tap Menu, then Company profile, then UPI QR.',
             'Type your UPI ID (like 9876543210@ybl). The QR comes at once.',
             'Scan it with another phone: your name must show. Then Save.',
             'The customer scans the bill and pays you. Then enter the payment on the bill.'
         ],
         example: 'Only a mobile number does not work in a QR. In GPay tap your photo at the top: the UPI ID is under your name.',
-        ui: ['UPI QR', 'Your UPI ID'],
+        ui: ['Company profile', 'UPI QR', 'Your UPI ID'],
         go: 'upi', words: 'upi qr code gpay phonepe paytm scan pay payment id'
     },
     {

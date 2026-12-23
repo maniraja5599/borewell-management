@@ -10,6 +10,7 @@ import { slot3d } from '../../ui/icons3d.js';
 import { cachedRewards, loadRewards } from './rewardsStore.js';
 import { couponBox } from './rewards.js';
 import { EARLY_END as EARLY, dayLabel, planDays, planSummary, rigTill } from './rigPlan.js';
+import { rigSlot } from '../../ui/rigArt.js';
 
 const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -66,15 +67,15 @@ export function openPlan(app, vehicles = () => []) {
             el('span', { text: p.key === 'free' ? 'Free till' : all ? 'Your plan is on till' : 'First rig ends on' }),
             el('strong', { text: dayLabel(p.till) }),
             el('span', { text: `${s(p.days, 'day')} left.${p.key === 'free' ? ' Nothing to pay now.' : ''}${all ? '' : ' Some rigs have more days.'}` }),
-            extra > 0 ? el('span', { class: 'rp-line', role: 'img', 'aria-label': `Free time till ${dayLabel(EARLY)}, then ${s(extra, 'more day')}` }, [el('i', { style: `flex:${Math.max(1, p.days - extra)}` }), el('i', { class: 'is-x', style: `flex:${extra}` })]) : null,
-            extra > 0 ? el('span', { class: 'rp-line-l' }, [el('small', { text: 'Today' }), el('small', { text: dayLabel(EARLY, false) }), el('small', { text: dayLabel(p.till, false) })]) : null
+            extra > 0 ? el('span', { class: 'rp-bar', role: 'img', 'aria-label': `Free time till ${dayLabel(EARLY)}, then ${s(extra, 'more day')}` }, [el('i', { style: `flex:${Math.max(1, p.days - extra)}` }), el('i', { class: 'is-x', style: `flex:${extra}` })]) : null,
+            extra > 0 ? el('span', { class: 'rp-bar-l' }, [el('small', { text: 'Today' }), el('small', { text: dayLabel(EARLY, false) }), el('small', { text: dayLabel(p.till, false) })]) : null
         ]);
         const events = [...(r?.events || [])];
         sheet.body.replaceChildren(...[
             hero,
             el('div', { class: 'rp-card' }, [el('h3', { text: 'Your rigs' }), ...plan.rows.map((x) => {
                 const d = planDays(x.rig);
-                return el('div', { class: 'rp-ev rp-rig' }, [slot3d('rp-ic', 'rig', 30),
+                return el('div', { class: 'rp-ev rp-rig' }, [rigSlot('rp-ic', x.rig, 30),
                     el('span', { class: 'rp-ev-t' }, [el('strong', { text: x.rig.name || 'Rig' }), el('small', { text: `${d > 0 ? 'Till' : 'Ended'} ${rigTill(x.rig) ? dayLabel(rigTill(x.rig)) : ''}${x.vehicles ? ` · ${s(x.vehicles, 'vehicle')}` : ''}` })]),
                     el('b', { class: `rp-tag ${d <= 0 ? 'is-bad' : d <= 7 ? '' : 'is-ok'}`, text: d > 0 ? s(d, 'day') : 'Ended' })]);
             }), plan.archived.length ? el('p', { class: 'rp-note', text: `Hidden rigs are not counted: ${plan.archived.map((x) => x.name).join(', ')}` }) : null]),

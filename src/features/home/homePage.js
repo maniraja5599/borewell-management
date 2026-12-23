@@ -18,23 +18,22 @@ import { el, openSheet } from '../../ui/sheet.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readAttendance } from '../workers/attendanceUI.js';
 import { daySummary, isActive } from '../workers/attendanceMath.js';
-import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser, rigById } from '../../cloud/access.js';
 import { readCash, openCash } from '../cash/cashUI.js';
 import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
-import { readTools } from '../tools/toolsUI.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
 import { moneyFor, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
 import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
 import { svg3d } from '../../ui/icons3d.js';
-import { multiRig, billRigId } from '../team/rigFilter.js';
+import { multiRig } from '../team/rigFilter.js';
 import { stockFor, rigList } from '../stock/stockHub.js';
 import { openPipeStock } from '../stock/stockUI.js';
 import { openDieselPage } from '../stock/dieselPage.js';
 import { rigVehicles } from '../stock/dieselForm.js';
 import { levelOf } from '../stock/dieselUI.js';
 import { tankOf } from '../stock/dieselMath.js';
-import { openTools } from '../tools/toolsUI.js';
+import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
 import { toolLimits } from '../tools/toolsMath.js';
 import { toolFeet, lifeInfo } from '../tools/toolLife.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
@@ -43,6 +42,8 @@ import { canRefer, remindText } from '../team/referPage.js';
 
 export const HOME_OFF_KEY = 'drillrig_home_start_off'; // tests only: keep New Bill as the start screen
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const CASH_ROWS = 4; // people shown under "Cash in hand" before "Show N more people"
 
 export const canSeeHome = () => can('reports') || isOwnerOrLocal();
 
@@ -54,6 +55,11 @@ export function shouldStartHome(app) {
     if (app.loadedHistoryBillId) return false;
     if (app.isBillFormInProgress ? app.isBillFormInProgress() : (String(st.custName || '').trim() || Number(st.totalDepth) > 0)) return false; // a bill is being typed
     return true;
+}
+
+const LAST_TAB = 'drillrig_last_tab'; // this window only
+function cameBackTo() {
+    try { return performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ? sessionStorage.getItem(LAST_TAB) : null; } catch { return null; }
 }
 
 export function initHome(app) {
@@ -97,6 +103,7 @@ export function initHome(app) {
         const n = { casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' };
         const rigs = rigList();
         const per = rigs.map((r) => ({ r, x: stockFor(app, r.id) }));
+        const rn = (id) => (rigs.length > 1 && rigById(id)?.name) || ''; // which rig a number is about
         const out = [];
         // Diesel: lowest known tank, money of this month
         let litres = 0; let amount = 0; let worst = null;
@@ -112,7 +119,7 @@ export function initHome(app) {
         }
         out.push(row({
             art: 'fuel', name: 'Diesel', value: worst ? `Tank ${worst.pct}%` : `${Math.round(litres).toLocaleString('en-IN')} L`, valueCls: worst?.low ? 'is-red' : '',
-            sub: `${monthShort(thisMonth())}: ${Math.round(litres).toLocaleString('en-IN')} L · ${inr(amount)}`,
+            sub: `${worst && rn(worst.rigId) ? `${rn(worst.rigId)} is the lowest · ` : ''}${monthShort(thisMonth())}: ${Math.round(litres).toLocaleString('en-IN')} L · ${inr(amount)}`,
             pct: worst ? worst.pct : null, tone: worst ? (worst.low ? 'is-red' : barTone(worst.pct)) : '',
             onclick: () => openDieselPage(app, { rigId: worst?.rigId ?? rigs[0]?.id ?? null })
         }));
@@ -122,12 +129,13 @@ export function initHome(app) {
             const bal = per.reduce((t, { x }) => t + (x.s[key].balance || 0), 0);
             const inn = per.reduce((t, { x }) => t + (x.s[key].in || 0), 0);
             const pipeFt = per[0]?.x.st.pipeFt || 20;
-            const lowAt = per.find(({ x }) => x.low.some((w) => w.key === key));
+            const lows = per.filter(({ x }) => x.low.some((w) => w.key === key)).sort((p, q) => p.x.s[key].balance - q.x.s[key].balance);
+            const lowAt = lows[0];
             const pipes = Math.floor(Math.max(0, bal) / pipeFt);
             const pct = tracking ? pctOf(Math.max(0, bal), inn) : null;
             out.push(row({
                 art: 'cylinder', name: `Pipes ${n[key]}`, value: tracking ? `${pipes} pipe${pipes === 1 ? '' : 's'}` : '—', valueCls: lowAt ? 'is-red' : '',
-                sub: !tracking ? 'Tap to count the pipes' : `${bal.toLocaleString('en-IN')} ft left${lowAt ? ' · low' : ''}`,
+                sub: !tracking ? 'Tap to count the pipes' : `${bal < 0 ? `short by ${(-bal).toLocaleString('en-IN')} ft` : `${bal.toLocaleString('en-IN')} ft left`}${lowAt ? ` · low${rn(lowAt.r.id) ? ` on ${lows.length > 1 ? `${lows.length} rigs` : rn(lowAt.r.id)}` : ''}` : ''}`,
                 pct, tone: lowAt ? 'is-red' : barTone(pct),
                 onclick: () => openPipeStock(app, { rigId: lowAt?.r.id ?? rigs[0]?.id })
             }));
@@ -145,17 +153,17 @@ export function initHome(app) {
         const bitWarn = wb && wb.mm <= lim.bitWarnMm;
         out.push(row({
             art: 'drill', name: 'Bits', value: `${bits.length} in use`, valueCls: bitWarn ? 'is-red' : '',
-            sub: !bits.length ? 'No bit in use · tap to add' : wb ? `Smallest ${wb.mm} mm · warn at ${lim.bitWarnMm} mm` : 'Size not written yet',
+            sub: !bits.length ? 'No bit in use · tap to add' : wb ? `${rn(wb.t.rigId) ? `${rn(wb.t.rigId)}: smallest` : 'Smallest'} ${wb.mm} mm · warn at ${lim.bitWarnMm} mm` : 'Size not written yet',
             pct: bp, tone: bitWarn ? 'is-red' : barTone(bp),
             onclick: () => openTools(app, { rigId: wb?.t.rigId ?? bits[0]?.rigId, kind: 'bit' })
         }));
         const hams = mine.filter((t) => t.tool === 'hammer');
-        const feet = toolFeet(tools, app.history || [], { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+        const feet = toolFeet(tools, app.history || [], { sameRig: billOfTool });
         const wh = hams.map((t) => ({ t, i: lifeInfo(t, tools, feet, lim) })).sort((p, q) => q.i.pct - p.i.pct)[0];
         const hp = wh ? Math.max(0, 100 - wh.i.pct) : null;
         out.push(row({
             art: 'hammer', name: 'Hammer', value: wh ? `${wh.i.left.toLocaleString('en-IN')} ft left` : `${hams.length} in use`, valueCls: wh?.i.warn ? 'is-red' : '',
-            sub: wh ? `Ran ${wh.i.used.toLocaleString('en-IN')} of ${wh.i.life.toLocaleString('en-IN')} ft${hams.length > 1 ? ` · ${hams.length} in use` : ''}` : 'No hammer in use · tap to add',
+            sub: wh ? `${rn(wh.t.rigId) ? `${rn(wh.t.rigId)}: ran` : 'Ran'} ${wh.i.used.toLocaleString('en-IN')} of ${wh.i.life.toLocaleString('en-IN')} ft${hams.length > 1 ? ` · ${hams.length} in use` : ''}` : 'No hammer in use · tap to add',
             pct: hp, tone: wh?.i.warn ? 'is-red' : barTone(hp),
             onclick: () => openTools(app, { rigId: wh?.t.rigId ?? hams[0]?.rigId, kind: 'hammer' })
         }));
@@ -170,14 +178,20 @@ export function initHome(app) {
         if (!hs.length) return null;
         const total = hs.reduce((s, h) => s + h.balance, 0);
         const waiting = pendingHandovers(d.cash);
+        // A manager on each of 12 rigs: me and the most cash first, the others behind one line.
+        const some = hs.length > CASH_ROWS + 1 && !st.allCash ? [...hs.filter((h) => h.id === meNow.id), ...hs.filter((h) => h.id !== meNow.id)].slice(0, CASH_ROWS) : hs;
+        const rest = hs.filter((h) => !some.includes(h));
         return el('div', { class: 'hm-card hm-cash' }, [
             el('div', { class: 'hm-cash-top' }, [el('small', { class: 'hm-lbl', text: 'Cash in hand · now' }), el('strong', { class: total < 0 ? 'is-red' : '', text: inr(total) })]),
-            ...hs.map((h) => el('button', { type: 'button', class: 'hm-cash-r', onclick: () => openCash(app, { who: h.id }) }, [
+            ...some.map((h) => el('button', { type: 'button', class: 'hm-cash-r', onclick: () => openCash(app, { who: h.id }) }, [
                 el('span', { class: 'hm-cash-av', 'aria-hidden': 'true', text: (h.id === meNow.id ? 'Me' : h.name).slice(0, 2).toUpperCase() }),
                 el('span', { class: 'hm-cash-n', text: h.id === meNow.id ? 'Me (owner)' : h.name }),
                 el('strong', { class: h.balance < 0 ? 'is-red' : '', text: inr(h.balance) }),
                 el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
             ])),
+            rest.length ? el('button', { type: 'button', class: 'hm-cash-r is-more', onclick: () => { st.allCash = true; render(); } }, [
+                el('span', { class: 'hm-cash-n', text: `Show ${rest.length} more people` }), el('strong', { text: inr(rest.reduce((s, h) => s + h.balance, 0)) }), el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
+            ]) : null,
             waiting.length ? el('button', { type: 'button', class: 'hm-cash-wait', onclick: () => openCash(app) }, [
                 el('span', { text: waiting.length === 1 ? `${waiting[0].holderName || 'Someone'} gave back ${inr(waiting[0].amount)}` : `${waiting.length} cash hand-overs waiting` }),
                 el('strong', { text: 'Tick Received ✓ ›' })
@@ -386,7 +400,7 @@ export function initHome(app) {
     navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-home' && canSeeHome()) app.openHome(); });
     // Fresh numbers whenever Home is opened, a bill is saved or a reminder changes.
     const orig = app.switchTab.bind(app);
-    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-home') { st.month = thisMonth(); st.view = 'money'; render(); } return r; };
+    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); try { sessionStorage.setItem(LAST_TAB, tabId); } catch { /* ignore */ } if (tabId === 'tab-home') { st.month = thisMonth(); st.view = 'money'; render(); } return r; };
     const box2 = document.getElementById('remindersBox');
     if (box2 && typeof MutationObserver !== 'undefined') {
         let t = 0;
@@ -394,5 +408,8 @@ export function initHome(app) {
     }
     ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:rewards-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
-    if (shouldStartHome(app)) app.switchTab('tab-home', false, false);
+    // Phone back from another page (Full report, a website): open where the person left, not Home (owner, 23 Dec 2026).
+    const came = cameBackTo();
+    if (came && came !== 'tab-home' && document.getElementById(came)) app.switchTab(came, false, false);
+    else if (shouldStartHome(app)) app.switchTab('tab-home', false, false);
 }

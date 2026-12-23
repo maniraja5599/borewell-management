@@ -6,7 +6,7 @@
 // instead of a form inside the list. Work details can open this bill straight at that popup
 // (start: 'bit' | 'hammer', Q1-B) and pick the new tool when it is saved.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { visibleRigs } from '../../cloud/access.js';
+import { rigById, visibleRigs } from '../../cloud/access.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { el, btn, input, seg, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -38,7 +38,7 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     let priceAuto = false;
 
     const billIn = input('bbBill', { type: 'text', maxlength: '30', placeholder: 'Optional' });
-    const from = dealerLine(app, { value: dealer, onChange: (n) => { dealer = n; pay.refresh(); paintFoot(); } });
+    const from = dealerLine(app, { value: dealer, kind: 'tool', onChange: (n) => { dealer = n; pay.refresh(); paintFoot(); } });
     const cashRigId = () => (rigId && rigId !== 'local' ? rigId : null);
     const dateIn = input('bbDate', { type: 'date', value: todayYmd(), max: todayYmd() });
     const newBrandIn = input('bbBrandNew', { type: 'text', maxlength: '60', placeholder: 'Brand (company)', 'aria-label': 'New brand', hidden: true });
@@ -50,12 +50,11 @@ export function openBuyBill(app, { rigId = null, dealer: startDealer = '', feet 
     const itemsMark = el('input', { type: 'text', class: 'bb-mark', tabindex: '-1', 'aria-hidden': 'true', readonly: true, value: '0' });
 
     const sheet = openSheet({
-        title: 'New purchase', sub: 'Bits & hammers', ic: 'shopping-cart',
+        title: 'New purchase', sub: [!askRig && visibleRigs().length > 1 ? rigById(rigId)?.name : '', 'Bits & hammers'].filter(Boolean).join(' · '), ic: 'shopping-cart',
         // one Save (owner, 19 Dec 2026, like Work details): only the bottom "Save bill"; the head has ✕
         save: { text: 'Save', head: false, onSave: () => saveBill() }
     });
 
-    const lab = (t, extra) => el('div', { class: 'sh-lab bb-lab' }, [el('span', { text: t }), extra || null]);
     const markChanged = () => { itemsMark.value = String(items.length); sheet.body.dispatchEvent(new Event('input', { bubbles: true })); };
 
     function pickBrand(b) {

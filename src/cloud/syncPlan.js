@@ -22,6 +22,8 @@ export const SETTING_IDS = ['brand', 'rates', 'rateProfiles', 'savedExtras', 'sa
  */
 export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers' });
 export const LIST_NAMES = Object.freeze(Object.values(LIST_KINDS));
+/** Went to a rig of another manager (migration 0051): the server takes no more changes to these from this phone. */
+const MOVED_AWAY = ['worker', 'tool', 'vehicle', 'attendance'];
 
 /** Fast 53-bit string hash (cyrb53). Plenty for change detection. */
 export function hashString(str) {
@@ -158,6 +160,8 @@ export function planPull(rows, index, hashes, { firstSync = false, defaults = nu
         // server refuses any manager change after that (0016), so keeping the phone's copy would
         // leave it showing "waiting" for ever.
         if (changedHere && row.kind === 'cash' && !row.deleted && row.data?.receivedAt && !index.get(key)?.data?.receivedAt) changedHere = false;
+        // Not on this phone's rigs any more (0051): off the list, also with an unsent change. Bills and money stay (nothing typed is lost).
+        if (changedHere && row.deleted && row.data?.moved && MOVED_AWAY.includes(row.kind)) changedHere = false;
         if (changedHere && !firstSync) {
             keepLocal++;
             // Both sides changed since the last sync: the phone's copy wins (it is uploaded next),

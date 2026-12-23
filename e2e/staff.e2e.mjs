@@ -227,7 +227,7 @@ await step('S8 360 px: Staff popup fits', async () => {
     await p.screenshot({ path: `${OUT}/s8-person-360.png` });
     await closeAll();
 });
-await step('S9 two rigs, all workers in the Office: Mark attendance opens on Office (not an empty Rig 1)', async () => {
+await step('S9 two rigs, all workers in the Office: Mark attendance opens on All rigs with them in the list (not an empty Rig 1)', async () => {
     await closeAll();
     await app(() => {
         const R1 = '00000000-0000-4000-8000-0000000051a1';
@@ -239,7 +239,7 @@ await step('S9 two rigs, all workers in the Office: Mark attendance opens on Off
     await tapTile(/^Staff/); await wait(400);
     await clickIn(/^Mark today$/); await wait(400);
     const r = await app(() => ({ place: [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-seg input:checked')].map((i) => i.closest('label').innerText.trim()), rows: document.querySelectorAll('.tt-sheet .at-row').length }));
-    check('S9 Office picked, 4 workers listed', r.place.includes('Office') && r.rows === 4, r);
+    check('S9 All rigs picked, 4 workers listed', r.place.includes('All rigs') && r.rows === 4, r);
     await closeTop(); await wait(300);
     await clickIn(/^Add staff$/); await wait(400);
     const rig = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), add: !!s.querySelector('.sf-rigs .sf-chip-add') }; });

@@ -4,13 +4,15 @@
 //   openHiddenRigs  the hidden ones, "Show again"
 // "Hide" = drillrig_archive_rig on the server (archived_at); nothing is ever deleted.
 import { getSupabase } from '../../cloud/auth.js';
-import { applyRig, getAccess, visibleRigs, rigById } from '../../cloud/access.js';
+import { applyRig, getAccess, prefixTaken, rigBillsText, rigLetters, visibleRigs, rigById } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
+import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
-import { icon, paintIcons } from '../../ui/icon.js';
+import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { dayLabel, rigPlanStatus, rigTill } from './rigPlan.js';
 import { canAddRig } from './addRig.js';
+import { COLOR_LIST, rigColor } from '../../ui/rigArt.js';
 
 /** Call the server, put the rig on screen, tell the open pages. */
 async function rigRpc(name, args) {
@@ -36,15 +38,27 @@ export function plansLine(rigs = visibleRigs(), now = Date.now()) {
     return `${n} rig${n === 1 ? '' : 's'} = ${n} plan${n === 1 ? '' : 's'}${what ? ` · ${what}` : ''}.`;
 }
 
+/** "2 bits, 1 hammer, 4 staff": what is still on a rig, so nothing in use is hidden with it by mistake. */
+export function stillOnRig(rigId) {
+    const of = (key) => (storage.getList(key) || []).filter((x) => x && !x.deleted && x.rigId === rigId);
+    const tools = of(STORAGE_KEYS.tools).filter((t) => !['finished', 'sold'].includes(t.status || 'active'));
+    const count = (n, one, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : '');
+    return [
+        count(tools.filter((t) => t.tool === 'bit').length, 'bit'), count(tools.filter((t) => t.tool === 'hammer').length, 'hammer'),
+        count(of(STORAGE_KEYS.workers).filter((w) => w.status !== 'left').length, 'staff', 'staff')
+    ].filter(Boolean).join(', ');
+}
+
 /** Hide a rig: asks first, in plain words. */
 export function hideRig(app, rig, { onDone = null } = {}) {
     if (!canAddRig()) return;
     if (visibleRigs().length < 2) { app?.showToast?.('This is your only rig. Add another rig before hiding it.'); return; }
+    const on = stillOnRig(rig.id);
     app.confirmDeleteModal({
         title: 'Hide this rig?',
         subtitle: 'You can show it again any time',
         itemLabel: rig.name,
-        message: 'Its bills stay in the bill book. No new bills on it, and it is not counted in your plan. Managers who are only on this rig cannot make bills until you give them another rig.',
+        message: 'Its bills stay in the bill book. No new bills on it, and it is not counted in your plan. Managers who are only on this rig cannot make bills until you give them another rig.' + (on ? ` Still on it: ${on}. Move them to another rig first if you use them.` : ''),
         confirmBtnLabel: 'Hide', confirmIcon: 'eye-off', art: 'rig',
         onConfirm: async () => {
             try {
@@ -60,9 +74,11 @@ export function openEditRig(app, rigId) {
     const rig = rigById(rigId);
     if (!rig || !canAddRig()) { app?.showToast?.('Only the owner can change a rig.'); return null; }
     const name = input('erName', { type: 'text', value: rig.name, maxlength: '60', autocomplete: 'off' });
-    const prefix = input('erPrefix', { type: 'text', value: rig.bill_prefix || '', maxlength: '6', autocomplete: 'off', disabled: rig.is_default });
+    const prefix = input('erPrefix', { type: 'text', value: rigLetters(rig, app?.brand?.billPrefix), maxlength: '6', autocomplete: 'off', disabled: rig.is_default });
     prefix.classList.add('tt-prefix');
     const st = rigPlanStatus(rig);
+    const canColor = 'color' in rig; // the server knows colours (SQL 0048)
+    let color = rigColor(rig);
     let busy = false;
     const sheet = openSheet({
         title: 'Edit rig', sub: rig.name, ic: 'rig',
@@ -71,8 +87,11 @@ export function openEditRig(app, rigId) {
             onSave: async () => {
                 if (busy) return;
                 if (!name.value.trim()) { sheet.say('Type the rig name or lorry number.'); name.focus(); return; }
+                const taken = rig.is_default ? '' : prefixTaken(prefix.value, { except: rig.id, brandPrefix: app?.brand?.billPrefix });
+                if (taken) { sheet.say(taken); prefix.focus(); return; }
                 busy = true;
                 try {
+                    if (canColor && color !== rigColor(rig)) await rigRpc('drillrig_rig_color', { p_rig: rig.id, p_color: color });
                     await rigRpc('drillrig_save_rig', { p_rig: rig.id, p_name: name.value.trim(), p_prefix: rig.is_default ? rig.bill_prefix : prefix.value.trim() });
                     sheet.close();
                     app?.showToast?.('Rig saved');
@@ -85,6 +104,15 @@ export function openEditRig(app, rigId) {
             field('erName', 'Rig name / lorry number', name),
             field('erPrefix', 'Bill prefix', prefix, rig.is_default ? 'This rig uses the prefix from Menu → Company profile.' : 'New bills on this rig start with it. Old bills do not change.')
         ]),
+        canColor ? el('div', { class: 'tt-card tt-form' }, [
+            el('span', { class: 'er-lb', id: 'erColorLb', text: 'Lorry colour' }),
+            el('div', { class: 'er-colors', role: 'radiogroup', 'aria-labelledby': 'erColorLb' }, COLOR_LIST.map(([key, text]) => {
+                const inp = el('input', { type: 'radio', name: 'erColor', value: key, checked: key === color });
+                inp.addEventListener('change', () => { color = key; });
+                return el('label', { class: 'er-color' }, [inp, slot3d('er-color-art', 'rig', 58, key), el('span', { text })]);
+            })),
+            el('small', { class: 'tt-hint', text: 'Its support lorry gets the same colour. Everyone in the business sees it. Not printed on bills.' })
+        ]) : null,
         el('div', { class: 'tt-card er-plan' }, [
             slot3d('tr-ic', 'indian-rupee', 36),
             el('span', { class: 'tr-t' }, [el('strong', { text: 'Plan of this rig' }), el('small', { class: st.cls === 'ok' ? '' : 'is-warn', text: st.key === 'free' ? `Free till ${dayLabel(rigTill(rig))}` : st.line })]),
@@ -107,7 +135,7 @@ export function openHiddenRigs(app) {
         const list = hiddenRigs();
         if (!list.length) { sheet.close(); return; }
         sheet.body.replaceChildren(el('div', { class: 'tt-card' }, list.map((r) => el('div', { class: 'tt-arch' }, [
-            el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: `Bills ${r.bill_prefix}-1, ${r.bill_prefix}-2 …` })]),
+            el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: rigBillsText(r, app?.brand?.billPrefix) })]),
             btn('Show again', {
                 ic: 'eye',
                 onclick: async (e) => {

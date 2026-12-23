@@ -12,8 +12,10 @@ export const canExpense = () => isOwnerOrLocal() || can('expenses');
 export const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
 export const TOOL_CAT = { key: 'bits_hammers', label: 'Bits & hammers' };
 export const ITEM_CAT = { key: 'other_items', label: 'Other items' };
+/** Paying a bunk for diesel taken on credit (counts as diesel in Money and on Home). */
+export const BUNK_CAT = { key: 'diesel_bunk', label: 'Diesel (bunk paid)' };
 /** Spending on purchases, whatever the owner did with the category list. */
-export const withBuyCats = (brand) => { const list = categories(brand); return [...list, ...[PIPE_CAT, TOOL_CAT, ITEM_CAT].filter((c) => !list.some((x) => x.key === c.key))]; };
+export const withBuyCats = (brand) => { const list = categories(brand); return [...list, ...[PIPE_CAT, TOOL_CAT, ITEM_CAT, BUNK_CAT].filter((c) => !list.some((x) => x.key === c.key))]; };
 
 /**
  * payPart(app, { id, total(), dealer(), rig(), onChange }) →

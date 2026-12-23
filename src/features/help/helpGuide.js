@@ -9,7 +9,6 @@ import { openSheet, el, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { storage } from '../../data/storage.js';
 import { APP_VERSION } from '../../config/version.js';
-import { openUpiQr } from '../settings/upiQr.js';
 import { openSampleBill } from '../onboarding/sampleBill.js';
 
 export const SEEN_KEY = 'drillrig_whats_new_seen';
@@ -61,8 +60,9 @@ function go(app, where) {
         case 'support': settings('set-view-support'); break;
         case 'team': app.switchTab('tab-brand'); setTimeout(() => document.getElementById('teamCard')?.click(), 80); break;
         case 'vehicles': app.switchTab('tab-brand'); setTimeout(() => app.openVehicles?.(), 80); break;
+        case 'reports': app.switchTab('tab-brand'); setTimeout(() => app.openReports?.(), 80); break;
         case 'refer': app.openRefer?.(); break;
-        case 'upi': app.switchTab('tab-brand'); setTimeout(() => openUpiQr(app), 80); break;
+        case 'upi': settings('set-view-company'); setTimeout(() => app.openCompanyPart?.('upi'), 120); break;
         default: break;
     }
 }

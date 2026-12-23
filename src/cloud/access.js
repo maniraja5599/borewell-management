@@ -130,6 +130,8 @@ export function isOwnerOrLocal() { return !access || access.role === 'owner'; }
 /** Rigs are in use once the server has sent them (migration 0003 applied). */
 export function hasRigs() { return !!access && access.rigs.length > 0; }
 export function visibleRigs() { return (access?.rigs || []).filter((r) => !r.archived); }
+/** Does this phone get the records of that rig (null = office)? A manager's phone: only their rigs (server: drillrig.can_see). */
+export function seesRig(id) { return !['manager', 'driver'].includes(access?.role) || access.rigs.some((r) => r.id === id); }
 
 /** One rig as the server saved it (added, renamed, hidden, shown again): on screen now, not after the next sync. */
 export function applyRig(rig) {
@@ -182,6 +184,27 @@ export function docNoRegex(prefix, isInvoice) {
     return new RegExp(`^${head}${isInvoice ? '' : 'Q'}(\\d+)$`, 'i');
 }
 
+const upper = (v) => String(v ?? '').trim().toUpperCase();
+/** Letters in front of a rig's bill numbers. The first rig uses the ones in Company profile. */
+export const rigLetters = (rig, brandPrefix = null) => (rig.is_default && brandPrefix != null ? upper(brandPrefix) : upper(rig.bill_prefix));
+/** "Bills SM-1, SM-2 …": how a rig's bill numbers look. */
+export const rigBillsText = (rig, brandPrefix = null) => { const p = rigLetters(rig, brandPrefix); return `Bills ${formatDocNo(p, 1, true)}, ${formatDocNo(p, 2, true)} …`; };
+
+/** Free letters for a new rig: R2, R3 … A hidden rig keeps its letters: its bills stay in the bill book. */
+export function nextRigPrefix({ rigs = access?.rigs || [], brandPrefix = null } = {}) {
+    const used = new Set(rigs.map((r) => rigLetters(r, brandPrefix)));
+    let n = Math.max(2, rigs.length + 1);
+    while (used.has(`R${n}`)) n++;
+    return `R${n}`;
+}
+
+/** Why these letters cannot be used ('' = free): two rigs with the same letters would make the same bill number twice. */
+export function prefixTaken(prefix, { except = null, brandPrefix = null, rigs = access?.rigs || [] } = {}) {
+    const p = upper(prefix);
+    const r = rigs.find((x) => x.id !== except && rigLetters(x, brandPrefix) === p);
+    return r ? `${p || 'No letters'} is already used by ${r.name}${r.archived ? ' (hidden, its bills stay)' : ''}. Type other letters.` : '';
+}
+
 /** Does a saved bill belong to the current rig? Old bills without rigId belong to the first rig. */
 export function billOnCurrentRig(bill) {
     const rig = getCurrentRig();
@@ -215,4 +238,3 @@ export function rigDaysLeft(rig, now = Date.now()) {
     return Math.ceil((end - now) / 86400000);
 }
 
-export const __test = { reset: () => { access = load(); } };

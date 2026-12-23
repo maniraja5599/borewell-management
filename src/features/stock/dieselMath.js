@@ -12,6 +12,7 @@
 // "Tank now" (owner 2-A, 16 Dec 2026): a reading typed by hand (vehicle.tankReads) sets the level
 // at that moment; the count goes on from there.
 // Pure functions only.
+import { dieselCost } from '../dealers/dealerMath.js';
 
 export const RIG_TANK = 400;
 export const WARN_PCTS = [10, 20, 30];
@@ -77,10 +78,10 @@ export function fillsOf(cash, vehicleId, { skipId = null } = {}) {
         .sort((a, b) => a.at.localeCompare(b.at));
 }
 
-/** Final bills of a rig as bores, oldest first: [{ at, day, hours (null = not noted), ft }]. */
-export function boresOf(bills, { rigId = null, rigOf = (b) => b?.rigId || null } = {}) {
+/** Final bills of a rig as bores, oldest first: [{ at, day, hours (null = not noted), ft }]. on(rig, day): only those (a vehicle that moved). */
+export function boresOf(bills, { rigId = null, rigOf = (b) => b?.rigId || null, on = null } = {}) {
     return (Array.isArray(bills) ? bills : [])
-        .filter((b) => b && !b.deleted && b.snapshot?.docType === 'INVOICE' && (!rigId || rigOf(b) === rigId) && ymd(b.billDate || b.createdAt))
+        .filter((b) => b && !b.deleted && b.snapshot?.docType === 'INVOICE' && (on ? on(rigOf(b), ymd(b.billDate || b.createdAt)) : !rigId || rigOf(b) === rigId) && ymd(b.billDate || b.createdAt))
         .map((b) => {
             const s = b.work?.compStart;
             const e = b.work?.compEnd;
@@ -146,9 +147,9 @@ function compressorRate(learned, bores, { feeds, setPerHr, startPerHr }) {
 
 /** ₹ per litre paid last (after discount), or null. */
 export function lastDieselRate(cash) {
-    const e = (Array.isArray(cash) ? cash : []).filter((x) => x && !x.deleted && x.type === 'diesel' && num(x.amount) > 0 && num(x.litres) > 0)
+    const e = (Array.isArray(cash) ? cash : []).filter((x) => x && !x.deleted && x.type === 'diesel' && dieselCost(x) > 0 && num(x.litres) > 0)
         .sort((a, b) => key(ymd(b.date), b.createdAt).localeCompare(key(ymd(a.date), a.createdAt)))[0];
-    return e ? Math.round((num(e.amount) / num(e.litres)) * 100) / 100 : null;
+    return e ? Math.round((dieselCost(e) / num(e.litres)) * 100) / 100 : null;
 }
 
 /** What one bore takes from this tank (null = not known). */
@@ -175,7 +176,7 @@ export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null
     if (!fills.length && !reads.length) return base;
     const cap = (n) => Math.max(0, tank ? Math.min(tank.size, n) : n);
     const feeds = tank?.feeds || feedsOf(vehicle);
-    const rate = compressorRate(useRate(fills, bores, { feeds, today, reads }), bores, { feeds, setPerHr, startPerHr });
+    const rate = compressorRate(useRate(fills, bores, { feeds, today, reads: typedReads(vehicle) }), bores, { feeds, setPerHr, startPerHr });
     const known = rate.perBore !== null;
     // Start at the first fill or the first "Tank now"; then fills add, bores take, "Tank now" sets.
     const events = [
@@ -212,11 +213,14 @@ export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null
     return out;
 }
 
-/** "Tank now" readings typed by hand, oldest first: [{ at, day, litres }]. */
+/** The ones typed by hand (not "about how full" when it went to another rig): only those teach how much it uses. */
+export const typedReads = (vehicle) => readsOf(vehicle).filter((r) => !r.moved);
+
+/** "Tank now" readings, oldest first: [{ at, day, litres, moved? }]. */
 export function readsOf(vehicle) {
     return (Array.isArray(vehicle?.tankReads) ? vehicle.tankReads : [])
         .filter((r) => r && ymd(r.day) && Number.isFinite(Number(r.litres)) && Number(r.litres) >= 0)
-        .map((r) => ({ at: key(ymd(r.day), r.at), day: ymd(r.day), litres: Number(r.litres) }))
+        .map((r) => ({ at: key(ymd(r.day), r.at), day: ymd(r.day), litres: Number(r.litres), ...(r.moved ? { moved: true } : {}) }))
         .sort((a, b) => a.at.localeCompare(b.at));
 }
 

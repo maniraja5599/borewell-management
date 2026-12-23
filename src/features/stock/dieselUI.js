@@ -14,7 +14,7 @@ import { multiRig } from '../team/rigFilter.js';
 import { readVehicles, unitRigs, openVehicleEditor, putVehicle } from '../units/unitsUI.js';
 import { tankOf, tankLevel, fillsOf, dieselMonths, notMarked, warnLitres, addRead } from './dieselMath.js';
 import { tankRates } from './dieselRate.js';
-import { rigVehicles, rigBores, vehLabel, vehArt, vehicleRig } from './dieselForm.js';
+import { rigVehicles, vehicleBores, vehLabel, vehArt, vehicleRig } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const lit = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} L`;
@@ -23,13 +23,14 @@ const monthLabel = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-IN', 
 /** Level of one vehicle's tank right now. memo: share one rig's bores and the cash list between
  *  the vehicles of one screen (big bill books: the bills are gone through once per rig, not per tank). */
 export function levelOf(app, v, memo = null) {
-    if (!memo) return tankLevel(v, { cash: readCash(), bores: rigBores(app, v.rigId), today: todayYmd(), ...tankRates(v.rigId) });
+    if (!memo) return tankLevel(v, { cash: readCash(), bores: vehicleBores(app, v), today: todayYmd(), ...tankRates(v.rigId) });
     memo.cash ??= readCash();
     // No fill and no "Tank now" for this vehicle yet: nothing to count, skip the bills.
     if (!(v.tankReads?.length) && !memo.cash.some((e) => e?.vehicleId === v.id && !e.deleted)) return tankLevel(v, { cash: [], bores: [] });
     memo.bores ??= new Map();
-    if (!memo.bores.has(v.rigId)) memo.bores.set(v.rigId, rigBores(app, v.rigId));
-    return tankLevel(v, { cash: memo.cash, bores: memo.bores.get(v.rigId), today: todayYmd(), ...tankRates(v.rigId) });
+    const key = v.rigLog?.length ? v.id : v.rigId; // one that moved has bores of its own
+    if (!memo.bores.has(key)) memo.bores.set(key, vehicleBores(app, v));
+    return tankLevel(v, { cash: memo.cash, bores: memo.bores.get(key), today: todayYmd(), ...tankRates(v.rigId) });
 }
 
 /** Short use text: "~35 L per hr" / "~45 L per bore" / "" */
@@ -89,7 +90,7 @@ export function openTank(app, v0, { onAdd } = {}) {
         const feeds = lv.tank?.feeds || (v.type === 'support' || v.type === 'compressor' ? 'compressor' : 'self');
         sheet.setSub(`${vehLabel(v)}${multiRig() ? ` · ${unitRigs().find((r) => r.id === v.rigId)?.name || ''}` : ''}`);
         const fills = fillsOf(readCash(), v.id);
-        const months = dieselMonths(fills, rigBores(app, v.rigId), { today: todayYmd(), months: 3, feeds });
+        const months = dieselMonths(fills, vehicleBores(app, v), { today: todayYmd(), months: 3, feeds });
         const pct = lv.pct === null ? 0 : Math.max(0, Math.min(100, lv.pct));
         const how = lv.rate.perHr
             ? `Uses about ${lv.rate.perHr} L per hour of the compressor (hour meter in work details) · about ${Math.round(lv.rate.perHr * (lv.rate.avgHrs || 0))} L per bore`
@@ -108,7 +109,7 @@ export function openTank(app, v0, { onAdd } = {}) {
             lv.level !== null && lv.tank ? el('span', { class: `df-bar is-big ${lv.state === 'low' ? 'is-bad' : pct < 40 ? 'is-warn' : 'is-ok'}` }, [el('i', { style: `width:${pct}%` })]) : null,
             el('p', { class: 'df-how', text: how }),
             lv.lastFill ? el('p', { class: 'df-how', text: `Last fill ${lit(lv.lastFill.litres)} on ${shortDate(lv.lastFill.day)}${lv.lastRead && lv.lastRead.at > lv.lastFill.at ? '' : ` · ${lv.since} bore${lv.since === 1 ? '' : 's'} since`}` }) : null,
-            lv.lastRead && (!lv.lastFill || lv.lastRead.at > lv.lastFill.at) ? el('p', { class: 'df-how', text: `You set ${lit(lv.lastRead.litres)} on ${shortDate(lv.lastRead.day)} (Tank now) · ${lv.since} bore${lv.since === 1 ? '' : 's'} since` }) : null,
+            lv.lastRead && (!lv.lastFill || lv.lastRead.at > lv.lastFill.at) ? el('p', { class: 'df-how', text: `${lv.lastRead.moved ? `About ${lit(lv.lastRead.litres)} when it came to this rig on ${shortDate(lv.lastRead.day)}` : `You set ${lit(lv.lastRead.litres)} on ${shortDate(lv.lastRead.day)} (Tank now)`} · ${lv.since} bore${lv.since === 1 ? '' : 's'} since` }) : null,
             asking ? el('div', { class: 'df-now' }, [
                 el('div', { class: 'sh-lab', text: 'HOW MUCH IS IN THE TANK NOW?' }),
                 el('div', { class: 'sh-box' }, [nowIn, el('small', { class: 'sh-hint', text: lv.tank ? `L of ${lit(lv.tank.size)}` : 'L' })]),

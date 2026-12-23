@@ -8,7 +8,7 @@
 // Figures: boreReport.js. Never on the customer's bill.
 import { isOwnerOrLocal, getCurrentRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
-import { el, openSheet, btn, seg } from '../../ui/sheet.js';
+import { el, openSheet } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
@@ -17,10 +17,10 @@ import { readTools } from '../tools/toolsUI.js';
 import { toolLimits, shortDate } from '../tools/toolsMath.js';
 import { cachedToolUsage, avgSpeed } from '../work/workMath.js';
 import { readVehicles, unitRigs } from '../units/unitsUI.js';
-import { rigCompressor } from '../units/unitMath.js';
+import { compressorOn, rigCompressor } from '../units/unitMath.js';
 import { compressorAlerts, compressorRigOf } from '../units/compressorPage.js';
 import { rigDiesel } from '../stock/dieselRate.js';
-import { stockSettings } from '../stock/stockMath.js';
+import { stockSettings, billDay } from '../stock/stockMath.js';
 import { boreReportData, monthReportData, monthTitle, addMonth, boreWhatsApp, monthWhatsApp } from './boreReport.js';
 
 export const canSeeWorkReport = () => isOwnerOrLocal();
@@ -64,9 +64,10 @@ function head(app, rigId, tagLines) {
 }
 const foot = (left) => el('div', { class: 'wr-ft' }, [el('span', { text: left }), el('span', { text: `Printed ${nowText()}` })]);
 
-function ctxFor(app, rigId) {
+/** day = the day of one bore: the compressor that was on the rig then. */
+function ctxFor(app, rigId, day = '') {
     const vehicles = readVehicles();
-    const comp = rigCompressor(vehicles, rigId);
+    const comp = day ? compressorOn(vehicles, rigId, day) : rigCompressor(vehicles, rigId);
     const diesel = rigDiesel(app, comp?.rigId || rigId);
     const st = stockSettings(app.brand);
     return {
@@ -154,7 +155,7 @@ export function openBoreReport(app, billId) {
     const bill = (app.history || []).find((b) => b && b.id === billId);
     if (!bill) return null;
     const rigId = compressorRigOf(bill);
-    const ctx = ctxFor(app, rigId);
+    const ctx = ctxFor(app, rigId, billDay(bill));
     const rigOf = (b) => (multiRig() ? billRigId(b) : null);
     ctx.avg = avgSpeed(app.history, { rig: rigOf(bill), rigOf, exceptId: bill.id });
     const d = boreReportData(bill, ctx);

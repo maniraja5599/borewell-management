@@ -67,7 +67,7 @@ export const footActs = (list) => el('div', { class: 'lg-foot' }, list.filter(Bo
     ? el('a', { class: 'tt-btn', href: a.href, target: a.blank ? '_blank' : undefined, rel: a.blank ? 'noopener' : undefined }, [el('span', { text: a.text })])
     : btn(a.text, { onclick: a.onclick }))));
 
-/** Choose one from a list popup (months, years, shops). options: [{ key, label, sub, end, pic }]. */
+/** Choose one from a list popup (months, years, shops). options: [{ key, label, sub, end, pic, group }]. */
 export function pickFrom({ title, sub = '', ic = 'list', options, value, onPick, find = '', extra = null }) {
     const sheet = openSheet({ title, sub, ic });
     const list = el('div', { class: 'tt-card tt-picks', role: 'radiogroup', 'aria-label': title });
@@ -79,12 +79,13 @@ export function pickFrom({ title, sub = '', ic = 'list', options, value, onPick,
     const all = options.map((o) => ({ o, text: norm(`${o.label} ${o.sub || ''} ${o.find || ''}`) }));
     const paint = () => {
         const hit = all.filter((x) => x.text.includes(q));
-        list.replaceChildren(...hit.slice(0, max).map(({ o }) => el('button', { type: 'button', class: `tt-pick${o.key === value ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(o.key === value), onclick: () => { sheet.close(); onPick(o.key); } }, [
+        const grouped = new Set(hit.map(({ o }) => o.group || '')).size > 1; // heads only when they tell something
+        list.replaceChildren(...hit.slice(0, max).flatMap(({ o }, i) => [grouped && o.group && o.group !== hit[i - 1]?.o.group ? el('span', { class: 'lg-group', text: o.group }) : null, el('button', { type: 'button', class: `tt-pick${o.key === value ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(o.key === value), onclick: () => { sheet.close(); onPick(o.key); } }, [
             o.pic || null,
             el('span', { class: 'tt-row-main' }, [el('strong', { text: o.label }), o.sub ? el('small', { text: o.sub }) : null]),
             o.end || null,
             el('span', { class: 'tt-pick-mark', 'aria-hidden': 'true' }, [icon('check')])
-        ])), hit.length > max ? el('button', { type: 'button', class: 'lg-next', text: `Show more · ${hit.length - max} left`, onclick: () => { max += STEP; paint(); } }) : '');
+        ])]).filter(Boolean), hit.length > max ? el('button', { type: 'button', class: 'lg-next', text: `Show more · ${hit.length - max} left`, onclick: () => { max += STEP; paint(); } }) : '');
         list.hidden = !hit.length;
         none.hidden = hit.length > 0;
         paintIcons();
@@ -96,6 +97,11 @@ export function pickFrom({ title, sub = '', ic = 'list', options, value, onPick,
     sheet.scroller.scrollTop = 0;
     return sheet;
 }
+
+/** One line "Murugan ▾" that opens pickFrom(): for a choice of many (people, dealers). Same look as the rig picker. */
+export const pickLine = (id, { text, title, ...list }) => el('button', {
+    type: 'button', class: 'rp-line', id, 'aria-haspopup': 'dialog', 'aria-label': `${title} ${text}`, onclick: () => pickFrom({ title, ...list })
+}, [el('strong', { text }), icon('chevron-down')]);
 
 /** The ledger as a picture (WhatsApp it): `card` is drawn off screen, shared or saved. */
 export async function sharePicture(app, sheet, card, fileName, title) {

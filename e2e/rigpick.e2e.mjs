@@ -48,8 +48,8 @@ await step('N1 new bill opens with big rig cards, last rig ticked', async () => 
     const b = await box();
     check('N1 new bill opens with big rig cards, last rig ticked', b && !b.hidden && /is-open/.test(b.cls) && b.cards.length === 2 && b.cards[0].on && !b.cards[1].on
         && /Bills SM/.test(b.cards[0].txt) && /340 ft/.test(b.cards[0].txt) && /160 ft/.test(b.cards[1].txt) && b.cards.every((c) => c.h >= 56) && b.fits, b);
-    const chip = await app(() => document.getElementById('rigPickerBtn')?.hidden);
-    check('N1b old rig chip hidden (one place to pick)', chip === true);
+    const chip = await app(() => document.getElementById('rigPickerBtn'));
+    check('N1b no second place to pick the rig (the old chip is gone)', chip === null);
     await p.screenshot({ path: `${OUT}/rigpick-open.png` });
 });
 await step('N2 tap Rig 2 → small bar, Rig 2 is current', async () => {

@@ -5,14 +5,14 @@ import { el } from '../../ui/sheet.js';
 import { can, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { toolLimits, toolName } from './toolsMath.js';
 import { toolFeet, lifeInfo } from './toolLife.js';
-import { readTools, openTools } from './toolsUI.js';
-import { billRigId, multiRig } from '../team/rigFilter.js';
+import { readTools, openTools, billOfTool } from './toolsUI.js';
+import { multiRig } from '../team/rigFilter.js';
 import { hammersDue } from './toolCare.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
 
 /** The tools to warn about, most worn first: [{ tool, info, rigName }]. */
 export function toolsNearEnd(tools, bills, limits, rigs = []) {
-    const feet = toolFeet(tools, bills, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+    const feet = toolFeet(tools, bills, { sameRig: billOfTool });
     const name = (id) => rigs.find((r) => r.id === id)?.name || '';
     // Owner 19 Dec 2026: a hammer past its feet (10,000 ft); a bit at or below the owner's warning size.
     const usage = toolUsage(bills);
@@ -39,7 +39,7 @@ export function initToolLifeCard(app) {
         svcEl.hidden = true;
         if (!can('stock')) return;
         const every = toolLimits(app.brand).hammerServiceFt;
-        const due = hammersDue(readTools(), app.history || [], every, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+        const due = hammersDue(readTools(), app.history || [], every, { sameRig: billOfTool });
         if (!due.length) return;
         const w = due[0];
         const rn = multiRig() ? visibleRigs().find((r) => r.id === w.tool.rigId)?.name : '';

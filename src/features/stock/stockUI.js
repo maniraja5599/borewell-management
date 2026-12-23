@@ -1,4 +1,4 @@
-// Casing pipe stock (Settings → Rig work → "Casing pipes"), per rig:
+// Casing pipe stock (Menu → Stock → "Casing pipes"), per rig:
 //   stock of 7″ and 10″ in feet and pipes, low-stock warning, Purchase (pipe count × cost per pipe),
 //   Opening stock, Adjustment (feet, minus for cut / damaged pieces), entries, bills that used pipe;
 //   owner: pipe length, alert levels, cost per pipe, the drilling-only 7″ rate and its name.
@@ -7,7 +7,7 @@
 // Who: owner everything; managers their rigs; office staff with "stock". Only the owner deletes.
 import { FEATURES } from '../../config/features.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText } from '../../cloud/access.js';
+import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText, rigById } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, openSheet, item, label, countBox } from '../../ui/sheet.js';
@@ -33,22 +33,6 @@ function rigsToShow() {
 }
 const summaryFor = (app, rigId) => stockSummary({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId });
 
-/** Settings row text. */
-export function pipeStockLine(app) {
-    const n = names(app);
-    const st = stockSettings(app.brand);
-    const parts = [];
-    let low = 0;
-    for (const r of rigsToShow()) {
-        const s = summaryFor(app, r.id);
-        if (!s.tracking) continue;
-        low += lowStock(s, st.low).length;
-        if (parts.length < 1) parts.push(`${n.casing1} ${s.casing1.balance.toLocaleString('en-IN')} ft · ${n.casing2} ${s.casing2.balance.toLocaleString('en-IN')} ft${rigsToShow().length > 1 ? ` (${r.name})` : ''}`);
-    }
-    if (!parts.length) return 'Stock of 7″ and 10″ pipes, purchases';
-    return `${low ? `⚠ ${low} low · ` : ''}${parts[0]}`;
-}
-
 export function initStockUI(app) {
     initCasingMode(app);
     initBillStockLines(app, { readStock, names }); // "Stock 340 → 280 ft" under the casing cards
@@ -70,7 +54,8 @@ export function initStockUI(app) {
                 if (warn.length) {
                     const n = names(app);
                     const text = warn.map((w) => `${n[w.key]} ${w.negative ? `short by ${-w.balance} ft` : `only ${w.balance} ft left`}`).join(', ');
-                    setTimeout(() => app.showToast?.(`📦 Pipe stock: ${text}`), 1200);
+                    const where = rigId ? rigById(rigId)?.name : ''; // more rigs: whose pipes
+                    setTimeout(() => app.showToast?.(`📦 ${where ? `${where} · ` : ''}Pipe stock: ${text}`), 1200);
                 }
             }
         } catch (e) {

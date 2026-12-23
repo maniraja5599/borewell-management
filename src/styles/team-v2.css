@@ -251,10 +251,6 @@
 .tt-pick.is-on .tt-row-main strong { color: var(--pp-pri-d); }
 .tt-pick.is-off .tt-row-main small { color: var(--pp-due); }
 .tt-pick.is-off .tt-tile { background: var(--pp-due-bg); color: var(--pp-due); }
-.rig-chip { display: inline-flex; align-items: center; gap: 6px; }
-.rig-chip svg { width: 16px; height: 16px; flex: none; color: var(--pp-pri); }
-.rig-chip .rig-chip-caret, .rig-chip svg.rig-chip-caret { width: 14px; height: 14px; color: #64748b; }
-.rig-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* welcome / mobile prompt: room between a hint and the next field */
 .pp-card .sw-field { margin-bottom: 14px; }
@@ -288,7 +284,7 @@
 .tt-perm-txt small { font: 500 12px/1.35 Inter, sans-serif; color: #64748b; }
 .tt-role.is-office .tt-tile, .tt-pill.is-office { background: #ede9fe; color: #6d28d9; }
 
-/* ===== Rig work: Workers, Bits & Hammers (settings/rigWork.js, ui/sheet.js) ===== */
+/* ===== Staff, Bits & Hammers and the other popups (ui/sheet.js) ===== */
 .rw-card { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 .rw-card[hidden] { display: none; }
 .rw-label { font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin: 4px 2px 0; }
@@ -303,6 +299,7 @@
 .tt-seg.is-wrap label span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .tt-seg.is-wrap.is-four label { flex: 1 1 0; min-width: 0; padding: 0 4px; }
 .tt-seg.is-wrap.is-pairs label { flex: 1 1 calc(50% - 3px); }
+.tt-seg.is-wrap.is-auto label { flex: 1 1 auto; }
 /* "Which rig?" with 4+ rigs or a long name: one line, tap for the list (src/ui/rigPick.js) */
 .rp-line { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; border-radius: 14px; border: 1px solid var(--pp-line); background: #fff; text-align: left; cursor: pointer; }
 .rp-line strong { flex: 1 1 auto; min-width: 0; font: 700 15.5px/1.3 var(--pp-head, Inter), sans-serif; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -362,7 +359,7 @@
 @media (max-width: 380px) { .wk-two { grid-template-columns: 1fr; } }
 .tl-mm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .tl-mm li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #f8fafc; font: 500 12.5px/1.3 Inter, sans-serif; color: #475569; }
-.tl-mm li strong { color: #0f172a; }
+.tl-mm li strong { color: #0f172a; white-space: nowrap; }
 /* Older phones without :has(): show the tick from the checkbox itself */
 .tt-perm input:checked ~ .tt-perm-box { background: var(--pp-pri); border-color: var(--pp-pri); color: #fff; }
 .tt-perm input:checked ~ .tt-perm-txt strong { color: var(--pp-pri-d, #065f46); }

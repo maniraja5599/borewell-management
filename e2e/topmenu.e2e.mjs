@@ -82,7 +82,7 @@ await step('M1 banner: initials, name, town; chips; no plan card', async () => {
     await signIn(); await wait(400);
     const m = await menu();
     check('M1 banner "SM" · Sri Murugan Borewells · Owner · Namakkal', m.hero && m.logo === 'SM' && m.name === 'Sri Murugan Borewells' && m.sub === 'Owner · Namakkal' && !m.wide, m);
-    check('M2 chips (S1): sync · N days free · 1 rig; long Early Access line and role line hidden', m.chips.length === 3 && /\d+ days? free$/.test(m.chips[1]) && /1 rig$/.test(m.chips[2]) && !m.early && !m.company, m);
+    check('M2 chips: N days free · 1 rig · sync; long Early Access line and role line hidden', m.chips.length === 3 && /\d+ days? free$/.test(m.chips[0]) && /1 rig$/.test(m.chips[1]) && !m.early && !m.company, m);
     const chipsTop = await app(() => [...document.querySelectorAll('#accChips > *')].filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().top)));
     check('M2b the three chips sit on one line', chipsTop.length === 3 && new Set(chipsTop).size === 1, chipsTop);
     check('M3 no "Your plan" card in the Menu while everything is free', !m.planCard, m);
@@ -98,6 +98,40 @@ await step('M4 Plan chip → sheet', async () => {
     check('M4b Plan sheet: nothing on top of anything', !probs.length, probs);
     await p.screenshot({ path: `${OUT}/m4_sheet.png` });
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
+});
+await step('M6 sync words never move the other chips; Terms stays inside the app (owner, 23 Dec 2026)', async () => {
+    for (const w of [360, 411, 430]) {
+        await p.setViewport({ width: w, height: 760, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(200);
+        const seen = await app(() => ['Sync', '6:42 pm', '12:42 pm', 'Syncing', 'Offline', 'Retry', 'Paused', 'Yest'].map((t) => {
+            const s = document.getElementById('accSyncText'); s.textContent = t;
+            const b = document.getElementById('accSyncBtn');
+            return [...document.querySelectorAll('#accChips > *')].map((x) => { const r = x.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`; }).join(' ') + (b.scrollWidth > b.clientWidth + 1 ? ' CUT' : '');
+        }));
+        check(`M6 ${w}px: all three chips stay in place, no word cut`, new Set(seen).size === 1 && !/CUT/.test(seen[0]), seen);
+        await p.screenshot({ path: `${OUT}/m6_${w}.png` });
+    }
+    await app(() => document.getElementById('accFreeChip').click()); await wait(500);
+    const plan = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
+    check('M6b "days free" opens My plan', /My plan/.test(plan), plan.slice(0, 80));
+    const url = p.url();
+    await app(() => { const s = [...document.querySelectorAll('.tt-body')].pop(); s.scrollTop = 200; document.querySelector('.plan-details').click(); }); await wait(900);
+    const t = await app(() => ({ n: document.querySelectorAll('.tt-sheet').length, title: [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent)[1] || '', txt: document.querySelector('.legal-page')?.innerText || '', back: !!document.querySelector('.legal-page a[href*="index.html"]'), pages: 0 }));
+    check('M6c Terms opens as a popup on top, with its text', p.url() === url && t.n === 2 && /Founding members/.test(t.txt) && !t.back, { ...t, txt: t.txt.slice(0, 60) });
+    await p.screenshot({ path: `${OUT}/m6c_terms.png` });
+    await p.goBack().catch(() => {}); await wait(500);
+    const b1 = await app(() => ({ sheets: document.querySelectorAll('.tt-sheet').length, legal: !!document.querySelector('.legal-page'), top: [...document.querySelectorAll('.tt-body')].pop()?.scrollTop }));
+    check('M6d phone back: My plan again, same place', b1.sheets === 1 && !b1.legal && b1.top > 0, b1);
+    await p.goBack().catch(() => {}); await wait(500);
+    const b2 = await app(() => ({ sheets: document.querySelectorAll('.tt-sheet').length, tab: document.querySelector('.tab-panel.active')?.id }));
+    check('M6e back again: the Menu, not Home', b2.sheets === 0 && b2.tab === 'tab-brand', b2);
+});
+await step('M7 Full report opened from Bills, phone back → Bills', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-history', false, false)); await wait(300);
+    await p.evaluate(() => { location.href = './dashboard.html'; }); await wait(1500);
+    await p.goBack({ waitUntil: 'load' }); await wait(1500);
+    const tab = await app(() => document.querySelector('.tab-panel.active')?.id);
+    check('M7 back on the page they left', tab === 'tab-history', tab);
+    await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(300);
 });
 await step('M5 logo shows; ✎ opens Company profile', async () => {
     await app(() => {

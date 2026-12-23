@@ -11,6 +11,7 @@
 // snapshot, money received from its payments (the same rule as Home and Reports).
 import { isInvoice, billDay, totalOf, dueOf, paidOf } from './reportMath.js';
 import { boreSpeed, newDrillFeet, toolUsage, lastMm } from '../work/workMath.js';
+import { feetBefore } from '../tools/toolLife.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -238,7 +239,7 @@ export function monthReportData(bills, month, ctx = {}) {
     const life = ctx.usage || toolUsage(bills);
     const used = Object.entries(inMonth).map(([id, u]) => {
         const tool = nameOf(tools, id);
-        const lifeFt = life[id]?.feet || u.feet;
+        const lifeFt = (life[id]?.feet || u.feet) + feetBefore(tool);
         let warn = null;
         let state = '';
         if (tool?.tool === 'bit') {

@@ -136,6 +136,14 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         // Which vehicle's tank it went into (diesel per vehicle, Dec 2026). None = "Not marked".
         const veh = text(input?.vehicleId, 120);
         if (veh) out.vehicleId = veh;
+        // Pay later (23 Dec 2026): the bill waits with the bunk (Dealers). It is spent money on the day the
+        // bunk is paid, like pipes and bits bought on credit, so the amount here stays 0.
+        if (source === 'bunk' && input?.paidBy === 'later' && out.amount > 0) {
+            if (!out.bunk) return { error: 'Choose the bunk (you pay them later).' };
+            out.payLater = true;
+            out.dueAmount = out.amount;
+            out.amount = 0;
+        }
         out.paidBy = out.amount > 0 && PAID_BY.some((p) => p.key === input?.paidBy) ? input.paidBy : (out.amount > 0 ? 'cash' : null);
     } else {
         const amount = numIn(input?.amount);
@@ -173,7 +181,7 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         createdAt: at
     };
     // Old fields of another type do not stay behind when the type changes.
-    for (const k of ['category', 'categoryLabel', 'paidBy', 'litres', 'rate', 'disc', 'vehicleId', 'source', 'bunk', 'from', 'fromName', 'to', 'toName', 'workerId', 'workerName']) delete base[k];
+    for (const k of ['category', 'categoryLabel', 'paidBy', 'litres', 'rate', 'disc', 'vehicleId', 'source', 'bunk', 'payLater', 'dueAmount', 'from', 'fromName', 'to', 'toName', 'workerId', 'workerName']) delete base[k];
     return { entry: { ...base, ...out, rigId: input?.rigId || null, updatedAt: at } };
 }
 
@@ -384,6 +392,7 @@ export function entryLine(e) {
         const r2s = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         if (e.rate) parts.push(`₹${r2s(e.rate)}/L${e.disc ? ` − ₹${r2s(e.disc)} off` : ''}`);
         parts.push(e.source === 'vehicle' ? `from a vehicle${e.bunk ? ` (${e.bunk})` : ''}` : (e.bunk || 'bunk'));
+        if (e.payLater) parts.push(`pay later ${inr(e.dueAmount)}`);
     }
     if (['expense', 'diesel', 'advance', 'wage'].includes(e.type) && e.paidBy && e.paidBy !== 'cash') parts.push(`paid by ${e.paidBy === 'upi' ? 'UPI' : 'bank'}`);
     if (e.type === 'handover') parts.push(e.receivedAt ? `received${e.receivedByName ? ` by ${e.receivedByName}` : ''} ✓` : 'waiting for Received ✓');

@@ -5,6 +5,8 @@
 // Life: learned from 2+ finished ones of the same kind, size and brand; until then the owner's
 // limits (Bits & Hammers › Limits). Warn at 85% (owner can change).
 import { billDay } from '../stock/stockMath.js';
+import { seesRig } from '../../cloud/access.js';
+import { unseen } from '../../cloud/moved.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -25,14 +27,17 @@ const endOf = (t) => (t.status === 'active' ? '9999-12-31' : (t.pausedOn || t.fi
 // Days it was out of use before (godown, dealer) and came back: those bills do not count.
 const inPause = (t, day) => (t.pauses || []).some((p) => p && day >= p.from && day < p.to);
 
+/** Feet it ran on the rigs before, when this phone cannot see their bills (a manager's phone; cloud/moved.js). */
+export const feetBefore = (t, sees = seesRig) => unseen(t, sees).reduce((s, a) => s + num(a.ft), 0);
+
 /**
  * Feet and bores per tool id: { [id]: { feet, bores } }.
  * sameRig(bill, tool) says whether a bill belongs to the tool's rig.
  */
-export function toolFeet(tools, bills, { sameRig = () => true } = {}) {
+export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig } = {}) {
     const out = {};
     const list = (tools || []).filter(Boolean);
-    for (const t of list) out[t.id] = { feet: 0, bores: 0 };
+    for (const t of list) out[t.id] = { feet: feetBefore(t, sees), bores: unseen(t, sees).reduce((s, a) => s + num(a.bores), 0) };
     for (const b of Array.isArray(bills) ? bills : []) {
         if (!b?.snapshot || b.deleted || (b.snapshot.docType || 'QUOTATION') !== 'INVOICE') continue;
         const day = billDay(b);

@@ -152,13 +152,10 @@ function show(app, acc, { needName, needPhone }) {
                 }
             }
             if (needName) {
-                const set = (id, val) => { const x = document.getElementById(id); if (x) x.value = val; };
-                set('brandCompanyName', name);
-                if (needPhone && !String(app.brand?.phones || '').trim()) set('brandCompanyPhones', phoneIn.value.replace(/\D/g, '').slice(-10));
-                if (placeIn && placeIn.value.trim()) set('brandCompanyAddress', placeIn.value.trim());
-                app.syncBrandFromInputs(true);
-                app.applyBrandToUI?.();
-                app.syncAutoBillNumber?.(true);
+                const patch = { companyName: name };
+                if (needPhone && !String(app.brand?.phones || '').trim()) patch.phones = phoneIn.value.replace(/\D/g, '').slice(-10);
+                if (placeIn && placeIn.value.trim()) patch.address = placeIn.value.trim();
+                app.saveCompany(patch, { numbers: true });
                 app.fitHeaderTitles?.();
             }
             // Mobile not saved (offline): the name is kept, the number is asked next time.

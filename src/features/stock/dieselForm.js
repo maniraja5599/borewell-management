@@ -10,9 +10,12 @@ import { currentUser, visibleRigs } from '../../cloud/access.js';
 import { el, btn, input } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
+import { rigSlot } from '../../ui/rigArt.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
-import { makeEntry, PAID_BY, LOCAL_HOLDER, bunkNames } from '../cash/cashMath.js';
+import { wasOnRig } from '../../cloud/moved.js';
+import { makeEntry, PAID_BY, LOCAL_HOLDER } from '../cash/cashMath.js';
+import { bunksNow } from '../dealers/dealerStore.js';
 import { readVehicles, unitRigs, openVehicleEditor } from '../units/unitsUI.js';
 import { typeOf } from '../units/unitMath.js';
 import { tankRates } from './dieselRate.js';
@@ -37,14 +40,16 @@ export function rigVehicles(rigId) {
     const o = (v) => { const i = order.indexOf(v.type); return i < 0 ? 9 : i; };
     return readVehicles().filter((v) => fillable(v) && v.rigId === r).sort((a, b) => o(a) - o(b));
 }
-/** Final bills of the rig, as bores (for how full a tank is). */
-export const rigBores = (app, rigId) => boresOf(app?.history || [], { rigId: multiRig() ? vehicleRig(rigId) : null, rigOf: billRigId });
+/** The bores a vehicle worked on (for how full its tank is): those of its rig; after a move, of the rig it was on that day. */
+export const vehicleBores = (app, v) => boresOf(app?.history || [], {
+    rigId: multiRig() ? vehicleRig(v.rigId) : null, rigOf: billRigId, on: v.rigLog?.length ? (rig, day) => wasOnRig(v, rig, day) : null
+});
 export const vehLabel = (v, list = readVehicles()) => `${typeOf(v, list).label.replace(' vehicle', ' lorry')}${v.number ? ` · ${v.number.replace(/\s+/g, '').slice(-4)}` : v.name ? ` · ${v.name}` : ''}`;
 export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support' ? '🚛' : '⛽');
-/** The vehicle's mark: the compressor has its own picture (one picture per thing, 20 Dec 2026), others an emoji. */
-export const vehArt = (v, cls) => (v?.type === 'compressor' && slot3d(`${cls} is-art`, 'compressor', 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
+/** The vehicle's mark: compressor, rig and support lorry have their own picture (rig colour, 23 Dec 2026), others an emoji. */
+export const vehArt = (v, cls) => ((v?.type === 'rig' || v?.type === 'support') && rigSlot(`${cls} is-art`, v.rigId, 26, v.type)) || (v?.type === 'compressor' && slot3d(`${cls} is-art`, 'compressor', 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
 
-export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, onSaved, onCancel, say } = {}) {
+export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, bunk: startBunk = '', onSaved, onCancel, say } = {}) {
     const v = existing || {};
     const vRig = existing ? existing.rigId : rigId;
     // No rig in a company with rigs = an Office entry: it stays Office and goes into no tank.
@@ -54,8 +59,9 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     const lastVeh = readCash().find((e) => e?.type === 'diesel' && e.vehicleId && vehicles.some((x) => x.id === e.vehicleId))?.vehicleId;
     let vehicleId = existing ? (v.vehicleId || '') : (vehicles.some((x) => x.id === startVeh) ? startVeh : lastVeh || vehicles[0]?.id || '');
     let source = v.source || 'bunk';
-    let paidBy = v.paidBy || 'cash';
-    let bunk = v.source === 'vehicle' ? '' : (v.bunk || bunkNames(readCash())[0] || '');
+    let paidBy = v.payLater ? 'later' : v.paidBy || 'cash';
+    const bunksBefore = bunksNow(app); // last used first (Dealers who sell diesel)
+    let bunk = v.source === 'vehicle' ? '' : (v.bunk || startBunk || bunksBefore[0] || '');
     let fromVeh = v.source === 'vehicle' ? (v.bunk || '') : ''; // "From a vehicle": which one (no cost)
     let sure = false; // "Litres are right, save anyway"
     const lastRate = readCash().find((e) => e?.type === 'diesel' && Number(e.rate) > 0)?.rate || '';
@@ -82,7 +88,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     const info = () => {
         const veh = vehicles.find((x) => x.id === vehicleId);
         if (!veh) return null;
-        return { veh, lv: tankLevel(veh, { cash: readCash(), bores: rigBores(app, veh.rigId), today: todayYmd(), skipId: existing?.id || null, ...tankRates(veh.rigId) }) };
+        return { veh, lv: tankLevel(veh, { cash: readCash(), bores: vehicleBores(app, veh), today: todayYmd(), skipId: existing?.id || null, ...tankRates(veh.rigId) }) };
     };
 
     function update() {
@@ -127,7 +133,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
             if (d > 0) kids.push(el('div', { class: 'sh-total-r df-off' }, [el('span', { text: `Discount ${lit(l)} × ${rs2(d)}` }), el('span', { text: `− ${inr(b.off)}` })]));
         }
         kids.push(el('div', { class: 'sh-total-m' }, [el('b', { text: 'You pay' }), el('strong', { text: r > 0 && l > 0 ? inr(b.pay) : source === 'vehicle' ? 'No cost' : '₹0' })]));
-        if (d > 0 && r > 0 && l > 0) kids.push(el('small', { class: 'df-per', text: `Works out to ${rs2(b.perL)} per litre · this goes to Expenses` }));
+        if (d > 0 && r > 0 && l > 0) kids.push(el('small', { class: 'df-per', text: `Works out to ${rs2(b.perL)} per litre · ${paidBy === 'later' ? 'to pay the bunk, in Dealers' : 'this goes to Expenses'}` }));
         totalBox.replaceChildren(...kids);
         saveBtn.disabled = blocked;
         saveBtn.querySelector('span:last-child')?.replaceChildren(document.createTextNode(r > 0 && l > 0 ? `${existing ? 'Save' : 'Save diesel'} · ${inr(b.pay)}` : (existing ? 'Save' : 'Save diesel')));
@@ -140,7 +146,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         const list = readVehicles();
         const isVeh = source === 'vehicle';
         // Bunk: the bunks used before. From a vehicle: the rig's other vehicles (no cost, no rate).
-        const bunks = isVeh ? vehicles.filter((x) => x.id !== vehicleId).map((x) => vehLabel(x, list)) : bunkNames(readCash()).slice(0, 4);
+        const bunks = isVeh ? vehicles.filter((x) => x.id !== vehicleId).map((x) => vehLabel(x, list)) : bunksBefore.slice(0, 4);
         const cur = isVeh ? fromVeh : bunk;
         bunkIn.hidden = !cur || bunks.includes(cur);
         if (!bunkIn.hidden) bunkIn.value = cur;
@@ -171,7 +177,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
             ]),
             bunkIn,
             isVeh ? null : lab('PAID BY'),
-            isVeh ? null : el('div', { class: 'sh-chips is-wrap' }, PAID_BY.map((p) => chip(p.label, p.key === paidBy, () => { paidBy = p.key; paint(); }))),
+            isVeh ? null : el('div', { class: 'sh-chips is-wrap' }, [...PAID_BY, { key: 'later', label: 'Pay later' }].map((p) => chip(p.label, p.key === paidBy, () => { paidBy = p.key; paint(); }))),
             lab('DATE'), box([dateIn]),
             lab('NOTE'), box([noteIn]),
             totalBox,

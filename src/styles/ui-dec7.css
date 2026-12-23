@@ -204,7 +204,7 @@ html .sticky-live-bar.lb-on #liveBalanceBadge { display: none !important; }
 .bill-so-far.is-drag .bsf-grip::before { background: #94a3b8; }
 .bsf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .bsf-left { display: flex; flex-direction: column; min-width: 0; }
-.bsf-lbl { font: 700 10.5px/1.2 Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+.bsf-lbl { font: 700 11px/1.2 Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
 .bsf-amts { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
 .bsf-total { font: 800 19px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; }
 .bsf-due { font: 700 12.5px/1.2 Inter, sans-serif; color: #b91c1c; overflow: hidden; text-overflow: ellipsis; }

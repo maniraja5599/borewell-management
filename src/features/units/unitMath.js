@@ -7,9 +7,13 @@
 //   vehicle  { id, rigId, type, typeName?, meters?, name, number, km {now,on}?, hrs {now,on}?, createdAt, updatedAt,
 //              papers? [{ key, label, till, history? [{ till, renewedOn, amount? }] }], papersAsked?   (1b, 12 Dec 2026)
 //              service? { on, items [{ key, label, meter, every, last? {at,on}, history? }] }, serviceAsked?   (1c)
-//              tank? { size, warn { by 'pct'|'l', v }, feeds 'self'|'compressor' } }   (diesel per vehicle, Dec 2026)
-//   set-up   { id: 'unit_<rigId>', rigId, unit: true, answers { support, extras }, remindAt?, remindOff?, updatedAt }
+//              tank? { size, warn { by 'pct'|'l', v }, feeds 'self'|'compressor' },   (diesel per vehicle, Dec 2026)
+//              rigLog? [{ rigId, until }] }   where it was before (cloud/moved.js, 23 Dec 2026)
+//   set-up   { id: 'unit_<rigId>', rigId, unit: true, answers { support, extras }, remindAt?, remindOff?, updatedAt,
+//              compLeft? }   the day the compressor of this rig went away (startReading)
 // Pure functions only: no DOM, no storage.
+
+import { cameOn, logMove, wasOnRig } from '../../cloud/moved.js';
 
 export const LOCAL_RIG = 'local'; // single-user phone (no rigs from the cloud)
 
@@ -98,6 +102,9 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
         createdAt: existing?.createdAt || now.toISOString(),
         updatedAt: now.toISOString()
     };
+    // Another rig from today: where it was before stays with it (cloud/moved.js).
+    const log = existing && existing.rigId !== rigId ? logMove(existing, rigId, on) : existing?.rigLog;
+    if (log?.length) v.rigLog = log;
     // Papers and service are saved by their own questions: a change here keeps them.
     if (Array.isArray(existing?.papers)) v.papers = existing.papers;
     if (existing?.papersAsked) v.papersAsked = true;
@@ -120,7 +127,6 @@ export function makeVehicle(input, { existing = null, list = [], now = new Date(
 }
 
 export const unitId = (rigId) => `unit_${rigId}`;
-export const isUnit = (r) => !!r?.unit;
 export const vehiclesOf = (list, rigId) => (list || []).filter((v) => v && !v.unit && !v.deleted && v.rigId === rigId);
 export const unitOf = (list, rigId) => (list || []).find((v) => v?.unit && v.rigId === rigId) || null;
 
@@ -135,6 +141,7 @@ export function makeUnit(rigId, patch = {}, existing = null, now = new Date()) {
     const readLater = patch.readLater !== undefined ? patch.readLater : existing?.readLater;
     if (readLater) u.readLater = readLater;
     if (existing?.startedAt || patch.startedAt) u.startedAt = existing?.startedAt || patch.startedAt;
+    if (patch.compLeft || existing?.compLeft) u.compLeft = patch.compLeft || existing.compLeft;
     return u;
 }
 
@@ -513,10 +520,37 @@ export const WORK_HRS = 'work';
 /** Is this meter filled from work details (so Update readings does not ask it)? */
 export const isWorkMeter = (v, m) => m === 'hrs' && v?.type === 'compressor' && v?.hrs?.src === WORK_HRS;
 
-/** The rig's compressor (oldest first when there are more), or null. */
+/** The rig's compressor (more than one: the one that came from another rig last, else the oldest), or null. */
 export function rigCompressor(list, rigId) {
     return vehiclesOf(list, rigId).filter((v) => v.type === 'compressor')
-        .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))[0] || null;
+        .sort((a, b) => cameOn(b).localeCompare(cameOn(a)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))[0] || null;
+}
+
+/**
+ * The compressor a bore of that day ran with: the one on the rig then (the day another one came: that one).
+ * null = none, or it is with another rig now and this phone cannot see it.
+ */
+export function compressorOn(list, rigId, day) {
+    const all = (list || []).filter((v) => v && !v.unit && !v.deleted && v.type === 'compressor');
+    return rigCompressor(all.filter((v) => cameOn(v) <= day), rigId)
+        || all.find((v) => v.rigId !== rigId && wasOnRig(v, rigId, day)) || null;
+}
+
+/** The set-up record of a rig after its compressor went away (to another rig, sold): records to save, or []. */
+export function compressorLeft(list, v, now = new Date()) {
+    if (v?.type !== 'compressor' || rigCompressor(list, v.rigId)?.id !== v.id) return [];
+    return [makeUnit(v.rigId, { compLeft: localYmd(now) }, unitOf(list, v.rigId), now)];
+}
+
+/**
+ * Start reading of a bore. v = compressorOn that day, last = { value, day } of the rig's bore before (or null),
+ * left = the day the one before went away. Another compressor came to this rig (or that one went) since the last
+ * bore: the hour meter of the one here now counts, not the close of the other one ('' = not known, type it).
+ */
+export function startReading(v, last, day, left = '') {
+    const since = [cameOn(v), left].filter((d) => d && d <= day).sort().pop();
+    if (!since || (last && last.day > since)) return last ? last.value : null;
+    return meterStartFrom(v, day) ?? '';
 }
 
 /**
@@ -534,11 +568,13 @@ export function meterStartFrom(v, day) {
 /**
  * Work details saved with a compressor close reading. Returns { vehicle, changed, created }:
  * vehicle null when the reading is empty; changed false when nothing needs saving.
+ * day = the day of the bore: an old bore typed in late never moves the meter of a compressor that came after it.
  */
-export function compressorFromWork(list, rigId, close, { now = new Date(), id = null } = {}) {
+export function compressorFromWork(list, rigId, close, { now = new Date(), id = null, day = '' } = {}) {
     const n = num(close);
     if (n === null || !rigId) return { vehicle: null, changed: false, created: false };
-    let v = rigCompressor(list, rigId);
+    let v = day ? compressorOn(list, rigId, day) : rigCompressor(list, rigId);
+    if (!v && day && (rigCompressor(list, rigId) || unitOf(list, rigId)?.compLeft >= day)) return { vehicle: null, changed: false, created: false };
     let created = false;
     if (!v) {
         const made = makeVehicle({ rigId, type: 'compressor' }, { list, now, id });

@@ -7,13 +7,13 @@
 //   form) · Share (the ledger as a picture).
 // Numbers: attendanceMath.ledger (the same maths as Attendance & wages).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, currentUser, rigById, getAccess } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, currentUser, rigById, getAccess, seesRig } from '../../cloud/access.js';
 import { el, btn, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { bigBox, totals, periodLine, ledgerRow, ledgerList, footActs, pickFrom, sharePicture, shareCard, SHARE_LINES, dayMon, dayRange, monthName } from '../../ui/ledger.js';
 import { typeOf, workerLabel, wageOn, wageText, todayYmd, EXTRA_FIELDS } from './workersMath.js';
 import { workerAvatar } from './workerLook.js';
-import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, groupDays, halfDays, addDays } from './attendanceMath.js';
+import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, groupDays, halfDays, addDays, rigOnDay } from './attendanceMath.js';
 import { readWorkers, openEditStaff, setWorkerActive, deleteWorker } from './workersUI.js';
 import { openMoneyForm } from './moneyForm.js';
 import { askDeleteEntry } from '../cash/cashUI.js';
@@ -44,6 +44,7 @@ export function staffLine(l) {
         const sub = [c.present ? `${c.present} present` : '', c.half ? `${c.half} half` : '', c.absent ? `${c.absent} absent` : '', c.holiday ? `${c.holiday} holiday` : ''].filter(Boolean).join(' · ');
         return { when: dayRange(l.from, l.to), title: l.days ? `Worked ${halfDays(l.days)} day${l.days > 1 ? 's' : ''}` : 'No work', sub, amount: l.amount ? inr(l.amount) : '—', tone: l.amount ? 'ok' : '', after: afterText(l.after) };
     }
+    if (l.kind === 'moved') return { when: dayMon(l.date), title: 'Before this rig', sub: l.sign > 0 ? 'Salary not given yet' : 'Advance still with them', amount: inr(l.amount), tone: l.sign > 0 ? 'ok' : 'owe', after: afterText(l.after) };
     const e = l.entry;
     const sub = l.kind === 'opening' ? 'Before joining' : [HOW[e?.paidBy] || 'Cash', e?.holderName ? `from ${e.holderName}` : '', e?.note || ''].filter(Boolean).join(' · ');
     return { when: dayMon(l.date), title: l.kind === 'wage' ? 'Wages paid' : l.kind === 'opening' ? 'Old advance' : 'Advance', sub, amount: inr(l.amount), tone: 'owe', after: afterText(l.after) };
@@ -104,7 +105,7 @@ export function openStaffPerson(app, workerId) {
         for (const l of all.lines) {
             const m = l.date.slice(0, 7);
             const x = by.get(m) || { earned: 0, given: 0 };
-            if (l.kind === 'day') x.earned += l.amount; else x.given += l.amount;
+            if (l.kind === 'day') x.earned += l.amount; else if (l.kind !== 'moved') x.given += l.amount;
             by.set(m, x);
         }
         const nowM = todayYmd().slice(0, 7);
@@ -126,7 +127,7 @@ export function openStaffPerson(app, workerId) {
         const inM = (l) => !month || l.date.startsWith(month);
         const mine = all.lines.filter(inM);
         const t = { earned: 0, given: 0, days: 0 };
-        for (const l of mine) { if (l.kind === 'day') { t.earned += l.amount; if (l.status !== 'holiday') t.days += l.status === 'half' ? 0.5 : l.status === 'present' ? 1 : 0; } else t.given += l.amount; }
+        for (const l of mine) { if (l.kind === 'day') { t.earned += l.amount; if (l.status !== 'holiday') t.days += l.status === 'half' ? 0.5 : l.status === 'present' ? 1 : 0; } else if (l.kind !== 'moved') t.given += l.amount; }
         headFor(sheet, w);
         const lines = groupDays(mine);
         sheet.body.replaceChildren(...[
@@ -192,13 +193,16 @@ export function openStaffDays(app, workerId) {
         const count = { present: 0, half: 0, absent: 0, holiday: 0 };
         marks.forEach((s) => { if (s in count) count[s] += 1; });
         const cells = [];
+        let away = false; // some days of this month were on a rig this phone cannot see
         for (let i = 0; i < lead; i++) cells.push(el('span', { class: 'sp-cal-x', 'aria-hidden': 'true' }));
         for (let d = 1; d <= days; d++) {
             const ymd = `${month}-${pad(d)}`;
             const st = marks.get(ymd) || '';
+            const other = !seesRig(rigOnDay(w, ymd)); // on another rig that day: marked there
+            if (other && ymd <= t) away = true;
             cells.push(el('button', {
-                type: 'button', class: `sp-cal-d${st ? ` is-${st}` : ''}${pickDay === ymd ? ' is-pick' : ''}`, disabled: ymd > t,
-                'aria-label': `${d} ${MONTHS[m - 1]}: ${st ? STATUS_LABEL[st] : 'not marked'}`, text: String(d),
+                type: 'button', class: `sp-cal-d${st ? ` is-${st}` : ''}${pickDay === ymd ? ' is-pick' : ''}`, disabled: ymd > t || other,
+                'aria-label': `${d} ${MONTHS[m - 1]}: ${st ? STATUS_LABEL[st] : other ? 'on another rig' : 'not marked'}`, text: String(d),
                 onclick: () => { pickDay = pickDay === ymd ? null : ymd; render(); }
             }));
         }
@@ -219,7 +223,7 @@ export function openStaffDays(app, workerId) {
                 pickDay ? el('div', { class: 'sp-cal-pick' }, [
                     el('span', { class: 'tt-mini', text: shortDate(pickDay) }),
                     seg(`spDay${String(w.id || '').slice(-6)}`, [...STATUSES.map((s) => ({ key: s.key, label: s.key === 'half' ? 'Half' : s.label })), { key: 'none', label: 'Clear' }], marks.get(pickDay) || '', (v) => setMark(w, pickDay, v))
-                ]) : el('p', { class: 'ca-note', text: 'Tap a day to change it.' })
+                ]) : el('p', { class: 'ca-note', text: `Tap a day to change it.${away ? ' Days on another rig are marked there.' : ''}` })
             ])
         ];
     }

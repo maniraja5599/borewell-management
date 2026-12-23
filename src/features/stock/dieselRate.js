@@ -4,8 +4,10 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { rigCompressor, vehiclesOf } from '../units/unitMath.js';
-import { rigBores } from './dieselForm.js';
-import { tankOf, tankLevel, fillsOf, readsOf, useRate, lastDieselRate } from './dieselMath.js';
+import { wasOnRig } from '../../cloud/moved.js';
+import { billDay } from './stockMath.js';
+import { vehicleBores } from './dieselForm.js';
+import { tankOf, tankLevel, fillsOf, typedReads, useRate, lastDieselRate } from './dieselMath.js';
 import { todayYmd } from '../workers/workersMath.js';
 
 /** Diesel per hour until the owner changes it or the fills show it (owner 20 Dec 2026). */
@@ -24,13 +26,12 @@ export function rigDiesel(app, rigId) {
     const rupees = lastDieselRate(cash);
     const own = ownNumber(list, rigId);
     if (own) return { perHr: own, from: 'you', rupees };
-    const tanks = compressorTanks(list, rigId).filter((v) => fillsOf(cash, v.id).length > 1 || readsOf(v).length > 1);
-    if (tanks.length) {
-        const bores = rigBores(app, rigId);
-        for (const v of tanks) {
-            const { perHr } = useRate(fillsOf(cash, v.id), bores, { feeds: 'compressor', today: todayYmd(), reads: readsOf(v) });
-            if (perHr) return { perHr, from: 'fills', rupees };
-        }
+    for (const v of compressorTanks(list, rigId)) {
+        const fills = fillsOf(cash, v.id);
+        const reads = typedReads(v);
+        if (fills.length < 2 && reads.length < 2) continue;
+        const { perHr } = useRate(fills, vehicleBores(app, v), { feeds: 'compressor', today: todayYmd(), reads });
+        if (perHr) return { perHr, from: 'fills', rupees };
     }
     return { perHr: DIESEL_PER_HR, from: 'start', rupees };
 }
@@ -41,11 +42,11 @@ export function dieselFor(hours, d) {
     return { litres, amount: d.rupees ? Math.round(litres * d.rupees) : null };
 }
 
-/** The compressor's tank with this bill's hours counted: { vehicle, level } or null when not known. */
+/** The compressor's tank with this bill's hours counted: { vehicle, level } or null when not known (or another one was here that day). */
 export function tankAfter(app, rigId, bill, work) {
-    const v = compressorTanks(readVehicles(), rigId)[0];
+    const v = compressorTanks(readVehicles(), rigId).find((x) => wasOnRig(x, rigId, billDay(bill)));
     if (!v) return null;
     const history = (app.history || []).map((b) => (b.id === bill.id ? { ...b, work: { ...(b.work || {}), ...work } } : b));
-    const lv = tankLevel(v, { cash: readCash(), bores: rigBores({ history }, rigId), today: todayYmd(), ...tankRates(rigId) });
+    const lv = tankLevel(v, { cash: readCash(), bores: vehicleBores({ history }, v), today: todayYmd(), ...tankRates(rigId) });
     return lv.level === null ? null : { vehicle: v, level: lv.level };
 }

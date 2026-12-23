@@ -48,7 +48,11 @@ export function openPay(app, { rigId = null } = {}) {
         const head = isEarlyAccess()
             ? el('div', { class: 'py-free' }, [`🎁 Free until ${earlyAccessEndLabel()}. ${founding ? 'You joined early: 50% off for life. ' : ''}Nothing stops before then — paid months start after it.`])
             : null;
-        const rigBox = el('div', { class: 'py-card' }, [el('h3', { text: 'Which rigs?' }), ...rigs.map((r) => {
+        const all = st.picked.size === rigs.length;
+        const rigBox = el('div', { class: 'py-card' }, [el('div', { class: 'py-rh' }, [
+            el('h3', { text: rigs.length > 3 ? `Which rigs? · ${st.picked.size} of ${rigs.length}` : 'Which rigs?' }),
+            rigs.length > 3 ? el('button', { type: 'button', class: 'py-all', text: all ? 'Clear all' : 'Tick all', onclick: () => { st.picked = new Set(all ? [] : rigs.map((r) => r.id)); choose(); } }) : null
+        ]), ...rigs.map((r) => {
             const s = rigPlanStatus(r);
             const cb = el('input', { type: 'checkbox', checked: st.picked.has(r.id) });
             cb.addEventListener('change', () => { if (cb.checked) st.picked.add(r.id); else st.picked.delete(r.id); choose(); });

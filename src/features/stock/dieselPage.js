@@ -11,7 +11,8 @@ import { LOCAL_HOLDER } from '../cash/cashMath.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
-import { billRigId, multiRig } from '../team/rigFilter.js';
+import { billRigId } from '../team/rigFilter.js';
+import { rigPick } from '../../ui/rigPick.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { dieselMonth } from './stockHubMath.js';
 import { tankRows } from './dieselUI.js';
@@ -25,7 +26,7 @@ const saveCash = (app, list) => (app?.saveToStorage ? app.saveToStorage(STORAGE_
 const mayEdit = (e) => can('expenses') && (isOwnerOrLocal() || getRole() === 'office' || (!e.receivedAt && e.holderId === (currentUser() || LOCAL_HOLDER).id));
 
 /** ✏️ a fill: the ONE diesel form, filled in (19 Dec 2026). */
-function editFill(app, e) {
+export function editFill(app, e) {
     const sh = openSheet({ title: 'Edit diesel', sub: shortDate(e.date), ic: 'fuel' });
     sh.body.replaceChildren(dieselEditor(app, {
         rigId: e.rigId, existing: e, withSource: true,
@@ -43,14 +44,16 @@ export function monthFills(cash, { month, rigId = null } = {}) {
         .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 }
 
-export function openDieselPage(app, { rigId = null } = {}) {
+export function openDieselPage(app, { rigId: startRig = null } = {}) {
+    let rigId = startRig;
     const month = todayYmd().slice(0, 7);
     const monthName = new Date().toLocaleString('en-IN', { month: 'long' });
-    const rigName = multiRig() ? visibleRigs().find((r) => r.id === rigId)?.name || '' : '';
     const events = ['drillrig:stock-changed', 'drillrig:cash-changed', 'drillrig:vehicles-changed', 'drillrig:diesel-changed'];
-    const sheet = openSheet({ title: 'Diesel', sub: [rigName, monthName].filter(Boolean).join(' · '), ic: 'fuel', onClose: () => events.forEach((ev) => window.removeEventListener(ev, render)) });
+    const sheet = openSheet({ title: 'Diesel', sub: monthName, ic: 'fuel', onClose: () => events.forEach((ev) => window.removeEventListener(ev, render)) });
 
     function render() {
+        const rigs = visibleRigs();
+        if (rigs.length > 1) sheet.setSub([rigs.find((r) => r.id === rigId)?.name, monthName].filter(Boolean).join(' · '));
         const cash = readCash();
         const d = dieselMonth(cash, app.history || [], { month, rigId, rigOf: billRigId });
         const fills = monthFills(cash, { month, rigId });
@@ -58,6 +61,7 @@ export function openDieselPage(app, { rigId = null } = {}) {
         const tanks = tankRows(app, rigId);
         const stat = (label, value) => el('div', { class: 'dp-stat' }, [el('small', { text: label }), el('strong', { text: value })]);
         sheet.body.replaceChildren(...[
+            rigs.length > 1 ? rigPick('dpRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; render(); }, { title: 'Diesel of which rig?' }) : null,
             el('div', { class: 'sh-lab', text: 'TANKS NOW' }),
             tanks || el('p', { class: 'sh-note', text: 'No tank yet. Set the tank size of a vehicle in Rigs & vehicles to see about how much is left.' }),
             el('div', { class: 'sh-lab', text: 'THIS MONTH' }),
@@ -75,7 +79,7 @@ export function openDieselPage(app, { rigId = null } = {}) {
                         el('strong', { text: `${shortDate(e.date)} · ${v ? vehLabel(v, vehicles) : 'Not marked'}` }),
                         e.bunk || e.note ? el('small', { text: e.bunk || e.note }) : null
                     ]),
-                    el('span', { class: 'dp-amt' }, [el('b', { text: lit(e.litres) }), el('small', { text: e.amount ? inr(e.amount) : 'no cost' })]),
+                    el('span', { class: 'dp-amt' }, [el('b', { text: lit(e.litres) }), el('small', { text: e.amount ? inr(e.amount) : e.payLater ? `${inr(e.dueAmount)} · pay later` : 'no cost' })]),
                     rowIcons({
                         what: 'diesel fill',
                         onEdit: mayEdit(e) ? () => editFill(app, e) : null,
@@ -94,7 +98,7 @@ export function openDieselPage(app, { rigId = null } = {}) {
             can('expenses')
                 ? btn('Add diesel', { kind: 'pri', ic: 'plus', cls: 'sh-add', onclick: () => { sheet.close(); app.openPurchase?.({ rigId, tab: 'diesel' }); } })
                 : el('p', { class: 'sh-note', text: 'Diesel is entered in Expenses. Ask the owner to give you the Expenses tick.' }),
-            el('p', { class: 'sh-note', text: 'The money also goes to Expenses, as now.' })
+            el('p', { class: 'sh-note', text: 'The money also goes to Expenses. Pay later: it goes to Dealers, and to Expenses when you pay the bunk.' })
         ].filter(Boolean));
         paintIcons();
     }

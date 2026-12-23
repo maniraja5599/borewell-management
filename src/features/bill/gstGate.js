@@ -1,24 +1,22 @@
 // GST on a bill (owner, 21 Dec 2026, canvas "DrillRig – GST bill" boards 1–3):
 //  - GST turns on only when the business has its own GSTIN (only GST-registered businesses may
-//    charge GST). Without one, "Add your GSTIN first" opens; the GSTIN is saved in the same box as
-//    Menu › Company (#brandGstNumber): one editor per value.
+//    charge GST). Without one, "Add your GSTIN first" opens; the GSTIN is saved by the same
+//    popup as Menu › Company profile › GST number: one editor per value.
 //  - Place of supply = the bore site's state (picked by itself from the customer's state). It can
 //    be changed on the bill: same state → CGST + SGST, another state → IGST.
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { checkGstin, searchStates, gstCodeOf, stateOfGstCode, STATE_NAMES } from '../customers/place.js';
 
-const $ = (id) => document.getElementById(id);
-
 /** True when the business's own GSTIN is right (format + check letter). */
 export const hasBusinessGstin = (app) => checkGstin(app?.brand?.gstNumber || '').ok;
 
-/** "Add your GSTIN first". onDone() runs after it is saved. */
-export function openGstinSheet(app, onDone) {
-    const sh = openSheet({ title: 'Add your GSTIN first', sub: 'Only GST-registered businesses can add GST to a bill', ic: 'percent' });
+/** "Add your GSTIN first" on a bill, or (edit) the GST number row of Company profile. onDone() runs after a save. */
+export function openGstinSheet(app, onDone, { edit = false } = {}) {
+    const sh = openSheet({ title: edit ? 'GST number' : 'Add your GSTIN first', sub: edit ? 'Prints on every GST bill' : 'Only GST-registered businesses can add GST to a bill', ic: 'percent' });
     const inp = el('input', { id: 'gstGateInput', class: 'tt-input', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '15', placeholder: 'e.g. 33ABCDE1234F1Z7', 'aria-describedby': 'gstGateHint' });
     inp.value = String(app.brand?.gstNumber || '').toUpperCase();
     const hint = el('small', { id: 'gstGateHint', class: 'gg-hint', 'aria-live': 'polite' });
-    const saveBtn = btn('Save & turn GST on', { kind: 'pri', ic: 'check', cls: 'gg-save' });
+    const saveBtn = btn(edit ? 'Save' : 'Save & turn GST on', { kind: 'pri', ic: 'check', cls: 'gg-save' });
     const paint = () => {
         const up = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
         if (inp.value !== up) inp.value = up;
@@ -31,17 +29,14 @@ export function openGstinSheet(app, onDone) {
     saveBtn.addEventListener('click', () => {
         const r = checkGstin(inp.value);
         if (!r.ok) return;
-        const box = $('brandGstNumber'); // Menu › Company's box: saving it saves the company profile
-        if (!box) return;
-        box.value = r.value;
-        box.dispatchEvent(new Event('input', { bubbles: true }));
+        app.saveCompany({ gstNumber: r.value });
         sh.close();
         onDone?.();
     });
     sh.body.append(
         el('div', { class: 'tt-field' }, [el('label', { for: 'gstGateInput', text: 'Your GSTIN' }), inp, hint]),
-        el('p', { class: 'gg-note', text: 'Saved once in Menu › Company. It prints on every GST bill. Not registered? Keep GST off: your bill stays a normal bill.' }),
-        el('div', { class: 'gg-btns' }, [btn('Not now', { onclick: () => sh.close() }), saveBtn])
+        el('p', { class: 'gg-note', text: edit ? 'Not registered for GST? Leave this empty: your bills stay normal bills.' : 'Saved once in Menu › Company profile. It prints on every GST bill. Not registered? Keep GST off: your bill stays a normal bill.' }),
+        el('div', { class: 'gg-btns' }, [edit && app.brand?.gstNumber ? btn('Remove', { kind: 'danger', onclick: () => { app.saveCompany({ gstNumber: '' }); sh.close(); app.showToast?.('GST number removed'); } }) : btn('Not now', { onclick: () => sh.close() }), saveBtn])
     );
     paint();
     setTimeout(() => inp.focus(), 80);

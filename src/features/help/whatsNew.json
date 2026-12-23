@@ -1,5 +1,42 @@
 [
     {
+        "version": "2.111.0",
+        "date": "2026-12-23",
+        "headline": "New Company profile, dealers and reports",
+        "items": [
+            {
+                "icon": "building-2",
+                "title": "Company profile",
+                "text": "A short list of what is on your bill. Tap one line to change it. The UPI QR is there too."
+            },
+            {
+                "icon": "store",
+                "title": "Dealers",
+                "text": "Mark what each shop sells, the last used one on top. Diesel on credit: choose Pay later, and see what you owe the bunk."
+            },
+            {
+                "icon": "file-text",
+                "title": "Reports",
+                "text": "Bills, payments, expenses, dealers, staff and work as Excel or PDF, for any dates. Open Menu, tap Reports."
+            },
+            {
+                "icon": "rig",
+                "title": "Lorry colour",
+                "text": "Each rig has its own colour, easy to find in every list. Change it in Rigs & vehicles, tap the pencil."
+            },
+            {
+                "icon": "rig",
+                "title": "Moved to another rig",
+                "text": "Staff, a bit, a hammer or a vehicle can go to another rig. The feet, hours and money from before stay right."
+            },
+            {
+                "icon": "file-text",
+                "title": "Terms and Privacy inside the app",
+                "text": "They open on top of the page. Back brings you to where you were."
+            }
+        ]
+    },
+    {
         "version": "2.110.0",
         "date": "2026-12-23",
         "headline": "Quick menu, and accounts for staff and dealers",
@@ -54,7 +91,7 @@
             {
                 "icon": "qr-code",
                 "title": "UPI QR on the bill",
-                "text": "Type your UPI ID in Menu, UPI QR. The QR comes by itself."
+                "text": "Type your UPI ID in Menu, Company profile. The QR comes by itself."
             }
         ]
     },

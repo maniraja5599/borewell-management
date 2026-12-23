@@ -7,10 +7,11 @@ import { checkGstin } from '../customers/place.js';
 import { hasBusinessGstin } from '../bill/gstGate.js';
 import { gstRow, gstRows, gstSummary, filingSheets, monthOf, monthRange, quarterRange, datesRange, addMonths, gstDate, posCell } from './gstReport.js';
 import { makeXlsx, XLSX_TYPE } from './xlsx.js';
+import { fileSafe, shareOrSave } from '../../ui/saveFile.js';
+import { PDF_ROWS, pdfReady, tablePdf } from '../../ui/tablePdf.js';
 
 const $ = (id) => document.getElementById(id);
 const rupee = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
-const fileSafe = (s) => String(s).replace(/[–—]/g, '-').replace(/[^A-Za-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
 export function initGstBills(app) {
     if (typeof document === 'undefined' || !app) return;
@@ -124,18 +125,6 @@ export function openGstDownload(app) {
 
 const fileName = (r, ext) => `DrillRig-GST-${fileSafe(r.label)}.${ext}`;
 
-async function shareOrSave(app, blob, name, type) {
-    const file = new File([blob], name, { type });
-    if (navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e?.name === 'AbortError') return; }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = el('a', { href: url, download: name });
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    app?.showToast?.(`Saved ${name}`);
-}
-
 /** The Excel file (GSTR-1 columns + bill list). */
 export async function saveExcel(app, sum, r) {
     const biz = { name: app.brand?.companyName || '', gstin: checkGstin(app.brand?.gstNumber || '').value };
@@ -143,62 +132,25 @@ export async function saveExcel(app, sum, r) {
     await shareOrSave(app, new Blob([bytes], { type: XLSX_TYPE }), fileName(r, 'xlsx'), XLSX_TYPE);
 }
 
-/** The PDF list: a paper drawn off screen, then html2canvas → jsPDF (like the work report). */
-export function gstPaper(app, sum, r) {
+/** The PDF list: every GST bill with totals (ui/tablePdf.js, the same maker as Menu › Reports). */
+export function gstPdf(app, sum, r) {
     const t = sum.total;
-    const cell = (tag, text, cls = '') => el(tag, { class: cls, text: String(text ?? '') });
-    const head = ['Date', 'Bill no', 'Customer', 'Customer GSTIN', 'Place of supply', 'Taxable', 'CGST', 'SGST', 'IGST', 'Bill value'];
-    const table = el('table', { class: 'gpp-table' }, [
-        el('thead', {}, [el('tr', {}, head.map((h, i) => cell('th', h, i >= 5 ? 'n' : '')))]),
-        el('tbody', {}, sum.rows.map((x) => el('tr', {}, [
-            cell('td', gstDate(x.date)), cell('td', x.billNo), cell('td', x.custName || '—'), cell('td', x.custGstin || '—'), cell('td', posCell(x.posCode, x.posName)),
-            cell('td', rupee(x.taxable), 'n'), cell('td', rupee(x.cgst), 'n'), cell('td', rupee(x.sgst), 'n'), cell('td', rupee(x.igst), 'n'), cell('td', rupee(x.value), 'n')
-        ]))),
-        el('tfoot', {}, [el('tr', {}, [cell('td', `Total · ${t.count} bill${t.count === 1 ? '' : 's'}`), cell('td', ''), cell('td', ''), cell('td', ''), cell('td', ''),
-            cell('td', rupee(t.taxable), 'n'), cell('td', rupee(t.cgst), 'n'), cell('td', rupee(t.sgst), 'n'), cell('td', rupee(t.igst), 'n'), cell('td', rupee(t.value), 'n')])])
-    ]);
-    const box = (label, value) => el('div', { class: 'gpp-box' }, [cell('span', label), cell('strong', value)]);
-    return el('div', { class: 'gpp-paper' }, [
-        el('div', { class: 'gpp-head' }, [
-            el('div', {}, [cell('h1', app.brand?.companyName || 'GST bills'), cell('p', `GSTIN ${checkGstin(app.brand?.gstNumber || '').value || '—'}`)]),
-            el('div', { class: 'gpp-period' }, [cell('strong', 'GST bills'), cell('span', r.label)])
-        ]),
-        el('div', { class: 'gpp-boxes' }, [box('Bills', String(t.count)), box('Taxable value', rupee(t.taxable)), box('CGST', rupee(t.cgst)), box('SGST', rupee(t.sgst)), box('IGST', rupee(t.igst)), box('Total GST', rupee(t.gst))]),
-        table,
-        cell('p', `B2B (customer GSTIN): ${sum.b2b.length} · B2C: ${t.count - sum.b2b.length} · SAC 995434 (water well drilling) - please confirm with your auditor.${sum.hasOld ? ' Some bills were saved before the tax invoice: counted as your own state.' : ''}`, 'gpp-note'),
-        el('p', { class: 'gpp-foot', 'data-no-logo': true }, ['Made with ', el('img', { class: 'gpp-logo', src: 'drillrig_mark.webp', alt: 'DrillRig' })])
-    ]);
+    const c = (label, w, num = false) => ({ label, w, num });
+    return {
+        company: app.brand?.companyName || 'GST bills', sub: `GSTIN ${checkGstin(app.brand?.gstNumber || '').value || '—'}`, title: 'GST bills', period: r.label,
+        boxes: [['Bills', String(t.count)], ['Taxable value', rupee(t.taxable)], ['CGST', rupee(t.cgst)], ['SGST', rupee(t.sgst)], ['IGST', rupee(t.igst)], ['Total GST', rupee(t.gst)]],
+        cols: [c('Date', 10), c('Bill no', 10), c('Customer', 20), c('Customer GSTIN', 17), c('Place of supply', 15), c('Taxable', 11, true), c('CGST', 9, true), c('SGST', 9, true), c('IGST', 9, true), c('Bill value', 11, true)],
+        rows: sum.rows.map((x) => [gstDate(x.date), x.billNo, x.custName || '—', x.custGstin || '—', posCell(x.posCode, x.posName), rupee(x.taxable), rupee(x.cgst), rupee(x.sgst), rupee(x.igst), rupee(x.value)]),
+        foot: ['Total', '', `${t.count} bill${t.count === 1 ? '' : 's'}`, '', '', rupee(t.taxable), rupee(t.cgst), rupee(t.sgst), rupee(t.igst), rupee(t.value)],
+        note: `B2B (customer GSTIN): ${sum.b2b.length} · B2C: ${t.count - sum.b2b.length} · SAC 995434 (water well drilling) - please confirm with your auditor.${sum.hasOld ? ' Some bills were saved before the tax invoice: counted as your own state.' : ''}`
+    };
 }
 
 async function savePdf(app, sum, r, sh) {
-    /* global html2canvas */
-    if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') { sh.say('PDF maker not loaded yet. Check the internet and try again.'); return; }
-    const host = el('div', { class: 'gpp-host' }, [gstPaper(app, sum, r)]);
-    document.body.appendChild(host);
+    if (!pdfReady()) { sh.say('PDF maker not loaded yet. Check the internet and try again.'); return; }
+    if (sum.rows.length > PDF_ROWS) { sh.say('Too many bills for a PDF. Choose Excel, or fewer dates.'); return; }
     try {
         app?.showToast?.('Making the PDF…');
-        await Promise.all([...host.querySelectorAll('img')].map((i) => i.decode?.().catch(() => {})));
-        const canvas = await html2canvas(host.firstChild, { scale: 2, backgroundColor: '#ffffff', logging: false });
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true });
-        const pw = pdf.internal.pageSize.getWidth();
-        const ph = pdf.internal.pageSize.getHeight();
-        const margin = 8;
-        const w = pw - margin * 2;
-        const pagePx = Math.floor(((ph - margin * 2) / w) * canvas.width);
-        for (let y = 0, page = 0; y < canvas.height; y += pagePx, page += 1) {
-            const h = Math.min(pagePx, canvas.height - y);
-            const part = document.createElement('canvas');
-            part.width = canvas.width; part.height = h;
-            const g = part.getContext('2d');
-            g.fillStyle = '#ffffff'; g.fillRect(0, 0, part.width, h);
-            g.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-            if (page) pdf.addPage();
-            pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, w, (h / canvas.width) * w, undefined, 'FAST');
-        }
-        pdf.setProperties({ title: `GST bills ${r.label}`, creator: 'DrillRig' });
-        await shareOrSave(app, pdf.output('blob'), fileName(r, 'pdf'), 'application/pdf');
-    } catch {
-        sh.say('Could not make the PDF. Try again.');
-    } finally { host.remove(); }
+        await shareOrSave(app, await tablePdf(gstPdf(app, sum, r)), fileName(r, 'pdf'), 'application/pdf');
+    } catch { sh.say('Could not make the PDF. Try again.'); }
 }

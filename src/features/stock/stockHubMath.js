@@ -1,5 +1,6 @@
 // Stock hub maths (3 Stock, Dec 2026): diesel of a month per rig (from Cash → Diesel, option A:
 // only what is bought), feet drilled on final bills, shops and last price of earlier pipe purchases.
+import { dieselCost } from '../dealers/dealerMath.js';
 import { billDay, stockSummary, usesPipe7, PIPE_FT } from './stockMath.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -25,8 +26,8 @@ export function dieselMonth(cash, bills, { month, rigId = null, rigOf } = {}) {
         if (!e || e.deleted || e.type !== 'diesel' || !String(e.date || '').startsWith(month)) continue;
         if (rigId && e.rigId !== rigId) continue;
         litres += num(e.litres);
-        amount += num(e.amount);
-        if (num(e.amount) > 0) priced += num(e.litres);
+        amount += dieselCost(e);
+        if (dieselCost(e) > 0) priced += num(e.litres);
     }
     const ft = feetDrilled(bills, { month, rigId, rigOf });
     const r2 = (n) => Math.round(n * 100) / 100;

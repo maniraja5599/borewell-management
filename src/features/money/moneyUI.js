@@ -1,6 +1,7 @@
 // 1f Money view (owner only): Menu → Money, and one line on Bills. Picked on the canvas 13 Dec 2026.
 // Reads the bills and cash entries already on the phone; nothing new is typed or synced.
-import { isOwnerOrLocal, visibleRigs, onAccessChange } from '../../cloud/access.js';
+import { getAccess, isOwnerOrLocal, onAccessChange } from '../../cloud/access.js';
+import { billRigId, multiRig, rigFilterOptions } from '../team/rigFilter.js';
 import { el, openSheet } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
@@ -8,9 +9,7 @@ import { readCash } from '../cash/cashUI.js';
 import { readTools } from '../tools/toolsUI.js';
 import { moneyFor, profitTrend, moneyLine, thisMonth, addMonths, monthShort, monthLong, inr } from './moneyMath.js';
 
-const defaultRig = () => (visibleRigs().find((r) => r.is_default) || visibleRigs()[0])?.id || null;
-const rigs = () => visibleRigs();
-const data = (app) => ({ bills: app?.history || [], cash: readCash(), tools: readTools(), defaultRig: defaultRig() });
+const data = (app) => ({ bills: app?.history || [], cash: readCash(), tools: readTools(), defaultRig: billRigId({}) });
 export const canSeeMoney = () => isOwnerOrLocal();
 
 function chips(items, on, pick) {
@@ -27,14 +26,14 @@ export function openMoney(app) {
         const d = data(app);
         const x = moneyFor({ ...d, month: st.month, rig: st.rig });
         const months = [0, 1, 2, 3].map((i) => addMonths(thisMonth(), -i));
-        const many = rigs().length > 1;
+        const many = multiRig();
         const maxG = Math.max(1, ...x.groups.map((g) => g.amount));
         const trend = profitTrend({ ...d, month: st.month, rig: st.rig });
         const maxT = Math.max(1, ...trend.map((t) => Math.abs(t.profit)));
         const pct = x.billed ? Math.round((x.profit / x.billed) * 100) : 0;
         sh.body.replaceChildren(...[
             chips(months.map((m, i) => [m, i === 0 ? monthLong(m) : monthShort(m)]), st.month, (m) => { st.month = m; draw(); }),
-            many ? rigPick('mnRig', [{ key: 'all', label: 'All rigs' }, ...rigs().map((r) => ({ key: r.id, label: r.name }))], st.rig || 'all', (r) => { st.rig = r === 'all' ? null : r; draw(); }, { title: 'Money of which rig?' }) : null,
+            many ? rigPick('mnRig', rigFilterOptions(), st.rig || 'all', (r) => { st.rig = r === 'all' ? null : r; draw(); }, { title: 'Money of which rig?' }) : null,
             el('div', { class: `mn-profit${x.profit < 0 ? ' is-loss' : ''}` }, [
                 el('small', { text: `${x.profit < 0 ? 'Loss' : 'Profit'} · ${monthLong(st.month)}` }),
                 el('strong', { text: inr(x.profit) }),
@@ -62,10 +61,10 @@ export function openMoney(app) {
             ]),
             many && st.rig === null ? el('div', { class: 'mn-card' }, [
                 el('h3', { text: 'Each rig' }),
-                ...rigs().map((r) => {
-                    const y = moneyFor({ ...d, month: st.month, rig: r.id });
+                // a hidden rig only when it had money this month, so the rows add up to the total above
+                ...(getAccess()?.rigs || []).map((r) => ({ r, y: moneyFor({ ...d, month: st.month, rig: r.id }) })).filter(({ r, y }) => !r.archived || y.billed || y.spent || y.refunds).map(({ r, y }) => {
                     return el('button', { type: 'button', class: 'mn-rig', onclick: () => { st.rig = r.id; draw(); } }, [
-                        el('span', {}, [el('strong', { text: r.name }), el('small', { text: `Billed ${inr(y.billed)} · spent ${inr(y.spent)}` })]),
+                        el('span', {}, [el('strong', { text: r.archived ? `${r.name} (hidden)` : r.name }), el('small', { text: `Billed ${inr(y.billed)} · spent ${inr(y.spent)}` })]),
                         el('b', { class: y.profit < 0 ? 'is-loss' : '', text: inr(y.profit) })
                     ]);
                 }),

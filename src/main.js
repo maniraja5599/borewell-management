@@ -42,18 +42,16 @@ import { BoreBillSaaSApp } from './app/App.js';
 import { initPWAAndZoomLock } from './pwa/initPwa.js';
 import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
-import { initSetupWizard } from './features/onboarding/setupWizard.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
-import { initRigWork } from './features/settings/rigWork.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
 import { initProfileHero } from './features/account/profileHero.js';
 import { initWhatsNew } from './features/help/helpGuide.js';
 import { initWorkEntry } from './features/work/workEntry.js';
 import { initWorkGate } from './features/work/workGate.js';
-import { initBillFold } from './features/bill/billFold.js';
 import { initBillPreviewPopup } from './features/bill/billPreviewPopup.js';
 import { applyRoleClass } from './cloud/access.js';
 import { initRigBar } from './features/team/rigBar.js';
+import { watchRigs } from './features/team/rigFilter.js';
 import { initTeamUI } from './features/team/teamUI.js';
 import { captureJoinCode } from './features/team/joinLink.js';
 import { captureRefCode, initReferralAutoApply } from './features/team/rewards.js';
@@ -94,13 +92,17 @@ import { initHome } from './features/home/homePage.js';
 import { initQuickMenu } from './features/quick/quickMenu.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
+import { initMoved } from './features/units/movedSync.js';
 import { initStorageCard } from './features/reminders/storageCard.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initBeforeSave } from './features/bill/beforeSave.js';
 import { initGstGate } from './features/bill/gstGate.js';
+import { noteError, watchErrors } from './cloud/errorLog.js';
 import { initGstBills } from './features/gst/gstBillsUI.js';
+import { initReports } from './features/reports/reportsUI.js';
 import { initBackGuard } from './ui/backGuard.js';
+import { initLegalLinks } from './ui/legalPage.js';
 import { initStorage, setStorageErrorHandler, storage, storageMode } from './data/storage.js';
 import { FEATURES } from './config/features.js';
 import { initKbFit } from './ui/kbFit.js';
@@ -124,8 +126,10 @@ if (import.meta.env.VITE_CHANNEL === 'beta') {
 
 // One part that cannot start (a damaged row in an old list, say) must not stop the parts after it (22 Dec 2026).
 function step(name, start) {
-    try { start(); } catch (err) { console.error(`DrillRig start step ${name}:`, err); }
+    try { start(); } catch (err) { console.error(`DrillRig start step ${name}:`, err); noteError(err, `start ${name}`); }
 }
+
+watchErrors(); // before anything else starts: errors go to the super admin's "App errors" (23 Dec 2026)
 
 async function boot() {
     try {
@@ -138,6 +142,7 @@ async function boot() {
         window.boreBillApp = new BoreBillSaaSApp();
         setStorageErrorHandler((e) => {
             console.error('Save failed:', e);
+            noteError(e, 'save');
             window.boreBillApp?.showToast('⚠️ Could not save to this phone — storage may be full. Download a backup now.');
             try { window.dispatchEvent(new CustomEvent('drillrig:storage-failed')); } catch { /* ignore */ } // Bills card (storageCard.js)
         });
@@ -146,7 +151,7 @@ async function boot() {
         if (footerLink) footerLink.href = billFooterEnquiryLink();
         const footerNum = document.getElementById('rcptDrillrigWaNum');
         if (footerNum) footerNum.textContent = supportWhatsAppDisplay();
-        step('initRigBar', () => { initRigBar(window.boreBillApp); });
+        step('initRigBar', () => { initRigBar(window.boreBillApp); watchRigs(window.boreBillApp); });
         step('initStockUI', () => { if (FEATURES.pipeStock) initStockUI(window.boreBillApp); });
         step('initAgents', () => { if (FEATURES.agents) initAgents(window.boreBillApp); }); // agents / brokers: New Bill booking, Customers → Agents
         step('initScrollLock', () => { initScrollLock(); }); // popup open = the page behind it does not scroll (16 Dec 2026)
@@ -159,6 +164,7 @@ async function boot() {
         step('initDeskBill', () => { initDeskBill(window.boreBillApp); }); // computer: live bill on the right of New Bill (pick A, 9 Dec 2026)
         step('initPreviewTag', () => { initPreviewTag(window.boreBillApp); }); // tap the top bar = bill preview
         step('initRecycleBin', () => { initRecycleBin(window.boreBillApp); }); // Menu → Recycle bin (11 Dec 2026)
+        step('initLegalLinks', () => { initLegalLinks(); }); // Terms / Privacy open inside the app
         step('initBackGuard', () => { initBackGuard(); }); // phone back button closes the open sheet / pop-up, not the app (12 Dec 2026)
         step('initUnits', () => { initUnits(window.boreBillApp); }); // rig units: Bills card "Add your rig's vehicles", Menu → Vehicles (11 Dec 2026)
         step('initReboreBox', () => { initReboreBox(window.boreBillApp); }); // Re-Bore section: ① old bore, ② go down to, how it is billed (11 Dec 2026, new look 21 Dec)
@@ -190,17 +196,18 @@ async function boot() {
         step('initRefer', () => { initRefer(window.boreBillApp); });
         window.boreBillApp.openPlan = () => openPlan(window.boreBillApp, readVehicles);
         step('initReferralAutoApply', () => { initReferralAutoApply(window.boreBillApp); }); // owner of a new business that came through ?ref=: save the code once
-        step('initRigWork', () => { initRigWork(window.boreBillApp); }); // Rig work tab (bottom bar)
         step('initMoneyLine', () => { initMoneyLine(window.boreBillApp); }); // 1f: owner's Money view + one line on Bills (sets app.openMoney)
         step('initStockCard', () => { if (FEATURES.pipeStock) initStockCard(window.boreBillApp); }); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)
         step('initPayReminder', () => { initPayReminder(window.boreBillApp); }); // 2 Charging: owner pays rigs by UPI (sets app.openPay); Bills card 15 days before the end
         step('initFirstBillCard', () => { initFirstBillCard(window.boreBillApp); }); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
         step('initGstGate', () => { initGstGate(window.boreBillApp); }); // GST needs the business GSTIN first (21 Dec 2026)
         step('initGstBills', () => { initGstBills(window.boreBillApp); }); // Bills › GST tab + Download for GST filing
+        step('initReports', () => { initReports(window.boreBillApp); }); // Menu › Reports: every list as Excel or PDF (sets app.openReports, app.openReport)
         step('initBeforeSave', () => { initBeforeSave(window.boreBillApp); }); // New Bill: "Before you save" rows - Discount, Advance, GST, Note (21 Dec 2026)
         step('initToolLifeCard', () => { initToolLifeCard(window.boreBillApp); }); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
         step('initStorageCard', () => { initStorageCard(window.boreBillApp); }); // phone storage full / nearly full: in the Reminders box (→ 🔔, phone), says if the data is safe in the cloud
         step('initDieselCard', () => { initDieselCard(window.boreBillApp); }); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
+        step('initMoved', () => { initMoved(window.boreBillApp); }); // staff, bits and vehicles that went to another rig: their totals go along
         step('initKbFit', () => { initKbFit(); }); // phone keyboard: keep open sheets on screen
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card
         step('initWorkGate', () => { if (FEATURES.workDetails) initWorkGate(window.boreBillApp); }); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)
@@ -231,6 +238,7 @@ async function boot() {
         // Note: First-run profile onboarding is now handled seamlessly after Google Sign-in by maybeAskProfile (no duplicate banners)
     } catch (err) {
         console.error('DrillRig App Boot Error:', err);
+        noteError(err, 'boot');
     } finally {
         const splash = document.getElementById('appSplashScreen');
         if (splash) {

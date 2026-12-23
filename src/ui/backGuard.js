@@ -66,4 +66,3 @@ export function initBackGuard() {
 }
 
 /** For tests. */
-export function _backState() { return { depth: stack.length, armed }; }

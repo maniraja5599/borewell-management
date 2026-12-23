@@ -71,10 +71,13 @@ export function initProfileHero(app) {
         hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null]), edit);
 
         const kids = [];
-        if (syncBtn) kids.push(syncBtn);
         if (isEarlyAccess()) {
             const d = earlyAccessDaysLeft();
-            kids.push(el('a', { class: 'acc-chip is-free', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: `🎁 ${plural(d, 'day')} free`, title: 'Free until the end of Early Access' }));
+            const words = { class: 'acc-chip is-free', id: 'accFreeChip', text: `🎁 ${plural(d, 'day')} free`, title: 'Free until the end of Early Access' };
+            // The owner's days are in My plan; a manager has no plan page, so the plan part of Terms opens (inside the app).
+            kids.push(a && a.role === 'owner' && hasRigs() && app.openPlan
+                ? el('button', { type: 'button', ...words, onclick: () => app.openPlan() })
+                : el('a', { ...words, href: './terms.html#pricing' }));
         }
         const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
         if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: () => app.openPlan?.(), 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }, [slot3d('acc-chip-ic', 'rig', 16), el('span', { text: pc.text })]));
@@ -84,6 +87,7 @@ export function initProfileHero(app) {
             b.append('Launch partner');
             kids.push(b);
         }
+        if (syncBtn) kids.push(syncBtn); // last and always one width: "Syncing" must not push the others (owner, 23 Dec 2026)
         chips.replaceChildren(...kids);
         paintIcons();
     };

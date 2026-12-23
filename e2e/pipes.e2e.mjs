@@ -1,4 +1,4 @@
-// Casing pipes (Phase 7) in a real phone-sized browser, on a phone without the cloud (owner):
+// Casing pipes (Menu → Stock → Casing pipes) in a real phone-sized browser, on a phone without the cloud (owner):
 // opening stock and a purchase by pipe count, a final bill with pipe takes stock out, "Drilling
 // only" on the bill (₹200/ft, no stock), "Drilling only" on a saved bill puts the pipe back,
 // low-stock warning, owner settings, and the backup file now carrying the rig-work lists.
@@ -6,26 +6,26 @@
 import fs from 'node:fs';
 import { startHarness, wait } from './harness.mjs';
 
-const { p, DL, check, app, typeInto, clickId, step, freshCompany, finish } = await startHarness('pipes');
+const { p, DL, check, app, typeInto, clickId, step, freshCompany, finish, openTile, topSheet: sheetText, closeSheets } = await startHarness('pipes');
 
-const sheetText = () => app(() => document.querySelector('.tt-sheet')?.innerText || '');
-const clickText = (t, scope = '.tt-sheet') => app((t, scope) => {
-    const b = [...document.querySelectorAll(`${scope} button`)].find((x) => x.offsetParent !== null && (x.querySelector('.ps-act-t') || x).textContent.trim() === t);
+const clickText = (t) => app((t) => {
+    const sh = [...document.querySelectorAll('.tt-sheet')].pop(); // the popup on top
+    const b = sh && [...sh.querySelectorAll('button')].find((x) => x.offsetParent !== null && (x.querySelector('.ps-act-t') || x).textContent.trim() === t);
     if (!b) return false;
     b.click();
     return true;
-}, t, scope);
+}, t);
 const boxes = () => app(() => [...document.querySelectorAll('.ps-box span')].map((x) => x.textContent));
+/** Menu → Stock → the 7″ card. Returns what that card says. */
 async function openPipes() {
-    await app(() => { document.querySelector('.tt-sheet .is-close')?.click(); window.boreBillApp.switchTab('tab-brand', false, false); });
-    await wait(300);
-    const row = await app(() => { const r = [...document.querySelectorAll('#rigWorkCard .rw-row')].find((x) => x.textContent.includes('Casing pipes')); r?.click(); return r?.innerText || null; });
+    await closeSheets();
+    await openTile('Stock');
+    const row = await app(() => { const r = [...document.querySelectorAll('.sh-card')].find((x) => x.textContent.includes('Casing pipes')); r?.click(); return r?.innerText.replace(/\s+/g, ' ') || null; });
     await wait(400);
     return row;
 }
-const closeSheet = () => app(() => document.querySelector('.tt-sheet .is-close')?.click());
 async function newBill(name, depth, pipe7) {
-    await closeSheet();
+    await closeSheets();
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false));
     await wait(300);
     // A fresh bill, as a user would start one (the last saved bill stays open otherwise).
@@ -46,9 +46,9 @@ const casing = () => app(() => ({
 
 await freshCompany();
 
-await step('P1 Settings → Rig work shows Casing pipes; not started yet', async () => {
+await step('P1 Menu → Stock shows Casing pipes; not started yet', async () => {
     const row = await openPipes();
-    check('P1 Settings → Rig work shows Casing pipes; not started yet', /Casing pipes/.test(row || '') && /Not started yet/.test(await sheetText()), row);
+    check('P1 Menu → Stock shows Casing pipes; not started yet', /Casing pipes 7. Tap to count the pipes on the rig —/.test(row || '') && /Not started yet/.test(await sheetText()), row);
 });
 
 await step('P2 opening stock by pipe count: 10 × 7″ and 2 × 10″ = 200 ft / 40 ft', async () => {
@@ -110,7 +110,7 @@ await step('P6 a drilling-only bill does not use stock; the next new bill starts
 });
 
 await step('P7 opening a saved bill shows its own choice (drilling-only, then a pipe bill)', async () => {
-    await closeSheet();
+    await closeSheets();
     const ids = await app(() => window.boreBillApp.history.map((b) => b.id));
     await app((id) => window.boreBillApp.loadBillFromHistory(id, false, true), ids[0]);
     await wait(300);
@@ -148,7 +148,7 @@ await step('P9 low stock: 10″ at 40 ft is not low; after an adjustment of −2
 });
 
 await step('P10 owner settings: drilling-only rate ₹250 is used on the next bill', async () => {
-    await app(() => document.querySelector('.tt-sheet details.tt-fold')?.setAttribute('open', ''));
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('details.tt-fold')?.setAttribute('open', ''));
     await typeInto('psDrillRate', '250');
     await clickText('Save settings');
     await wait(200);

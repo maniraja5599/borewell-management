@@ -6,7 +6,7 @@
 //          entries (owner deletes a wrong one).
 // Final bills take items out by themselves (otherStockMath.js). Work (Collar, Welding …) is never counted.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal } from '../../cloud/access.js';
+import { isOwnerOrLocal, rigById, visibleRigs } from '../../cloud/access.js';
 import { billRigId } from '../team/rigFilter.js';
 import { el, btn, input, openSheet, countBox, rowIcons } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
@@ -93,7 +93,7 @@ export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, w
     const box = el('div', { class: 'oi-add' });
     // From which shop and how it is paid: the same two parts as pipes, bits and hammers (22 Dec 2026).
     const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
-    const from = dealerLine(app, { value: startDealer, onChange: (x) => { pay.refresh(); onDealer?.(x); } });
+    const from = dealerLine(app, { value: startDealer, kind: 'item', onChange: (x) => { pay.refresh(); onDealer?.(x); } });
     const pay = payPart(app, { id: 'oi', total: () => Math.round(cost() * qty), dealer: () => from.value(), rig: () => cashRig(rigId) });
     const showTotal = () => { const c = cost(); totalEl.textContent = c && qty ? `${qty} × ${inr(c)} = ${inr(c * qty)}` : ''; pay.refresh(); pay.el.hidden = !(c && qty); };
     costIn.addEventListener('input', showTotal);
@@ -189,7 +189,7 @@ export function openItem(app, { rigId = null, key }) {
         if (!it) { sheet.close(); return; }
         const lows = itemLows(app);
         lowIn.value = lows[key] ? String(lows[key]) : '';
-        sheet.setSub(it.name);
+        sheet.setSub([visibleRigs().length > 1 ? rigById(rigId)?.name : '', it.name].filter(Boolean).join(' · '));
         const saveCount = () => {
             if (!countBx || countBx.input.value === '') { sheet.say('Enter how many are there now.'); return; }
             const real = countBx.value();

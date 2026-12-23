@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { setAccessFromServer, applyRig, getAccess, getCurrentRig, visibleRigs, clearAccess } from '../src/cloud/access.js';
 import { plansLine } from '../src/features/team/rigActions.js';
 import { newRigPlanLine, newRigShort } from '../src/features/team/addRig.js';
-import { upiKind, upiQrText, upiTileSub } from '../src/features/settings/upiQr.js';
+import { upiKind, upiQrText } from '../src/features/settings/upiQr.js';
 import { moveValue, readAssets } from '../src/features/units/assetUI.js';
 import { storage, STORAGE_KEYS } from '../src/data/storage.js';
 
@@ -78,7 +78,5 @@ describe('UPI QR', () => {
     it('QR text; none for a number', () => {
         expect(upiQrText({ upiId: ' 9876543210@ybl ', companyName: 'Sri Murugan & Co' })).toBe('upi://pay?pa=9876543210@ybl&pn=Sri%20Murugan%20%26%20Co&cu=INR');
         expect(upiQrText({ upiId: '9876543210' })).toBe('');
-        expect(upiTileSub({ upiId: '9876543210' })).toMatch(/not working/);
-        expect(upiTileSub({})).toMatch(/scan/);
     });
 });

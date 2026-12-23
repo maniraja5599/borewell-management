@@ -321,11 +321,9 @@ export class ReceiptMixin {
         const selSummaryBar = document.getElementById('selectedCustomerSummaryBar');
         const avatarBadge = document.getElementById('custCardIconBadge');
         const custHeading = document.getElementById('custCardMainHeading');
-        const custStatusTag = document.getElementById('custStatusTag');
         const billsBadge = document.getElementById('selCustBillsBadge');
         const editCustBtn = document.getElementById('editSelectedCustomerBtn');
         const openPickerBtn = document.getElementById('openCustomerPickerBtn');
-        const openPickerBtnTxt = document.getElementById('openCustomerPickerBtnText');
         const quickClearBtn = document.getElementById('quickClearCustomerChip');
         const closePickerBtn = document.getElementById('closeQuickCustPickerBtn');
         const pickerPanel = document.getElementById('quickCustPickerPanel');
@@ -334,8 +332,6 @@ export class ReceiptMixin {
         const siteCompactTxt = document.getElementById('selectedSiteCompactText');
         const siteSection = document.getElementById('serviceSiteSection');
         const clearSiteBtn = document.getElementById('clearSiteLocationBtn');
-        const sameSiteBtn = document.getElementById('siteModeSameBtn');
-        const diffSiteBtn = document.getElementById('siteModeDiffBtn');
 
         const isPickerOpen = Boolean(pickerPanel && pickerPanel.style.display !== 'none');
         custCard?.classList.toggle('has-customer', hasCustomer && !isPickerOpen);

@@ -9,7 +9,7 @@ const R1 = '00000000-0000-4000-8000-00000000cc01';
 const R2 = '00000000-0000-4000-8000-00000000cc02';
 const R3 = '00000000-0000-4000-8000-00000000cc03';
 const future = '2027-03-31T18:29:59Z';
-const rig = (id, name, prefix, isDefault) => ({ id, name, bill_prefix: prefix, is_default: isDefault, active: true, archived: false, trial_ends_at: future, paid_until: null });
+const rig = (id, name, prefix, isDefault) => ({ id, name, bill_prefix: prefix, is_default: isDefault, active: true, archived: false, trial_ends_at: future, paid_until: null, color: isDefault ? 'green' : 'blue' });
 const RIGS = [rig(R1, 'Rig 1', 'AB', true), rig(R2, 'TN 33 K 4410', 'R2', false)];
 const calls = [];
 const bare = ({ is_default: _d, ...r }) => r; // rig_json has no is_default
@@ -18,6 +18,7 @@ rpcStub('drillrig_save_rig', (b) => {
     if (!b.p_rig) { const r = rig(R3, b.p_name, b.p_prefix, false); RIGS.push(r); return bare(r); }
     const r = RIGS.find((x) => x.id === b.p_rig); r.name = b.p_name; return bare(r);
 });
+rpcStub('drillrig_rig_color', (b) => { calls.push(['color', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.color = b.p_color; return bare(r); });
 rpcStub('drillrig_archive_rig', (b) => { calls.push(['hide', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived; return bare(r); });
 
 const top = `[...document.querySelectorAll('.tt-overlay')].pop()`;
@@ -42,12 +43,12 @@ await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
 await step('A list and + Add', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(300);
     const tiles = await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    check('A1 Menu: "Rigs & vehicles · 2 rigs · 3 vehicles", UPI QR, no "Team & rigs"', tiles.some((x) => /^Rigs & vehicles\s*2 rigs · 3 vehicles/.test(x)) && tiles.some((x) => /^UPI QR/.test(x)) && !tiles.some((x) => /Team & rigs/i.test(x)), tiles);
+    check('A1 Menu: "Rigs & vehicles · 2 rigs · 3 vehicles", no UPI QR tile (it is in Company profile), no "Team & rigs"', tiles.some((x) => /^Rigs & vehicles\s*2 rigs · 3 vehicles/.test(x)) && !tiles.some((x) => /^UPI QR/.test(x)) && !tiles.some((x) => /Team & rigs/i.test(x)), tiles);
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Rigs & vehicles/.test(b.textContent)).click()); await wait(400);
     const t = await sheetText();
     check('A2 plan line: 2 rigs = 2 plans, both free, vehicles need no plan', /2 rigs = 2 plans · Both free till 31 Mar 2027\. Vehicles need no plan\./.test(t), t.slice(0, 300));
     const c = await cards();
-    check('A3 cards: name, number, bills; a pencil on each', c.length === 2 && /^Rig 1TN45AB1234 · Bills AB-1/.test(c[0]) && /^TN 33 K 4410/.test(c[1]) && await app(() => document.querySelectorAll('.un-rigrow .tt-ra-edit').length === 2), c);
+    check('A3 cards: name, number, bills (first rig = Company profile letters); a pencil on each', c.length === 2 && /^Rig 1TN45AB1234 · Bills SM-1/.test(c[0]) && /^TN 33 K 4410/.test(c[1]) && await app(() => document.querySelectorAll('.un-rigrow .tt-ra-edit').length === 2), c);
     check('A4 one Add button; no Hidden rigs yet', await app(() => document.querySelectorAll('.un-addrig').length === 1) && !/Hidden rigs/.test(t));
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`A5 nothing sticks out at ${w}`, (await wide()) === 0); }
     await p.screenshot({ path: `${OUT}/A-list.png` });
@@ -69,7 +70,7 @@ await step('B rename, hide, show again', async () => {
     check('B1 Edit rig: name, prefix (first rig: from Company profile), plan, Hide', /Edit rig/.test(t) && /Company profile/.test(t) && /Free till 31 Mar 2027/.test(t) && /Hide this rig/.test(t) && await app(() => document.getElementById('erPrefix').disabled), t);
     await p.screenshot({ path: `${OUT}/B-edit.png` });
     await setVal('erName', 'TN 45 AB 1234'); await headSave();
-    check('B2 new name on the card; number not said twice', /^TN 45 AB 1234Bills AB-1/.test((await cards())[0]), await cards());
+    check('B2 new name on the card; number not said twice', /^TN 45 AB 1234Bills SM-1/.test((await cards())[0]), await cards());
     await app(() => document.querySelectorAll('.un-rigcard')[0].click()); await wait(400);
     const pg = await sheetText();
     check('B3 rig page: who works, Edit rig, Hide this rig', /Who works on this rig/.test(pg) && /Edit rig/.test(pg) && /Hide this rig/.test(pg), pg.slice(-400));
@@ -110,7 +111,8 @@ await step('C vehicle: move and remove', async () => {
 });
 
 await step('U UPI QR', async () => {
-    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /UPI QR/.test(b.textContent)).click()); await wait(400);
+    await app(() => { window.boreBillApp.switchSettingsView('set-view-company'); }); await wait(300);
+    await app(() => document.querySelector('.cp-row[data-row="upi"]').click()); await wait(400);
     await setVal('upiqId', '9876543210'); await wait(150);
     check('U1 a mobile number: no QR, says why', await app(() => document.querySelector('.uq-canvas').hidden) && /mobile number, not a UPI ID/.test(await sheetText()));
     await headSave();
@@ -119,14 +121,41 @@ await step('U UPI QR', async () => {
     check('U3 full ID: the QR is there at once', await app(() => !document.querySelector('.uq-canvas').hidden && document.querySelector('.uq-canvas').width > 180));
     await p.screenshot({ path: `${OUT}/U-popup.png` });
     await headSave(); await wait(300);
-    const b = await app(() => ({ id: window.boreBillApp.brand.upiId, shown: document.getElementById('rcptUpiBox').style.display, qr: document.querySelector('#rcptUpiBox .rcpt-qr-card').style.display, png: document.getElementById('rcptUpiQrCanvas').toDataURL('image/png'), w: document.getElementById('rcptUpiQrCanvas').width, tile: [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => /UPI QR/.test(x.textContent)).textContent }));
-    check('U4 saved: on the bill, sharp canvas, Menu tile says so', (await n()) === 0 && b.id === '9876543210@ybl' && b.shown === 'flex' && b.qr === '' && b.w > 180 && /On your bill/.test(b.tile), { ...b, png: '' });
+    const b = await app(() => ({ id: window.boreBillApp.brand.upiId, shown: document.getElementById('rcptUpiBox').style.display, qr: document.querySelector('#rcptUpiBox .rcpt-qr-card').style.display, png: document.getElementById('rcptUpiQrCanvas').toDataURL('image/png'), w: document.getElementById('rcptUpiQrCanvas').width, tile: document.querySelector('.cp-row[data-row="upi"]').textContent }));
+    check('U4 saved: on the bill, sharp canvas, its row says so', (await n()) === 0 && b.id === '9876543210@ybl' && b.shown === 'flex' && b.qr === '' && b.w > 180 && /9876543210@ybl/.test(b.tile), { ...b, png: '' });
     (await import('node:fs')).writeFileSync(`${OUT}/U-bill-qr.png`, Buffer.from(b.png.split(',')[1], 'base64'));
-    await app(() => { const x = window.boreBillApp; x.switchSettingsView('set-view-company'); }); await wait(300);
-    await app(() => { const e = document.getElementById('brandCompanyTagline'); e.value = 'Deep bores'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(700);
-    check('U5 typing in Company profile keeps the UPI ID; its row shows it', await app(() => window.boreBillApp.brand.upiId === '9876543210@ybl' && /9876543210@ybl/.test(document.getElementById('brandUpiOpenBtn').textContent)));
+    await app(() => document.querySelector('.cp-row[data-row="name"]').click()); await wait(400);
+    await setVal('cpSlogan', 'Deep bores'); await headSave(); await wait(300);
+    check('U5 saving the slogan keeps the UPI ID; its row shows it', await app(() => window.boreBillApp.brand.upiId === '9876543210@ybl' && window.boreBillApp.brand.tagline === 'Deep bores' && /9876543210@ybl/.test(document.querySelector('.cp-row[data-row="upi"]').textContent)));
     await app(() => { const x = window.boreBillApp; x.brand.upiId = '9876543210'; x.applyBrandToUI(); });
     check('U6 an old record with only a number: text stays, the QR that never worked is not drawn', await app(() => document.querySelector('#rcptUpiBox .rcpt-qr-card').style.display === 'none' && /9876543210/.test(document.getElementById('rcptUpiId').textContent)));
 });
 
+await step('C lorry colour of a rig (owner, 23 Dec 2026)', async () => {
+    await app(() => { document.querySelectorAll('.tt-overlay').forEach((o) => o.querySelector('.is-close')?.click()); }); await wait(400);
+    await app(() => window.boreBillApp.openVehicles()); await wait(500);
+    const tiles = () => app(() => [...document.querySelectorAll('.un-rc-ic')].map((x) => x.dataset.color));
+    const before = await tiles();
+    const plain = calls.filter((c) => c[0] === 'color').length;
+    for (const w of [360, 411, 430]) {
+        await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(250);
+        await p.screenshot({ path: `${OUT}/c_list_${w}.png` });
+        await app(() => document.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(500);
+        const f = await app(() => { const c = [...document.querySelectorAll('.er-color')]; const b = document.querySelector('.er-colors').getBoundingClientRect();
+            return { n: c.length, on: document.querySelector('.er-color input:checked')?.value, inside: c.every((x) => { const r = x.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.height >= 44; }) }; });
+        check(`C1 ${w}px: six colours, the rig's own one chosen, all inside`, f.n === 6 && f.on === before[0] && f.inside, f);
+        await p.screenshot({ path: `${OUT}/c_edit_${w}.png` });
+        await app(() => [...document.querySelectorAll('.tt-overlay')].pop().querySelector('.is-close').click()); await wait(400);
+    }
+    await app(() => document.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(500);
+    await headSave(); await wait(300);
+    check('C2 Save without a new colour: the server is not asked for a colour', calls.filter((c) => c[0] === 'color').length === plain, calls.slice(-2));
+    await app(() => document.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(500);
+    await app(() => document.querySelector('.er-color input[value="violet"]').click()); await wait(200);
+    await headSave(); await wait(400);
+    const last = calls.filter((c) => c[0] === 'color').pop();
+    const after = await tiles();
+    check('C3 Violet + Save: sent once, the list shows it', last?.[1].p_color === 'violet' && after[0] === 'violet' && after.slice(1).join() === before.slice(1).join(), { last, before, after });
+    await p.screenshot({ path: `${OUT}/c_after.png` });
+});
 await finish();

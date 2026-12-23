@@ -50,6 +50,15 @@ describe('entries', () => {
         expect(r.entry).toMatchObject({ id: e.id, category: 'bike', categoryLabel: 'Bike', amount: 350, holderId: 'u-m' });
     });
 
+    it('diesel on credit: no money spent today, the bill is what we owe; it needs the bunk; paid later = a normal fill', () => {
+        const d = mk({ type: 'diesel', litres: 100, rate: 95, bunk: 'KP Bunk', paidBy: 'later' });
+        expect(d).toMatchObject({ payLater: true, dueAmount: 9500, amount: 0 });
+        expect(makeEntry({ type: 'diesel', litres: 100, rate: 95, paidBy: 'later' }, { now: NOW }).error).toBeTruthy();
+        const paid = makeEntry({ type: 'diesel', litres: 100, rate: 95, bunk: 'KP Bunk', paidBy: 'cash' }, { existing: d, now: NOW }).entry;
+        expect(paid.amount).toBe(9500);
+        expect(paid.payLater).toBeUndefined();
+        expect(paid.dueAmount).toBeUndefined();
+    });
     it('diesel: litres × rate; vehicle diesel may have no price', () => {
         const d = mk({ type: 'diesel', litres: '50.5', rate: '92.456', bunk: ' IOC  Mohanur ' });
         expect(d).toMatchObject({ litres: 50.5, rate: 92.46, amount: Math.round(50.5 * 92.456), source: 'bunk', bunk: 'IOC Mohanur', paidBy: 'cash' });

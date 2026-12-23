@@ -19,6 +19,7 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
 import { gateOn, skipWho, SKIP_PROBLEMS } from '../work/workGate.js';
 import { seg } from '../../ui/sheet.js';
+import { rigNames } from '../../ui/rigPick.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { openStaff } from '../workers/staffPage.js';
 
@@ -35,10 +36,11 @@ const PERM_INFO = [
     ['pnl', 'Profit & loss', 'Coming soon']
 ];
 const DEFAULT_OFFICE_PERMS = { reports: true, workers: true, stock: true };
+/** "+91 98427 12345" with spaces that never break: the number stays on one line. */
 const showPhone = (p) => {
     const d = String(p || '').replace(/[^0-9+]/g, '');
     const m = d.match(/^\+91(\d{5})(\d{5})$/);
-    return m ? `+91 ${m[1]} ${m[2]}` : d;
+    return m ? `+91\u00a0${m[1]}\u00a0${m[2]}` : d;
 };
 const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 const initial = (s) => String(s || '?').trim().charAt(0).toUpperCase() || '?';
@@ -88,14 +90,20 @@ function permChecks(selected, name) {
 }
 const permsOf = (root, name) => Object.fromEntries(checkedIds(root, name).map((k) => [k, true]));
 
-/** Rig chips (tick the rigs this person works on). */
+/** Rig chips (tick the rigs this person works on). Four rigs and more: "All rigs" first, one tap for all of them. */
 function rigChips(rigs, selected, name) {
-    return el('div', { class: 'tt-chips', role: 'group', 'aria-label': 'Rigs' }, rigs.filter((r) => !r.archived).map((r) =>
-        el('label', { class: 'tt-chip' }, [
-            el('input', { type: 'checkbox', name, value: r.id, checked: selected.includes(r.id) }),
-            icon('check', 'tt-chip-tick'),
-            el('span', { text: r.name })
-        ])));
+    const live = rigs.filter((r) => !r.archived);
+    const chip = (input, text) => el('label', { class: 'tt-chip' }, [input, icon('check', 'tt-chip-tick'), el('span', { text })]);
+    const ticks = live.map((r) => el('input', { type: 'checkbox', name, value: r.id, checked: selected.includes(r.id) }));
+    const all = live.length > 3 ? el('input', { type: 'checkbox', class: 'tt-all-rigs' }) : null;
+    const box = el('div', { class: 'tt-chips', role: 'group', 'aria-label': 'Rigs' }, [all ? chip(all, 'All rigs') : null, ...live.map((r, i) => chip(ticks[i], r.name))]);
+    if (all) {
+        const paint = () => { all.checked = ticks.every((t) => t.checked); };
+        all.addEventListener('change', () => { ticks.forEach((t) => { t.checked = all.checked; }); });
+        ticks.forEach((t) => t.addEventListener('change', paint));
+        paint();
+    }
+    return box;
 }
 
 /** Role cards (radio) with what each role means. */
@@ -430,15 +438,18 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         return el('div', {}, [open, panel]);
     }
 
+    /** "Rig 1, Rig 2 + 4 more" of a person or an invitation. */
+    const rigNamesOf = (ids) => { const live = team.rigs.filter((r) => !r.archived); return rigNames(live.filter((r) => (ids || []).includes(r.id)).map((r) => r.name), { all: live.length }); };
+
     // ----- a person (member) -----
     function personItem(m) {
         const name = `${m.name || m.email || 'Staff'}${m.is_me ? ' (you)' : ''}`;
         const contact = m.phone ? showPhone(m.phone) : m.email || '';
-        const rigNames = (m.role === 'manager' || m.role === 'driver') ? team.rigs.filter((r) => !r.archived && (m.rig_ids || []).includes(r.id)).map((r) => r.name).join(', ') : '';
-        const subText = [m.is_creator ? 'Started the company' : '', rigNames, contact].filter(Boolean).join(' · ');
+        const onRigs = (m.role === 'manager' || m.role === 'driver') ? rigNamesOf(m.rig_ids) : '';
+        const subText = [m.is_creator ? 'Started the company' : '', onRigs, contact].filter(Boolean).join(' · ');
         const pill = pillOf(ROLE_LABEL[m.role] || m.role, `is-${m.role}`);
         // You cannot change yourself here, and nobody else can change the person who started the company.
-        if (m.is_me || m.is_creator) return item({ avatar: avatarOf(m.name || m.email), title: name, subText, pill });
+        if (m.is_me || m.is_creator) return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email), title: name, subText, pill });
 
         const i = m.user_id;
         const isOwner = (team.my_role || 'owner') === 'owner';
@@ -457,7 +468,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         })) : null;
         showFor(role);
         return item({
-            avatar: avatarOf(m.name || m.email), title: name, subText, pill,
+            cls: 'is-wrap2', avatar: avatarOf(m.name || m.email), title: name, subText, pill,
             bodyKids: [
                 el('div', { class: 'tt-block' }, [el('span', { class: 'tt-mini', text: 'Role' }), seg, help]),
                 rigsBlock,
@@ -507,10 +518,10 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         const waTo = iv.phone ? iv.phone.replace(/\D/g, '') : '';
         const text = iv.code ? inviteText(iv.name, link) : inviteMessage(iv.email);
         return item({
-            cls: `is-invite ${state.cls}`,
+            cls: `is-invite is-wrap2 ${state.cls}`,
             avatar: el('span', { class: `tt-avatar ${state.cls}`, 'aria-hidden': 'true' }, [icon(state.ic)]),
             title: who,
-            subText: [ROLE_LABEL[iv.role] || iv.role, contact].filter(Boolean).join(' · '),
+            subText: [ROLE_LABEL[iv.role] || iv.role, iv.role === 'manager' ? rigNamesOf(iv.rig_ids) : '', contact].filter(Boolean).join(' · '),
             pill: pillOf(state.pill, state.cls),
             bodyKids: [
                 el('p', { class: 'tt-hint', text: state.text }),
@@ -604,7 +615,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         sendBtn.addEventListener('click', () => {
             const rigIds = role !== 'manager' ? [] : checkedIds(rigPick, `ttNewRigs${uid}`);
             if (role === 'manager' && !rigIds.length) { say('Choose their rig'); return undefined; }
-            const names = team.rigs.filter((r) => rigIds.includes(r.id)).map((r) => r.name).join(', ');
+            const names = rigNames(team.rigs.filter((r) => rigIds.includes(r.id)).map((r) => r.name), { all: liveRigs.length });
             const where = names ? ` on ${names}` : '';
             if (byEmail) {
                 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) { say('Enter their Gmail address'); email.focus(); return undefined; }

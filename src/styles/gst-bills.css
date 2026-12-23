@@ -42,26 +42,3 @@ html.ui-v3 .bq-tab-btn.is-gst.active { background: #1d4ed8 !important; }
 .gd-type-txt small { font: 500 13px/1.35 Inter, sans-serif; color: #6b7280; }
 .gd-go { width: 100%; min-height: 54px; justify-content: center; }
 .gd-hint { margin: 8px 0 0; text-align: center; font: 500 12.5px/1.4 Inter, sans-serif; color: #6b7280; }
-
-/* PDF paper (drawn off screen, A4 landscape) */
-.gpp-host { position: fixed; left: -10000px; top: 0; z-index: -1; background: #fff; }
-.gpp-paper { width: 1100px; padding: 28px 32px; box-sizing: border-box; font-family: Inter, Arial, sans-serif; color: #111827; background: #fff; }
-.gpp-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #15803d; padding-bottom: 12px; margin-bottom: 16px; }
-.gpp-head h1 { margin: 0; font-size: 24px; color: #15803d; }
-.gpp-head p { margin: 4px 0 0; font-size: 14px; color: #374151; }
-.gpp-period { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.gpp-period strong { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #15803d; border: 1.5px solid #15803d; border-radius: 6px; padding: 3px 8px; }
-.gpp-period span { font-size: 18px; font-weight: 800; }
-.gpp-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
-.gpp-box { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
-.gpp-box span { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; }
-.gpp-box strong { font-size: 16px; }
-.gpp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.gpp-table th { background: #15803d; color: #fff; text-align: left; padding: 7px 8px; font-size: 12px; }
-.gpp-table td { border-bottom: 1px solid #e5e7eb; padding: 6px 8px; }
-.gpp-table .n { text-align: right; white-space: nowrap; }
-.gpp-table tfoot td { font-weight: 800; border-top: 2px solid #111827; border-bottom: 0; }
-.gpp-note { margin: 14px 0 0; font-size: 12px; color: #4b5563; }
-.gpp-foot { margin: 10px 0 0; font-size: 11px; color: #9ca3af; text-align: right; }
-.gpp-foot { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
-.gpp-logo { height: 14px; width: auto; }

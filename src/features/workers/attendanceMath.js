@@ -11,7 +11,11 @@
 // Balance of a worker = wages earned − advances − wages paid.
 //   > 0  we owe them        < 0  they owe us (advance not yet worked off)
 // Only active workers are marked (status 'left' = inactive); inactive ones keep their balance.
+// Someone who moved to another rig (cloud/moved.js): a day belongs to the rig they were on that day; a manager
+// who cannot see the rig before gets what was open there as one line, "Before this rig".
 import { wageOn, todayYmd, workerLabel, isMonthly } from './workersMath.js';
+import { seesRig } from '../../cloud/access.js';
+import { unseen, rigKey, logMove } from '../../cloud/moved.js';
 
 export const STATUSES = [
     { key: 'present', label: 'Present', share: 1 },
@@ -39,7 +43,33 @@ export const addDays = (ymd, n) => { const d = parse(ymd); d.setDate(d.getDate()
 
 export const attId = (workerId, ymd) => `att_${workerId}_${ymd}`;
 
-/** The record for marking a worker on a day. Returns { record } or { error }. */
+/** The rig they worked on that day (null = office). */
+export function rigOnDay(w, date) {
+    for (const m of w?.rigLog || []) if (date <= m.until) return m.rigId || null;
+    return w?.rigId || null;
+}
+
+/** The form gave them another rig: from today. `was` = before, `w` = after. Someone added today was never on the first one. */
+export function staffMoved(was, w, now = new Date()) {
+    if (!was || rigKey(was.rigId) === rigKey(w.rigId)) return w;
+    const today = todayYmd(now);
+    const addedToday = was.createdAt && todayYmd(new Date(was.createdAt)) === today;
+    const log = addedToday && !was.rigLog?.length ? [] : logMove(was, w.rigId, addDays(today, -1));
+    const { rigLog, ...rest } = w;
+    return log.length ? { ...rest, rigLog: log } : rest;
+}
+
+/** What is open with someone on the rigs they are not on now: [[rig key, { bal, day }]]. att, money = their rows. */
+export function awayStaff(w, att, money) {
+    const by = new Map();
+    const add = (x, i) => { const k = rigKey(x.rigId); if (k === rigKey(w.rigId)) return; if (!by.has(k)) by.set(k, [[], []]); by.get(k)[i].push(x); };
+    for (const a of att || []) add(a, 0);
+    for (const e of money || []) add(e, 1);
+    const bare = { ...w, opening: null, away: null };
+    return [...by].map(([k, [a, m]]) => { const l = ledger(bare, a, m, { until: '9999-12-31' }); return [k, l.balance ? { bal: l.balance, day: l.lines[0]?.date || '' } : null]; });
+}
+
+/** The record for marking a worker on a day (on the rig they were on that day). Returns { record } or { error }. */
 export function markDay(worker, date, status, { by = null, now = new Date() } = {}) {
     if (!worker?.id) return { error: 'Choose the worker.' };
     if (!ymdOk(date)) return { error: 'Choose the date.' };
@@ -52,7 +82,7 @@ export function markDay(worker, date, status, { by = null, now = new Date() } = 
             workerName: workerLabel(worker),
             date,
             status,
-            rigId: worker.rigId || null,
+            rigId: rigOnDay(worker, date),
             by: by?.id ? { id: by.id, name: String(by.name || '').slice(0, 80) } : null,
             updatedAt: now.toISOString()
         }
@@ -108,8 +138,8 @@ const moneyFor = (cash, workerId) => (cash || []).filter((e) => e && !e.deleted 
  * The advance they already had when added (worker.opening) counts as an advance on the joining day;
  * it never touches anyone's cash in hand.
  */
-export function ledger(worker, attendance, cash, { from = '', until = todayYmd() } = {}) {
-    const t = { present: 0, half: 0, absent: 0, holiday: 0, days: 0, earned: 0, advances: 0, paid: 0 };
+export function ledger(worker, attendance, cash, { from = '', until = todayYmd(), sees = seesRig } = {}) {
+    const t = { present: 0, half: 0, absent: 0, holiday: 0, days: 0, earned: 0, advances: 0, paid: 0, moved: 0 };
     const lines = [];
     for (const a of attendance || []) {
         if (!a || !a.date || a.deleted || a.workerId !== worker?.id || !(a.status in SHARE) || a.date < from || a.date > until) continue;
@@ -132,14 +162,22 @@ export function ledger(worker, attendance, cash, { from = '', until = todayYmd()
         if (e.type === 'advance') t.advances += amt; else t.paid += amt;
         lines.push({ date: String(e.date || ''), kind: e.type, amount: amt, entry: e }); // no date: still counted, listed last
     }
+    // Came from a rig this phone cannot see: what was open there, in one line. moved > 0: we owe them, < 0: advance.
+    const before = unseen(worker, sees).filter((a) => Number(a.bal));
+    const movedDay = before.map((a) => String(a.day || '')).sort().pop() || '';
+    const moved = before.reduce((s, a) => s + Math.round(Number(a.bal)), 0);
+    if (moved && movedDay >= from && movedDay <= until) {
+        t.moved = moved;
+        lines.push({ date: movedDay, kind: 'moved', amount: Math.abs(moved), sign: moved > 0 ? 1 : -1 });
+    }
     // Same day: the opening advance first, then the day's work, then money given that day.
-    const rank = { opening: 0, day: 1, advance: 2, wage: 2 };
+    const rank = { opening: 0, moved: 0, day: 1, advance: 2, wage: 2 };
     const at = (l) => String(l.entry?.createdAt || '');
     lines.sort((a, b) => a.date.localeCompare(b.date) || rank[a.kind] - rank[b.kind] || at(a).localeCompare(at(b)));
     let run = 0;
-    for (const l of lines) { run += l.kind === 'day' ? l.amount : -l.amount; l.after = run; }
+    for (const l of lines) { run += l.kind === 'moved' ? l.sign * l.amount : l.kind === 'day' ? l.amount : -l.amount; l.after = run; }
     lines.reverse();
-    return { ...t, balance: t.earned - t.advances - t.paid, lines };
+    return { ...t, balance: t.earned - t.advances - t.paid + t.moved, lines };
 }
 
 /**

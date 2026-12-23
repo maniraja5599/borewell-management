@@ -5,7 +5,7 @@
 //   node e2e/buybill.e2e.mjs                             (in another)
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, step, freshCompany, finish, popupProblems } = await startHarness('buybill');
+const { p, OUT, check, app, step, freshCompany, finish, popupProblems, openTile } = await startHarness('buybill');
 const pad = (n) => String(n).padStart(2, '0');
 const d = new Date();
 const M = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -189,10 +189,10 @@ await step('B9 manager adds the dealer\'s mobile → Call; the old balance is th
     await clickIn(/^Add mobile$/); await wait(400);
     const old = await app(() => !!document.getElementById('dlOld'));
     await type('#dlPhone', '12345');
-    await clickIn(/^Save dealer$/); await wait(300);
+    await clickIn(/^Save$/); await wait(300);
     const bad = await top();
     await type('#dlPhone', '98765 43210');
-    await clickIn(/^Save dealer$/); await wait(500);
+    await clickIn(/^Save$/); await wait(500);
     const r = await app(() => ({ href: [...document.querySelectorAll('.tt-sheet')].pop().querySelector('a[href^="tel:"]')?.getAttribute('href'), list: window.boreBillApp.loadFromStorage('borebill_dealers', []) }));
     check('B9 manager: short number refused, then Call → tel:+919876543210; no old balance box', /10/.test(bad) && r.href === 'tel:+919876543210' && !old && r.list.length === 1, { old, ...r });
 });
@@ -203,17 +203,17 @@ await step('B9b owner: Add dealer with an old balance; the same name twice is re
     await openDealers();
     await clickIn(/^Add dealer$/); await wait(300);
     await type('#dlName', 'Kongu Pipes'); await type('#dlOld', '5000');
-    await clickIn(/^Save dealer$/); await wait(500);
+    await clickIn(/^Save$/); await wait(500);
     let t = await top();
     check('B9b1 in the list with ₹5,000 to pay', /Kongu Pipes added/.test(t) && /Kongu Pipes[^]*₹5,000\s+To pay/.test(t), t);
     await clickIn(/^Add dealer$/); await wait(300);
-    await type('#dlName', ' kongu  PIPES '); await clickIn(/^Save dealer$/); await wait(300);
+    await type('#dlName', ' kongu  PIPES '); await clickIn(/^Save$/); await wait(300);
     check('B9b2 same name again: refused', /already in your dealers/.test(await top()));
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
     await app(() => { const o = document.getElementById('unsavedDiscard') || [...document.querySelectorAll('button')].find((b) => /^(Discard|Don.t save|Leave)/.test(b.innerText.trim()) && b.getClientRects().length); o?.click(); }); await wait(300);
     await openDealers(); await dealer('Balaji');
     await clickIn(/^Add mobile$|^Details$/); await wait(300);
-    await type('#dlName', 'Balaji Drilling Tools'); await clickIn(/^Save dealer$/); await wait(500);
+    await type('#dlName', 'Balaji Drilling Tools'); await clickIn(/^Save$/); await wait(500);
     t = await top();
     check('B9b3 new name, the old bills are still there', /Balaji Drilling Tools/.test(t) && /₹38,000/.test(t) && /₹9,200/.test(t), t.slice(0, 600));
 });
@@ -234,8 +234,7 @@ await step('B10 manager pays a dealer → the payment is on the rig (shows in th
     check('B10a a manager is never asked who gave it: their own money', asked === 0 && await app(() => window.boreBillApp.loadFromStorage('borebill_cash', []).every((e) => e.holderId === 'u1')));
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     // Menu → Expenses (Expenses C, 18 Dec 2026: the Stock diesel card opens the Diesel page now)
-    await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(300);
-    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile, #rigWorkCard .rw-row')].find((x) => /^\s*Expenses/.test(x.innerText)).click()); await wait(500);
+    await openTile('Expenses');
     const t = await top();
     check('B10 manager Expenses (Rig 1) lists "Due paid · Balaji Traders" ₹4,000', /Due paid · Balaji Traders/.test(t) && /4,000/.test(t), t.replace(/\n/g, ' '));
 });

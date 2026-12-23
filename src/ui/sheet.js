@@ -60,8 +60,11 @@ export function countBox(id, { value = 0, min = 0, max = 5000, decimal = false, 
 /** Radio pills (one choice). options: [{ key, label }] */
 export function seg(name, options, value, onChange) {
     // Four choices: one row when all are short words, else two and two (never 3 + 1 below).
-    const four = options.length === 4 ? (options.every((o) => String(o.label).length <= 7) ? ' is-four' : ' is-pairs') : '';
-    return el('div', { class: `tt-seg is-wrap${four}`, role: 'radiogroup' }, options.map((o) => {
+    // With a long word, so nothing is cut ("Kept in god…"): three = each as wide as its words, five or more = two in a row.
+    const n = options.length;
+    const long = Math.max(0, ...options.map((o) => String(o.label).length));
+    const fit = n === 4 ? (long <= 7 ? ' is-four' : ' is-pairs') : long <= 11 ? '' : n === 3 ? ' is-auto' : n > 4 ? ' is-pairs' : '';
+    return el('div', { class: `tt-seg is-wrap${fit}`, role: 'radiogroup' }, options.map((o) => {
         const r = el('input', { type: 'radio', name, value: o.key, checked: o.key === value });
         r.addEventListener('change', () => onChange(o.key));
         return el('label', {}, [r, el('span', { text: o.label })]);

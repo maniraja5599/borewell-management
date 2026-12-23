@@ -1,4 +1,3 @@
-import { storage, STORAGE_KEYS } from '../data/storage.js';
 import { renderIosInstallGuide } from './iosInstallGuide.js';
 import { anyPopupOpen } from '../ui/scrollLock.js';
 import { isFirstDay } from '../features/onboarding/firstDay.js';

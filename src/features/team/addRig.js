@@ -1,21 +1,13 @@
 // "Add rig" (owner): one form, opened only from Menu → Rigs & vehicles (owner, 22 Dec 2026).
 // Each rig has its own bill numbers and its own subscription; a new rig starts on a free trial.
 import { getSupabase } from '../../cloud/auth.js';
-import { applyRig, getAccess, getRole, hasRigs, visibleRigs } from '../../cloud/access.js';
+import { applyRig, getAccess, getRole, hasRigs, nextRigPrefix, prefixTaken, visibleRigs } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { PLANS, isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { slot3d } from '../../ui/icons3d.js';
 
 export const canAddRig = () => hasRigs() && (getRole() || 'owner') === 'owner';
-
-/** Next free prefix: R2, R3 … */
-export function nextRigPrefix(rigs = visibleRigs()) {
-    const used = new Set(rigs.map((r) => String(r.bill_prefix || '').toUpperCase()));
-    let n = Math.max(2, rigs.length + 1);
-    while (used.has(`R${n}`)) n++;
-    return `R${n}`;
-}
 
 /** One short line for the "+ Add" choice. */
 export const newRigShort = (now = Date.now()) => (isEarlyAccess(now) ? `Extra charge later. Free now, till ${earlyAccessEndLabel()}.` : 'Extra charge for each rig');
@@ -33,7 +25,7 @@ export function openAddRig(app, { onDone = null } = {}) {
     const company = getAccess()?.companyId;
     if (!company || !canAddRig()) { app?.showToast?.('Only the owner can add a rig.'); return null; }
     const name = el('input', { type: 'text', id: 'arName', placeholder: 'e.g. TN 28 AB 1234', maxlength: '60', class: 'tt-input', autocomplete: 'off' });
-    const prefix = el('input', { type: 'text', id: 'arPrefix', value: nextRigPrefix(), maxlength: '6', class: 'tt-input tt-prefix', autocomplete: 'off' });
+    const prefix = el('input', { type: 'text', id: 'arPrefix', value: nextRigPrefix({ brandPrefix: app?.brand?.billPrefix }), maxlength: '6', class: 'tt-input tt-prefix', autocomplete: 'off' });
     let busy = false;
     const sheet = openSheet({
         title: 'Add rig', sub: `Rig ${visibleRigs().length + 1}`, ic: 'plus',
@@ -42,6 +34,8 @@ export function openAddRig(app, { onDone = null } = {}) {
             onSave: async () => {
                 if (busy) return;
                 if (!name.value.trim()) { sheet.say('Type the rig name or lorry number.'); name.focus(); return; }
+                const taken = prefixTaken(prefix.value, { brandPrefix: app?.brand?.billPrefix });
+                if (taken) { sheet.say(taken); prefix.focus(); return; }
                 busy = true;
                 try {
                     const sb = await getSupabase();

@@ -1,8 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { pageScrollTo } from '../../ui/pageScroll.js';
-import { openUpiQr } from './upiQr.js';
+import { initCompanyPage } from './companyPage.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
-import { badPhonesInList } from '../../core/phone.js';
 
 const WA_TOGGLES_MAP = {
     waToggleCompanyHeader: 'companyHeader',
@@ -39,6 +38,7 @@ export class SettingsListeners {
         if (hub) hub.hidden = !menuMode;
         const bar = document.getElementById('settingsBackBar');
         if (bar) bar.hidden = menuMode;
+        if (viewId === 'set-view-company') this.renderCompanyPage?.();
         const titleEl = document.getElementById('settingsBackTitle');
         if (titleEl) titleEl.textContent = title;
         this._settingsView = menuMode ? 'menu' : viewId;
@@ -135,35 +135,6 @@ export class SettingsListeners {
             }
             e.target.value = ''; // picking the same file again still opens the crop sheet
         });
-        // Tap the logo on the Company card: re-fit the current logo (or pick one when there is none)
-        document.getElementById('brandTabLogoPreview')?.addEventListener('click', () => {
-            if (this.brand?.logoDataUrl) this.openLogoCrop();
-            else document.getElementById('logoFileInput')?.click();
-        });
-
-        document.getElementById('removeLogoBtn')?.addEventListener('click', () => {
-            if (!this.brand.logoDataUrl) {
-                this.showToast('ℹ️ No company logo uploaded yet');
-                return;
-            }
-            const prevLogo = this.brand.logoDataUrl;
-            this.confirmDeleteModal({
-                title: 'Remove Company Logo?',
-                itemLabel: `🏢 ${this.brand.companyName || 'Company'} Logo`,
-                message: 'Are you sure you want to remove the uploaded company logo?',
-                onConfirm: () => {
-                    this.brand.logoDataUrl = '';
-                    this.saveToStorage(STORAGE_KEYS.brand, this.brand);
-                    this.applyBrandToUI();
-                    this.showDoneToast('🗑️ Company Logo removed', () => {
-                        this.brand.logoDataUrl = prevLogo;
-                        this.saveToStorage(STORAGE_KEYS.brand, this.brand);
-                        this.applyBrandToUI();
-                    });
-                }
-            });
-        });
-
         document.querySelectorAll('.theme-swatch, .theme-preset-card').forEach(sw => {
             sw.addEventListener('click', () => {
                 this.brand.theme = sw.dataset.theme;
@@ -174,72 +145,7 @@ export class SettingsListeners {
             });
         });
 
-        // Live Auto-Sync on all Company Settings inputs so Receipt & Download PDF always reflect changes immediately
-        document.getElementById('brandPhoneCountryCode')?.addEventListener('change', (e) => {
-            const selectedCode = e.target.value || '+91';
-            this.brand.phoneCountryCode = selectedCode;
-            this.setDefaultCountryCode(selectedCode);
-            const phonesEl = document.getElementById('brandCompanyPhones');
-            if (phonesEl && phonesEl.value.trim()) {
-                phonesEl.value = this.formatCompanyPhonesWithCountryCode(phonesEl.value, selectedCode);
-            }
-            this.syncBrandFromInputs(true);
-            this.applyBrandToUI();
-            this.calculateAndRender();
-        });
-
-        document.getElementById('brandUpiOpenBtn')?.addEventListener('click', () => openUpiQr(this));
-
-        const brandInputIds = [
-            'brandCompanyName', 'brandCompanyTagline', 'brandCompanyPhones',
-            'brandBillPrefix', 'brandNextQuoteSeq', 'brandNextBillSeq',
-            'brandCompanyAddress', 'brandWebsite', 'brandGstNumber',
-            'brandTermsNote', 'brandFinalBillTermsNote'
-        ];
-        // Company phone numbers: a quiet warning under the box when one is not a real mobile / landline
-        // (saving is not blocked: the box saves as you type, like every company field).
-        const phonesBox = document.getElementById('brandCompanyPhones');
-        if (phonesBox && !document.getElementById('brandPhonesHint')) {
-            const hint = document.createElement('small');
-            hint.id = 'brandPhonesHint';
-            hint.className = 'phone-list-hint';
-            hint.setAttribute('aria-live', 'polite');
-            (phonesBox.closest('.field-group') || phonesBox.parentElement).appendChild(hint);
-            const checkPhones = (final) => {
-                const code = document.getElementById('brandPhoneCountryCode')?.value || '+91';
-                const bad = badPhonesInList(phonesBox.value, code).filter((x) => final || x.replace(/\D/g, '').length >= 10);
-                hint.textContent = bad.length ? `⚠️ Check this number: ${bad.join(', ')}. A mobile has 10 digits starting 6, 7, 8 or 9; a landline starts with 0 (04286 220011).` : '';
-                phonesBox.toggleAttribute('aria-invalid', bad.length > 0);
-            };
-            phonesBox.addEventListener('input', () => checkPhones(false));
-            phonesBox.addEventListener('blur', () => checkPhones(true));
-            this.checkCompanyPhones = () => checkPhones(true);
-        }
-        brandInputIds.forEach(bId => {
-            document.getElementById(bId)?.addEventListener('input', (e) => {
-                if (bId === 'brandGstNumber') {
-                    const up = (e.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
-                    if (e.target.value !== up) e.target.value = up;
-                } else if (bId === 'brandBillPrefix') {
-                    const up = (e.target.value || '').toUpperCase();
-                    if (e.target.value !== up) e.target.value = up;
-                }
-                this.syncBrandFromInputs(true);
-                this.applyBrandToUI();
-                if (bId === 'brandBillPrefix' || bId === 'brandNextQuoteSeq' || bId === 'brandNextBillSeq') {
-                    this.syncAutoBillNumber(true);
-                }
-                this.calculateAndRender();
-            });
-        });
-        // "starts at" changed: tell the cloud counter as well (after the box is left, not per key).
-        [['brandNextBillSeq', 'INVOICE'], ['brandNextQuoteSeq', 'QUOTATION']].forEach(([id, type]) => {
-            document.getElementById(id)?.addEventListener('change', (e) => {
-                const n = parseInt(e.target.value, 10);
-                if (!(n >= 1)) return;
-                import('../../cloud/sync.js').then((m) => m.setStartNumber(type, n)).catch(() => { /* offline build */ });
-            });
-        });
+        initCompanyPage(this); // Company profile: rows and popups, app.saveCompany
 
         // Quick Inline Footer & Website Customizer right below Receipt Preview
         document.getElementById('togglePreviewFooterEditBtn')?.addEventListener('click', () => {
@@ -256,12 +162,8 @@ export class SettingsListeners {
             const isQuoteDoc = (this.lastResult?.docType || this.state?.docType || 'INVOICE') === 'QUOTATION';
             if (isQuoteDoc) {
                 this.brand.termsNote = val;
-                const bTerms = document.getElementById('brandTermsNote');
-                if (bTerms) bTerms.value = val;
             } else {
                 this.brand.finalBillTermsNote = val;
-                const bFinal = document.getElementById('brandFinalBillTermsNote');
-                if (bFinal) bFinal.value = val;
             }
             this.saveToStorage(STORAGE_KEYS.brand, this.brand);
             this.applyBrandToUI();
@@ -271,8 +173,6 @@ export class SettingsListeners {
         document.getElementById('quickPreviewWebsiteInput')?.addEventListener('input', (e) => {
             const val = (e.target.value || '').trim();
             this.brand.website = val;
-            const bWeb = document.getElementById('brandWebsite');
-            if (bWeb) bWeb.value = val;
             this.saveToStorage(STORAGE_KEYS.brand, this.brand);
             this.applyBrandToUI();
             this.calculateAndRender();
@@ -284,12 +184,8 @@ export class SettingsListeners {
                 const isQuoteDoc = (this.lastResult?.docType || this.state?.docType || 'INVOICE') === 'QUOTATION';
                 if (isQuoteDoc) {
                     this.brand.termsNote = val;
-                    const bTerms = document.getElementById('brandTermsNote');
-                    if (bTerms) bTerms.value = val;
                 } else {
                     this.brand.finalBillTermsNote = val;
-                    const bFinal = document.getElementById('brandFinalBillTermsNote');
-                    if (bFinal) bFinal.value = val;
                 }
                 const qInp = document.getElementById('quickPreviewFooterNoteInput');
                 if (qInp) qInp.value = val;
@@ -300,68 +196,10 @@ export class SettingsListeners {
             });
         });
 
-        // Quotation & Final Bill Footer Note Quick Actions & Presets
-        document.getElementById('restoreDefaultQuoteTermsBtn')?.addEventListener('click', () => {
-            const el = document.getElementById('brandTermsNote');
-            if (el) el.value = this.defaultBrand.termsNote;
-            this.syncBrandFromInputs(true);
-            this.applyBrandToUI();
-            this.calculateAndRender();
-            this.showToast('📋 Default Quotation Footer Note restored!');
-        });
-
-        document.getElementById('clearQuoteTermsBtn')?.addEventListener('click', () => {
-            const el = document.getElementById('brandTermsNote');
-            if (el) el.value = '';
-            this.syncBrandFromInputs(true);
-            this.applyBrandToUI();
-            this.calculateAndRender();
-            this.showToast('🧹 Quotation Footer Note cleared');
-        });
-
-        document.getElementById('restoreDefaultBillTermsBtn')?.addEventListener('click', () => {
-            const el = document.getElementById('brandFinalBillTermsNote');
-            if (el) el.value = this.defaultBrand.finalBillTermsNote;
-            this.syncBrandFromInputs(true);
-            this.applyBrandToUI();
-            this.calculateAndRender();
-            this.showToast('🧾 Default Final Bill Footer Note applied!');
-        });
-
-        document.getElementById('clearFinalBillTermsBtn')?.addEventListener('click', () => {
-            const el = document.getElementById('brandFinalBillTermsNote');
-            if (el) el.value = '';
-            this.syncBrandFromInputs(true);
-            this.applyBrandToUI();
-            this.calculateAndRender();
-            this.showToast('🚫 Final Bill Footer Note hidden (Empty)');
-        });
-
-        document.querySelectorAll('#finalBillTermsPresetChips .fsb-preset-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const val = chip.dataset.billNote || '';
-                const el = document.getElementById('brandFinalBillTermsNote');
-                if (el) el.value = val;
-                this.syncBrandFromInputs(true);
-                this.applyBrandToUI();
-                this.calculateAndRender();
-                this.showToast(val ? `🧾 Final Bill Note updated!` : '🚫 Final Bill Footer Note hidden');
-            });
-        });
-
         // Casing pipe names + rates have one home: Rates › Casing pipes.
         document.getElementById('casingSettingsTriggerBtn')?.addEventListener('click', () => {
             this.switchTab('tab-rates');
             this.showRatesView?.('casing');
-        });
-
-        document.getElementById('saveBrandProfileBtn')?.addEventListener('click', () => {
-            this.syncBrandFromInputs(true);
-            this.applyBrandToUI();
-            this.syncAutoBillNumber(true);
-            this.calculateAndRender();
-            pageScrollTo({ top: 0, behavior: 'smooth' });
-            this.showToast('🏢 Company Profile Saved & Applied!');
         });
 
         // WhatsApp Format Designer Listeners

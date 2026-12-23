@@ -16,7 +16,7 @@ import { svg3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
 import { readStock, openPipeStock } from './stockUI.js';
-import { readTools, openTools } from '../tools/toolsUI.js';
+import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolSummary, shortDate } from '../tools/toolsMath.js';
@@ -93,7 +93,7 @@ export function openStock(app, { rigId: startRig } = {}) {
 
     function render() {
         const n = names(app);
-        const { s, st, low, t, d } = stockFor(app, rigId);
+        const { s, st, low, d } = stockFor(app, rigId);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
         sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : 'Pipes, bits & hammers, diesel'));
         // Pipes are the big number, feet small (owner, 18 Dec 2026: pipes are counted, not feet).
@@ -192,7 +192,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     if (!rigs.some((r) => r.id === rigId)) rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0]?.id ?? null;
     const rigName = () => rigs.find((r) => r.id === rigId)?.name || '';
     const openBits = () => {
-        const feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === 'local' || !multiRig() || billRigId(b) === t.rigId });
+        const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
         openBuyBill(app, { rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
     };
     let from = null;
@@ -211,7 +211,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     const setCost = () => { costIn.value = String(lastPipeCost(readStock(), size) || st.cost[size] || ''); };
     const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
     setCost();
-    from = dealerLine(app, { value: dealer, onChange: () => pay.refresh() });
+    from = dealerLine(app, { value: dealer, kind: startTab === 'items' ? 'item' : 'pipe', onChange: () => pay.refresh() });
     const pay = payPart(app, { id: 'sh', total: () => cost() * count, dealer: () => from.value(), rig: () => cashRig(rigId) });
 
     const lab = (t) => el('div', { class: 'sh-lab', text: t });
@@ -305,11 +305,11 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     function dieselForm() {
         if (!can('expenses')) return [el('p', { class: 'sh-note', text: 'Diesel is entered in Expenses. Ask the owner to give you the Expenses tick.' })];
         return [dieselEditor(app, {
-            rigId: cashRig(rigId), vehicleId, // one rig: Stock is "the whole company", the money entry gets the rig
+            rigId: cashRig(rigId), vehicleId, bunk: dealer, // one rig: Stock is "the whole company", the money entry gets the rig
             say: (t) => sheet.say(t),
             onSaved: (e) => {
                 sheet.close();
-                app?.showToast?.(`${e.litres} L diesel saved · ${inr(e.amount)}${e.amount ? ' in Expenses' : ''}`);
+                app?.showToast?.(`${e.litres} L diesel saved · ${e.payLater ? `${inr(e.dueAmount)} to pay ${e.bunk}` : `${inr(e.amount)}${e.amount ? ' in Expenses' : ''}`}`);
             }
         })];
     }
@@ -352,17 +352,15 @@ export function initStockCard(app) {
         cardEl.hidden = true;
         if (!can('stock')) return;
         const n = names(app);
-        const rigs = rigList();
-        for (const r of rigs) {
-            const x = stockFor(app, r.id);
-            const w = x.low[0];
-            if (!w) continue;
-            const what = `${n[w.key]} pipes ${w.negative ? `short by ${-w.balance} ft` : `low: ${w.balance} ft left`}`;
-            cardEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '⚠' }), el('span', { class: 'sh-bc-tx', text: `${r.name ? `${r.name} · ` : ''}${what}` }), el('span', { class: 'sh-bc-go', text: 'Stock ›' }));
-            cardEl.onclick = () => openStock(app, { rigId: r.id });
-            cardEl.hidden = false;
-            return;
-        }
+        const low = rigList().flatMap((r) => stockFor(app, r.id).low.map((w) => ({ r, w }))).sort((a, b) => a.w.balance - b.w.balance);
+        if (!low.length) return;
+        const { r, w } = low[0]; // the lowest one is told in full; with more rigs, first how many rigs
+        const one = `${r.name ? `${r.name} · ` : ''}${n[w.key]} pipes ${w.negative ? `short by ${-w.balance} ft` : `low: ${w.balance} ft left`}`;
+        const onRigs = new Set(low.map((x) => x.r.id)).size;
+        const what = onRigs > 1 ? `Pipes low on ${onRigs} rigs · ${one}` : low.length > 1 ? `${one} · ${n[low[1].w.key]} also low` : one;
+        cardEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '⚠' }), el('span', { class: 'sh-bc-tx', text: what }), el('span', { class: 'sh-bc-go', text: 'Stock ›' }));
+        cardEl.onclick = () => openStock(app, { rigId: r.id });
+        cardEl.hidden = false;
     };
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const res = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return res; };

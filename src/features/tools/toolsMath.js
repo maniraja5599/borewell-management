@@ -3,6 +3,7 @@
 // The purchase is a cost in the month it was bought (owner's rule). Feet drilled and mm wear come
 // from the work log on each bill (next phase).
 import { todayYmd } from '../workers/workersMath.js';
+import { logMove } from '../../cloud/moved.js';
 
 export const TOOL_KINDS = [
     { key: 'bit', label: 'Bit' },
@@ -157,6 +158,28 @@ export function parkTool(t, status, { date } = {}, now = new Date()) {
     return { ...t, status, pausedOn: ymdOk(date) ? date : todayYmd(now), updatedAt: now.toISOString() };
 }
 
+// ---- Another rig (23 Dec 2026, 10+ rigs): a bit or hammer moves between rigs and stays one item.
+// rigLog = [{ rigId, until }] = where it was before (cloud/moved.js); rigId = where it is now.
+
+/** The rig it was bought for: its price stays in that rig's purchases. */
+export const boughtRig = (t) => t?.rigLog?.[0]?.rigId || t?.rigId || null;
+
+/**
+ * Move it to another rig, in use there from `date`. What it drilled before stays with it.
+ * One kept in the godown / office comes back to use on that rig. Returns { tool } or { error }.
+ */
+export function moveTool(t, { rigId, date } = {}, now = new Date()) {
+    if (!rigId) return { error: 'Choose the rig.' };
+    if (rigId === t?.rigId) return { error: 'It is already on this rig.' };
+    const day = ymdOk(date) ? date : todayYmd(now);
+    if (day > todayYmd(now)) return { error: 'The date cannot be after today.' };
+    const last = (t.rigLog || []).at(-1);
+    if (last && day < last.until) return { error: `It came to this rig on ${shortDate(last.until)}. Choose that day or later.` };
+    const log = logMove(t, rigId, day);
+    const { rigLog, ...rest } = PAUSED.includes(t.status) ? reuseTool(t, now) : t;
+    return { tool: { ...rest, ...(log.length ? { rigLog: log } : {}), rigId, updatedAt: now.toISOString() } };
+}
+
 /** A bit sent back to the dealer for a problem: waits as "At dealer" (Pending). Returns { tool } or { error }. */
 export function sendToDealer(t, { date, problem, to, mm } = {}, now = new Date()) {
     const p = String(problem || '').trim().slice(0, 40);
@@ -219,7 +242,7 @@ export function toolSummary(tools, { rigId = null, month = todayYmd().slice(0, 7
         dealer: list.filter((t) => t.status === 'dealer').length,
         office: list.filter((t) => t.status === 'office').length,
         sold: list.filter((t) => t.status === 'sold').length,
-        boughtThisMonth: list.filter((t) => String(t.purchasedOn || '').startsWith(month)).reduce((s, t) => s + (Number(t.price) || 0), 0),
+        boughtThisMonth: (tools || []).filter((t) => t && (!rigId || boughtRig(t) === rigId) && String(t.purchasedOn || '').startsWith(month)).reduce((s, t) => s + (Number(t.price) || 0), 0),
         scrapTotal: list.filter((t) => t.status === 'sold').reduce((s, t) => s + (Number(t.soldAmount) || 0), 0)
     };
 }

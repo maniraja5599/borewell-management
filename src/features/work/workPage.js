@@ -16,21 +16,22 @@
 // Saved on the bill as bill.work (workMath.cleanWork) — the same data as before plus helperIds, so
 // old fields (9″ OB hammer, water, bit mm) are kept when present.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal, getRole, can, currentUser } from '../../cloud/access.js';
+import { isOwnerOrLocal, getRole, can, currentUser, seesRig } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { readWorkers, openAddStaff } from '../workers/workersUI.js';
 import { workerAvatar, workerPill } from '../workers/workerLook.js';
-import { markDay, upsertAll } from '../workers/attendanceMath.js';
-import { readTools } from '../tools/toolsUI.js';
+import { markDay, upsertAll, rigOnDay } from '../workers/attendanceMath.js';
+import { readTools, billOfTool } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
-import { cleanWork, checkWork, boreSpeed, closingBefore, lastWorkBefore, cachedToolUsage, lastMm, halfMm, avgSpeed, teamPresent } from './workMath.js';
+import { cleanWork, checkWork, boreSpeed, closeBefore, lastWorkBefore, cachedToolUsage, lastMm, halfMm, avgSpeed, teamPresent } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
-import { compressorFromWork, rigCompressor, meterStartFrom } from '../units/unitMath.js';
+import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
+import { wasOnRig } from '../../cloud/moved.js';
 import { openCompressor, compressorAlerts, compressorRigOf } from '../units/compressorPage.js';
 import { rigDiesel, dieselFor, tankAfter } from '../stock/dieselRate.js';
 import { vehLabel } from '../stock/dieselForm.js';
@@ -39,6 +40,7 @@ import { openBoreReport, canSeeWorkReport } from '../report/boreReportUI.js';
 const LOCAL_RIG = 'local';
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
 const n1 = (v) => (Math.round(Number(v) * 10) / 10).toLocaleString('en-IN');
+const dayOfBill = (b) => String(b.billDate || b.createdAt || '').slice(0, 10) || todayYmd();
 const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /**
@@ -48,7 +50,7 @@ const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
  */
 function compressorMeter(app, bill, work) {
     if (!work || work.compEnd === null || work.compEnd === undefined || !canSeeVehicles()) return null;
-    const res = compressorFromWork(readVehicles(), compressorRigOf(bill), work.compEnd);
+    const res = compressorFromWork(readVehicles(), compressorRigOf(bill), work.compEnd, { day: dayOfBill(bill) });
     if (!res.vehicle) return null;
     if (res.changed && !putVehicle(app, res.vehicle)) return null;
     return { vehicle: res.vehicle, created: !!res.created };
@@ -92,11 +94,14 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     const rigOf = (b) => (multiRig() ? billRigId(b) : null);
     const rig = rigOf(bill0);
     const onRig = (x) => !multiRig() || !x.rigId || x.rigId === LOCAL_RIG || x.rigId === rig;
-    const day = String(bill0.billDate || bill0.createdAt || '').slice(0, 10) || todayYmd();
+    const day = dayOfBill(bill0);
 
     const old = bill0.work || null;
     const prev = lastWorkBefore(app.history, bill0, { rigOf });
-    const tools = () => readTools().filter((t) => t && (t.status || 'active') === 'active' && onRig(t));
+    // Typed in later: what was on this rig on the day of the bore comes first, then what is on it now.
+    // (A manager with one rig: only something that moved can have been on another rig that day.)
+    const then = (t) => (t.rigLog?.length ? wasOnRig(t, billRigId(bill0), day) : onRig(t));
+    const tools = () => readTools().filter((t) => t && (t.status || 'active') === 'active' && (onRig(t) || then(t))).sort((a, b) => then(b) - then(a));
     const keepActive = (id, kind) => (id && tools().some((t) => t.id === id && t.tool === kind) ? id : '');
     const firstOf = (kind) => (tools().filter((t) => t.tool === kind && (kind === 'bit' || (t.size || '6.5') === '6.5'))[0]?.id || '');
     const lastBit = prev ? [...(prev.bits || [])].reverse().find((b) => b?.toolId)?.toolId : '';
@@ -107,16 +112,20 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         if (!canSeeVehicles()) return null;
         if ((app.history || []).some((b) => b && !b.deleted && b.work && b.work.compEnd !== null && b.work.compEnd !== undefined && b.work.compEnd !== '' && rigOf(b) === rig)) return null;
         if (!unitRigs().length) return null;
-        return meterStartFrom(rigCompressor(readVehicles(), compressorRigOf(bill0)), day);
+        return meterStartFrom(compressorOn(readVehicles(), compressorRigOf(bill0), day), day);
     };
-    const lastClose = old ? null : closingBefore(app.history, bill0, { rigOf });
-    const vehStart = old || lastClose !== null ? null : fromVehicles();
+    // Start = the close of the rig's bore before; another compressor since then = that one's own meter.
+    const seeComp = canSeeVehicles() && unitRigs().length > 0;
+    const compressor = () => (seeComp ? compressorOn(readVehicles(), compressorRigOf(bill0), day) : null);
+    const autoStart = old ? null : startReading(compressor(), closeBefore(app.history, bill0, { rigOf }), day, seeComp ? unitOf(readVehicles(), compressorRigOf(bill0))?.compLeft : '') ?? fromVehicles();
 
-    // The team: staff of this rig. New work details: everyone ticked (owner 20 Dec 2026, pick 5).
-    const staff = () => readWorkers().filter((w) => w && w.status !== 'left' && onRig(w))
+    // The team: staff of this rig, now or on the day of the bore. New work details: everyone who was here that day ticked
+    // (owner 20 Dec 2026, pick 5), but not the office staff: they do not go to the bores.
+    const wasHere = (w) => (w.rigLog?.length ? rigOnDay(w, day) === billRigId(bill0) : onRig(w));
+    const staff = () => readWorkers().filter((w) => w && w.status !== 'left' && (onRig(w) || wasHere(w)))
         .sort((a, b) => ((a.type || 'operator') === 'operator' ? 0 : 1) - ((b.type || 'operator') === 'operator' ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
     const isOp = (w) => (w?.type || 'operator') === 'operator';
-    const team = new Set(old ? [old.operatorId, ...(old.helperIds || [])].filter(Boolean) : staff().map((w) => w.id));
+    const team = new Set(old ? [old.operatorId, ...(old.helperIds || [])].filter(Boolean) : staff().filter((w) => wasHere(w) && w.type !== 'office').map((w) => w.id));
 
     // What the page holds (strings, like the inputs).
     const d = old ? {
@@ -126,14 +135,14 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         bits: (old.bits || []).length ? old.bits.map((b) => ({ ...b })) : [{ toolId: '' }],
         note: old.note || ''
     } : {
-        compStart: lastClose ?? vehStart ?? '', compEnd: '',
+        compStart: autoStart ?? '', compEnd: '',
         operatorId: '',
         hammerId: keepActive(lastHammer, 'hammer') || firstOf('hammer'), hammerChangeFt: '', hammer2Id: '',
         bits: [{ toolId: keepActive(lastBit, 'bit') || firstOf('bit') }],
         note: ''
     };
     if (!old) {
-        const ops = staff().filter(isOp);
+        const ops = staff().filter((w) => isOp(w) && wasHere(w));
         d.operatorId = (prev?.operatorId && ops.some((w) => w.id === prev.operatorId) ? prev.operatorId : ops[0]?.id) || '';
     }
     d.compStart = d.compStart === null || d.compStart === undefined ? '' : String(d.compStart);
@@ -219,7 +228,6 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
             action ? el('span', { class: 'wk-warn-go', text: action.text }) : null
         ]);
     }
-    const compressor = () => (canSeeVehicles() ? rigCompressor(readVehicles(), compressorRigOf(bill0)) : null);
     const rigName = () => (unitRigs().find((r) => r.id === compressorRigOf(bill0))?.name || 'Rig 1');
 
     /** Diesel this bore took: litres, about how many rupees, what is left in the tank (owner, 22 Dec 2026). */
@@ -378,7 +386,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
     }
 
     function stepTools() {
-        const feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === LOCAL_RIG || !multiRig() || billRigId(b) === t.rigId });
+        const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
         const ran = (id) => feet[id]?.feet || 0;
         const list = tools();
         const kids = [top(3), el('h3', { class: 'wk-title', text: showTools ? 'Bit and hammer' : 'Same bit and hammer?' }),
@@ -400,14 +408,17 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
                     r >= max ? warn('warn', 'hammer', `Past ${max.toLocaleString('en-IN')} ft`, 'You can keep using it.') : warn('ok', 'hammer', 'Good', `${(max - r).toLocaleString('en-IN')} ft left of ${max.toLocaleString('en-IN')}`)
                 ]));
             }
-            if (!bit && !ham) kids.push(el('p', { class: 'wk-sub', text: list.length ? 'No bit or hammer picked yet.' : 'No bits or hammers in Stock for this rig yet.' }));
+            if (!bit && !ham) kids.push(el('p', { class: 'wk-sub', text: d.bits[0]?.toolId || d.hammerId ? 'Its bit and hammer are not on this rig any more. They stay as saved.' : list.length ? 'No bit or hammer picked yet.' : 'No bits or hammers in Stock for this rig yet.' }));
         } else {
             // The lists: bits (+ changed at a depth), hammer (+ changed at a depth).
             const bitOpts = list.filter((t) => t.tool === 'bit').map((t) => ({ value: t.id, label: chipName(t), sub: `${lastMm(t, usage) ?? NEW_BIT_MM['6.5']} mm · ${ran(t.id).toLocaleString('en-IN')} ft` }));
             const hammerOpts = list.filter((t) => t.tool === 'hammer').sort((a, b) => ((a.size || '6.5') === '6.5' ? 0 : 1) - ((b.size || '6.5') === '6.5' ? 0 : 1))
                 .map((t) => ({ value: t.id, label: chipName(t), sub: `${ran(t.id).toLocaleString('en-IN')} ft used` }));
-            const keepPicked = (opts, id) => (id && !opts.some((o) => o.value === id)
-                ? [...opts, { value: id, label: chipName(readTools().find((t) => t.id === id) || { tool: 'bit', code: 'Old' }), sub: 'finished' }] : opts);
+            const keepPicked = (opts, id) => {
+                if (!id || opts.some((o) => o.value === id)) return opts;
+                const t = toolById(id);
+                return [...opts, { value: id, label: chipName(t || { tool: 'bit', code: 'Old' }), sub: !t || !(onRig(t) || then(t)) ? 'not on this rig now' : 'finished' }];
+            };
             const bitBlocks = d.bits.map((b, i) => {
                 const at = i ? numIn(b.atFt, { step: '1', placeholder: 'ft', 'aria-label': 'Bit changed at feet' }) : null;
                 at?.addEventListener('input', () => { b.atFt = at.value; });
@@ -461,7 +472,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         for (const b of (work?.bits || []).filter((x) => x.toolId)) {
             if (b.mm !== null && b.mm <= limits.bitWarnMm) { const t = toolById(b.toolId); out.push({ art: 'drill', state: 'warn', t: `Bit ${t ? chipName(t) : ''}`, s: `${b.mm} mm · at your warning size (${limits.bitWarnMm} mm)` }); }
         }
-        const feet = toolFeet(readTools(), app.history, { sameRig: (b, t) => t.rigId === LOCAL_RIG || !multiRig() || billRigId(b) === t.rigId });
+        const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
         for (const id of [work?.hammerId, work?.hammer2Id].filter(Boolean)) {
             const t = toolById(id);
             const max = t ? (limits.hammerWarnFt[t.size || '6.5'] || limits.hammerWarnFt['6.5']) : 0;
@@ -546,7 +557,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         if (idx < 0) { sheet.close(); return; }
         const bill = app.history[idx];
         const s = bill.snapshot || {};
-        if (startLocked) d.compStart = old ? String(old.compStart ?? '') : String(lastClose ?? vehStart ?? ''); // never changed by a manager
+        if (startLocked) d.compStart = old ? String(old.compStart ?? '') : String(autoStart ?? ''); // never changed by a manager
         if (closeBad()) { sheet.say('Compressor hour meter close is less than the start.'); step = 1; render(); return; }
         const repair = s.drillingType === 'repair';
         const helpers = [...team].filter((id) => id !== d.operatorId);
@@ -573,7 +584,8 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         // The team gets Present on the bill's day (owner pick 5); a mark already there is kept.
         if (work && can('workers') && day <= todayYmd()) {
             const att = storage.getList(STORAGE_KEYS.attendance) || [];
-            const recs = teamPresent(readWorkers(), att, [work.operatorId, ...(work.helperIds || [])], day)
+            // A day before they came to this rig is marked by the rig they were on (a manager cannot see it).
+            const recs = teamPresent(readWorkers(), att, [work.operatorId, ...(work.helperIds || [])], day).filter((w) => seesRig(rigOnDay(w, day)))
                 .map((w) => markDay(w, day, 'present', { by: currentUser() || null }).record).filter(Boolean);
             if (recs.length) {
                 const ok = app.saveToStorage ? app.saveToStorage(STORAGE_KEYS.attendance, upsertAll(att, recs)) : (storage.setList(STORAGE_KEYS.attendance, upsertAll(att, recs)), true);

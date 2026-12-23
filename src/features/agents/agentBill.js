@@ -331,7 +331,6 @@ function renderCard(app) {
     const allowed = agentsAllowed();
     cardHost.hidden = !allowed;
     if (!allowed) return;
-    const fmt = (n) => app.formatINR(n);
     const b = booking(app);
     const kids = [];
     kids.push(el('div', { class: 'agb-head' }, [

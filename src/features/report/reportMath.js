@@ -164,7 +164,7 @@ export function trend(invoices, r) {
 }
 
 /** Payments of a bill with a usable date (old bills without dated payments fall back to the bill day). */
-function paymentsOf(bill) {
+export function paymentsOf(bill) {
     if (Array.isArray(bill.payments)) {
         return bill.payments.map((p) => ({
             amount: Number(p.amount) || 0,

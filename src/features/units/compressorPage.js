@@ -8,11 +8,13 @@ import { el, btn, input, openSheet, label } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
+import { wasOnRig } from '../../cloud/moved.js';
 import { boreSpeed } from '../work/workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles, openVehicleEditor } from './unitsUI.js';
 import { openServiceDone } from './serviceUI.js';
 import { rigDiesel, dieselFor } from '../stock/dieselRate.js';
 import { rigCompressor, serviceState, serviceWhen } from './unitMath.js';
+import { todayYmd } from '../workers/workersMath.js';
 
 const fmt = (n) => Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
 
@@ -34,14 +36,15 @@ export function compressorAlerts(v) {
         .map((x) => ({ item: x.item, state: x.state, text: x.state === 'over' ? `${x.item.label} ${serviceWhen(v, x.item)}` : `${x.item.label} ${serviceWhen(v, x.item)}` }));
 }
 
-/** Hours from work details on a rig: { month, bores, perBore } for the month 'YYYY-MM'. */
-export function compressorHours(bills, rigId, month) {
+/** Hours of a rig's compressor from work details: { month, bores, perBore } for the month 'YYYY-MM'. One that moved: the rig it was on that day. */
+export function compressorHours(bills, v, month) {
     let hrs = 0;
     let bores = 0;
     for (const b of bills || []) {
         if (!b || b.deleted || !b.work) continue;
-        if (multiRig() && billRigId(b) !== rigId) continue;
-        if (!String(b.billDate || b.createdAt || '').startsWith(month)) continue;
+        const day = String(b.billDate || b.createdAt || '').slice(0, 10);
+        if (!day.startsWith(month)) continue;
+        if (v.rigLog?.length ? !wasOnRig(v, billRigId(b), day) : multiRig() && billRigId(b) !== v.rigId) continue;
         const h = boreSpeed(b.work, b.snapshot || {}).hours;
         if (h === null || !(h > 0)) continue;
         hrs += h;
@@ -66,7 +69,7 @@ export function openCompressor(app, { rigId = null } = {}) {
             return;
         }
         const now = v.hrs?.now;
-        const hrs = compressorHours(app.history || [], rid, new Date().toISOString().slice(0, 7));
+        const hrs = compressorHours(app.history || [], v, todayYmd().slice(0, 7));
         const diesel = rigDiesel(app, rid);
         const dph = diesel.perHr;
         const used = dieselFor(hrs.month, diesel);

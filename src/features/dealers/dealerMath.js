@@ -2,11 +2,13 @@
 // from — pipes, bits, hammers, other items — with what we still owe and a ledger for each.
 // Pure functions: no DOM, no storage. Record kind 'dealer' (SQL 0045), id made from the name, so the
 // same shop added on two phones is one record:
-//   { id, name, names: [older names], phone, place, gst, opening: { amount, date }, createdAt, updatedAt }
+//   { id, name, names: [older names], phone, place, gst, sells: [DEALER_KINDS key], hidden, opening: { amount, date }, createdAt, updatedAt }
 // Purchases stay where they always were (nothing is copied, no old record changes):
 //   tools (bits, hammers)  `from`, purchasedOn, price, buyId, billNo, payLater
 //   stock type 'purchase'  `dealer` (before Dec 2026 the shop was only in the note), date, amount
 //   stock type 'item'      `dealer` (kind 'purchase'), day, amount
+//   cash type 'diesel'     `bunk`, date, litres, amount. Pay later (23 Dec 2026): payLater, amount 0 and
+//                          dueAmount = the bill, so it is spent money only on the day the bunk is paid
 //   cash with `dealer`     dealerPay: true = money paid on what we owe; else the Paid-now expense of a purchase
 // To pay = old balance + purchases marked payLater − dealerPay − refunds taken off (rec.fromDue).
 // Part payment = the purchase is payLater and the part paid is a dealerPay entry on the same buyId.
@@ -25,6 +27,18 @@ const arr = (x) => (Array.isArray(x) ? x : []);
 
 export const KIND_WORDS = { pipe: ['pipe', 'pipes'], bit: ['bit', 'bits'], hammer: ['hammer', 'hammers'] };
 
+/** What a dealer sells (owner, 23 Dec 2026, canvas "Dealers and reports" D2). ic = the 3D picture. */
+export const DEALER_KINDS = [
+    { key: 'pipe', label: 'Pipes', ic: 'stock' },
+    { key: 'tool', label: 'Bits, hammers', ic: 'hammer' },
+    { key: 'spare', label: 'Spares, repair', ic: 'wrench' },
+    { key: 'diesel', label: 'Diesel', ic: 'fuel' },
+    { key: 'item', label: 'Other items', ic: 'package' }
+];
+const kindOf = (what) => (what === 'pipe' ? 'pipe' : what === 'bit' || what === 'hammer' ? 'tool' : what === 'diesel' ? 'diesel' : 'item');
+/** The bill of a diesel fill: paid at once, or what we owe the bunk for it. */
+export const dieselCost = (e) => Math.max(0, Math.round(num(e?.amount) || (e?.payLater === true ? num(e.dueAmount) : 0)));
+
 /** Name key → the dealer record that owns it (its name now, or an older name). The oldest record wins. */
 export function nameIndex(dealers) {
     const by = new Map();
@@ -38,11 +52,12 @@ export function nameIndex(dealers) {
 export const stockDealer = (e) => cleanName(e?.dealer !== undefined ? e.dealer : e?.type === 'purchase' ? e.note : '');
 
 /** Every purchase bill, items of one bill together: [{ key, name, date, rigId, billNo, later, amount, n: {…}, items: […] }]. */
-export function purchaseBills({ tools = [], stock = [] } = {}) {
+export function purchaseBills({ tools = [], stock = [], cash = [] } = {}) {
     const by = new Map();
     const add = (key, name, date, x, amount, what, count, text) => {
         let b = by.get(key);
-        if (!b) { b = { key, name, date, rigId: x.rigId || null, billNo: '', later: false, amount: 0, n: {}, items: [], at: String(x.createdAt || '') }; by.set(key, b); }
+        // a bit moved to another rig stays in the bill of the rig it was bought for
+        if (!b) { b = { key, name, date, rigId: x.rigLog?.[0]?.rigId || x.rigId || null, billNo: '', later: false, amount: 0, n: {}, items: [], at: String(x.createdAt || '') }; by.set(key, b); }
         b.amount += Math.max(0, Math.round(num(amount)));
         b.later = b.later || x.payLater === true;
         if (!b.billNo && x.billNo) b.billNo = String(x.billNo);
@@ -60,12 +75,18 @@ export function purchaseBills({ tools = [], stock = [] } = {}) {
         if (e.type === 'purchase') add(e.buyId || `s_${e.id}`, name, ymd(e.date), e, e.amount, 'pipe', num(e.casing1Pipes) + num(e.casing2Pipes), '');
         else if (e.type === 'item' && e.kind === 'purchase') add(e.buyId || `s_${e.id}`, name, ymd(e.day), e, e.amount, cleanName(e.name) || 'item', num(e.qty), '');
     }
+    for (const e of arr(cash)) {
+        if (!live(e) || e.type !== 'diesel' || e.source === 'vehicle' || !cleanName(e.bunk) || !dieselCost(e)) continue;
+        const key = `d_${e.id}`;
+        add(key, cleanName(e.bunk), ymd(e.date), e, dieselCost(e), 'diesel', num(e.litres), '');
+        by.get(key).fill = e;
+    }
     return [...by.values()];
 }
 
 /** "2 bits, 1 hammer" · "40 pipes" · "End cap × 6". */
 export function billText(b) {
-    const parts = Object.entries(b?.n || {}).map(([k, c]) => (KIND_WORDS[k] ? `${c} ${KIND_WORDS[k][c === 1 ? 0 : 1]}` : `${k} × ${c}`));
+    const parts = Object.entries(b?.n || {}).map(([k, c]) => (k === 'diesel' && b.fill ? `${c.toLocaleString('en-IN')} L diesel` : KIND_WORDS[k] ? `${c} ${KIND_WORDS[k][c === 1 ? 0 : 1]}` : `${k} × ${c}`));
     return parts.join(', ') || 'Purchase';
 }
 
@@ -102,7 +123,10 @@ export function dealerBooks({ dealers = [], tools = [], stock = [], cash = [], s
     for (const rec of new Set(names.values())) bookOf(rec.name);
     for (const s of arr(saved)) { const b = bookOf(s?.name); if (b && !b.savedPhone && s.phone) b.savedPhone = String(s.phone); }
     const billAt = new Map();
-    for (const bill of purchaseBills({ tools, stock })) { const b = bookOf(bill.name); b.bills.push(bill); billAt.set(bill.key, b); }
+    for (const bill of purchaseBills({ tools, stock, cash })) {
+        const b = bookOf(bill.name); b.bills.push(bill); billAt.set(bill.key, b);
+        if (bill.fill && !bill.later) b.paidNow.set(bill.key, bill.fill);
+    }
     for (const e of arr(cash)) {
         if (!live(e) || !(num(e.amount) > 0)) continue;
         if (e.dealerPay === true) bookOf(e.dealer)?.pays.push(e);
@@ -130,8 +154,27 @@ export function dealerBooks({ dealers = [], tools = [], stock = [], cash = [], s
         const kinds = {};
         for (const x of b.bills) for (const k of Object.keys(x.n)) kinds[k] = (kinds[k] || 0) + 1;
         b.kinds = Object.keys(kinds).sort((p, q) => kinds[q] - kinds[p]);
+        // What they sell: chosen in Dealer details, and whatever was bought from them.
+        const sells = new Set([...arr(b.rec?.sells), ...b.kinds.map(kindOf)]);
+        b.sells = DEALER_KINDS.filter((k) => sells.has(k.key)).map((k) => k.key);
+        b.hidden = b.rec?.hidden === true;
+        // Last used = the last bill or payment; a dealer with none yet: the day it was added.
+        b.used = [...b.bills, ...b.pays.map((e) => ({ date: ymd(e.date), at: String(e.createdAt || '') }))].reduce((m, x) => { const k = `${x.date}|${x.at || ''}`; return k > m ? k : m; }, '')
+            || (b.rec?.createdAt ? `${todayYmd(new Date(b.rec.createdAt))}|${b.rec.createdAt}` : '');
     }
-    return out.sort((a, b) => b.due - a.due || b.last.localeCompare(a.last) || a.name.localeCompare(b.name));
+    return out.sort(byUsed);
+}
+
+/** The one used last comes first, everywhere (owner, 23 Dec 2026). */
+export const byUsed = (a, b) => b.used.localeCompare(a.used) || a.name.localeCompare(b.name);
+
+/** "Today" · "Yesterday" · "5 days ago" · "28 Nov" · "28 Nov 2025". */
+export function usedText(day, today = todayYmd()) {
+    if (!ymd(day)) return '';
+    const n = Math.round((Date.parse(today) - Date.parse(ymd(day))) / 86400000);
+    if (n >= 0 && n < 7) return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`;
+    const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${Number(day.slice(8, 10))} ${M[Number(day.slice(5, 7)) - 1]}${day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`}`;
 }
 
 /** Bought · Paid · Bills of a year ('' = all). Paid = purchases paid at once + money paid later + old balance paid. */
@@ -191,7 +234,7 @@ export function makeDealer(input, { existing = null, was = '', dealers = [], now
     const name = cleanName(input?.name);
     if (!name) return { error: 'Enter the dealer or shop name.' };
     const owner = nameIndex(dealers).get(nameKey(name));
-    if (owner && owner.id !== existing?.id) return { error: `${cleanName(owner.name)} is already in your dealers.` };
+    if (owner && owner.id !== existing?.id) return { error: owner.hidden === true ? `${cleanName(owner.name)} is in Dealers › Hidden dealers. Open it and tap Show again.` : `${cleanName(owner.name)} is already in your dealers.` };
     const raw10 = String(input?.phone ?? '').trim();
     const phone = raw10 ? indianMobile(raw10) : '';
     if (raw10 && !phone) return { error: MOBILE_HELP };
@@ -207,6 +250,7 @@ export function makeDealer(input, { existing = null, was = '', dealers = [], now
     const names = [...new Map([...arr(existing?.names), existing?.name, was].map(cleanName).filter((n) => n && nameKey(n) !== nameKey(name)).map((n) => [nameKey(n), n])).values()].slice(-20);
     const dealer = { ...base, name, phone, place: String(input?.place ?? '').replace(/\s+/g, ' ').trim().slice(0, 160), gst, updatedAt: at };
     if (names.length) dealer.names = names; else delete dealer.names;
+    if (input?.sells) dealer.sells = DEALER_KINDS.map((k) => k.key).filter((k) => input.sells.includes(k));
     if (op > 0) dealer.opening = { amount: Math.round(op), date: ymd(existing?.opening?.date) || todayYmd(now) }; else delete dealer.opening;
     return { dealer };
 }

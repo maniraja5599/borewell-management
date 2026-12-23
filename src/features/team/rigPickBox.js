@@ -8,7 +8,7 @@ import { visibleRigs, getCurrentRig, setCurrentRig, rigById, onAccessChange } fr
 import { billRigId } from './rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { rigPick } from '../../ui/rigPick.js';
-import { slot3d } from '../../ui/icons3d.js';
+import { rigSlot } from '../../ui/rigArt.js';
 
 function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -66,7 +66,7 @@ export function initRigPickBox(app, { sub = () => '', statusOf = () => '' } = {}
                 'data-rig': r.id,
                 onclick: () => pick(r.id)
             }, [
-                slot3d('nbrig-tile', 'rig', 30),
+                rigSlot('nbrig-tile', r, 30),
                 el('span', { class: 'nbrig-main' }, [
                     el('strong', { text: r.name }),
                     el('small', { text: warn || sub(r) || ' ' })
@@ -78,7 +78,7 @@ export function initRigPickBox(app, { sub = () => '', statusOf = () => '' } = {}
 
     function bar(rig, { locked = false } = {}) {
         return el('div', { class: `nbrig-bar${locked ? ' is-locked' : ''}` }, [
-            locked ? el('span', { class: 'nbrig-tile is-small', 'aria-hidden': 'true' }, [icon('lock')]) : slot3d('nbrig-tile is-small', 'rig', 26),
+            locked ? el('span', { class: 'nbrig-tile is-small', 'aria-hidden': 'true' }, [icon('lock')]) : rigSlot('nbrig-tile is-small', rig, 26),
             el('span', { class: 'nbrig-main' }, [
                 el('strong', { text: rig?.name || 'Rig' }),
                 el('small', { text: locked ? 'Saved bill · rig cannot change' : (statusOf(rig) || 'Stock comes from this rig') })

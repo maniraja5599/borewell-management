@@ -27,7 +27,6 @@ const fmtPhone = (p) => {
 
 /** The agent form. onSaved(agent) after a save. */
 export function openAgentForm(app, agent = null, onSaved = null, { forBill = false } = {}) {
-    const fmt = (n) => app.formatINR(n);
     const a = agent || {};
     const rule = cleanRule(a.rule || { type: 'perft' });
     // Save sits in the head (always above the keyboard); closing after a change asks first.

@@ -1,5 +1,5 @@
 // "UPI QR on your bill" (owner, 22 Dec 2026: just enter the UPI ID and it becomes a QR on the bill).
-// The ONE editor for brand.upiId / brand.upiName: Menu → UPI QR, and the row in Company profile opens it too.
+// The ONE editor for brand.upiId / brand.upiName: the UPI QR row in Company profile.
 // A mobile number is not a UPI ID: a QR made from it does not pay, so no QR is drawn for it (the number
 // still shows on the bill as text) and the popup says how to find the real ID.
 import QRCode from 'qrcode';
@@ -33,12 +33,6 @@ export function drawUpiQr(canvas, brand) {
         QRCode.toCanvas(canvas, text, { scale: 6, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }, (err) => { if (err) console.warn('UPI QR not drawn:', err); });
         return true;
     } catch { return false; }
-}
-
-/** The Menu tile's line. */
-export function upiTileSub(brand) {
-    const k = upiKind(brand?.upiId);
-    return k === 'ok' ? `On your bill · ${String(brand.upiId).trim()}` : k === 'empty' ? 'Customers scan the bill and pay' : 'QR not working · fix the UPI ID';
 }
 
 export function openUpiQr(app) {

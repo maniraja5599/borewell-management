@@ -95,7 +95,7 @@ await step('2 typed values reach the bill', async () => {
     check('2g Advance row opens the keypad: Cash/UPI/Bank, "Balance after advance ₹63,500", "Add ₹20,000 advance"; UPI shows on the row', pad && pad.modes === 'Cash*,UPI,Bank' && pad.done === 'Add ₹20,000 advance' && /Balance after advance ₹63,500/.test(pad.bal) && /UPI/.test(r1.advance || ''), { pad, r1 });
     await app(() => { const b = document.getElementById('advancePaidBy'); b.value = 'cash'; b.dispatchEvent(new Event('change', { bubbles: true })); });
     // GST needs the business GSTIN (21 Dec 2026): this test company is GST-registered.
-    await app(() => { const b = document.getElementById('brandGstNumber'); b.value = '33ABCDE1234F1Z7'; b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await app(() => window.boreBillApp.saveCompany({ gstNumber: '33ABCDE1234F1Z7' }));
     const gstBefore = await app(() => document.getElementById('gstEnabledToggle').checked);
     await app(() => document.querySelector('#nbBeforeSave [data-row="gst"] .nb-bs-open').click()); await wait(250);
     const gstOn = await app(() => ({ box: document.getElementById('gstEnabledToggle').checked, row: document.querySelector('#nbBeforeSave [data-row="gst"]').classList.contains('is-on') }));

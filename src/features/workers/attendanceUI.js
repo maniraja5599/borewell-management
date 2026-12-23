@@ -1,4 +1,4 @@
-// "Attendance & wages" sheet (Settings → Rig work).
+// "Attendance & wages" sheet (Menu → Staff → Mark today).
 //   Day    pick a date, mark each ACTIVE worker present / half day / absent / holiday (one tap saves),
 //          "All present", "Holiday for all", the day's wages.
 //   Wages  each worker's balance (we owe them / they owe us), this pay period, advances and wage
@@ -7,17 +7,17 @@
 // workers of their rigs. Office staff (no rig) are marked only by the owner / office (server 0017).
 // Logic: attendanceMath.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText } from '../../cloud/access.js';
-import { icon, paintIcons } from '../../ui/icon.js';
-import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
+import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, lockedText, seesRig } from '../../cloud/access.js';
+import { paintIcons } from '../../ui/icon.js';
+import { el, btn, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
-import { readWorkers } from './workersUI.js';
+import { readWorkers, groupByRig } from './workersUI.js';
 import { wageOn, wageText, todayYmd, workerLabel, typeOf } from './workersMath.js';
 import { workerAvatar } from './workerLook.js';
 import { shortDate } from '../tools/toolsMath.js';
 import {
     STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, markAll, upsertAll, marksOn, daySummary, ledger, payNow, addDays, fmtDays,
-    byWorker
+    byWorker, rigOnDay
 } from './attendanceMath.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { moneyForm } from './moneyForm.js';
@@ -28,30 +28,35 @@ const save = (app, key, list) => (app?.saveToStorage ? app.saveToStorage(key, li
 const me = () => currentUser() || LOCAL_HOLDER;
 const OFFICE = 'office';
 const LOCAL = 'local';
+const ALL = 'all';
 const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.key, s.label]));
 
-/** Settings row text: today's marks. */
-export function attendanceLine() {
-    const active = readWorkers().filter(isActive);
+/** Today's marks of these people, in one line. */
+function attendanceLine(active) {
     if (!active.length) return 'Present / absent, advances, wages';
     const s = daySummary(active, readAttendance(), todayYmd());
     return s.unmarked === active.length ? `Today not marked · ${active.length} working` : `Today ${s.present + s.half} at work · ${s.unmarked} not marked`;
 }
 
-export function openAttendance(app, { tab: startTab = 'day' } = {}) {
+/** place: 'all', 'office' or a rig id = opens there; none = the rig in use. */
+export function openAttendance(app, { tab: startTab = 'day', place: startPlace = null } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Attendance')); return; }
     const rigs = visibleRigs();
     const officeToo = isOwnerOrLocal() || getRole() === 'office';
     const places = rigs.length
-        ? [...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo ? [{ key: OFFICE, label: 'Office' }] : [])]
+        ? [...(rigs.length > 1 ? [{ key: ALL, label: 'All rigs' }] : []), ...rigs.map((r) => ({ key: r.id, label: r.name })), ...(officeToo ? [{ key: OFFICE, label: 'Office' }] : [])]
         : [{ key: LOCAL, label: '' }];
-    let place = places.some((p) => p.key === getCurrentRig()?.id) ? getCurrentRig().id : places[0].key;
-    // Nobody working here (e.g. all workers are in the Office): open where the workers are, so
-    // "Mark attendance today" in Menu → Staff never lands on an empty list (phone test, 16 Dec 2026).
-    const hasWorkers = (key) => readWorkers().some((w) => w && isActive(w) && (key === LOCAL || (key === OFFICE ? !w.rigId : w.rigId === key)));
-    if (!hasWorkers(place)) place = places.find((p) => hasWorkers(p.key))?.key || place;
     let tab = startTab === 'wages' ? 'wages' : 'day';
     let date = todayYmd();
+    // Day: the rig they were on that day; a day on a rig this phone cannot see is not listed (cloud/moved.js).
+    const rigOf = (w) => (tab === 'day' ? rigOnDay(w, date) : w.rigId || null);
+    const inKey = (key) => (w) => (key === LOCAL ? true : key === ALL ? seesRig(rigOf(w)) : key === OFFICE ? !rigOf(w) : rigOf(w) === key);
+    const has = (key) => Boolean(key) && places.some((p) => p.key === key);
+    let place = has(startPlace) ? startPlace : has(getCurrentRig()?.id) ? getCurrentRig().id : places.find((p) => p.key !== ALL).key;
+    // Nobody working here (e.g. all workers are in the Office): open where the workers are, so
+    // "Mark attendance today" in Menu → Staff never lands on an empty list (phone test, 16 Dec 2026).
+    const hasWorkers = (key) => readWorkers().some((w) => w && isActive(w) && inKey(key)(w));
+    if (!hasWorkers(place)) place = places.find((p) => p.key !== ALL && hasWorkers(p.key))?.key || place;
     let open = null; // worker id with an open money form: `${id}:advance` | `${id}:wage`
     let expanded = null; // worker row kept open across redraws
     let restoring = false;
@@ -60,8 +65,19 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
     const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
     const sheet = openSheet({ title: 'Attendance & wages', sub: '', ic: 'calendar-check', onClose: () => events.forEach((e) => window.removeEventListener(e, onChange)) });
 
-    const inPlace = (w) => (place === LOCAL ? true : place === OFFICE ? !w.rigId : w.rigId === place);
-    const workersHere = () => readWorkers().filter((w) => w && inPlace(w));
+    const workersHere = () => readWorkers().filter((w) => w && inKey(place)(w));
+    /** The rigs with "3 of 4 marked" under each name: which rig is still to do. */
+    function placesNow() {
+        const active = readWorkers().filter((w) => w && isActive(w));
+        const marks = marksOn(readAttendance(), date);
+        return places.map((p) => {
+            const here = active.filter(inKey(p.key));
+            const n = here.filter((w) => marks.has(w.id)).length;
+            return { ...p, sub: !here.length ? 'No staff' : tab === 'wages' ? `${here.length} staff` : n === here.length ? `All ${n} marked` : `${n} of ${here.length} marked` };
+        });
+    }
+    /** One group per rig on "All rigs", one group without a name on a single rig. */
+    const byRig = (people) => (place === ALL ? groupByRig(people, rigOf) : [['', people]]);
 
     function setMarks(records) {
         if (!records.length) return;
@@ -78,7 +94,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
         const s = daySummary(active, att, date);
         const dateBox = input('atDate', { type: 'date', value: date, max: today });
         dateBox.addEventListener('change', () => { if (dateBox.value && dateBox.value <= today) { date = dateBox.value; render(); } });
-        const rows = active.map((w) => {
+        const row = (w) => {
             const wage = wageOn(w, date);
             return el('div', { class: 'at-row' }, [
                 el('div', { class: 'at-who' }, [
@@ -94,7 +110,7 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                     setMarks([r.record]);
                 })
             ]);
-        });
+        };
         const prev = btn('', { ic: 'chevron-left', cls: 'at-step', onclick: () => { date = addDays(date, -1); render(); } });
         const next = btn('', { ic: 'chevron-right', cls: 'at-step', disabled: date >= today, onclick: () => { if (date < today) { date = addDays(date, 1); render(); } } });
         prev.setAttribute('aria-label', 'Day before');
@@ -119,8 +135,8 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                     if (r.error) sheet.say(r.error); else { setMarks(r.records); sheet.say(`Holiday for everyone on ${shortDate(date)}. No wages that day.`, true); }
                 } })
             ]) : null,
-            active.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'at-list' }, rows)])
-                : el('p', { class: 'tt-empty', text: 'No active workers here. Add them in Workers (or make them active).' })
+            ...(active.length ? byRig(active).flatMap(([name, people]) => [name ? label(name, people.length) : null, el('div', { class: 'tt-card' }, [el('div', { class: 'at-list' }, people.map(row))])]).filter(Boolean)
+                : [el('p', { class: 'tt-empty', text: 'No active workers here. Add them in Menu › Staff (or make them active).' })])
         ];
     }
 
@@ -171,8 +187,8 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                         btn('Pay wages', { kind: 'pri', ic: 'indian-rupee', onclick: () => { open = `${w.id}:wage`; render(); } })
                     ]) : null,
                     all.lines.length ? el('ol', { class: 'tl-mm at-lines' }, all.lines.slice(0, 30).map((l) => el('li', {}, [
-                        el('span', { text: `${shortDate(l.date)} · ${l.kind === 'day' ? STATUS_LABEL[l.status] : l.kind === 'advance' ? 'Advance' : l.kind === 'opening' ? 'Advance before joining' : 'Wages paid'}` }),
-                        el('strong', { text: l.kind === 'day' ? (l.amount ? `+${inr(l.amount)}` : '—') : `−${inr(l.amount)}` })
+                        el('span', { text: `${shortDate(l.date)} · ${l.kind === 'day' ? STATUS_LABEL[l.status] : l.kind === 'advance' ? 'Advance' : l.kind === 'opening' ? 'Advance before joining' : l.kind === 'moved' ? 'Before this rig' : 'Wages paid'}` }),
+                        el('strong', { text: l.kind === 'day' ? (l.amount ? `+${inr(l.amount)}` : '—') : `${l.sign > 0 ? '+' : '−'}${inr(l.amount)}` })
                     ]))) : el('p', { class: 'ca-note', text: 'No days or payments yet.' })
                 ];
             }
@@ -192,7 +208,8 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
                 el('div', {}, [el('small', { text: 'Wages to pay' }), el('strong', { text: inr(owed) })]),
                 el('div', {}, [el('small', { text: 'Workers' }), el('strong', { text: `${active.length} active` })])
             ])]),
-            active.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, active.map((w) => wageRow(w, ...mine(w.id))))]) : el('p', { class: 'tt-empty', text: 'No active workers here.' }),
+            ...(active.length ? byRig(active).flatMap(([name, people]) => [name ? label(name, people.length) : null, el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, people.map((w) => wageRow(w, ...mine(w.id))))])])
+                : [el('p', { class: 'tt-empty', text: 'No active workers here.' })]),
             inactive.length ? label('Inactive, money still open', inactive.length) : null,
             inactive.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, inactive.map((w) => wageRow(w, ...mine(w.id))))]) : null
         ];
@@ -200,9 +217,9 @@ export function openAttendance(app, { tab: startTab = 'day' } = {}) {
 
     function render() {
         const name = places.find((p) => p.key === place)?.label;
-        sheet.setSub(`${name ? `${name} · ` : ''}${attendanceLine()}`);
+        sheet.setSub(`${name ? `${name} · ` : ''}${attendanceLine(workersHere().filter(isActive))}`);
         sheet.body.replaceChildren(...[
-            places.length > 1 ? rigPick('atPlace', places, place, (v) => { place = v; open = null; render(); }) : null,
+            places.length > 1 ? rigPick('atPlace', placesNow(), place, (v) => { place = v; open = null; render(); }) : null,
             seg('atTab', [{ key: 'day', label: 'Day' }, { key: 'wages', label: 'Wages' }], tab, (v) => { tab = v; render(); }),
             ...(tab === 'day' ? dayView() : wagesView())
         ].filter(Boolean));

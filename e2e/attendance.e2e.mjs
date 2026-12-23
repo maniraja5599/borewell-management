@@ -1,4 +1,4 @@
-// Attendance & wages (Settings → Rig work) in a real phone-sized browser.
+// Attendance & wages (Menu → Staff → Mark today) in a real phone-sized browser.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   npm run e2e:attendance                               (in another)
 // A phone without the cloud (owner): only active workers on the day list, one-tap marks that stay
@@ -6,15 +6,15 @@
 // (out of cash in hand), inactive workers with money still open, 320 px.
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, typeInto, step, freshCompany, finish } = await startHarness('attendance');
+const { p, OUT, check, app, typeInto, step, freshCompany, finish, openTile, topSheet: sheetText, closeSheets } = await startHarness('attendance');
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const TODAY = ymd(new Date());
 const YESTERDAY = ymd(new Date(Date.now() - 86400000));
-const sheetText = () => app(() => document.querySelector('.tt-sheet')?.innerText || '');
 const clickText = (t) => app((t) => {
-    const b = [...document.querySelectorAll('.tt-sheet button, .tt-sheet label')].find((x) => x.offsetParent !== null && x.textContent.trim() === t);
+    const sh = [...document.querySelectorAll('.tt-sheet')].pop(); // the popup on top
+    const b = sh && [...sh.querySelectorAll('button, label')].find((x) => x.offsetParent !== null && x.textContent.trim() === t);
     if (!b) return false;
     b.click();
     return true;
@@ -28,20 +28,14 @@ const pick = (name, value) => app((name, value) => {
 }, name, value);
 const checked = (name) => app((name) => document.querySelector(`input[name="${name}"]:checked`)?.value || '', name);
 const sumNote = () => app(() => document.querySelector('.at-sum .ca-note')?.textContent || '');
-async function openRow(title) {
-    await app(() => window.boreBillApp.switchTab('tab-brand', false, false));
-    await wait(300);
-    const t = await app((title) => {
-        const r = [...document.querySelectorAll('#rigWorkCard .rw-row')].find((x) => x.textContent.includes(title));
-        if (!r) return null;
-        const txt = r.innerText;
-        r.click();
-        return txt;
-    }, title);
+/** Menu → Staff → "Mark today". Returns what the Staff tile and the page say. */
+async function openAttendancePage() {
+    const tile = await openTile('Staff');
+    await clickText('Mark today');
     await wait(400);
-    return t;
+    const sub = await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('.tt-head')?.innerText.replace(/\s+/g, ' ') || '');
+    return `${tile} | ${sub}`;
 }
-const closeSheet = () => app(() => document.querySelector('.tt-sheet .is-close')?.click());
 
 await freshCompany();
 await app(() => {
@@ -55,10 +49,10 @@ await app(() => {
     window.boreBillApp.saveToStorage('borebill_attendance', [{ id: 'att_w3_2026-11-02', workerId: 'w3', workerName: 'Old Muthu · LB-001', date: '2026-11-02', status: 'present', rigId: null }]);
 });
 
-await step('T1 Settings shows Attendance & wages; the day list has only active workers', async () => {
-    const row = await openRow('Attendance & wages');
+await step('T1 Menu → Staff → Mark today; the day list has only active workers', async () => {
+    const row = await openAttendancePage();
     const names = await app(() => [...document.querySelectorAll('.at-row .at-name strong')].map((x) => x.textContent));
-    check('T1 Settings shows Attendance & wages; the day list has only active workers', /Today not marked · 2 working/.test(row || '') && names.join('|') === 'Kumar · OP-001|Ravi · HP-001', { row, names });
+    check('T1 Menu → Staff → Mark today; the day list has only active workers', /^Staff Today not marked \| Attendance & wages Today not marked · 2 working/.test(row) && names.join('|') === 'Kumar · OP-001|Ravi · HP-001', { row, names });
 });
 
 await step('T2 one tap marks present / half day; wages for the day add up', async () => {
@@ -72,10 +66,10 @@ await step('T2 one tap marks present / half day; wages for the day add up', asyn
 });
 
 await step('T3 marks stay after a reload; "All present" does not undo a half day', async () => {
-    await closeSheet();
+    await closeSheets();
     await p.reload({ waitUntil: 'networkidle0' });
     await wait(800);
-    await openRow('Attendance & wages');
+    await openAttendancePage();
     const before = [await checked('at_w1'), await checked('at_w2')];
     await clickText('All present');
     await wait(150);
@@ -124,31 +118,34 @@ await step('T6 an inactive worker with money still open is listed', async () => 
 });
 
 await step('T7 Expenses: the advance and wages count as Staff today', async () => {
-    await closeSheet();
-    await openRow('Expenses');
+    await closeSheets();
+    await openTile('Expenses');
     const wages = await app(() => [...document.querySelectorAll('.ex-mini > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim())[1] || '');
     const txt = await sheetText();
-    await closeSheet();
+    await closeSheets();
     check('T7 Expenses: Staff ₹900 and "Advance to Kumar" in Today', wages === 'Staff ₹900' && /Advance to Kumar/.test(txt), { wages, txt: txt.slice(0, 400) });
 });
 
-await step('T8 Workers: "Make inactive" and pay cycle in the form; inactive leaves the day list', async () => {
-    await openRow('Workers');
-    await app(() => [...document.querySelectorAll('.tt-sheet .tt-row')].find((r) => r.textContent.includes('Ravi'))?.click());
-    await wait(150);
+await step('T8 Staff → Ravi → Details: pay cycle in the form, "Make inactive"; inactive leaves the day list', async () => {
+    await openTile('Staff');
+    await app(() => [...document.querySelectorAll('.sf-person')].find((r) => r.textContent.includes('Ravi'))?.click());
+    await wait(300);
+    await clickText('Details'); await wait(300);
+    await clickText('Edit'); await wait(300);
     const hasCycle = await app(() => !!document.querySelector('input[name^="sfCycle"][value="weekly"]:checked'));
+    await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click()); await wait(300);
     const ok = await clickText('Make inactive');
     await wait(150);
-    await closeSheet();
-    await openRow('Attendance & wages');
+    await closeSheets();
+    await openAttendancePage();
     const names = await app(() => [...document.querySelectorAll('.at-row .at-name strong')].map((x) => x.textContent));
-    check('T8 Workers: "Make inactive" and pay cycle in the form; inactive leaves the day list', hasCycle && ok && names.join('|') === 'Kumar · OP-001', { hasCycle, ok, names });
+    check('T8 Staff → Ravi → Details: pay cycle in the form, "Make inactive"; inactive leaves the day list', hasCycle && ok && names.join('|') === 'Kumar · OP-001', { hasCycle, ok, names });
 });
 
 await step('T9 phone width: nothing sticks out at 320 px', async () => {
     await p.setViewport({ width: 320, height: 700, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
     await wait(300);
-    const fits = await app(() => { const s = document.querySelector('.tt-body'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!s || s.scrollWidth <= s.clientWidth + 1); });
+    const fits = await app(() => { const s = [...document.querySelectorAll('.tt-body')].pop(); return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!s || s.scrollWidth <= s.clientWidth + 1); });
     await p.screenshot({ path: `${OUT}/attendance-320.png` });
     check('T9 phone width: nothing sticks out at 320 px', fits);
 });

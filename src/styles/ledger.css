@@ -57,6 +57,25 @@ button.lg-row .lg-what strong { text-decoration: underline dotted #94a3b8; text-
 .lg-who small { display: block; font: 500 12.5px/1.3 Inter, sans-serif; color: #5b6b62; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* dealer picture, dealer row, "Bought from" line */
 .lg-ini { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; color: #fff; font: 800 14.5px/1 Inter, sans-serif; }
+.lg-ini.is-pic { background: #f1f6f3; }
+/* Dealers (23 Dec 2026, canvas "Dealers and reports"): kinds to pick, kinds to filter, tags */
+.dk-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.dk-pick button { min-height: 78px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid #dfe6e2; border-radius: 14px; background: #fff; color: #0f1a14; font: 600 13px/1.2 Inter, sans-serif; text-align: center; cursor: pointer; }
+.dk-pick .is-on { border: 2px solid #15803d; background: #f0fdf4; color: #14532d; }
+.dk-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px; padding: 0 14px 2px; scrollbar-width: none; }
+.dk-chips::-webkit-scrollbar { display: none; }
+.dk-chips[hidden] { display: none; }
+.dk-chips button { flex: none; min-height: 42px; padding: 0 14px; border: 1px solid #dfe6e2; border-radius: 99px; background: #fff; color: #26352c; font: 600 13.5px/1 Inter, sans-serif; cursor: pointer; }
+.dk-chips .is-on { background: #14532d; border-color: #14532d; color: #fff; }
+.dk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-tags span { padding: 6px 11px; border-radius: 99px; background: #e8f5ec; color: #14532d; font: 600 12.5px/1 Inter, sans-serif; }
+/* Reports (23 Dec 2026): dates to tap, dealer / staff line */
+.rx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.rx-chips button { min-height: 44px; padding: 0 14px; border: 1px solid #dfe6e2; border-radius: 99px; background: #fff; color: #26352c; font: 600 13.5px/1 Inter, sans-serif; cursor: pointer; }
+.rx-chips .is-on { border: 2px solid #15803d; background: #f0fdf4; color: #14532d; }
+.lg-group { display: block; padding: 12px 14px 6px; background: #f4f6f5; color: #56655c; font: 700 12.5px/1 Inter, sans-serif; }
+.dk-hidden { margin-top: 10px; }
+.dk-link { min-height: 44px; border: 0; background: none; color: #56655c; font: 600 14px/1.3 Inter, sans-serif; text-decoration: underline; cursor: pointer; }
 .lg-ini.is-new { background: #e7f6ec; color: #15803d; }
 .lg-drow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 8px 14px 8px 10px; border: 0; border-top: 1px solid #eef1ef; background: none; text-align: left; font: inherit; color: #0f1a14; cursor: pointer; }
 .lg-list > .lg-drow:first-child { border-top: 0; }

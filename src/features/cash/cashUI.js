@@ -16,7 +16,8 @@ import { can, isOwnerOrLocal, getRole, visibleRigs, getCurrentRig, currentUser, 
 import { loadTeam } from '../../cloud/teamList.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
-import { rigPick } from '../../ui/rigPick.js';
+import { needsList, rigPick } from '../../ui/rigPick.js';
+import { pickLine, pickFrom } from '../../ui/ledger.js';
 import { openAmountPad } from '../../ui/amountPad.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -79,7 +80,6 @@ export function myCashLine(app) {
     return b.lines.length ? `Cash with you ${inr(b.balance)}${b.pendingCount ? ` · ${inr(b.pending)} waiting` : ''}` : 'Diesel, wages, food, service …';
 }
 const monthShort = () => new Date().toLocaleString('en-IN', { month: 'short' });
-const monthLong = () => new Date().toLocaleString('en-IN', { month: 'long' });
 
 /** The six pictures (owner, 18 Dec 2026). cat: the expense category a tile saves to. */
 const TILES = [
@@ -300,7 +300,10 @@ export function openCash(app, { start = null, who: startWho = null } = {}) {
         const others = hs.filter((h) => h.id !== me().id);
         const opts = [{ key: ALL, label: 'Everyone' }, ...mine.map((h) => ({ key: h.id, label: 'Me' })), ...others.map((h) => ({ key: h.id, label: h.name }))];
         if (!opts.some((o) => o.key === who)) who = ALL;
-        return seg('caWho', opts, who, (v) => { who = v; render(); });
+        const show = (v) => { who = v; render(); };
+        if (!needsList(opts)) return seg('caWho', opts, who, show);
+        const cash = new Map(hs.map((h) => [h.id, `Cash in hand ${inr(h.balance)}`]));
+        return pickLine('caWhoPick', { text: opts.find((o) => o.key === who).label, title: 'Whose entries?', ic: 'users', value: who, find: 'Search name', options: opts.map((o) => ({ ...o, sub: cash.get(o.key) || '' })), onPick: show });
     }
 
     function bookView(all) {
@@ -484,11 +487,14 @@ export function openGiveCash(app, person, { onDone } = {}) {
     });
 }
 
-/** The "Company cash with staff" part of the Staff page, or null when it does not apply. */
-export function staffCashPart(app) {
+/** The "Company cash with staff" part of the Staff page, or null when it does not apply. rigId: only the people of that rig. */
+export function staffCashPart(app, { rigId = null } = {}) {
     if (!can('expenses') || !isReceiver() || !visibleRigs().length) return null;
     const myId = me().id;
-    const hs = holders(readCash(), app.history || [], null).filter((h) => h.id !== myId && h.id !== LOCAL_HOLDER.id);
+    const onRig = rigId ? new Set(readCash().filter((e) => e && e.rigId === rigId).map((e) => e.holderId)) : null;
+    const hs = holders(readCash(), app.history || [], null).filter((h) => h.id !== myId && h.id !== LOCAL_HOLDER.id && (!onRig || onRig.has(h.id)));
+    const rigName = (id) => visibleRigs().find((r) => r.id === id)?.name || '';
+    const letter = (name) => el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (name || '?').charAt(0).toUpperCase() });
     const lastRig = (id) => readCash().find((e) => e && e.holderId === id && e.rigId)?.rigId || null;
     const wrap = el('div', { class: 'sf-cash' });
     const give = btn('Give cash', { kind: 'soft', ic: 'hand-coins', cls: 'tt-wide sf-give', onclick: async () => {
@@ -501,18 +507,14 @@ export function staffCashPart(app) {
         const list = [...people.values()].filter((p) => p.rigId);
         if (!list.length) { app?.showToast?.('Add a manager in Menu → Team first.'); return; }
         if (list.length === 1) { openGiveCash(app, list[0]); return; }
-        const pick = openSheet({ title: 'Give cash to', ic: 'hand-coins' });
-        pick.body.replaceChildren(el('div', { class: 'sf-rows' }, list.map((p) => el('button', { type: 'button', class: 'sf-row', onclick: () => { pick.close(); openGiveCash(app, p); } }, [
-            el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (p.name || '?').charAt(0).toUpperCase() }),
-            el('span', { class: 'sf-row-t' }, [el('strong', { text: p.name }), el('small', { text: visibleRigs().find((r) => r.id === p.rigId)?.name || '' })]),
-            el('span', { class: 'sf-chev', 'aria-hidden': 'true', text: '›' })
-        ]))));
+        // the same list as every other "choose one": a search box when there are many
+        pickFrom({ title: 'Give cash to', ic: 'hand-coins', find: 'Search name or rig', options: list.map((p) => ({ key: p.id, label: p.name, sub: rigName(p.rigId), pic: letter(p.name) })), onPick: (id) => openGiveCash(app, people.get(id)) });
     } });
     wrap.replaceChildren(...[
         label('Company cash with staff', hs.length || null),
         hs.length ? el('div', { class: 'tt-card' }, hs.map((h) => el('div', { class: 'sf-cash-row' }, [
-            el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (h.name || '?').charAt(0).toUpperCase() }),
-            el('span', { class: 'sf-row-t' }, [el('strong', { text: h.name }), el('small', { text: h.pendingCount ? `${inr(h.pending)} given back, tick it in Expenses` : 'Cash with them now' })]),
+            letter(h.name),
+            el('span', { class: 'sf-row-t' }, [el('strong', { text: h.name }), el('small', { text: h.pendingCount ? `${inr(h.pending)} given back, tick it in Expenses` : (visibleRigs().length > 1 && rigName(lastRig(h.id))) || 'Cash with them now' })]),
             pill(inr(h.balance), h.balance < 0 ? 'is-warn' : 'is-ok'),
             btn('Give', { kind: 'soft', cls: 'sf-give-one', onclick: () => openGiveCash(app, { id: h.id, name: h.name, rigId: lastRig(h.id) }) })
         ]))) : el('p', { class: 'sh-note', text: 'No cash with anyone yet. Give cash to a manager for diesel, food and other spends.' }),

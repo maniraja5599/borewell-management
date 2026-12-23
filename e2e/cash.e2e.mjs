@@ -10,7 +10,7 @@
 // Part C: the owner with rigs: Staff → Company cash with staff → Give; Received ✓ in Expenses.
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, typeInto, step, freshCompany, finish } = await startHarness('cash');
+const { p, OUT, check, app, typeInto, step, freshCompany, finish, openTile } = await startHarness('cash');
 
 const RIG = '00000000-0000-4000-8000-00000000aa01';
 const topText = () => app(() => ([...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '').replace(/\s+/g, ' '));
@@ -31,19 +31,7 @@ const noSideScroll = () => app(() => {
     const s = [...document.querySelectorAll('.tt-body')].pop();
     return document.documentElement.scrollWidth <= window.innerWidth + 1 && (!s || s.scrollWidth <= s.clientWidth + 1);
 });
-async function openExpenses() {
-    await app(() => window.boreBillApp.switchTab('tab-brand', false, false));
-    await wait(300);
-    const row = await app(() => {
-        const r = [...document.querySelectorAll('#rigWorkCard .rw-row')].find((x) => /^\s*Expenses/.test(x.innerText));
-        if (!r) return null;
-        const t = r.innerText.replace(/\s+/g, ' ');
-        r.click();
-        return t;
-    });
-    await wait(400);
-    return row;
-}
+const openExpenses = () => openTile('Expenses');
 
 // ---------------------------------------------------------------- Part A: no cloud (owner)
 await freshCompany();
@@ -222,8 +210,7 @@ await step('C1 owner: Staff shows Company cash with staff; Give adds cash to Rav
     await asRole('owner', 'u-own', 'Mani');
     await p.reload({ waitUntil: 'networkidle0' });
     await wait(800);
-    await app(() => window.boreBillApp.switchTab('tab-brand', false, false)); await wait(300);
-    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile, #rigWorkCard .rw-row')].find((x) => /^\s*Staff/.test(x.innerText))?.click()); await wait(500);
+    await openTile('Staff');
     const t = await topText();
     const row = await app(() => [...document.querySelectorAll('.sf-cash-row')].map((r) => r.innerText.replace(/\s+/g, ' ')).join(' | '));
     check('C1a Ravi ₹25,800 with a "given back, tick it" note', /Company cash with staff/i.test(t) && /Ravi .*₹2,000 given back.*₹25,800/.test(row), { row, t: t.slice(0, 600) });
@@ -243,7 +230,7 @@ await step('C2 owner ticks Received ✓ in Expenses: Ravi\'s cash goes down', as
     const t = await topText();
     await clickText('Received ✓'); await wait(300);
     await closeTop(); await wait(200);
-    await app(() => [...document.querySelectorAll('#menuTiles .menu-tile, #rigWorkCard .rw-row')].find((x) => /^\s*Staff/.test(x.innerText))?.click()); await wait(500);
+    await openTile('Staff');
     const row = await app(() => [...document.querySelectorAll('.sf-cash-row')].find((r) => /Ravi/.test(r.innerText))?.innerText.replace(/\s+/g, ' ') || '');
     check('C2 waiting list in Expenses; after Received ✓ Ravi has ₹28,800', /Waiting for "Received ✓"/i.test(t) && /₹28,800/.test(row) && !/given back/.test(row), { row, t: t.slice(0, 500) });
     await closeTop();

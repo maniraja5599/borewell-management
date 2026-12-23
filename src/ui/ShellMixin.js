@@ -33,7 +33,7 @@ export class ShellMixin {
             this.toggleRateStudio(false);
             this.showToast('Rate changes not saved');
         }
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         this.applyBrandToUI();
         document.querySelectorAll('.tab-panel').forEach(p => {
             p.classList.toggle('active', p.id === tabId);

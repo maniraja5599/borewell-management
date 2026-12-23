@@ -19,11 +19,11 @@
 .rp-code b { font: 800 20px/1.25 Inter, sans-serif; letter-spacing: .05em; overflow-wrap: anywhere; }
 .rp-code button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px; background: #fff; color: #065f46; font: 700 14px/1 Inter, sans-serif; cursor: pointer; }
 .rp-share { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: #fff; color: #064e3b !important; font: 800 16px/1.2 Inter, sans-serif; text-decoration: none; }
-.rp-line { display: flex; gap: 3px; margin-top: 14px; }
-.rp-line i { height: 12px; min-width: 6px; background: #a7f3d0; border-radius: 6px 0 0 6px; }
-.rp-line i.is-x { background: #fbbf24; border-radius: 0 6px 6px 0; }
-.rp-line-l { display: flex; justify-content: space-between; margin-top: 6px; }
-.rp-line-l small { font: 500 12.5px/1.3 Inter, sans-serif; color: #d1fae5; }
+.rp-bar { display: flex; gap: 3px; margin-top: 14px; }
+.rp-bar i { height: 12px; min-width: 6px; background: #a7f3d0; border-radius: 6px 0 0 6px; }
+.rp-bar i.is-x { background: #fbbf24; border-radius: 0 6px 6px 0; }
+.rp-bar-l { display: flex; justify-content: space-between; margin-top: 6px; }
+.rp-bar-l small { font: 500 12.5px/1.3 Inter, sans-serif; color: #d1fae5; }
 .rp-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
 .rp-three > span + span { border-left: 1px solid #e2e8f0; }
 .rp-three strong { display: block; font: 800 19px/1.3 Inter, sans-serif; color: #0f172a; white-space: nowrap; }

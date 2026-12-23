@@ -12,17 +12,44 @@ function workerArt(id, light, dark, cap = false) {
     return `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient><radialGradient id="${id}f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fde7d1"/><stop offset="1" stop-color="#e9a979"/></radialGradient></defs><ellipse cx="32" cy="60" rx="20" ry="2.6" fill="#0f1a14" opacity=".14"/><rect x="13" y="38" width="38" height="21" rx="13" fill="${dark}"/><rect x="13" y="36" width="38" height="21" rx="13" fill="url(#${id}s)"/><rect x="20" y="46" width="24" height="2.8" rx="1.4" fill="#fff" opacity=".6"/><circle cx="32" cy="26" r="10.5" fill="url(#${id}f)"/>${hat}<circle cx="28.3" cy="29" r="1.3" fill="#3f2a1d"/><circle cx="35.7" cy="29" r="1.3" fill="#3f2a1d"/>`;
 }
 
-// Rig and support lorry, from the owner's own lorries (photos, 23 Dec 2026): white cabin, green roof, red name board.
+// Rig and support lorry, from the owner's own lorries (photos, 23 Dec 2026): cream cabin with a coloured roof and
+// skirt and a dark line around it (a white cabin was lost on our white pages), red name board. 64 x 64.
+// Lorry colours: light, dark, dark line.
+export const RIG_COLORS={green:['#2fc574','#12793a','#0b4f27'],blue:['#4d9bf5','#1d4fbf','#15357d'],red:['#f36b62','#b91c1c','#7a1212'],orange:['#fba34a','#d9580b','#8a3606'],violet:['#a583f2','#6431c9','#411d8a'],teal:['#35c9c2','#0c7d7a','#084f4d']};
 const lg=(id,n,a,b,x2=0,y2=1)=>`<linearGradient id="${id}${n}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-const lorryDefs=(id)=>lg(id,'c','#ffffff','#dfe5e1')+lg(id,'g','#34d17a','#15803d')+lg(id,'y','#fde047','#eab308',1,0)+lg(id,'w','#bae6fd','#38bdf8')+lg(id,'r','#f87171','#b91c1c');
-const lorryWheel=(x)=>`<circle cx="${x}" cy="53" r="5.6" fill="#1f2937"/><circle cx="${x}" cy="53" r="2.5" fill="#e2e8f0"/><circle cx="${x}" cy="53" r="1" fill="#dc2626"/>`;
-const lorryCab=(id)=>`<path d="M42 27.5h14c1.9 0 3 1 3.4 2.8L61.5 41v10H42z" fill="#b6c2bb"/><path d="M42 26.5h14c1.9 0 3 1 3.4 2.8L61.5 40v10.4H42z" fill="url(#${id}c)"/><path d="M42 29.4V26c0-1.7 1-2.7 2.6-2.7h11c1.8 0 2.9 1 3.3 2.6l.8 3.5z" fill="url(#${id}g)"/><rect x="47" y="19.4" width="12" height="4.6" rx="1.2" fill="url(#${id}r)"/><path d="M49.4 21.7h7.2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M52 31.2h6.1l1.8 7.6H52z" fill="url(#${id}w)"/><rect x="45" y="31.2" width="5" height="7.6" rx=".9" fill="url(#${id}w)"/><path d="M42 45.4h19.5v5H42z" fill="url(#${id}g)"/><circle cx="47.4" cy="42.2" r="1.7" fill="#e11d48"/><rect x="59" y="41.6" width="2.9" height="3" rx=".9" fill="#fde68a"/>`;
-const lorryDeck=(id,x)=>`<rect x="${x}" y="43.6" width="${43-x}" height="6.4" rx="1.2" fill="#14532d"/><rect x="${x}" y="42.4" width="${43-x}" height="6" rx="1.2" fill="url(#${id}c)"/><rect x="${x}" y="46" width="${43-x}" height="2.4" rx="1" fill="url(#${id}g)"/>`;
-const lorryFloor='<ellipse cx="32" cy="59.2" rx="29" ry="2.6" fill="#0f1a14" opacity=".16"/>';
-/** Borewell rig at work: yellow mast, brown drill rods, red jack. */
-const rigArt=(id)=>`<defs>${lorryDefs(id)}${lg(id,'b','#b9804a','#6b3f1d')}</defs>${lorryFloor}<rect x="21" y="31" width="20.5" height="3.4" rx="1.7" fill="url(#${id}b)"/><rect x="21" y="34.9" width="20.5" height="3.4" rx="1.7" fill="url(#${id}b)"/><rect x="21" y="38.8" width="20.5" height="3.4" rx="1.7" fill="url(#${id}b)"/><rect x="24.4" y="27" width="4" height="16" rx="1" fill="url(#${id}r)"/>${lorryCab(id)}${lorryDeck(id,5)}<path d="M6 48h3.6v9H6z" fill="#64748b"/><rect x="4" y="56.2" width="7.6" height="2.4" rx="1.1" fill="#334155"/>${lorryWheel(20)}${lorryWheel(32)}${lorryWheel(52)}<path d="M20.4 41.5 14 27.5" stroke="#b91c1c" stroke-width="3" stroke-linecap="round"/><rect x="6.6" y="3.4" width="8.6" height="41" rx="1.5" fill="#92600a"/><rect x="6" y="2.6" width="8.6" height="41" rx="1.5" fill="url(#${id}y)"/><path d="M8.6 7v33M12 7v33" stroke="#92600a" stroke-width="1.2" stroke-linecap="round"/><path d="M6 14h8.6M6 23h8.6M6 32h8.6" stroke="#92600a" stroke-width="1.2"/><rect x="4.6" y="1.4" width="11.4" height="4" rx="1.6" fill="#334155"/><rect x="2" y="12" width="6.4" height="7" rx="1.5" fill="url(#${id}r)"/><rect x="2.8" y="19" width="2.2" height="38" rx="1" fill="#475569"/>`;
-/** Support lorry: yellow compressor behind, diesel and water tank, same cabin. */
-const supportArt=(id)=>`<defs>${lorryDefs(id)}${lg(id,'k','#fde047','#e0a106')}</defs>${lorryFloor}<path d="M3.5 21.6H42" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/><path d="M4.6 21v23M27 21v22" stroke="#334155" stroke-width="2"/><rect x="6" y="25" width="20.4" height="19" rx="1.8" fill="#92600a"/><rect x="6" y="24" width="20.4" height="19" rx="1.8" fill="url(#${id}k)"/><path d="M16.2 24v19" stroke="#92600a" stroke-width="1"/><path d="M8.6 29h5M8.6 32h5M8.6 35h5M18.8 29h5M18.8 32h5M18.8 35h5" stroke="#5b3d06" stroke-width="1.5" stroke-linecap="round"/><rect x="18.8" y="38" width="5" height="2.6" rx=".8" fill="#1e3a8a"/><rect x="28.4" y="24" width="12.8" height="19" rx="1.6" fill="url(#${id}g)"/><rect x="28.4" y="36" width="12.8" height="7" rx="1.2" fill="url(#${id}r)"/><path d="M34.8 26.6c2.2 2.6 3.2 4 3.2 5.2a3.2 3.2 0 0 1-6.4 0c0-1.2 1-2.6 3.2-5.2z" fill="#e0f2fe"/>${lorryCab(id)}${lorryDeck(id,3)}${lorryWheel(13)}${lorryWheel(25)}${lorryWheel(52)}`;
+const lorryDefs=(id,c)=>lg(id,'c','#fff8e1','#efdcae')+lg(id,'g',c[0],c[1])+lg(id,'y','#ffe25a','#e3a008',1,0)+lg(id,'w','#d3efff','#4aa8df',1,1)+lg(id,'r','#f4625a','#b3191b')+lg(id,'b','#b98046','#6a3d1b')+lg(id,'k','#ffd93b','#e39c06');
+const lorryFloor='<ellipse cx="33" cy="59.4" rx="29.5" ry="2.4" fill="#0f1a14" opacity=".17"/>';
+const lorryWheel=(x)=>`<circle cx="${x}" cy="54" r="4.9" fill="#1a2129"/><circle cx="${x}" cy="54" r="3" fill="#4b5563"/><circle cx="${x}" cy="54" r="2.4" fill="#cbd5dc"/><circle cx="${x}" cy="54" r="1.1" fill="#d32626"/>`;
+const L=46; // back of the cabin
+const lorryCab=(id,c)=>`<path d="M${L} 33.6c0-1.3.8-2.1 2.1-2.1h9.7c1.4 0 2.2.7 2.5 2l1.9 9.3.5 8.9H${L}z" fill="url(#${id}c)" stroke="${c[2]}" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M${L} 35.2v-1.6c0-1.3.8-2.1 2.1-2.1h9.7c1.4 0 2.2.7 2.5 2l.4 1.7z" fill="url(#${id}g)"/>
+<path d="M${L} 46.4h16.4l.3 5.3H${L}z" fill="url(#${id}g)"/>
+<path d="M48 37h3v5.6h-3zM52 37h3.7v5.6H52z" fill="url(#${id}w)" stroke="#27343d" stroke-width=".7"/><path d="M57.3 36.6h2.8l1.4 6.4h-4.2z" fill="url(#${id}w)" stroke="#27343d" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M58.2 37.6l1.4 3.6" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".9"/>
+<circle cx="49.6" cy="44.8" r="1.25" fill="#e11d48"/><circle cx="52" cy="45.5" r=".8" fill="#e11d48"/>
+<rect x="51.6" y="28.4" width="9.2" height="3.3" rx=".8" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".5"/><path d="M53.4 30.1h5.6" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+<path d="M59.4 50.2h4v2.2h-4z" fill="#e5e7eb" stroke="#475569" stroke-width=".5"/><rect x="61" y="46.8" width="2" height="2" rx=".6" fill="#ffe08a" stroke="#8a5a06" stroke-width=".4"/>
+<path d="M48.6 53.4a5.6 5.6 0 0 1 11 0z" fill="#101820"/>`;
+const lorryDeck=(id,c,x)=>`<rect x="${x+2}" y="49.4" width="${45-x}" height="3.4" fill="#26313a"/><rect x="${x}" y="44.4" width="${L-x}" height="5.4" rx=".7" fill="url(#${id}c)" stroke="${c[2]}" stroke-width=".9"/><path d="M${x+.4} 47.3H${L}v2.2H${x+.4}z" fill="${c[1]}"/><path d="M${x+5} 46H${L-4}" stroke="#d32626" stroke-width="1.1" stroke-dasharray="6 1.2 9 1.2"/>`;
+const lorryBox=(x,w)=>`<rect x="${x}" y="50" width="${w}" height="4.6" rx=".5" fill="#64748b" stroke="#26313a" stroke-width=".5"/><path d="M${x+w/2} 50.4v3.8" stroke="#26313a" stroke-width=".5"/>`;
+/** Borewell rig at work: tall yellow mast, drill rods, red jack, hose. */
+const rigArt=(id,c=RIG_COLORS.green)=>{let rods='';[37.6,40,42.4].forEach((y,i)=>{rods+=`<rect x="${19+i%2}" y="${y}" width="${26.2-i%2}" height="2.3" rx="1.1" fill="url(#${id}b)" stroke="#4a2a10" stroke-width=".35"/>`});
+let br='';for(let y=7;y<37;y+=5)br+=`M9.9 ${y}l4 5M13.9 ${y}l-4 5`;
+return `<defs>${lorryDefs(id,c)}</defs>${lorryFloor}${rods}<rect x="22.2" y="33.6" width="2.7" height="11" rx=".5" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".4"/><rect x="38.4" y="36.4" width="1.6" height="8.4" fill="#e5e7eb" stroke="#64748b" stroke-width=".4"/>${lorryDeck(id,c,6)}${lorryBox(33,9)}${lorryCab(id,c)}
+<path d="M20.4 44.6 15 29.5" stroke="#6d0f10" stroke-width="3" stroke-linecap="round"/><path d="M20.4 44.6 15 29.5" stroke="#dc3a34" stroke-width="2.1" stroke-linecap="round"/><path d="M16.4 33.4 14.6 28.4" stroke="#e5e7eb" stroke-width="1.4"/>
+<path d="M8.6 4h6.6v42H8.6z" fill="#7a4d05"/><path d="${br}" stroke="#ffd84a" stroke-width=".9"/><rect x="8" y="3.6" width="2.5" height="43" rx=".5" fill="url(#${id}y)" stroke="#7a4d05" stroke-width=".4"/><rect x="13.2" y="3.6" width="2.5" height="43" rx=".5" fill="url(#${id}y)" stroke="#7a4d05" stroke-width=".4"/>
+<path d="M4.4 4.6 6 1.8h10.6v3H4.4z" fill="#e3a008" stroke="#7a4d05" stroke-width=".5" stroke-linejoin="round"/><circle cx="6.4" cy="3.6" r="1.5" fill="#334155"/>
+<rect x="4.6" y="16" width="1.9" height="42" fill="url(#${id}b)" stroke="#4a2a10" stroke-width=".3"/><path d="M4.4 14.5C0 17 .4 27 3 30.5s4 6 5 8" fill="none" stroke="#1a2129" stroke-width="1"/>
+<rect x="3.4" y="11.4" width="7.8" height="5.6" rx="1" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".5"/><path d="M5 13.6h3" stroke="#fff" stroke-width=".8" opacity=".75" stroke-linecap="round"/>
+<path d="M7.2 40.5h9.6l1.6 4.7H7.2z" fill="url(#${id}r)" stroke="#6d0f10" stroke-width=".5"/>
+<rect x="9.6" y="49" width="2.6" height="8.4" fill="#cbd5dc" stroke="#475569" stroke-width=".4"/><rect x="7.8" y="57" width="6.2" height="1.9" rx=".6" fill="#334155"/>${lorryWheel(20)}${lorryWheel(29.6)}${lorryWheel(54)}`};
+/** Support lorry: yellow compressor, water and diesel tank, same cabin. */
+const supportArt=(id,c=RIG_COLORS.green)=>{const lou=(x)=>[31.4,33.4,35.4,37.4].map(y=>`M${x} ${y}h4.2`).join('');
+return `<defs>${lorryDefs(id,c)}</defs>${lorryFloor}<path d="M4.2 26.2H46" stroke="#26313a" stroke-width="1.7" stroke-linecap="round"/><path d="M4.8 26v18.6M30.6 26v18.6M17.7 26v3" stroke="#26313a" stroke-width="1.5"/>
+
+<rect x="6.4" y="28.2" width="22.8" height="16.4" rx=".9" fill="url(#${id}k)" stroke="#7a4d05" stroke-width=".7"/><path d="M14 28.4v16M21.6 28.4v16" stroke="#7a4d05" stroke-width=".7"/><path d="${lou(8.1)}${lou(15.7)}${lou(23.3)}" stroke="#5b3d06" stroke-width="1.05" stroke-linecap="round"/><rect x="15.7" y="39.8" width="4.2" height="2.3" rx=".4" fill="#1e40af"/><path d="M7 29.2h21.6" stroke="#fff" stroke-width=".8" opacity=".5"/>
+<rect x="32.2" y="27.2" width="12.8" height="17.4" rx=".8" fill="url(#${id}g)" stroke="${c[2]}" stroke-width=".7"/><rect x="32.6" y="39" width="12" height="5.4" fill="url(#${id}r)"/><path d="M38.6 39v5.4" stroke="#6d0f10" stroke-width=".6"/><path d="M38.6 29c2 2.4 2.9 3.7 2.9 4.9a2.9 2.9 0 0 1-5.8 0c0-1.2.9-2.5 2.9-4.9z" fill="#e6f6ff"/><path d="M37 34.2c.1.9.7 1.4 1.4 1.5" stroke="#4aa8df" stroke-width=".7" fill="none" stroke-linecap="round"/>
+${lorryDeck(id,c,3.5)}${lorryBox(5.5,6)}${lorryBox(33,9.5)}${lorryCab(id,c)}${lorryWheel(17)}${lorryWheel(26.6)}${lorryWheel(54)}`};
 
 const A = {
     'menu': (id) => `<defs><linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4ee"/></linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient></defs><ellipse cx="32" cy="60" rx="22" ry="2.6" fill="#0f1a14" opacity=".16"/><rect x="9.5" y="11.5" width="46" height="44" rx="11" fill="#94a3b8"/><rect x="8" y="10" width="46" height="44" rx="11" fill="url(#${id}p)"/><g fill="#14532d"><rect x="17" y="22" width="28" height="6" rx="3"/><rect x="17" y="31.5" width="22" height="6" rx="3"/><rect x="17" y="41" width="28" height="6" rx="3"/></g><g fill="url(#${id}g)"><rect x="17" y="20.5" width="28" height="6" rx="3"/><rect x="17" y="30" width="22" height="6" rx="3"/><rect x="17" y="39.5" width="28" height="6" rx="3"/></g><ellipse cx="18" cy="15" rx="7" ry="2" fill="#fff" opacity=".45"/>`,
@@ -96,8 +123,8 @@ const A = {
     'receipt': (id) => `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4ee"/></linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient></defs><ellipse cx="32" cy="60" rx="22" ry="2.6" fill="#0f1a14" opacity=".16"/><path d="M14 6h36v50l-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#94a3b8" transform="translate(1.5 1.5)"/><path d="M14 6h36v50l-6-4-6 4-6-4-6 4-6-4-6 4z" fill="url(#${id}w)"/><rect x="20" y="12" width="24" height="7" rx="3" fill="url(#${id}g)"/><path d="M20 26h14M20 33h14M20 41h10" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M41 26h3M41 33h3M37 41h7" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>`,
     users: (id) => NAV_ART['tab-customers'](id),
     // 'truck' is a plain goods lorry (transport money). Our own lorries are 'rig' and 'support'.
-    rig: (id) => rigArt(id),
-    support: (id) => supportArt(id),
+    rig: (id, c) => rigArt(id, RIG_COLORS[c]),
+    support: (id, c) => supportArt(id, RIG_COLORS[c]),
     truck: (id) => ART.vehicles(id),
     'hard-hat': (id) => ART.staff(id),
     'wallet': (id) => `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient><linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#86efac"/></linearGradient><radialGradient id="${id}c" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fef3c7"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></radialGradient></defs><ellipse cx="32" cy="60" rx="22" ry="2.6" fill="#0f1a14" opacity=".16"/><rect x="14" y="8" width="30" height="20" rx="3" fill="url(#${id}n)" transform="rotate(-8 29 18)"/><rect x="9.5" y="21.5" width="46" height="34" rx="8" fill="#14532d"/><rect x="8" y="19" width="46" height="34" rx="8" fill="url(#${id}w)"/><rect x="36" y="29" width="20" height="14" rx="5" fill="#166534"/><circle cx="44" cy="36" r="4.5" fill="url(#${id}c)"/><ellipse cx="18" cy="23" rx="7" ry="2" fill="#fff" opacity=".4"/>`,
@@ -108,20 +135,21 @@ A.wind = A.compressor;
 
 let seq = 0;
 export const has3d = (name) => Boolean(A[name]);
-export function svg3d(name, size = 30) {
+/** color: only for 'rig' and 'support' (a RIG_COLORS name; ui/rigArt.js picks the rig's own). */
+export function svg3d(name, size = 30, color) {
     const draw = A[name];
     if (!draw) return '';
-    return `<svg class="ic3d" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${draw(`i3d${++seq}`)}</svg>`;
+    return `<svg class="ic3d" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${draw(`i3d${++seq}`, color)}</svg>`;
 }
 // <span data-icon3d="palette"></span> slots in index.html get their art once at start.
 export function fill3dIcons(root = document) {
     root.querySelectorAll('[data-icon3d]:not(.is-3d)').forEach((s) => { s.innerHTML = svg3d(s.dataset.icon3d, Number(s.dataset.size) || 30); s.classList.add('is-3d'); });
 }
 // A span holding 3D art, or null when the name has none (caller keeps its line icon).
-export function slot3d(cls, name, size = 30) {
+export function slot3d(cls, name, size = 30, color) {
     if (!A[name]) return null;
     const s = document.createElement('span');
     s.className = `${cls} is-3d`;
-    s.innerHTML = svg3d(name, size);
+    s.innerHTML = svg3d(name, size, color);
     return s;
 }

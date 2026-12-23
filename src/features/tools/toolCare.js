@@ -6,6 +6,8 @@
 // Pure functions; the screens are in toolsUI.js, the Bills card in toolLifeCard.js.
 import { toolFeet } from './toolLife.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { seesRig } from '../../cloud/access.js';
+import { unseen, leftOn } from '../../cloud/moved.js';
 
 export const HAMMER_PARTS = ['Piston', 'Chuck', 'O-rings', 'Foot valve'];
 
@@ -54,15 +56,17 @@ export function removeCare(tool, id, now = new Date()) {
 }
 
 export const lastService = (tool) => (tool?.services || []).slice().sort(byDate).pop() || null;
-export const lastSharpen = (tool) => (tool?.sharpens || []).slice().sort(byDate).pop() || null;
 
 const nextDay = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 
 /** Feet a hammer drilled after its last service (bills of later days); no service = all its feet. */
-export function feetSinceService(tool, bills, { sameRig = () => true } = {}) {
+export function feetSinceService(tool, bills, { sameRig = () => true, sees = seesRig } = {}) {
     const last = lastService(tool);
-    const t = last ? { ...tool, firstUsedOn: nextDay(last.date), purchasedOn: undefined } : tool;
-    return toolFeet([t], bills, { sameRig })[tool.id]?.feet || 0;
+    if (!last) return toolFeet([tool], bills, { sameRig, sees })[tool.id]?.feet || 0;
+    const t = { ...tool, away: null, firstUsedOn: nextDay(last.date), purchasedOn: undefined };
+    // On a rig before that this phone cannot see: its feet after the service, unless it was serviced after it left there.
+    const before = unseen(tool, sees).filter((a) => last.date < leftOn(tool, a.rig)).reduce((s, a) => s + (Number(a.since) || 0), 0);
+    return (toolFeet([t], bills, { sameRig, sees })[tool.id]?.feet || 0) + before;
 }
 
 /** In-use hammers due for service: [{ tool, since, last }], most overdue first. everyFt empty = none. */

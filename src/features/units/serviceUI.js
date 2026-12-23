@@ -12,8 +12,9 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { isOwnerOrLocal, can, currentUser, onAccessChange } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
+import { rigSlot } from '../../ui/rigArt.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
-import { rigPick } from '../../ui/rigPick.js';
+import { rigNames, rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
@@ -173,7 +174,7 @@ export function openService(app, { rigId = null } = {}) {
         const who = [rigs.length > 1 ? rigName(x.rigId) : null, vehicleTitle(x.v, list), x.v.number || null].filter(Boolean).join(' · ');
         const right = x.state === 'none' ? 'add last service' : serviceWhen(x.v, x.item);
         return el('div', { class: `pp-row is-${x.state === 'over' ? 'expired' : x.state}` }, [
-            slot3d('pp-row-art', typeOf(x.v, list).ic, 30), // the vehicle's own picture (compressor, lorry, …)
+            rigSlot('pp-row-art', x.v.rigId, 30, typeOf(x.v, list).ic), // the vehicle's own picture (compressor, lorry, …)
             el('div', { class: 'pp-row-txt' }, [
                 el('strong', { text: x.item.label }),
                 el('small', { text: `${who} · every ${fmt(x.item.every)} ${x.item.meter}${x.next ? ` · due at ${fmt(x.next)}` : ''}` })
@@ -197,7 +198,7 @@ export function openService(app, { rigId = null } = {}) {
         sheet.setSub(all.length ? (due ? `${due} due · most urgent first` : 'Nothing due') : 'No service tracked yet');
         sheet.body.replaceChildren(...[
             rigs.length > 1 ? rigPick('svRigSel', [{ key: 'all', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], sel, (k) => { sel = k; render(); }) : null,
-            btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? rigs[0].id : sel }) }),
+            btn('Update readings', { kind: 'soft', ic: 'gauge', cls: 'pp-open', onclick: () => openReadings(app, { rigId: sel === 'all' ? null : sel }) }),
             ...groups.map(([name, rows, cls]) => el('div', { class: `tt-card pp-group ${cls}` }, [label(name, rows.length), ...rows.map((x) => row(x, list))])),
             !all.length ? el('p', { class: 'tt-empty', text: 'No service tracked yet. Turn it on with Edit on each vehicle, or in Set-up questions.' }) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Soon = in the last 10% before the service (1,000 km of 10,000 km, 25 hrs of 250 hrs). Not printed on bills.' })])
@@ -294,64 +295,84 @@ export function openServiceDone(app, { vehicleId, key }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Update readings: every meter of a rig on one screen.
+// Update readings: every meter of a rig on one screen. Several rigs: "Which rig?" on top; what was typed
+// for one rig stays while another one is open, and Save keeps all of it.
 export function openReadings(app, { rigId } = {}) {
-    const rigs = deps.unitRigs();
-    const rid = rigId && rigs.some((r) => r.id === rigId) ? rigId : rigs[0].id;
     const list0 = deps.readVehicles();
-    const rows = [];
-    for (const { v, m } of readingRows(list0, rid)) { // a compressor's hours come from work details: not asked
-        const id = `rd${rows.length}`;
-        const box = numBox(id, '', v[m] ? String(v[m].now) : (m === 'km' ? 'km now' : 'hrs now'));
-        rows.push({ v, m, id, box });
-    }
-    const warned = new Set();
-    const sheet = openSheet({ title: `Update readings · ${rigName(rid)}`, sub: 'Km and hour meters today', ic: 'gauge' });
-    if (!rows.length) {
-        sheet.body.append(el('p', { class: 'tt-empty', text: 'No vehicle with a meter yet. Add them in Menu → Rigs & vehicles.' }));
-        return;
-    }
-    sheet.body.append(
-        ...rows.map((r) => field(r.id, `${vehicleTitle(r.v, list0)} · ${r.m}`, r.box, r.v[r.m] ? `Last: ${readingText(r.v[r.m], r.m)} on ${shortYmd(r.v[r.m].on, true)}` : 'No reading yet')),
-        el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Leave a box empty if you do not know.' })]),
-        el('div', { class: 'un-foot' }, [
-            btn('Later', {
-                ic: 'clock',
-                onclick: () => {
-                    const u = unitOf(deps.readVehicles(), rid);
-                    deps.upsert(app, [makeUnit(rid, { readLater: remindDate('tomorrow', todayYmd()) }, u)]);
-                    sheet.close();
-                    app?.showToast?.('OK, we will ask again tomorrow');
+    const today = todayYmd();
+    const all = deps.unitRigs();
+    const rigs = all.filter((r) => readingRows(list0, r.id).length); // rigs with a meter to read
+    const due = new Set(rigs.filter((r) => readingsDue(list0, r.id, today)).map((r) => r.id));
+    let rid = (rigId && all.find((r) => r.id === rigId)?.id) || [...due][0] || (rigs[0] || all[0]).id;
+    const typed = new Map(); // "vehicle|km" → what is in its box, for every rig opened here
+    const warned = new Set(); // boxes that said "less than last time" once
+    const key = (r) => `${r.v.id}|${r.m}`;
+    const sheet = openSheet({ title: 'Update readings', sub: '', ic: 'gauge' });
+
+    function save() {
+        const byId = new Map(deps.readVehicles().map((v) => [v.id, v]));
+        const changed = new Map();
+        const seen = new Set();
+        for (const g of rigs) {
+            for (const r of readingRows(list0, g.id)) { // a compressor's hours come from work details: not asked
+                const text = (typed.get(key(r)) || '').trim();
+                const v = changed.get(r.v.id) || byId.get(r.v.id);
+                if (!text || !v) continue;
+                const res = setReading(v, r.m, text, { force: warned.has(key(r)) });
+                if (res.error === 'lower') {
+                    warned.add(key(r));
+                    if (rid !== g.id) { rid = g.id; render(); }
+                    sheet.say(`${vehicleTitle(v, deps.readVehicles())} ${r.m}: ${text} is less than last time (${fmt(res.last)}). Check it — tap Save again to keep it.`);
+                    sheet.body.querySelector(`[data-read="${key(r)}"]`)?.focus();
+                    return;
                 }
+                seen.add(g.id);
+                if (res.vehicle !== v) changed.set(r.v.id, res.vehicle);
+            }
+        }
+        if (!seen.size) seen.add(rid);
+        const recs = [...changed.values()];
+        for (const id of seen) { const u = unitOf(deps.readVehicles(), id); if (u?.readLater) recs.push(makeUnit(id, { readLater: null }, u)); }
+        if (recs.length && !deps.upsert(app, recs)) return;
+        sheet.close();
+        app?.showToast?.(changed.size ? `Readings saved (${changed.size} vehicle${changed.size === 1 ? '' : 's'})` : 'Nothing changed');
+    }
+
+    function render() {
+        sheet.setSub(all.length > 1 ? `${rigName(rid)} · km and hour meters today` : 'Km and hour meters today');
+        const rows = readingRows(list0, rid);
+        const pick = rigs.length > 1 ? rigPick('rdRig', rigs.map((r) => ({ key: r.id, label: r.name, ...(due.has(r.id) ? { sub: 'Reading due' } : {}) })), rid, (k) => { rid = k; sheet.say(''); render(); }) : null;
+        if (!rows.length) {
+            sheet.body.replaceChildren(...[pick, el('p', { class: 'tt-empty', text: 'No vehicle with a meter yet. Add them in Menu → Rigs & vehicles.' })].filter(Boolean));
+            paintIcons();
+            return;
+        }
+        sheet.body.replaceChildren(...[
+            pick,
+            ...rows.map((r, i) => {
+                const last = r.v[r.m];
+                const box = numBox(`rd${i}`, typed.get(key(r)) || '', last ? String(last.now) : (r.m === 'km' ? 'km now' : 'hrs now'));
+                box.dataset.read = key(r);
+                box.addEventListener('input', () => typed.set(key(r), box.value));
+                return field(`rd${i}`, `${vehicleTitle(r.v, list0)} · ${r.m}`, box, last ? `Last: ${readingText(last, r.m)} on ${shortYmd(last.on, true)}` : 'No reading yet');
             }),
-            btn('Save readings', {
-                kind: 'pri', ic: 'check',
-                onclick: () => {
-                    const byId = new Map(deps.readVehicles().map((v) => [v.id, v]));
-                    const changed = new Map();
-                    for (const r of rows) {
-                        if (!r.box.value.trim()) continue;
-                        const v = changed.get(r.v.id) || byId.get(r.v.id);
-                        const res = setReading(v, r.m, r.box.value, { force: warned.has(r.id) });
-                        if (res.error === 'lower') {
-                            warned.add(r.id);
-                            sheet.say(`${vehicleTitle(v, deps.readVehicles())} ${r.m}: ${r.box.value} is less than last time (${fmt(res.last)}). Check it — tap Save again to keep it.`);
-                            r.box.focus();
-                            return;
-                        }
-                        if (res.vehicle !== v) changed.set(r.v.id, res.vehicle);
-                    }
-                    const u = unitOf(deps.readVehicles(), rid);
-                    const recs = [...changed.values()];
-                    if (u?.readLater) recs.push(makeUnit(rid, { readLater: null }, u));
-                    if (recs.length && !deps.upsert(app, recs)) return;
-                    sheet.close();
-                    app?.showToast?.(changed.size ? `Readings saved (${changed.size} vehicle${changed.size === 1 ? '' : 's'})` : 'Nothing changed');
-                }
-            })
-        ])
-    );
-    paintIcons();
+            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Leave a box empty if you do not know.' })]),
+            el('div', { class: 'un-foot' }, [
+                btn('Later', { ic: 'clock', onclick: () => { readLater(app, [rid, ...due]); sheet.close(); } }),
+                btn('Save readings', { kind: 'pri', ic: 'check', onclick: save })
+            ])
+        ].filter(Boolean));
+        paintIcons();
+    }
+    render();
+}
+
+/** "Later": ask again tomorrow, for every rig that is due (12 rigs = one tap, not twelve). */
+function readLater(app, rigIds) {
+    const list = deps.readVehicles();
+    const till = remindDate('tomorrow', todayYmd());
+    deps.upsert(app, [...new Set(rigIds)].map((id) => makeUnit(id, { readLater: till }, unitOf(list, id))));
+    app?.showToast?.('OK, we will ask again tomorrow');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -401,22 +422,19 @@ export function initServiceCards(app) {
         rcard.hidden = !rigs.length;
         if (rigs.length) {
             const r = rigs[0];
+            const many = rigs.length > 1;
             const last = lastReadOn(list, r.id);
             const how = unitOf(list, r.id)?.answers?.readings === 'week' ? 'Weekly' : 'Monthly';
+            const what = many ? `${rigNames(rigs.map((x) => x.name))}: km / hrs reading is due.` : `${how} km / hrs reading is due${last ? ` (last ${shortYmd(last, true)})` : ''}.`;
             rcard.replaceChildren(
                 el('span', { class: 'un-card-ic' }, [icon('gauge')]),
                 el('div', { class: 'un-card-txt' }, [
-                    el('strong', { text: `Update readings · ${r.name}` }),
-                    el('small', { text: `${how} km / hrs reading is due${last ? ` (last ${shortYmd(last, true)})` : ''}. Service reminders need it.` })
+                    el('strong', { text: `Update readings · ${many ? `${rigs.length} rigs` : r.name}` }),
+                    el('small', { text: `${what} Service reminders need it.` })
                 ]),
                 el('div', { class: 'un-card-acts' }, [
                     btn('Update now', { kind: 'pri', onclick: () => openReadings(app, { rigId: r.id }) }),
-                    btn('Later', {
-                        onclick: () => {
-                            deps.upsert(app, [makeUnit(r.id, { readLater: remindDate('tomorrow', today) }, unitOf(deps.readVehicles(), r.id))]);
-                            app?.showToast?.('OK, we will ask again tomorrow');
-                        }
-                    })
+                    btn('Later', { onclick: () => readLater(app, rigs.map((x) => x.id)) })
                 ])
             );
         } else rcard.replaceChildren();

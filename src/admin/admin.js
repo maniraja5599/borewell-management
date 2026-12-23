@@ -7,6 +7,7 @@ import { isInstalledApp } from '../platform/appFeel.js';
 import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
+import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
 import { stepsPages } from './stepsPage.js';
 import { createNoticesUi } from './noticesPage.js';
 import { businessPages } from './businessPage.js';
@@ -166,7 +167,7 @@ onAccountChange(() => {}).catch(() => {});
 const TABS = [['overview', 'Home', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['payments', 'Payments', 'wallet'],
     ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
     ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['validity', 'Subscriptions', 'calendar-check', 'Free and paid till'],
-    ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
+    ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
 const known = (id) => id === 'menu' || TABS.some((t) => t[0] === id);
 const inMenu = (id) => TABS.findIndex((t) => t[0] === id) >= BAR;
@@ -191,14 +192,15 @@ function renderShell() {
     paintTabBadges();
 }
 // What waits for the super admin: the same numbers on Home, the side menu, the bottom bar and the Menu tiles.
-const waiting = { payments: 0, testers: 0, validity: 0 };
+const waiting = { payments: 0, testers: 0, validity: 0, errors: 0 };
 function paintBadge(host, id) {
     host.querySelector('.tab-badge')?.remove();
     if (waiting[id]) host.append(h('span', { class: 'tab-badge', text: String(waiting[id]) }));
 }
 async function paintTabBadges() {
     const soft = (p) => p.catch(() => null);
-    const [rigs, pays, tests] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers'))]);
+    const [rigs, pays, tests, errs] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors'))]);
+    waiting.errors = (errs || []).filter((x) => isNewError(x)).length;
     waiting.validity = Array.isArray(rigs) ? subGroups(rigs).filter((b) => b.status === 'expired' || b.status === 'soon7').length : 0;
     waiting.payments = pays?.length || 0;
     waiting.testers = (tests?.rows || []).filter((x) => x.state === 'yes').length;
@@ -215,7 +217,7 @@ function go(id, { first = false, pop = false } = {}) {
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
     pgBack.hidden = !inMenu(id);
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, testers, validity, coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, errors: errorsUi.errors, testers, validity, coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); });
 }
 
@@ -1712,4 +1714,5 @@ const bizUi = businessPages({ ...pageUi, inr, inrS, mb, ymd, iso, rpc, sheetSect
 const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
+const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet });
 start().catch(fail);

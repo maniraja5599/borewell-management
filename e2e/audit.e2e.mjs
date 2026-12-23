@@ -5,15 +5,20 @@
 //   tiny-font   text smaller than 11 px
 //   small-tap   a button / link / field smaller than 32 px (hard to tap)
 //   no-name     a button with no text, label or title (screen readers say nothing)
-// and taps every harmless button in the Rig work sheets (no Delete / Clear / Sign out), checking for
-// page errors. Prints a list; fails when any issue or error is found.
+// and taps every harmless button in the Staff, Stock and Expenses pages (no Delete / Clear / Sign out),
+// checking for page errors. Prints a list; fails when any issue or error is found.
+// A page that cannot be opened is an issue too ("not-found"): the audit never passes by looking at nothing.
 //   npm run build && npx vite preview --port 4173 ;  node e2e/audit.e2e.mjs
 import { startHarness, wait, BASE } from './harness.mjs';
 import { buildDemo } from './demoData.mjs';
 
-const { p, OUT, check, app, freshCompany, finish } = await startHarness('audit');
+const { p, OUT, check, app, freshCompany, finish, openTile, closeSheets } = await startHarness('audit');
 // Small, common and big phones, a tablet and a desktop (owner, 7 Dec 2026: "ella device kum").
-const VIEWS = [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024], [1280, 900]];
+// The whole audit takes about 5 minutes. AUDIT_VIEWS=320,360 looks at those widths only (none = no width),
+// AUDIT_TAPS=0 leaves out the tapping at the end: parts can then run side by side.
+const VIEWS = [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024], [1280, 900]]
+    .filter(([w]) => !process.env.AUDIT_VIEWS || process.env.AUDIT_VIEWS.split(',').includes(String(w)));
+const TAPS = process.env.AUDIT_TAPS !== '0';
 const all = [];
 
 await freshCompany();
@@ -71,9 +76,9 @@ await app((demo) => {
 await wait(2000); // let the phone database finish writing seven lists before the reload
 await p.reload({ waitUntil: 'networkidle0' });
 await wait(800);
-const seeded = await app(() => ({ bills: window.boreBillApp.history.length, customers: window.boreBillApp.customers.length, rows: document.getElementById('rigWorkCard')?.innerText.replace(/\s+/g, ' ') }));
+const seeded = await app(() => ({ bills: window.boreBillApp.history.length, customers: window.boreBillApp.customers.length, rows: document.getElementById('menuTiles')?.innerText.replace(/\s+/g, ' ') }));
 console.log('SEEDED', JSON.stringify(seeded));
-check('sample business is loaded (bills, workers)', seeded.bills > 10 && /2 active/.test(seeded.rows || ''), seeded);
+check('sample business is loaded (bills, workers)', seeded.bills > 10 && /Staff\s*1\/2 today/.test(seeded.rows || ''), seeded);
 
 // ------------------------------------------------------------------ in-page checks
 const audit = () => app(() => {
@@ -87,7 +92,7 @@ const audit = () => app(() => {
     };
     const nm = (e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/).slice(0, 2).join('.')}` : ''}`;
     const modal = [...document.querySelectorAll('[id$="ModalOverlay"]')].find((m) => getComputedStyle(m).display !== 'none' && vis(m));
-    const scope = document.querySelector('.tt-overlay .tt-sheet') || modal || document.body;
+    const scope = [...document.querySelectorAll('.tt-overlay .tt-sheet')].pop() || modal || document.body; // the popup on top
     // Things meant to scroll sideways, or drawn / animated off-screen on purpose.
     const sideways = '.wiz-cust-filter-pills, .time-pill-group, .cs-tk-viewport, .rc-plot, .table-wrap, .bores-table-wrap, table, .tt-seg, [class*="scroll"], .header-rotator, .hf-dates, .toast-container, #toastContainer';
     for (const e of scope.querySelectorAll('*')) {
@@ -121,27 +126,61 @@ async function record(screen, view) {
     for (const [kind, el, detail] of issues) all.push({ screen, view, kind, el, detail });
     await p.screenshot({ path: `${OUT}/${screen.replace(/[^a-z0-9]+/gi, '-')}-${view}.png` });
 }
-const closeAll = () => app(() => {
-    document.querySelector('.tt-sheet .is-close')?.click();
-    for (const m of document.querySelectorAll('[id$="ModalOverlay"]')) m.style.display = 'none';
-});
+async function closeAll() {
+    await closeSheets();
+    await app(() => { for (const m of document.querySelectorAll('[id$="ModalOverlay"]')) m.style.display = 'none'; });
+}
 async function ensureApp() {
     if (await app(() => !!window.boreBillApp).catch(() => false)) return;
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' });
     await wait(600);
 }
 const tab = async (id) => { await ensureApp(); await closeAll(); await app((id) => window.boreBillApp.switchTab(id, false, false), id); await wait(350); await app(() => window.scrollTo(0, 0)); };
-async function openRow(title) {
-    await tab('tab-brand');
-    await app((t) => [...document.querySelectorAll('#rigWorkCard .rw-row')].find((x) => x.textContent.includes(t))?.click(), title);
-    await wait(400);
+// Menu pages: the Menu tile, then what is tapped inside it (kind of button, its text).
+const PAGES = {
+    Money: ['Money'],
+    Staff: ['Staff'],
+    'Staff person': ['Staff', ['.sf-person', 'Kumaravel']],
+    'Staff form': ['Staff', ['button', 'Add staff']],
+    'Attendance & wages': ['Staff', ['button', 'Mark today']],
+    Expenses: ['Expenses'],
+    'Work log': ['Work log'],
+    Stock: ['Stock'],
+    Bits: ['Stock', ['.sh-card', 'Bits']],
+    Hammers: ['Stock', ['.sh-card', 'Hammers']],
+    'Casing pipes': ['Stock', ['.sh-card', 'Casing pipes']],
+    'Other items': ['Stock', ['.sh-card', 'Other items']],
+    Diesel: ['Stock', ['.sh-card', 'Diesel']],
+    'Pipe report': ['Stock', ['button', 'Pipe report']],
+    Purchase: ['Stock', ['button', 'Add purchase']],
+    Dealers: ['Stock', ['.sh-card', 'Dealers']],
+    'Rigs & vehicles': ['Rigs & vehicles'],
+    Reports: ['Reports'],
+    'Help guide': ['Help guide']
+};
+const tapTop = (sel, text) => app((sel, text) => {
+    const sh = [...document.querySelectorAll('.tt-sheet')].pop();
+    const b = sh && [...sh.querySelectorAll(sel)].find((x) => x.offsetParent !== null && x.textContent.replace(/\s+/g, ' ').includes(text));
+    b?.click();
+    return Boolean(b);
+}, sel, text);
+let viewNow = '';
+async function openPage(name) {
+    await ensureApp();
+    await closeAll();
+    const [tile, ...then] = PAGES[name];
+    let ok = await openTile(tile);
+    for (const [sel, text] of then) { ok = ok && await tapTop(sel, text); await wait(300); }
+    if (!ok) all.push({ screen: name, view: viewNow, kind: 'not-found', el: 'page', detail: 'could not be opened' });
+    return Boolean(ok);
 }
 const clickIn = (sel) => app((sel) => { const e = document.querySelector(sel); e?.click(); return !!e; }, sel);
-const expandRows = (n = 3) => app((n) => { [...document.querySelectorAll('.tt-sheet .tt-row')].slice(0, n).forEach((r) => r.click()); }, n);
+const topRows = (n = 3) => app((n) => { [...([...document.querySelectorAll('.tt-sheet')].pop()?.querySelectorAll('.tt-row') || [])].slice(0, n).forEach((r) => r.click()); }, n);
 
 // ------------------------------------------------------------------ screens
 for (const [w, h] of VIEWS) {
     const view = `${w}`;
+    viewNow = view;
     await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800 });
     await wait(300);
 
@@ -183,19 +222,21 @@ for (const [w, h] of VIEWS) {
     await tab('tab-rates');
     if (await app(() => { const r = window.boreBillApp.rateProfiles[0]; if (!r || !window.boreBillApp.openRateDetailModal) return false; window.boreBillApp.openRateDetailModal(r.id); return true; })) { await wait(400); await record('Rate pop-up', view); }
 
-    // Rig work sheets
-    await openRow('Workers'); await expandRows(1); await record('Workers', view);
-    await openRow('Bits & Hammers'); await expandRows(1); await record('Bits & Hammers', view);
-    await openRow('Casing pipes'); await record('Casing pipes', view);
-    for (const b of ['Purchase', 'Adjustment']) {
-        await app((b) => [...document.querySelectorAll('.ca-acts button')].find((x) => x.textContent.trim() === b)?.click(), b);
+    // Menu pages, as they open
+    for (const name of ['Money', 'Staff', 'Staff person', 'Staff form', 'Work log', 'Stock', 'Other items', 'Diesel', 'Pipe report', 'Purchase', 'Dealers', 'Rigs & vehicles', 'Reports', 'Help guide']) {
+        if (await openPage(name)) await record(name, view);
+    }
+    for (const name of ['Bits', 'Hammers']) { await openPage(name); await topRows(1); await wait(200); await record(name, view); }
+    await openPage('Casing pipes'); await record('Casing pipes', view);
+    for (const b of ['Count again', 'Adjustment']) {
+        if (!await tapTop('.ps-act', b)) all.push({ screen: 'Casing pipes', view, kind: 'not-found', el: b, detail: 'button' });
         await wait(200);
         await record(`Casing pipes - ${b} form`, view);
     }
-    await app(() => document.querySelector('.tt-sheet details.tt-fold')?.setAttribute('open', ''));
-    await expandRows(1);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('details.tt-fold')?.setAttribute('open', ''));
+    await topRows(1);
     await record('Casing pipes - entries + settings', view);
-    await openRow('Expenses'); await record('Expenses', view);
+    await openPage('Expenses'); await record('Expenses', view);
     for (const b of ['food', 'other', 'diesel']) {
         await app((b) => document.querySelector(`.ex-tile[data-tile="${b}"]`)?.click(), b);
         await wait(250);
@@ -204,12 +245,12 @@ for (const [w, h] of VIEWS) {
         await wait(250);
     }
     await app(() => document.querySelector('.tt-sheet details.tt-fold')?.setAttribute('open', ''));
-    await expandRows(2);
+    await topRows(2);
     await record('Expenses - entries + categories', view);
-    await openRow('Attendance & wages'); await record('Attendance - day', view);
+    await openPage('Attendance & wages'); await record('Attendance - day', view);
     await app(() => { const r = document.querySelector('input[name="atTab"][value="wages"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
     await wait(200);
-    await expandRows(1);
+    await topRows(1);
     await record('Attendance - wages', view);
     await closeAll();
 
@@ -226,7 +267,7 @@ for (const [w, h] of VIEWS) {
 
 // ------------------------------------------------------------------ search boxes: a tap on the box edge focuses the search
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-for (const [t, id] of [['tab-bill', 'quickCustSearchInput'], ['tab-customers', 'crmSearchInput'], ['tab-history', 'historySearchInput']]) {
+for (const [t, id] of TAPS ? [['tab-bill', 'quickCustSearchInput'], ['tab-customers', 'crmSearchInput'], ['tab-history', 'historySearchInput']] : []) {
     await tab(t);
     const box = await app((id) => { const i = document.getElementById(id); i.blur(); i.scrollIntoView({ block: 'center' }); const r = i.parentElement.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 4 }; }, id);
     await p.mouse.click(box.x, box.y);
@@ -238,14 +279,17 @@ for (const [t, id] of [['tab-bill', 'quickCustSearchInput'], ['tab-customers', '
 // ------------------------------------------------------------------ every harmless button in the sheets
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 const skip = /delete|remove|clear|sign out|close/i;
-for (const sheet of ['Workers', 'Bits & Hammers', 'Casing pipes', 'Expenses', 'Attendance & wages']) {
-    await openRow(sheet);
-    await expandRows(3);
-    const n = await app(() => document.querySelectorAll('.tt-sheet button').length);
+viewNow = '390';
+const topTitle = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('h2')?.textContent || '');
+for (const sheet of TAPS ? ['Staff', 'Staff person', 'Attendance & wages', 'Stock', 'Bits', 'Hammers', 'Casing pipes', 'Diesel', 'Dealers', 'Expenses'] : []) {
+    await openPage(sheet);
+    await topRows(3);
+    const title = await topTitle();
+    const n = await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelectorAll('button').length || 0);
     let tapped = 0;
     for (let i = 0; i < n; i++) {
         const label = await app((i, skipSrc) => {
-            const b = document.querySelectorAll('.tt-sheet button')[i];
+            const b = [...document.querySelectorAll('.tt-sheet')].pop()?.querySelectorAll('button')[i];
             if (!b || b.disabled || b.offsetParent === null) return null;
             const t = (b.textContent || b.getAttribute('aria-label') || '').trim();
             if (new RegExp(skipSrc, 'i').test(t) || b.classList.contains('is-close')) return null;
@@ -256,9 +300,9 @@ for (const sheet of ['Workers', 'Bits & Hammers', 'Casing pipes', 'Expenses', 'A
         await wait(120);
         const where = await app(() => location.pathname + (window.boreBillApp ? '' : ' (no app)')).catch(() => 'navigating');
         if (!/index\.html$|\/$/.test(where.split(' ')[0]) || where.includes('no app')) all.push({ screen: sheet, view: '390', kind: 'left-page', el: `button "${label}"`, detail: where });
-        if (!(await app(() => !!document.querySelector('.tt-sheet')))) await openRow(sheet); // a button may close the sheet (e.g. Collect)
+        if ((await topTitle().catch(() => '')) !== title) { await openPage(sheet); await topRows(3); } // the button closed this page, or opened another on top
     }
-    check(`buttons in ${sheet}: tapped ${tapped}, no errors`, true);
+    check(`buttons in ${sheet}: tapped ${tapped}`, tapped > 0, { n, title });
     await closeAll();
 }
 

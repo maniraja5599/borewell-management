@@ -1,13 +1,11 @@
-// Bill screen: which rig this bill is for, and whether that rig's subscription allows new bills.
-// Hidden completely for single-user (not signed in) phones and companies with one active rig.
+// Bill screen: does the subscription of this bill's rig allow new bills? (a line on top when it ended or ends soon)
+// Which rig the bill is for is chosen in ONE place: the "Which rig?" box (rigPickBox.js).
 import {
-    hasRigs, visibleRigs, getCurrentRig, setCurrentRig, canCreateBill, onAccessChange,
-    rigDaysLeft, getRole, getAccess, subscriptionEnded
+    hasRigs, getCurrentRig, canCreateBill, onAccessChange,
+    rigDaysLeft, getRole, getAccess, rigLetters, subscriptionEnded
 } from '../../cloud/access.js';
 import { renewLink, isEarlyAccess } from '../../config/plans.js';
-import { icon, paintIcons } from '../../ui/icon.js';
-import { slot3d } from '../../ui/icons3d.js';
-import { initRigPickBox, rigBoxNeeded } from './rigPickBox.js';
+import { initRigPickBox } from './rigPickBox.js';
 
 function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -29,71 +27,13 @@ function statusLine(rig) {
     return `${paid ? 'Paid' : 'Free trial'} · ${days} day${days === 1 ? '' : 's'} left`;
 }
 
-function openPicker(app) {
-    const rigs = visibleRigs();
-    const current = getCurrentRig();
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
-    const list = el('div', { class: 'tt-card tt-picks', role: 'radiogroup', 'aria-label': 'Choose rig' },
-        rigs.map((r) => {
-            const on = r.id === current?.id;
-            return el('button', {
-                type: 'button',
-                class: `tt-pick${on ? ' is-on' : ''}${r.active ? '' : ' is-off'}`,
-                role: 'radio',
-                'aria-checked': String(on),
-                onclick: () => {
-                    setCurrentRig(r.id);
-                    if (!app.loadedHistoryBillId) app.syncAutoBillNumber?.(true);
-                    close();
-                    app.showToast?.(`New bills now go to ${r.name}`);
-                }
-            }, [
-                slot3d('tt-tile', 'rig', 30),
-                el('span', { class: 'tt-row-main' }, [
-                    el('strong', { text: r.name }),
-                    el('small', { text: `Bills ${r.is_default ? (app.brand?.billPrefix || r.bill_prefix) : r.bill_prefix} · ${statusLine(r)}` })
-                ]),
-                el('span', { class: 'tt-pick-mark', 'aria-hidden': 'true' }, [icon('check')])
-            ]);
-        })
-    );
-    const overlay = el('div', { class: 'tm-overlay tt-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, [
-        el('div', { class: 'tt-sheet is-small', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rigPickTitle' }, [
-            el('div', { class: 'tt-head' }, [
-                slot3d('tt-tile is-head', 'rig', 30),
-                el('div', { class: 'tt-head-txt' }, [
-                    el('h2', { id: 'rigPickTitle', text: 'Which rig is this bill for?' }),
-                    el('p', { text: 'Each rig has its own bill numbers' })
-                ]),
-                el('button', { type: 'button', class: 'tt-icon-btn is-close', 'aria-label': 'Close', onclick: close }, [icon('x')])
-            ]),
-            el('div', { class: 'tt-body' }, [list])
-        ])
-    ]);
-    document.addEventListener('keydown', onKey);
-    document.body.appendChild(overlay);
-    paintIcons();
-    overlay.querySelector('.tt-pick.is-on, .tt-pick')?.focus({ focusVisible: false });
-}
-
 export function initRigBar(app) {
-    const btn = document.getElementById('rigPickerBtn');
     const banner = document.getElementById('rigStatusBanner');
-    if (!btn || !banner) return;
+    if (!banner) return;
 
     const render = () => {
-        if (!hasRigs()) { btn.hidden = true; banner.hidden = true; return; }
-        const rigs = visibleRigs();
+        if (!hasRigs()) { banner.hidden = true; return; }
         const rig = getCurrentRig();
-        // 2+ rigs: "Which rig?" box at the top of the form (rigPickBox.js) is the one place to pick.
-        btn.hidden = !rig || rigBoxNeeded() || (rigs.length < 2 && rig.active);
-        if (rig) {
-            btn.replaceChildren(slot3d('rig-ic', 'rig', 20), el('span', { text: rig.name }), icon('chevron-down', 'icon-xs rig-chip-caret'));
-            btn.setAttribute('aria-label', `Rig: ${rig.name}. Change rig`);
-            paintIcons();
-        }
-
         banner.textContent = '';
         banner.className = 'rig-status-banner';
         const owner = getRole() === 'owner';
@@ -122,13 +62,11 @@ export function initRigBar(app) {
         banner.hidden = false;
     };
 
-    btn.addEventListener('click', () => openPicker(app));
     initRigPickBox(app, {
         statusOf: (r) => (r && !r.active ? 'Subscription ended · old bills only' : ''),
         sub: (r) => {
-            const prefix = r.is_default ? (app.brand?.billPrefix || r.bill_prefix) : r.bill_prefix;
-            const stock = app.rigStockText?.(r.id) || '';
-            return [prefix ? `Bills ${prefix}` : '', stock].filter(Boolean).join(' · ');
+            const letters = rigLetters(r, app.brand?.billPrefix);
+            return [letters ? `Bills ${letters}` : '', app.rigStockText?.(r.id) || ''].filter(Boolean).join(' · ');
         }
     });
     onAccessChange(() => {

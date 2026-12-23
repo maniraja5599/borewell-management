@@ -173,7 +173,7 @@ html.ui-v3 .dia-pill.active {
 html.ui-v3 #autoSeqHintBadge,
 html.ui-v3 #controlLiveDateBadge,
 html.ui-v3 #freshBillQuickBtn { display: none !important; }
-html.ui-v3 .control-doc-meta-bar:not(:has(#rigPickerBtn:not([hidden]))) { display: none !important; }
+html.ui-v3 .control-doc-meta-bar { display: none !important; }
 
 /* ---------- Step labels: (1) CUSTOMER, (2) DRILLING DEPTH, (3) CASING PIPES ---------- */
 html.ui-v3 .wiz-cp-step-tag,
@@ -911,7 +911,7 @@ html.ui-v3 .tb-date-step { width: 36px; height: 34px; border: 0; background: tra
 html.ui-v3 .tb-date-step:disabled { opacity: .3; cursor: default; }
 html.ui-v3 .tb-date-mid { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; min-height: 34px; color: #fff; font: 700 13px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
 html.ui-v3 .tb-date-mid svg { width: 14px; height: 14px; }
-html.ui-v3 .tb-date-tag { background: #166534; color: #dcfce7; font: 800 10px/1 Inter, sans-serif; padding: 3px 6px; border-radius: 6px; }
+html.ui-v3 .tb-date-tag { background: #166534; color: #dcfce7; font: 800 11px/1 Inter, sans-serif; padding: 3px 6px; border-radius: 6px; }
 html.ui-v3 .tb-date.is-changed .tb-date-tag { background: #facc15; color: #422006; }
 html.ui-v3 .tb-date-tag[hidden] { display: none; }
 html.ui-v3 .tb-date.is-future { border-color: #f87171; }

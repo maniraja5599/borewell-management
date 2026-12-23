@@ -267,12 +267,5 @@ export class RateListeners {
         });
 
         // Brand Tab Listeners (Direct Company Entry + View Preview Button)
-        document.getElementById('jumpToPreviewBtn')?.addEventListener('click', () => {
-            const previewCard = document.getElementById('companyLiveHeroCard');
-            if (previewCard) {
-                previewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                this.showToast('👁️ Viewing Live Header & Business Card Preview');
-            }
-        });
     }
 }

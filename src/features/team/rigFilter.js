@@ -1,7 +1,9 @@
 // Bill book with several rigs: a rig badge on each bill and a "which rig" filter.
 // Nothing shows unless the company has more than one rig.
-import { getAccess, currentUser } from '../../cloud/access.js';
-import { svg3d } from '../../ui/icons3d.js';
+import { getAccess, currentUser, onAccessChange } from '../../cloud/access.js';
+import { rigSvg } from '../../ui/rigArt.js';
+import { rigPick } from '../../ui/rigPick.js';
+import { paintIcons } from '../../ui/icon.js';
 
 function rigs() {
     return getAccess()?.rigs || [];
@@ -27,7 +29,7 @@ export function matchesRigFilter(bill, filter) {
 export function rigBadgeHtml(bill, escapeHtml) {
     if (!multiRig()) return '';
     const rig = rigs().find((r) => r.id === billRigId(bill));
-    return rig ? `<span class="party-rig-badge">${svg3d('rig', 16)}${escapeHtml(rig.name)}</span>` : '';
+    return rig ? `<span class="party-rig-badge">${rigSvg(rig, 16)}${escapeHtml(rig.name)}</span>` : '';
 }
 
 /** "👤 by Murugan" on bills someone else made (owner / partner / staff); '' for your own bills. */
@@ -39,42 +41,45 @@ export function makerBadgeHtml(bill, escapeHtml) {
     return `<span class="party-rig-badge is-maker" title="Made by ${escapeHtml(name)}">👤 by ${escapeHtml(name)}</span>`;
 }
 
+/** "All rigs" and then every rig, hidden ones too: their bills still exist. */
+export const rigFilterOptions = () => [{ key: 'all', label: 'All rigs' }, ...rigs().map((r) => ({ key: r.id, label: r.archived ? `${r.name} (hidden)` : r.name }))];
+
+/** A rig got another name or colour, was hidden or shown again: the bill list says so at once. */
+export function watchRigs(app) {
+    const sig = () => JSON.stringify(rigs().map((r) => [r.id, r.name, r.color, Boolean(r.archived)]));
+    let was = sig();
+    onAccessChange(() => {
+        const now = sig();
+        if (now === was) return;
+        was = now;
+        try { app.renderHistoryList?.(document.getElementById('historySearchInput')?.value || ''); } catch (e) { console.warn('[rigs]', e); }
+    });
+}
+
 /**
- * A rig dropdown placed just above `listEl`. Created on demand, removed for single-rig companies.
+ * "Which rig?" just above `listEl` (ui/rigPick.js). Created on demand, removed for single-rig companies.
  * Returns the filter value to use (falls back to 'all' when the chosen rig no longer exists).
  */
 export function ensureRigFilterUI(listEl, current, onChange, id = 'historyRigFilter') {
-    let sel = document.getElementById(id);
+    let row = document.getElementById(id);
     if (!multiRig()) {
-        sel?.closest('.rig-filter-row')?.remove();
+        row?.remove();
         return 'all';
     }
-    const list = rigs();
-    const value = list.some((r) => r.id === current) ? current : 'all';
-    if (!sel) {
-        const row = document.createElement('div');
+    const options = rigFilterOptions();
+    const value = options.some((o) => o.key === current) ? current : 'all';
+    if (!row) {
+        row = document.createElement('div');
+        row.id = id;
         row.className = 'rig-filter-row';
-        const label = document.createElement('label');
-        label.htmlFor = id;
-        label.textContent = 'Rig';
-        sel = document.createElement('select');
-        sel.id = id;
-        sel.className = 'rig-filter-select';
-        sel.addEventListener('change', () => onChange(sel.value));
-        row.append(label, sel);
         listEl.parentNode.insertBefore(row, listEl);
     }
-    sel.textContent = '';
-    const all = document.createElement('option');
-    all.value = 'all';
-    all.textContent = 'All rigs';
-    sel.appendChild(all);
-    for (const r of list) {
-        const o = document.createElement('option');
-        o.value = r.id;
-        o.textContent = r.archived ? `${r.name} (hidden)` : r.name;
-        sel.appendChild(o);
+    // The list is drawn again on every letter typed in the search box: the picker only when something changed.
+    const sig = JSON.stringify([value, options]);
+    if (row.dataset.sig !== sig) {
+        row.dataset.sig = sig;
+        row.replaceChildren(rigPick('hsRig', options, value, onChange, { title: 'Bills of which rig?' }));
+        paintIcons();
     }
-    sel.value = value;
     return value;
 }

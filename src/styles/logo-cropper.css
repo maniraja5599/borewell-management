@@ -79,7 +79,5 @@
 
 /* ---- Same logo fit everywhere: whole logo, never cut by the box (no more object-fit: cover) ---- */
 .brand-logo-wrap img,
-.bsc-logo-box img,
 .receipt-logo-box img { object-fit: contain !important; }
 .brand-logo-wrap > img[src^="data:"] { background: #fff; }
-.bsc-logo-box { cursor: pointer; }

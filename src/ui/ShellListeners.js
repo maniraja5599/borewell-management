@@ -68,19 +68,7 @@ export class ShellListeners {
                     return;
                 }
 
-                // 9. Company Studio (if open)
-                const compStudio = document.getElementById('companyEditStudioCard');
-                if (compStudio && compStudio.style.display !== 'none') {
-                    e.preventDefault();
-                    compStudio.style.display = 'none';
-                    const editBtn = document.getElementById('toggleCompanyEditBtn');
-                    const editBtnTxt = document.getElementById('toggleCompanyEditBtnText');
-                    editBtn?.classList.remove('active');
-                    if (editBtnTxt) editBtnTxt.textContent = 'Edit Details';
-                    return;
-                }
-
-                // 10. Open Dropdowns & Drawers
+                // 9. Open Dropdowns & Drawers
                 let closedAnyDrawer = false;
                 [
                     'quickCustPickerPanel',

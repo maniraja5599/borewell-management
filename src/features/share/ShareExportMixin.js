@@ -190,7 +190,7 @@ export class ShareExportMixin {
     }
 
     generateWhatsAppMessage() {
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         this.applyBrandToUI();
         this.calculateAndRender();
 
@@ -331,7 +331,7 @@ export class ShareExportMixin {
     shareSavedHistoryBillOnWhatsApp(billId) {
         const item = (this.history || []).find(h => h.id === billId);
         if (!item || !item.snapshot) return;
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         const snap = item.snapshot;
         const isInvoice = (snap.docType || 'QUOTATION') === 'INVOICE';
         const cName = (item.custName && item.custName !== 'Walk-in Customer') ? item.custName : 'Customer';
@@ -357,7 +357,7 @@ export class ShareExportMixin {
 
     shareCustomerSummaryOnWhatsApp(cust) {
         if (!cust) return;
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         const b = this.brand || this.defaultBrand;
         const compName = (b.companyName || 'MY BOREWELL COMPANY').trim();
         const custNormPhone = this.normalizeMobileNumber(cust.phone || '');
@@ -443,7 +443,7 @@ export class ShareExportMixin {
      * can't share files); share: false = just save it; left out = share if possible, else save.
      */
     async exportBillAsImage({ share } = {}) {
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         this.applyBrandToUI();
         this.calculateAndRender();
 
@@ -552,7 +552,7 @@ export class ShareExportMixin {
     /** opts (saved-bill popup): { card, billNo, custName, docType } — export that paper instead of the New Bill one. */
     async exportBillAsPDF(opts = {}) {
         // 1. Force 100% live sync of all Company Settings & Receipt UI before generating PDF
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         this.applyBrandToUI();
         if (!opts.card) this.calculateAndRender();
 
@@ -662,7 +662,7 @@ export class ShareExportMixin {
         }
     }
     printReceipt() {
-        this.syncBrandFromInputs(true);
+        this.tidyBrand(true);
         this.applyBrandToUI();
         this.calculateAndRender();
         if (typeof window !== "undefined" && typeof window.print === "function") {
