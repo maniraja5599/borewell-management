@@ -4,7 +4,7 @@
 //   node e2e/dates.e2e.mjs                               (in another)
 import { startHarness, wait } from './harness.mjs';
 
-const { check, app, step, freshCompany, finish } = await startHarness('dates');
+const { check, app, step, freshCompany, closeSheets, finish } = await startHarness('dates');
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const TODAY = ymd(new Date());
@@ -43,5 +43,37 @@ await step('D2 a box without a last day', async () => {
         const got = b.value; b.remove(); return got;
     }, LATER);
     check('D2 any day is fine there', v === LATER, v);
+});
+await step('D3 a customer payment: today is the last day', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await closeSheets();
+    const r = await app(async (LATER, EARLIER, TODAY) => {
+        const a = window.boreBillApp, box = document.getElementById('rpmDateInput');
+        const pick = (v) => { box.focus(); box.value = v; box.dispatchEvent(new Event('change', { bubbles: true })); box.blur(); return box.value; };
+        const bill = (id, pays) => ({ id, billNo: id, billDate: EARLIER, custName: 'Mani', docType: 'INVOICE', grandTotal: 10000, snapshot: { custName: 'Mani', docType: 'INVOICE', billDate: EARLIER, grandTotal: 10000, payments: pays }, payments: pays });
+        a.history = [bill('b1', [{ id: 'p1', date: LATER, amount: 1000, mode: 'Cash', at: new Date().toISOString() }])];
+        a.openRecordPaymentModal('b1');
+        const o = { start: box.value, max: box.max, later: pick(LATER), earlier: pick(EARLIER) };
+        a.startEditBillPaymentEntry('b1', 'p1');
+        o.old = box.value; box.focus(); box.blur(); o.oldTouched = box.value;
+        a.clearRecordPaymentForm(); o.again = `${box.value}|${box.max}`;
+        a.closeRecordPaymentModal?.();
+        return o;
+    }, LATER, EARLIER, TODAY);
+    check('D3 a later day goes back to today, a day before stays', r.start === TODAY && r.max === TODAY && r.later === TODAY && r.earlier === EARLIER, r);
+    check('D3b a payment saved earlier with a later day keeps it when it is only looked at', r.old === LATER && r.oldTouched === LATER && r.again === `${TODAY}|${TODAY}`, r);
+});
+await step('D4 agent money: today is the last day', async () => {
+    const boxes = await app(async () => {
+        const src = window.boreBillApp; src.saveToStorage('borebill_agents', [{ id: 'ag1', name: 'Selvaraj', phone: '', payments: [] }]);
+        src.openAgentAccount('ag1'); await new Promise((r) => setTimeout(r, 500));
+        const out = [];
+        for (const k of ['You gave ₹', 'You got ₹']) {
+            [...document.querySelectorAll('.tt-sheet button')].filter((x) => x.innerText.trim().startsWith(k)).pop()?.click(); await new Promise((r) => setTimeout(r, 400));
+            const s = [...document.querySelectorAll('.tt-sheet')].pop(); out.push(s.querySelector('input[type="date"]')?.max || 'none');
+            s.querySelector('.is-close')?.click(); await new Promise((r) => setTimeout(r, 400));
+        }
+        return out;
+    });
+    check('D4 You gave and You got both end today', boxes.every((m) => m === TODAY), boxes);
 });
 await finish();

@@ -224,7 +224,7 @@ function openGaveForm(app, agentObj, onDone) {
     const sh = openSheet({ title: `You gave ${agentObj.name}`, sub: due > 0 ? `His commission due now: ${fmt(due)}` : 'No commission due now', ic: 'arrow-up' });
     const uid = Math.random().toString(36).slice(2, 7);
     const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: due > 0 ? `e.g. ${due}` : 'e.g. 5000', value: due > 0 ? String(due) : '' });
-    const date = input(`agDate${uid}`, { type: 'date', value: today() });
+    const date = input(`agDate${uid}`, { type: 'date', value: today(), max: today() });
     const { seg, get: mode } = modeSeg(app);
     const note = input(`agPayNote${uid}`, { placeholder: 'e.g. For November bores · diesel money', maxlength: 200 });
     const split = el('div', { class: 'ag-split', 'aria-live': 'polite' });
@@ -277,7 +277,7 @@ function openGotForm(app, agentObj, onDone) {
     let forWhat = hasCollect ? 'collect' : led.advance > 0 ? 'back' : 'bill';
     let pick = null;
     const amt = input(`agAmt${uid}`, { inputmode: 'numeric', placeholder: 'e.g. 10000' });
-    const date = input(`agDate${uid}`, { type: 'date', value: today() });
+    const date = input(`agDate${uid}`, { type: 'date', value: today(), max: today() });
     const { seg, get: mode } = modeSeg(app);
     const note = input(`agPayNote${uid}`, { placeholder: 'e.g. Cash at site', maxlength: 200 });
     const split = el('div', { class: 'ag-split', 'aria-live': 'polite' });

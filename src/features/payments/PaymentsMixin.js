@@ -214,10 +214,7 @@ export class PaymentsMixin {
         const idInp = document.getElementById('rpmBillIdInput');
         if (idInp) idInp.value = item.id;
 
-        const dateInp = document.getElementById('rpmDateInput');
-        if (dateInp) {
-            dateInp.value = this.toLocalYMD(new Date());
-        }
+        this.setPaymentDay();
 
         const amtInp = document.getElementById('rpmAmountInput');
         if (amtInp) amtInp.value = '';
@@ -385,10 +382,18 @@ export class PaymentsMixin {
         if (discWrap) discWrap.hidden = true;
         const discToggle = document.getElementById('rpmDiscountToggleBtn');
         if (discToggle) discToggle.hidden = false;
-        const dateInp = document.getElementById('rpmDateInput');
-        if (dateInp) dateInp.value = this.toLocalYMD(new Date());
+        this.setPaymentDay();
         this.resetRecordPaymentModePills();
         this.setRecordPaymentFormMode(null);
+    }
+
+    /** The payment's date box: today is the last day (owner, 24 Dec 2026). A later day saved before that rule stays until it is changed. */
+    setPaymentDay(day = '') {
+        const box = document.getElementById('rpmDateInput');
+        if (!box) return;
+        const today = this.toLocalYMD(new Date());
+        box.max = day > today ? day : today;
+        box.value = day || today;
     }
 
     /** Put one saved payment in the form so its amount, date, mode or discount can be fixed. */
@@ -404,8 +409,7 @@ export class PaymentsMixin {
         this.rpmEditingPayId = p.id;
         this.rpmAutoFull = false;
 
-        const dateInp = document.getElementById('rpmDateInput');
-        if (dateInp) dateInp.value = p.date || item.billDate || this.toLocalYMD(new Date());
+        this.setPaymentDay(p.date || item.billDate);
         const amtInp = document.getElementById('rpmAmountInput');
         const amt = Math.round(Number(p.amount) || 0);
         if (amtInp) amtInp.value = amt > 0 ? String(amt) : '';
