@@ -1,9 +1,11 @@
 // Help guide (Menu → Help guide) and "What's new" after an update (owner, 4 Dec 2026).
-//  - openHelp(app): a search box, then every topic by group; tap a topic for its numbered steps
-//    and a "Show me" button that opens that screen.
+//  - openHelp(app): search in your own words, Most asked, Call us, then the groups (owner pick A, 24 Dec 2026);
+//    a topic opens as its own popup: short steps, Good to know, an example, "Show me", "Did this help?".
 //  - What's new: after an update, once, the new features in plain words (whatsNew.json).
 //    A brand-new user (no bills, never seen it) is not shown old news: the welcome screens do that job.
-import { HELP_GROUPS, HELP_TOPICS, searchTopics } from './helpTopics.js';
+import { HELP_GROUPS, HELP_TOPICS, MOST_ASKED } from './helpTopics.js';
+import { artOf, findTopics, stepsText, topicOf } from './helpMatch.js';
+import { callRow, pic, rowIn } from '../support/contact.js';
 import WHATS_NEW from './whatsNew.json';
 import { openSheet, el, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -41,7 +43,12 @@ export function newsToShow({ seen, current, bills, list = WHATS_NEW }) {
     return live.filter((e) => cmpVersion(e.version, seen) > 0).slice(0, 3);
 }
 
+/** 'page:Dealers|Stock': the first of these pages of Menu that this person has now. */
+const pageOf = (app, where) => { const have = app?.menuPages?.() || []; return where.slice(5).split('|').map((n) => have.find((x) => x.title === n)).find(Boolean) || null; };
+const canGo = (app, where) => Boolean(where) && (!where.startsWith('page:') || Boolean(pageOf(app, where)));
+
 function go(app, where) {
+    if (where.startsWith('page:')) { app.switchTab('tab-brand'); setTimeout(() => pageOf(app, where)?.open(), 80); return; }
     const settings = (view) => { app.switchTab('tab-brand'); setTimeout(() => app.switchSettingsView?.(view), 50); };
     switch (where) {
         case 'home': app.switchTab('tab-home'); break;
@@ -58,6 +65,7 @@ function go(app, where) {
         case 'company': settings('set-view-company'); break;
         case 'theme': settings('set-view-theme'); break;
         case 'backup': settings('set-view-vault'); break;
+        case 'notif': app.openNotifications?.(); break;
         case 'support': settings('set-view-support'); break;
         case 'team': app.switchTab('tab-brand'); setTimeout(() => document.getElementById('teamCard')?.click(), 80); break;
         case 'vehicles': app.switchTab('tab-brand'); setTimeout(() => app.openVehicles?.(), 80); break;
@@ -68,29 +76,37 @@ function go(app, where) {
     }
 }
 
-function topicRow(app, t, close, openFirst = false) {
-    const steps = el('ol', { class: 'hg-steps' }, t.steps.map((s, i) => el('li', {}, [
-        el('span', { class: 'hg-n', 'aria-hidden': 'true', text: String(i + 1) }), el('span', { text: s })
-    ])));
-    const show = t.go ? btn('Show me', { kind: 'pri', ic: 'arrow-right', cls: 'hg-go', onclick: () => { close(); go(app, t.go); } }) : null;
-    const example = t.example ? el('div', { class: 'hg-example' }, [
-        el('strong', { text: 'Example' }), el('span', { text: t.example })
-    ]) : null;
-    const body = el('div', { class: 'hg-body', hidden: !openFirst }, [steps, example, show]);
-    const head = el('button', { type: 'button', class: 'hg-head', 'aria-expanded': String(openFirst) }, [
-        el('span', { class: `hg-ic is-${t.group}`, 'aria-hidden': 'true' }, [icon(t.icon)]),
-        el('span', { class: 'hg-tx' }, [el('strong', { text: t.title }), el('small', { text: t.short })]),
-        el('span', { class: 'hg-chev', 'aria-hidden': 'true' }, [icon('chevron-down')])
-    ]);
-    const row = el('div', { class: `hg-topic${openFirst ? ' is-open' : ''}`, 'data-topic': t.id }, [head, body]);
-    head.addEventListener('click', () => {
-        const open = body.hidden;
-        body.hidden = !open;
-        head.setAttribute('aria-expanded', String(open));
-        row.classList.toggle('is-open', open);
-        if (open) paintIcons();
-    });
-    return row;
+const row = (ic, title, sub, onclick, extra = {}) => el('button', { type: 'button', class: 'su-row', onclick, ...extra }, rowIn(ic, title, sub));
+const boxOf = (kids) => el('div', { class: 'su-box' }, kids);
+const label = (text) => el('h3', { class: 'hg-lbl', text });
+
+/**
+ * One topic as its own popup: steps, Good to know, example, Show me, "Did this help?", Call us.
+ * foot: other buttons in place of "Did this help?" (Write to us). under: closes the popups below this one.
+ */
+export function openTopic(app, t, { foot = null, under = () => {}, text = '' } = {}) {
+    const sh = asBottomSheet(openSheet({ title: t.title, sub: 'From the Help guide', ic: artOf(t) }));
+    const leave = () => { sh.close(); under(); };
+    sh.body.classList.add('hg-one');
+    sh.body.append(...[
+        el('ol', { class: 'hg-steps' }, t.steps.map((s, i) => el('li', {}, [el('span', { class: 'hg-n', 'aria-hidden': 'true', text: String(i + 1) }), el('span', { text: s })]))),
+        t.more ? el('details', { class: 'hg-more' }, [el('summary', {}, [el('span', { text: 'Good to know' }), icon('chevron-down')]), el('ul', {}, t.more.map((m) => el('li', { text: m })))]) : null,
+        t.example ? el('div', { class: 'hg-example' }, [el('strong', { text: 'Example' }), el('span', { text: t.example })]) : null,
+        canGo(app, t.go) ? btn('Show me', { kind: foot ? '' : 'pri', cls: 'hg-show', onclick: () => { leave(); go(app, t.go); } }) : null,
+        el('p', { class: 'su-did', text: 'Did this help?' }),
+        el('div', { class: 'su-two' }, foot ? foot(sh) : [btn('No, write to us', { onclick: () => { leave(); app.writeToUs?.({ text, help: t.id }); } }), btn('Yes, thank you', { onclick: () => sh.close() })]),
+        boxOf([callRow()])
+    ].filter(Boolean));
+    paintIcons();
+    return sh;
+}
+const topicRow = (app, t, opts) => row(artOf(t), t.title, stepsText(t), () => openTopic(app, t, opts), { 'data-topic': t.id });
+
+function openGroup(app, g, under) {
+    const topics = HELP_TOPICS.filter((t) => t.group === g.id);
+    const sh = asBottomSheet(openSheet({ title: g.title, sub: `${topics.length} topics`, ic: g.icon }));
+    sh.body.append(boxOf(topics.map((t) => topicRow(app, t, { under: () => { sh.close(); under(); } }))));
+    paintIcons();
 }
 
 function newsCard(entry) {
@@ -103,38 +119,33 @@ function newsCard(entry) {
     ]);
 }
 
+const FOUND = 8; // rows shown for a search before "Show all"
 /** Menu → Help guide. opts.query pre-fills the search. */
 export function openHelp(app, opts = {}) {
-    const sh = asBottomSheet(openSheet({ title: 'Help guide', sub: 'Simple steps · tap a topic', ic: 'book-open' }));
-    const search = el('input', { type: 'search', id: 'helpSearch', class: 'tt-input hg-search', placeholder: 'Search: payment, rates…', 'aria-label': 'Search help', autocomplete: 'off', enterkeyhint: 'search' });
+    const sh = asBottomSheet(openSheet({ title: 'Help guide', sub: 'Short steps for every job', ic: 'book-open' }));
+    const search = el('input', { type: 'search', id: 'helpSearch', class: 'tt-input hg-search', placeholder: 'What do you want to do?', 'aria-label': 'Search help in your own words', autocomplete: 'off', enterkeyhint: 'search' });
     search.value = opts.query || '';
     const list = el('div', { class: 'hg-list', 'aria-live': 'polite' });
     const latest = WHATS_NEW.find((e) => cmpVersion(e.version, APP_VERSION) <= 0);
-    const newsBtn = latest ? el('button', { type: 'button', class: 'hg-newsbtn' }, [
-        el('span', { class: 'hg-ic is-new', 'aria-hidden': 'true' }, [icon('sparkles')]),
-        el('span', { class: 'hg-tx' }, [el('strong', { text: "What's new" }), el('small', { text: latest.headline })]),
-        el('span', { class: 'hg-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
-    ]) : null;
-    newsBtn?.addEventListener('click', () => { sh.close(); showWhatsNew(app, { all: true }); });
-
-    const draw = () => {
-        const q = search.value.trim();
-        if (q) {
-            const found = searchTopics(q);
-            list.replaceChildren(found.length
-                ? el('div', { class: 'hg-group' }, [el('p', { class: 'hg-count', text: `${found.length} found` }), ...found.map((t, i) => topicRow(app, t, sh.close, i === 0))])
-                : el('div', { class: 'hg-empty' }, [
-                    el('p', { text: `Nothing found for "${q}". Try another word, or ask us.` }),
-                    btn('Ask on WhatsApp', { kind: 'soft', ic: 'message-circle', onclick: () => { sh.close(); go(app, 'support'); } })
-                ]));
-        } else {
-            list.replaceChildren(newsBtn, ...HELP_GROUPS.map((g) => el('section', { class: 'hg-group' }, [
-                el('h3', { class: 'hg-gtitle' }, [icon(g.icon), el('span', { text: g.title })]),
-                ...HELP_TOPICS.filter((t) => t.group === g.id).map((t) => topicRow(app, t, sh.close))
-            ])));
-        }
-        paintIcons();
+    const under = () => sh.close();
+    const home = () => [
+        label('Most asked'),
+        el('div', { class: 'hg-tiles' }, MOST_ASKED.map(([id, name]) => el('button', { type: 'button', class: 'hg-tile', 'data-topic': id, onclick: () => openTopic(app, topicOf(id), { under }) }, [pic(artOf(topicOf(id)), 34), el('span', { text: name })]))),
+        boxOf([callRow()]),
+        label('All help'),
+        boxOf([...HELP_GROUPS.map((g) => row(g.icon, g.title, `${HELP_TOPICS.filter((t) => t.group === g.id).length} topics`, () => openGroup(app, g, under), { 'data-group': g.id })),
+            latest ? row('sparkles', "What's new", latest.headline, () => { sh.close(); showWhatsNew(app, { all: true }); }, { 'data-group': 'news' }) : null].filter(Boolean))
+    ];
+    const found = (q, all = false) => {
+        const topics = findTopics(q), rows = all ? topics : topics.slice(0, FOUND);
+        return [
+            topics.length ? label('This may help you') : el('p', { class: 'hg-empty', text: `Nothing found for "${q}". Try another word, or ask us.` }),
+            topics.length ? boxOf(rows.map((t) => topicRow(app, t, { under, text: q }))) : null,
+            rows.length < topics.length ? btn(`Show all ${topics.length}`, { cls: 'hg-all', onclick: () => { list.replaceChildren(...found(q, true)); paintIcons(); } }) : null,
+            boxOf([row('headphones', topics.length ? 'Not here? Write to us' : 'Write to us', 'We answer you in the app', () => { sh.close(); app.writeToUs?.({ text: q }); }, { 'data-write': '1' }), callRow()])
+        ].filter(Boolean);
     };
+    const draw = () => { const q = search.value.trim(); list.replaceChildren(...(q ? found(q) : home())); paintIcons(); };
     search.addEventListener('input', draw);
     sh.body.replaceChildren(el('div', { class: 'hg-searchbox' }, [icon('search'), search]), list);
     draw();

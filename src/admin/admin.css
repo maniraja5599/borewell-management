@@ -209,8 +209,12 @@ dialog.biz .act-row { justify-content: flex-start; gap: 8px; }
 .tk-say { align-self: flex-start; max-width: 86%; padding: 10px 13px; border: 1px solid #dfe5e1; border-radius: 16px; background: #fff; }
 .tk-say.is-us { align-self: flex-end; background: #dcfce7; border-color: #bbe7cb; }
 .tk-say b { font-size: .78rem; color: #475569; } .tk-say p { margin: 3px 0 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.tk-ready { flex: none; overflow: hidden; border: 1px solid #dfe5e1; border-radius: 16px; background: #fff; }
+.tk-rr { display: flex; align-items: center; gap: 12px; min-height: 62px; box-sizing: border-box; padding: 8px 12px 8px 14px; } .tk-rr + .tk-rr { border-top: 1px solid #eef2ef; } .tk-rr.is-on { background: #ecf7f1; }
+.tk-rr > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .tk-rr small { font-size: .82rem; color: #475569; }
+.tk-rr .btn { flex: none; min-width: 66px; min-height: 44px; border-color: #15803d; color: #15803d; } .tk-rr .btn.primary { color: #fff; }
 .tk-lbl { display: block; margin: 14px 0 7px; font-weight: 700; }
-.tk-text { box-sizing: border-box; width: 100%; min-height: 118px; padding: 12px; border: 1.5px solid #15803d; border-radius: 14px; background: #fff; color: #0f172a; font: 500 16px/1.45 Inter, sans-serif; resize: vertical; }
+.tk-text { box-sizing: border-box; width: 100%; min-height: 118px; padding: 12px; border: 1.5px solid #15803d; border-radius: 14px; background: #fff; color: #0f172a; font: 500 16px/1.45 Inter, sans-serif; resize: vertical; field-sizing: content; max-height: 340px; flex: none; }
 .tk-send { width: 100%; min-height: 52px; margin: 8px 0 10px; font-size: 1rem; }
 .tk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; } .tk-two .btn { min-height: 46px; } .tk-two .note { grid-column: 1 / -1; }
 .tk-seg.is-state { margin-top: 14px; }

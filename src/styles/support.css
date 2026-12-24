@@ -10,6 +10,8 @@
 .su-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .su-tx strong { font: 700 15.5px/1.25 Inter, sans-serif; }
 .su-tx small { font: 500 13px/1.35 Inter, sans-serif; color: #475569; }
+.su-call { background: #ecf7f1; }
+.su-call .su-tx small { color: #14532d; font-weight: 700; }
 .su-lbl { margin: 2px 2px -4px; font: 700 13px/1.4 Inter, sans-serif; color: #475569; }
 .su-chip { flex: none; padding: 5px 10px; border-radius: 999px; background: #eef2f0; color: #334155; font: 700 12px/1.2 Inter, sans-serif; white-space: nowrap; }
 .su-chip.is-new { background: #15803d; color: #fff; }
@@ -26,6 +28,10 @@
 .su-hint { margin: -4px 2px 0; font: 500 13px/1.45 Inter, sans-serif; color: #475569; }
 .su-hint.is-bad { color: #b91c1c; font-weight: 700; }
 .su-info { margin: 0; padding: 11px 13px; border-radius: 12px; background: #ecf7f1; color: #14532d; font: 500 13px/1.5 Inter, sans-serif; }
+.su-help { overflow: hidden; border: 1px solid #a9dcbf; border-radius: 16px; background: #fff; }
+.su-help[hidden] { display: none; }
+.su-help > p { margin: 0; padding: 10px 14px; border-bottom: 1px solid #a9dcbf; background: #ecf7f1; color: #14532d; font: 700 14px/1.4 Inter, sans-serif; }
+.su-did { margin: 4px 0 -2px; font: 700 15px/1.4 Inter, sans-serif; color: #0f172a; text-align: center; }
 .su-tick { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 13px 14px; border: 0; background: none; color: #0f172a; font: inherit; text-align: left; cursor: pointer; }
 .su-tick-top { display: flex; align-items: center; gap: 8px; width: 100%; }
 .su-no { flex: 1; min-width: 0; font: 500 13px/1.3 Inter, sans-serif; color: #475569; }

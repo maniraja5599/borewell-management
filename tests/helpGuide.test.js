@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { HELP_TOPICS, HELP_GROUPS, searchTopics } from '../src/features/help/helpTopics.js';
+import { HELP_TOPICS, HELP_GROUPS, MOST_ASKED, searchTopics } from '../src/features/help/helpTopics.js';
 import { cmpVersion, newsToShow } from '../src/features/help/helpGuide.js';
 import WHATS_NEW from '../src/features/help/whatsNew.json';
+import { has3d } from '../src/ui/icons3d.js';
 import pkg from '../package.json';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const GO = [null, 'home', 'bill', 'sample', 'history', 'customers', 'agents', 'rates', 'company', 'theme', 'backup', 'support', 'team', 'vehicles', 'upi', 'refer', 'reports', 'menu', 'rates-slabs', 'rates-casing', 'rates-items'];
+const GO = [null, 'notif', 'home', 'bill', 'sample', 'history', 'customers', 'agents', 'rates', 'company', 'theme', 'backup', 'support', 'team', 'vehicles', 'upi', 'refer', 'reports', 'menu', 'rates-slabs', 'rates-casing', 'rates-items'];
 
 describe('help topics', () => {
     it('every topic is complete and in a known group, with a known "Show me"', () => {
@@ -19,9 +20,23 @@ describe('help topics', () => {
             expect(t.title && t.short && t.icon, t.id).toBeTruthy();
             expect(t.steps.length, t.id).toBeGreaterThan(0);
             expect(t.steps.length, t.id).toBeLessThanOrEqual(6);
-            expect(GO.includes(t.go), t.id).toBe(true);
+            expect(GO.includes(t.go) || /^page:[A-Z]/.test(t.go), t.id).toBe(true);
         }
         for (const g of HELP_GROUPS) expect(HELP_TOPICS.some((t) => t.group === g.id), g.id).toBe(true);
+    });
+
+    it('short: small steps on top, the rest in Good to know (owner, 24 Dec 2026)', () => {
+        for (const t of HELP_TOPICS) {
+            expect(t.title.length, t.id).toBeLessThanOrEqual(40);
+            for (const s of t.steps) expect(s.length, `${t.id}: ${s}`).toBeLessThanOrEqual(120);
+            for (const m of t.more || []) expect(m.length, `${t.id}: ${m}`).toBeLessThanOrEqual(260);
+        }
+        for (const [id, name] of MOST_ASKED) expect(HELP_TOPICS.some((t) => t.id === id) && name.length < 28, id).toBe(true);
+        for (const g of HELP_GROUPS) expect(has3d(g.icon), g.id).toBe(true);
+    });
+    it('"Show me" pages are names of the Menu', () => {
+        const menu = readFileSync('src/features/settings/menuTiles.js', 'utf8');
+        for (const t of HELP_TOPICS.filter((x) => x.go?.startsWith('page:'))) for (const n of t.go.slice(5).split('|')) expect(menu.includes(`', '${n}', `), `${t.id}: ${n}`).toBe(true);
     });
 
     it('every topic explains with a worked example', () => {

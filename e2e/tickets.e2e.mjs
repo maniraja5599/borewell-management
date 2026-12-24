@@ -67,6 +67,32 @@ await step('the owner writes', async () => {
     check('W6 three quick taps = one ticket, with page, version and phone, no more', s.length === 1 && s[0][1].p.page === 'history' && /^\d+\.\d+/.test(s[0][1].p.version) && Object.keys(s[0][1].p).sort().join() === 'company,kind,os,page,text,version', s.map((x) => x[1]));
     check('W7 back on Support: 1 sent, the typed words are gone from the phone', /1 sent/.test(await topSheet()) && await app(() => !localStorage.getItem('drillrig_ticket_draft')), await topSheet());
 });
+await step('help while typing', async () => {
+    calls.length = 0; const T0 = T; T = []; const rows = () => app(() => [...document.querySelectorAll('.su-help:not([hidden]) .su-row')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+    const type = async (t) => { await app(() => { const b = document.getElementById('suText'); b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('#suText'); await p.keyboard.type(t); await wait(600); };
+    const write = async () => { await app(() => window.boreBillApp.openSupport()); await wait(400); await tap(/^Write to us$/); };
+    await closeSheets(); await write();
+    check('H1 empty box: no help box', !(await rows()).length);
+    await type('app is slow'); check('H2 nothing fits: nothing shows, Send is there', !(await rows()).length && await app(() => [...document.querySelectorAll('.su-big')].pop().checkVisibility()));
+    await type('pdf varala'); const r1 = await rows();
+    check('H3 "pdf varala": Send a bill on WhatsApp, 3 steps, with its picture; the cursor stays in the box', r1.length === 1 && r1[0] === 'Send a bill on WhatsApp 3 steps' && await app(() => document.activeElement.id === 'suText' && !!document.querySelector('.su-help svg.ic3d')), r1);
+    await type('casing pipe stock epdi add pannurathu'); const r2 = await rows(); check('H4 two at most', r2.length === 2 && /pipe stock/i.test(r2[0]), r2); await looks('write-help');
+    await type('pdf varala'); await tap(/^Send a bill on WhatsApp/); const s = await topSheet();
+    check('H5 a tap opens the steps', /^Send a bill on WhatsApp\s+From the Help guide[\s\S]*Save the bill\.[\s\S]*EXAMPLE[\s\S]*Show me[\s\S]*Did this help\?[\s\S]*No, send my message[\s\S]*Yes, thank you/.test(s), s);
+    await looks('help-topic');
+    await app(() => history.back()); await wait(500); check('H6 phone Back: the words are still in the box', /^Write to us/.test(await topSheet()) && await app(() => document.getElementById('suText').value === 'pdf varala'));
+    await tap(/^Send a bill on WhatsApp/); await tap(/^Yes, thank you$/); await wait(300);
+    check('H7 Yes: nothing is sent, the words are gone, back on Support', !sent('ticket_send').length && await app(() => !localStorage.getItem('drillrig_ticket_draft') && document.querySelectorAll('.tt-sheet').length === 1 && /Nothing was sent/.test(document.body.innerText)), await topSheet());
+    await closeSheets(); await write(); await type('pdf varala'); await tap(/^Send a bill on WhatsApp/);
+    await app(() => { window.__f = window.fetch; window.fetch = () => Promise.reject(new TypeError('Failed to fetch')); }); await tap(/^No, send my message$/); await wait(1500);
+    check('H8 No, without signal: told so, the words stay', /No signal/.test(await topSheet()) && await app(() => document.getElementById('suText').value === 'pdf varala'), await topSheet());
+    await app(() => { window.fetch = window.__f; }); await tap(/^Send a bill on WhatsApp/);
+    await app(() => { const b = [...document.querySelectorAll('.su-two .tt-btn')].find((x) => /^No, send/.test(x.innerText)); b.click(); b.click(); }); await wait(900);
+    const c = sent('ticket_send'); check('H9 No (two taps): one message goes, with the topic that was opened', c.length === 1 && c[0][1].p.help === 'whatsapp' && c[0][1].p.text === 'pdf varala', c);
+    await closeSheets(); await write(); await type('rate change panna mudiyala'); await tap(/^Change my rates|^Rates|rate/i); await tap(/^Show me$/); await wait(500);
+    check('H10 Show me: the page opens, no popup is left on it, the words are kept', await app(() => document.querySelector('.tab-panel.active').id === 'tab-rates' && !document.querySelector('.tt-sheet') && /rate change/.test(localStorage.getItem('drillrig_ticket_draft'))), await app(() => document.querySelector('.tab-panel.active').id));
+    await app(() => localStorage.removeItem('drillrig_ticket_draft')); T = T0; calls.length = 0;
+});
 await step('our answer', async () => {
     Object.assign(T[0], { answered: true, news: true, state: 'looking', last_at: at(0) }); T[0].says.push({ us: true, text: 'Thank you for telling us. It is fixed now.\nPlease close the app and open it again.', at: at(0) });
     T.push({ id: 9, kind: 'idea', state: 'done', made_at: at(9000), last_at: at(8000), mine: true, says: [{ us: false, text: 'Add a place to write the diesel shop name. '.repeat(8), at: at(9000) }] }, { id: 8, kind: 'question', state: 'new', made_at: at(5), last_at: at(5), mine: false, by: 'Kumar', says: [{ us: false, text: 'How do I add a pipe?', at: at(5) }] });

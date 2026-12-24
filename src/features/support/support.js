@@ -9,12 +9,13 @@ import { PLANS } from '../../config/plans.js';
 import { storage } from '../../data/storage.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { svg3d } from '../../ui/icons3d.js';
+import { callRow, pic, rowIn } from './contact.js';
+import { openTopic } from '../help/helpGuide.js';
+import { artOf, matchTopics, stepsText } from '../help/helpMatch.js';
 import { KINDS, MAX, chipOf, countLine, failText, kindOf, letters, lineOf, textProblem, whenText } from './ticketMath.js';
 
 const DRAFT = 'drillrig_ticket_draft'; // { user, kind, text }: what is typed and not sent yet
 const NEWS_MS = 15 * 60e3;
-const CALL = `+${PLANS.supportWhatsApp}`;
 const WA = `https://wa.me/${PLANS.supportWhatsApp}?text=${encodeURIComponent('Hi Maniraja, I am using DrillRig Borewell Billing App and need assistance:')}`;
 
 let app = null;
@@ -25,6 +26,7 @@ let toldFor = 0;           // the top line is shown once for each new answer
 let missing = false;       // the server does not have it yet
 let paintSupport = () => {};
 let paintList = () => {};
+let supportSheet = null;   // the Support popup under "Write to us"
 let have = null;           // { user, list }: the last list from the server
 const me = () => getAccess()?.userId || '';
 const list = () => (have && have.user === me() ? have.list : []);
@@ -69,19 +71,18 @@ async function checkNews() {
     } catch { /* no signal or an older server: asked again later */ }
 }
 
-const pic = (name, px) => { const s = el('span', { class: 'su-pic', 'aria-hidden': 'true' }); s.innerHTML = svg3d(name, px); return s; };
 const chip = ([text, cls]) => el('span', { class: `su-chip ${cls}`, text });
 const kindChip = (k) => chip([kindOf(k).label, `is-${kindOf(k).key}`]);
 const big = (label, onclick) => btn(label, { kind: 'pri', cls: 'su-big', onclick });
-const rowIn = (ic, title, sub, right) => [pic(ic, 32), el('span', { class: 'su-tx' }, [el('strong', { text: title }), el('small', { text: sub })]), right, icon('chevron-right')];
 
 export function openSupport() {
     // The page on the screen now: the first page (a half-typed bill) comes without switchTab passing here.
     const on = document.querySelector('.tab-panel.active')?.id;
     if (on && on !== 'tab-brand') lastPage = on.replace('tab-', '').slice(0, 40);
-    const sh = openSheet({ title: 'Support', sub: 'We reply in Tamil or English', ic: 'headphones', onClose: () => { paintSupport = () => {}; } });
+    const sh = openSheet({ title: 'Support', sub: 'We reply in Tamil or English', ic: 'headphones', onClose: () => { paintSupport = () => {}; supportSheet = null; } });
+    supportSheet = sh;
     const mine = el('button', { type: 'button', class: 'su-row', id: 'suMine', onclick: () => openList() });
-    const out = (ic, title, sub, href) => el('a', { class: 'su-row', href, ...(href.startsWith('tel:') ? {} : { target: '_blank', rel: 'noopener noreferrer' }) }, rowIn(ic, title, sub));
+    const out = (ic, title, sub, href) => el('a', { class: 'su-row', href, target: '_blank', rel: 'noopener noreferrer' }, rowIn(ic, title, sub));
     paintSupport = () => {
         mine.hidden = !me();
         mine.replaceChildren(...rowIn('clipboard-list', 'My tickets', have && have.user === me() ? countLine(list()) : 'What you sent and our answers', news ? chip(['New answer', 'is-new']) : null).filter(Boolean));
@@ -91,7 +92,7 @@ export function openSupport() {
         big('Write to us', () => { if (me()) openWrite(); else sh.say('To write here, sign in with Google first (Menu, on top). Or use WhatsApp below.'); }),
         el('div', { class: 'su-box' }, [mine]),
         el('p', { class: 'su-lbl', text: 'Or talk to us' }),
-        el('div', { class: 'su-box' }, [out('message-circle', 'WhatsApp', 'Send a picture of the screen', WA), out('phone-user', 'Call', '83000 30123', `tel:${CALL}`), out('star', 'Instagram', '@maniraja__', 'https://www.instagram.com/maniraja__/')])
+        el('div', { class: 'su-box' }, [out('message-circle', 'WhatsApp', 'Send a picture of the screen', WA), callRow(), out('star', 'Instagram', '@maniraja__', 'https://www.instagram.com/maniraja__/')])
     );
     paintSupport();
     if (me() && navigator.onLine !== false) load().catch(() => { /* the row stays without numbers */ });
@@ -106,17 +107,38 @@ function keep(kind, text) {
     try { if (text.trim()) storage.setRaw(DRAFT, JSON.stringify({ user: me(), kind, text })); else storage.remove(DRAFT); } catch { /* storage full: it stays on the screen */ }
 }
 
-function openWrite() {
-    const d = draft();
+/** pre: { text, help } from the Help guide ("No, write to us"). Words typed before and not sent come first. */
+function openWrite(pre = {}) {
+    const d = draft() || (pre.text ? { kind: 'question', text: pre.text } : null);
     let kind = kindOf(d?.kind).key;
-    const sh = openSheet({ title: 'Write to us', sub: 'Your answer comes here in the app', ic: 'headphones' });
+    let helpT = 0;
+    const sh = openSheet({ title: 'Write to us', sub: 'Your answer comes here in the app', ic: 'headphones', onClose: () => clearTimeout(helpT) });
+    // Help while typing (owner pick A, 24 Dec 2026): at most two Help topics that fit the words. Sending works as before.
+    let seen = pre.help || '', shown = '';
+    const helpList = el('div', {}), help = el('div', { class: 'su-help', role: 'region', 'aria-label': 'This may help you now', hidden: true }, [el('p', { text: 'This may help you now' }), helpList]);
+    const drawHelp = () => {
+        const topics = matchTopics(box.value), ids = topics.map((t) => t.id).join();
+        if (ids === shown) return;
+        shown = ids; help.hidden = !topics.length;
+        helpList.replaceChildren(...topics.map((t) => el('button', { type: 'button', class: 'su-row', 'data-topic': t.id, onclick: () => openHelpTopic(t) }, rowIn(artOf(t), t.title, stepsText(t)))));
+        paintIcons();
+    };
+    const openHelpTopic = (t) => {
+        seen = t.id;
+        openTopic(app, t, {
+            under: () => { sh.close(); supportSheet?.close(); },
+            foot: (one) => [
+                btn('No, send my message', { onclick: () => { one.close(); send.click(); } }),
+                btn('Yes, thank you', { kind: 'pri', onclick: () => { keep(kind, ''); one.close(); sh.close(); app?.showToast?.('✅ Good. Nothing was sent.'); } })]
+        });
+    };
     const picks = el('div', { class: 'su-kinds', role: 'radiogroup', 'aria-label': 'What is it?' });
     const drawPicks = () => picks.replaceChildren(...KINDS.map((k) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(k.key === kind), class: `su-kind${k.key === kind ? ' is-on' : ''}`, onclick: () => { kind = k.key; keep(kind, box.value); drawPicks(); picks.querySelector('.is-on').focus(); } }, [pic(k.ic, 28), el('span', { text: k.label })])));
     const box = el('textarea', { id: 'suText', class: 'tt-input su-text', rows: '4', 'aria-describedby': 'suCount', placeholder: 'Example: the casing amount is not on the PDF' });
     box.value = d?.text || '';
     const count = el('p', { class: 'su-hint', id: 'suCount' });
     const paint = () => { const n = letters(box.value); count.textContent = `Tamil, English or both. ${n.toLocaleString('en-IN')} of ${MAX.toLocaleString('en-IN')} letters.`; count.classList.toggle('is-bad', n > MAX); };
-    box.addEventListener('input', () => { sh.say(''); paint(); keep(kind, box.value); });
+    box.addEventListener('input', () => { sh.say(''); paint(); keep(kind, box.value); clearTimeout(helpT); helpT = setTimeout(drawHelp, 300); });
     const send = big('Send', async () => {
         if (send.disabled) return;
         const bad = textProblem(box.value);
@@ -124,7 +146,7 @@ function openWrite() {
         const text = box.value, user = me();
         send.disabled = true; send.lastChild.textContent = 'Sending…'; box.readOnly = true;
         try {
-            const r = await rpc('drillrig_ticket_send', { p: { kind, text, page: lastPage, version: APP_VERSION, os: osOf(navigator.userAgent) || '', company: getAccess()?.companyId || '' } });
+            const r = await rpc('drillrig_ticket_send', { p: { kind, text, page: lastPage, version: APP_VERSION, os: osOf(navigator.userAgent) || '', company: getAccess()?.companyId || '', ...(seen ? { help: seen } : {}) } });
             if (me() === user) keep(kind, '');
             sh.close();
             app?.showToast?.(`✅ Sent. Your answer comes in Support, My tickets (T-${r?.id}).`);
@@ -135,12 +157,12 @@ function openWrite() {
             send.disabled = false; send.lastChild.textContent = 'Send'; box.readOnly = false;
         }
     });
-    drawPicks(); paint();
+    drawPicks(); paint(); drawHelp();
     const owner = getRole() === 'owner';
     sh.body.append(
         el('p', { class: 'su-q', text: 'What is it?' }), picks,
-        el('label', { class: 'su-q', for: 'suText', text: 'Tell us in your words' }), box, count,
-        el('p', { class: 'su-info', text: `Also sent: business name, your mobile, app version, kind of phone and the last page you used. No customer, no bill, no amount.${owner ? '' : ' The owner of the business can read it too.'}` }),
+        el('label', { class: 'su-q', for: 'suText', text: 'Tell us in your words' }), box, count, help,
+        el('p', { class: 'su-info', text: `Also sent: business name, your mobile, app version, kind of phone, the last page and the Help topic you opened. No customer, no bill, no amount.${owner ? '' : ' The owner of the business can read it too.'}` }),
         send
     );
     return sh;
@@ -220,6 +242,7 @@ function openFromMessage(id) { if (me()) openList(Number(id) || null); else open
 export function initSupport(a) {
     app = a;
     a.openSupport = openSupport;
+    a.writeToUs = (pre) => { const s = openSupport(); if (me()) openWrite(pre); else s.say('To write here, sign in with Google first (Menu, on top). Or call us, or use WhatsApp below.'); };
     // Every way to Support (Menu row, Help guide) opens the popup.
     const view = a.switchSettingsView.bind(a);
     a.switchSettingsView = (id) => (id === 'set-view-support' ? openSupport() : view(id));

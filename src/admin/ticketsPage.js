@@ -42,6 +42,10 @@ export function createTicketsUi({ h, body, rpc, cachedRpc, write, toast, openShe
     async function open(id) {
         let t;
         try { t = await rpc('drillrig_admin_ticket', { p_id: id }); } catch (e) { toast(e.message); return; }
+        // Ready answers (owner, 24 Dec 2026): Help topics that fit the first message. Only fills the box; you send.
+        const help = await import('../features/help/helpMatch.js').catch(() => null); // no signal: the ticket opens without them
+        const seen = t.help ? help?.topicOf(t.help)?.title || t.help : '';
+        const ready = (help?.matchTopics(t.says?.[0]?.text || t.text || '', 3) || []).filter((x) => x.id !== t.help).slice(0, 2);
         const k = kindOf(t.kind);
         const sheet = openSheet({ mono: k.ic, title: `${k.label} #T-${t.id}`, sub: t.business });
         const again = async () => { onChange?.(); await tickets(); await open(id); };
@@ -56,11 +60,26 @@ export function createTicketsUi({ h, body, rpc, cachedRpc, write, toast, openShe
         box.value = kept.get(id) || '';
         const count = h('p', { class: 'note', id: 'tkCount' });
         const paint = () => { kept.set(id, box.value); count.textContent = `${num(letters(box.value))} of ${num(MAX)} letters`; };
-        box.addEventListener('input', paint); paint();
+        box.addEventListener('input', () => { paint(); drawReady(); }); paint();
+        const list = h('div', { class: 'tk-ready' });
+        // In the box = "Used"; a second tap takes it out. What you typed yourself always stays.
+        const without = () => ready.reduce((v, x) => v.replace(help.answerText(x, MAX), ''), box.value).trim();
+        const drawReady = () => list.replaceChildren(...ready.map((x) => {
+            const text = help.answerText(x, MAX), on = box.value.includes(text);
+            const use = () => {
+                const own = without(), next = on ? own : [own, text].filter(Boolean).join('\n\n');
+                if (!on && letters(next) > MAX) { toast('Too long with what you typed. Take some words out first.'); return; }
+                box.value = next; paint(); drawReady(); box.focus(); box.scrollTop = 0;
+            };
+            return h('div', { class: `tk-rr${on ? ' is-on' : ''}`, 'data-topic': x.id }, [slot3d('', help.artOf(x), 28), h('span', {}, [h('strong', { text: x.title }), h('small', { text: help.stepsText(x) })]),
+                h('button', { type: 'button', class: `btn${on ? ' primary' : ''}`, 'aria-label': `${on ? 'Used' : 'Use'}: ${x.title}`, text: on ? 'Used' : 'Use', onclick: use })]);
+        }));
+        drawReady();
         sheet.append(
             h('div', { class: 'tk-talk' }, (t.says || []).map((s) => h('div', { class: `tk-say${s.us ? ' is-us' : ''}` }, [h('b', { text: `${s.us ? 'DrillRig' : who}, ${whenText(s.at)}` }), h('p', { text: s.text })]))),
-            kv([['Last page', pageName(t.page)], ['App', appLine(t)], ['Bills made', num(t.bills)], ['App errors', err ? `${num(err)} in 7 days, last ${when(t.errors.last_at)}: ${t.errors.message}` : 'None in 7 days', true]]),
+            kv([...(seen ? [['Help seen', seen]] : []), ['Last page', pageName(t.page)], ['App', appLine(t)], ['Bills made', num(t.bills)], ['App errors', err ? `${num(err)} in 7 days, last ${when(t.errors.last_at)}: ${t.errors.message}` : 'None in 7 days', true]]),
             segmented(STATES, t.state, (s) => { if (s !== t.state) run('drillrig_admin_ticket_state', { p_id: id, p_state: s }, () => `Now: ${STATES.find((x) => x[0] === s)[1]}`); }, 'tk-seg is-state'),
+            ...(ready.length ? [h('p', { class: 'tk-lbl', text: 'Ready answers' }), list] : []),
             h('label', { class: 'tk-lbl', for: 'tkAnswer', text: 'Your answer (in English)' }), box, count,
             h('button', { type: 'button', class: 'btn primary tk-send', text: 'Send answer', onclick: () => {
                 const bad = textProblem(box.value);

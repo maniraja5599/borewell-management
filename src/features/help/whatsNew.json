@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.122.0",
+        "date": "2026-12-24",
+        "headline": "New Help guide, and Call us",
+        "items": [
+            {
+                "icon": "headphones",
+                "title": "Help while you write to us",
+                "text": "Menu, Support, Write to us: type in Tamil or English and the steps that may help show below. Not OK? Send your message as before."
+            },
+            {
+                "icon": "book-open",
+                "title": "New Help guide",
+                "text": "Short steps with pictures, and what people ask most on top. Search the way you say it: \"pdf varala\"."
+            },
+            {
+                "icon": "phone",
+                "title": "Call us with one tap",
+                "text": "Menu, Help guide, Call us: 83000 30123. We speak Tamil and English."
+            }
+        ]
+    },
+    {
         "version": "2.121.0",
         "date": "2026-12-24",
         "headline": "Notifications, new look",

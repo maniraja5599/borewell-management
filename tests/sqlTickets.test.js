@@ -28,7 +28,7 @@ beforeAll(async () => {
         create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.calls (body) values (body) returning id $$;`);
     for (const [i, u] of [ADM, OWN, STAFF, OTHER, NONE].entries()) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `n${i}@gmail.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0056_tickets.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0056_tickets.sql', '0057_ticket_help.sql', '0057_ticket_help.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     for (const u of [ADM, OWN, OTHER]) { await as(u); co[u] = (await rows(`select * from public.drillrig_my_company('Biz', 'RB')`))[0].company_id; }
     await db.query(`insert into drillrig.member (company_id, user_id, role, display_name) values ($1, $2, 'office', 'Kumar')`, [co[OWN], STAFF]);
@@ -38,6 +38,16 @@ beforeAll(async () => {
 beforeEach(() => db.exec('delete from drillrig.ticket; delete from drillrig.alert_queue;'));
 
 describe('0056 help tickets', () => {
+    it('0057: the Help topic that was opened goes to the super admin only; an older app sends none', async () => {
+        const a = await send(OWN, 'PDF varala', { help: 'whatsapp' }); const b = await send(OWN, 'Another one'); const c = await send(OWN, 'Long one', { help: 'x'.repeat(200) }); const d = await send(OWN, 'Empty one', { help: '' });
+        const seen = async (id) => (await rpc(ADM, 'drillrig_admin_ticket', '$1', [id])).help;
+        expect([await seen(a.id), await seen(b.id), (await seen(c.id)).length, await seen(d.id)]).toEqual(['whatsapp', null, 40, null]);
+        expect((await rpc(ADM, 'drillrig_admin_tickets')).rows.find((r) => r.id === a.id).help).toBe('whatsapp');
+        expect('help' in (await mine(OWN))[0]).toBe(false);
+        await expect(rpc(OWN, 'drillrig_admin_ticket', '$1', [a.id])).rejects.toThrow();
+        const who = (await rows(`select has_function_privilege('anon', 'public.drillrig_ticket_send(jsonb)', 'execute') a, has_function_privilege('authenticated', 'public.drillrig_ticket_send(jsonb)', 'execute') b, has_function_privilege('authenticated', 'drillrig.ticket_row(drillrig.ticket)', 'execute') c`))[0];
+        expect(who).toEqual({ a: false, b: true, c: false });
+    });
     it('the owner and the staff can write; the super admin gets one message on their phone', async () => {
         const a = await send(OWN); const b = await send(STAFF, 'How do I add a pipe?', { kind: 'question' });
         expect([a.ok, b.ok]).toEqual([true, true]);
