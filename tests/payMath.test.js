@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { payQuote, upiLink, cleanUtr, isFounding, rigsToRenew, daysToEnd } from '../src/features/pay/payMath.js';
+import { payQuote, payRows, upiLink, cleanUtr, rigsToRenew, daysToEnd } from '../src/features/pay/payMath.js';
 
 describe('payMath', () => {
     it('no price yet: nothing can be paid', () => {
@@ -9,14 +9,23 @@ describe('payMath', () => {
     });
     it('2 rigs × 6 months, 10% ahead, founding 50%', () => {
         const q = payQuote({ count: 2, months: 6, price: 499, founding: true });
-        expect(q.rows).toEqual([['2 rigs × 6 months × ₹499', 5988], ['Paying ahead · 10% off', -599], ['Founding member · 50% off', -2695]]);
+        expect(payRows(q)).toEqual([['2 rigs × 6 months × ₹499', 5988], ['Paying ahead, 10% off', -599], ['Early user, half price', -2695]]);
         expect(q.total).toBe(2694);
         expect(q.perMonth).toBe(225);
     });
     it('1 rig × 1 month, not founding: full price', () => {
         const q = payQuote({ count: 1, months: 1, price: 499 });
-        expect(q.rows).toHaveLength(1);
+        expect(payRows(q)).toEqual([['Rig fee', 499]]);
         expect(q.total).toBe(499);
+    });
+    it('one coupon (the best one), then My balance, never below zero (the server says the same: sqlReferRupees)', () => {
+        const offers = [{ code: 'FLAT75', kind: 'flat', value: 75 }, { code: 'RIG10', kind: 'percent', value: 10 }];
+        const q = payQuote({ count: 3, months: 6, price: 299, founding: true, offers, balance: 300 });
+        expect(payRows(q)).toEqual([['3 rigs × 6 months × ₹299', 5382], ['Paying ahead, 10% off', -538], ['Early user, half price', -2422], ['Coupon RIG10, 10% off', -242], ['From my balance', -300]]);
+        expect(q).toMatchObject({ total: 1880, left: 0, perMonth: 135 });
+        const one = payQuote({ count: 1, months: 1, price: 299, founding: true, offers, balance: 300 });
+        expect(one).toMatchObject({ coupon: { code: 'FLAT75', off: 75 }, balance: 74, left: 226, total: 0 });
+        expect(payQuote({ count: 1, months: 1, price: 50, offers }).total).toBe(0); // ₹75 off a ₹50 fee
     });
     it('UPI link and UTR', () => {
         const u = upiLink(2694);
@@ -26,11 +35,7 @@ describe('payMath', () => {
         expect(cleanUtr('4345 1234 5678')).toBe('434512345678');
         expect(cleanUtr('12345')).toBe(null);
     });
-    it('founding and reminders', () => {
-        const apr = Date.parse('2027-04-10T10:00:00+05:30');
-        expect(isFounding([], Date.parse('2027-01-01'))).toBe(true);
-        expect(isFounding([{ trial_ends_at: '2027-03-31T18:29:59Z' }], apr)).toBe(true);
-        expect(isFounding([{ trial_ends_at: '2027-05-09T00:00:00Z' }], apr)).toBe(false);
+    it('reminders', () => {
         const now = Date.parse('2027-03-25T10:00:00+05:30');
         const rigs = [{ id: 'a', trial_ends_at: '2027-03-31T18:29:59Z' }, { id: 'b', trial_ends_at: '2027-03-31T18:29:59Z', paid_until: '2027-09-30T18:29:59Z' }, { id: 'c', archived: true, trial_ends_at: '2027-03-26T00:00:00Z' }];
         expect(daysToEnd(rigs[0], now)).toBe(7);

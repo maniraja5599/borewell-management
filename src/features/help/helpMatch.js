@@ -122,7 +122,7 @@ export const ASKS = {
     rigs: 'rig add|rig name change|second rig|rig delete|rig hide|rig colour|vehicle add|vehicle number|insurance date',
     upiqr: 'upi qr|qr code|upi id|qr bill|qr',
     theme: 'app colour|colour change|theme',
-    offers: 'coupon|referral|free days|plan validity|friend refer|plan price',
+    offers: 'coupon|referral|free days|my balance|refer money|plan validity|friend refer|plan price',
     backup: 'backup|new phone|phone lost|phone change|bills missing|data missing|data lost|restore bills|bills lost|google login|all bills missing|second phone',
     install: 'install app|play store|home screen icon|download app|app install',
     reminders: 'notification|reminder|notification missing|reminder time|notification off|insurance reminder|service reminder|popup off',

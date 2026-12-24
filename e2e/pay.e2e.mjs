@@ -5,7 +5,7 @@
 //   node e2e/pay.e2e.mjs                                 (in another)
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, step, freshCompany, finish, rpcStub } = await startHarness('pay');
+const { p, OUT, check, app, step, freshCompany, finish, rpcStub, popupProblems } = await startHarness('pay');
 const R1 = '00000000-0000-4000-8000-00000000aa01';
 const R2 = '00000000-0000-4000-8000-00000000aa02';
 rpcStub('drillrig_my_payments', () => [{ id: 3, rig_ids: [R1], months: 1, amount: 249, utr: '111122223333', status: 'confirmed', created_at: '2026-12-01T10:00:00Z' }]);
@@ -59,5 +59,62 @@ await step('P6 manager: no Pay card, no Pay button', async () => {
     const b = await app(() => !!document.querySelector('.plan-pay'));
     const opened = await app(() => !!window.boreBillApp.openPay?.());
     check('P6 manager: no Pay card, no Pay button', !card && !b && !opened, { card, b, opened });
+});
+
+// The price is on the server only (SQL 0058). With one: the sum, a saved coupon, My balance, and no UPI when they cover everything.
+const plan = { rules: { on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, new_business_days: 30, max: 12 }, me: { done: 0, left: 12, each: 300, next_double: false }, code: 'SRIMK7P2', referrals: [], events: [],
+    coupons: [], offers: [{ code: 'RIG10', kind: 'percent', value: 10 }], balance: { now: 300, list: [] }, plan: { price: 299, founding: true }, referred_by: null, can_enter_referral: false };
+let answer = plan; let quote = null; const sent = [];
+rpcStub('drillrig_my_rewards', () => answer);
+rpcStub('drillrig_pay_quote', () => quote);
+rpcStub('drillrig_submit_payment', (b) => { sent.push(b); return b.p_amount === 0 ? { ok: true, id: 9, paid: true, left: 151 } : { ok: true, id: 8, paid: false, left: 0 }; });
+const sheet = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText.replace(/\s+/g, ' ') || '');
+const press = (re) => app((x) => { const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((y) => new RegExp(x).test(y.innerText)); b?.click(); return !!b; }, re.source);
+async function sizes(name) {
+    for (const w of [360, 411, 430]) {
+        await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(200);
+        const probs = await popupProblems(name);
+        const wide = await app(() => document.documentElement.scrollWidth > innerWidth + 1);
+        check(`${name}: fits at ${w}, nothing overlapping`, !wide && !probs.length, { wide, probs });
+        await p.screenshot({ path: `${OUT}/${name}-${w}.png` });
+    }
+}
+await step('P7 a price: two rigs together, coupon and balance come off, the server says the amount', async () => {
+    await as('owner', 6);
+    quote = { ok: true, price: 299, count: 2, months: 6, full: 3588, ahead: 359, founding: 1615, after: 1614, coupon: { code: 'RIG10', kind: 'percent', value: 10, off: 161 }, balance: 300, left: 0, total: 1153 };
+    await app(() => window.boreBillApp.openPay()); await wait(700);
+    const t = await sheet();
+    check('P7a the sum, line by line', /2 rigs × 6 months × ₹299 ₹3,588 Paying ahead, 10% off − ₹359 Early user, half price − ₹1,615 Coupon RIG10, 10% off − ₹161 From my balance − ₹300 To pay ₹1,153/.test(t) && /Pay ₹1,153 by UPI/.test(t), t);
+    await sizes('pay-sum');
+    await press(/^Pay ₹/); await wait(500);
+    check('P7b UPI step with the same amount', /Pay to DrillRig ₹1,153/.test(await sheet()) && await app(() => /am=1153/.test(document.querySelector('.tt-sheet a.py-go').href)), await sheet());
+    await app(() => { const i = document.getElementById('payUtr'); i.value = '434512345678'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await press(/I have paid/); await wait(500);
+    check('P7c sent once, with the server amount', sent.length === 1 && sent[0].p_amount === 1153 && sent[0].p_utr === '434512345678' && sent[0].p_rigs.length === 2 && /Sent\. Thank you!/.test(await sheet()), sent);
+    await press(/^Done/); await wait(300);
+});
+await step('P8 the price or the balance changed on another phone: nothing is paid with the old amount', async () => {
+    quote = { ...quote, total: 1453, balance: 0 }; answer = plan;
+    await app(() => window.boreBillApp.openPay()); await wait(700);
+    answer = { ...plan, balance: { now: 0, list: [] } };
+    await press(/^Pay ₹1,153/); await wait(700);
+    const t = await sheet();
+    check('P8 says it changed and shows the new sum', /The amount changed\. Check it once more\./.test(t) && /To pay ₹1,453/.test(t) && !/Pay to DrillRig/.test(t), t);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
+});
+await step('P9 the balance covers it: no UPI, no UTR', async () => {
+    answer = { ...plan, offers: [] }; sent.length = 0;
+    await app((R) => window.boreBillApp.openPay({ rigId: R }), R1); await wait(700);
+    await press(/^1 month/); await wait(300);
+    const t = await sheet();
+    check('P9a ₹0 to pay, what is left, one button', /Rig fee ₹299 Early user, half price − ₹150 From my balance − ₹149 To pay ₹0 ₹151 left in My balance/.test(t) && /Use my balance/.test(t) && !/by UPI/.test(t.replace(/Your payments.*/, '')), t);
+    await sizes('pay-balance');
+    await press(/Use my balance/); await wait(600);
+    check('P9b paid at once', sent.length === 1 && sent[0].p_amount === 0 && sent[0].p_utr === null && /Paid 1 rig · 1 month added\. ₹149 came from My balance, ₹151 is left\./.test(await sheet()), { sent, t: await sheet() });
+    await press(/^Done/); await wait(300);
+});
+await step('P10 with a price the Bills card asks to pay, 15 days before the end', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
+    check('P10 card shows', await app(() => { const c = document.getElementById('payCard'); return !!c && !c.hidden; }));
 });
 await finish();

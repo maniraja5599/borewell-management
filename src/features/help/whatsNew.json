@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.123.0",
+        "date": "2026-12-24",
+        "headline": "Refer and earn: ₹300 for each friend",
+        "items": [
+            {
+                "icon": "gift",
+                "title": "₹300 for you, ₹150 for your friend",
+                "text": "Menu, Refer and earn: share your link. After their 6 bills and 10 days the money comes to My balance."
+            },
+            {
+                "icon": "wallet",
+                "title": "My balance",
+                "text": "You cannot withdraw this money. You can use it to buy your DrillRig plan. No end date."
+            },
+            {
+                "icon": "percent",
+                "title": "Coupons work by themselves",
+                "text": "A coupon you save in My plan is taken off your next payment. DrillRig is still free now."
+            }
+        ]
+    },
+    {
         "version": "2.122.0",
         "date": "2026-12-24",
         "headline": "New Help guide, and Call us",

@@ -7,7 +7,7 @@ import { isEarlyAccess, renewLink } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { cachedRewards, loadRewards } from './rewardsStore.js';
+import { cachedRewards, inr, loadRewards } from './rewardsStore.js';
 import { couponBox } from './rewards.js';
 import { EARLY_END as EARLY, dayLabel, planDays, planSummary, rigTill } from './rigPlan.js';
 import { rigSlot } from '../../ui/rigArt.js';
@@ -30,14 +30,13 @@ export function planTileSub(rigs, now) {
     return p.key === 'ended' ? `${p.first.name} ended · renew` : p.key === 'soon' ? `${p.first.name}: ${s(p.days, 'day')} left` : `${p.key === 'free' ? 'Free till' : 'Till'} ${dayLabel(p.till)}`;
 }
 
-const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 function eventRow(e) {
     const on = dayLabel(e.at);
     const [art, title, sub, right] = e.kind === 'friend' ? ['users', `${e.name} joined`, `${on}${e.rigs > 1 ? ` · on ${e.rigs} rigs` : ''}`, `+${s(e.days, 'day')}`]
         : e.kind === 'gift' ? ['gift', `Joining gift from ${e.name}`, on, `+${s(e.days, 'day')}`]
         : e.kind === 'coupon' ? ['percent', `Coupon ${e.name}`, on, `+${s(e.days, 'day')}`]
         : e.kind === 'team' ? ['medal', 'Added by the DrillRig team', on, `+${s(e.days, 'day')}`]
-        : ['wallet', `${e.status === 'pending' ? 'Payment being checked' : 'Paid'}${e.rigs_text ? ` for ${e.rigs_text}` : ''}`, `${on} · ${s(e.months, 'month')}`, inr(e.amount)];
+        : ['wallet', `${e.status === 'pending' ? 'Payment being checked' : 'Paid'}${e.rigs_text ? ` for ${e.rigs_text}` : ''}`, `${on} · ${s(e.months, 'month')}${e.balance ? ` · ${inr(e.balance)} from My balance` : ''}`, inr(e.amount)];
     return el('div', { class: 'rp-ev' }, [slot3d('rp-ic', art, 30), el('span', { class: 'rp-ev-t' }, [el('strong', { text: title }), el('small', { text: sub })]), el('b', { text: right })]);
 }
 
@@ -85,11 +84,14 @@ export function openPlan(app, vehicles = () => []) {
             }), plan.archived.length ? el('p', { class: 'rp-note', text: `Hidden rigs are not counted: ${plan.archived.map((x) => x.name).join(', ')}` }) : null]),
             el('div', { class: 'rp-card' }, [el('h3', { text: 'How you got it' }), ...events.map(eventRow),
                 el('div', { class: 'rp-ev' }, [slot3d('rp-ic', 'gift', 30), el('span', { class: 'rp-ev-t' }, [el('strong', { text: 'Free time for early users' }), el('small', { text: `Till ${dayLabel(EARLY)}` })]), el('b', { text: 'Free' })]),
-                !r && failed ? el('p', { class: 'rp-note', text: 'Free days from friends and payments show here when the phone has internet.' }) : null]),
+                !r && failed ? el('p', { class: 'rp-note', text: 'Free days and payments show here when the phone has internet.' }) : null]),
             el('div', { class: 'rp-card' }, [el('strong', { class: 'rp-t', text: 'When it ends' }), el('p', { text: 'We remind you before it ends. Money is never taken by itself. Your old bills and payments stay open always.' }),
                 el('a', { class: 'plan-details', href: './terms.html#pricing', target: '_blank', rel: 'noopener', text: 'Read more about plans' })]),
+            r?.balance?.now || r?.offers?.length ? el('div', { class: 'rp-card' }, [el('h3', { text: 'Money off your next payment' }),
+                ...(r.offers || []).map((o) => el('div', { class: 'rp-ev' }, [slot3d('rp-ic', 'percent', 30), el('span', { class: 'rp-ev-t' }, [el('strong', { text: `Coupon ${o.code}` }), el('small', { text: 'Taken off by itself, one coupon for one payment' })]), el('b', { text: o.kind === 'percent' ? `${Number(o.value)}%` : inr(o.value) })])),
+                r.balance.now ? el('button', { type: 'button', class: 'rp-ev rp-friend', onclick: () => app?.openBalance?.() }, [slot3d('rp-ic', 'wallet', 30), el('span', { class: 'rp-ev-t' }, [el('strong', { text: 'My balance' }), el('small', { text: 'Used by itself when you pay' })]), el('b', { text: inr(r.balance.now) })]) : null]) : null,
             r ? (coupon ||= couponBox({ app, onDone: refresh })) : null,
-            app?.openRefer && r?.settings?.on !== false ? btn('Get more free days', { kind: bad ? '' : 'pri', cls: 'tt-wide', onclick: go(() => app.openRefer()) }) : null,
+            app?.openRefer && r?.rules?.on !== false ? btn('Refer and earn', { kind: bad ? '' : 'pri', cls: 'tt-wide', onclick: go(() => app.openRefer()) }) : null,
             !bad && pay && !isEarlyAccess() ? pay : null
         ].filter(Boolean));
         if (coupon?.contains(typing)) typing.focus();

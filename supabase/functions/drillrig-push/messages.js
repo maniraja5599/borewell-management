@@ -88,11 +88,13 @@ export function alertMessage(kind, d = {}, a = null) {
         return { title: cut(title, 70), body: cut([d.business, d.step === 'not_yet' ? '' : d.text].filter(Boolean).join(' · '), 180), url: './admin.html#tab=tickets', tag: `ticket-${d.id}`, pic: TICKET_PIC[d.kind] || 'headphones', acts: open('Answer') };
     }
     if (kind === 'ticket_answer') return { title: 'DrillRig answered you', body: cut(d.text || 'Tap to read the answer.', 180), url: `./?ticket=${encodeURIComponent(d.id || '')}`, tag: `ticket-${d.id}`, pic: 'headphones', acts: open('Read') };
-    if (kind === 'refer') {
-        const days = `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
-        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills${d.use_days > 0 ? ` and use DrillRig for ${d.use_days} days` : ''}, you both get free days.`]
-            : d.step === 'done' ? [Number(d.days) > 0 ? `You got ${days}` : `${d.name} finished`, Number(d.days) > 0 ? `${d.name} made their first bills. Tap to see your plan date.` : 'You reached this year\'s limit of friends.']
-            : [`You got ${days}`, `You joined through ${d.name} and made your first bills.`];
+    if (kind === 'refer') { // rupees since SQL 0058 (24 Dec 2026); days only for somebody who joined before that
+        const money = Number(d.rupees) > 0;
+        const got = money ? rupee(d.rupees) : `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
+        const some = money || Number(d.days) > 0;
+        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills${d.use_days > 0 ? ` and use DrillRig for ${d.use_days} days` : ''}, you get ${money ? `${got} off your plan` : 'your gift'}.`]
+            : d.step === 'done' ? [some ? `You got ${got}` : `${d.name} finished`, some ? `${d.name} made their first bills. ${money ? 'It is in My balance: use it to buy your DrillRig plan. It cannot be withdrawn.' : 'Tap to see your plan date.'}` : 'You reached this year\'s limit of friends.']
+            : [`You got ${got}`, `You joined through ${d.name} and made your first bills.${money ? ' It is in My balance.' : ''}`];
         return { title: cut(m[0], 70), body: cut(m[1], 180), url: './?refer=1', tag: `refer-${d.step}-${d.name}`, pic: 'gift' };
     }
     if (kind === 'ask' && a) {

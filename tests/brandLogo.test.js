@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitWord, isLightColour } from '../src/ui/brandLogo.js';
+import { splitWord, isLightColour, isSolid } from '../src/ui/brandLogo.js';
 
 describe('"DrillRig" shows as the logo', () => {
     it('finds the word, with its dot', () => {
@@ -14,5 +14,12 @@ describe('"DrillRig" shows as the logo', () => {
         expect(isLightColour('rgb(17, 24, 39)')).toBe(false);
         expect(isLightColour('rgb(107, 114, 128)')).toBe(false);
         expect(isLightColour('')).toBe(false);
+    });
+    it('only a background one cannot see through decides', () => {
+        expect(isSolid('rgb(255, 255, 255)')).toBe(true);
+        expect(isSolid('rgba(6, 78, 59, 0.9)')).toBe(true);
+        expect(isSolid('rgba(255, 255, 255, 0.12)')).toBe(false);
+        expect(isSolid('rgba(0, 0, 0, 0)')).toBe(false);
+        expect(isSolid('')).toBe(false);
     });
 });

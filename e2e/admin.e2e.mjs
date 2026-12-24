@@ -76,8 +76,14 @@ const MOCK = {
     ],
     drillrig_admin_payments: [
         { id: 7, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }, { id: 'r2', name: 'Rig 2', paid_until: null }],
-          months: 6, amount: 2694, utr: '434512345678', status: 'pending', by_email: 'anand@example.com', created_at: iso(-0.1) }
+          months: 6, amount: 2694, utr: '434512345678', status: 'pending', by_email: 'anand@example.com', created_at: iso(-0.1),
+          due: 2700, balance_used: 300, parts: { coupon: { code: 'RIG10', off: 242 }, balance: 300 } }
     ],
+    drillrig_admin_referrals: { settings: { referrals_on: true, referrer_rupees: 300, referee_rupees: 150, min_bills: 6, min_days: 10, new_business_days: 30, max_rewards: 12 },
+        rows: [{ id: 1, status: 'rewarded', at: iso(-12), decided_at: iso(-1), referrer_rupees: 300, referee_rupees: 150, referrer_days: 0, referee_days: 0, need_bills: 6, referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Ravi Borewells', referred_bills: 9 },
+            { id: 2, status: 'pending', at: iso(-2), referrer_rupees: 0, referee_rupees: 150, referrer_days: 0, referee_days: 0, need_bills: 6, free_from: iso(8), referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Selvam Drillers', referred_bills: 2 }],
+        top: [{ id: COMPANY.id, name: COMPANY.name, count: 2, rewarded: 1, rupees: 300, days: 0 }] },
+    drillrig_admin_reward_settings: { ok: true },
     drillrig_admin_coupons: [
         { id: 'c1', code: 'FREE30', kind: 'days', value: 30, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 },
         { id: 'c2', code: 'ANAND10', kind: 'percent', value: 10, bonus_days: 15, for_company: COMPANY.id, for_company_name: COMPANY.name, per_business: 1, min_rigs: 1, active: true, ends_at: iso(30), uses: 0 }
@@ -292,7 +298,12 @@ const pt = await app(() => ({ t: document.body.innerText, badge: document.queryS
 check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '1', pt);
 await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm ·/.test(b.textContent))?.click()); await wait(500);
 check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
+check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10 ₹242, Their balance ₹300/.test(pt.t), pt.t.slice(0, 900));
 await shot('phone-tab-payments');
+await p.goto(`${BASE}/admin.html#tab=referrals`, { waitUntil: 'networkidle0' }); await wait(600);
+const rt = await app(() => ({ t: document.body.innerText, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
+check('referrals in rupees: rules, given, one row each', /Referrer gets \(₹\)/.test(rt.t) && /₹450 given/.test(rt.t) && /Rewarded \+₹300/.test(rt.t) && /₹300 earned/.test(rt.t) && !/days given|days earned/.test(rt.t) && !rt.wide, rt.t.slice(0, 1500));
+await shot('phone-tab-referrals');
 // Home, Menu, Usage (0040): bottom bar on a phone, side menu on a computer.
 const at = async (tab) => { await p.goto('about:blank'); await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600); };
 const text = () => app(() => document.getElementById('root').innerText);

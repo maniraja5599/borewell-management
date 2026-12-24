@@ -22,12 +22,29 @@ export function splitWord(text) {
     return out;
 }
 
-/** A light text colour (white-ish) means a dark background: use the light logo. (pure) */
+/** A light colour (white-ish). Light text means a dark background: use the light logo. (pure) */
 export function isLightColour(rgb) {
     const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(rgb || '');
     if (!m) return false;
     const [r, g, b] = m.slice(1, 4).map(Number);
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62;
+}
+
+/** A background one cannot see through (more than 60 %). (pure) */
+export function isSolid(rgb) {
+    const m = /^rgba?\(([^)]+)\)$/.exec(rgb || '');
+    const n = m ? m[1].split(/[\s,/]+/).map(Number) : [];
+    return n.length >= 3 && (n[3] ?? 1) > 0.6;
+}
+
+/** Is this place dark? The nearest plain background decides; over a picture or a gradient, the text colour does. */
+function onDark(e) {
+    for (let p = e; p; p = p.parentElement) {
+        const { backgroundImage, backgroundColor } = getComputedStyle(p);
+        if (backgroundImage !== 'none') break;
+        if (isSolid(backgroundColor)) return !isLightColour(backgroundColor);
+    }
+    return isLightColour(getComputedStyle(e).color);
 }
 
 function skip(node) {
@@ -59,7 +76,7 @@ function swapText(t) {
     if (!parent) return;
     const pieces = splitWord(t.nodeValue);
     if (!pieces.some((p) => p.logo)) return; // leaving the text alone also keeps the observer quiet
-    const light = isLightColour(getComputedStyle(parent).color);
+    const light = onDark(parent);
     const frag = document.createDocumentFragment();
     for (const piece of pieces) frag.append(typeof piece === 'string' ? document.createTextNode(piece) : logoEl(piece.text, light));
     t.replaceWith(frag);

@@ -1,11 +1,11 @@
-// The server's numbers for "Refer and earn", "My plan" and the refer line on Home (SQL 0044,
-// drillrig_my_rewards). Kept on the phone, so Menu and Home show the last known numbers at once
+// The server's numbers for "Refer and earn", "My balance", "My plan", the Pay page and the refer line on Home
+// (drillrig_my_rewards, SQL 0058: rupees; before that it was days). Kept on the phone, so Menu and Home show the last known numbers at once
 // and without internet. Owners only. Nothing here touches bills.
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess } from '../../cloud/access.js';
 import { storage } from '../../data/storage.js';
 
-const KEY = 'drillrig_rewards_v1';
+const KEY = 'drillrig_rewards_v2'; // v1 held days
 const FRESH_MS = 6 * 3600e3;
 let running = null;
 let failedAt = 0; // no signal or an older server: not asked again on every repaint
@@ -50,17 +50,20 @@ export async function loadRewards({ force = false } = {}) {
     return p;
 }
 
-/** Days on each rig for one friend: the same sum as drillrig.refer_days (SQL 0044). */
-export const referDays = (base, rigs) => { const n = Math.max(1, rigs); return Math.ceil((base * (n + 2)) / (3 * n)); };
+/** Rupees a rig costs for a month, or null while it is not decided (the server is the only place that knows it). */
+export const planPrice = () => cachedRewards()?.plan?.price || null;
+export const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
 /** Whole days until the days since joining are enough (0 = over, or an older server). Owner, 23 Dec 2026: 10 days. */
 export const waitDays = (x, now = Date.now()) => { const t = Date.parse(x?.from || ''); return Number.isFinite(t) ? Math.max(0, Math.ceil((t - now) / 864e5)) : 0; };
 /** Bills this friend has to make: the promise they joined with. */
-export const needOf = (x, r) => x?.need || r?.settings?.min_bills || 6;
+export const needOf = (x, r) => x?.need || r?.rules?.min_bills || 6;
 
-/** The friend closest to the finish: { x, left } or null. */
-export function nextFriend(r) {
-    const w = (r?.referrals || []).filter((x) => x.status === 'pending').map((x) => ({ x, left: Math.max(0, needOf(x, r) - (x.bills || 0)) }))
-        .sort((a, b) => a.left - b.left || waitDays(a.x) - waitDays(b.x));
-    return w[0] || null;
+/** Friends who are not finished, closest first: [{ x, left (bills), money }]. The 3rd, 5th and 10th who finishes gives double; past the yearly limit nothing. */
+export function onTheWay(r) {
+    if (!r?.me || !r.rules) return [];
+    return (r.referrals || []).filter((x) => x.status === 'pending').map((x) => ({ x, left: Math.max(0, needOf(x, r) - (x.bills || 0)) }))
+        .sort((a, b) => a.left - b.left || waitDays(a.x) - waitDays(b.x))
+        .map((f, i) => ({ ...f, money: i >= r.me.left ? 0 : r.rules.you * ([3, 5, 10].includes(r.me.done + 1 + i) ? 2 : 1) }));
 }
+export const nextFriend = (r) => onTheWay(r)[0] || null;

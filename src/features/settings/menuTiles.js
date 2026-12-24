@@ -18,7 +18,7 @@ import { supported as prSupported, allowed as prAllowed, KEY as PR_KEY, hourText
 import { buildPlanCard } from './planCard.js';
 import { planTileSub } from '../team/planPage.js';
 import { canRefer } from '../team/referPage.js';
-import { cachedRewards, loadRewards } from '../team/rewardsStore.js';
+import { cachedRewards, inr, loadRewards } from '../team/rewardsStore.js';
 import { moneyTileSub } from '../money/moneyUI.js';
 import { stockTileSub, canSeeStock } from '../stock/stockHub.js';
 import { inviteTile } from '../onboarding/playInvite.js';
@@ -140,12 +140,12 @@ export function initMenuTiles(app) {
         }
         // Reports (owner, 23 Dec 2026): every list as Excel or PDF. After the first bill, so a new user's Menu stays short.
         if (app.openReports && canReports() && (app.history || []).length) tiles.push(tile('file-text', 'is-blue', 'Reports', 'Bills, expenses, dealers · Excel, PDF', () => app.openReports()));
-        // My plan, Refer and earn (owner, 22 Dec 2026): how long it is valid, and free days for friends.
+        // My plan, Refer and earn (owner, 22 Dec 2026): how long it is valid, and money off for friends (rupees since 24 Dec 2026).
         if (getRole() === 'owner' && hasRigs() && app.openPlan) tiles.push(tile('star', 'is-amber', 'My plan', planTileSub(), () => app.openPlan()));
         if (canRefer() && app.openRefer) {
             loadRewards().catch(() => { /* no signal: the words without a number */ });
-            const d = cachedRewards()?.me?.days;
-            tiles.push(tile('gift', 'is-purple', 'Refer and earn', d ? `${d} days for each friend` : 'Free days for each friend', () => app.openRefer()));
+            const b = cachedRewards();
+            tiles.push(tile('gift', 'is-purple', 'Refer and earn', b?.balance?.now ? `${inr(b.balance.now)} in My balance` : b?.rules ? `${inr(b.rules.you)} for each friend` : 'Money off for each friend', () => app.openRefer()));
         }
         if (prSupported() && prAllowed()) {
             const pr = (() => { try { return JSON.parse(localStorage.getItem(PR_KEY) || '{}'); } catch { return {}; } })();

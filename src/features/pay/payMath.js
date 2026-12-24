@@ -1,33 +1,44 @@
 // 2 Charging, option A (owner, 13 Dec 2026): what an owner pays for some rigs and months.
-// Pure. The price lives in src/config/plans.js (null = not decided yet: nothing can be paid).
-// Founding members (joined during Free Early Access) keep EARLY_ACCESS.foundingDiscountPct off.
-import { PLANS, EARLY_ACCESS, isEarlyAccess } from '../../config/plans.js';
+// Pure. The price, "early user", saved coupons and My balance come from the server (rewardsStore.js, SQL 0058); no
+// price = not decided yet: nothing can be paid. The server works out the same sum itself (drillrig.pay_sum) and only
+// its answer counts; tests/sqlReferRupees.test.js keeps the two equal.
+import { PLANS, EARLY_ACCESS } from '../../config/plans.js';
 
-/** Founding member: still in Early Access, or a rig whose trial ended by 30 April 2027 (joined by ~31 March). */
-export function isFounding(rigs = [], now = Date.now()) {
-    if (isEarlyAccess(now)) return true;
-    const limit = Date.parse('2027-04-30T23:59:59+05:30');
-    return rigs.some((r) => Date.parse(r?.trial_ends_at || '') <= limit);
-}
+const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
+const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** Rupees one saved coupon takes off `amount`. */
+const couponOff = (o, amount) => Math.min(amount, Math.round(o.kind === 'percent' ? (amount * o.value) / 100 : Number(o.value)));
 
 /**
- * The bill for `count` rigs × `months`: { ok, price, rows: [[label, amount]], total, perMonth } or
- * { ok: false, reason } when the price is not set or nothing is chosen.
+ * The bill for `count` rigs × `months`: { ok, price, rows: [[label, amount]], after (before coupon and balance), coupon,
+ * balance, left, total, perMonth } or { ok: false, reason } when the price is not set or nothing is chosen.
+ * offers: [{ code, kind: 'percent' | 'flat', value }], oldest first. One coupon for one payment: the one that takes off the most.
  */
-export function payQuote({ count, months, price = PLANS.pricePerRigMonthlyInr, founding = false, periods = PLANS.periods }) {
+export function payQuote({ count, months, price = null, founding = false, offers = [], balance = 0 }) {
     if (!(price > 0)) return { ok: false, reason: 'price' };
     if (!(count > 0)) return { ok: false, reason: 'rigs' };
-    const p = periods.find((x) => x.months === months);
+    const p = PLANS.periods.find((x) => x.months === months);
     if (!p) return { ok: false, reason: 'months' };
     const full = count * months * price;
     const ahead = Math.round((full * p.offPct) / 100);
-    const afterAhead = full - ahead;
-    const found = founding ? Math.round((afterAhead * EARLY_ACCESS.foundingDiscountPct) / 100) : 0;
-    const total = afterAhead - found;
-    const rows = [[`${count} rig${count === 1 ? '' : 's'} × ${months} month${months === 1 ? '' : 's'} × ₹${price.toLocaleString('en-IN')}`, full]];
-    if (ahead) rows.push([`Paying ahead · ${p.offPct}% off`, -ahead]);
-    if (found) rows.push([`Founding member · ${EARLY_ACCESS.foundingDiscountPct}% off`, -found]);
-    return { ok: true, price, rows, total, perMonth: Math.round(total / months / count) };
+    const found = founding ? Math.round(((full - ahead) * EARLY_ACCESS.foundingDiscountPct) / 100) : 0;
+    const after = full - ahead - found;
+    const best = offers.map((o) => ({ ...o, off: couponOff(o, after) })).reduce((a, b) => (b.off > (a?.off || 0) ? b : a), null);
+    const use = Math.min(Math.max(balance, 0), after - (best?.off || 0));
+    return { ok: true, price, count, months, full, ahead, founding: found, after, coupon: best, balance: use, left: balance - use, total: after - (best?.off || 0) - use, perMonth: Math.round(after / months / count) };
+}
+
+/** The lines of the sum, for a quote of payQuote() or of the server. */
+export function payRows(q) {
+    const c = q.coupon;
+    return [
+        [q.count === 1 && q.months === 1 ? 'Rig fee' : `${s(q.count, 'rig')} × ${s(q.months, 'month')} × ${inr(q.price)}`, q.full],
+        q.ahead ? [`Paying ahead, ${PLANS.periods.find((x) => x.months === q.months)?.offPct}% off`, -q.ahead] : null,
+        q.founding ? [EARLY_ACCESS.foundingDiscountPct === 50 ? 'Early user, half price' : `Early user, ${EARLY_ACCESS.foundingDiscountPct}% off`, -q.founding] : null,
+        c ? [`Coupon ${c.code}, ${c.kind === 'percent' ? `${Number(c.value)}%` : inr(Number(c.value))} off`, -c.off] : null,
+        q.balance ? ['From my balance', -q.balance] : null
+    ].filter(Boolean);
 }
 
 /** The UPI app link (GPay / PhonePe / Paytm open it). */

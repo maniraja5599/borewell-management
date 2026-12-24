@@ -1,4 +1,5 @@
 // Refer and earn, My plan and the 8 PM message (supabase/drillrig/0044_refer_and_plan.sql) on real Postgres (PGlite).
+// The rules as they were in days (up to 0055); rupees since 0058 are in sqlReferRupees.test.js.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -39,7 +40,7 @@ beforeAll(async () => {
         create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
         insert into auth.users (id, email) values ('${BIG}', 'big@x.com');
     `);
-    const files = readdirSync(dir).filter((f) => /^00\d\d_.*\.sql$/.test(f) && f !== '0002_soft_delete_and_size_limit.sql').sort();
+    const files = readdirSync(dir).filter((f) => /^00\d\d_.*\.sql$/.test(f) && f < '0058' && f !== '0002_soft_delete_and_size_limit.sql').sort();
     for (const f of files) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
     await as(BIG);
     big = (await one(`select * from public.drillrig_my_company('Sri Murugan Borewells', 'SM')`)).company_id;

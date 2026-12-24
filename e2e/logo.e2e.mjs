@@ -54,4 +54,12 @@ await step('L3 a toast with DrillRig shows the logo; typing boxes stay words', a
     check('L3b company-name box keeps plain text', !/dr-logo/.test(box), box);
 });
 
+await step('L4 sign-in page: "Drill" is dark on the white part, light on the green part', async () => {
+    await app(() => { localStorage.clear(); }); await p.reload({ waitUntil: 'networkidle0' }); await wait(1500);
+    const l = await app(() => [...document.querySelectorAll('.signin-gate .dr-logo')].map((e) => [e.parentElement.className || e.parentElement.parentElement.className, e.querySelector('img').getAttribute('src')]));
+    const v = l.find(([c]) => c === 'sg-version');
+    check('L4 the version line has the dark logo', v?.[1] === 'drillrig_mark.webp' && l.every(([, s]) => s === 'drillrig_mark.webp'), l);
+    await app(() => document.querySelector('.sg-version').scrollIntoView({ block: 'end' })); await p.screenshot({ path: `${OUT}/logo-signin.png` });
+});
+
 await finish();

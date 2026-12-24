@@ -1363,7 +1363,7 @@ async function payments() {
     const decide = async (p, ok) => {
         try {
             const r = await write('drillrig_admin_confirm_payment', { p_id: p.id, p_ok: ok, p_note: ok ? 'UTR checked' : 'UTR not found' });
-            toast(ok ? `Confirmed · ${r.rigs} rig${r.rigs === 1 ? '' : 's'} paid ${p.months} month${p.months === 1 ? '' : 's'}` : 'Marked not found');
+            toast(ok ? `Confirmed · ${r.rigs} rig${r.rigs === 1 ? '' : 's'} paid ${p.months} month${p.months === 1 ? '' : 's'}` : Number(p.balance_used) || p.parts?.coupon ? 'Marked not found. Their coupon and balance went back' : 'Marked not found');
             paintTabBadges(); go('payments');
         } catch (e) { toast(e.message); }
     };
@@ -1372,7 +1372,9 @@ async function payments() {
     const item = (p) => h('div', { class: 'pay-row' }, [
         h('div', { class: 'pay-top' }, [h('strong', { text: inr(p.amount) }), h('span', { class: `chip ${p.status === 'confirmed' ? 'ok' : p.status === 'rejected' ? 'bad' : 'warn'}`, text: p.status === 'pending' ? 'To check' : p.status === 'confirmed' ? 'Confirmed' : 'Not found' })]),
         kv([['Business', h('button', { type: 'button', class: 'link', text: p.company_name, onclick: () => openBusiness(p.company_id) })],
-            ['UTR', h('span', { class: 'pay-utr' }, [h('strong', { text: p.utr }), copyBtn(p.utr)])],
+            ['UTR', p.utr ? h('span', { class: 'pay-utr' }, [h('strong', { text: p.utr }), copyBtn(p.utr)]) : 'None: coupon and balance paid it'],
+            ['To pay was', p.due == null || p.due === p.amount ? null : h('strong', { class: 'pay-diff', text: `${inr(p.due)}, they say ${inr(p.amount)}` })],
+            ['Taken off', [p.parts?.coupon ? `Coupon ${p.parts.coupon.code} ${inr(p.parts.coupon.off)}` : '', Number(p.balance_used) ? `Their balance ${inr(p.balance_used)}` : ''].filter(Boolean).join(', ') || null],
             ['Rigs', (p.rigs || []).map((g) => `${g.name}${g.paid_until ? ` (paid till ${day(g.paid_until)})` : ''}`).join(', ')],
             ['Months', num(p.months)], ['Sent by', p.by_email], ['Sent', when(p.created_at)], ['Decided', p.decided_at ? when(p.decided_at) : null], ['Note', p.note]]),
         p.status === 'pending' ? h('div', { class: 'act-row' }, [
@@ -1392,7 +1394,7 @@ async function referrals() {
     const s = r.settings || {};
     const numIn = (v, min, max) => h('input', { type: 'number', min, max, value: v });
     const on = h('input', { type: 'checkbox', checked: !!s.referrals_on });
-    const inputs = { referrer_days: numIn(s.referrer_days, 0, 365), referee_days: numIn(s.referee_days, 0, 365), min_bills: numIn(s.min_bills, 0, 1000), min_days: numIn(s.min_days ?? 0, 0, 365),
+    const inputs = { referrer_rupees: numIn(s.referrer_rupees ?? 0, 0, 10000), referee_rupees: numIn(s.referee_rupees ?? 0, 0, 10000), min_bills: numIn(s.min_bills, 0, 1000), min_days: numIn(s.min_days ?? 0, 0, 365),
         new_business_days: numIn(s.new_business_days, 1, 365), max_rewards: numIn(s.max_rewards, 0, 1000) };
     const settings = h('form', { class: 'card', onsubmit: async (e) => {
         e.preventDefault();
@@ -1404,8 +1406,8 @@ async function referrals() {
     } }, [
         h('div', { class: 'card-head' }, [h('h2', { text: 'Referral rules' }), h('label', { class: 'check' }, [on, h('span', { text: 'Referrals on' })])]),
         h('div', { class: 'form-grid' }, [
-            field('Referrer gets (days)', inputs.referrer_days, 'With 1 working rig. More rigs share it: at 30, 2 rigs get 20 each, 3 get 17, 4 get 15. Friend 3, 5 and 10 give double'),
-            field('New business gets (days)', inputs.referee_days, 'Added after the bills below (0 = nothing)'),
+            field('Referrer gets (₹)', inputs.referrer_rupees, 'off the rig fee, the same for 1 rig or 10. Friend 3, 5 and 10 give double'),
+            field('New business gets (₹)', inputs.referee_rupees, 'off its rig fee, after the bills below (0 = nothing). Friends who joined earlier keep what they were told'),
             field('Both get them after', inputs.min_bills, 'real bills of the new business, on 2 or more days'),
             field('and after (days)', inputs.min_days, 'since the new business joined. Friends who joined earlier keep the old rule'),
             field('Code can be entered within', inputs.new_business_days, 'days of the new business joining'),
@@ -1415,7 +1417,8 @@ async function referrals() {
             h('span', { class: 'note', text: 'Each business finds its code in Menu → Refer and earn. Link: drillrig.in/?ref=CODE' })])
     ]);
     const rows = r.rows || [];
-    const refChip = (x) => chip(x.status === 'rewarded' ? 'free' : x.status === 'pending' ? 'paid' : 'ended', x.status === 'rewarded' ? `Rewarded +${x.referrer_days}d` : x.status === 'pending' ? 'Waiting' : 'Rejected');
+    const gave = (money, days) => (Number(money) ? inr(money) : Number(days) ? `${num(days)} days` : inr(0)); // days: before 24 Dec 2026
+    const refChip = (x) => chip(x.status === 'rewarded' ? 'free' : x.status === 'pending' ? 'paid' : 'ended', x.status === 'rewarded' ? `Rewarded +${gave(x.referrer_rupees, x.referrer_days)}` : x.status === 'pending' ? 'Waiting' : 'Rejected');
     function refSheet(x) {
         const decide = async (approve) => { try { await write('drillrig_admin_referral_decide', { p_id: x.id, p_approve: approve }); toast(approve ? 'Approved' : 'Rejected'); closeSheet(); go('referrals'); } catch (e) { toast(e.message); } };
         openSheet({
@@ -1426,8 +1429,8 @@ async function referrals() {
                 kv([['New business', h('button', { type: 'button', class: 'link', text: x.referred, onclick: () => openBusiness(x.referred_id) })],
                     ['Referred by', h('button', { type: 'button', class: 'link', text: x.referrer, onclick: () => openBusiness(x.referrer_id) })],
                     ['When', `${when(x.at)} · ${full(x.at)}`, true], ['Bills made', `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(x.need_bills ?? s.min_bills)} needed` : ''}`],
-                    ['Days given from', x.status === 'pending' && x.free_from ? full(x.free_from) : '—'],
-                    ['Referrer got', Number(x.referrer_days) ? `${num(x.referrer_days)} days` : '—'], ['New business got', Number(x.referee_days) ? `${num(x.referee_days)} days` : '—'],
+                    ['Given from', x.status === 'pending' && x.free_from ? full(x.free_from) : '—'],
+                    ['Referrer got', x.status === 'rewarded' ? gave(x.referrer_rupees, x.referrer_days) : '—'], [x.status === 'rewarded' ? 'New business got' : 'New business will get', x.status === 'rejected' ? '—' : gave(x.referee_rupees, x.referee_days)],
                     ['Note', x.note, true]])
             ]
         });
@@ -1439,8 +1442,8 @@ async function referrals() {
         item: (x) => rowItem({ name: x.referred, title: x.referred, sub: `referred by ${x.referrer}`,
             meta: `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(x.need_bills ?? s.min_bills)}` : ''} bills${x.note ? ` · ${x.note}` : ''}`,
             side: [refChip(x), timeTag(x.at)], onOpen: () => refSheet(x) }),
-        csv: { name: 'referrals', head: ['New business', 'Referred by', 'When', 'Bills', 'Status', 'Referrer days', 'New business days'],
-            line: (x) => [x.referred, x.referrer, ymd(x.at), x.referred_bills, x.status, x.referrer_days, x.referee_days] }
+        csv: { name: 'referrals', head: ['New business', 'Referred by', 'When', 'Bills', 'Status', 'Referrer rupees', 'New business rupees'],
+            line: (x) => [x.referred, x.referrer, ymd(x.at), x.referred_bills, x.status, x.referrer_rupees, x.status === 'rewarded' ? x.referee_rupees : 0] }
     });
     view.set(rows);
     const top = r.top || [];
@@ -1448,12 +1451,12 @@ async function referrals() {
         h('div', { class: 'tiles' }, [
             statTile('Referrals', num(rows.length), null, 'gift', 'green'),
             statTile('Waiting', num(rows.filter((x) => x.status === 'pending').length), `until ${num(s.min_bills)} bills`, 'clock', 'amber'),
-            statTile('Rewarded', num(rows.filter((x) => x.status === 'rewarded').length), `${num(rows.reduce((t, x) => t + Number(x.referrer_days || 0), 0))} days given`, 'gift', 'violet')
+            statTile('Rewarded', num(rows.filter((x) => x.status === 'rewarded').length), `${inr(rows.reduce((t, x) => t + (x.status === 'rewarded' ? Number(x.referrer_rupees || 0) + Number(x.referee_rupees || 0) : 0), 0))} given`, 'gift', 'violet')
         ]),
         settings,
         h('div', { class: 'card' }, [view.el]),
         top.length ? h('div', { class: 'card' }, [h('h2', { text: 'Top referrers' }), rowsOf(top.map((t) => rowItem({ name: t.name, title: t.name,
-            sub: `${num(t.count)} referred · ${num(t.rewarded)} rewarded`, side: [h('small', { class: 'rw-time', text: `${num(t.days)} days earned` })], onOpen: () => openBusiness(t.id) })))]) : ''
+            sub: `${num(t.count)} referred · ${num(t.rewarded)} rewarded`, side: [h('small', { class: 'rw-time', text: `${inr(t.rupees)} earned` })], onOpen: () => openBusiness(t.id) })))]) : ''
     );
 }
 

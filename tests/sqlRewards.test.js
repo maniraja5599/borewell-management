@@ -109,17 +109,17 @@ describe('0021 coupons', () => {
 });
 
 describe('0021 referrals', () => {
-    it('a new business uses a code; the referrer gets days once the referee has made enough bills', async () => {
+    it('a new business uses a code; the referrer gets money once the referee has made enough bills', async () => {
         await as(ADMIN);
-        await rpc('drillrig_admin_reward_settings', '$1::jsonb', [JSON.stringify({ referrer_days: 30, referee_days: 15, min_bills: 1, min_days: 0 })]);
+        await rpc('drillrig_admin_reward_settings', '$1::jsonb', [JSON.stringify({ referrer_rupees: 300, referee_rupees: 150, min_bills: 1, min_days: 0 })]);
         await as(OWNER);
         const mine = await rpc('drillrig_my_rewards', '$1', [murugan]);
         expect(mine.code).toMatch(/^SRIM[A-Z0-9]{4}$/);
         await as(OWNER3);
         const refereeBefore = await validUntil(kaveri);
         const r = await rpc('drillrig_use_referral', '$1, $2', [kaveri, mine.code.toLowerCase()]);
-        expect(r).toMatchObject({ ok: true, referrer: 'Sri Murugan Borewells', days: 15 });
-        expect(Math.round((await validUntil(kaveri) - refereeBefore) / DAY)).toBe(0); // 0044: both get the days after the friend's bills
+        expect(r).toMatchObject({ ok: true, referrer: 'Sri Murugan Borewells', rupees: 150 });
+        expect(Math.round((await validUntil(kaveri) - refereeBefore) / DAY)).toBe(0); // 0044: both get it after the friend's bills
         expect((await rpc('drillrig_use_referral', '$1, $2', [kaveri, mine.code])).error).toMatch(/already saved/);
 
         await as(OWNER);
@@ -130,10 +130,10 @@ describe('0021 referrals', () => {
         await db.query(`select public.drillrig_push($1, $2::jsonb)`, [kaveri, JSON.stringify([{ kind: 'bill', id: 'k1', data: { id: 'k1', billNo: 'KR-1', snapshot: { docType: 'INVOICE', grandTotal: 1000 } } }])]);
         await as(OWNER);
         again = await rpc('drillrig_my_rewards', '$1', [murugan]);
-        expect(again.referrals[0]).toMatchObject({ status: 'rewarded', days: 30 });
-        expect(again.earned_days).toBe(30);
-        expect(Math.round((await validUntil(murugan) - referrerBefore) / DAY)).toBe(30);
-        expect(Math.round((await validUntil(kaveri) - refereeBefore) / DAY)).toBe(15);
+        expect(again.referrals[0]).toMatchObject({ status: 'rewarded', rupees: 300 });
+        expect(again.balance.now).toBe(300);
+        expect(await validUntil(murugan)).toBe(referrerBefore); // 0058: rupees, no days
+        expect(await validUntil(kaveri)).toBe(refereeBefore);
     });
 
     it('own code, old businesses and wrong codes are refused', async () => {
@@ -150,9 +150,9 @@ describe('0021 referrals', () => {
     it('admin lists referrals and settings', async () => {
         await as(ADMIN);
         const r = await rpc('drillrig_admin_referrals');
-        expect(r.settings).toMatchObject({ referrer_days: 30, referee_days: 15, min_bills: 1 });
+        expect(r.settings).toMatchObject({ referrer_rupees: 300, referee_rupees: 150, min_bills: 1 });
         expect(r.rows[0]).toMatchObject({ referrer: 'Sri Murugan Borewells', referred: 'Kaveri Rigs', status: 'rewarded', referred_bills: 1 });
-        expect(r.top[0]).toMatchObject({ name: 'Sri Murugan Borewells', count: 1, rewarded: 1, days: 30 });
+        expect(r.top[0]).toMatchObject({ name: 'Sri Murugan Borewells', count: 1, rewarded: 1, rupees: 300 });
     });
 });
 
