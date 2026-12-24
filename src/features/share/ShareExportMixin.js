@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { cloneDrawn } from '../../ui/clonePaper.js';
 import { bataNote, depthText, plainRange, slabGroups } from '../../core/bores.js';
 import { billFooterEnquiryLink } from '../../config/plans.js';
 import { gstLines, isTaxInvoice, posText } from '../../core/gstTax.js';
@@ -464,12 +465,7 @@ export class ShareExportMixin {
             cloneHost.style.left = '-9999px';
             cloneHost.style.top = '0';
             cloneHost.style.zIndex = '-1';
-            const clonedCard = card.cloneNode(true);
-            // cloneNode copies a <canvas> empty: draw the UPI QR into the copy too.
-            card.querySelectorAll('canvas').forEach((src, i) => {
-                const dst = clonedCard.querySelectorAll('canvas')[i];
-                try { dst?.getContext('2d')?.drawImage(src, 0, 0); } catch { /* leave it blank */ }
-            });
+            const clonedCard = cloneDrawn(card); // with the UPI QR
             cloneHost.appendChild(clonedCard);
             document.body.appendChild(cloneHost);
 
@@ -570,12 +566,7 @@ export class ShareExportMixin {
             cloneHost.style.left = '-9999px';
             cloneHost.style.top = '0';
             cloneHost.style.zIndex = '-1';
-            const clonedCard = card.cloneNode(true);
-            // cloneNode copies a <canvas> empty: draw the UPI QR into the copy too.
-            card.querySelectorAll('canvas').forEach((src, i) => {
-                const dst = clonedCard.querySelectorAll('canvas')[i];
-                try { dst?.getContext('2d')?.drawImage(src, 0, 0); } catch { /* leave it blank */ }
-            });
+            const clonedCard = cloneDrawn(card); // with the UPI QR
             cloneHost.appendChild(clonedCard);
             document.body.appendChild(cloneHost);
 

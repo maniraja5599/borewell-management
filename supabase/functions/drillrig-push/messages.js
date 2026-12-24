@@ -57,6 +57,13 @@ export function alertMessage(kind, d = {}, a = null) {
     }
     // A wish or message from the super admin (SQL 0046).
     if (kind === 'notice') return d.title ? { title: cut(d.title, 70), body: cut(d.body || 'Open DrillRig to see it.', 180), url: './', tag: `notice-${d.id}` } : null;
+    // Help tickets (SQL 0056): to the super admin (new, written more, not OK yet), and our answer to the person who asked.
+    if (kind === 'ticket') {
+        const what = { problem: 'Problem', idea: 'Idea', question: 'Question' }[d.kind] || 'Ticket';
+        const title = d.step === 'not_yet' ? `Not OK yet · T-${d.id}` : d.step === 'more' ? `Wrote more · T-${d.id}` : `${what} · T-${d.id}`;
+        return { title: cut(title, 70), body: cut([d.business, d.step === 'not_yet' ? '' : d.text].filter(Boolean).join(' · '), 180), url: './admin.html#tab=tickets', tag: `ticket-${d.id}` };
+    }
+    if (kind === 'ticket_answer') return { title: 'DrillRig answered you', body: cut(d.text || 'Tap to read the answer.', 180), url: `./?ticket=${encodeURIComponent(d.id || '')}`, tag: `ticket-${d.id}` };
     if (kind === 'refer') {
         const days = `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
         const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills${d.use_days > 0 ? ` and use DrillRig for ${d.use_days} days` : ''}, you both get free days.`]
@@ -78,10 +85,10 @@ export function alertMessage(kind, d = {}, a = null) {
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice']) {
+    for (const kind of ['ask', 'answer', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
-        if (kind === 'ask' || kind === 'answer' || kind === 'refer' || kind === 'notice' || list.length <= max) { out.push(...list); continue; }
+        if (kind === 'ask' || kind === 'answer' || kind === 'refer' || kind === 'notice' || kind.startsWith('ticket') || list.length <= max) { out.push(...list); continue; }
         const sum = list.reduce((t, r) => t + (Number(kind === 'paid' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');
         out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills · ${rupee(sum)}` : kind === 'paid' ? `${list.length} payments · ${rupee(sum)}` : `${list.length} people joined`, body: cut(people, 180), url: './', tag: `many-${kind}` } });

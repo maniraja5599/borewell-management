@@ -32,6 +32,7 @@ import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / R
 import './styles/play-invite.css'; // Play Store launch invite (22 Dec 2026)
 import './styles/hire.css'; // rigs I hire, rig cost, what do you do (23 Dec 2026)
 import './styles/ledger.css'; // staff account, dealers, who gave, purchase payment (22 Dec 2026)
+import './styles/support.css'; // Support, Write to us, My tickets (24 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)
 import './styles/notch.css'; // camera notch, home line, phone on its side (23 Dec 2026, loaded last)
@@ -48,6 +49,7 @@ import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
+import { initSupport } from './features/support/support.js';
 import { initMyNumber } from './features/account/myNumber.js';
 import { initProfileHero } from './features/account/profileHero.js';
 import { initWhatsNew } from './features/help/helpGuide.js';
@@ -238,6 +240,7 @@ async function boot() {
         step('initPhoneReminders', () => { initPhoneReminders(window.boreBillApp); }); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         step('initPlayInvite', () => { initPlayInvite(window.boreBillApp); }); // "Help us launch on Play Store": asked once, only Android users with bills (SQL 0039, 22 Dec 2026)
         step('initProfileHero', () => { initProfileHero(window.boreBillApp); }); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
+        step('initSupport', () => { initSupport(window.boreBillApp); }); // Menu > Support: write to us, my tickets, WhatsApp, call (24 Dec 2026)
         step('initMyNumber', () => { initMyNumber(window.boreBillApp); }); // Menu card: my mobile number, right under the Gmail (so after the chips are placed)
         step('initMenuTiles', () => { initMenuTiles(window.boreBillApp); }); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         step('initHome', () => { initHome(window.boreBillApp); }); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)

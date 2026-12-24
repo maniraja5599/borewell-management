@@ -1,0 +1,48 @@
+/* Support, Write to us, My tickets (features/support/support.js, 24 Dec 2026) */
+.tt-btn.su-big { width: 100%; min-height: 52px; font-size: 16px; font-weight: 700; border-radius: 14px; }
+.su-box { overflow: hidden; border: 1px solid #dfe5e1; border-radius: 16px; background: #fff; }
+.su-box:has(> .su-row[hidden]:only-child) { display: none; }
+.su-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 9px 12px 9px 14px; border: 0; background: none; color: #0f172a; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.su-row[hidden] { display: none; }
+.su-row + .su-row, .su-tick + .su-tick { border-top: 1px solid #eef2ef; }
+.su-row > svg { flex: none; width: 18px; height: 18px; color: #475569; }
+.su-pic { display: inline-flex; flex: none; }
+.su-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.su-tx strong { font: 700 15.5px/1.25 Inter, sans-serif; }
+.su-tx small { font: 500 13px/1.35 Inter, sans-serif; color: #475569; }
+.su-lbl { margin: 2px 2px -4px; font: 700 13px/1.4 Inter, sans-serif; color: #475569; }
+.su-chip { flex: none; padding: 5px 10px; border-radius: 999px; background: #eef2f0; color: #334155; font: 700 12px/1.2 Inter, sans-serif; white-space: nowrap; }
+.su-chip.is-new { background: #15803d; color: #fff; }
+.su-chip.is-done { background: #dcfce7; color: #166534; }
+.su-chip.is-look { background: #dbeafe; color: #1e40af; }
+.su-chip.is-problem { background: #fee2e2; color: #991b1b; }
+.su-chip.is-idea { background: #ede9fe; color: #5b21b6; }
+.su-chip.is-question { background: #e0f2fe; color: #075985; }
+.su-q { display: block; margin: 0 0 -4px; font: 700 14.5px/1.4 Inter, sans-serif; color: #0f172a; }
+.su-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.su-kind { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 80px; padding: 8px 4px; border: 1px solid #dfe5e1; border-radius: 14px; background: #fff; color: #0f172a; font: 700 14px/1.2 Inter, sans-serif; cursor: pointer; }
+.su-kind.is-on { padding: 7px 3px; border: 2px solid #15803d; background: #ecf7f1; }
+.tt-input.su-text { height: auto; min-height: 118px; padding: 12px; font: 500 16px/1.45 Inter, sans-serif; resize: none; field-sizing: content; max-height: 260px; }
+.su-hint { margin: -4px 2px 0; font: 500 13px/1.45 Inter, sans-serif; color: #475569; }
+.su-hint.is-bad { color: #b91c1c; font-weight: 700; }
+.su-info { margin: 0; padding: 11px 13px; border-radius: 12px; background: #ecf7f1; color: #14532d; font: 500 13px/1.5 Inter, sans-serif; }
+.su-tick { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 13px 14px; border: 0; background: none; color: #0f172a; font: inherit; text-align: left; cursor: pointer; }
+.su-tick-top { display: flex; align-items: center; gap: 8px; width: 100%; }
+.su-no { flex: 1; min-width: 0; font: 500 13px/1.3 Inter, sans-serif; color: #475569; }
+.su-tick strong { display: -webkit-box; overflow: hidden; max-width: 100%; font: 700 15.5px/1.35 Inter, sans-serif; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.su-tick small { font: 500 13px/1.35 Inter, sans-serif; color: #475569; }
+.su-empty { margin: 0; padding: 22px 14px; border-radius: 16px; background: #fff; border: 1px dashed #cbd5d0; color: #475569; font: 500 14.5px/1.5 Inter, sans-serif; text-align: center; }
+.su-talk { display: flex; flex-direction: column; gap: 10px; }
+.su-say { align-self: flex-start; max-width: 86%; padding: 10px 13px; border: 1px solid #dfe5e1; border-radius: 16px; background: #fff; }
+.su-say.is-me { align-self: flex-end; background: #dcfce7; border-color: #bbe7cb; }
+.su-say b { display: block; margin-bottom: 3px; font: 700 12.5px/1.3 Inter, sans-serif; color: #475569; }
+.su-say.is-me b { color: #166534; }
+.su-say p { margin: 0; font: 500 15px/1.45 Inter, sans-serif; color: #0f172a; white-space: pre-line; overflow-wrap: anywhere; }
+.su-ask > p { margin: 0 0 8px; font: 700 14.5px/1.4 Inter, sans-serif; color: #0f172a; text-align: center; }
+.su-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.su-two .tt-btn { min-height: 48px; font-size: 15px; font-weight: 700; border-radius: 14px; }
+.su-more { display: flex; gap: 8px; }
+.su-list { display: flex; flex-direction: column; gap: 12px; }
+.su-more .tt-input { flex: 1; min-width: 0; }
+.su-more .tt-btn { min-height: 48px; padding: 0 18px; font-size: 15px; }
+#smrSupportSub.is-news { color: #15803d; font-weight: 700; }

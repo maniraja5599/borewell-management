@@ -588,11 +588,16 @@ export const HELP_TOPICS = [
     },
     {
         id: 'support', group: 'phone', icon: 'headphones', title: 'Talk to us',
-        short: 'Stuck? Message us on WhatsApp.',
-        steps: ['Tap Menu, then Support.', 'Tap WhatsApp, Call or Instagram (@maniraja__). We reply in Tamil or English.'],
-        example: 'Send a screenshot of the screen where you are stuck on WhatsApp; we reply with the next step.',
-        ui: ['<strong>Support</strong>', '@maniraja__'],
-        go: 'support', words: 'help support call whatsapp instagram problem contact complaint'
+        short: 'A problem, an idea or a question: write to us in the app.',
+        steps: [
+            'Tap Menu, then Support, then "Write to us".',
+            'Pick Problem, Idea or Question. Write in your own words, in Tamil or English, and tap Send.',
+            'Our answer comes in "My tickets". Is it OK now? Tap "Yes, thank you" or "Not yet".',
+            'Or tap WhatsApp, Call or Instagram (@maniraja__). To send a picture of the screen, use WhatsApp.'
+        ],
+        example: 'You write "The casing amount is not on the PDF". We look, fix it and answer in My tickets. If it is still wrong, tap Not yet.',
+        ui: ['<strong>Support</strong>', '@maniraja__', 'Write to us', 'My tickets', 'Yes, thank you', 'Not yet'],
+        go: 'support', words: 'help support call whatsapp instagram problem contact complaint feedback idea question ticket write answer'
     }
 ];
 

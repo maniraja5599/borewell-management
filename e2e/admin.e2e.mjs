@@ -53,6 +53,13 @@ const MOCK = {
             who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0' }, { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0' }] },
         { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), who: [] }],
     drillrig_admin_error_fixed: 1,
+    drillrig_admin_tickets: { new: 2, looking: 1, done: 6, phones: 1, rows: [
+        { id: 14, kind: 'problem', state: 'new', text: 'The casing amount is not on the PDF <b>bill</b>', business: 'Raju Borewells', company_id: COMPANY.id, version: '2.120.0', os: 'android', page: 'history', last_at: iso(0), answered: false, ok: null },
+        { id: 13, kind: 'question', state: 'new', text: 'How do I add my second rig?', business: 'Vel Borewells', version: '2.120.0', os: 'ios', page: 'home', last_at: iso(-0.1), answered: false, ok: false },
+        { id: 12, kind: 'idea', state: 'looking', text: 'Show the feet of this month', business: 'Senthil Rigs', version: '2.119.1', os: 'android', page: 'home', last_at: iso(-1), answered: true },
+        { id: 9, kind: 'idea', state: 'done', text: 'An old idea', business: 'Senthil Rigs', version: '', os: '', page: '', last_at: iso(-9), answered: false, ok: true }] },
+    drillrig_admin_ticket: { id: 14, kind: 'problem', state: 'new', business: 'Raju Borewells', company_id: COMPANY.id, name: 'Raju Kumar', role: 'owner', phone: '+919876500009', version: '2.120.0', os: 'android', page: 'history', bills: 12, made_at: iso(0), last_at: iso(0), errors: { count: 1, message: 'pdf broke', last_at: iso(0) }, says: [{ us: false, text: 'The casing amount is not on the PDF <b>bill</b>', at: iso(0) }] },
+    drillrig_admin_ticket_answer: { ok: true, told: 1 }, drillrig_admin_ticket_state: { ok: true },
     drillrig_admin_notices: { today: iso(0).slice(0, 10), people: { me: { all: 1, phones: 1 }, all: { all: 98, phones: 12 }, owners: { all: 80, phones: 9 }, quiet: { all: 31, phones: 2 } }, rows: [
         { id: 2, pic: 'star', title: 'New: dealers', body: 'What you owe each shop', from: iso(0).slice(0, 10), till: iso(2).slice(0, 10), who: 'owners', phone: true, told: 9, stopped: false, created_at: iso(0) },
         { id: 1, pic: 'gift', title: 'Old wish', body: '', from: iso(-9).slice(0, 10), till: iso(-7).slice(0, 10), who: 'all', phone: false, told: 0, stopped: false, created_at: iso(-9) }] },
@@ -85,6 +92,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 const p = await browser.newPage();
 const errors = [];
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+const tickCalls = [];
 const noticeCalls = [];
 let slowRpc = ''; // this one answers a second late
 await p.setRequestInterception(true);
@@ -99,6 +107,7 @@ p.on('request', (r) => {
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
         if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
         if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
+        if (m[1] === 'drillrig_admin_ticket_answer' || m[1] === 'drillrig_admin_ticket_state') tickCalls.push([m[1], JSON.parse(r.postData() || '{}')]);
         if (m[1] === 'drillrig_admin_notice_send' || m[1] === 'drillrig_admin_notice_stop') { noticeCalls.push([m[1].slice(-4), JSON.parse(r.postData() || '{}')]); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 3, told: 2 }) }); }
         if (m[1] === 'drillrig_admin_play_live') { liveCalls.push(JSON.parse(r.postData() || '{}')); MOCK.drillrig_admin_testers.live_at = iso(0); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, told: 3 }) }); }
         if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
@@ -299,10 +308,10 @@ check('home: Send now says so', /Sent\. It shows on your phone/.test(await app((
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
 const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=menu] .tab-badge')?.textContent, wide: b.filter((x) => x.querySelector('.tab-t').scrollWidth > x.clientWidth).length }; });
-check('phone: five in the bottom bar, number of waiting payments on Menu', bar.n.join() === 'Home,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '1', bar);
+check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Home,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '3', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: eleven pages, number on Payments, Play testers and App errors', mn.length === 11 && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Usage', mn);
+check('menu: twelve pages, number on Tickets, Payments, Play testers and App errors', mn.length === 12 && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -324,6 +333,23 @@ await app(() => document.querySelector('dialog.sheet[open]').close()); await wai
 await p.goBack(); await wait(300);
 check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && await app(() => location.hash) === '#tab=menu');
 // ---------- message to users ----------
+await p.setViewport({ width: 411, height: 860, isMobile: true, hasTouch: true }); await at('tickets');
+{
+    const t = await text(); const n = () => app(() => document.querySelectorAll('.tk-row').length);
+    check('tickets: numbers, open ones, the alert line; typed code is only text', /2 new, 1 looking, 6 done/.test(t) && /Open 3/.test(t) && await n() === 3 && /Not OK yet/.test(t) && /v2\.120\.0, iPhone/.test(t) && /Alert on your phone is on/.test(t) && /<b>bill<\/b>/.test(t), t);
+    await shot('phone-tickets');
+    await clickText('.tk-seg button', 'Idea'); check('tickets: Idea', await n() === 1); await clickText('.tk-seg button', 'Done'); check('tickets: Done', await n() === 1); await clickText('.tk-seg button', 'Open 3');
+    await app(() => document.querySelector('.tk-row').click()); await wait(500);
+    const d = await app(() => ({ t: document.querySelector('dialog[open]').innerText, a: [...document.querySelectorAll('dialog[open] a')].map((x) => decodeURIComponent(x.href)), wide: document.querySelector('dialog[open] .sh-body').scrollWidth > document.querySelector('dialog[open] .sh-body').clientWidth }));
+    check('ticket: words, last page, app, bills, errors, WhatsApp, Call', /Raju Kumar, Owner/.test(d.t) && /Bills/.test(d.t) && /v2\.120\.0, Android/.test(d.t) && /12/.test(d.t) && /1 in 7 days/.test(d.t) && /wa\.me\/919876500009.*T-14/.test(d.a[0].replace(/\n/g, ' ')) && d.a[1] === 'tel:+919876500009' && !d.wide, d);
+    await shot('phone-ticket'); const btnOf = (re) => app((s) => { const b = [...document.querySelectorAll('dialog[open] button')].find((x) => new RegExp(s).test(x.textContent)); b.click(); b.click(); }, re);
+    await btnOf('^Send answer$'); await wait(200); check('ticket: an empty answer does not go', !tickCalls.length);
+    await app(() => { const i = document.getElementById('tkAnswer'); i.value = 'It is fixed now. Please open the app again.'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await btnOf('^Send answer$'); await wait(700);
+    check('ticket: two taps send one answer, the box is empty after it', tickCalls.length === 1 && tickCalls[0][1].p_id === 14 && /fixed now/.test(tickCalls[0][1].p_text) && await app(() => document.getElementById('tkAnswer').value === ''), tickCalls);
+    await btnOf('^Done$'); await wait(600); check('ticket: Done', tickCalls.length === 2 && tickCalls[1][1].p_state === 'done', tickCalls);
+    await p.goBack(); await wait(400); check('ticket: phone Back closes it, the page stays', !(await app(() => !!document.querySelector('dialog[open]'))) && await app(() => location.hash) === '#tab=tickets');
+}
 await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('errors');
 {
     const t = await app(() => document.querySelector('.stack').innerText);
@@ -363,13 +389,13 @@ check('message: tapping a sent one copies it to the form', await app(() => docum
 await clickText('.rw button', 'Stop'); await wait(80); await clickText('.rw button', 'Sure?'); await wait(400);
 check('message: Stop stops that one', noticeCalls.length === 2 && noticeCalls[1][1].p_id === 2, noticeCalls);
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
-    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'testers']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
-check('computer: side menu with the DrillRig logo and all 15 pages', dk.rows === 15 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+check('computer: side menu with the DrillRig logo and all 16 pages', dk.rows === 16 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
-for (const t of ['usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
+for (const t of ['tickets', 'usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 {   // Two quick taps on a slow signal: the first page answers last and must not cover the second.
     slowRpc = 'drillrig_admin_agents'; await at('overview'); await app(() => document.getElementById('refreshBtn').click()); await wait(300);
     await app(() => document.querySelector('.tabs [data-tab=agents]').click()); await wait(50); await app(() => document.querySelector('.tabs [data-tab=log]').click()); await wait(1700); slowRpc = '';

@@ -17,7 +17,6 @@ const PRECACHE = [
   './drillrig_mark.webp',
   './drillrig_mark_light.webp',
   './signin-rig.webp',
-  './developer_profile.jpg',
   './privacy.html',
   './terms.html'
 ];
@@ -232,7 +231,7 @@ self.addEventListener('notificationclick', (event) => {
   }
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : { type: q.get('playapp') ? 'drillrig-open-playapp' : q.get('refer') ? 'drillrig-open-refer' : q.get('reminders') ? 'drillrig-open-reminders' : 'drillrig-open-home' }); return c.focus(); }
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); const ticket = q.get('ticket'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : ticket ? { type: 'drillrig-open-ticket', id: ticket } : { type: q.get('playapp') ? 'drillrig-open-playapp' : q.get('refer') ? 'drillrig-open-refer' : q.get('reminders') ? 'drillrig-open-reminders' : 'drillrig-open-home' }); return c.focus(); }
     }
     return self.clients.openWindow(target);
   }));

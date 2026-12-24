@@ -5,6 +5,8 @@
 // change, so it can never show other numbers than the saved bill. Ids are stripped from the copy.
 // "Preview & Save" clicks the existing #openBillPreviewBtn, so saving works exactly as before.
 
+import { cloneDrawn } from '../../ui/clonePaper.js';
+
 const $ = (id) => document.getElementById(id);
 const r = (n) => Math.round(Number(n) || 0);
 const WIDE = '(min-width: 1200px)';
@@ -100,7 +102,7 @@ export function initDeskBill(app) {
         paperBox.hidden = !has;
         save.disabled = !has;
         if (!has) { paperBox.replaceChildren(); return; }
-        const copy = card.cloneNode(true);
+        const copy = cloneDrawn(card);
         copy.removeAttribute('id');
         copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
         copy.querySelectorAll('button, a, input, select, textarea').forEach((n) => { n.setAttribute('tabindex', '-1'); });

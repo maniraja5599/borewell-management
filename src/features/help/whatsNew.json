@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.120.0",
+        "date": "2026-12-24",
+        "headline": "Write to us in the app",
+        "items": [
+            {
+                "icon": "headphones",
+                "title": "A problem, an idea, a question",
+                "text": "Menu, Support, Write to us. Write in Tamil or English and tap Send. You and your staff can both write."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "My tickets",
+                "text": "Our answer comes there. Still not OK? Tap Not yet and we look again."
+            },
+            {
+                "icon": "qr-code",
+                "title": "UPI QR on a computer",
+                "text": "The live bill on the right now shows your UPI QR too."
+            }
+        ]
+    },
+    {
         "version": "2.119.0",
         "date": "2026-12-24",
         "headline": "Hired rig account in Excel or PDF",

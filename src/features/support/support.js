@@ -1,0 +1,232 @@
+// Menu > Support (owner, 24 Dec 2026): Write to us (help ticket: a problem, an idea, a question), My tickets with our
+// answers, WhatsApp, call, Instagram. The owner and every staff member can write; staff see their own tickets, the
+// owner also sees the staff's. With a ticket go the page, the app version and the kind of phone, never a customer or a bill.
+import { getSupabase } from '../../cloud/auth.js';
+import { getAccess, getRole, onAccessChange } from '../../cloud/access.js';
+import { osOf } from '../../cloud/seen.js';
+import { APP_VERSION } from '../../config/version.js';
+import { PLANS } from '../../config/plans.js';
+import { storage } from '../../data/storage.js';
+import { el, btn, openSheet } from '../../ui/sheet.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+import { svg3d } from '../../ui/icons3d.js';
+import { KINDS, MAX, chipOf, countLine, failText, kindOf, letters, lineOf, textProblem, whenText } from './ticketMath.js';
+
+const DRAFT = 'drillrig_ticket_draft'; // { user, kind, text }: what is typed and not sent yet
+const NEWS_MS = 15 * 60e3;
+const CALL = `+${PLANS.supportWhatsApp}`;
+const WA = `https://wa.me/${PLANS.supportWhatsApp}?text=${encodeURIComponent('Hi Maniraja, I am using DrillRig Borewell Billing App and need assistance:')}`;
+
+let app = null;
+let lastPage = 'home';     // the page used before Support was opened
+let news = 0;              // answers not opened yet
+let newsAt = 0;
+let toldFor = 0;           // the top line is shown once for each new answer
+let missing = false;       // the server does not have it yet
+let paintSupport = () => {};
+let paintList = () => {};
+let have = null;           // { user, list }: the last list from the server
+const me = () => getAccess()?.userId || '';
+const list = () => (have && have.user === me() ? have.list : []);
+
+async function rpc(name, args) {
+    const sb = await getSupabase();
+    const { data, error } = await sb.rpc(name, args);
+    if (!error) return data;
+    const e = new Error(error.message || 'It did not go. Try again.');
+    if (error.code === 'PGRST202' || /could not find the function|function .* does not exist/i.test(e.message)) { e.missing = true; missing = true; }
+    throw e;
+}
+function setNews(n) {
+    news = Math.max(0, Number(n) || 0);
+    const sub = document.getElementById('smrSupportSub');
+    if (sub) { sub.textContent = news ? 'We answered you. Tap to read.' : 'Write to us, WhatsApp or call'; sub.classList.toggle('is-news', news > 0); }
+    paintSupport();
+}
+
+async function load() {
+    const user = me();
+    const rows = await rpc('drillrig_tickets', { p_company: getAccess()?.companyId || null });
+    if (me() !== user) return; // another person signed in meanwhile
+    have = { user, list: Array.isArray(rows) ? rows : [] };
+    setNews(have.list.filter((t) => t.news).length);
+    paintList();
+}
+async function checkNews() {
+    if (!me() || missing || navigator.onLine === false || Date.now() - newsAt < NEWS_MS) return;
+    newsAt = Date.now();
+    const user = me();
+    try {
+        const n = Number(await rpc('drillrig_ticket_news')) || 0;
+        if (me() !== user) return;
+        setNews(n);
+        if (n > toldFor) app?.showHeaderNotice?.({ icon: '💬', text: 'New answer', badge: 'SUPPORT', tone: 'ok', ms: 6000 });
+        toldFor = n;
+    } catch { /* no signal or an older server: asked again later */ }
+}
+
+const pic = (name, px) => { const s = el('span', { class: 'su-pic', 'aria-hidden': 'true' }); s.innerHTML = svg3d(name, px); return s; };
+const chip = ([text, cls]) => el('span', { class: `su-chip ${cls}`, text });
+const kindChip = (k) => chip([kindOf(k).label, `is-${kindOf(k).key}`]);
+const big = (label, onclick) => btn(label, { kind: 'pri', cls: 'su-big', onclick });
+const rowIn = (ic, title, sub, right) => [pic(ic, 32), el('span', { class: 'su-tx' }, [el('strong', { text: title }), el('small', { text: sub })]), right, icon('chevron-right')];
+
+export function openSupport() {
+    const sh = openSheet({ title: 'Support', sub: 'We reply in Tamil or English', ic: 'headphones', onClose: () => { paintSupport = () => {}; } });
+    const mine = el('button', { type: 'button', class: 'su-row', id: 'suMine', onclick: () => openList() });
+    const out = (ic, title, sub, href) => el('a', { class: 'su-row', href, ...(href.startsWith('tel:') ? {} : { target: '_blank', rel: 'noopener noreferrer' }) }, rowIn(ic, title, sub));
+    paintSupport = () => {
+        mine.hidden = !me();
+        mine.replaceChildren(...rowIn('clipboard-list', 'My tickets', have && have.user === me() ? countLine(list()) : 'What you sent and our answers', news ? chip(['New answer', 'is-new']) : null).filter(Boolean));
+        paintIcons();
+    };
+    sh.body.append(
+        big('Write to us', () => { if (me()) openWrite(); else sh.say('To write here, sign in with Google first (Menu, on top). Or use WhatsApp below.'); }),
+        el('div', { class: 'su-box' }, [mine]),
+        el('p', { class: 'su-lbl', text: 'Or talk to us' }),
+        el('div', { class: 'su-box' }, [out('message-circle', 'WhatsApp', 'Send a picture of the screen', WA), out('phone-user', 'Call', '83000 30123', `tel:${CALL}`), out('star', 'Instagram', '@maniraja__', 'https://www.instagram.com/maniraja__/')])
+    );
+    paintSupport();
+    if (me() && navigator.onLine !== false) load().catch(() => { /* the row stays without numbers */ });
+    return sh;
+}
+
+function draft() {
+    try { const d = JSON.parse(storage.getRaw(DRAFT) || 'null'); if (d && d.user === me()) return d; } catch { /* not readable */ }
+    return null;
+}
+function keep(kind, text) {
+    try { if (text.trim()) storage.setRaw(DRAFT, JSON.stringify({ user: me(), kind, text })); else storage.remove(DRAFT); } catch { /* storage full: it stays on the screen */ }
+}
+
+function openWrite() {
+    const d = draft();
+    let kind = kindOf(d?.kind).key;
+    const sh = openSheet({ title: 'Write to us', sub: 'Your answer comes here in the app', ic: 'headphones' });
+    const picks = el('div', { class: 'su-kinds', role: 'radiogroup', 'aria-label': 'What is it?' });
+    const drawPicks = () => picks.replaceChildren(...KINDS.map((k) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(k.key === kind), class: `su-kind${k.key === kind ? ' is-on' : ''}`, onclick: () => { kind = k.key; keep(kind, box.value); drawPicks(); picks.querySelector('.is-on').focus(); } }, [pic(k.ic, 28), el('span', { text: k.label })])));
+    const box = el('textarea', { id: 'suText', class: 'tt-input su-text', rows: '4', 'aria-describedby': 'suCount', placeholder: 'Example: the casing amount is not on the PDF' });
+    box.value = d?.text || '';
+    const count = el('p', { class: 'su-hint', id: 'suCount' });
+    const paint = () => { const n = letters(box.value); count.textContent = `Tamil, English or both. ${n.toLocaleString('en-IN')} of ${MAX.toLocaleString('en-IN')} letters.`; count.classList.toggle('is-bad', n > MAX); };
+    box.addEventListener('input', () => { sh.say(''); paint(); keep(kind, box.value); });
+    const send = big('Send', async () => {
+        if (send.disabled) return;
+        const bad = textProblem(box.value);
+        if (bad) { sh.say(bad); box.focus(); return; }
+        const text = box.value, user = me();
+        send.disabled = true; send.lastChild.textContent = 'Sending…'; box.readOnly = true;
+        try {
+            const r = await rpc('drillrig_ticket_send', { p: { kind, text, page: lastPage, version: APP_VERSION, os: osOf(navigator.userAgent) || '', company: getAccess()?.companyId || '' } });
+            if (me() === user) keep(kind, '');
+            sh.close();
+            app?.showToast?.(`✅ Sent. Your answer comes in Support, My tickets (T-${r?.id}).`);
+            load().catch(() => { /* the list is asked again when it opens */ });
+        } catch (e) {
+            sh.say(failText(e, navigator.onLine !== false));
+        } finally {
+            send.disabled = false; send.lastChild.textContent = 'Send'; box.readOnly = false;
+        }
+    });
+    drawPicks(); paint();
+    const owner = getRole() === 'owner';
+    sh.body.append(
+        el('p', { class: 'su-q', text: 'What is it?' }), picks,
+        el('label', { class: 'su-q', for: 'suText', text: 'Tell us in your words' }), box, count,
+        el('p', { class: 'su-info', text: `Also sent: business name, your mobile, app version, kind of phone and the last page you used. No customer, no bill, no amount.${owner ? '' : ' The owner of the business can read it too.'}` }),
+        send
+    );
+    return sh;
+}
+
+function ticketRow(t) {
+    return el('button', { type: 'button', class: 'su-tick', 'data-id': t.id, onclick: () => openOne(t.id) }, [
+        el('span', { class: 'su-tick-top' }, [kindChip(t.kind), el('span', { class: 'su-no', text: `#T-${t.id}` }), chip(chipOf(t))]),
+        el('strong', { text: t.says?.[0]?.text || '' }),
+        el('small', { text: `${t.mine ? '' : `${t.by || 'Staff'} · `}${lineOf(t)}` })
+    ]);
+}
+
+function openList(thenId = null) {
+    const sh = openSheet({ title: 'My tickets', sub: '', ic: 'clipboard-list', onClose: () => { paintList = () => {}; } });
+    const box = el('div', { class: 'su-list' });
+    let state = 'wait';
+    paintList = () => {
+        const all = list(), mine = all.filter((t) => t.mine), staff = all.filter((t) => !t.mine);
+        sh.setSub(all.length || state === 'ok' ? countLine(all) : '');
+        const kids = [];
+        if (mine.length) kids.push(el('div', { class: 'su-box' }, mine.map(ticketRow)));
+        if (staff.length) kids.push(el('p', { class: 'su-lbl', text: 'From your staff' }), el('div', { class: 'su-box' }, staff.map(ticketRow)));
+        if (!all.length) kids.push(el('p', { class: 'su-empty', text: state === 'wait' ? 'Loading…' : state === 'ok' ? 'Nothing yet. Tell us about a problem, an idea or a question.' : state }));
+        box.replaceChildren(...kids);
+        paintIcons();
+    };
+    sh.body.append(box, big('Write to us', () => openWrite()));
+    paintList();
+    load().then(() => { state = 'ok'; paintList(); if (thenId && list().some((t) => t.id === thenId)) openOne(thenId); })
+        .catch((e) => { state = e.missing ? 'This opens after the next update. Please use WhatsApp for now.' : 'No signal. Your tickets show when the signal comes.'; paintList(); });
+    return sh;
+}
+
+function openOne(id) {
+    const now = () => list().find((t) => t.id === id);
+    const t0 = now();
+    if (!t0) return null;
+    const k = kindOf(t0.kind);
+    const sh = openSheet({ title: `${k.label} #T-${id}`, sub: `Sent ${whenText(t0.made_at)}`, ic: k.ic });
+    const talk = el('div', { class: 'su-talk', 'aria-live': 'polite' });
+    const more = el('input', { type: 'text', id: 'suMore', class: 'tt-input', maxlength: String(MAX), placeholder: 'Write more', 'aria-label': 'Write more', autocomplete: 'off', enterkeyhint: 'send' });
+    let busy = false;
+    const act = async (name, args, done) => {
+        if (busy) return;
+        busy = true; sh.body.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        try { await rpc(name, args); done?.(); await load().catch(() => { /* saved; the list comes with the signal */ }); sh.say(''); }
+        catch (e) { sh.say(failText(e, navigator.onLine !== false)); }
+        finally { busy = false; sh.body.querySelectorAll('button').forEach((b) => { b.disabled = false; }); draw(); }
+    };
+    const sendMore = () => { const bad = textProblem(more.value); if (bad) { sh.say(bad); more.focus(); return; } act('drillrig_ticket_more', { p_id: id, p_text: more.value }, () => { more.value = ''; }); };
+    more.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendMore(); } });
+    const ask = el('div', { class: 'su-ask' });
+    const draw = () => {
+        const t = now() || t0;
+        talk.replaceChildren(...(t.says || []).map((s) => el('div', { class: `su-say${s.us ? '' : ' is-me'}` }, [el('b', { text: `${s.us ? 'DrillRig' : t.mine ? 'You' : t.by || 'Staff'}, ${whenText(s.at)}` }), el('p', { text: s.text })])));
+        const wait = t.mine && t.answered;
+        ask.hidden = !wait;
+        ask.replaceChildren(...(wait ? [el('p', { text: 'Is it OK now?' }), el('div', { class: 'su-two' }, [
+            btn('Not yet', { onclick: () => act('drillrig_ticket_ok', { p_id: id, p_ok: false }) }),
+            btn('Yes, thank you', { kind: 'pri', onclick: () => act('drillrig_ticket_ok', { p_id: id, p_ok: true }) })])] : []));
+        paintIcons();
+    };
+    sh.body.append(...[talk, ask, t0.mine ? el('div', { class: 'su-more' }, [more, btn('Send', { kind: 'soft', onclick: sendMore })]) : el('p', { class: 'su-hint', text: 'Your staff member wrote this. The answer goes to them.' })]);
+    draw();
+    if (t0.news) {
+        // Opened = read. Shown as read here at once; the server is told quietly.
+        t0.news = false; setNews(list().filter((x) => x.news).length); paintList(); toldFor = Math.min(toldFor, news);
+        rpc('drillrig_ticket_seen', { p_id: id }).catch(() => { /* told again the next time it is opened */ });
+    }
+    return sh;
+}
+
+/** The phone message "DrillRig answered you" (drillrig-push → ./?ticket=14) opens that ticket. */
+function openFromMessage(id) { if (me()) openList(Number(id) || null); else openSupport(); }
+
+export function initSupport(a) {
+    app = a;
+    a.openSupport = openSupport;
+    // Every way to Support (Menu row, Help guide) opens the popup.
+    const view = a.switchSettingsView.bind(a);
+    a.switchSettingsView = (id) => (id === 'set-view-support' ? openSupport() : view(id));
+    const tab = a.switchTab.bind(a);
+    a.switchTab = (id, ...rest) => { if (id !== 'tab-brand') lastPage = String(id || '').replace('tab-', '').slice(0, 40); return tab(id, ...rest); };
+    setNews(0);
+    let who = me();
+    onAccessChange(() => { if (me() === who) return; who = me(); have = null; newsAt = 0; toldFor = 0; setNews(0); setTimeout(checkNews, 4000); });
+    setTimeout(checkNews, 6000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNews(); });
+    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-ticket') openFromMessage(e.data.id); });
+    try {
+        const u = new URL(window.location.href);
+        const id = u.searchParams.get('ticket');
+        if (id) { u.searchParams.delete('ticket'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(() => openFromMessage(id), 1500); }
+    } catch { /* ignore */ }
+}

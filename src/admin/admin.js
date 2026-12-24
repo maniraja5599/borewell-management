@@ -8,6 +8,7 @@ import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
 import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
+import { createTicketsUi } from './ticketsPage.js';
 import { stepsPages } from './stepsPage.js';
 import { createNoticesUi } from './noticesPage.js';
 import { createCouponsUi } from './couponsPage.js';
@@ -166,7 +167,7 @@ onAccountChange(() => {}).catch(() => {});
 // [id, name, 3D icon, one line for the Menu tile]. Phone: the first four and Menu sit in the bottom bar, the rest are
 // tiles in Menu. Computer: all of them in the side menu.
 const TABS = [['overview', 'Home', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['validity', 'Subscriptions', 'calendar-check'],
-    ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
+    ['tickets', 'Tickets', 'headphones', 'Problems, ideas, questions'], ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
     ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
     ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
@@ -193,20 +194,21 @@ function renderShell() {
     paintTabBadges();
 }
 // What waits for the super admin: the same numbers on Home, the side menu, the bottom bar and the Menu tiles.
-const waiting = { payments: 0, testers: 0, validity: 0, errors: 0 };
+const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0 };
 function paintBadge(host, id) {
     host.querySelector('.tab-badge')?.remove();
     if (waiting[id]) host.append(h('span', { class: 'tab-badge', text: String(waiting[id]) }));
 }
 async function paintTabBadges() {
     const soft = (p) => p.catch(() => null);
-    const [rigs, pays, tests, errs] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors'))]);
+    const [rigs, pays, tests, errs, tks] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets'))]);
+    waiting.tickets = Number(tks?.new) || 0;
     waiting.errors = (errs || []).filter((x) => isNewError(x)).length;
     waiting.validity = Array.isArray(rigs) ? subGroups(rigs).filter((b) => b.status === 'expired' || b.status === 'soon7').length : 0;
     waiting.payments = pays?.length || 0;
     waiting.testers = (tests?.rows || []).filter((x) => x.state === 'yes').length;
     Object.keys(waiting).forEach((id) => root.querySelectorAll(`[data-tab=${id}]`).forEach((b) => paintBadge(b, id)));
-    waiting.menu = waiting.payments; // Payments is inside Menu on a phone: money that waits still shows in the bottom bar
+    waiting.menu = waiting.payments + waiting.tickets; // Payments is inside Menu on a phone: money that waits still shows in the bottom bar
     root.querySelectorAll('.tabs [data-tab=menu]').forEach((b) => paintBadge(b, 'menu'));
 }
 
@@ -221,7 +223,7 @@ function go(id, { first = false, pop = false } = {}) {
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, errors: errorsUi.errors, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, errors: errorsUi.errors, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -343,7 +345,7 @@ async function overview() {
     const mine = goSeq;
     const [parts, dayMsg] = await Promise.all([usageUi.homeParts(), stepsUi.dayCard(), paintTabBadges()]);
     if (mine !== goSeq) return;
-    const todo = [['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days']]
+    const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days']]
         .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
     const todoCard = h('section', {}, [h('h2', { text: 'To do now' }), h('div', { class: 'card' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
     const more = h('details', { class: 'all-nums' }, [h('summary', { text: 'All numbers and charts' }), h('div', { class: 'stack' })]);
@@ -1498,4 +1500,5 @@ const stepsUi = stepsPages(pageUi);
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });
 const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet });
+const ticketsUi = createTicketsUi({ ...pageUi, rpc, isMissing, onChange: () => paintTabBadges() });
 start().catch(fail);

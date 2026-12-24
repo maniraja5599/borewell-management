@@ -193,3 +193,24 @@ dialog.biz .act-row { justify-content: flex-start; gap: 8px; }
     .cpn-go { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; }
     .cpn-go .btn, .cpn-go .btn:not(.primary) { display: inline-flex; min-height: 48px; font-size: .94rem; }
 }
+/* Tickets (ticketsPage.js, 24 Dec 2026) */
+.tk-card { padding: 0; overflow: hidden; }
+.tk-row { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 13px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tk-row + .tk-row { border-top: 1px solid #eef2ef; }
+.tk-top { display: flex; align-items: center; gap: 8px; width: 100%; }
+.tk-no { flex: 1; font-size: .82rem; color: #475569; }
+.tk-row strong { display: -webkit-box; overflow: hidden; font-size: .98rem; line-height: 1.35; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.tk-row small { font-size: .82rem; color: #475569; }
+.tk-chip { flex: none; padding: 5px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.2; }
+.tk-chip.is-problem { background: #fee2e2; color: #991b1b; } .tk-chip.is-idea { background: #ede9fe; color: #5b21b6; } .tk-chip.is-question { background: #e0f2fe; color: #075985; }
+.tk-chip.is-new { background: #fef3c7; color: #92400e; } .tk-chip.is-looking { background: #dbeafe; color: #1e40af; } .tk-chip.is-done { background: #dcfce7; color: #166534; }
+.tk-bell { display: flex; align-items: center; gap: 12px; } .tk-bell > span:last-child { display: flex; flex-direction: column; gap: 2px; } .tk-bell small { color: #475569; }
+.tk-talk { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.tk-say { align-self: flex-start; max-width: 86%; padding: 10px 13px; border: 1px solid #dfe5e1; border-radius: 16px; background: #fff; }
+.tk-say.is-us { align-self: flex-end; background: #dcfce7; border-color: #bbe7cb; }
+.tk-say b { font-size: .78rem; color: #475569; } .tk-say p { margin: 3px 0 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.tk-lbl { display: block; margin: 14px 0 7px; font-weight: 700; }
+.tk-text { box-sizing: border-box; width: 100%; min-height: 118px; padding: 12px; border: 1.5px solid #15803d; border-radius: 14px; background: #fff; color: #0f172a; font: 500 16px/1.45 Inter, sans-serif; resize: vertical; }
+.tk-send { width: 100%; min-height: 52px; margin: 8px 0 10px; font-size: 1rem; }
+.tk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; } .tk-two .btn { min-height: 46px; } .tk-two .note { grid-column: 1 / -1; }
+.tk-seg.is-state { margin-top: 14px; }

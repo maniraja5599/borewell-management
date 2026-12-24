@@ -7,6 +7,7 @@
 //  - everything else (number, date, customer, table, totals) comes from the saved bill's own
 //    snapshot. Nothing is recalculated and nothing on the New Bill screen is touched.
 
+import { cloneDrawn } from '../../ui/clonePaper.js';
 import { bataNote, depthText } from '../../core/bores.js';
 import { slabRowsHtml } from '../bill/slabRows.js';
 import { siteText, checkGstin } from '../customers/place.js';
@@ -117,12 +118,7 @@ export function buildSavedBillPaper(app, item) {
     // ---- Footer (copied), with this bill's note and its own thank-you text ----
     const footer = live?.querySelector('.receipt-footer');
     if (footer) {
-        const f = footer.cloneNode(true);
-        // The UPI QR is drawn on a canvas: a copy starts empty.
-        footer.querySelectorAll('canvas').forEach((src, i) => {
-            const dst = f.querySelectorAll('canvas')[i];
-            try { dst?.getContext('2d')?.drawImage(src, 0, 0); } catch { /* leave it blank */ }
-        });
+        const f = cloneDrawn(footer); // with the UPI QR
         stripIds(f);
         const docType = snap.docType || 'QUOTATION';
         const terms = f.querySelector('.receipt-note');
