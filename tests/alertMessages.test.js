@@ -70,17 +70,17 @@ describe('the once-a-day message', () => {
     const paper = (till, more = {}) => ({ kind: 'papers', title: 'Insurance, Rig 1', text: 'Till 27 Dec', what: 'Insurance', who: 'Rig 1, TN 45 AB 1234', till, art: 'file-text', ...more });
     it('one paper: the days are counted on the day it goes', () => {
         const m = dailyMessage([paper('2026-12-27')], ['papers'], today);
-        expect(m).toMatchObject({ title: 'Insurance ends in 3 days', body: 'Rig 1, TN 45 AB 1234. Till 27 Dec', pic: 'file-text', url: './?reminders=1&card=papers' });
+        expect(m).toMatchObject({ title: 'Insurance', body: 'Ends in 3 days. Rig 1, TN 45 AB 1234. Till 27 Dec', pic: 'file-text', url: './?reminders=1&card=papers' });
         expect(m.acts.map((x) => [x.a, x.t])).toEqual([['open', 'New date'], ['later', 'Tomorrow']]);
-        expect(dailyMessage([paper('2026-12-27')], ['papers'], '2026-12-26').title).toBe('Insurance ends tomorrow');
-        expect(dailyMessage([paper(today)], ['papers'], today).title).toBe('Insurance ends today');
-        expect(dailyMessage([paper('2026-12-22')], ['papers'], today).title).toBe('Insurance ended 2 days ago');
-        expect(dailyMessage([paper('2026-12-23')], ['papers'], today).title).toBe('Insurance ended 1 day ago');
+        expect(dailyMessage([paper('2026-12-27')], ['papers'], '2026-12-26').body).toMatch(/^Ends tomorrow\. Rig 1/);
+        expect(dailyMessage([paper(today)], ['papers'], today).body).toMatch(/^Ends today\. /);
+        expect(dailyMessage([paper('2026-12-22')], ['papers'], today).body).toMatch(/^Ended 2 days ago\. /);
+        expect(dailyMessage([paper('2026-12-23')], ['papers'], today).body).toMatch(/^Ended 1 day ago\. /);
     });
     it('EMI, and a list from an old app (title and text only)', () => {
         const emi = { kind: 'emi', title: 'Loan EMI, Rig 1', text: '₹42,000 on 28 Dec', what: 'Loan EMI', who: 'Rig 1', till: '2026-12-28' };
-        expect(dailyMessage([emi], ['emi'], today)).toMatchObject({ title: 'Loan EMI in 4 days', body: 'Rig 1. ₹42,000 on 28 Dec', pic: 'landmark' });
-        expect(dailyMessage([emi], ['emi'], '2026-12-30').title).toBe('Loan EMI 2 days late');
+        expect(dailyMessage([emi], ['emi'], today)).toMatchObject({ title: 'Loan EMI', body: 'Due in 4 days. Rig 1. ₹42,000 on 28 Dec', pic: 'landmark' });
+        expect(dailyMessage([emi], ['emi'], '2026-12-30').body).toMatch(/^2 days late\. Rig 1/);
         expect(dailyMessage([{ kind: 'stock', title: 'Pipes low', text: '12 left' }], ['stock'], today)).toMatchObject({ title: 'Pipes low', body: '12 left', pic: 'cylinder' });
         expect(dailyMessage([{ kind: 'stock', title: 'x', art: '../../evil' }], ['stock'], today).pic).toBe('cylinder');
     });

@@ -137,7 +137,8 @@ export function dailyMessage(items, kinds, today) {
     const out = { title: cut(x.title, 60), body: cut(x.text || 'Open DrillRig to see it.', 180), url: `./?reminders=1&card=${encodeURIComponent(x.kind)}`, pic: /^[a-z0-9-]{1,30}$/.test(x.art || '') ? x.art : KIND_PIC[x.kind] || 'bell', acts: open('Open'), n: 1 };
     if (Number.isNaN(days)) return out;
     const later = { a: 'later', t: 'Tomorrow' };
-    const body = cut([x.who, x.text].filter(Boolean).join('. '), 180);
-    if (x.kind === 'emi') return { ...out, title: cut(`${x.what} ${days < 0 ? `${lateBy(days)} late` : inDays(days)}`, 60), body, acts: [...open('Paid'), later] };
-    return { ...out, title: cut(`${x.what} ${days < 0 ? `ended ${lateBy(days)} ago` : `ends ${inDays(days)}`}`, 60), body, acts: [...open('New date'), later] };
+    // The day comes first in the second line: a closed message on Android cuts its title (owner, 24 Dec 2026).
+    const emi = x.kind === 'emi';
+    const when = emi ? (days < 0 ? `${lateBy(days)} late` : `Due ${inDays(days)}`) : days < 0 ? `Ended ${lateBy(days)} ago` : `Ends ${inDays(days)}`;
+    return { ...out, title: cut(x.what, 60), body: cut([when, x.who, x.text].filter(Boolean).join('. '), 180), acts: [...open(emi ? 'Paid' : 'New date'), later] };
 }
