@@ -194,7 +194,7 @@ export function openReport(app, key, { dealer = '', worker = '', hire = '' } = {
             const blob = pdf ? await tablePdf(reportPdf(rep, about)) : new Blob([makeXlsx(reportSheets(rep, about))], { type: XLSX_TYPE });
             const did = share ? await shareFile(blob, name, mime) : 'no';
             if (did === 'no') {
-                saveFile(app, blob, name);
+                saveFile(null, blob, name); // said once, in the popup
                 sheet.say(share ? `Saved ${name}. Now attach it in WhatsApp.` : `Saved ${name}`, true);
             }
         } catch (e) {

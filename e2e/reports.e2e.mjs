@@ -37,7 +37,8 @@ async function seed(role = 'owner', { perms = {}, many = 0, oneRig = false } = {
     }, Array.from({ length: 41 }, (_, i) => day(i)), R1, R2, many);
     await wait(300);
 }
-const top = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '');
+// The popup's own words: a message in its row (toastPlace.js) is not part of the list.
+const top = () => app(() => [...([...document.querySelectorAll('.tt-sheet')].pop()?.children || [])].filter((x) => x.id !== 'toastContainer').map((x) => x.innerText).join('\n'));
 const inTop = (sel, re) => app((sel, src) => { const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll(sel)].find((x) => new RegExp(src).test(x.innerText.trim())); if (b) b.click(); return !!b; }, sel, re.source);
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 const report = async (key, opts) => { await closeAll(); await app((k, o) => { window.boreBillApp.openReport(k, o); }, key, opts); await wait(350); };
@@ -129,7 +130,7 @@ await step('D2 hide and show again; a dealer with money to pay cannot be hidden'
     check('D2a owed: refused', /still have to pay/.test(await top()));
     await closeAll(); await app(() => window.boreBillApp.openDealers()); await wait(400); await inTop('.lg-drow', /Kaveri/); await wait(300); await inTop('.dk-link', /Hide/); await wait(500);
     const t = await top();
-    check('D2b hidden', !/Kaveri/.test(t) && /Hidden dealers · 1/.test(t), t);
+    await shot('d2-hidden'); check('D2b hidden', !/Kaveri/.test(t) && /Hidden dealers · 1/.test(t), t);
     await inTop('button', /^Hidden dealers/); await wait(200); await inTop('.lg-drow', /Kaveri/); await wait(300); await inTop('button', /^Show again$/); await wait(300);
     await closeAll(); await app(() => window.boreBillApp.openDealers()); await wait(400);
     check('D2c back', /Kaveri/.test(await top()) && !/Hidden dealers/.test(await top()));

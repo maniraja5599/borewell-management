@@ -146,7 +146,6 @@ export async function startHarness(label, { android = false } = {}) {
                 const x = Math.min(Math.max(r.left + r.width / 2, 1), vw - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1);
                 if (r.bottom < 0 || r.top > innerHeight) continue;
                 const hit = document.elementFromPoint(x, y);
-                if (hit?.closest('.toast-container, .app-toast-container')) continue; // a toast goes away by itself
                 if (hit && hit !== c && !c.contains(hit) && !hit.contains(c) && !(c.labels && [...c.labels].some((l) => l.contains(hit)))) {
                     out.push(`${label}: "${name(c)}" is covered by "${name(hit.closest(sel) || hit)}"`);
                 }
@@ -165,7 +164,7 @@ export async function startHarness(label, { android = false } = {}) {
                     if (!edgeOk || r.bottom > innerHeight || r.top < 0) continue;
                     for (const yy of [r.top + 3, r.bottom - 3]) {
                         const hit = document.elementFromPoint(Math.min(r.left + r.width / 2, vw - 1), yy);
-                        if (!hit || hit === c || c.contains(hit) || hit.contains(c) || hit.closest('.toast-container, .app-toast-container')) continue;
+                        if (!hit || hit === c || c.contains(hit) || hit.contains(c)) continue;
                         if (pinned(hit) || !sc.contains(hit)) { out.push(`${label}: "${name(c)}" stays under "${name(hit.closest(sel) || hit)}" when scrolled to the ${end ? 'end' : 'top'}`); break; }
                     }
                 }
@@ -182,6 +181,64 @@ export async function startHarness(label, { android = false } = {}) {
         }, label);
     }
 
+    /**
+     * A message while a popup is open (owner, 24 Dec 2026: the bar lay on "Download"). On the popup on top: the message
+     * is seen, right under the title, on no button or box; what stands in the list does not move; afterwards everything
+     * is back where it was. moves: a popup that hangs from the top of the screen makes room downwards.
+     */
+    async function messageProblems(label = '', { moves = false } = {}) {
+        return app(async (label, moves) => {
+            const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+            const a = window.boreBillApp, out = [];
+            const layer = (n) => Number(getComputedStyle(n).zIndex) || 0;
+            const pop = [...document.querySelectorAll('.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop, .bpp-overlay, .dup-bill-overlay, .logo-crop-overlay, .unsaved-overlay, .rw-backdrop')]
+                .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').reduce((t, e) => (!t || layer(e) >= layer(t) ? e : t), null);
+            if (!pop) return [`${label}: no popup open`];
+            const old = () => document.querySelector('.toast-msg');
+            for (let i = 0; i < 80 && (a._toastShowing || old()); i++) { a._toastQueue = []; a._toastTiming?.finish(); document.querySelector('.toast-undo-bar')?.remove(); await nap(50); }
+            await nap(80);
+            const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.placeholder || e.id || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 30);
+            const head = pop.querySelector('.tt-head, .cust-popup-head, .cdm2-head, .bpp-head, .rw-head, .dup-bill-head, .lc-head, .ob-sheet-head') || pop.querySelector('h2, h3, h4');
+            // The part of it that is on screen: cut by every box around it that scrolls or hides.
+            const seen = (e) => {
+                const r = e.getBoundingClientRect(); const q = { l: r.left, r: r.right, t: r.top, b: r.bottom, y: r.top };
+                for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) {
+                    if (getComputedStyle(n).overflowY === 'visible') continue;
+                    const c = n.getBoundingClientRect(), under = n === row?.parentElement ? row.getBoundingClientRect().bottom : -1; // scrolled away under the row
+                    q.t = Math.max(q.t, under); q.l = Math.max(q.l, c.left); q.r = Math.min(q.r, c.right); q.t = Math.max(q.t, c.top); q.b = Math.min(q.b, c.bottom);
+                }
+                return q.r - q.l > 3 && q.b - q.t > 3 ? q : null;
+            };
+            const places = () => new Map([...pop.querySelectorAll('button, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), select, textarea, a[href], label, [role="button"]')]
+                .filter((e) => !e.closest('.toast-container') && (!e.checkVisibility || e.checkVisibility())).map((e) => [e, seen(e)]).filter(([, q]) => q));
+            // A search box that stays on top of its list goes with the top of the list.
+            const pinned = (e) => { for (let n = e; n && n !== pop; n = n.parentElement) if (getComputedStyle(n).position === 'sticky') return true; return false; };
+            let row = null;
+            const before = places();
+            a.showToast(`A message on this popup, long enough to need two lines on a phone · ${Math.round(performance.now())}`);
+            await nap(340);
+            const t = [...document.querySelectorAll('.toast-msg')].pop(), b = t?.getBoundingClientRect();
+            if (!b?.height) return [`${label}: the message did not come`];
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            if (!t.contains(hit)) out.push(`${label}: the message is behind "${hit?.className || hit?.nodeName}"`);
+            if (b.left < 0 || b.right > innerWidth + 1 || b.top < 0 || b.bottom > innerHeight + 1) out.push(`${label}: the message sticks out of the screen`);
+            if (!pop.contains(t)) out.push(`${label}: the message is not in the popup`);
+            else if (head && b.top < head.getBoundingClientRect().bottom - 1) out.push(`${label}: the message is not under the title`);
+            if (pop.contains(t) && getComputedStyle(t.parentElement.parentElement).overflowY !== 'visible' && t.parentElement.parentElement.scrollTop > 0) row = t.parentElement;
+            // A card in the middle of a wide screen goes up for the row; when it fills the screen it cannot go up all the way.
+            const card = [...pop.children].find((c) => c.contains(t));
+            const slack = innerWidth >= 640 && card && card.getBoundingClientRect().top < 10 ? t.parentElement.offsetHeight / 2 + 12 : 1.5;
+            const now = places(); row = null;
+            for (const [e, q] of now) if (q.l < b.right - 2 && q.r > b.left + 2 && q.t < b.bottom - 2 && q.b > b.top + 2) out.push(`${label}: the message lies on "${name(e)}"`);
+            if (!moves) for (const [e, q] of before) { const n = now.get(e); if (n && !head?.contains(e) && !pinned(e) && Math.abs(n.y - q.y) > slack) { out.push(`${label}: "${name(e)}" moves ${Math.round(n.y - q.y)} px`); break; } }
+            a._toastTiming?.finish(); await nap(420);
+            const after = places();
+            for (const [e, q] of before) { const n = after.get(e); if (n && Math.abs(n.y - q.y) > 1.5) { out.push(`${label}: "${name(e)}" stays ${Math.round(n.y - q.y)} px away after the message`); break; } }
+            if (document.getElementById('toastContainer')?.parentElement !== document.body) out.push(`${label}: the message box did not go back to the page`);
+            return out;
+        }, label, moves);
+    }
+
     async function finish() {
         check('no page errors / native dialogs', errors.length === 0, errors);
         const pass = results.filter((r) => r.ok).length;
@@ -191,5 +248,5 @@ export async function startHarness(label, { android = false } = {}) {
         process.exitCode = pass === results.length ? 0 : 1;
     }
 
-    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems, openTile, topSheet, closeSheets };
+    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems, messageProblems, openTile, topSheet, closeSheets };
 }

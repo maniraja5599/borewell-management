@@ -3,7 +3,7 @@
 // each (safe buttons only), and the bill / customer / payment popups, at 360, 411 and 430 px.
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, step, freshCompany, finish, popupProblems, typeInto, clickId } = await startHarness('popups');
+const { p, OUT, check, app, step, freshCompany, finish, popupProblems, messageProblems, typeInto, clickId } = await startHarness('popups');
 const closeAll = () => app(() => {
     document.querySelectorAll('.tt-overlay, .tm-overlay, .unsaved-overlay').forEach((o) => o.remove());
     document.querySelectorAll('[id$="ModalOverlay"], [id$="Popup"]').forEach((o) => { if (o.id === 'billPreviewPopup') return; o.classList.remove('active', 'show', 'open', 'visible'); });
@@ -19,6 +19,8 @@ async function look(label) {
     await wait(450);
     const probs = await popupProblems(label);
     const real = probs.filter((x) => !/no popup open/.test(x));
+    // A message lies on nothing in any popup (24 Dec 2026). One width is enough here: message.e2e.mjs has the others.
+    if (/^411px/.test(label)) real.push(...(await messageProblems(label, { moves: true })).filter((x) => !/no popup open/.test(x)));
     // Owner, 22 Dec 2026: every popup has its 3D picture (a form has ✕ there instead) and a finger-size ✕.
     const head = await app(() => {
         const o = [...document.querySelectorAll('.tt-overlay, .tm-overlay, .cust-popup-backdrop, .dup-bill-overlay')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none').pop();

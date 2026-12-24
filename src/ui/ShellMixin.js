@@ -5,6 +5,7 @@ import { svg3d } from './icons3d.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { I18N_DICTIONARY } from '../i18n/dictionary.js';
 import { toastIconKind, toastIcon3dSvg } from './toastIcons3d.js';
+import { addToast, dropToast, toastBox } from './toastPlace.js';
 
 export class ShellMixin {
     applyLanguage(lang) {
@@ -91,15 +92,13 @@ export class ShellMixin {
         return 'is-ok';
     }
 
-    /** Slide the message up and away, then remove it. */
+    /** The message goes away. */
     dismissToast(el) {
-        if (!el || el.classList.contains('is-leaving')) return;
-        el.classList.add('is-leaving');
-        setTimeout(() => el.remove(), 300);
+        dropToast(el, (this._toastQueue || []).length > 0);
     }
 
     /**
-     * Messages show ONE AT A TIME in the same place at the top. When several arrive together they
+     * Messages show ONE AT A TIME in the same place (toastPlace.js). When several arrive together they
      * wait in a queue: each is shown in turn (shorter while others are waiting, with a "+2" chip),
      * the same text twice in a row is shown once, and a tap dismisses the current one early.
      */
@@ -128,7 +127,7 @@ export class ShellMixin {
         t.timer = setTimeout(t.finish, ms);
         t.endAt = Date.now() + ms;
         const bar = this._toastEl?.querySelector('.toast-timer');
-        if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; this._toastEl.style.setProperty('--toast-ms', `${ms}ms`); }
+        if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; this._toastEl.style.setProperty('--toast-ms', `${ms}ms`); this._toastEl.style.removeProperty('--gone'); }
     }
 
     _updateToastMore() {
@@ -140,9 +139,8 @@ export class ShellMixin {
     }
 
     _showNextToast() {
-        const container = document.getElementById('toastContainer');
         const text = (this._toastQueue || []).shift();
-        if (!container || !text) { this._toastShowing = null; this._toastEl = null; return; }
+        if (!toastBox() || !text) { this._toastShowing = null; this._toastEl = null; return; }
         this._toastShowing = text;
 
         // A leading emoji (✅ ⚠️ 🗑️ ↩️ …) becomes the round icon; the rest is the message.
@@ -171,7 +169,7 @@ export class ShellMixin {
         const ms = kind === 'is-warn' ? (waiting ? 3000 : 4800) : (waiting ? 2200 : 3800); // stays long enough to read; warnings longer
         el.style.setProperty('--toast-ms', `${ms}ms`);
         this._toastEl = el;
-        container.appendChild(el);
+        addToast(el);
         this._updateToastMore();
 
         let done = false;
@@ -319,7 +317,7 @@ export class ShellMixin {
     }
 
     showUndoToast(msg, onUndo) {
-        const container = document.getElementById('toastContainer');
+        const container = toastBox();
         if (!container) return;
         container.querySelectorAll('.toast-undo-bar').forEach(old => old.remove());
         if (this.lastUndoState?.timerId) {
@@ -366,6 +364,6 @@ export class ShellMixin {
         el.appendChild(ic);
         el.appendChild(txt);
         el.appendChild(undoBtn);
-        container.appendChild(el);
+        addToast(el);
     }
 }

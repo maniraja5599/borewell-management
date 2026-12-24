@@ -50,13 +50,15 @@ function holdPage() {
     }, { passive: false });
 }
 
-export function initScrollLock() {
+/** onChange: called after every change of the page, when a popup may have come or gone (the message box moves then). */
+export function initScrollLock(onChange) {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
     const html = document.documentElement;
     let queued = false;
     const check = () => {
         queued = false;
         html.classList.toggle('popup-open', anyPopupOpen());
+        onChange?.();
     };
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
     new MutationObserver(later).observe(document.body, {

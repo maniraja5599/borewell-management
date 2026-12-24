@@ -73,6 +73,7 @@ import { initAppFeel } from './platform/appFeel.js';
 import { initCustSearchFocus } from './features/bill/custSearchFocus.js';
 import { initUnsavedGuards } from './ui/unsavedGuard.js';
 import { initScrollLock } from './ui/scrollLock.js';
+import { placeToasts } from './ui/toastPlace.js';
 import { initLiveBill } from './features/bill/liveBill.js';
 import { initDeskBill } from './features/bill/deskBill.js';
 import { initPreviewTag } from './features/bill/previewTag.js';
@@ -165,7 +166,7 @@ async function boot() {
         step('initStockUI', () => { if (FEATURES.pipeStock) initStockUI(window.boreBillApp); });
         step('initAgents', () => { if (FEATURES.agents) initAgents(window.boreBillApp); }); // agents / brokers: New Bill booking, Customers → Agents
         step('initHireBill', () => { const a = window.boreBillApp; initHireBill(a); a.openHires = () => openHires(a); a.openBillHire = (id) => openBillHire(a, id); }); // agents who hire a rig: rig cost on a bill, their account (23 Dec 2026)
-        step('initScrollLock', () => { initScrollLock(); }); // popup open = the page behind it does not scroll (16 Dec 2026)
+        step('initScrollLock', () => { initScrollLock(placeToasts); }); // popup open = the page behind it does not scroll (16 Dec 2026), a message goes into it (24 Dec 2026)
         step('initAppFeel', () => { initAppFeel(); }); // installed app: long press = no browser link menu / word selection
         step('initCustSuggest', () => { initCustSuggest(window.boreBillApp); }); // Add Customer: name / mobile / place suggestions
         step('initPlaceForm', () => { initPlaceForm(window.boreBillApp); }); // customer State + District, full address, GST number check (21 Dec 2026)

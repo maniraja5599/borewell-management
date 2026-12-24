@@ -16,9 +16,6 @@
 #billPreviewPopup.is-saved .bpp-titles small { color: #2f6a4c; }
 #billPreviewPopup.is-saved .bpp-close { background: #ffffff; }
 
-/* Messages while the popup is open: just below its title bar, never over the ✕ */
-html.bpp-open .toast-container { top: calc(92px + var(--safe-top, 0px)) !important; }
-
 #billPreviewPopup #postSaveShareContainer:not([style*="display: none"]) {
     display: flex !important; flex-direction: column; gap: 8px;
 }

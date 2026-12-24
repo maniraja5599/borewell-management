@@ -11,12 +11,15 @@
 html.kb-fit :is(.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop):not(#crmCustomerFormDrawer) { padding-top: calc(6px + var(--safe-top, 0px)) !important; }
 html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog) { max-height: calc(var(--kb-vh) - 12px - var(--safe-top, 0px)) !important; }
 
+/* WhatsApp message: on a short phone the middle scrolls, the buttons below are never cut off */
+.wa-preview-modal { display: flex; flex-direction: column; }
+.wa-preview-modal > .cust-popup-head, .wa-preview-modal > .wa-preview-foot, .wa-preview-body > .wa-chat-wallpaper { flex: none; }
+.wa-preview-modal > .wa-preview-body { flex: 1 1 auto; min-height: 0; }
 /* A phone on its side: popups fit the low screen and scroll, so the title and Close stay */
 @media (max-height: 500px) {
-    .wa-preview-modal { display: flex; flex-direction: column; max-height: calc(100dvh - 12px - var(--safe-top, 0px)) !important; }
-    .wa-preview-modal > .cust-popup-head { flex: none; }
-    .wa-preview-modal > .wa-preview-body { flex: 1 1 auto; min-height: 0; max-height: none; }
-    .wa-preview-modal > .wa-preview-foot { flex: none; padding-bottom: calc(10px + var(--safe-bottom, 0px)); }
+    .wa-preview-modal { max-height: calc(100dvh - 12px - var(--safe-top, 0px)) !important; }
+    .wa-preview-modal > .wa-preview-body { max-height: none; }
+    .wa-preview-modal > .wa-preview-foot { padding-bottom: calc(10px + var(--safe-bottom, 0px)); }
     #crmCustomerFormDrawer .cust-popup-dialog { max-height: calc(100dvh - 12px - var(--safe-bottom, 0px)) !important; overflow-y: auto; }
     #crmCustomerFormDrawer.cust-popup-backdrop { padding-bottom: var(--safe-bottom, 0px) !important; }
 }

@@ -17,6 +17,8 @@
     .logo-crop-overlay { align-items: center; }
     .logo-crop-sheet { border-radius: 20px; padding-bottom: 18px; }
 }
+/* On a low screen the popup scrolls: its title and Close stay */
+.logo-crop-sheet .lc-head { position: sticky; top: 0; z-index: 3; background: #fff; }
 .logo-crop-sheet .lc-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
 .logo-crop-sheet .lc-head p { margin: 2px 0 0; font-size: 12.5px; color: #64748b; }
 

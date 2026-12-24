@@ -1,7 +1,7 @@
 {
   "name": "drillrig-borewell-billing",
   "private": true,
-  "version": "2.119.0",
+  "version": "2.119.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -39,6 +39,7 @@
     "e2e:dates": "node e2e/dates.e2e.mjs",
     "e2e:typefast": "node e2e/typefast.e2e.mjs",
     "e2e:hiredreport": "node e2e/hiredreport.e2e.mjs",
+    "e2e:message": "node e2e/message.e2e.mjs",
     "e2e:tenrigs": "node e2e/run-all.mjs tenrigs"
   },
   "devDependencies": {

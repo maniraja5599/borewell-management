@@ -15,7 +15,6 @@ html .toast-container {
     width: min(440px, calc(100vw - 20px)) !important;
 }
 html body.keyboard-open .toast-container { bottom: calc(10px + var(--safe-bottom, 0px)) !important; }
-html.bpp-open .toast-container { top: auto !important; }
 html .toast-msg,
 html .toast-msg.toast-undo-bar {
     width: 100% !important;
@@ -42,6 +41,30 @@ html .toast-undo-btn { background: transparent !important; color: #86efac !impor
 @keyframes uiToastUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes uiToastDown { to { opacity: 0; transform: translateY(24px); } }
 @media (prefers-reduced-motion: reduce) { html .toast-msg, html .toast-msg.is-leaving { animation-duration: 0.01ms !important; } }
+/* A popup is open: the message has its own row under the popup's title, never on a button (owner, 24 Dec 2026).
+   src/ui/toastPlace.js moves the box and slides the row open. */
+#toastContainer.in-popup {
+    position: sticky !important;
+    top: var(--row-top, 0px) !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    z-index: 4 !important;
+    flex: none;
+    grid-column: 1 / -1;
+    width: auto !important;
+    margin: 10px 0 0;
+    overflow: hidden;
+}
+:is(.tt-sheet, .cust-popup-dialog, .bpp-sheet) > #toastContainer.in-popup { margin: 10px 12px; }
+#toastContainer.in-popup .toast-msg { box-shadow: none !important; animation: none !important; transition: opacity 0.2s; }
+#toastContainer.in-popup .toast-msg.is-leaving { opacity: 0; }
+/* its time line goes on when the box moves */
+#toastContainer .toast-timer, #toastContainer .toast-msg.toast-undo-bar::after { animation-delay: var(--gone, 0ms); }
+/* Typing without a popup: the bottom is behind the keyboard or the number pad, so under the header */
+html.kb-fit #toastContainer:not(.in-popup) { top: calc(max(var(--msg-top, 0px), var(--kb-top, 0px)) + 8px) !important; bottom: auto !important; }
+/* "New update ready" waits behind an open popup: it lay on the popup's buttons until someone closed it */
+html.popup-open .app-update-pill { display: none !important; }
 
 /* ---------- 2. Bills list ---------- */
 .bl-card .hist-del-btn { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; color: #dc2626; }
