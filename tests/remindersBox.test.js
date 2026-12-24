@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderShown, ORDER, shownIds, remindersList } from '../src/features/reminders/remindersBox.js';
+import { orderShown, ORDER, shownIds } from '../src/features/reminders/remindersBox.js';
 
 describe('reminders list (shown on the Notifications page)', () => {
     it('most urgent first, all of them (no Show more)', () => {
@@ -12,7 +12,6 @@ describe('reminders list (shown on the Notifications page)', () => {
         expect(ORDER[1]).toBe('paperDueCard');
     });
     it('no list before the app starts', () => {
-        expect(remindersList()).toBe(null);
         expect(shownIds()).toEqual([]);
     });
 });

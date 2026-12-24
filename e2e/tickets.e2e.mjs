@@ -40,6 +40,13 @@ await step('not signed in', async () => {
     check('S3 the links are right', /^https:\/\/wa\.me\/918300030123\?text=/.test(links[0]) && links[1] === 'tel:+918300030123' && /instagram\.com\/maniraja__/.test(links[2]), links);
     await closeSheets();
 });
+await step('the app opens on a half-typed bill', async () => {
+    await open('owner'); const on = await app(() => document.querySelector('.tab-panel.active').id);
+    await app(() => window.boreBillApp.openSupport()); await wait(400); await tap(/^Write to us$/); await p.click('#suText'); await p.keyboard.type('First page test'); await tap(/^Send$/); await wait(700);
+    const s = sent('ticket_send').pop();
+    check('P1 no page was tapped yet: the page on the screen goes with it', s?.[1].p.page === on.replace('tab-', '') && on !== 'tab-brand', { on, page: s?.[1].p.page });
+    await closeSheets(); T = []; calls.length = 0;
+});
 await step('the owner writes', async () => {
     await open('owner'); await app(() => window.boreBillApp.switchTab('tab-history', false, false)); await wait(200); await menu();
     await app(() => document.querySelector('[data-view="set-view-support"]').click()); await wait(600);

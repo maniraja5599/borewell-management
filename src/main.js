@@ -32,6 +32,7 @@ import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / R
 import './styles/play-invite.css'; // Play Store launch invite (22 Dec 2026)
 import './styles/hire.css'; // rigs I hire, rig cost, what do you do (23 Dec 2026)
 import './styles/ledger.css'; // staff account, dealers, who gave, purchase payment (22 Dec 2026)
+import './styles/notif.css'; // Notifications page, Today's reminders (24 Dec 2026)
 import './styles/support.css'; // Support, Write to us, My tickets (24 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)

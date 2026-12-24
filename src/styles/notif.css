@@ -1,0 +1,49 @@
+/* Notifications page and "Today's reminders" (owner, 24 Dec 2026, canvas "one page"): one row look for
+   everything (reminderRows.js) and one box around rows that belong together. */
+.nt-part { display: flex; flex-direction: column; gap: 10px; }
+.nt-part:empty, .nt-empty[hidden] { display: none; }
+.nt-sheet .tt-content { gap: 22px; }
+.nt-sheet .nt-part, .nt-sheet .nt-empty { margin: 0; }
+.nt-lbl { display: flex; justify-content: space-between; gap: 8px; margin: 0 2px; font: 700 15px/1.3 Inter, sans-serif; color: #334155; }
+.nt-lbl b { font-weight: 600; color: #475569; }
+.nt-empty { padding: 26px 8px; text-align: center; }
+.nt-empty p { margin: 0; font: 600 15px/1.4 Inter, sans-serif; color: #475569; }
+.nt-sheet .ak-card { padding: 12px; border: 1px solid #e2e8e4; }
+.nt-sheet .ak-card + .ak-card { margin-top: 0; }
+.nt-sheet .ak-who strong { font-size: 16px; font-weight: 700; }
+.nt-sheet .ak-who small, .nt-sheet .ak-note { font-size: 13px; color: #475569; }
+.nt-sheet .ak-line { font-weight: 500; }
+.nt-mine { border: 1px solid #e2e8e4; border-radius: 16px; overflow: hidden; background: #fff; }
+
+.nr-box { border: 1px solid #e2e8e4; border-radius: 16px; overflow: hidden; background: #fff; }
+.nr-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; box-sizing: border-box; margin: 0; padding: 12px; border: 0; background: #fff; color: #0f172a; font: inherit; text-align: left; }
+.nr-row + .nr-row, .nr-row + .nr-more { border-top: 1px solid #e2e8e4; }
+button.nr-row { cursor: pointer; }
+button.nr-row:active { background: #f4f7f5; }
+button.nr-row:focus-visible, .nr-more:focus-visible { outline: 3px solid #15803d; outline-offset: -3px; }
+.nr-pic { flex: none; width: 36px; height: 36px; display: block; }
+.nr-pic svg { width: 36px; height: 36px; display: block; }
+.nr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nr-tx strong { font: 700 16px/1.3 Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
+.nr-tx small { font: 400 14px/1.35 Inter, sans-serif; color: #475569; overflow-wrap: anywhere; }
+.nr-new { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #dc2626; vertical-align: 2px; }
+.nr-chip { flex: none; padding: 5px 10px; border-radius: 999px; background: #eef2f0; color: #334155; font: 700 13px/1.25 Inter, sans-serif; white-space: nowrap; }
+.nr-chip.is-red { background: #fee2e2; color: #991b1b; }
+.nr-chip.is-amber { background: #fef3c7; color: #854d0e; }
+.nr-chip.is-green { background: #dcfce7; color: #166534; }
+.nr-time { flex: none; font: 400 13px/1.3 Inter, sans-serif; color: #475569; white-space: nowrap; }
+.nr-row > svg, .nr-row > i { flex: none; width: 18px; height: 18px; color: #64748b; }
+.nr-more { display: block; width: 100%; min-height: 48px; padding: 10px; border: 0; background: #fff; color: #15803d; font: 700 14px Inter, sans-serif; cursor: pointer; }
+.nr-say { padding: 14px; border: 1px solid #e2e8e4; border-radius: 16px; background: #fff; }
+.nr-say p { margin: 0; font: 500 15px/1.45 Inter, sans-serif; color: #334155; overflow-wrap: anywhere; }
+.nr-say p + p { margin-top: 8px; }
+.nr-acts, .or-acts { display: flex; gap: 10px; margin-top: 14px; }
+.nr-acts .tt-btn, .or-acts .tt-btn { flex: 1; min-width: 0; min-height: 46px; justify-content: center; }
+
+.nt-phone { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; box-sizing: border-box; padding: 12px; border: 1px solid #e2e8e4 !important; border-radius: 16px; background: #fff; color: #0f172a; text-align: left; }
+.nt-phone.is-off { flex-wrap: wrap; }
+.nt-phone.is-off .nr-tx { flex-basis: calc(100% - 48px); }
+.nt-phone.is-off .tt-btn { flex: 1 0 100%; min-height: 46px; justify-content: center; }
+
+.or-more { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 0; border: 0; background: none; color: #15803d; font: 700 14px Inter, sans-serif; cursor: pointer; }
+.or-note { margin: 12px 0 2px; text-align: center; font: 500 13px/1.4 Inter, sans-serif; color: #475569; }

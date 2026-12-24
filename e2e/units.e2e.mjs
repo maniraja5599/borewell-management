@@ -191,8 +191,8 @@ await step('M EMI card', async () => {
     check('M4 Bills card: "EMI due today" SBI ₹85,000', /EMI due today/.test(ec) && /SBI/.test(ec) && /85,000/.test(ec), ec);
     const line = await app(() => { const b = document.getElementById('remindersBox'); const l = document.getElementById('remindersLine'); return b && !b.hidden && l ? l.textContent : ''; });
     await app(() => document.getElementById('remindersLine')?.click()); await wait(600);
-    const rb = await app(() => { const sh = [...document.querySelectorAll('.tt-sheet')].pop(); const shown = [...(sh?.querySelectorAll('.rm-list > *') || [])].filter((c) => !c.hidden).map((c) => c.id); return { title: sh?.querySelector('h2')?.textContent, shown }; });
-    check('M4b Bills line "N reminders" opens Notifications with the EMI card', /\d+ reminders?/.test(line) && rb.title === 'Notifications' && rb.shown.includes('emiCard'), { line, rb });
+    const rb = await app(() => { const sh = [...document.querySelectorAll('.tt-sheet')].pop(); const shown = [...(sh?.querySelectorAll('.nt-todo .nr-row') || [])].map((r) => r.innerText.replace(/\s+/g, ' ')); return { title: sh?.querySelector('h2')?.textContent, shown }; });
+    check('M4b Bills line "N reminders" opens Notifications with the EMI row', /\d+ reminders?/.test(line) && rb.title === 'Notifications' && rb.shown.some((t) => /^Loan EMI.*85,000.*SBI.*Today/.test(t)), { line, rb });
     await p.screenshot({ path: `${OUT}/M4b-reminders.png` });
     await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click()); await wait(400);
     await app(() => [...document.querySelectorAll('#emiCard button')].find((b) => /Paid/.test(b.textContent)).click()); await wait(400);

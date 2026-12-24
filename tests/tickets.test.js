@@ -33,9 +33,9 @@ describe('tickets', () => {
         expect([ids('open'), ids('problem'), ids('idea'), ids('question'), ids('done')]).toEqual([[1, 2], [1], [2], [], [3]]);
     });
     it('phone messages', () => {
-        expect(alertMessage('ticket', { id: 14, kind: 'problem', step: 'new', business: 'Raju Borewells', text: 'PDF is empty' })).toEqual({ title: 'Problem · T-14', body: 'Raju Borewells · PDF is empty', url: './admin.html#tab=tickets', tag: 'ticket-14' });
+        expect(alertMessage('ticket', { id: 14, kind: 'problem', step: 'new', business: 'Raju Borewells', text: 'PDF is empty' })).toMatchObject({ title: 'Problem · T-14', body: 'Raju Borewells · PDF is empty', url: './admin.html#tab=tickets', tag: 'ticket-14' });
         expect(alertMessage('ticket', { id: 14, step: 'not_yet', business: 'Raju' })).toMatchObject({ title: 'Not OK yet · T-14', body: 'Raju' });
-        expect(alertMessage('ticket_answer', { id: 14, text: 'Fixed now.' })).toEqual({ title: 'DrillRig answered you', body: 'Fixed now.', url: './?ticket=14', tag: 'ticket-14' });
+        expect(alertMessage('ticket_answer', { id: 14, text: 'Fixed now.' })).toMatchObject({ title: 'DrillRig answered you', body: 'Fixed now.', url: './?ticket=14', tag: 'ticket-14' });
         expect(joinAlerts([1, 2, 3, 4, 5].map((id) => ({ kind: 'ticket', data: { id } })))).toHaveLength(5);
     });
 });

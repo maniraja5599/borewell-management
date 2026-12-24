@@ -14,6 +14,7 @@ import { multiRig } from '../team/rigFilter.js';
 import { readVehicles, unitRigs, openVehicleEditor, putVehicle } from '../units/unitsUI.js';
 import { tankOf, tankLevel, fillsOf, dieselMonths, notMarked, warnLitres, addRead } from './dieselMath.js';
 import { tankRates } from './dieselRate.js';
+import { dieselRow } from '../reminders/cardRows.js';
 import { rigVehicles, vehicleBores, vehLabel, vehArt, vehicleRig } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -168,6 +169,7 @@ export function initDieselCard(app) {
         const w = low[0];
         const left = w.lv.boresLeft === 0 ? ' · fill now' : w.lv.boresLeft !== null ? ` (${w.lv.boresLeft} bore${w.lv.boresLeft === 1 ? '' : 's'})` : '';
         const more = low.length > 1 ? ` · +${low.length - 1} more` : '';
+        cardEl.ntRow = dieselRow({ vehicle: vehLabel(w.v), litres: w.lv.level, fillNow: w.lv.boresLeft === 0, rig: multiRig() ? w.rigName : '', others: low.length - 1 });
         cardEl.replaceChildren(
             el('span', { 'aria-hidden': 'true', text: '⛽' }),
             el('span', { class: 'sh-bc-tx', text: `${w.rigName && multiRig() ? `${w.rigName} · ` : ''}${vehLabel(w.v)} diesel low: about ${lit(w.lv.level)}${left}${more}` }),

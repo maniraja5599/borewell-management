@@ -186,15 +186,18 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data && event.data.text() }; }
   // ask = a question from staff (SQL 0038): Allow / Don't allow right on the message, proved by this one-time key.
   const asks = typeof d.ask === 'string' && d.ask;
+  // Its own picture and buttons (24 Dec 2026): "open" does the same as a tap, "later" only closes the message.
+  const pic = /^[a-z0-9-]{1,30}$/.test(d.pic || '') ? `./msg/${d.pic}.png` : './icon-192.png';
+  const acts = (Array.isArray(d.acts) ? d.acts : []).filter((x) => x && (x.a === 'open' || x.a === 'later') && x.t).slice(0, 2).map((x) => ({ action: x.a, title: String(x.t).slice(0, 20) }));
   // An open DrillRig loads the new bill / question at once.
   const tellPages = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => list.forEach((c) => c.postMessage({ type: 'drillrig-alert' }))).catch(() => {});
   event.waitUntil(Promise.all([tellPages, self.registration.showNotification(d.title || 'DrillRig reminders', {
     body: d.body || 'Something is due. Tap to see it.',
-    icon: './icon-192.png',
+    icon: pic,
     badge: './badge-96.png',
     tag: d.tag || 'drillrig-reminders',
     renotify: true,
-    ...(asks ? { requireInteraction: true, actions: [{ action: 'yes', title: 'Allow' }, { action: 'no', title: "Don't allow" }] } : {}),
+    ...(asks ? { requireInteraction: true, actions: [{ action: 'yes', title: 'Allow' }, { action: 'no', title: "Don't allow" }] } : acts.length ? { actions: acts } : {}),
     data: { url: d.url || './?reminders=1', ask: asks || null }
   })]));
 });
@@ -210,12 +213,13 @@ async function answerFromMessage(n, yes) {
     else if (r.ok) { title = yes ? 'Allowed' : 'Not allowed'; body = `${r.by} is told now. ${n.body}`; }
     else if (r.error) { body = r.error; }
   } catch (e) { /* no internet: the text above */ }
-  await self.registration.showNotification(title, { body, icon: './icon-192.png', badge: './badge-96.png', tag: n.tag, silent: true, data: { url: './?reminders=1' } });
+  await self.registration.showNotification(title, { body, icon: n.icon || './icon-192.png', badge: './badge-96.png', tag: n.tag, silent: true, data: { url: './?reminders=1' } });
   const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   list.forEach((c) => c.postMessage({ type: 'drillrig-alert' }));
 }
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if (event.action === 'later') return;
   if ((event.action === 'yes' || event.action === 'no') && event.notification.data && event.notification.data.ask) {
     event.waitUntil(answerFromMessage(event.notification, event.action === 'yes'));
     return;
@@ -231,7 +235,7 @@ self.addEventListener('notificationclick', (event) => {
   }
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); const ticket = q.get('ticket'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : ticket ? { type: 'drillrig-open-ticket', id: ticket } : { type: q.get('playapp') ? 'drillrig-open-playapp' : q.get('refer') ? 'drillrig-open-refer' : q.get('reminders') ? 'drillrig-open-reminders' : 'drillrig-open-home' }); return c.focus(); }
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); const ticket = q.get('ticket'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : ticket ? { type: 'drillrig-open-ticket', id: ticket } : { type: q.get('playapp') ? 'drillrig-open-playapp' : q.get('refer') ? 'drillrig-open-refer' : q.get('reminders') ? 'drillrig-open-reminders' : 'drillrig-open-home', card: q.get('card') || '' }); return c.focus(); }
     }
     return self.clients.openWindow(target);
   }));

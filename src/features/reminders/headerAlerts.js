@@ -9,6 +9,7 @@
 import { todayYmd } from '../workers/workersMath.js';
 import { paperSlideItems, paperListForSlide, openPaperQuick, openPapers } from '../units/papersUI.js';
 import { vehicleTitle } from '../units/unitMath.js';
+import { svg3d } from '../../ui/icons3d.js';
 import { ORDER, shownIds } from './remindersBox.js';
 import { onAccessChange, isViewer } from '../../cloud/access.js';
 import { needsMyOk } from '../approvals/approvalStore.js';
@@ -136,22 +137,18 @@ export function initHeaderAlerts(app) {
             box.hidden = !all.length;
             line.dataset.tone = fresh.length ? tone : '';
             line.replaceChildren(
-                Object.assign(document.createElement('span'), { className: 'rm-line-ic', textContent: '🔔' }),
+                Object.assign(document.createElement('span'), { className: 'rm-line-ic', innerHTML: svg3d('bell', 22) }),
                 Object.assign(document.createElement('span'), { className: 'rm-line-tx', textContent: `${words}${fresh.length ? ` · ${fresh.length} new` : ''}` }),
                 Object.assign(document.createElement('span'), { className: 'rm-line-go', textContent: '›' })
             );
         }
     };
-    let tagTimer = 0;
-    // Seen = the Notifications page was opened: new cards get a NEW tag there for 30 s.
+    // Seen = the Notifications page was opened (new ones have a red dot there: notifPage.js).
     const markSeen = () => {
         const cards = shownCards();
         const sigs = [...askSigs(), ...alertSigs(cards)];
         const fresh = unseenSigs(sigs, readSeen());
         if (!fresh.length) return;
-        for (const c of cards) c.el.classList.toggle('rm-new', fresh.includes(alertSigs([c])[0]));
-        clearTimeout(tagTimer);
-        tagTimer = setTimeout(() => cards.forEach((c) => c.el.classList.remove('rm-new')), 30000);
         writeSeen(sigs);
         paintBell();
     };

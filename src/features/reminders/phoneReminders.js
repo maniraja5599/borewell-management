@@ -12,6 +12,8 @@ import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { paperRow } from './cardRows.js';
+import { pic, rowEl, rowOf } from './reminderRows.js';
 import { papersDue, vehicleTitle, shortYmd } from '../units/unitMath.js';
 import { readVehicles, unitRigs } from '../units/unitsUI.js';
 
@@ -25,7 +27,7 @@ export const KINDS = [
 ];
 // At once (owner, 22 Dec 2026; SQL 0038): only for owners, sent by the server when it happens.
 export const INSTANT = [
-    ['bill', 'New bill', 'When staff save a bill', 'phone-user'], ['paid', 'Payment taken', 'Cash or UPI entered by staff', 'wallet'],
+    ['bill', 'New bill', 'When staff save a bill', 'receipt'], ['paid', 'Payment taken', 'Cash or UPI entered by staff', 'coins'],
     ['ask', 'Needs your OK', 'Allow or refuse from the message', 'key'], ['joined', 'Person joined', 'Someone accepted your invite', 'users'],
     ['today', 'Today\'s total', 'At 8 PM: feet, got and spent. Nothing on a day without work', 'trending-up']
 ];
@@ -54,29 +56,32 @@ export const allowed = () => Boolean(getAccess()) && ['owner', 'manager'].includ
 
 const addDays = (ymd, n) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
+/** A row (cardRows.js) as a message for later. One thing with a date takes it along: the server counts the days when it sends. */
+function itemOf(kind, r, on, days) {
+    if (!r.title) return null;
+    const dated = r.till && !r.list;
+    return {
+        kind, title: r.title.slice(0, 80), text: (kind === 'papers' && dated ? `Till ${shortYmd(r.till)}` : r.sub || '').slice(0, 200), art: r.art, on, until: addDays(on, days),
+        ...(dated ? { what: r.what.slice(0, 40), who: r.who.slice(0, 80), till: r.till } : {})
+    };
+}
+
 /** What the server may send: the shown reminder cards (good for 3 days) + papers due later. */
 export function collectItems(today = todayYmd(), doc = document) {
     const out = [];
     for (const [id, kind] of Object.entries(CARD_KIND)) {
         const c = doc.getElementById(id);
         if (!c || c.hidden) continue;
-        // Small Bills cards (low pipes, bit near the end, diesel low) keep their text in .sh-bc-tx: not the icon or "Stock ›".
-        const title = (c.querySelector('strong')?.textContent || c.querySelector('.sh-bc-tx')?.textContent || c.textContent || '').replace(/\s+/g, ' ').trim();
-        const text = [...c.querySelectorAll('small')].map((s) => s.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
-        if (title) out.push({ kind, title: title.slice(0, 80), text: text.slice(0, 200), on: today, until: addDays(today, 3) });
+        const item = itemOf(kind, rowOf(c), today, 3);
+        if (item) out.push(item);
     }
     try {
         const list = readVehicles();
         const rigs = unitRigs();
-        const whose = (x) => (rigs.length > 1 ? [rigs.find((r) => r.id === x.rigId)?.name, x.v.number].filter(Boolean).join(' · ') : '');
         for (const x of papersDue(list, rigs.map((r) => r.id), today)) {
             if (x.state !== 'ok' || x.days > 120) continue; // due / expired ones are already on the card
-            out.push({
-                kind: 'papers',
-                title: `${x.paper.label.replace(' (fitness)', '')} · ${vehicleTitle(x.v, list)}`.slice(0, 80),
-                text: [`Due ${shortYmd(x.paper.till, true)}`, whose(x)].filter(Boolean).join(' · ').slice(0, 200),
-                on: addDays(x.paper.till, -15), until: addDays(x.paper.till, 30)
-            });
+            const r = paperRow([{ label: x.paper.label, days: x.days, till: x.paper.till, vehicle: vehicleTitle(x.v, list), number: x.v.number, rig: rigs.length > 1 ? rigs.find((y) => y.id === x.rigId)?.name : '' }]);
+            out.push(itemOf('papers', r, addDays(x.paper.till, -15), 45));
             if (out.length >= 30) break;
         }
     } catch { /* no vehicles yet */ }
@@ -155,9 +160,9 @@ export function openPhoneReminders(app) {
     if (head) { head.innerHTML = svg3d('bell', 30); head.classList.add('is-3d'); }
     const busy = async (fn, ok) => { try { await fn(); if (ok) sheet.say(ok, true); render(); window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); } catch (e) { sheet.say(e.message); } };
     const save = () => busy(() => turnOn(app, { hour, kinds: [...kinds] }), 'Saved.');
-    const pic = (art) => { const p = el('span', { class: 'pr-ic', 'aria-hidden': 'true' }); p.innerHTML = svg3d(art, 38); return p; };
+    const rowPic = (art) => { const p = el('span', { class: 'pr-ic', 'aria-hidden': 'true' }); p.innerHTML = svg3d(art, 38); return p; };
     const sw = (on, label, onclick, { sub = '', art = '' } = {}) => el('button', { type: 'button', class: `pr-row${on ? ' is-on' : ''}${art ? ' has-ic' : ''}`, role: 'switch', 'aria-checked': String(on), onclick }, [
-        art ? pic(art) : null, sub ? el('span', { class: 'pr-tx' }, [el('strong', { text: label }), el('small', { text: sub })]) : el('span', { class: 'pr-tx', text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
+        art ? rowPic(art) : null, sub ? el('span', { class: 'pr-tx' }, [el('strong', { text: label }), el('small', { text: sub })]) : el('span', { class: 'pr-tx', text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
     ]);
     const kindSw = (k, label, more) => sw(kinds.has(k), label, () => { if (kinds.has(k)) kinds.delete(k); else kinds.add(k); save(); }, more);
     function otherTime() {
@@ -176,9 +181,9 @@ export function openPhoneReminders(app) {
         sheet.body.replaceChildren(...[
             !supported() ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'This phone cannot show reminders from DrillRig. On iPhone, add DrillRig to the home screen first.' })]) : null,
             el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone alerts', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : isOwner ? 'Turned on. New bills, payments and questions come at once.' : 'Turned on. One message a day when something is due.'))]),
-            cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Instant · comes at once' }) : null,
+            cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Comes at once' }) : null,
             cur.on && isOwner ? el('div', { class: 'tt-card' }, INSTANT.map(([k, label, sub, art]) => kindSw(k, label, { sub, art }))) : null,
-            cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Once a day · reminders' }) : null,
+            cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Once a day' }) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'Time' }),
                 el('div', { class: 'pr-chips' }, HOURS.map((h) => el('button', { type: 'button', class: `pr-chip${h === hour ? ' is-on' : ''}`, onclick: () => { hour = h; save(); } }, [hourText(h)]))),
@@ -198,27 +203,28 @@ export function openPhoneReminders(app) {
 }
 
 /**
- * The "📱 Phone alerts" row on top of the Notifications page (owner 3-A, 16 Dec 2026): Off → Turn on;
- * On → "On · 8 AM · Change ›" (this page: time, what to send, test). null when this login cannot
+ * The "Phone alerts" row of the Notifications page (owner 3-A, 16 Dec 2026): off → Turn on, on top of the
+ * page; on → the last row, a tap opens this page (time, what to send, test). null when this login cannot
  * get them (not signed in as the owner or a manager).
  */
 export function phoneRow(app, repaint) {
     if (!allowed()) return null;
     const s = read();
-    const ic = el('span', { class: 'nt-ph-ic', 'aria-hidden': 'true', text: '📱' });
+    const ic = pic('phone-user');
+    const say = (title, sub) => el('div', { class: 'nr-tx' }, [el('strong', { text: title }), el('small', { text: sub })]);
     if (!supported()) {
-        return el('div', { class: 'nt-phone' }, [ic, el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Not on this phone' }), el('small', { text: 'On iPhone, add DrillRig to the home screen first.' })])]);
+        return el('div', { class: 'nt-phone' }, [ic, say('No phone alerts on this phone', 'On iPhone, add DrillRig to the home screen first.')]);
     }
     if (s.on) {
-        return el('button', { type: 'button', class: 'nt-phone is-on', onclick: () => openPhoneReminders(app) }, [ic,
-            el('div', { class: 'nt-ph-tx' }, [el('strong', { text: `Phone alerts · On · ${hourText(okHour(s.hour))}` })]),
-            el('span', { class: 'nt-ph-go', text: 'Change ›' })]);
+        const row = rowEl({ art: 'phone-user', title: 'Phone alerts are on', sub: `${getRole() === 'owner' ? 'Bills and payments at once, reminders' : 'Reminders'} at ${hourText(okHour(s.hour))}`, arrow: true }, () => openPhoneReminders(app));
+        row.classList.add('nt-phone', 'is-on');
+        return row;
     }
     if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-        return el('div', { class: 'nt-phone' }, [ic, el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Blocked' }), el('small', { text: 'Allow notifications for DrillRig in the phone settings, then come back.' })])]);
+        return el('div', { class: 'nt-phone' }, [ic, say('Phone alerts are blocked', 'Allow notifications for DrillRig in the phone settings, then come back.')]);
     }
     return el('div', { class: 'nt-phone is-off' }, [ic,
-        el('div', { class: 'nt-ph-tx' }, [el('strong', { text: 'Phone alerts · Off' }), el('small', { text: getRole() === 'owner' ? 'New bills, payments and questions from staff at once, and a daily reminder. Even when DrillRig is closed.' : 'A message on this phone when something is due, even when DrillRig is closed.' })]),
+        say('Phone alerts are off', getRole() === 'owner' ? 'Get new bills and payments at once, and one reminder a day.' : 'Get one message a day when something is due.'),
         btn('Turn on', { kind: 'pri', onclick: async () => {
             try { await turnOn(app); app.showToast?.('Phone alerts are on'); } catch (e) { app.showToast?.(`⚠️ ${e.message}`); }
             window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); repaint?.();
@@ -244,10 +250,10 @@ export function initPhoneReminders(app) {
         try { await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, 'owner') }); } catch { /* next time */ }
     }, 6000);
     // Tap on the message: the Notifications page.
-    const openPage = () => { try { app.openNotifications?.(); } catch { /* ignore */ } };
-    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(); });
+    const openPage = (card) => { try { app.openNotifications?.({ card: String(card || '') }); } catch { /* ignore */ } };
+    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(e.data.card); });
     try {
         const u = new URL(location.href);
-        if (u.searchParams.get('reminders') === '1') { u.searchParams.delete('reminders'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(openPage, 1500); }
+        if (u.searchParams.get('reminders') === '1') { const card = u.searchParams.get('card'); u.searchParams.delete('reminders'); u.searchParams.delete('card'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(() => openPage(card), 1500); }
     } catch { /* ignore */ }
 }

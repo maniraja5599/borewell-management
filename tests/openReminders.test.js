@@ -20,8 +20,8 @@ describe("Today's reminders on open (owner 18 Dec 2026: once a day, again for a 
         expect(shouldOpen({ sigs: ['a|1|r'], seen: { day: today, sigs: null }, today })).toBe(true);
     });
     it('sub line counts reminders, new and urgent', () => {
-        expect(subLine([{ fresh: true, urgent: true }])).toBe('1 reminder · 1 new · 1 urgent');
-        expect(subLine([{}, { urgent: true }, {}])).toBe('3 reminders · 1 urgent');
+        expect(subLine([{ fresh: true, urgent: true }])).toBe('1 reminder, 1 new, 1 urgent');
+        expect(subLine([{}, { urgent: true }, {}])).toBe('3 reminders, 1 urgent');
         expect(subLine([{}, {}])).toBe('2 reminders');
     });
     it('shows at most 4 rows (the rest: + N more)', () => {

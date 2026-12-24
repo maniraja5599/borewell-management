@@ -25,7 +25,7 @@ const state = () => app(() => {
         dash: !!document.getElementById('headerDashboardBtn') && getComputedStyle(document.getElementById('headerDashboardBtn')).display !== 'none'
     };
 });
-const sheetOpen = () => app(() => { const sh = [...document.querySelectorAll('.tt-sheet')].pop(); return sh ? { title: sh.querySelector('h2')?.textContent, text: sh.innerText.replace(/\s+/g, ' '), hasPaper: !!sh.querySelector('#paperDueCard'), isNew: !!sh.querySelector('#paperDueCard.rm-new') } : null; });
+const sheetOpen = () => app(() => { const sh = [...document.querySelectorAll('.tt-sheet')].pop(); return sh ? { title: sh.querySelector('h2')?.textContent, text: sh.innerText.replace(/\s+/g, ' '), hasPaper: /Insurance/.test(sh.querySelector('.nt-todo')?.innerText || ''), isNew: !!sh.querySelector('.nt-todo .nr-new') } : null; });
 const closeSheet = () => app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click());
 const showSlide = () => app(() => {
     document.querySelectorAll('.header-dynamic-marquee .marquee-slide').forEach((s) => s.classList.remove('active', 'exit-up'));
@@ -67,7 +67,7 @@ await step('H7 tap 🔔 → Notifications page over the screen, NEW tag; seen �
     const url0 = p.url();
     await app(() => document.getElementById('headerBellBtn').click()); await wait(700);
     const o = await sheetOpen();
-    check('H7 stayed in the app; Notifications page with the paper card, tagged NEW', p.url() === url0 && o?.title === 'Notifications' && o.hasPaper && o.isNew && /1 reminder/.test(o.text), o);
+    check('H7 stayed in the app; Notifications page with the paper row, a red dot (new)', p.url() === url0 && o?.title === 'Notifications' && o.hasPaper && o.isNew && /1 to do/.test(o.text) && /2 papers due/.test(o.text) && /days late/.test(o.text), o);
     await p.screenshot({ path: `${OUT}/H7-page.png` });
     await closeSheet(); await wait(400);
     const s = await state();

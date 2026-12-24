@@ -1,8 +1,8 @@
 // Reminders (16 Dec 2026, owner 1-A / 2-C / 3-A + bell B1): the reminder cards (storage, papers,
 // service, EMI, pay, low stock, bits, diesel, work details, readings, set-up) no longer sit in a box on
-// Bills. They live in ONE list, most urgent first, that is shown on the Notifications page (🔔 in the
-// top bar, the line on Bills, or a tap on the phone message). Each card keeps its own logic, buttons
-// and "Later": this only orders and counts them, and lends the list to the page while it is open.
+// Bills. They live in ONE list out of sight, most urgent first. The Notifications page and "Today's
+// reminders" show each one as a row (reminderRows.js, 24 Dec 2026); a tap presses the card's own button,
+// so each card keeps its own logic and "Later": this only orders and counts them.
 import { el } from '../../ui/sheet.js';
 import { isViewer } from '../../cloud/access.js';
 
@@ -14,17 +14,10 @@ export function orderShown(visibleIds) {
 }
 
 let listEl = null;
-let homeEl = null;
-/** The list of cards (lent to the Notifications page while it is open). */
-export const remindersList = () => listEl;
 /** Ids of the cards shown now, most urgent first. */
 export function shownIds() {
     if (!listEl || isViewer()) return []; // view only: papers, service and stock to do are not theirs
     return orderShown([...listEl.children].filter((c) => c.id && !c.hidden).map((c) => c.id));
-}
-/** Put the list back where it lives (hidden on Bills) when the page closes. */
-export function returnList() {
-    if (listEl && homeEl && listEl.parentElement !== homeEl) homeEl.appendChild(listEl);
 }
 
 export function initRemindersBox() {
@@ -33,7 +26,7 @@ export function initRemindersBox() {
     if (!cards.length) return;
     listEl = el('div', { class: 'rm-list' });
     // #remindersBox stays on Bills (cards were placed there); headerAlerts.js puts the "🔔 N reminders" line in it.
-    homeEl = el('div', { class: 'rm-hold', hidden: true });
+    const homeEl = el('div', { class: 'rm-hold', hidden: true });
     const box = el('section', { class: 'rm-box rm-line-box', id: 'remindersBox', 'aria-label': 'Reminders', hidden: true }, [homeEl]);
     const first = document.getElementById('unitSetupCard') || cards[0];
     first.insertAdjacentElement('beforebegin', box);

@@ -16,6 +16,7 @@ import { compSlot } from '../../ui/compressorArt.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
 import { rigNames, rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { readingsRow, serviceRow } from '../reminders/cardRows.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
     LOCAL_RIG, EVERY_CHOICES, typeOf, servicesOf, serviceKey, serviceState, serviceWhen, servicesDue, serviceDone,
@@ -408,6 +409,7 @@ export function initServiceCards(app) {
         if (items.length) {
             const lines = items.slice(0, 3).map((x) => `${x.item.label} · ${vehicleTitle(x.v, list)}${multi ? ` (${rigName(x.rigId)})` : ''} — ${serviceWhen(x.v, x.item)}`);
             if (items.length > 3) lines.push(`+${items.length - 3} more`);
+            card.ntRow = serviceRow(items.map((x) => ({ label: x.item.label, left: x.left ?? 0, meter: x.item.meter, vehicle: vehicleTitle(x.v, list), rig: multi ? rigName(x.rigId) : '', compressor: x.v.type === 'compressor' })));
             card.replaceChildren(
                 // All due ones on the compressor: its picture; else the service spanner.
                 items.every((x) => x.v.type === 'compressor') ? compSlot('un-card-ic', items[0].v, 30) : el('span', { class: 'un-card-ic' }, [icon('wrench')]),
@@ -426,6 +428,7 @@ export function initServiceCards(app) {
             const last = lastReadOn(list, r.id);
             const how = unitOf(list, r.id)?.answers?.readings === 'week' ? 'Weekly' : 'Monthly';
             const what = many ? `${rigNames(rigs.map((x) => x.name))}: km / hrs reading is due.` : `${how} km / hrs reading is due${last ? ` (last ${shortYmd(last, true)})` : ''}.`;
+            rcard.ntRow = readingsRow({ rigs: rigs.map((x) => x.name), how, last: many ? '' : last });
             rcard.replaceChildren(
                 el('span', { class: 'un-card-ic' }, [icon('gauge')]),
                 el('div', { class: 'un-card-txt' }, [

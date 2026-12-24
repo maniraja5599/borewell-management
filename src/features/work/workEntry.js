@@ -8,6 +8,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { onAccessChange } from '../../cloud/access.js';
 import { openWorkPage, workLine, canWork, canEditWork, takesWork } from './workPage.js';
 import { pendingWorkBills, openWorkLog, WORK_FROM } from '../rigwork/workLog.js';
+import { workRow } from '../reminders/cardRows.js';
 
 export { WORK_FROM };
 
@@ -51,6 +52,7 @@ export function initWorkEntry(app) {
         const list = canWork() ? workDue(app.history) : [];
         due.hidden = !list.length;
         if (!list.length) return;
+        due.ntRow = workRow(list.length);
         due.replaceChildren(
             el('span', { 'aria-hidden': 'true', text: '🛠️' }),
             el('span', { class: 'sh-bc-tx', text: `${list.length} bill${list.length === 1 ? ' needs' : 's need'} work details` }),

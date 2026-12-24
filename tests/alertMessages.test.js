@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { alertMessage, askLine, joinAlerts } from '../supabase/functions/drillrig-push/messages.js';
+import { existsSync } from 'node:fs';
+import { ASK_PIC, MESSAGE_PICS, alertMessage, askLine, askShort, dailyMessage, joinAlerts } from '../supabase/functions/drillrig-push/messages.js';
 
 describe('instant alert messages', () => {
     it('new bill, quotation and payment', () => {
         const b = alertMessage('bill', { billNo: 'TN-42', docType: 'INVOICE', total: 124500, by: 'Kumar', custName: 'Ravi Farms', place: 'Tiruppur', feet: 600, billId: '17' });
-        expect([b.title, b.body, b.url]).toEqual(['New bill · TN-42 · ₹1,24,500', 'Kumar · Ravi Farms, Tiruppur · 600 ft', './?openbill=17']);
-        expect(alertMessage('bill', { billNo: 'Q1', docType: 'QUOTATION', total: 5, by: 'K' }).title).toBe('New quotation · Q1 · ₹5');
+        expect([b.title, b.body, b.url]).toEqual(['New bill ₹1,24,500', 'Kumar made TN-42. Ravi Farms, Tiruppur, 600 ft', './?openbill=17']);
+        expect(alertMessage('bill', { billNo: 'Q1', docType: 'QUOTATION', total: 5, by: 'K' }).title).toBe('New quotation ₹5');
         const p = alertMessage('paid', { billNo: 'TN-39', amount: 50000, mode: 'UPI', by: 'Priya', due: 12000 });
-        expect([p.title, p.body]).toEqual(['Payment ₹50,000 · UPI', 'Bill TN-39 · taken by Priya · ₹12,000 left']);
+        expect([p.title, p.body]).toEqual(['Got ₹50,000 by UPI', 'Bill TN-39. Taken by Priya, ₹12,000 left']);
         expect(alertMessage('paid', { billNo: '1', amount: 5, by: 'P', due: 0 }).body).toContain('fully paid');
     });
     it('every question reads as a question', () => {
@@ -27,7 +28,7 @@ describe('instant alert messages', () => {
         expect(alertMessage('answer', {}, { ...a, status: 'no' }).title).toBe('Mani did not allow it');
     });
     it('8 PM total and refer steps', () => {
-        expect(alertMessage('today', { bores: 1, feet: 1540, got: 20000, spent: 6500 })).toMatchObject({ title: 'Today: 1 bore, 1,540 ft', body: 'Got ₹20,000 · Spent ₹6,500' });
+        expect(alertMessage('today', { bores: 1, feet: 1540, got: 20000, spent: 6500 })).toMatchObject({ title: 'Today: 1 bore, 1,540 ft', body: 'Got ₹20,000, spent ₹6,500' });
         expect(alertMessage('today', { bores: 0, feet: 0, got: 500, spent: 0 }).title).toBe('Today: no bore');
         expect(alertMessage('refer', { step: 'joined', name: 'Ravi', need: 3 })).toMatchObject({ title: 'Ravi joined with your code', body: 'When they make 3 bills, you both get free days.', url: './?refer=1' });
         expect(alertMessage('refer', { step: 'joined', name: 'Ravi', need: 6, use_days: 10 }).body).toBe('When they make 6 bills and use DrillRig for 10 days, you both get free days.');
@@ -40,7 +41,55 @@ describe('instant alert messages', () => {
         const asks = Array.from({ length: 5 }, () => ({ kind: 'ask', data: {} }));
         const out = joinAlerts([...bills, ...asks]);
         expect(out.filter((x) => x.kind === 'ask')).toHaveLength(5);
-        expect(out.filter((x) => x.kind === 'bill')[0].many.title).toBe('5 new bills · ₹5,000');
+        expect(out.filter((x) => x.kind === 'bill')[0].many.title).toBe('5 new bills, ₹5,000');
         expect(joinAlerts(bills.slice(0, 3))).toHaveLength(3);
+    });
+    it('a question in two short lines (Notifications page)', () => {
+        const i = { billNo: 'AB-168', cust: 'Murugan', was: 5000, wasMode: 'cash', total: 90000 };
+        expect(askShort('pay_remove', i)).toEqual({ ask: 'remove a payment?', about: '₹5,000 cash, bill AB-168, Murugan' });
+        expect(askShort('pay_edit', { ...i, to: 50000, toMode: 'UPI' }).about).toBe('₹5,000 → ₹50,000, cash → UPI, bill AB-168, Murugan');
+        expect(askShort('bill_delete', i).about).toBe('Bill AB-168, Murugan, ₹90,000');
+        expect(askShort('discount', { cust: 'Ravi', discount: 2000 }).about).toBe('₹2,000 on new bill, Ravi');
+        expect(askShort('skip_work', i).about).toBe('Bill AB-168, Murugan');
+        expect(askShort('bill_change', { ...i, toTotal: 80000 }).about).toBe('₹90,000 → ₹80,000, bill AB-168, Murugan');
+        expect(askShort('new_kind').ask).toBe('is it OK?');
+    });
+    it('every message has its own picture, and the picture is there', () => {
+        const a = { id: 'x', by: 'K', status: 'yes', answered_by: 'M', info: {} };
+        const all = [...['bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'ticket_answer'].map((k) => alertMessage(k, {})), alertMessage('notice', { title: 'Hi' }), alertMessage('ticket', {}),
+            ...['problem', 'idea', 'question'].map((kind) => alertMessage('ticket', { kind })), ...Object.keys(ASK_PIC).flatMap((kind) => [alertMessage('ask', {}, { ...a, kind }), alertMessage('answer', {}, { ...a, kind })]),
+            ...['papers', 'service', 'emi', 'payments', 'stock', 'readings', 'storage'].map((kind) => dailyMessage([{ kind, title: 'x' }], [kind], '2026-12-24'))];
+        for (const m of all) expect(MESSAGE_PICS, m.title).toContain(m.pic);
+        for (const n of MESSAGE_PICS) expect(existsSync(new URL(`../public/msg/${n}.png`, import.meta.url)), n).toBe(true);
+        for (const m of all) for (const b of m.acts || []) expect(b.t.length).toBeLessThanOrEqual(20);
+    });
+});
+
+describe('the once-a-day message', () => {
+    const today = '2026-12-24';
+    const paper = (till, more = {}) => ({ kind: 'papers', title: 'Insurance, Rig 1', text: 'Till 27 Dec', what: 'Insurance', who: 'Rig 1, TN 45 AB 1234', till, art: 'file-text', ...more });
+    it('one paper: the days are counted on the day it goes', () => {
+        const m = dailyMessage([paper('2026-12-27')], ['papers'], today);
+        expect(m).toMatchObject({ title: 'Insurance ends in 3 days', body: 'Rig 1, TN 45 AB 1234. Till 27 Dec', pic: 'file-text', url: './?reminders=1&card=papers' });
+        expect(m.acts.map((x) => [x.a, x.t])).toEqual([['open', 'New date'], ['later', 'Tomorrow']]);
+        expect(dailyMessage([paper('2026-12-27')], ['papers'], '2026-12-26').title).toBe('Insurance ends tomorrow');
+        expect(dailyMessage([paper(today)], ['papers'], today).title).toBe('Insurance ends today');
+        expect(dailyMessage([paper('2026-12-22')], ['papers'], today).title).toBe('Insurance ended 2 days ago');
+        expect(dailyMessage([paper('2026-12-23')], ['papers'], today).title).toBe('Insurance ended 1 day ago');
+    });
+    it('EMI, and a list from an old app (title and text only)', () => {
+        const emi = { kind: 'emi', title: 'Loan EMI, Rig 1', text: '₹42,000 on 28 Dec', what: 'Loan EMI', who: 'Rig 1', till: '2026-12-28' };
+        expect(dailyMessage([emi], ['emi'], today)).toMatchObject({ title: 'Loan EMI in 4 days', body: 'Rig 1. ₹42,000 on 28 Dec', pic: 'landmark' });
+        expect(dailyMessage([emi], ['emi'], '2026-12-30').title).toBe('Loan EMI 2 days late');
+        expect(dailyMessage([{ kind: 'stock', title: 'Pipes low', text: '12 left' }], ['stock'], today)).toMatchObject({ title: 'Pipes low', body: '12 left', pic: 'cylinder' });
+        expect(dailyMessage([{ kind: 'stock', title: 'x', art: '../../evil' }], ['stock'], today).pic).toBe('cylinder');
+    });
+    it('several = one message; not due, not chosen = nothing; storage always goes', () => {
+        const list = [paper('2026-12-27'), { kind: 'stock', title: '7" pipes low' }];
+        expect(dailyMessage(list, ['papers', 'stock'], today)).toMatchObject({ title: '2 things to do', body: 'Insurance, Rig 1 · 7" pipes low', pic: 'bell' });
+        expect(dailyMessage(list, [], today)).toBeNull();
+        expect(dailyMessage([paper('2027-02-01', { on: '2027-01-17' })], ['papers'], today)).toBeNull();
+        expect(dailyMessage([{ kind: 'storage', title: 'Phone storage full' }], [], today).title).toBe('Phone storage full');
+        expect(dailyMessage(null, null, today)).toBeNull();
     });
 });

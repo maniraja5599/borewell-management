@@ -9,6 +9,7 @@
 import { el } from '../../ui/sheet.js';
 import { getAccess, can, isOwnerOrLocal } from '../../cloud/access.js';
 import { unsyncedCount, getSyncInfo } from '../../cloud/sync.js';
+import { storageRow } from './cardRows.js';
 import { storage } from '../../data/storage.js';
 
 export const NEAR = 0.9;
@@ -86,6 +87,7 @@ export function initStorageCard(app) {
             const unsent = (failed || pct >= NEAR * 100) && signedIn ? unsentNow(fresh) : 0;
             const w = storageWarn({ failed, pct, signedIn, unsent });
             if (!w) { cardEl.hidden = true; return; }
+            cardEl.ntRow = storageRow(w);
             cardEl.classList.toggle('is-full', w.level === 'full');
             cardEl.replaceChildren(
                 el('span', { 'aria-hidden': 'true', text: '💾' }),

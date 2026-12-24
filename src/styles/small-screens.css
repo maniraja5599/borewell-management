@@ -483,23 +483,7 @@ html .rw-head .icon-close-btn { width: 44px; height: 44px; }
 .rm-line-ic { font-size: 17px; flex: none; }
 .rm-line-tx { flex: 1; min-width: 0; }
 .rm-line-go { flex: none; font: 900 20px/1 Inter, sans-serif; }
-.rm-list > .un-card, .rm-list > .sh-billcard, .rm-list > .pp-card { margin: 0 !important; width: 100% !important; border: 0 !important; border-top: 1px solid #f1f5f9 !important; border-radius: 0 !important; box-shadow: none !important; }
-.rm-list > :first-child { border-top: 0 !important; }
 
-/* Notifications page */
-.nt-phone { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; color: #0f172a; text-align: left; font: inherit; }
-button.nt-phone { cursor: pointer; }
-.nt-phone.is-off { border: 1.5px solid #2e7d43; flex-wrap: nowrap; }
-.nt-phone.is-off .tt-btn { flex: none; width: auto; min-width: 0; padding: 0 14px; }
-.nt-ph-ic { font-size: 20px; flex: none; }
-.nt-ph-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.nt-ph-tx strong { font: 800 14px/1.25 Inter, sans-serif; }
-.nt-ph-tx small { font: 500 12px/1.35 Inter, sans-serif; color: #475569; }
-.nt-ph-go { flex: none; font: 800 13px Inter, sans-serif; color: #2e7d43; }
-.nt-lbl { margin: 14px 2px 6px; font: 800 11px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
-.nt-lbl[hidden], .nt-cards[hidden], .nt-empty[hidden] { display: none !important; }
-.nt-cards { border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #fff; }
-.nt-empty { margin: 18px 4px; text-align: center; font: 600 14px Inter, sans-serif; color: #64748b; }
 
 /* First bill card + quick form (features/onboarding/firstBill.js) */
 .fb-card { margin: 10px 0 12px; padding: 12px 14px; border: 1.5px solid #86efac; border-radius: 16px; background: #fff; }
@@ -594,8 +578,6 @@ button.nt-phone { cursor: pointer; }
 .slide-papers-icon { font-size: clamp(1rem, 4.4vw, 1.2rem); line-height: 1; flex-shrink: 0; }
 .slide-papers .badge-papers { color: #fff; }
 @media (max-width: 360px) { .header-dynamic-marquee .slide-papers-icon { display: none !important; } }
-.rm-list > .rm-new { position: relative; box-shadow: inset 4px 0 0 #dc2626 !important; }
-.rm-list > .rm-new::after { content: 'NEW'; position: absolute; top: 6px; right: 8px; padding: 1px 6px; border-radius: 6px; background: #dc2626; color: #fff; font: 900 11px/1.4 Inter, sans-serif; letter-spacing: .03em; pointer-events: none; }
 .pq-status { margin: 4px 0 12px; padding: 14px 12px; border-radius: 12px; text-align: center; background: #fffbeb; }
 .pq-status strong { display: block; font: 900 22px/1.2 Inter, sans-serif; color: #b45309; }
 .pq-status small { display: block; margin-top: 2px; font: 600 13px Inter, sans-serif; color: #78350f; }
@@ -670,24 +652,6 @@ html.signin-gate-open .tm-overlay:has(.legal-page) { z-index: 2147483100; } /* T
 .legal-page .meta { font-size: 13px; color: #5b6b62; }
 .plan-card.is-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
 
-/* "Today's reminders" on open (openReminders.js, owner 18 Dec 2026) */
-.or-rows { display: flex; flex-direction: column; gap: 8px; }
-.or-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e5e7eb; border-left: 4px solid #d97706; border-radius: 12px; background: #fff; color: #0f172a; text-align: left; font: inherit; cursor: pointer; }
-.or-row.is-red { border-left-color: #dc2626; }
-.or-ic { width: 34px; height: 34px; flex: none; border-radius: 10px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-.or-row.is-red .or-ic { background: #fee2e2; color: #b91c1c; }
-.or-ic > * { width: 20px !important; height: 20px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; display: flex; align-items: center; justify-content: center; color: inherit !important; }
-.or-ic svg { width: 20px; height: 20px; }
-.or-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.or-tx strong { font: 800 14px/1.25 Inter, sans-serif; }
-.or-tx small { font: 500 12px/1.35 Inter, sans-serif; color: #64748b; overflow-wrap: anywhere; }
-.or-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #dc2626; color: #fff; font: 800 11px/1.4 Inter, sans-serif; vertical-align: 1px; }
-.or-go { flex: none; max-width: 40%; padding: 6px 10px; border-radius: 9px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d; font: 700 12.5px/1.2 Inter, sans-serif; text-align: center; }
-.or-more { display: block; width: 100%; margin-top: 8px; padding: 6px 0; border: 0; background: none; color: #15803d; font: 700 13px Inter, sans-serif; cursor: pointer; }
-.or-acts { display: flex; gap: 10px; margin-top: 12px; }
-.or-acts .tt-btn { flex: 1; min-height: 46px; }
-.or-acts .or-all { flex: 1.4; }
-.or-note { margin: 10px 0 2px; text-align: center; font: 500 11.5px/1.4 Inter, sans-serif; color: #64748b; }
 
 /* Work log rows: the customer's name and the line in full, the Done / Add details chip under them (18 Dec 2026) */
 .wl-row .tt-row-main strong, .wl-row .tt-row-main small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
@@ -855,18 +819,6 @@ button.hm-li { cursor: pointer; }
 /* "DrillRig" = the logo picture everywhere (ui/brandLogo.js, owner 21 Dec 2026) */
 .dr-logo { display: inline-block; white-space: nowrap; vertical-align: baseline; line-height: 1; }
 .dr-logo img { display: inline-block; height: 1.12em; width: auto; vertical-align: -0.26em; margin: 0 .06em; }
-/* Owner 21 Dec 2026: Notifications rows were thin 36px bars and the NEW tag sat on top of "Stock ›".
-   Now each row is a proper row (icon tile, text, NEW, button chip) and the colour mark is a thin
-   straight line, not a thick curved edge. */
-.rm-list > .sh-billcard { min-height: 60px; padding: 12px 14px !important; gap: 12px !important; background: #fff !important; color: #0f172a !important; font: 700 14px/1.3 Inter, sans-serif !important; }
-.rm-list > .sh-billcard > span[aria-hidden="true"] { order: 0; width: 34px; height: 34px; flex: none; border-radius: 10px; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 17px; }
-.rm-list > .sh-billcard > .sh-bc-tx { order: 1; }
-.rm-list > .sh-billcard > .sh-bc-go { order: 3; flex: none; padding: 6px 10px; border-radius: 9px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d !important; font: 700 12.5px/1.2 Inter, sans-serif; }
-.rm-list > .rm-new { box-shadow: none !important; background-image: linear-gradient(#dc2626, #dc2626) !important; background-repeat: no-repeat !important; background-position: 0 50% !important; background-size: 3px 56% !important; }
-.rm-list > .sh-billcard.rm-new::after { position: static; order: 2; flex: none; }
-.rm-list > .un-card.rm-new::after { top: 8px; right: 10px; }
-.or-row { border-left: 1px solid #e5e7eb !important; background: #fff linear-gradient(#d97706, #d97706) no-repeat 0 50% / 3px 56% !important; }
-.or-row.is-red { background-image: linear-gradient(#dc2626, #dc2626) !important; }
 
 /* Move stock to another rig, and diesel of all rigs (owner, 23 Dec 2026) */
 .mv-open { display: flex; align-items: center; justify-content: center; gap: 8px; border-color: #15803d; color: #14532d; }

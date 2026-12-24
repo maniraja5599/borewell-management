@@ -59,8 +59,8 @@ beforeAll(async () => {
         }
     };
     const src = readFileSync(new URL('../supabase/functions/drillrig-push/index.ts', import.meta.url), 'utf8').replace(/^import .*$/gm, '');
-    const load = new Function('postgres', 'webpush', 'createClient', 'alertMessage', 'joinAlerts', 'Deno', stripTypeScriptTypes(src));
-    load(() => sql, webpush, () => ({}), messages.alertMessage, messages.joinAlerts, { env: { get: () => 'x' }, serve: (h) => { handler = h; } });
+    const load = new Function('postgres', 'webpush', 'createClient', 'alertMessage', 'dailyMessage', 'joinAlerts', 'Deno', stripTypeScriptTypes(src));
+    load(() => sql, webpush, () => ({}), messages.alertMessage, messages.dailyMessage, messages.joinAlerts, { env: { get: () => 'x' }, serve: (h) => { handler = h; } });
 }, 120000);
 
 describe('drillrig-push', () => {
@@ -72,7 +72,7 @@ describe('drillrig-push', () => {
     it('new bill by the manager: the owner who wants bills, at once and once; not the manager', async () => {
         await push(MGR, { id: 'b1', billNo: 'A-1', custName: 'Ravi' });
         expect((await call({ mode: 'instant' })).sent).toBe(1);
-        expect(take()).toEqual([expect.objectContaining({ to: 'own', title: 'New bill · A-1 · ₹90,000', body: 'Kumar · Ravi', url: './?openbill=b1', urgency: 'high' })]);
+        expect(take()).toEqual([expect.objectContaining({ to: 'own', title: 'New bill ₹90,000', body: 'Kumar made A-1. Ravi', pic: 'receipt', acts: [{ a: 'open', t: 'Open bill' }], url: './?openbill=b1', urgency: 'high' })]);
         expect((await call({ mode: 'instant' })).sent).toBe(0);
     });
 
@@ -121,6 +121,6 @@ describe('drillrig-push', () => {
         await rpc('drillrig_push_items', '$1,$2,$3::jsonb', [co, 'https://fcm.googleapis.com/fcm/send/mgr', JSON.stringify([{ kind: 'stock', title: 'Pipes low', text: '12 left' }])]);
         await push(MGR, { id: 'b4', billNo: 'A-4' });
         expect(await call({ mode: 'cron' })).toMatchObject({ ok: true, sent: 1, late: 1 });
-        expect(take().map((x) => [x.to, x.title])).toEqual([['own', 'New bill · A-4 · ₹90,000'], ['mgr', 'Pipes low']]);
+        expect(take().map((x) => [x.to, x.title])).toEqual([['own', 'New bill ₹90,000'], ['mgr', 'Pipes low']]);
     });
 });

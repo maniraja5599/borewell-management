@@ -40,7 +40,8 @@ await step('ST3 phone message carries it (kind storage)', async () => {
     check('ST3 card has a title and a line for the message', /not saved/.test(t.title || '') && /Not in the cloud/.test(t.small || ''), t);
 });
 await step('ST4 tap → Menu → Backup', async () => {
-    await app(() => document.getElementById('storageCard').click()); await wait(700);
+    await app(() => document.getElementById('headerBellBtn').click()); await wait(500);
+    await app(() => document.querySelector('.tt-sheet .nt-todo .nr-row').click()); await wait(700);
     const v = await app(() => { const x = document.getElementById('set-view-vault'); return !!x && x.offsetParent !== null; });
     check('ST4 Backup screen open', v);
 });
@@ -59,9 +60,29 @@ await step('ST6 nearly full (95 %) → amber "Phone storage 95% full"', async ()
 await step('ST7 360 px phone: the card fits in the Notifications page (no text cut, nothing off the screen)', async () => {
     await p.setViewport({ width: 360, height: 760, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await bills(); await wait(700);
     await app(() => document.getElementById('headerBellBtn').click()); await wait(600);
-    const f = await app(() => { const c = document.getElementById('storageCard'); const r = c.getBoundingClientRect(); return { inPage: !!c.closest('.tt-sheet'), right: r.right <= innerWidth, wide: document.documentElement.scrollWidth <= innerWidth, h: Math.round(r.height) }; });
+    const f = await app(() => { const c = document.querySelector('.tt-sheet .nt-todo .nr-row'); const r = c.getBoundingClientRect(); return { inPage: /Phone storage 95% full/.test(c.innerText), right: r.right <= innerWidth, wide: document.documentElement.scrollWidth <= innerWidth, h: Math.round(r.height) }; });
     check('ST7 card in the Notifications page, inside 360 px, page not wider than the screen', f.inPage && f.right && f.wide && f.h > 40, f);
     await p.screenshot({ path: `${OUT}/ST7-360.png` });
     await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click()); await wait(300);
+});
+await step('ST8 the phone drops the storage connection while the app is open: the next save connects again', async () => {
+    await p.evaluateOnNewDocument(() => {
+        window.__conns = [];
+        const open = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (...a) { const r = open.apply(this, a); r.addEventListener('success', () => window.__conns.push(r.result)); return r; };
+    });
+    await p.reload({ waitUntil: 'load' }); await wait(2500);
+    const n = await app(() => {
+        const open = window.__conns.length;
+        window.__conns.forEach((c) => c.close());
+        const a = window.boreBillApp;
+        a.saveToStorage('borebill_customers', [{ id: 'st8', name: 'After the drop', phone: '9000000008' }, ...(a.customers || [])]);
+        return open;
+    });
+    await wait(1500);
+    const s = await app(() => ({ ...window.drillrigStorageStatus(), conns: window.__conns.length }));
+    check('ST8a connected again, nothing waits', n > 0 && s.conns === n + 1 && s.mode === 'indexeddb' && s.pending === 0, { n, ...s });
+    await p.reload({ waitUntil: 'load' }); await wait(2500);
+    check('ST8b still there after the app is opened again', await app(() => window.boreBillApp.customers.some((c) => c.id === 'st8')));
 });
 await finish();

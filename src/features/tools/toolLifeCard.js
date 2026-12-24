@@ -7,6 +7,7 @@ import { toolLimits, toolName } from './toolsMath.js';
 import { toolFeet, lifeInfo } from './toolLife.js';
 import { readTools, openTools, billOfTool } from './toolsUI.js';
 import { multiRig } from '../team/rigFilter.js';
+import { bitRow, hammerRow, hammerServiceRow } from '../reminders/cardRows.js';
 import { hammersDue } from './toolCare.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
 
@@ -43,6 +44,7 @@ export function initToolLifeCard(app) {
         if (!due.length) return;
         const w = due[0];
         const rn = multiRig() ? visibleRigs().find((r) => r.id === w.tool.rigId)?.name : '';
+        svcEl.ntRow = hammerServiceRow({ name: toolName(w.tool), since: w.since, rig: rn || '', others: due.length - 1 });
         svcEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔧' }),
             el('span', { class: 'sh-bc-tx', text: `${rn ? `${rn} · ` : ''}Hammer service due: ${toolName(w.tool)} · ${w.since.toLocaleString('en-IN')} ft since ${w.last ? 'the last service' : 'it was bought'}${due.length > 1 ? ` · +${due.length - 1} more` : ''}` }),
             el('span', { class: 'sh-bc-go', text: 'Open ›' }));
@@ -59,6 +61,8 @@ export function initToolLifeCard(app) {
         const what = w.tool.tool === 'bit' ? `Bit at your warning size: ${toolName(w.tool)} · ${w.mm} mm`
             : `Hammer past its feet: ${toolName(w.tool)} · ${w.info.used.toLocaleString('en-IN')} of ${w.info.life.toLocaleString('en-IN')} ft`;
         const more = near.length > 1 ? ` · +${near.length - 1} more` : '';
+        const said = { name: toolName(w.tool), rig: multiRig() ? w.rigName : '', others: near.length - 1 };
+        cardEl.ntRow = w.tool.tool === 'bit' ? bitRow({ ...said, mm: w.mm }) : hammerRow({ ...said, used: w.info.used, life: w.info.life });
         cardEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔩' }), el('span', { class: 'sh-bc-tx', text: `${w.rigName && multiRig() ? `${w.rigName} · ` : ''}${what}${more}` }), el('span', { class: 'sh-bc-go', text: 'Open ›' }));
         cardEl.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: w.tool.tool });
         cardEl.hidden = false;

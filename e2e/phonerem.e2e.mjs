@@ -75,13 +75,13 @@ await step('R9 Notifications page (🔔): Phone alerts row Off → Turn on → O
     await as('owner'); calls.length = 0;
     await app(() => document.getElementById('headerBellBtn').click()); await wait(600);
     const off = await app(() => document.querySelector('.tt-sheet .nt-phone')?.innerText.replace(/\s+/g, ' ') || '');
-    check('R9a page has "Phone alerts · Off" with Turn on', /Phone alerts · Off/.test(off) && /Turn on/.test(off), off);
+    check('R9a page has "Phone alerts are off" with Turn on', /Phone alerts are off/.test(off) && /Turn on/.test(off), off);
     await app(() => document.querySelector('.tt-sheet .nt-phone .tt-btn').click()); await wait(1200);
     const on = await app(() => document.querySelector('.tt-sheet .nt-phone')?.innerText.replace(/\s+/g, ' ') || '');
-    check('R9b turned on (address saved), row now "Phone alerts · On · 8 AM · Change ›"', calls.some((c) => c[0] === 'save') && /Phone alerts · On · 8 AM/.test(on) && /Change/.test(on), { on, calls: calls.map((c) => c[0]) });
+    check('R9b turned on (address saved), row now "Phone alerts are on", 8 AM, at the end', calls.some((c) => c[0] === 'save') && /Phone alerts are on .*8 AM/.test(on) && await app(() => document.querySelector('.tt-sheet .tt-content').lastElementChild.contains(document.querySelector('.nt-phone'))), { on, calls: calls.map((c) => c[0]) });
     await p.screenshot({ path: `${OUT}/R9-page.png` });
     await app(() => document.querySelector('.tt-sheet .nt-phone').click()); await wait(500);
-    check('R9c Change › opens the Phone alerts page', await app(() => [...document.querySelectorAll('.tt-sheet h2')].some((h) => h.textContent === 'Phone alerts')));
+    check('R9c a tap opens the Phone alerts page', await app(() => [...document.querySelectorAll('.tt-sheet h2')].some((h) => h.textContent === 'Phone alerts')));
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await as('office');
     await app(() => document.getElementById('headerBellBtn').click()); await wait(600);

@@ -29,6 +29,7 @@ import { dieselEditor, cashRig, rigVehicles } from './dieselForm.js';
 import { lowTanks } from './dieselUI.js';
 import { tankOf } from './dieselMath.js';
 import { openDieselPage } from './dieselPage.js';
+import { pipeRow } from '../reminders/cardRows.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
 import { toolLimits } from '../tools/toolsMath.js';
 import { dieselMonth, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
@@ -396,6 +397,7 @@ export function initStockCard(app) {
         const one = `${r.name ? `${r.name} · ` : ''}${n[w.key]} pipes ${w.negative ? `short by ${-w.balance} ft` : `low: ${w.balance} ft left`}`;
         const onRigs = new Set(low.map((x) => x.r.id)).size;
         const what = onRigs > 1 ? `Pipes low on ${onRigs} rigs · ${one}` : low.length > 1 ? `${one} · ${n[low[1].w.key]} also low` : one;
+        cardEl.ntRow = pipeRow({ name: n[w.key], balance: w.balance, negative: w.negative, rig: rigList().length > 1 ? r.name : '', rigs: onRigs, also: onRigs === 1 && low.length > 1 ? n[low[1].w.key] : '' });
         cardEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '⚠' }), el('span', { class: 'sh-bc-tx', text: what }), el('span', { class: 'sh-bc-go', text: 'Stock ›' }));
         cardEl.onclick = () => openStock(app, { rigId: r.id });
         cardEl.hidden = false;

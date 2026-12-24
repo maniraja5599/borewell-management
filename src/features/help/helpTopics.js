@@ -552,14 +552,15 @@ export const HELP_TOPICS = [
         id: 'reminders', group: 'phone', icon: 'bell', title: 'Reminders and Notifications',
         short: 'Papers, service, EMI, low stock: shown when you open the app, and in 🔔.',
         steps: [
-            'Once a day, when you open the app, "Today\'s reminders" shows what is due: urgent ones in red, the rest in orange.',
-            'Tap a row (e.g. Open papers) to do it now, or Open all to see every reminder in 🔔 Notifications.',
+            'Once a day, when you open the app, "Today\'s reminders" shows what is due: the red ones are late.',
+            'Tap a row to do it now, or Open all to see everything in 🔔 Notifications.',
             'Later closes it for today. It shows again the same day only when a new reminder comes.',
             'It waits while sign-in or another popup is open, so only one shows at a time. 🔔 at the top always has the full list.',
-            'Menu › Phone alerts sends messages to this phone, even when DrillRig is closed. Owner: New bill, Payment taken, Needs your OK and Person joined come at once. Reminders come once a day at the time you pick.'
+            '🔔 Notifications has three parts. Needs your OK: questions from staff. To do: papers, service, EMI, stock. Today: new bills and payments (owner only). Tap a row to open it. Later is inside.',
+            'Menu › Phone alerts sends messages to this phone, even when DrillRig is closed. Owner: New bill, Payment taken, Needs your OK and Person joined come at once. Reminders come once a day at the time you pick. A message has buttons under it: Open bill, New date, or Tomorrow to close it.'
         ],
-        example: 'Morning, you open DrillRig: Today\'s reminders shows "1 paper needs attention · Insurance expired 2 days ago". Tap Open papers, renew it. Open the app again at noon: no popup.',
-        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications', 'Phone alerts', 'New bill', 'Payment taken', 'Needs your OK', 'Person joined'],
+        example: 'Morning, you open DrillRig: Today\'s reminders shows "Insurance, Rig 1" and "2 days late". Tap it, then Renewed. Open the app again at noon: no popup.',
+        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications', 'To do', 'Phone alerts', 'New bill', 'Payment taken', 'Needs your OK', 'Person joined'],
         go: null, words: 'reminder reminders notification notifications bell alert alerts due popup open papers insurance service emi instant message phone'
     },
     {

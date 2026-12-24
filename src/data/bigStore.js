@@ -328,8 +328,9 @@ export function memoryBackend() {
 }
 
 /** IndexedDB backend: one object store per list (key → { v, h }) and a 'meta' store for the order. */
-export function idbBackend(dbName = 'drillrig-data') {
+export function idbBackend(dbName = 'drillrig-data', { openMs = 8000 } = {}) {
     let db = null;
+    let gaveWay = false; // another tab upgraded the database: this one must not open the old version again
     const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     return {
         async open() {
@@ -356,7 +357,7 @@ export function idbBackend(dbName = 'drillrig-data') {
                 // upgrade then goes on. Never give up here (that would fall back to an empty localStorage).
                 r.onblocked = () => console.warn('[storage] waiting for another DrillRig tab to close the old database');
             });
-            db.onversionchange = () => { try { db.close(); } catch { /* ignore */ } };
+            watch();
             return true;
         },
         async load(name) {
@@ -374,7 +375,7 @@ export function idbBackend(dbName = 'drillrig-data') {
             return keys.map((k, i) => [String(k).slice(7), values[i]]);
         },
         write(name, { puts, dels, order, meta = [] }) {
-            return new Promise((res, rej) => {
+            return again(() => new Promise((res, rej) => {
                 const tx = db.transaction([name, 'meta'], 'readwrite');
                 const st = tx.objectStore(name);
                 for (const [k, v] of meta) tx.objectStore('meta').put(v, k);
@@ -384,17 +385,46 @@ export function idbBackend(dbName = 'drillrig-data') {
                 tx.oncomplete = () => res();
                 tx.onerror = () => rej(tx.error);
                 tx.onabort = () => rej(tx.error || new Error('IndexedDB write aborted'));
-            });
+            }));
         },
-        async getMeta(key) { return req(db.transaction('meta', 'readonly').objectStore('meta').get(key)); },
+        async getMeta(key) { return again(() => req(db.transaction('meta', 'readonly').objectStore('meta').get(key))); },
         putMeta(key, value) { return metaTx((st) => st.put(value, key)); },
         deleteMeta(key) { return metaTx((st) => st.delete(key)); }
     };
-    function metaTx(fn) {
+    function watch() {
+        db.onversionchange = () => { gaveWay = true; try { db.close(); } catch { /* ignore */ } };
+    }
+    /**
+     * An iPhone can drop the connection while the app stays open (its storage process restarts). Every
+     * later save would then fail until the app is opened again, so connect once more and do the work again.
+     * A full phone is not that: it is told to the user as before.
+     */
+    async function again(work) {
+        try { return await work(); } catch (e) {
+            if (gaveWay || e?.name === 'QuotaExceededError') throw e;
+            const old = db;
+            try { db = await reconnect(); } catch { throw e; }
+            watch();
+            try { old.close(); } catch { /* already gone */ }
+            return work();
+        }
+    }
+    /** Only the database that was open before. A new, empty one would hold a few records and look complete. */
+    function reconnect() {
         return new Promise((res, rej) => {
+            const r = indexedDB.open(dbName, IDB_VERSION);
+            let late = false;
+            const t = setTimeout(() => { late = true; rej(new Error('IndexedDB did not open again')); }, openMs);
+            r.onupgradeneeded = () => r.transaction.abort();
+            r.onsuccess = () => { clearTimeout(t); if (late) r.result.close(); else res(r.result); };
+            r.onerror = () => { clearTimeout(t); rej(r.error); };
+        });
+    }
+    function metaTx(fn) {
+        return again(() => new Promise((res, rej) => {
             const tx = db.transaction('meta', 'readwrite');
             fn(tx.objectStore('meta'));
             tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('aborted'));
-        });
+        }));
     }
 }

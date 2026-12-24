@@ -42,7 +42,11 @@ function setNews(n) {
     const sub = document.getElementById('smrSupportSub');
     if (sub) { sub.textContent = news ? 'We answered you. Tap to read.' : 'Write to us, WhatsApp or call'; sub.classList.toggle('is-news', news > 0); }
     paintSupport();
+    window.dispatchEvent(new CustomEvent('drillrig:ticket-news')); // Notifications page: "DrillRig answered you"
 }
+/** Answers not opened yet, and the way to them. */
+export const ticketNews = () => news;
+export const openTicketNews = () => openList(null);
 
 async function load() {
     const user = me();
@@ -72,6 +76,9 @@ const big = (label, onclick) => btn(label, { kind: 'pri', cls: 'su-big', onclick
 const rowIn = (ic, title, sub, right) => [pic(ic, 32), el('span', { class: 'su-tx' }, [el('strong', { text: title }), el('small', { text: sub })]), right, icon('chevron-right')];
 
 export function openSupport() {
+    // The page on the screen now: the first page (a half-typed bill) comes without switchTab passing here.
+    const on = document.querySelector('.tab-panel.active')?.id;
+    if (on && on !== 'tab-brand') lastPage = on.replace('tab-', '').slice(0, 40);
     const sh = openSheet({ title: 'Support', sub: 'We reply in Tamil or English', ic: 'headphones', onClose: () => { paintSupport = () => {}; } });
     const mine = el('button', { type: 'button', class: 'su-row', id: 'suMine', onclick: () => openList() });
     const out = (ic, title, sub, href) => el('a', { class: 'su-row', href, ...(href.startsWith('tel:') ? {} : { target: '_blank', rel: 'noopener noreferrer' }) }, rowIn(ic, title, sub));

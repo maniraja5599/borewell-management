@@ -10,13 +10,12 @@ import { el, btn, openSheet, field, input } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { isSafeId } from '../../data/sanitize.js';
-import { askLine } from '../../../supabase/functions/drillrig-push/messages.js';
+import { ASK_PIC as KIND_ART, askLine, askShort } from '../../../supabase/functions/drillrig-push/messages.js';
 import { binAdd } from '../bin/recycleBin.js';
 import { readBin } from '../bin/binStore.js';
 import { askRuleOn, billSaveQuestion, grantCovers, grantOf } from './approvalRules.js';
 import { isStaff, askRpc, askRows, needsMyOk, myAsks, refreshAsks, forgetAsks, putRow, isDone, markDone, grants, addGrant, dropGrant } from './approvalStore.js';
 
-export const KIND_ART = { skip_work: 'clipboard-list', pay_edit: 'wallet', pay_remove: 'wallet', bill_delete: 'trash-2', discount: 'calculator', bill_change: 'file-text' };
 /** May the person on this phone ask the owner for this? */
 export const canAsk = (app, kind) => isStaff() && askRuleOn(app?.brand, kind);
 
@@ -144,10 +143,11 @@ export function askCards(app) {
         const list = needsMyOk();
         if (!list.length) return [];
         return [el('div', { class: 'nt-lbl', text: 'Needs your OK' }), ...list.map((r) => {
+            const q = askShort(r.kind, r.info);
             const card = el('div', { class: 'ak-card' }, [
-                el('div', { class: 'ak-row' }, [pic(KIND_ART[r.kind] || 'key', 40), el('div', { class: 'ak-tx' }, [
-                    el('span', { class: 'ak-who' }, [el('strong', { text: r.by }), el('small', { text: ago(r.at) })]),
-                    el('span', { class: 'ak-line', text: askLine(r.kind, r.info) }),
+                el('div', { class: 'ak-row' }, [pic(KIND_ART[r.kind] || 'key', 36), el('div', { class: 'ak-tx' }, [
+                    el('span', { class: 'ak-who' }, [el('strong', { text: `${r.by}: ${q.ask}` }), el('small', { text: ago(r.at) })]),
+                    el('span', { class: 'ak-line', text: q.about }),
                     r.info?.note ? el('small', { class: 'ak-note', text: `“${r.info.note}”` }) : null])]),
                 el('div', { class: 'ak-acts' }, [btn("Don't allow", { cls: 'ak-no', onclick: () => answer(app, r, false, card) }), btn('Allow', { kind: 'pri', cls: 'ak-yes', onclick: () => answer(app, r, true, card) })])
             ]);
@@ -157,12 +157,12 @@ export function askCards(app) {
     const list = isStaff() ? myAsks().slice(0, 6) : [];
     if (!list.length) return [];
     const say = { waiting: 'Waiting', yes: 'Allowed', no: 'Not allowed' };
-    return [el('div', { class: 'nt-lbl', text: 'You asked the owner' }), el('div', { class: 'nt-cards' }, list.map((r) => el('div', { class: 'ak-mine' }, [
+    return [el('div', { class: 'nt-lbl', text: 'You asked the owner' }), el('div', { class: 'nt-mine' }, list.map((r) => el('div', { class: 'ak-mine' }, [
         el('span', { class: 'ak-line', text: plain(r) }), el('b', { class: `ak-st is-${r.status}`, text: say[r.status] || '' })])))];
 }
 
 // ── A tap on a phone message ──
-async function openAlertBill(app, id) {
+export async function openAlertBill(app, id) {
     if (!isSafeId(String(id || ''))) return;
     const find = () => (app.history || []).find((h) => String(h.id) === String(id));
     if (!find()) { app.showToast?.('Getting the bill…'); syncNow(); }

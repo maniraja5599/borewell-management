@@ -10,6 +10,7 @@ import { isOwnerOrLocal, currentUser, onAccessChange } from '../../cloud/access.
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, rowIcons } from '../../ui/sheet.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { emiRow } from '../reminders/cardRows.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import { LOCAL_RIG, vehicleTitle, vehiclesOf } from './unitMath.js';
 import { makeAsset,
@@ -259,6 +260,7 @@ export function initEmiCard(app) {
         const d = x.due;
         const multi = deps.unitRigs().length > 1;
         const head = d.over ? `EMI overdue · ${-d.days} day${d.days === -1 ? '' : 's'}` : d.days === 0 ? 'EMI due today' : `EMI due in ${d.days} day${d.days === 1 ? '' : 's'}`;
+        card.ntRow = emiRow({ amount: d.amount, date: d.date, bank: d.bank, days: d.days, rig: multi ? rigName(x.rigId) : '', more: items.length - 1 });
         card.replaceChildren(
             el('span', { class: 'un-card-ic' }, [icon('landmark')]),
             el('div', { class: 'un-card-txt' }, [

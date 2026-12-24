@@ -6,6 +6,7 @@ import { getSupabase } from '../../cloud/auth.js';
 import { getAccess, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { PLANS, isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
+import { payRow } from '../reminders/cardRows.js';
 import { rigPlanStatus } from '../team/rigPlan.js';
 import { payQuote, upiLink, cleanUtr, isFounding, rigsToRenew } from './payMath.js';
 
@@ -136,6 +137,7 @@ export function initPayReminder(app) {
         const x = list[0];
         const head = x.days < 0 ? `${x.rig.name} ended` : x.days === 0 ? `${x.rig.name} ends today` : `${x.rig.name}: ${isEarlyAccess() ? 'free time' : 'paid time'} ends in ${x.days} day${x.days === 1 ? '' : 's'}`;
         card.classList.toggle('is-over', x.days < 0);
+        card.ntRow = payRow({ rig: x.rig.name, days: x.days, free: isEarlyAccess(), more: list.length - 1 });
         card.replaceChildren(
             el('div', { class: 'un-card-txt' }, [el('strong', { text: head }), el('small', { text: list.length > 1 ? `+${list.length - 1} more rig${list.length === 2 ? '' : 's'} · pay by UPI` : 'Pay by UPI to keep cloud sync and staff' })]),
             el('div', { class: 'un-card-acts' }, [btn('Pay now', { kind: 'pri', onclick: () => openPay(app, { rigId: list.length === 1 ? x.rig.id : null }) })])

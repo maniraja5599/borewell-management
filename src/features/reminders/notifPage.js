@@ -1,69 +1,104 @@
-// Notifications page (owner 16 Dec 2026: 1-A own page, 3-A Phone alerts inside it, bell B1).
-// Opens from the bottom from: 🔔 in the top bar, the "🔔 N reminders" line on Bills, and a tap on a
-// DrillRig message on the phone. On top: the 📱 Phone alerts row. Under it: the reminder cards — the
-// SAME cards as before (their own buttons, "Later", logic), lent from remindersBox.js while open.
+// Notifications page (owner 16 Dec 2026: 1-A own page; new look 24 Dec 2026, canvas A "one page").
+// Opens from the bottom from: 🔔 in the top bar, the "N reminders" line on Bills, and a tap on a
+// DrillRig message on the phone. Top to bottom: Needs your OK · To do (the reminder cards as rows,
+// reminderRows.js) · Today (new bills and payments, todayList.js) · Phone alerts (on top while off).
 // Opening it = the reminders are seen (🔔 stops shaking, the Bills line goes plain).
 import { el, openSheet } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
-import { remindersList, returnList, shownIds } from './remindersBox.js';
-import { phoneRow } from './phoneReminders.js';
-import { askCards } from '../approvals/approvals.js';
+import { paintIcons } from '../../ui/icon.js';
+import { ORDER, shownIds } from './remindersBox.js';
+import { reminderCards } from './headerAlerts.js';
+import { cardRow, rowBox, rowEl, tapCard } from './reminderRows.js';
+import { todayNow, loadToday } from './todayList.js';
+import { CARD_KIND, phoneRow, phoneAlertsOn } from './phoneReminders.js';
+import { askCards, openAlertBill } from '../approvals/approvals.js';
 import { needsMyOk, refreshAsks } from '../approvals/approvalStore.js';
+import { ticketNews, openTicketNews } from '../support/support.js';
 
+const SHORT = 5; // rows of Today before "Show all"
 let current = null;
 
-export function openNotifications(app) {
-    if (current) return current;
-    const list = remindersList();
-    const phone = el('div', { class: 'nt-phone-wrap' });
-    const asks = el('div', { class: 'nt-asks' }); // owner: Needs your OK; staff: what they asked
-    const lbl = el('div', { class: 'nt-lbl', text: 'Reminders' });
-    const cards = el('div', { class: 'nt-cards' }, list ? [list] : []);
-    const empty = el('p', { class: 'nt-empty', text: 'Nothing due. All caught up.' });
+export function openNotifications(app, { card = '' } = {}) {
+    if (current) { current.tapKind(card); return current; }
+    const part = (cls) => el('div', { class: `nt-part ${cls}` });
+    const phoneTop = part('nt-phone-wrap');
+    const asks = part('nt-asks'); // owner: Needs your OK; staff: what they asked
+    const todo = part('nt-todo');
+    const today = part('nt-today');
+    const phoneEnd = part('nt-phone-wrap');
+    const empty = el('div', { class: 'nt-empty' }, [el('p', { text: 'Nothing due. All caught up.' })]);
+    const fresh = new Set(reminderCards().filter((c) => c.fresh).map((c) => c.id)); // new since the last look: a red dot while this page is open
+    let all = false;
     const origSwitch = app.switchTab;
-    const off = () => {
-        window.removeEventListener('drillrig:reminders-changed', paint);
-        window.removeEventListener('drillrig:phone-reminders', paintPhone);
-        window.removeEventListener('drillrig:asks-changed', paintAsks);
-    };
+    const LISTEN = [['drillrig:reminders-changed', paintTodo], ['drillrig:phone-reminders', paintPhone], ['drillrig:asks-changed', paintAsks], ['drillrig:ticket-news', paintToday]];
     let done = false;
     const cleanup = () => {
         if (done) return; done = true;
-        returnList(); off(); gone.disconnect();
+        for (const [ev, fn] of LISTEN) window.removeEventListener(ev, fn);
+        gone.disconnect();
         if (app.switchTab === goTo) app.switchTab = origSwitch;
         current = null;
     };
     const sheet = openSheet({ title: 'Notifications', ic: 'bell', onClose: cleanup });
-    // Taken off the page some other way (not its own close): the cards still go back.
+    // Taken off the page some other way (not its own close).
     const overlay = sheet.body.closest('.tt-overlay');
     const gone = new MutationObserver(() => { if (overlay && !overlay.isConnected) cleanup(); });
     gone.observe(document.body, { childList: true });
     const head = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
     if (head) { head.innerHTML = svg3d('bell', 30); head.classList.add('is-3d'); }
     sheet.body.closest('.tt-sheet')?.classList.add('nt-sheet');
-    // A card that goes to another screen (Fill, Stock ›, Open ›…): close this page first.
+    // A row that goes to another screen (Fill, Stock ›, Open ›…): close this page first.
     function goTo(...a) { sheet.close(); return app.switchTab(...a); }
     app.switchTab = goTo;
-    function paintPhone() { phone.replaceChildren(...[phoneRow(app, paintPhone)].filter(Boolean)); }
-    function paint() {
+
+    const lbl = (text, n = '') => el('div', { class: 'nt-lbl' }, [el('span', { text }), n ? el('b', { text: String(n) }) : null]);
+    function paintSub() {
         const n = shownIds().length;
         const ok = needsMyOk().length;
-        sheet.setSub([ok ? `${ok} need${ok === 1 ? 's' : ''} your OK` : '', n ? `${n} reminder${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'Nothing due');
-        lbl.hidden = !n; cards.hidden = !n; empty.hidden = Boolean(n || asks.childElementCount);
+        sheet.setSub([ok ? `${ok} need${ok === 1 ? 's' : ''} your OK` : '', n ? `${n} to do` : ''].filter(Boolean).join(', ') || 'Nothing due');
+        empty.hidden = Boolean(n || asks.childElementCount || today.childElementCount);
     }
-    function paintAsks() { asks.replaceChildren(...askCards(app)); paint(); }
-    sheet.body.replaceChildren(asks, phone, lbl, cards, empty);
-    paintPhone(); paintAsks();
-    window.addEventListener('drillrig:asks-changed', paintAsks);
+    function paintPhone() {
+        const row = phoneRow(app, paintPhone);
+        const on = phoneAlertsOn();
+        phoneTop.replaceChildren(...(row && !on ? [row] : []));
+        phoneEnd.replaceChildren(...(row && on ? [row] : []));
+        paintIcons();
+    }
+    function paintTodo() {
+        const cards = shownIds().map((id) => document.getElementById(id)).filter(Boolean);
+        todo.replaceChildren(...(cards.length ? [lbl('To do', cards.length), rowBox(cards.map((c) => cardRow({ el: c, fresh: fresh.has(c.id) })))] : []));
+        paintSub();
+    }
+    function paintToday() {
+        const got = todayNow(app);
+        const list = got?.rows || [];
+        const rows = (all ? list : list.slice(0, SHORT)).map((r) => rowEl(r, r.id ? () => { sheet.close(); openAlertBill(app, r.id); } : null));
+        const n = ticketNews();
+        if (n) rows.unshift(rowEl({ art: 'headphones', title: 'DrillRig answered you', sub: n > 1 ? `${n} answers. Tap to read.` : 'Tap to read the answer', chip: 'New', tone: 'green' }, () => { sheet.close(); openTicketNews(); }));
+        const more = !all && list.length > SHORT ? el('button', { type: 'button', class: 'nr-more', text: `Show all (${list.length})`, onclick: () => { all = true; paintToday(); } }) : null;
+        today.replaceChildren(...(rows.length ? [lbl(list.length ? got.label : 'Today'), rowBox([...rows, more].filter(Boolean))] : []));
+        paintSub();
+    }
+    function paintAsks() { asks.replaceChildren(...askCards(app)); paintSub(); }
+
+    sheet.body.replaceChildren(asks, phoneTop, todo, today, empty, phoneEnd);
+    paintPhone(); paintAsks(); paintTodo(); paintToday();
+    for (const [ev, fn] of LISTEN) window.addEventListener(ev, fn);
     refreshAsks(3000);
-    window.addEventListener('drillrig:reminders-changed', paint);
-    window.addEventListener('drillrig:phone-reminders', paintPhone);
+    loadToday().then(() => { if (!done) paintToday(); }).catch(() => { /* no signal: the page is fine without it */ });
     app.markRemindersSeen?.();
+    // A message about one kind of thing (phone message "Insurance ends in 3 days"): its row is tapped for you.
+    sheet.tapKind = (kind) => {
+        const id = kind && ORDER.find((x) => CARD_KIND[x] === kind && shownIds().includes(x));
+        if (id) setTimeout(() => { if (!done) tapCard(document.getElementById(id)); }, 150);
+    };
+    sheet.tapKind(card);
     current = sheet;
     return sheet;
 }
 
 export function initNotifPage(app) {
     if (typeof document === 'undefined' || !app) return;
-    app.openNotifications = () => openNotifications(app);
+    app.openNotifications = (o) => openNotifications(app, o);
 }

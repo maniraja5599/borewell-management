@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.121.0",
+        "date": "2026-12-24",
+        "headline": "Notifications, new look",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "Everything on one page",
+                "text": "Tap the bell. What needs your OK, what to do, and today's bills and payments. Red means late."
+            },
+            {
+                "icon": "file-text",
+                "title": "Tap a row to do it",
+                "text": "Insurance, service, EMI, pipes: tap the row and it opens. Later is inside."
+            },
+            {
+                "icon": "receipt",
+                "title": "Phone messages with pictures",
+                "text": "New bill, payment and paper messages have their own picture and a button to open them."
+            }
+        ]
+    },
+    {
         "version": "2.120.0",
         "date": "2026-12-24",
         "headline": "Write to us in the app",

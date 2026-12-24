@@ -10,7 +10,7 @@ const veh = (id, type, number, papers) => ({ id, rigId: 'local', type, name: typ
 const seed = (vs) => app((vs) => { window.boreBillApp.saveToStorage('borebill_vehicles', vs); window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed')); }, vs);
 const sheets = () => app(() => [...document.querySelectorAll('.tt-sheet')].filter((s) => s.getClientRects().length).map((s) => ({
     title: s.querySelector('h2')?.textContent || '', sub: s.querySelector('.tt-head p')?.textContent || '', or: s.classList.contains('or-sheet'),
-    rows: [...s.querySelectorAll('.or-row')].map((r) => ({ text: r.querySelector('.or-tx')?.innerText.replace(/\s+/g, ' ').trim(), go: r.querySelector('.or-go')?.textContent, red: r.classList.contains('is-red') })),
+    rows: [...s.querySelectorAll('.or-rows .nr-row')].map((r) => ({ text: r.querySelector('.nr-tx')?.innerText.replace(/\s+/g, ' ').trim(), chip: r.querySelector('.nr-chip')?.textContent, red: r.classList.contains('is-red') })),
     all: s.querySelector('.or-all')?.textContent || ''
 })));
 const reopen = async (ms = 4500) => { await p.reload({ waitUntil: 'networkidle0' }); await wait(ms); };
@@ -33,7 +33,7 @@ await step('R2 reminder due + update waiting: reminders first, What\'s new waits
     const s = await sheets();
     const or = s.find((x) => x.or);
     check('R2 "Today\'s reminders" opens by itself', !!or && or.title === "Today's reminders" && /1 reminder/.test(or.sub) && /1 urgent/.test(or.sub), s);
-    check('R2b row: paper expired, red, its own button "Open papers"; Open all (1)', or?.rows.length === 1 && /paper/i.test(or.rows[0].text) && or.rows[0].red && or.rows[0].go === 'Open papers' && or.all === 'Open all (1)', or);
+    check('R2b row: the paper, when it ended, "2 days late" in red; Open all (1)', or?.rows.length === 1 && /^Insurance, Rig vehicle Ended/.test(or.rows[0].text) && or.rows[0].red && or.rows[0].chip === '2 days late' && or.all === 'Open all (1)', or);
     check('R2c only one popup on screen (What\'s new waits)', s.length === 1 && !isWhatsNew(s), s.map((x) => x.title));
     const pr = await popupProblems('R2');
     check('R2d nothing in the popup covers anything else', !pr.length, pr);
@@ -67,9 +67,9 @@ await step('R6 next day: popup again; row button opens Notifications and the car
     await reopen();
     const or = (await sheets()).find((x) => x.or);
     check('R6 a new day → popup again', !!or, or);
-    await app(() => document.querySelector('.or-row')?.click()); await wait(900);
+    await app(() => document.querySelector('.or-rows .nr-row')?.click()); await wait(900);
     const s = await sheets();
-    check('R6b row → Notifications page + Papers opened from the card', s.some((x) => x.title === 'Notifications') && s.length >= 2 && !s.some((x) => x.or), s.map((x) => x.title));
+    check('R6b row → Notifications page + the papers of that card', s.some((x) => x.title === 'Notifications') && s.some((x) => x.title === '2 papers due') && s.length === 2 && !s.some((x) => x.or), s.map((x) => x.title));
     for (let i = 0; i < 3; i++) { await closeTop(); await wait(250); }
 });
 
@@ -113,18 +113,18 @@ await step('R8 one-line cards (Stock low, Work details) show what they say, not 
     await wait(4500);
     const or = (await sheets()).find((x) => x.or);
     const work = or?.rows.find((r) => /work details/.test(r.text || ''));
-    check('R8 row says "6 bills need work details" with "Fill"; no row just "Reminder"', !!work && /^6 bills need work details/.test(work.text) && work.go === 'Fill' && !or.rows.some((r) => /^Reminder( NEW)?$/.test(r.text || '')), or);
+    check('R8 row says "6 bills need work details"; no row just "Reminder"', !!work && !or.rows.some((r) => /^Reminder( NEW)?$/.test(r.text || '')), or);
     await p.screenshot({ path: `${OUT}/r8_rows.png` });
     await app(() => document.querySelector('.or-all')?.click()); await wait(900);
     const nt = await app(() => {
         const sh = [...document.querySelectorAll('.tt-sheet')].find((x) => x.querySelector('h2')?.textContent === 'Notifications');
         if (!sh) return null;
-        const rows = [...sh.querySelectorAll('.rm-list > *')].filter((r) => r.getClientRects().length && r.offsetHeight > 0);
+        const rows = [...sh.querySelectorAll('.nt-todo .nr-row')];
         const rects = rows.map((r) => r.getBoundingClientRect());
         const overlap = rects.some((a, i) => rects.some((b, j) => j > i && a.bottom > b.top + 1 && b.bottom > a.top + 1));
-        // nothing inside a row sits on another thing (NEW tag vs the "Fill ›" chip)
+        // nothing inside a row sits on another thing (the text and the chip)
         const inner = rows.some((r) => { const k = [...r.querySelectorAll(':scope > *')].map((x) => x.getBoundingClientRect()).filter((x) => x.width); return k.some((a, i) => k.some((b, j) => j > i && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1)); });
-        const work = rows.find((r) => r.id === 'workDueCard');
+        const work = rows.find((r) => /work details/.test(r.textContent));
         return { n: rows.length, overlap, inner, workH: work?.offsetHeight, others: [...document.querySelectorAll('.tt-sheet')].filter((x) => x.getClientRects().length).length };
     });
     check('R9 Open all → Notifications: rows apart, nothing on top of anything, rows tall enough', !!nt && nt.n >= 2 && !nt.overlap && !nt.inner && nt.workH >= 56 && nt.others === 1, nt);

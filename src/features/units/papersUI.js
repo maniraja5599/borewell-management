@@ -12,6 +12,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, label } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { paperRow } from '../reminders/cardRows.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
     LOCAL_RIG, PAPER_DAYS, papersOf, makePaper, setPapers, paperState, paperWhen, papersDue, nextTill,
@@ -256,6 +257,10 @@ export function initPapersCard(app) {
         const multi = deps.unitRigs().length > 1;
         const lines = items.slice(0, 3).map((x) => `${x.paper.label.replace(' (fitness)', '')} · ${vehicleTitle(x.v, list)}${multi ? ` (${rigName(x.rigId)})` : ''} — ${paperWhen(x.paper.till, today)}`);
         if (items.length > 3) lines.push(`+${items.length - 3} more`);
+        // Its row on the Notifications page: a tap opens that one paper; Tomorrow there hides the papers till tomorrow.
+        const tomorrow = () => { try { localStorage.setItem(SNOOZE_KEY, remindDate('tomorrow', todayYmd())); } catch { /* ignore */ } render(); };
+        card.ntRow = paperRow(items.map((x) => ({ label: x.paper.label, days: x.days, till: x.paper.till, vehicle: vehicleTitle(x.v, list), number: x.v.number, rig: multi ? rigName(x.rigId) : '' })));
+        items.forEach((x, i) => { (card.ntRow.list?.[i] || card.ntRow).go = () => openPaperQuick(app, x, { onTomorrow: tomorrow }); });
         card.replaceChildren(
             el('span', { class: 'un-card-ic' }, [icon('file-text')]),
             el('div', { class: 'un-card-txt' }, [
