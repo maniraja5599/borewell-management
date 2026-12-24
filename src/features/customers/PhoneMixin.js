@@ -77,7 +77,8 @@ export class PhoneMixin {
             const afterPlus = str.slice(1).trim();
             for (const c of sortedCodes) {
                 if (afterPlus.startsWith(c.dial)) {
-                    const restDigits = afterPlus.slice(c.dial.length).replace(/\D/g, '');
+                    let restDigits = afterPlus.slice(c.dial.length).replace(/\D/g, '');
+                    if (restDigits.length === c.maxLen + 1 && restDigits.startsWith('0')) restDigits = restDigits.slice(1); // +91 098765 43210
                     return {
                         countryCode: c.code,
                         localDigits: restDigits.slice(0, c.maxLen),
@@ -97,6 +98,8 @@ export class PhoneMixin {
                 hasExplicitCode: false
             };
         }
+
+        if (digits.length === fallbackMeta.dial.length + fallbackMeta.maxLen + 1 && digits.startsWith(`0${fallbackMeta.dial}`)) digits = digits.slice(1); // 091 98765 43210
 
         // Auto-detect if user pasted full international digits without '+' (e.g. 919876543210, 971501234567)
         for (const c of sortedCodes) {

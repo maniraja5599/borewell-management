@@ -22,6 +22,12 @@ export function initDateGuard(say = () => {}) {
     const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     // A phone's date wheel: at once, before the form reads it. A computer: when the typing is over (a half typed date may look later).
     if (finger) document.addEventListener('change', (e) => check(e.target), true);
+    // A computer opened the calendar only from the small picture in the box, and on the bill's date nobody sees that one.
+    else document.addEventListener('click', (e) => {
+        const b = e.target;
+        if (!b?.matches?.('input[type="date"]') || b.disabled || b.readOnly) return;
+        try { b.showPicker(); } catch { /* an old browser: its own way */ }
+    }, true);
     const over = (b) => { if (check(b)) b.dispatchEvent(new Event('change', { bubbles: true })); };
     document.addEventListener('focusout', (e) => over(e.target), true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Enter') over(e.target); }, true);

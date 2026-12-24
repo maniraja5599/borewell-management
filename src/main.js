@@ -123,6 +123,7 @@ import { initStorage, setStorageErrorHandler, storage, storageMode } from './dat
 import { FEATURES } from './config/features.js';
 import { initKbFit } from './ui/kbFit.js';
 import { initNumPad } from './ui/numPad.js';
+import { initPhonePaste } from './ui/phonePaste.js';
 import { initDateGuard } from './ui/dateGuard.js';
 import { initSignInGate } from './features/account/signInGate.js';
 import { initTestLogin } from './features/account/testLogin.js';
@@ -230,6 +231,7 @@ async function boot() {
         step('initKbFit', () => { initKbFit(); }); // phone keyboard: keep open sheets on screen
         step('initDateGuard', () => { initDateGuard((t) => window.boreBillApp?.showToast?.(`⚠️ ${t}`)); }); // no day after today where it cannot be (24 Dec 2026)
         step('initNumPad', () => { initNumPad(); }); // our own number pad for every number box (23 Dec 2026)
+        step('initPhonePaste', () => { initPhonePaste(window.boreBillApp); }); // a copied number: only the part after the country code (24 Dec 2026)
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card
         step('initWorkGate', () => { if (FEATURES.workDetails) initWorkGate(window.boreBillApp); }); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)
         step('initApprovals', () => { initApprovals(window.boreBillApp); }); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)

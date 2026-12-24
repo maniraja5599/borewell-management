@@ -10,6 +10,7 @@ import { cloneDrawn } from '../../ui/clonePaper.js';
 const $ = (id) => document.getElementById(id);
 const r = (n) => Math.round(Number(n) || 0);
 const WIDE = '(min-width: 1200px)';
+const PAPER_W = 680; // the same as .dbp-copy in desktop.css
 
 function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -76,10 +77,11 @@ export function initDeskBill(app) {
     const fit = () => {
         const copy = paperBox.firstElementChild;
         if (!copy) return;
-        copy.style.zoom = '';
-        const w = copy.offsetWidth;
+        // The width is known (desktop.css), so nothing is measured: inside the ResizeObserver, Chrome still gave the
+        // small width after the zoom was taken off, and every second change of the bill cut its right side (24 Dec 2026).
         const room = paperBox.clientWidth;
-        if (w > 0 && room > 0 && w > room) copy.style.zoom = String(room / w);
+        const zoom = room > 0 && room < PAPER_W ? String(room / PAPER_W) : '';
+        if (copy.style.zoom !== zoom) copy.style.zoom = zoom;
     };
 
     const paint = () => {

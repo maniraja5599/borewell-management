@@ -54,6 +54,17 @@ await step('D1 new bill: live bill panel beside the form at every size', async (
     }
 });
 
+await step('D1b the bill date: every day keeps the paper whole, a click opens the calendar', async () => {
+    await p.setViewport({ width: 1440, height: 900 }); await app(() => window.scrollTo(0, 0)); await wait(500);
+    const bad = [];
+    for (let i = 0; i < 5; i++) { await app((n) => document.querySelectorAll('.tb-date-step')[n].click(), i < 3 ? 0 : 1); await wait(350); const m = await measure(); if (!good(m)) bad.push([i, m.paper, m.copy]); }
+    check('D1b five days in a row: the right side is never cut', !bad.length, bad);
+    await app(() => { window.__open = 0; HTMLInputElement.prototype.showPicker = function () { window.__open++; }; });
+    const at = await app(() => { const b = document.querySelector('.tb-date-txt').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    await p.mouse.click(...at); await wait(200);
+    check('D1c a click on the date opens the calendar, not the preview', await app(() => window.__open) === 1 && await app(() => !document.getElementById('billPreviewPopup') || document.getElementById('billPreviewPopup').hidden !== false), await app(() => window.__open));
+});
+
 await step('D2 editing a saved bill after a resize: panel and paper still right', async () => {
     await p.setViewport({ width: 1440, height: 900 }); await wait(400);
     await clickId('openBillPreviewBtn'); await wait(600);
