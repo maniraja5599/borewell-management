@@ -20,7 +20,7 @@ export function isPadBox(n) {
     if (!n?.matches?.(SEL) || n.disabled || n.readOnly || n.dataset.pad === 'off') return false;
     if (n.inputMode === 'none' && !n.dataset.np) return false; // has its own keypad box
     if (/^(tel|one-time-code)/.test(n.autocomplete || '')) return false;
-    if (n.type === 'tel' && n.maxLength > 17) return false; // several numbers in one box
+    if (n.type === 'tel' && n.maxLength > 20) return false; // several numbers in one box (a mobile box takes 20: a pasted number with its code)
     return true;
 }
 
@@ -34,7 +34,7 @@ function take(b) {
 
 /** The text after one key. `max` = most characters; whole numbers have no point. */
 export function pressKey(text, key, { decimal = false, max = 10, fresh = false, zero = false } = {}) {
-    if (key === '⌫') return fresh ? '' : text.slice(0, -1);
+    if (key === '⌫') return text.slice(0, -1); // one digit, also as the first key (owner, 25 Dec 2026: it cleared the whole number)
     if (key === '−') return text.startsWith('-') ? text.slice(1) : `-${text}`;
     const base = fresh ? '' : text;
     if (key === '.') return !decimal || base.includes('.') || base.length + 1 > max ? base : `${base === '' || base === '-' ? `${base}0` : base}.`;
@@ -160,7 +160,8 @@ function fit() {
     if (!pad) return;
     const root = document.documentElement;
     const vv = window.visualViewport;
-    ui.root.style.bottom = `${vv ? Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height)) : 0}px`;
+    // An iPhone has no keyboard under our pad, but it can go on giving the old small height: the pad then stood too high.
+    ui.root.style.bottom = `${vv && !root.classList.contains('ios-device') ? Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height)) : 0}px`;
     root.style.setProperty('--np-h', `${ui.root.offsetHeight}px`);
     root.classList.add('np-open');
     window.visualViewport?.dispatchEvent(new Event('scroll')); // kbFit: popups fit above the pad
@@ -190,7 +191,7 @@ function open(b) {
     const mode = b.dataset.np;
     navigator.virtualKeyboard?.hide?.(); // it was open for the name box before this one
     const text = clean(b);
-    const max = b.maxLength > 0 ? b.maxLength : b.type === 'tel' ? 13 : 9;
+    const max = b.type === 'tel' ? Math.min(b.maxLength > 0 ? b.maxLength : 13, 15) : b.maxLength > 0 ? b.maxLength : 9; // no mobile number has more than 15 digits
     const label = labelOf(b);
     pad = {
         box: b, text, max, zero: b.type === 'tel' || max > 10, decimal: mode === 'decimal', timer: 0, typed: false,

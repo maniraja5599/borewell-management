@@ -1,4 +1,5 @@
-import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { cleanMobile, mobileHelp } from '../../core/phone.js';
+import { aadhaarProblem } from './aadhaar.js';
 
 // Workers = the payroll list: operators, drivers, helpers, labour, office staff. They never sign in;
 // the owner, office staff (with "workers") or a manager (their rigs) keep the list. Each worker gets
@@ -33,7 +34,7 @@ export function nextCode(workers, type) {
 /** "Kumar · OP-003" */
 export const workerLabel = (w) => [String(w?.name || '').trim() || 'Worker', w?.code].filter(Boolean).join(' · ');
 
-const cleanPhone = (v) => indianMobile(v);
+const cleanPhone = (v) => cleanMobile(v);
 
 /** The wage entry in force on a date: the latest one that starts on or before it. */
 export function wageEntryOn(worker, ymd = todayYmd()) {
@@ -78,18 +79,12 @@ const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 /** Things the owner can add with the "+" chips on the staff form (owner, 20 Dec 2026). */
 export const EXTRA_FIELDS = [
     { key: 'bank', label: 'Bank / UPI', max: 80, placeholder: 'e.g. kumar@okaxis or A/c no.' },
-    { key: 'emergency', label: 'Emergency contact', max: 80, placeholder: 'e.g. Wife Lakshmi 98940 12345' },
+    { key: 'emergency', label: 'Family person to call', max: 80, placeholder: 'e.g. Lakshmi, wife' },
+    { key: 'emergencyPhone', label: 'Their mobile number', max: 20, type: 'mobile', with: 'emergency' },
     { key: 'blood', label: 'Blood group', max: 6, placeholder: 'e.g. B+' },
     { key: 'dob', label: 'Date of birth', max: 10, type: 'date' }
 ];
 const MAX_OWN = 10;
-
-/** "1234 5678 9012" (12 digits) or '' when empty; null when it is not 12 digits. */
-export function cleanAadhaar(v) {
-    const d = String(v || '').replace(/\D/g, '');
-    if (!d) return '';
-    return d.length === 12 ? `${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8)}` : null;
-}
 
 /**
  * Check and build a worker from the form. Returns { worker } or { error }.
@@ -97,6 +92,7 @@ export function cleanAadhaar(v) {
  * A changed wage is added from its date, so old days keep the old wage.
  * payKind 'day' (amount = wage a day) or 'month' (amount = salary a month).
  * opening = advance the person already had before being added (not taken from today's cash).
+ * aadhaar is only checked here: the number itself never goes into the record (idLock.js keeps it, locked, in the cloud).
  */
 export function makeWorker(input, { existing = null, workers = [], now = new Date() } = {}) {
     const name = clip(input?.name, 80);
@@ -104,12 +100,17 @@ export function makeWorker(input, { existing = null, workers = [], now = new Dat
     const type = TYPE[input?.type] ? input.type : 'operator';
     const phoneRaw = String(input?.phone || '').trim();
     const phone = cleanPhone(phoneRaw);
-    if (phoneRaw && !phone) return { error: MOBILE_HELP };
+    if (phoneRaw && !phone) return { error: mobileHelp(phoneRaw) };
     const refRaw = String(input?.refPhone || '').trim();
     const refPhone = refRaw ? cleanPhone(refRaw) : '';
-    if (refRaw && !refPhone) return { error: `Reference mobile: ${MOBILE_HELP}` };
-    const aadhaar = cleanAadhaar(input?.aadhaar);
-    if (aadhaar === null) return { error: 'Aadhaar number has 12 digits.' };
+    if (refRaw && !refPhone) return { error: `Reference mobile: ${mobileHelp(refRaw)}` };
+    const badId = aadhaarProblem(input?.aadhaar);
+    if (badId) return { error: badId };
+    if ((Array.isArray(input?.own) ? input.own : []).some((o) => /a+dh?a+r/i.test(String(o?.label || '').replace(/\s/g, '')) && String(o?.value || '').replace(/\D/g, '').length === 12)) {
+        return { error: 'Type the Aadhaar number in its own box above. There it is kept locked; in your own field everybody sees it.' };
+    }
+    const homeRaw = String(input?.emergencyPhone || '').trim();
+    if (homeRaw && !cleanPhone(homeRaw)) return { error: `Family person's mobile: ${mobileHelp(homeRaw)}` };
     const monthly = input?.payKind === 'month';
     const amtIn = input?.amount ?? (monthly ? input?.perMonth : input?.perDay);
     const amount = amtIn === '' || amtIn === undefined || amtIn === null ? null : Number(amtIn);
@@ -146,7 +147,7 @@ export function makeWorker(input, { existing = null, workers = [], now = new Dat
     }
     const extra = {};
     for (const f of EXTRA_FIELDS) {
-        const v = f.type === 'date' ? (ymdOk(input?.[f.key]) ? input[f.key] : '') : clip(input?.[f.key], f.max);
+        const v = f.type === 'date' ? (ymdOk(input?.[f.key]) ? input[f.key] : '') : f.type === 'mobile' ? cleanPhone(input?.[f.key]) || '' : clip(input?.[f.key], f.max);
         extra[f.key] = v;
     }
     const own = (Array.isArray(input?.own) ? input.own : [])
@@ -166,7 +167,6 @@ export function makeWorker(input, { existing = null, workers = [], now = new Dat
             address: clip(input?.address, 200),
             refName: clip(input?.refName, 80),
             refPhone,
-            aadhaar,
             licence: clip(input?.licence, 30).toUpperCase(),
             ...extra,
             own,
@@ -176,6 +176,12 @@ export function makeWorker(input, { existing = null, workers = [], now = new Dat
         }
     };
 }
+
+/** What the form would say for this person as they are (no pay change): to change only some of it with makeWorker(). */
+export const inputOf = (w) => ({
+    name: w.name, type: w.type, phone: w.phone, rigId: w.rigId, joinedOn: w.joinedOn, payCycle: w.payCycle, opening: w.opening?.amount || '', address: w.address,
+    refName: w.refName, refPhone: w.refPhone, licence: w.licence, own: w.own, ...Object.fromEntries(EXTRA_FIELDS.map((f) => [f.key, w[f.key] || '']))
+});
 
 export function setLeft(worker, left, now = new Date()) {
     return { ...worker, status: left ? 'left' : 'active', leftOn: left ? todayYmd(now) : null, updatedAt: now.toISOString() };

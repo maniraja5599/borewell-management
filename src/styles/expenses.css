@@ -1,0 +1,110 @@
+/* Expenses (features/cash/expensesPage.js) and Add expense (expenseAdd.js, expenseNamePick.js): canvas "Quick expenses",
+   owner pick A + D, 24 Dec 2026. Phones 360 to 430 wide show the same thing (base 430, like every page). */
+
+/* ---- the page */
+#tab-expenses { animation: none; } /* it would carry the fixed button along */
+.ex-page { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin: 0 auto; padding: 12px 12px 104px; font-family: Inter, -apple-system, sans-serif; color: #0f172a; }
+.ex-page > .ex-date { margin: 0; }
+.ex-page > .tt-label { margin: 4px 0 -2px; }
+.ex-page p { margin: 0; }
+.ex-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 16px; background: #064e3b; color: #fff; overflow: hidden; }
+.ex-hero > * { min-width: 0; padding: 12px 14px; text-align: left; }
+.ex-hero small { display: block; font: 600 13px/1.3 Inter, sans-serif; color: #d1fae5; }
+.ex-hero span { display: block; font: 500 13px/1.3 Inter, sans-serif; color: #d1fae5; }
+.ex-big { display: block; margin: 2px 0; font: 800 25px/1.2 Inter, sans-serif; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.01em; }
+.ex-big.is-neg { color: #fecaca; }
+.ex-book { border: 0; border-left: 1px solid #3a7564; background: none; color: inherit; cursor: pointer; }
+.ex-book:active { background: #0b5f49; }
+.ex-book span { font-weight: 700; color: #fff; }
+.ex-page .tt-avatar.ex-pic, .ex-pic { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.ex-pic svg { display: block; }
+.ex-pic.is-letter { border-radius: 9px; background: #e0e7ff; color: #3730a3; font: 800 16px/1 Inter, sans-serif; }
+.ex-addbar { position: fixed; left: 0; right: 0; bottom: calc(52px + var(--safe-bottom, 0px)); z-index: 20; max-width: 560px; margin: 0 auto; padding: 14px 14px 28px; background: linear-gradient(to top, #f1f4f2 80%, rgba(241, 244, 242, 0)); pointer-events: none; }
+.ex-addbar > * { pointer-events: auto; }
+.tt-btn.ex-add { width: 100%; min-height: 54px; justify-content: center; border-radius: 14px; font-size: 17px; font-weight: 800; }
+.tt-btn.ex-wide { width: 100%; min-height: 48px; justify-content: center; }
+.ex-what { min-height: 48px; }
+
+/* ---- a picture with its name */
+.ex-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.ex-t { min-width: 0; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 1px 5px; border: 1px solid #e2e8f0; border-radius: 13px; background: #fff; color: #0f172a; font: 700 12px/1.15 Inter, sans-serif; letter-spacing: -0.01em; text-align: center; cursor: pointer; touch-action: manipulation; }
+.ex-t > span:last-child { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ex-t.is-only > span:last-child { display: inline-flex; }
+.ex-t.is-only { min-height: 56px; }
+.ex-t:active { background: #ecfdf5; border-color: #86efac; }
+.ex-t.is-on { border-color: #15803d; box-shadow: inset 0 0 0 1px #15803d; background: #ecfdf5; }
+
+/* ---- Add expense */
+.ex-line-top { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #f1f5f2; font: 600 13.5px/1.3 Inter, sans-serif; color: #475569; }
+.ex-line-top > span { flex: 1 1 auto; min-width: 0; }
+.ex-line-top.is-saved { background: #dcfce7; color: #14532d; font-weight: 700; font-size: 14.5px; padding-right: 4px; }
+.ex-line-top svg { flex: none; width: 20px; height: 20px; color: #15803d; }
+.ex-line-top button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #065f46; font: 700 14.5px/1 Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.ex-top { margin: 10px 0; }
+.ex-top > span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ex-top > span small { font: 600 14px/1.3 Inter, sans-serif; color: #475569; }
+.ex-amt { font: 800 34px/1.1 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ex-amt.is-empty { color: #64748b; }
+.ex-top .ap-row { margin: 8px 0 0; }
+.ex-top .ap-chip { min-height: 40px; padding: 0 13px; display: inline-flex; align-items: center; max-width: 100%; }
+.ex-top .ap-chip.is-on { background: #064e3b; border-color: #064e3b; }
+.ap-date.is-other { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
+.ex-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-note { margin-bottom: 10px; }
+.ex-same { margin-bottom: 10px; }
+.ex-same.is-away { visibility: hidden; }
+.ex-same small { display: block; margin-bottom: 5px; font: 700 13px/1.2 Inter, sans-serif; color: #475569; }
+.ex-same > div { display: flex; gap: 7px; }
+.ex-same button { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 5px; border: 1px solid #a7f3d0; border-radius: 12px; background: #ecfdf5; color: #065f46; font: 700 13.5px/1.1 Inter, sans-serif; cursor: pointer; touch-action: manipulation; }
+.ex-same button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-sheet.is-exadd .ap-keys { margin: 10px 0 0; }
+.ex-foot { flex: none; padding: 10px 16px calc(10px + var(--safe-bottom, 0px)); border-top: 1px solid #e2e8f0; background: #fff; }
+.tt-btn.ex-done { width: 100%; min-height: 48px; justify-content: center; font-size: 16px; }
+
+/* ---- all names, a new name, the owner's list */
+.ex-ask { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font: 700 14px/1.3 Inter, sans-serif; color: #0f172a; }
+.ex-ask .tt-input { height: 50px; border-width: 2px; border-color: #15803d; font-size: 17px; font-weight: 700; }
+.ex-names { display: flex; flex-direction: column; gap: 9px; }
+.ex-names > .tt-label { margin: 6px 0 -2px; }
+.ex-new { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid #a7f3d0; border-radius: 16px; background: #ecfdf5; }
+.ex-new > span:last-child { min-width: 0; }
+.ex-new strong { display: block; font: 800 17px/1.25 Inter, sans-serif; overflow-wrap: anywhere; }
+.ex-new small { display: block; margin-top: 2px; font: 500 13.5px/1.35 Inter, sans-serif; color: #065f46; }
+.ex-new.is-ask { padding: 0; border: 0; background: none; }
+.ex-new.is-ask strong, .ex-new.is-ask small { color: #78350f; }
+.ex-person { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #fcd34d; border-radius: 16px; background: #fffbeb; }
+.ex-list { padding: 0; margin-bottom: 12px; overflow: hidden; }
+.ex-nr { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 12px; border-top: 1px solid #eef2f0; }
+.ex-nr:first-child { border-top: 0; }
+.ex-nr > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.ex-nr strong { display: block; font: 700 15px/1.3 Inter, sans-serif; overflow-wrap: anywhere; }
+.ex-nr small { display: block; font: 500 13px/1.3 Inter, sans-serif; color: #475569; }
+.ex-nr .tt-icon-btn { min-width: 44px; min-height: 44px; }
+
+/* ---- a short phone (iPhone SE, 360 x 640): amount, pictures and all the keys on one screen */
+.tt-sheet.is-names .tt-body { min-height: 70dvh; }
+@media (max-height: 900px) and (max-width: 700px) {
+    .tt-sheet.is-exadd { max-height: calc(100dvh - var(--safe-top, 0px) - 10px) !important; }
+    .tt-sheet.is-exadd .tt-head { padding-top: 10px; padding-bottom: 6px; }
+    .tt-sheet.is-exadd .tt-head p, .tt-sheet.is-exadd .ex-same small { display: none; }
+    .tt-sheet.is-exadd .ex-line-top { min-height: 38px; }
+    .tt-sheet.is-exadd .ex-line-top button { min-height: 38px; }
+    .tt-sheet.is-exadd .ex-t { min-height: 56px; gap: 2px; padding: 4px 1px 3px; }
+    .tt-sheet.is-exadd .ap-key { padding: 7px 0; }
+    .tt-sheet.is-exadd .ex-top { margin: 6px 0; }
+    .tt-sheet.is-exadd .ex-amt { font-size: 28px; }
+    .tt-sheet.is-exadd .ex-foot { padding-top: 7px; padding-bottom: calc(7px + var(--safe-bottom, 0px)); }
+}
+@media (max-height: 690px) and (max-width: 700px) {
+    .tt-sheet.is-exadd .ex-line-top:not(.is-saved) { display: none; }
+    .tt-sheet.is-exadd .ex-same { display: none; }
+    .tt-sheet.is-exadd .ex-pic svg { width: 26px; height: 26px; }
+    .tt-sheet.is-exadd .ex-t { min-height: 48px; }
+}
+
+/* ---- computer: no bar at the bottom, the button is on top of the page */
+@media (min-width: 1100px) {
+    .ex-page { display: flex; flex-direction: column; max-width: 760px; margin: 0; padding-bottom: 24px; }
+    .ex-page > * { flex: none; }
+    .ex-addbar { order: -1; position: static; width: 100%; max-width: none; margin: 0 0 12px; padding: 0; background: none; transform: none; }
+}

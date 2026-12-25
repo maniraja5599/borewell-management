@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { openSheet } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readBin, writeBin, addEntries, removeItems, daysLeft, BIN_DAYS } from './binStore.js';
+import { drawIcons } from '../../ui/icon.js';
 
 export function binAdd(kind, items) { writeBin(addEntries(readBin(), kind, items)); paintMenuCount(); }
 export function binRemove(kind, ids) { writeBin(removeItems(readBin(), kind, ids)); paintMenuCount(); }
@@ -137,5 +138,5 @@ export function initRecycleBin(app) {
     menuRow.addEventListener('click', () => openRecycleBin(app));
     support.before(menuRow);
     paintMenuCount();
-    try { window.lucide?.createIcons?.(); } catch { /* ignore */ }
+    drawIcons();
 }

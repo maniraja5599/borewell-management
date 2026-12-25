@@ -10,12 +10,18 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal, currentUser, rigById, getAccess, seesRig } from '../../cloud/access.js';
 import { el, btn, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { dialMobile, showMobile, waMobile } from '../../core/phone.js';
 import { bigBox, totals, periodLine, ledgerRow, ledgerList, footActs, pickFrom, sharePicture, shareCard, SHARE_LINES, dayMon, dayRange, monthName } from '../../ui/ledger.js';
 import { typeOf, workerLabel, wageOn, wageText, todayYmd, EXTRA_FIELDS } from './workersMath.js';
 import { workerAvatar } from './workerLook.js';
 import { STATUSES, PAY_CYCLES, payCycleOf, isActive, markDay, upsertAll, ledger, groupDays, halfDays, addDays, rigOnDay } from './attendanceMath.js';
 import { readWorkers, openEditStaff, setWorkerActive, deleteWorker } from './workersUI.js';
 import { openMoneyForm } from './moneyForm.js';
+import { masked } from './aadhaar.js';
+import { mayOpenIds } from './idLock.js';
+import { openIdSheet, openForPolice } from './idSheet.js';
+import { appLine } from './staffApp.js';
+import { refreshStaffApp } from './staffAppStore.js';
 import { askDeleteEntry } from '../cash/cashUI.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -23,7 +29,6 @@ import { shortDate } from '../tools/toolsMath.js';
 const readAttendance = () => storage.getList(STORAGE_KEYS.attendance) || [];
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const save = (app, key, list) => (app?.saveToStorage ? app.saveToStorage(key, list) : (storage.setList(key, list), true));
-const showPhone = (p) => (p && p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p || '');
 const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.key, s.label]));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -62,7 +67,7 @@ function balanceBox(w, balance) {
 
 /** Opens again by itself when attendance, staff or money changes. */
 function liveSheet(opts, draw) {
-    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
+    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed', 'drillrig:staff-app-changed'];
     const onChange = () => { try { draw(); } catch { /* ignore */ } };
     const onSaved = (e) => { if ([STORAGE_KEYS.workers, STORAGE_KEYS.attendance, STORAGE_KEYS.cash].includes(e.detail?.key)) onChange(); };
     const sheet = openSheet({ ...opts, onClose: () => { events.forEach((e) => window.removeEventListener(e, onChange)); window.removeEventListener('drillrig:saved', onSaved); opts.onClose?.(); } });
@@ -136,6 +141,7 @@ export function openStaffPerson(app, workerId) {
                 btn('Give advance', { cls: 'is-give', onclick: () => give(w, 'advance', all.balance) }),
                 btn('Pay wages', { kind: 'pri', onclick: () => give(w, 'wage', all.balance) })
             ]) : null,
+            appLine(app, w),
             periodLine(month ? monthName(month) : 'All months', 'Change month', () => changeMonth(all)),
             totals([['Earned', inr(t.earned), 'ok'], ['Given', inr(t.given), 'owe'], ['Days', halfDays(t.days)]]),
             ledgerList(lines, row, { empty: all.lines.length ? 'Nothing in this month. Tap Change month to see the others.' : 'Nothing yet. Mark attendance or give an advance and it shows here.' }),
@@ -157,13 +163,14 @@ export function openStaffPerson(app, workerId) {
     }
 
     render();
+    refreshStaffApp(60e3);
     return sheet;
 }
 
-/** Attendance of one person: today, and the month calendar (tap a day to change it). */
-export function openStaffDays(app, workerId) {
-    let month = todayYmd().slice(0, 7);
-    let pickDay = null;
+/** Attendance of one person: today, and the month calendar (tap a day to change it). day: this one is picked first. */
+export function openStaffDays(app, workerId, { day = '' } = {}) {
+    let pickDay = /^\d{4}-\d\d-\d\d$/.test(day || '') && day <= todayYmd() ? day : null;
+    let month = (pickDay || todayYmd()).slice(0, 7);
     const sheet = liveSheet({ title: 'Attendance', ic: 'calendar-check' }, () => render());
     const me = () => currentUser() || LOCAL_HOLDER;
 
@@ -241,11 +248,12 @@ export function openStaffDays(app, workerId) {
 
 /** Everything about one person: Call, WhatsApp, Edit, their details, Make inactive, Delete. */
 export function openStaffDetails(app, workerId, { onGone } = {}) {
+    let canOpen = false; // the full Aadhaar number: the owner, or the one person they allow
     const sheet = liveSheet({ title: 'Details', ic: 'hard-hat' }, () => render());
 
     function head(w) {
-        const call = w.phone ? el('a', { class: 'sp-act', href: `tel:+91${w.phone}` }, [icon('phone'), el('span', { text: 'Call' })]) : null;
-        const wa = w.phone ? el('a', { class: 'sp-act', href: `https://wa.me/91${w.phone}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'WhatsApp' })]) : null;
+        const call = w.phone ? el('a', { class: 'sp-act', href: `tel:${dialMobile(w.phone) || w.phone}` }, [icon('phone'), el('span', { text: 'Call' })]) : null;
+        const wa = w.phone ? el('a', { class: 'sp-act', href: `https://wa.me/${waMobile(w.phone)}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'WhatsApp' })]) : null;
         const edit = el('button', { type: 'button', class: 'sp-act is-change', onclick: () => openEditStaff(app, w, { onDone: render }) }, [icon('pencil'), el('span', { text: 'Edit' })]);
         return el('div', { class: 'sp-acts' }, [call, wa, edit].filter(Boolean));
     }
@@ -255,10 +263,10 @@ export function openStaffDetails(app, workerId, { onGone } = {}) {
         const kv = (k, v) => (v ? el('div', { class: 'sp-kv' }, [el('span', { text: k }), el('strong', { text: v })]) : null);
         const wages = (w.wages || []).map((x) => `${Number(x.perMonth) ? `₹${Number(x.perMonth).toLocaleString('en-IN')}/month` : `₹${Number(x.perDay || 0).toLocaleString('en-IN')}/day`} from ${shortDate(x.from)}`).reverse().join(' · ');
         const rows = [
-            kv('Mobile', showPhone(w.phone)), kv('Work', typeOf(w.type).label), kv('Rig', rig), kv('Address', w.address),
-            kv('Reference', [w.refName, showPhone(w.refPhone)].filter(Boolean).join(' · ')),
-            kv('Aadhaar', w.aadhaar), kv('Driving licence', w.licence),
-            ...EXTRA_FIELDS.map((f) => kv(f.label, f.type === 'date' && w[f.key] ? shortDate(w[f.key]) : w[f.key])),
+            kv('Mobile', showMobile(w.phone)), kv('Work', typeOf(w.type).label), kv('Rig', rig), kv('Address', w.address),
+            kv('Reference', [w.refName, showMobile(w.refPhone)].filter(Boolean).join(' · ')),
+            masked(w) ? el('div', { class: 'sp-kv' }, [el('span', { text: 'Aadhaar' }), canOpen ? el('button', { type: 'button', class: 'sp-id', text: masked(w), onclick: () => openIdSheet(app, w.id) }) : el('strong', { text: masked(w) })]) : null, kv('Driving licence', w.licence),
+            ...EXTRA_FIELDS.map((f) => kv(f.label, f.type === 'date' && w[f.key] ? shortDate(w[f.key]) : f.type === 'mobile' ? showMobile(w[f.key]) : w[f.key])),
             ...(w.own || []).map((o) => kv(o.label, o.value)),
             kv('Joined on', w.joinedOn ? shortDate(w.joinedOn) : ''),
             kv('Advance before joining', w.opening?.amount ? inr(w.opening.amount) : ''),
@@ -268,6 +276,7 @@ export function openStaffDetails(app, workerId, { onGone } = {}) {
         const left = !isActive(w);
         return [
             el('div', { class: 'tt-card sp-kvs' }, rows),
+            btn('For police or hospital', { ic: 'shield', cls: 'tt-wide sp-police', onclick: () => openForPolice(app, w.id) }),
             el('div', { class: 'tt-acts' }, [
                 btn(left ? 'Make active' : 'Make inactive', {
                     ic: left ? 'user-check' : 'user-x',
@@ -282,9 +291,10 @@ export function openStaffDetails(app, workerId, { onGone } = {}) {
         const w = findW(workerId);
         if (!w) { shut(sheet); onGone?.(); return; }
         headFor(sheet, w);
-        sheet.body.replaceChildren(...[head(w), ...detailsTab(w)].filter(Boolean));
+        sheet.body.replaceChildren(...[head(w), appLine(app, w), ...detailsTab(w)].filter(Boolean));
         paintIcons();
     }
     render();
+    { const w = findW(workerId); if (w && masked(w)) mayOpenIds(w.id).then((yes) => { if (yes && sheet.body.isConnected) { canOpen = true; render(); } }); }
     return sheet;
 }

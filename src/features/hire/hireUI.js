@@ -11,7 +11,8 @@ import { depthText } from '../../core/bores.js';
 import { PAID_BY, categories, makeEntry } from '../cash/cashMath.js';
 import { whoGave, cashHint } from '../cash/whoGave.js';
 import { askDeleteEntry } from '../cash/cashUI.js';
-import { phoneText } from '../dealers/dealerPick.js';
+import { dialMobile, showMobile, waMobile } from '../../core/phone.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { showsFive } from '../stock/pipe5.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -124,7 +125,7 @@ export function rateEditor(app, start, idp = 'hr') {
 export function openHireForm(app, { rec = null, onSaved } = {}) {
     const sheet = openSheet({ title: rec ? 'Rig details' : 'Add a rig', sub: 'What you pay this rig', ic: 'rig', save: { onSave: () => save() } });
     const name = input('hrName', { type: 'text', maxlength: '60', value: rec?.name || '', placeholder: 'e.g. Sri Vinayaga Borewells' });
-    const phone = input('hrPhone', { type: 'tel', inputmode: 'tel', maxlength: '16', value: rec?.phone || '', placeholder: '10-digit mobile' });
+    const phone = phoneBox(app, 'hrPhone', { value: rec?.phone || '', placeholder: '10-digit mobile' });
     const place = input('hrPlace', { type: 'text', maxlength: '120', value: rec?.place || '', placeholder: 'e.g. Namakkal' });
     const old = input('hrOld', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: rec?.opening?.amount ? String(rec.opening.amount) : '', placeholder: 'What you owed before the app' });
     const ed = rateEditor(app, rec?.rates);
@@ -137,7 +138,7 @@ export function openHireForm(app, { rec = null, onSaved } = {}) {
     }
     sheet.body.append(
         field('hrName', 'Rig or owner name *', name),
-        el('div', { class: 'tt-fields is-half' }, [field('hrPhone', 'Mobile', phone), field('hrPlace', 'Place', place)]),
+        field('hrPhone', 'Mobile', phone.el), field('hrPlace', 'Place', place),
         el('span', { class: 'lg-lab', text: 'My rate to this rig' }), ed.el,
         field('hrOld', 'Old balance to pay (₹)', old, 'Only if you owe them from before.'),
         rec ? el('p', { class: 'lg-hint', text: 'New rates are for new bills. Saved bills keep their rig cost.' }) : btn('Save the rig', { kind: 'pri', ic: 'check', cls: 'lg-wide', onclick: () => save() })
@@ -215,19 +216,19 @@ export function openHire(app, id) {
         const b = hireNow(app).find((x) => x.id === id);
         if (!b) { sheet.close(); return; }
         sheet.body.closest('.tt-sheet').querySelector('h2').textContent = b.name;
-        sheet.setSub([phoneText(b.phone), b.place].filter(Boolean).join(' · ') || (b.rec ? ratesText(b.rec.rates) : ''));
+        sheet.setSub([showMobile(b.phone), b.place].filter(Boolean).join(' · ') || (b.rec ? ratesText(b.rec.rates) : ''));
         const text = encodeURIComponent(accountText(b, company()));
         sheet.body.replaceChildren(...[
             dueBox(b),
             totals([[`Rig cost${b.bores ? `, ${b.bores} bore${b.bores === 1 ? '' : 's'}` : ''}`, inr(b.cost), ''], ['Paid', inr(b.paid), 'ok']]),
             el('div', { class: 'lg-acts' }, [
                 btn('I paid', { kind: 'pri', cls: 'is-change', onclick: () => openPayHire(app, b, { onSaved: (t) => { sheet.say(t, true); render(); } }) }),
-                el('a', { class: 'tt-btn', href: `https://wa.me/${/^\d{10}$/.test(b.phone) ? `91${b.phone}` : ''}?text=${text}`, target: '_blank', rel: 'noopener' }, [el('span', { text: 'Send account' })])
+                el('a', { class: 'tt-btn', href: `https://wa.me/${waMobile(b.phone)}?text=${text}`, target: '_blank', rel: 'noopener' }, [el('span', { text: 'Send account' })])
             ]),
             el('span', { class: 'lg-lab', text: 'Entries' }),
             ledgerList(b.lines, row, { empty: 'No bore yet. Choose this rig on a new bill.' }),
             footActs([
-                b.phone ? { text: 'Call', href: `tel:+91${b.phone}` } : null,
+                b.phone ? { text: 'Call', href: `tel:${dialMobile(b.phone) || b.phone}` } : null,
                 b.rec ? { text: 'Edit rig', onclick: () => details(b) } : null,
                 b.lines.length ? { text: 'Picture', onclick: () => sharePicture(app, sheet, shareCard({
                     company: company(), name: `${b.name} · on ${shortDate(todayYmd())}`, box: bigBox({ label: b.due < 0 ? 'Advance with you' : 'Balance to pay you', amount: inr(Math.abs(b.due)), tone: b.due > 0 ? 'owe' : 'ok' }),

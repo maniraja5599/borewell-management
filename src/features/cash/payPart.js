@@ -10,12 +10,18 @@ import { whoGave } from './whoGave.js';
 
 export const canExpense = () => isOwnerOrLocal() || can('expenses');
 export const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
+// Bits and hammers each on their own (owner, 25 Dec 2026). TOOL_CAT = the name of older entries and of paying an
+// old bill that had both: those entries keep it.
+export const BIT_CAT = { key: 'bit_buy', label: 'Bits' };
+export const HAMMER_CAT = { key: 'hammer_buy', label: 'Hammers' };
 export const TOOL_CAT = { key: 'bits_hammers', label: 'Bits & hammers' };
+/** n = { bit: 2, hammer: 0 } → under which name the money goes. */
+export const toolCat = (n) => (n?.bit && n?.hammer ? TOOL_CAT : n?.hammer ? HAMMER_CAT : BIT_CAT);
 export const ITEM_CAT = { key: 'other_items', label: 'Other items' };
 /** Paying a bunk for diesel taken on credit (counts as diesel in Money and on Home). */
 export const BUNK_CAT = { key: 'diesel_bunk', label: 'Diesel (bunk paid)' };
 /** Spending on purchases, whatever the owner did with the category list. */
-export const withBuyCats = (brand) => { const list = categories(brand); return [...list, ...[PIPE_CAT, TOOL_CAT, ITEM_CAT, BUNK_CAT].filter((c) => !list.some((x) => x.key === c.key))]; };
+export const withBuyCats = (brand) => { const list = categories(brand); return [...list, ...[PIPE_CAT, BIT_CAT, HAMMER_CAT, TOOL_CAT, ITEM_CAT, BUNK_CAT].filter((c) => !list.some((x) => x.key === c.key))]; };
 
 /**
  * payPart(app, { id, total(), dealer(), rig(), onChange }) →

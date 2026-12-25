@@ -4,7 +4,7 @@
 // Many people (10 rigs = 40+): a search box, the names rig by rig, and only the picked one stays on
 // screen above the money form (tap Change for the list again).
 import { can, lockedText, visibleRigs, rigById } from '../../cloud/access.js';
-import { el, openSheet, btn, input, label } from '../../ui/sheet.js';
+import { el, openSheet, btn, input, label, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { readWorkers, openAddStaff, groupByRig } from './workersUI.js';
@@ -16,16 +16,24 @@ import { balanceWords } from './staffPerson.js';
 
 const readAttendance = () => storage.getList(STORAGE_KEYS.attendance) || [];
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
+/** The people who are given money most often come first (last 60 days); the others stay in their order. (pure) */
+export function mostPaidFirst(people, cash, today = new Date()) {
+    const from = new Date(today.getTime() - 60 * 864e5).toISOString().slice(0, 10);
+    const n = new Map();
+    for (const e of cash) if (e && !e.deleted && e.workerId && (e.type === 'advance' || e.type === 'wage') && e.date >= from) n.set(e.workerId, (n.get(e.workerId) || 0) + 1);
+    return [...people].sort((a, b) => (n.get(b.id) || 0) - (n.get(a.id) || 0));
+}
 const MANY = 9; // from this many people: search, and only the picked one above the form
 
 /**
  * type 'advance' | 'wage'. place: a rig id, 'office' (no rig) or null (everyone this phone sees).
+ * both = Advance and Wages side by side on top (the Staff picture of Add expense); amount, worker: known already.
  * onSaved(entry, text) after the money is saved (the sheet closes itself).
  */
-export function openStaffMoneyPick(app, type, { place = null, onSaved } = {}) {
+export function openStaffMoneyPick(app, type, { place = null, both = false, amount = '', worker = null, onSaved } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Staff')); return null; }
-    let picked = null;
-    const sheet = openSheet({ title: type === 'advance' ? 'Staff advance' : 'Wages', sub: 'Who?', ic: type === 'advance' ? 'hand-coins' : 'indian-rupee' });
+    let picked = worker;
+    const sheet = openSheet({ title: both ? 'Money to staff' : type === 'advance' ? 'Staff advance' : 'Wages', sub: 'Who?', ic: type === 'advance' ? 'hand-coins' : 'indian-rupee' });
     const here = (w) => !place || (place === 'office' ? !w.rigId : w.rigId === place);
     let query = '';
     const find = input('smpFind', { type: 'search', placeholder: 'Search name, ID or mobile', 'aria-label': 'Search staff' });
@@ -35,7 +43,7 @@ export function openStaffMoneyPick(app, type, { place = null, onSaved } = {}) {
 
     function render() {
         const mine = byWorker(readAttendance(), readCash());
-        const people = readWorkers().filter((w) => w && isActive(w) && here(w));
+        const people = mostPaidFirst(readWorkers().filter((w) => w && isActive(w) && here(w)), readCash());
         const w = people.find((x) => x.id === picked) || null;
         const bal = w ? ledger(w, ...mine(w.id)).balance : 0;
         sheet.setSub(w ? workerLabel(w) : 'Who?');
@@ -61,13 +69,14 @@ export function openStaffMoneyPick(app, type, { place = null, onSaved } = {}) {
         ]);
         if (people.length && !(many && w)) drawNames();
         sheet.body.replaceChildren(...[
+            both ? seg('smpType', [{ key: 'advance', label: 'Advance' }, { key: 'wage', label: 'Wages' }], type, (k) => { type = k; render(); }) : null,
             many && !w ? find : null,
             people.length ? (many && w ? chosen() : names) : el('div', {}, [
                 el('p', { class: 'tt-empty', text: 'No staff here yet.' }),
                 btn('Add staff', { kind: 'pri', ic: 'user-plus', cls: 'tt-wide', onclick: () => openAddStaff(app, { rigId: place && place !== 'office' ? place : null, onDone: (x) => { picked = x.id; render(); } }) })
             ]),
             w ? moneyForm(app, w, type, {
-                suggested: type === 'wage' && bal > 0 ? bal : '',
+                suggested: amount || (type === 'wage' && bal > 0 ? bal : ''),
                 onCancel: () => { picked = null; render(); },
                 onSaved: (entry, text) => {
                     sheet.close();

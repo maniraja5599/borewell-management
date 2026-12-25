@@ -13,3 +13,14 @@ export const leaveOut = (paper) => (e) => !(paper.contains(e) || e.contains(pape
 
 /** The paper (an element that is on the page) as a canvas. */
 export const shootPaper = (paper, opts = {}) => window.html2canvas(paper, { backgroundColor: '#ffffff', logging: false, ignoreElements: leaveOut(paper), ...opts });
+
+/** The paper (an element that is on the page) as a one-page A4 PDF file. */
+export async function paperPdf(paper, title = '') {
+    const canvas = await shootPaper(paper, { scale: 2 });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+    const w = pdf.internal.pageSize.getWidth() - 20;
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 10, 10, w, Math.min((canvas.height / canvas.width) * w, pdf.internal.pageSize.getHeight() - 20), undefined, 'FAST');
+    pdf.setProperties({ title, creator: 'DrillRig' });
+    return pdf.output('blob');
+}

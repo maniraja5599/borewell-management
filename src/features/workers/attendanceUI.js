@@ -21,6 +21,7 @@ import {
 } from './attendanceMath.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { moneyForm } from './moneyForm.js';
+import { answerMarks, refreshStaffApp, waitingMarks } from './staffAppStore.js';
 
 export const readAttendance = () => storage.getList(STORAGE_KEYS.attendance) || [];
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -62,7 +63,7 @@ export function openAttendance(app, { tab: startTab = 'day', place: startPlace =
     let restoring = false;
 
     const onChange = () => render();
-    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
+    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed', 'drillrig:staff-app-changed'];
     const sheet = openSheet({ title: 'Attendance & wages', sub: '', ic: 'calendar-check', onClose: () => events.forEach((e) => window.removeEventListener(e, onChange)) });
 
     const workersHere = () => readWorkers().filter((w) => w && inKey(place)(w));
@@ -92,6 +93,8 @@ export function openAttendance(app, { tab: startTab = 'day', place: startPlace =
         const att = readAttendance();
         const marks = marksOn(att, date);
         const s = daySummary(active, att, date);
+        // "I came today" from their own phone (25 Dec 2026): shown by the name, counts after one tap here.
+        const said = new Map(waitingMarks().filter((m) => m.day === date && active.some((w) => w.id === m.worker.id)).map((m) => [m.worker.id, m]));
         const dateBox = input('atDate', { type: 'date', value: date, max: today });
         dateBox.addEventListener('change', () => { if (dateBox.value && dateBox.value <= today) { date = dateBox.value; render(); } });
         const row = (w) => {
@@ -101,6 +104,7 @@ export function openAttendance(app, { tab: startTab = 'day', place: startPlace =
                     workerAvatar(w, 'tt-avatar', 30),
                     el('span', { class: 'at-name' }, [
                         el('strong', { text: workerLabel(w) }),
+                        said.has(w.id) ? el('small', { class: 'st-says', text: `Says: ${STATUS_LABEL[said.get(w.id).status]}` }) : null,
                         el('small', { text: [typeOf(w.type).label, wageText(w, date) || (wage ? `₹${wage.toLocaleString('en-IN')}/day` : 'no wage set')].join(' · ') })
                     ])
                 ]),
@@ -124,6 +128,11 @@ export function openAttendance(app, { tab: startTab = 'day', place: startPlace =
                 ]),
                 el('p', { class: 'ca-note', text: `${s.present} present · ${s.half} half day · ${s.absent} absent${s.holiday ? ` · ${s.holiday} holiday` : ''}${s.unmarked ? ` · ${s.unmarked} not marked` : ''}` })
             ]),
+            said.size ? btn(`OK, ${said.size} who said ${said.size === 1 ? 'it' : 'they came'}`, { kind: 'pri', ic: 'check-check', cls: 'tt-wide', onclick: async (e) => {
+                e.currentTarget.disabled = true;
+                try { const k = await answerMarks(app, [...said.values()], true, me()); sheet.say(`${k} marked as they said.`, true); } catch (err) { sheet.say(err.message); }
+                render();
+            } }) : null,
             active.length ? el('div', { class: 'at-acts' }, [
                 btn('All present', { kind: 'soft', ic: 'check-check', onclick: () => {
                     // Only the ones not marked yet: a tap never undoes someone's absent / half day.
@@ -234,4 +243,5 @@ export function openAttendance(app, { tab: startTab = 'day', place: startPlace =
 
     events.forEach((e) => window.addEventListener(e, onChange));
     render();
+    refreshStaffApp(60e3);
 }

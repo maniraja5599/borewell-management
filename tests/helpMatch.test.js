@@ -11,10 +11,11 @@ describe('help while typing', () => {
     it.each([
         ['pdf varala', 'whatsapp'], ['customer ku bill whatsapp la pogala', 'whatsapp'], ['customerku billa anupanum', 'whatsapp'], ['The PDF is not going to the customer on WhatsApp.', 'whatsapp'],
         ['rate change panna mudiyala', 'rates'], ['new phone la bill ellam kanom', 'backup'], ['How do I add my manager to the app?', 'team'], ['GST bill epdi podanum', 'gst-bill'],
-        ['payment epdi podanum', 'payment'], ['kaasu', 'payment'], ['sambalam epdi podurathu', 'staff-wages'], ['diesel stock kammi aagala', 'diesel-tank'], ['signal illama bill poda mudiyuma', 'offline'],
+        ['payment epdi podanum', 'payment'], ['kaasu', 'payment'], ['bill design change pannanum', 'billlook'], ['bill colour maathanum', 'billlook'], ['app colour change', 'theme'], ['sambalam epdi podurathu', 'staff-wages'], ['diesel stock kammi aagala', 'diesel-tank'], ['signal illama bill poda mudiyuma', 'offline'],
         ['rendu bore ore bill la epdi podurathu', 'many-bores'], ['Re-bore bill?', 'rebore'], ['old bore deepen 200 feet', 'rebore'], ['bill number change pannanum', 'company'], ['en number maathanum', 'my-number'],
         ['notification varala', 'reminders'], ['qr code bill la varala', 'upiqr'], ['profit thappa iruku', 'home'], ['excel la report venum', 'reports'], ['bill delete aagala', 'edit-bill'],
-        ['பில் வாட்ஸ்அப் அனுப்ப முடியவில்லை', 'whatsapp'], ['ரேட் மாற்ற வேண்டும்', 'rates'], ['வரி பில்', 'gst-bill']
+        ['பில் வாட்ஸ்அப் அனுப்ப முடியவில்லை', 'whatsapp'], ['ரேட் மாற்ற வேண்டும்', 'rates'], ['வரி பில்', 'gst-bill'],
+        ['staff app epdi kudukurathu', 'staff-app'], ['aadhar number enga iruku', 'aadhaar'], ['search button enga iruku', 'find']
     ])('"%s" shows %s first', (s, id) => expect(first(s)).toBe(id));
 
     it('shows nothing when nothing really fits', () => {

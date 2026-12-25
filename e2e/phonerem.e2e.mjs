@@ -39,7 +39,7 @@ await step('R3 turn on', async () => {
     const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
     const save = calls.find((c) => c[0] === 'save')?.[1];
     check('R3 on: push address saved (8 AM, 5 daily + 5 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 10 && calls.some((c) => c[0] === 'items'), calls);
-    check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Low stock/.test(s.t) && /Send a test message/.test(s.t) && /comes at once/i.test(s.t) && /New bill/.test(s.t) && /Needs your OK/.test(s.t) && /Person joined/.test(s.t), s);
+    check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Pipes and diesel/.test(s.t) && /Bits\s+Size getting small/.test(s.t) && /Hammers\s+Service, or feet over/.test(s.t) && /Send a test message/.test(s.t) && /comes at once/i.test(s.t) && /New bill/.test(s.t) && /Needs your OK/.test(s.t) && /Person joined/.test(s.t), s);
     const probs = await popupProblems('Phone alerts');
     check('R5 nothing overlapping in the sheet', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/on.png` });

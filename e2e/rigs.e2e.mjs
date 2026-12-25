@@ -114,7 +114,7 @@ await step('U UPI QR', async () => {
     await app(() => { window.boreBillApp.switchSettingsView('set-view-company'); }); await wait(300);
     await app(() => document.querySelector('.cp-row[data-row="upi"]').click()); await wait(400);
     await setVal('upiqId', '9876543210'); await wait(150);
-    check('U1 a mobile number: no QR, says why', await app(() => document.querySelector('.uq-canvas').hidden) && /mobile number, not a UPI ID/.test(await sheetText()));
+    check('U1 a mobile number: no QR of its own (PhonePe is only a try), says why', await app(() => !document.querySelector('.uq-card')?.getClientRects().length) && /is only a number/.test(await sheetText()));
     await headSave();
     check('U2 and it is not saved', (await n()) === 1 && (await app(() => window.boreBillApp.brand.upiId)) !== '9876543210', await app(() => window.boreBillApp.brand.upiId));
     await setVal('upiqId', '9876543210@ybl'); await setVal('upiqName', 'S Kumar'); await wait(200);

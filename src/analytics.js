@@ -27,7 +27,7 @@ export function initAnalytics() {
     document.head.appendChild(s);
 }
 
-const TAB_PAGE = { 'tab-home': 'home', 'tab-bill': 'new-bill', 'tab-history': 'bills', 'tab-customers': 'customers', 'tab-rates': 'rates', 'tab-brand': 'settings' };
+const TAB_PAGE = { 'tab-home': 'home', 'tab-bill': 'new-bill', 'tab-history': 'bills', 'tab-customers': 'customers', 'tab-rates': 'rates', 'tab-expenses': 'expenses', 'tab-brand': 'settings' };
 
 /** A screen change inside the app counts as a page view ("/app/bills"). */
 export function trackScreen(tabId) {

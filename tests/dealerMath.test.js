@@ -162,7 +162,7 @@ describe('dealer kinds, last used first, diesel on credit (23 Dec 2026)', () => 
         const tools = [{ id: 't1', tool: 'bit', from: 'Old', purchasedOn: '2026-01-05', price: 1 }, { id: 't2', tool: 'bit', from: 'New', purchasedOn: '2026-12-22', price: 1 }];
         const books = dealerBooks({ cash, tools, dealers: [{ id: 'd', name: 'Old', hidden: true, sells: ['spare'], createdAt: '2026-01-01T00:00:00Z' }] });
         expect(books.map((b) => b.name)).toEqual(['New', 'KP Bunk', 'Old']);
-        expect(books[2]).toMatchObject({ hidden: true, sells: ['tool', 'spare'] });
+        expect(books[2]).toMatchObject({ hidden: true, sells: ['bit', 'spare'] });
     });
     it('the form keeps the kinds and drops unknown ones', () => {
         expect(makeDealer({ name: 'X', sells: ['diesel', 'zzz', 'pipe'] }).dealer.sells).toEqual(['pipe', 'diesel']);

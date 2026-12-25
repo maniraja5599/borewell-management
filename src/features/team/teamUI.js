@@ -19,6 +19,8 @@ import { STORAGE_KEYS } from '../../data/storage.js';
 import { FEATURES } from '../../config/features.js';
 import { gateOn, skipWho, SKIP_PROBLEMS } from '../work/workGate.js';
 import { seg } from '../../ui/sheet.js';
+import { phoneBox } from '../../ui/phoneBox.js';
+import { dialMobile, mobileHelp } from '../../core/phone.js';
 import { rigNames } from '../../ui/rigPick.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { openStaff } from '../workers/staffPage.js';
@@ -609,7 +611,8 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         let blocked = false;
         const uid = Math.random().toString(36).slice(2, 7);
         const nameIn = el('input', { type: 'text', id: `ttName${uid}`, placeholder: 'e.g. Murugan', maxlength: '80', autocomplete: 'off', class: 'tt-input' });
-        const phoneIn = el('input', { type: 'tel', id: `ttPhone${uid}`, placeholder: '98427 12345', maxlength: '14', inputmode: 'numeric', autocomplete: 'off', class: 'tt-input' });
+        const mobile = phoneBox(app, `ttPhone${uid}`, { placeholder: '98427 12345' });
+        const phoneIn = mobile.input;
         const email = el('input', { type: 'email', id: `ttEmail${uid}`, placeholder: 'their.name@gmail.com', autocomplete: 'off', class: 'tt-input', inputmode: 'email' });
         const found = el('div', { class: 'tt-found', hidden: true, 'aria-live': 'polite' });
         const sendBtn = btn('Send on WhatsApp', { kind: 'pri', ic: 'send' });
@@ -638,16 +641,15 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
             paintIcons();
         };
         const lookup = async () => {
-            const digits = phoneIn.value.replace(/\D/g, '');
-            const ten = digits.length === 10 || (digits.length === 12 && digits.startsWith('91'));
+            const digits = dialMobile(mobile.value);
             blocked = false;
             sendBtn.disabled = false;
-            if (!ten) { lookupFor = ''; showFound(null); return; }
+            if (!digits) { lookupFor = ''; showFound(null); return; }
             if (lookupFor === digits) return;
             lookupFor = digits;
             let r;
             try {
-                r = await rpc('drillrig_phone_lookup', { p_company: company, p_phone: phoneIn.value });
+                r = await rpc('drillrig_phone_lookup', { p_company: company, p_phone: digits });
             } catch { showFound(null); return; }
             if (lookupFor !== digits || !r) return; // typed on
             const nm = r.name || '';
@@ -662,7 +664,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         phoneIn.addEventListener('input', () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(lookup, 350); });
 
         const phoneBlock = el('div', { class: 'tt-block' }, [
-            el('div', { class: 'tt-field' }, [el('label', { for: `ttPhone${uid}`, text: 'Mobile number (WhatsApp)' }), phoneIn]),
+            el('div', { class: 'tt-field' }, [el('label', { for: `ttPhone${uid}`, text: 'Mobile number (WhatsApp)' }), mobile.el]),
             found,
             el('div', { class: 'tt-field' }, [el('label', { for: `ttName${uid}`, text: 'Name' }), nameIn])
         ]);
@@ -691,22 +693,22 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
                 return run(() => rpc('drillrig_invite', { p_company: company, p_email: email.value, p_role: role, p_rig_ids: rigIds, ...extra() }),
                     `Invitation ready${where}. Ask them to open DrillRig, sign in with ${email.value.trim()} and tap Accept.`);
             }
-            const v = app.validateMobileNumber ? app.validateMobileNumber(phoneIn.value) : { valid: /^\d{10}$/.test(phoneIn.value.replace(/\D/g, '')), fullPhone: phoneIn.value };
-            if (!v.valid) { say('Enter a valid 10-digit mobile number'); phoneIn.focus(); return undefined; }
+            const number = dialMobile(mobile.value);
+            if (!number) { say(mobileHelp(mobile.value)); phoneIn.focus(); return undefined; }
             if (blocked) return undefined;
             // Open WhatsApp in the tap itself (pop-up blockers), then fill it once the link is ready.
             const win = window.open('about:blank', '_blank');
             return run(async () => {
                 let res;
                 try {
-                    res = await rpc('drillrig_invite_link', { p_company: company, p_phone: v.fullPhone || phoneIn.value, p_name: nameIn.value, p_role: role, p_rig_ids: rigIds, ...extra() });
+                    res = await rpc('drillrig_invite_link', { p_company: company, p_phone: number, p_name: nameIn.value, p_role: role, p_rig_ids: rigIds, ...extra() });
                 } catch (err) {
                     win?.close();
                     throw err;
                 }
                 const url = `https://wa.me/${String(res.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(inviteText(nameIn.value, `${appUrl()}?join=${res.code}`))}`;
                 if (win) win.location.href = url; else window.location.href = url;
-            }, `Invite sent to ${nameIn.value.trim() || showPhone(v.fullPhone)}${where}. They tap the link, sign in and tap Accept (link works 7 days).`);
+            }, `Invite sent to ${nameIn.value.trim() || showPhone(number)}${where}. They tap the link, sign in and tap Accept (link works 7 days).`);
         });
         showRole();
         return el('div', { class: 'tt-form' }, [

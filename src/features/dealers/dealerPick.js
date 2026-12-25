@@ -5,21 +5,22 @@ import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { inr, pickFrom } from '../../ui/ledger.js';
 import { has3d, svg3d } from '../../ui/icons3d.js';
+import { phoneBox } from '../../ui/phoneBox.js';
+import { showMobile } from '../../core/phone.js';
 import { DEALER_KINDS, cleanName, findBook, usedText } from './dealerMath.js';
 import { booksNow, dealerMoney, seesAll, saveDealer } from './dealerStore.js';
 
-/** A dealer's picture = the first thing they sell (one picture per thing), a shop when not known. */
+/** A dealer's picture = what is bought from them most (one picture per thing), a shop when not known. */
 export function dealerPic(b, cls = 'lg-ini') {
-    const ic = DEALER_KINDS.find((k) => k.key === b?.sells?.[0])?.ic || 'store';
+    const ic = DEALER_KINDS.find((k) => k.key === b?.most)?.ic || 'store';
     const s = el('span', { class: `${cls} is-pic`, 'aria-hidden': 'true' });
     if (has3d(ic)) s.innerHTML = svg3d(ic, 28);
     return s;
 }
-export const phoneText = (p) => { const s = String(p || ''); return /^\d{10}$/.test(s) ? `${s.slice(0, 5)} ${s.slice(5)}` : s; };
 /** "Pipes · Diesel". */
 export const kindsText = (b) => DEALER_KINDS.filter((k) => b.sells.includes(k.key)).map((k) => k.label).join(' · ');
 /** "Pipes · 2 days ago" under a dealer's name. */
-export const dealerSub = (b) => [kindsText(b), usedText(b.last)].filter(Boolean).join(' · ') || phoneText(b.phone) || 'Nothing bought yet';
+export const dealerSub = (b) => [kindsText(b), usedText(b.last)].filter(Boolean).join(' · ') || showMobile(b.phone) || 'Nothing bought yet';
 
 /** Add a dealer, or change one (book). onSaved(dealer). */
 export function openDealerForm(app, { book = null, name = '', kind = '', onSaved } = {}) {
@@ -41,7 +42,7 @@ export function openDealerForm(app, { book = null, name = '', kind = '', onSaved
         return b;
     }));
     const nameIn = input('dlName', { type: 'text', maxlength: '60', value: book?.name || name, placeholder: 'e.g. Sri Balaji Drilling Tools' });
-    const phone = input('dlPhone', { type: 'tel', inputmode: 'tel', maxlength: '16', value: book?.phone || '', placeholder: '10-digit mobile' });
+    const phone = phoneBox(app, 'dlPhone', { value: book?.phone || '', placeholder: '10-digit mobile' });
     const place = input('dlPlace', { type: 'text', maxlength: '160', value: rec?.place || '', placeholder: 'e.g. Omalur Road, Salem' });
     const gst = input('dlGst', { type: 'text', maxlength: '15', autocapitalize: 'characters', value: rec?.gst || '', placeholder: 'If they give a GST bill' });
     const old = input('dlOld', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: rec?.opening?.amount ? String(rec.opening.amount) : '', placeholder: 'What you owed before the app' });
@@ -55,7 +56,7 @@ export function openDealerForm(app, { book = null, name = '', kind = '', onSaved
     sheet.body.append(...[
         field('dlName', 'Dealer / shop name *', nameIn),
         el('div', {}, [el('span', { class: 'lg-lab', text: 'What do you buy from them?' }), kinds, el('p', { class: 'lg-hint', text: 'You can choose more than one.' }), sellsBox]),
-        field('dlPhone', 'Mobile number', phone),
+        field('dlPhone', 'Mobile number', phone.el),
         el('p', { class: 'lg-hint', text: 'With the number you can call them in one tap.' }),
         field('dlPlace', 'Place / address', place), field('dlGst', 'GST number', gst),
         showOld ? field('dlOld', 'Old balance to pay (₹)', old, 'Only what you owed before you started adding their bills here.') : null
@@ -72,7 +73,7 @@ export function dealerLine(app, { value = '', kind = '', onChange } = {}) {
     function paint() {
         const b = name ? findBook(booksNow(app), name) : null;
         if (b) name = b.name;
-        const sub = !name ? 'Shop or dealer. You can also leave it empty.' : [phoneText(b?.phone), dealerMoney() ? (b?.due ? `to pay ${inr(b.due)}` : 'nothing to pay') : ''].filter(Boolean).join(' · ') || 'Tap to change';
+        const sub = !name ? 'Shop or dealer. You can also leave it empty.' : [showMobile(b?.phone), dealerMoney() ? (b?.due ? `to pay ${inr(b.due)}` : 'nothing to pay') : ''].filter(Boolean).join(' · ') || 'Tap to change';
         box.replaceChildren(name ? dealerPic(b) : el('span', { class: 'lg-ini is-new' }, [icon('store')]), el('span', { class: 'lg-dtx' }, [el('strong', { text: name || 'Choose who you bought from' }), el('small', { text: sub })]), icon('chevron-down'));
         box.setAttribute('aria-label', `Bought from ${name || 'not chosen'}. Tap to change.`);
         paintIcons();

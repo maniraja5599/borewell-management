@@ -52,6 +52,8 @@ export async function startHarness(label, { android = false } = {}) {
     });
     // "Work details before the next bill" (v2.98.0) would stop most suites' second bill: only work.e2e tests it.
     await p.evaluateOnNewDocument(() => { window.__e2eNoWorkGate = true; });
+    // Like most phones: this computer has "less motion" on, which hid a broken style file from every suite (25 Dec 2026).
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
 
     const app = (fn, ...args) => p.evaluate(fn, ...args);
@@ -110,6 +112,41 @@ export async function startHarness(label, { android = false } = {}) {
         });
         await p.reload({ waitUntil: 'networkidle0' });
         await wait(800);
+    }
+
+    /**
+     * The popup on top and the phone's keyboard (owner, 25 Dec 2026: "the popup stands in the middle and the page shows below").
+     * 1. The phone says "small" with no keyboard there (an iPhone does): the popup stays where it was.
+     * 2. A real keyboard: the popup and the dark layer still reach the bottom edge, its title and the box stay visible.
+     */
+    async function keyboardProblems(label = '', kb = 330) {
+        return app(async (label, kb) => {
+            const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+            const pops = [...document.querySelectorAll('.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+            const ov = pops.pop(); if (!ov || innerWidth > 559) return [];
+            const sheet = ov.querySelector('.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog'); if (!sheet) return [];
+            const out = []; const H = innerHeight; const vv = visualViewport;
+            const rect = (e) => e.getBoundingClientRect();
+            const small = (on) => { if (on) Object.defineProperty(vv, 'height', { configurable: true, get: () => H - kb }); else delete vv.height; vv.dispatchEvent(new Event('resize')); };
+            const was = document.activeElement; if (was && ov.contains(was) && was.matches('input, textarea, select')) { was.blur(); await nap(420); }
+            for (let i = 0; i < 60 && sheet.querySelector('.toast-container'); i++) await nap(100); // a message that folds away makes the popup smaller by itself
+            const bottom = rect(sheet).bottom; const top = rect(sheet).top;
+            small(true); await nap(60);
+            if (Math.abs(rect(sheet).bottom - bottom) > 1 || Math.abs(rect(sheet).top - top) > 1) out.push(`${label}: no keyboard, but the popup moved from ${Math.round(top)}-${Math.round(bottom)} to ${Math.round(rect(sheet).top)}-${Math.round(rect(sheet).bottom)}`);
+            const box = [...sheet.querySelectorAll('input, textarea')].find((n) => /^(text|search|email|url|textarea)$/.test(n.type) && n.inputMode !== 'none' && !n.readOnly && !n.disabled && n.getClientRects().length);
+            if (box) {
+                box.focus({ preventScroll: true }); await nap(420);
+                const o = rect(ov); const r = rect(sheet); const b = rect(box);
+                if (o.top > 1 || o.bottom < H - 1) out.push(`${label}: keyboard open, the page is bright from ${Math.round(o.bottom)} of ${H}`);
+                if (r.bottom < H - 1 && !/^(flex|flow)-start$/.test(getComputedStyle(ov).alignItems)) out.push(`${label}: keyboard open, the popup ends at ${Math.round(r.bottom)} of ${H}`);
+                if (r.top < 0) out.push(`${label}: keyboard open, the popup's title is off the top (${Math.round(r.top)})`);
+                if (b.bottom > H - kb + 1 || b.top < 0) out.push(`${label}: keyboard open, the box is at ${Math.round(b.top)}-${Math.round(b.bottom)}, visible till ${H - kb}`);
+                box.blur(); await nap(420);
+            }
+            small(false); await nap(60);
+            if (document.documentElement.classList.contains('kb-fit')) out.push(`${label}: still fitted after the keyboard`);
+            return out;
+        }, label, kb);
     }
 
     /**
@@ -248,5 +285,5 @@ export async function startHarness(label, { android = false } = {}) {
         process.exitCode = pass === results.length ? 0 : 1;
     }
 
-    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems, messageProblems, openTile, topSheet, closeSheets };
+    return { p, OUT, DL, check, app, typeInto, clickId, text, step, freshCompany, finish, rpcStub, popupProblems, keyboardProblems, messageProblems, openTile, topSheet, closeSheets };
 }

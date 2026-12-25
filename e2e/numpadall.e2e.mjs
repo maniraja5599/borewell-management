@@ -20,7 +20,8 @@ await app(() => { const a = window.boreBillApp; const i = document.getElementByI
 const PLACES = {
     'New customer': () => window.boreBillApp.openCustomerPopupModal({}),
     'Purchase pipes': () => window.boreBillApp.openPurchase({}),
-    'Purchase bit': async () => { window.boreBillApp.openPurchase({ tab: 'tools' }); await new Promise((f) => setTimeout(f, 300)); [...document.querySelectorAll('.tt-sheet button')].find((b) => /^\s*Bit$/.test(b.innerText))?.click(); },
+    'Purchase bit': async () => window.boreBillApp.openPurchase({ tab: 'bit' }),
+    'Purchase hammer': async () => window.boreBillApp.openPurchase({ tab: 'hammer' }),
     'Purchase diesel': () => window.boreBillApp.openPurchase({ tab: 'diesel' }),
     'New rate card': async () => { const nap = (ms) => new Promise((f) => setTimeout(f, ms)); window.boreBillApp.openRateWizard(); await nap(300); const n = document.getElementById('rwName'); n.value = 'T'; n.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('rwNext').click(); await nap(250); document.querySelector('#rwBody .rw-range-tile')?.click(); await nap(400); document.activeElement?.blur?.(); },
     'New Bill page': () => { const a = window.boreBillApp; a.switchTab('tab-bill', false, false); if (!document.querySelector('.ei-rate')) a.addExtraItemRow({ name: 'Welding', unit: 'nos', rate: 100, qty: 1 }); a.renderExtraItemsUI(); },
@@ -50,7 +51,9 @@ for (const [w, h] of PHONES) {
                     const at = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
                     if (q.bottom > top + 1 || q.top < 0) bad.push(`hidden: ${b.id || b.className} ${Math.round(q.bottom)}>${Math.round(top)}`);
                     else if (at !== b && !b.closest('label, div')?.contains(at)) bad.push(`covered: ${b.id || b.className} by ${at?.className}`);
-                    const sh = b.closest(SHEET); if (sh && sh.getBoundingClientRect().bottom > top + 2) bad.push(`popup under the pad: ${Math.round(sh.getBoundingClientRect().bottom)}>${Math.round(top)}`);
+                    // The popup reaches the bottom of the screen; behind the pad there is only its empty border (kbFit.js).
+                    const sh = b.closest(SHEET); const end = sh ? sh.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(sh).borderBottomWidth) || 0) : 0;
+                    if (end > top + 2) bad.push(`popup under the pad: ${Math.round(end)}>${Math.round(top)}`);
                     if (pad.scrollWidth > pad.clientWidth + 1 || pad.getBoundingClientRect().right > innerWidth + 1) bad.push('pad wider than the phone');
                 }
                 return { n: boxes.length, seen, bad: [...new Set(bad)] };

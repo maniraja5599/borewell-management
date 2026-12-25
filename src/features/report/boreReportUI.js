@@ -213,9 +213,10 @@ export function monthPaper(app, d, rigId) {
         tr([td(`Diesel (${c.perHr} L/hr)`), td(c.litres ? `≈ ${ft(c.litres)} L${c.amount ? ` · ₹${ft(c.amount)}` : ''}` : '—', 'r')]),
         ...c.alerts.map((a) => tr([el('td', { colspan: '2', class: 'wr-warn', text: a })]))
     ];
-    const tools = d.tools.length
-        ? d.tools.map((x) => tr([el('td', {}, [pic(x.kind === 'bit' ? 'drill' : 'hammer'), `${x.kind === 'bit' ? 'Bit' : 'Hammer'} ${x.name}`]), td(`${ft(x.monthFt)} ft`, 'r'), td(x.warn || x.state, x.warn ? 'wr-warn' : '')]))
-        : [tr([el('td', { colspan: '3', class: 'wr-mut', text: 'No bit or hammer in work details this month' })])];
+    // Bits and hammers each in their own table (owner, 25 Dec 2026).
+    const tools = (kind) => { const l = d.tools.filter((x) => x.kind === kind); return l.length
+        ? l.map((x) => tr([el('td', {}, [pic(kind === 'bit' ? 'drill' : 'hammer'), x.name]), td(`${ft(x.monthFt)} ft`, 'r'), td(x.warn || x.state, x.warn ? 'wr-warn' : '')]))
+        : [tr([el('td', { colspan: '3', class: 'wr-mut', text: `No ${kind} in work details this month` })])]; };
 
     return el('div', { class: 'wr-paper is-month' }, [
         head(app, rigId, [monthTitle(d.month), `1 – ${last} ${monthTitle(d.month).split(' ')[0].slice(0, 3)} ${y}`]),
@@ -231,7 +232,7 @@ export function monthPaper(app, d, rigId) {
         el('table', { class: 'wr-rows' }, rows),
         t.missing ? el('p', { class: 'wr-mut wr-small', text: `${t.missing} bill${t.missing === 1 ? '' : 's'} without work details: hours and operator are blank.` }) : null,
         el('div', { class: 'wr-two' }, [el('div', {}, [sec(2, 'Pipes used'), el('table', {}, pipes)]), el('div', {}, [sec(3, 'Operators'), el('table', {}, ops)])]),
-        el('div', { class: 'wr-two' }, [el('div', {}, [sec(4, 'Compressor & diesel'), el('table', {}, comp)]), el('div', {}, [sec(5, 'Bits & hammers'), el('table', {}, tools)])]),
+        el('div', { class: 'wr-two' }, [el('div', {}, [sec(4, 'Compressor & diesel'), el('table', {}, comp)]), el('div', {}, [sec(5, 'Bits'), el('table', {}, tools('bit')), sec(6, 'Hammers'), el('table', {}, tools('hammer'))])]),
         foot('Made with DrillRig · Not for customers')
     ]);
 }

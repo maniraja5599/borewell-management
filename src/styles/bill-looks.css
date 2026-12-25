@@ -1,0 +1,108 @@
+/* The bill's four designs (features/bill/billLook.js; owner, 25 Dec 2026). Clean = bill-paper-c.css as it is.
+   Loaded after bill-paper-c.css. Plain CSS only (no color-mix, no nesting): html2canvas draws the PDF from it. */
+
+/* ---------- UPI on every bill: only the QR, no box inside a box (21 mm on A4) ---------- */
+html.ui-v3 .bill-receipt-card .rcpt-upi-wrap { align-items: center; gap: 12px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; min-width: 0; }
+html.ui-v3 .bill-receipt-card .rcpt-qr-card { display: block; flex: none; border: 0 !important; border-radius: 0 !important; background: #ffffff !important; }
+html.ui-v3 .bill-receipt-card .rcpt-qr-canvas { width: 74px !important; height: 74px !important; border: 0; border-radius: 0; }
+html.ui-v3 .bill-receipt-card .upi-info-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; font: 500 12px/1.35 Inter, 'Noto Sans Tamil', sans-serif; }
+html.ui-v3 .bill-receipt-card .upi-info-text > * { overflow-wrap: anywhere; }
+html.ui-v3 .bill-receipt-card .upi-info-text .upi-t { font-weight: 800; font-size: 12.5px; color: #1f2420; }
+html.ui-v3 .bill-receipt-card .upi-info-text strong { color: #1f2420; font-weight: 600; }
+html.ui-v3 .bill-receipt-card .receipt-sign-row { flex-wrap: nowrap; }
+html.ui-v3 .bill-receipt-card .rcpt-upi-wrap { flex: 1 1 auto; }
+html.ui-v3 .bill-style-c .sign-box { flex: 0 1 auto; min-width: 118px; }
+
+/* ---------- 2. Colour head ---------- */
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-header { padding: 0 !important; border: 0 !important; background: var(--bc-brand) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-brand-row { padding: 16px 16px 14px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-logo-box { padding: 5px !important; border-radius: 13px !important; background: #ffffff !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-logo-box > span { width: 54px; height: 54px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-company-info :is(h2, p, span, strong),
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-phones-row { color: #ffffff !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .gst-pill-badge { background: transparent !important; border-color: #ffffff; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-meta-strip { margin: 0 !important; padding: 9px 16px !important; background: var(--bc-dark); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-doc-badge { border: 0 !important; padding: 0 !important; color: #ffffff !important; font-size: 13px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-meta-right,
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .receipt-meta-right .meta-pipe { color: #ffffff !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .cust-grid > div { border-bottom: 0 !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .cust-grid > div:first-child strong { font-size: 16px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .slab-table-header { background: transparent !important; color: var(--bc-dark) !important; border-bottom: 2px solid var(--bc-brand) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .slab-row { border-bottom: 0 !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .slab-table-body .slab-row:nth-child(even) { background: var(--bc-light); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .charge-line.grand-total-line { margin-top: 10px !important; padding: 11px 12px !important; border: 0 !important; border-radius: 10px !important; background: var(--bc-brand) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .grand-total-line > div:first-child { text-align: left !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .grand-total-line :is(.gt-title, .gt-value) { color: #ffffff !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .grand-total-line .gt-value { flex-basis: auto !important; font-size: 21px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .charge-line.balance-due-line { padding: 10px 12px !important; border-radius: 10px !important; background: var(--bc-dark) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-band .balance-due-line > span:first-child { text-align: left !important; }
+
+/* ---------- 3. Bill book: a ruled page like the printed book ---------- */
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book { --bc-num: 54px; --bc-amt: 100px; --bc-pad: 0px; border: 2px solid var(--bc-brand) !important; border-radius: 0 !important; }
+html.ui-v3 .pdf-a4-export-sheet .bill-receipt-card.bill-style-c.look-book { margin: 14px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-header { padding: 0 !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-brand-row { flex-direction: column !important; gap: 6px !important; padding: 12px 12px 10px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-logo-box { height: 52px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-logo-box > span { width: 52px; height: 52px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-company-info { width: 100%; text-align: center !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-company-info h2 { font-size: 21px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-phones-row { justify-content: center !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-meta-strip { margin: 0 !important; padding: 7px 12px !important; border-top: 1.5px solid var(--bc-brand) !important; background: var(--bc-light); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-doc-badge { border: 0 !important; padding: 0 !important; color: var(--bc-dark) !important; font-size: 13px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-meta-right > span:first-child { color: #b91c1c; font-size: 15px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-customer-box { padding: 0 !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .cust-grid > div { padding: 6px 12px !important; border-bottom: 1px solid var(--bc-rule) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book :is(.receipt-slab-section, .receipt-charges-list) { padding: 0 !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-slab-section { border-top: 1px solid var(--bc-brand); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book :is(.slab-table-header, .slab-row) { column-gap: 0 !important; padding: 0 !important; align-items: stretch !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .slab-table-header { background: var(--bc-light) !important; color: var(--bc-dark) !important; border-bottom: 1.5px solid var(--bc-brand) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book :is(.slab-table-header, .slab-row) > * { padding: 7px 6px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .slab-table-header > :nth-child(n+2):nth-child(-n+3) { padding-left: 2px; padding-right: 4px; letter-spacing: 0 !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book :is(.slab-table-header, .slab-row) > :first-child { padding-left: 12px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book :is(.slab-table-header, .slab-row) > :not(:first-child) { border-left: 1px solid var(--bc-brand); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line { gap: 0 !important; padding: 0 !important; margin: 0 !important; align-items: stretch !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line > :first-child { padding: 7px 8px 7px 12px; align-self: center; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line > strong,
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line > .gt-value { padding: 7px 6px; border-left: 1px solid var(--bc-brand); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line.grand-total-line { border-top: 2px solid var(--bc-brand) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line.grand-total-line > .gt-value { background: var(--bc-light); padding-top: 9px; padding-bottom: 9px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .grand-total-line .gt-title { color: var(--bc-dark) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .charge-line.balance-due-line > strong { border-left-color: #ffffff; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .rcpt-amount-words { padding: 8px 12px; text-align: left; border-top: 1.5px solid var(--bc-brand); }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-book .receipt-footer { border-top: 1.5px solid var(--bc-brand) !important; padding: 12px !important; }
+
+/* ---------- 4. Soft ---------- */
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft { border-radius: 18px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-header { margin: 12px 12px 0; padding: 15px 14px 12px !important; border: 0 !important; border-radius: 18px; background: var(--bc-light) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-company-info h2 { color: var(--bc-dark) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-meta-strip { padding: 8px 12px !important; border-radius: 12px; background: #ffffff; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-doc-badge { border: 0 !important; border-radius: 999px !important; padding: 5px 11px !important; background: var(--bc-brand) !important; color: #ffffff !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-customer-box { padding: 10px 14px 4px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .cust-grid > div { border-bottom: 0 !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .cust-grid > div:first-child strong { font-size: 16px; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-slab-section { margin: 8px 12px 0; padding: 0 !important; border: 1px solid #dfe5e1; border-radius: 14px; overflow: hidden; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .slab-table-header { background: var(--bc-light) !important; color: var(--bc-dark) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .slab-table-body .slab-row:last-child { border-bottom: 0 !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .receipt-charges-list { padding: 0 13px 12px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .charge-line.grand-total-line { margin-top: 10px !important; padding: 12px 14px !important; border: 0 !important; border-radius: 14px !important; background: var(--bc-light) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .grand-total-line > div:first-child { text-align: left !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .grand-total-line .gt-title { color: var(--bc-dark) !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .grand-total-line .gt-value { flex-basis: auto !important; color: var(--bc-brand) !important; font-size: 22px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .charge-line.balance-due-line { padding: 11px 14px !important; border-radius: 14px !important; }
+html.ui-v3 .bill-receipt-card.bill-style-c.look-soft .balance-due-line > span:first-child { text-align: left !important; }
+
+/* ---------- The page "Bill look" (features/bill/billLookPage.js) ---------- */
+.tt-sheet.bl-sheet { height: calc(100% - 14px - env(safe-area-inset-top, 0px)); }
+.tt-sheet.bl-sheet .tt-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.tt-sheet.bl-sheet .tt-content { flex: 1; min-height: 0; gap: 0; }
+.bl-view { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px; background: #e4e9e6; -webkit-overflow-scrolling: touch; }
+.bl-paper { position: relative; margin: 0 auto; border-radius: 8px; box-shadow: 0 2px 14px rgba(15, 23, 42, 0.16); background: #ffffff; overflow: hidden; }
+.bl-paper > .pdf-a4-export-sheet { transform-origin: 0 0; border: 0 !important; pointer-events: none; }
+.bl-pick { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px calc(12px + var(--safe-bottom, 0px)); background: #ffffff; border-top: 1px solid var(--pp-line, #e2e8f0); }
+.bl-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bl-looks button { min-height: 52px; padding: 4px; border: 1px solid #cbd5d0; border-radius: 13px; background: #ffffff; color: #0f172a; font: 700 14px/1.2 Inter, sans-serif; cursor: pointer; }
+.bl-looks button.is-on { border: 2px solid #15803d; background: #ecfdf3; }
+.bl-colors { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.bl-colors button { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.bl-colors i { display: block; width: 32px; height: 32px; border-radius: 50%; }
+.bl-colors button.is-on i { box-shadow: 0 0 0 3px #ffffff, 0 0 0 5.5px #0f172a; }

@@ -11,21 +11,6 @@ const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
 const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase() && clean(a) !== '';
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-/** "Balaji Traders" → "BT". */
-export function initials(name) {
-    const w = clean(name).split(' ').filter(Boolean);
-    if (!w.length) return '?';
-    return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[1][0]).toUpperCase();
-}
-
-const COLORS = ['#16a34a', '#7c3aed', '#0369a1', '#b45309', '#be123c', '#0f766e', '#4338ca', '#a16207'];
-/** Same colour for a name on every phone. */
-export function nameColor(name) {
-    let h = 0;
-    for (const ch of clean(name).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return COLORS[h % COLORS.length];
-}
-
 /** Last price of a brand's bit / hammer: [{ dealer, price, date }] cheapest first (one per distributor). */
 export function lastPrices(tools, { kind = 'bit', size = '6.5', brand = '' } = {}) {
     const by = new Map();

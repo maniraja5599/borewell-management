@@ -275,6 +275,7 @@
              ==================================================================== -->
         <!-- Home = Dashboard (owner 19 Dec 2026): filled by src/features/home/homePage.js -->
         <section class="tab-panel" id="tab-home" aria-label="Home"></section>
+        <section class="tab-panel" id="tab-expenses" aria-label="Expenses"></section>
 
         <section class="tab-panel active" id="tab-bill">
             <!-- Saved Bill View-Only / Edit Mode Banner (Visible only when a saved bill is opened) -->
@@ -1113,11 +1114,11 @@
                             <div class="rcpt-upi-wrap" id="rcptUpiBox" style="display: none;">
                                 <div class="rcpt-qr-card">
                                     <canvas id="rcptUpiQrCanvas" width="80" height="80" class="rcpt-qr-canvas"></canvas>
-                                    <small class="rcpt-qr-sub">Scan to Pay via UPI</small>
                                 </div>
                                 <div class="upi-info-text">
-                                    <span>💳 UPI / GPay: <strong id="rcptUpiId"></strong></span>
-                                    <span id="rcptUpiNameLine" style="display: block; font-size: 0.75rem; color: #475569; margin-top: 1px;">Name: <strong id="rcptUpiName"></strong></span>
+                                    <span class="upi-t" id="rcptUpiTitle">Scan to pay by UPI</span>
+                                    <strong id="rcptUpiId"></strong>
+                                    <span id="rcptUpiNameLine"><span id="rcptUpiName"></span></span>
                                 </div>
                             </div>
                             <div class="sign-box">
@@ -1821,7 +1822,7 @@
                     </button>
                     <button type="button" class="set-seg-btn set-menu-row set-seg-theme" data-view="set-view-theme">
                         <span class="smr-ic" data-icon3d="palette"></span>
-                        <span class="smr-tx"><strong>Colour theme</strong><small id="smrThemeSub">App, bill and PDF colours</small></span>
+                        <span class="smr-tx"><strong>Colour theme</strong><small id="smrThemeSub">Colours of the app</small></span>
                         <span class="smr-chev" aria-hidden="true">›</span>
                     </button>
                     <button type="button" class="set-seg-btn set-menu-row set-seg-whatsapp" data-view="set-view-whatsapp">
@@ -2757,8 +2758,7 @@
     </div>
 
     <!-- ==================== BOTTOM NAVIGATION BAR (LUCIDE ICONS) ==================== -->
-    <!-- Home · Bills · + New Bill (centre) · Rates · Menu (owner 19 Dec 2026, pick A: Customers moved to a Menu tile).
-         (2 Dec 2026: the owner put the rate card in the 4th place.) -->
+    <!-- Home · Bills · + New Bill (centre) · Expenses · Menu. Customers (19 Dec 2026) and Rates (24 Dec 2026) are Menu tiles. -->
     <nav class="bottom-nav nav-v2" aria-label="Main">
         <button type="button" class="b-nav-item" data-tab="tab-home">
             <span class="b-nav-icon"><i data-lucide="house"></i></span>
@@ -2772,10 +2772,9 @@
             <span class="b-nav-icon"><i data-lucide="plus"></i></span>
             <span class="b-nav-label" data-i18n="navCalculator">New Bill</span>
         </button>
-        <!-- Rates (rate card): owner, 2 Dec 2026 -->
-        <button type="button" class="b-nav-item" data-tab="tab-rates">
-            <span class="b-nav-icon"><i data-lucide="calculator"></i></span>
-            <span class="b-nav-label">Rates</span>
+        <button type="button" class="b-nav-item" data-tab="tab-expenses">
+            <span class="b-nav-icon"><i data-lucide="wallet"></i></span>
+            <span class="b-nav-label">Expenses</span>
         </button>
         <button type="button" class="b-nav-item" data-tab="tab-brand">
             <span class="b-nav-icon"><i data-lucide="menu"></i></span>

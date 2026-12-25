@@ -98,7 +98,7 @@ await step('R4 every report: Excel and PDF are saved', async () => {
 await step('R5 one dealer: from the dealer page, whole year; Send on WhatsApp without a Share list saves the file', async () => {
     await closeAll(); await app(() => window.boreBillApp.openDealers()); await wait(400); await shot('d1-dealers');
     check('R5a last used on top', /Sri Balaji Pipes/.test(await app(() => document.querySelector('.lg-drow').innerText)));
-    check('R5b kinds to tap', await app(() => [...document.querySelectorAll('.dk-chips button')].map((x) => x.innerText).join()) === 'All 3,Pipes 2,Bits, hammers 1');
+    check('R5b kinds to tap', await app(() => [...document.querySelectorAll('.dk-chips button')].map((x) => x.innerText).join()) === 'All 3,Pipes 2,Bits 1');
     await inTop('.lg-drow', /Sri Balaji/); await wait(400); await shot('d3-dealer');
     check('R5c dealer page: nothing overlaps', !(await popupProblems('dealer')).length, await popupProblems('dealer'));
     await inTop('button', /^Download$/); await wait(400);

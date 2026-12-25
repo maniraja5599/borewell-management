@@ -2998,11 +2998,6 @@ html.ios-standalone .sticky-live-bar {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #ffffff;
-    border: 1.5px solid #cbd5e1;
-    padding: 6px 10px;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .rcpt-qr-card {
@@ -3013,20 +3008,8 @@ html.ios-standalone .sticky-live-bar {
 }
 
 .rcpt-qr-canvas {
-    width: 88px !important; /* 64 was too small to scan from a printed bill */
-    height: 88px !important;
-    border-radius: 5px;
-    border: 1px solid #94a3b8;
     background: #ffffff;
     display: block;
-}
-
-.rcpt-qr-sub {
-    font-size: 0.58rem;
-    font-weight: 750;
-    color: #475569;
-    letter-spacing: -0.2px;
-    white-space: nowrap;
 }
 
 /* ==================== EXPORT ACTIONS GRID ==================== */
@@ -12616,7 +12599,6 @@ textarea:focus-visible {
 html:is(.role-manager, .role-office, .role-viewer, .role-driver) :is(
     .hist-del-btn:not(.is-ask), #clearAllHistoryBtn, #cdmDeleteCustomerBtn, .rpm-hi-del-btn:not(.is-ask),
     .sec-del-x, .rcr-del-btn, .slab-row-del-btn,
-    .b-nav-item[data-tab="tab-rates"],
     .settings-nav-segmented,
     #set-view-company, #set-view-theme, #set-view-whatsapp, #set-view-vault
 ) {
@@ -12627,6 +12609,7 @@ html.no-bills .b-nav-item[data-tab="tab-bill"] { display: none !important; }
 html.no-bills.no-reports:not(.view-bills) .b-nav-item[data-tab="tab-history"],
 html.no-bills.no-reports:not(.view-bills) .b-nav-item[data-tab="tab-customers"] { display: none !important; }
 html.no-bills :is(.hist-record-pay-btn, #bdmInlineRecordPayBtn, #bdmFootRecordPayBtn) { display: none !important; }
+html.no-expenses .b-nav-item[data-tab="tab-expenses"] { display: none !important; }
 html.no-stock .stock-card { display: none !important; }
 
 /* ==========================================================================
@@ -14668,46 +14651,35 @@ button.wkp-chip.is-add svg { width: 15px; height: 15px; }
 .wkp-ro svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
 /* Phone keyboard open: keep the open sheet (title, ✕, Save) inside the visible area. See ui/kbFit.js */
-html.kb-fit :is(.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop){top:var(--kb-top)!important;bottom:auto!important;height:var(--kb-vh)!important;min-height:0!important;padding-top:6px!important;padding-bottom:6px!important;align-items:flex-end!important}
-html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog){max-height:calc(var(--kb-vh) - 12px)!important}
+/* The dark layer always covers the whole screen, and the popup reaches the bottom edge: its lowest part (--kb-h) is behind the keyboard. */
+html.kb-fit :is(.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop){top:0!important;bottom:0!important;height:auto!important;min-height:0!important;padding-top:calc(var(--kb-top) + 6px)!important;padding-bottom:0!important;align-items:flex-end!important}
+html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog){box-sizing:border-box!important;border-bottom:var(--kb-h) solid transparent!important;background-clip:border-box!important;max-height:calc(var(--kb-vh) + var(--kb-h) - 12px)!important}
+html.kb-fit .tt-sheet{border-bottom-color:var(--pp-bg, #f6f8f7)!important}
 
-/* Bits & hammers purchase bill (features/tools/buyBill.js) + Distributors tab + Best value (toolsUI.js) */
-#bbDealerNew, #bbBrandNew { margin: 2px 0 6px; }
-.bb-it { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; padding: 8px 6px 8px 8px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
-.bb-bl { width: 34px; height: 34px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font: 800 11px Inter, sans-serif; color: #fff; }
+/* Buy a bit / Buy a hammer (features/tools/buyBill.js, 25 Dec 2026) + Best value (toolsUI.js) */
+.bb-pic { flex: none; display: inline-flex; }
+.bb-it { display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 10px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
 .bb-it-t { flex: 1; min-width: 0; }
-.bb-it-t b { display: block; font: 800 12.5px/1.3 Inter, sans-serif; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bb-it-t small { font: 600 11px Inter, sans-serif; color: #64748b; }
-.bb-it-p { font: 800 13px Inter, sans-serif; color: #0f172a; white-space: nowrap; }
-.bb-x { width: 30px; height: 30px; flex: none; border: 0; border-radius: 9px; background: #f1f5f9; color: #64748b; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.bb-x svg { width: 15px; height: 15px; }
-.bb-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 4px; }
-.bb-add .tt-btn { justify-content: center; border: 1.5px dashed #86efac; background: #f0fdf4; color: #166534; }
-.bb-form { margin: 2px 0 8px; padding: 10px; border: 1.5px solid #86efac; border-radius: 14px; background: #fff; }
-/* + Bit / + Hammer: the form is a small popup of its own now (owner Q1-A, 16 Dec 2026). */
-.bb-form.is-pop { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.bb-form.is-pop .tt-acts { margin-top: 14px; }
-.bb-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 4px; }
-.bb-bt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 9px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
-.bb-bt.is-on { border: 2px solid #15803d; background: #f0fdf4; padding: 7.5px 8.5px; }
-.bb-bt.is-new { border-style: dashed; justify-content: center; }
-.bb-bt.is-new b { color: #166534; }
-.bb-bt b { font: 800 13px Inter, sans-serif; color: #0f172a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bb-bt small { font: 600 11px/1.3 Inter, sans-serif; color: #64748b; }
-.bb-row { display: flex; gap: 8px; margin-top: 6px; }
-.bb-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.bb-f > span { font: 700 11px Inter, sans-serif; color: #475569; }
-.bb-f.is-grow { flex: 1; }
-.bb-f.is-price { width: 96px; flex: none; }
-.bb-f.is-mm { width: 130px; margin-top: 6px; }
+.bb-it-t b { display: block; font: 700 15px/1.3 Inter, sans-serif; color: #16231b; overflow-wrap: anywhere; }
+.bb-it-t small { display: block; font: 500 12.5px/1.35 Inter, sans-serif; color: #56655c; }
+.bb-it-p { font: 700 15px Inter, sans-serif; color: #16231b; white-space: nowrap; }
+.bb-x { width: 40px; height: 40px; flex: none; border: 0; border-radius: 12px; background: #f1f5f9; color: #56655c; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.bb-x svg { width: 18px; height: 18px; }
+.bb-form { display: grid; gap: 12px; padding: 14px 12px; border: 1px solid #dfe6e2; border-radius: 16px; background: #fff; }
+.bb-head { display: flex; align-items: center; gap: 12px; }
+.bb-head b { font-size: 16px; }
+.bb-f { min-width: 0; }
 .bb-f .tt-input { width: 100%; box-sizing: border-box; }
-.bb-hint { margin: 6px 2px 2px; font: 600 11.5px/1.45 Inter, sans-serif; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 6px 9px; }
-.bb-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 10px 12px; border-radius: 14px; background: #0f172a; color: #fff; box-shadow: 0 -6px 14px rgba(248,250,252,.9); }
-.bb-foot-t { flex: 1; min-width: 0; }
-.bb-foot-t b { display: block; font: 800 18px Inter, sans-serif; }
-.bb-foot-t span { display: block; font: 600 11px/1.3 Inter, sans-serif; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bb-go { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 10px 13px; border: 0; border-radius: 11px; background: #22c55e; color: #052e16; font: 800 13px Inter, sans-serif; cursor: pointer; }
-.bb-go svg { width: 16px; height: 16px; }
+.bb-brands[hidden] { display: none; }
+.bb-more.tt-btn { min-height: 46px; margin: 0; border-radius: 14px; }
+.bb-foot { /* reaches the very bottom of the popup: nothing shows below Save */
+    position: sticky; bottom: calc(-20px - var(--safe-bottom, 0px)); z-index: 2; margin: 0 -14px calc(-16px - var(--safe-bottom, 0px));
+    padding: 10px 14px calc(12px + var(--safe-bottom, 0px)); background: var(--pp-bg, #f6f8f7); box-shadow: 0 -1px 0 var(--pp-line, #e2e8f0);
+}
+.bb-go.tt-btn { width: 100%; min-height: 52px; margin: 0; justify-content: center; border-radius: 14px; font-size: 16px; }
+.bb-done { margin: 0 0 10px; }
+.bb-too { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 13px 12px; border: 1px solid #dfe6e2; border-radius: 16px; background: #fff; text-align: left; cursor: pointer; }
+.bb-too-go { flex: none; padding: 9px 14px; border-radius: 11px; background: #e8f5ec; color: #14532d; font: 700 14px Inter, sans-serif; }
 .bb-mark { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .tl-best-b + .tl-best-b { margin-top: 8px; }
 .tl-best-h { font: 800 11px Inter, sans-serif; letter-spacing: .3px; text-transform: uppercase; color: #64748b; margin: 2px 0; }
@@ -14845,8 +14817,6 @@ html.kb-fit .bb-foot { position: static; box-shadow: none; }
 .ex-date-l { position: relative; flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; font: 800 15px/1.2 Inter, sans-serif; color: #0f172a; cursor: pointer; overflow: hidden; }
 .ex-date-l input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; }
 .ex-month { margin: 6px 0 0; font: 600 12px/1.3 Inter, sans-serif; color: #64748b; }
-.ex-tiles { grid-template-columns: repeat(4, 1fr); }
-.ex-tile { font-size: 12px; padding: 10px 2px 8px; text-align: center; line-height: 1.2; }
 .ex-bk { margin-top: 8px; padding: 0; overflow: hidden; }
 .ex-bk-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-top: 1px solid #eef1ef; }
 .ex-bk-r:first-child { border-top: 0; }

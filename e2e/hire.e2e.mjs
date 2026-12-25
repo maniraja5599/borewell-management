@@ -129,7 +129,7 @@ await step('Home of an agent', async () => {
     check('M1 profit and how it is made', /Profit ₹15,000/.test(h) && /Billed, 1 bore ₹67,000/.test(h) && /Rig cost − ₹42,000/.test(h) && /My pipes used − ₹10,000/.test(h), h);
     check('M2 to collect 47,000, to pay rigs 12,000', /₹47,000/.test(h) && /To pay rigs ₹12,000/i.test(h), h);
     check('M3 my pipes, no diesel or bits', /My pipes/i.test(h) && /46 pipes/.test(h) && !/Diesel|Bits|Hammer/.test(h), h);
-    check('M3b no Tools in the quick bar, Rigs I hire is there', !/Tools/.test(await txt('#quickBar')) && /Rigs I hire/.test(await txt('#quickBar')), await txt('#quickBar'));
+    check('M3b no Bits or Hammers in the quick bar, Rigs I hire is there', !/Bits|Hammers/.test(await txt('#quickBar')) && /Rigs I hire/.test(await txt('#quickBar')), await txt('#quickBar'));
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 1300, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await wait(250); await shot(`home-${w}`); }
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     check('M4 the same profit on Bills', /₹15,000/.test(await txt('#moneyLine')), await txt('#moneyLine'));

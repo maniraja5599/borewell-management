@@ -4,6 +4,8 @@
 // Looks like the first-run setup card (sw-* styles). Before migration 0010 it stays quiet.
 import { getCurrentAccount } from '../../cloud/auth.js';
 import { readMyPhone, saveMyPhone } from './myNumber.js';
+import { dialMobile, mobileHelp, parseMobile } from '../../core/phone.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { getRole } from '../../cloud/access.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { workAsCards } from '../hire/workAs.js';
@@ -82,7 +84,8 @@ export async function maybeAskProfile(app, opts = {}) {
 function show(app, acc, { needName, needPhone }) {
     open = true;
     const nameIn = el('input', { id: 'ppName', type: 'text', autocomplete: 'organization', maxlength: '80', placeholder: 'e.g. Sri Murugan Borewells' });
-    const phoneIn = el('input', { id: 'ppPhone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel', maxlength: '14', placeholder: '98427 12345' });
+    const mobile = phoneBox(app, 'ppPhone', { class: '', autocomplete: 'tel', placeholder: '98427 12345' });
+    const phoneIn = mobile.input;
     const placeIn = needName ? el('input', { id: 'ppPlace', type: 'text', maxlength: '120', placeholder: 'e.g. Namakkal, Tamil Nadu' }) : null;
     const error = el('p', { class: 'sw-error', role: 'alert' });
     const saveBtn = el('button', { type: 'button', class: 'sw-btn primary', text: 'Save & Start Billing' });
@@ -113,7 +116,7 @@ function show(app, acc, { needName, needPhone }) {
         el('p', { class: 'sw-sub', text: needName ? 'A few quick details for your bills and your account.' : 'One quick detail for your account.' }),
         needName ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppName', text: 'Business name *' }), nameIn,
             el('small', { class: 'sw-hint', text: 'Printed at the top of every bill.' })]) : null,
-        needPhone ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPhone', text: 'Your mobile number *' }), phoneIn,
+        needPhone ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPhone', text: 'Your mobile number *' }), mobile.el,
             el('small', { class: 'sw-hint', text: 'For bills and customer WhatsApp receipts.' })]) : null,
         placeIn ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPlace', text: 'Place / Address (optional)' }), placeIn,
             el('small', { class: 'sw-hint', text: 'Printed on your bills.' })]) : null,
@@ -144,9 +147,8 @@ function show(app, acc, { needName, needPhone }) {
         if (needName && !name) return fail('Enter your business name.', nameIn);
         let digits = '';
         if (needPhone) {
-            const v = app?.validateMobileNumber ? app.validateMobileNumber(phoneIn.value) : { valid: /^\d{10}$/.test(phoneIn.value.replace(/\D/g, '')), fullPhone: phoneIn.value };
-            if (!v.valid) return fail('Enter a valid 10-digit mobile number.', phoneIn);
-            digits = v.fullPhone || v.digits || phoneIn.value;
+            digits = dialMobile(mobile.value);
+            if (!digits) return fail(mobileHelp(mobile.value), phoneIn);
         }
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving…';
@@ -162,7 +164,7 @@ function show(app, acc, { needName, needPhone }) {
             }
             if (needName) {
                 const patch = { companyName: name, ...(workAs !== 'rig' ? { workAs } : {}) };
-                if (needPhone && !String(app.brand?.phones || '').trim()) patch.phones = phoneIn.value.replace(/\D/g, '').slice(-10);
+                if (needPhone && !String(app.brand?.phones || '').trim()) { const m = parseMobile(digits); patch.phones = m.localDigits; patch.phoneCountryCode = m.countryCode; }
                 if (placeIn && placeIn.value.trim()) patch.address = placeIn.value.trim();
                 app.saveCompany(patch, { numbers: true });
                 app.fitHeaderTitles?.();

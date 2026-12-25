@@ -22,9 +22,14 @@ export const KEY = 'drillrig_phone_reminders';
 export const HOURS = [6, 7, 8, 9, 18]; // quick picks; any full hour can be chosen (22 Dec 2026)
 const okHour = (h) => (Number.isInteger(h) && h >= 0 && h <= 23 ? h : 8);
 export const KINDS = [
-    ['papers', 'Papers (insurance, FC, permit…)'], ['service', 'Service due'], ['emi', 'Loan EMI'],
-    ['payments', 'Customer payments due'], ['stock', 'Low stock, bits & hammers, diesel'], ['readings', 'Meter readings']
+    ['papers', 'Papers', 'Insurance, FC, permit …', 'file-text'], ['service', 'Service', 'Compressor and vehicles', 'wrench'], ['emi', 'Loan EMI', 'Before the day', 'landmark'],
+    ['payments', 'Customer payments', 'The day they said they pay', 'indian-rupee'], ['stock', 'Pipes and diesel', 'Running low', 'cylinder'],
+    ['bits', 'Bits', 'Size getting small', 'drill'], ['hammers', 'Hammers', 'Service, or feet over', 'hammer'], ['readings', 'Meter readings', 'Km and hours', 'gauge']
 ];
+// Bits and hammers have their own switch (owner, 25 Dec 2026). The server knows one kind for both ('stock'), so this
+// phone itself leaves out what is switched off.
+const APART = ['bits', 'hammers'];
+const serverKinds = (kinds) => [...new Set(kinds.map((k) => (APART.includes(k) ? 'stock' : k)))];
 // At once (owner, 22 Dec 2026; SQL 0038): only for owners, sent by the server when it happens.
 export const INSTANT = [
     ['bill', 'New bill', 'When staff save a bill', 'receipt'], ['paid', 'Payment taken', 'Cash or UPI entered by staff', 'coins'],
@@ -32,19 +37,21 @@ export const INSTANT = [
     ['today', 'Today\'s total', 'At 8 PM: feet, got and spent. Nothing on a day without work', 'trending-up']
 ];
 const INSTANT_KEYS = INSTANT.map((x) => x[0]);
-const DAILY_DEFAULT = ['papers', 'service', 'emi', 'payments', 'stock'];
+const DAILY_DEFAULT = ['papers', 'service', 'emi', 'payments', 'stock', 'bits', 'hammers'];
 export const defaultKinds = (role) => (role === 'owner' ? [...DAILY_DEFAULT, ...INSTANT_KEYS] : [...DAILY_DEFAULT]);
 /** The kinds on this phone. Turned on before instant alerts existed (v < 2): an owner gets them too.
  *  Before "Today's total" (v < 3): an owner who gets new bills gets it too, as SQL 0044 does on the server. */
 export function kindsOf(s, role) {
     if (!Array.isArray(s?.kinds)) return defaultKinds(role);
+    // Saved before bits and hammers had their own switch: on if "Low stock, bits & hammers" was on (hammer service was "Service").
+    if (!s.apart) return kindsOf({ ...s, apart: true, kinds: [...s.kinds, ...(s.kinds.includes('stock') ? ['bits'] : []), ...(s.kinds.includes('stock') || s.kinds.includes('service') ? ['hammers'] : [])] }, role);
     const daily = s.kinds.filter((k) => !INSTANT_KEYS.includes(k));
     if (role !== 'owner') return daily;
     if ((s.v || 1) < 2) return [...daily, ...INSTANT_KEYS];
     return (s.v || 1) < 3 && s.kinds.includes('bill') && !s.kinds.includes('today') ? [...s.kinds, 'today'] : [...s.kinds];
 }
 // Reminder card on Bills → kind of message.
-export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'stock', hammerServiceCard: 'service', dieselLowCard: 'stock', readingsCard: 'readings' };
+export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'bits', hammerLifeCard: 'hammers', hammerServiceCard: 'hammers', dieselLowCard: 'stock', readingsCard: 'readings' };
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };
@@ -67,12 +74,12 @@ function itemOf(kind, r, on, days) {
 }
 
 /** What the server may send: the shown reminder cards (good for 3 days) + papers due later. */
-export function collectItems(today = todayYmd(), doc = document) {
+export function collectItems(today = todayYmd(), doc = document, on = null) {
     const out = [];
     for (const [id, kind] of Object.entries(CARD_KIND)) {
         const c = doc.getElementById(id);
-        if (!c || c.hidden) continue;
-        const item = itemOf(kind, rowOf(c), today, 3);
+        if (!c || c.hidden || (on && APART.includes(kind) && !on.includes(kind))) continue;
+        const item = itemOf(serverKinds([kind])[0], rowOf(c), today, 3);
         if (item) out.push(item);
     }
     try {
@@ -111,7 +118,7 @@ async function rpc(name, args) {
 async function pushItems(force = false) {
     const s = read();
     if (!s.on || !s.endpoint || !allowed()) return;
-    const items = collectItems();
+    const items = collectItems(todayYmd(), document, kindsOf(s, getRole()));
     const sig = JSON.stringify(items);
     if (!force && sig === s.sig && Date.now() - (s.sentAt || 0) < 6 * 3600 * 1000) return;
     try {
@@ -128,9 +135,9 @@ export async function turnOn(app, { hour = 8, kinds = kindsOf(read(), getRole())
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
     const j = sub.toJSON();
-    const r = await rpc('drillrig_push_save', { p_company: getAccess().companyId, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_hour: hour, p_kinds: kinds });
+    const r = await rpc('drillrig_push_save', { p_company: getAccess().companyId, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_hour: hour, p_kinds: serverKinds(kinds) });
     if (r && r.ok === false) throw new Error(r.error || 'Could not turn on reminders');
-    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, sig: '', v: getRole() === 'owner' ? 3 : 1 });
+    write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, apart: true, sig: '', v: getRole() === 'owner' ? 3 : 1 });
     await pushItems(true);
     return true;
 }
@@ -191,7 +198,7 @@ export function openPhoneReminders(app) {
             ]) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'What to send' }),
-                ...KINDS.map(([k, label]) => kindSw(k, label))
+                ...KINDS.map(([k, label, sub, art]) => kindSw(k, label, { sub, art }))
             ]) : null,
             cur.on ? btn('Send a test message', { ic: 'send', onclick: () => busy(sendTest, 'Sent. It should show on this phone now.') }) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: isOwner ? 'What you do yourself is never sent. Reminders: one message a day, only when something is due. Each phone turns it on for itself.' : 'One message a day, only when something is due. The owner\'s answers to your questions come at once. Each phone turns it on for itself.' })])
@@ -232,6 +239,7 @@ export function phoneRow(app, repaint) {
 }
 
 export function initPhoneReminders(app) {
+    if (app) app.phoneAlertRow = (repaint) => phoneRow(app, repaint); // also on the last page of the rig set-up
     if (typeof document === 'undefined') return;
     app.openPhoneReminders = () => openPhoneReminders(app);
     // Keep the server's list fresh: when cards change, after sync, and on start.

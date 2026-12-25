@@ -28,7 +28,7 @@ export function adminBillPaper(h, full) {
             h('div', { class: 'receipt-sign-row' }, h('div', { class: 'sign-box' }, [h('span', { text: 'For ' }), h('strong', { text: name })]))])
     ]);
     return buildSavedBillPaper({
-        paperCard: card,
+        paperCard: card, brand: b,
         escapeHtml: F.escapeHtml, formatINR: F.formatINR, getDocTypeTitle: F.getDocTypeTitle,
         formatPhoneWithCountryCode: (p) => String(p || ''),
         getHistoryItemDateStr: () => full.day || '',

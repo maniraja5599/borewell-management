@@ -3,11 +3,11 @@
 // app.saveCompany(patch) is the ONE way to change the company's details: the popups here, the first-day
 // setup, "Business profile" and the GST sheet on a bill all go through it. The UPI ID has its own
 // popup (upiQr.js), the logo its crop sheet (logoCropper.js).
-import { COUNTRY_DIAL_CODES } from '../../config/constants.js';
-import { badPhonesInList } from '../../core/phone.js';
+import { badPhonesInList, INDIA } from '../../core/phone.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { el, btn, field, input, seg, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { formatDocNo, getAccess, getCurrentRig, prefixTaken, visibleRigs } from '../../cloud/access.js';
 import { openGstinSheet } from '../bill/gstGate.js';
@@ -115,28 +115,28 @@ function openName(app) {
 function openContact(app) {
     return form({ app, title: 'Phone and address', sub: 'Printed on every bill', ic: 'phone-user', done: '✅ Phone and address saved' }, () => {
         const b = app.brand;
-        const code0 = b.phoneCountryCode || app.defaultCountryCode || '+91';
+        const code0 = b.phoneCountryCode || app.defaultCountryCode || INDIA;
         const had = phoneParts(b.phones, code0);
         // Two boxes, and one more for every number saved before: none is lost.
-        const boxes = Array.from({ length: Math.max(2, had.length) }, (_, i) => input(`cpPhone${i + 1}`, { type: 'tel', inputmode: 'tel', maxlength: '60', value: had[i] || '', placeholder: 'Phone number' }));
-        const code = el('select', { id: 'cpCode', class: 'tt-input' }, COUNTRY_DIAL_CODES.map((c) => el('option', { value: c.code, selected: c.code === code0, text: `${c.flag || ''} ${c.name || ''} ${c.code}`.replace(/\s+/g, ' ').trim() })));
+        const boxes = Array.from({ length: Math.max(2, had.length) }, (_, i) => phoneBox({ defaultCountryCode: code0 }, `cpPhone${i + 1}`, { std: true, value: had[i] || '', placeholder: 'Phone number' }));
+        // The first number's country is the business's own: new customers, staff and dealers start with it.
+        const main = () => (boxes.find((x) => x.value) || boxes[0]).code;
         const hint = el('p', { class: 'cp-warn', 'aria-live': 'polite', hidden: true });
         const check = (final) => {
-            const bad = badPhonesInList(boxes.map((x) => x.value).join(', '), code.value).filter((x) => final || x.replace(/\D/g, '').length >= 10);
+            const bad = boxes.flatMap((x) => badPhonesInList(x.input.value, x.code)).filter((x) => final || x.replace(/\D/g, '').length >= 10);
             hint.hidden = !bad.length;
             hint.textContent = bad.length ? `Check this number: ${bad.join(', ')}. A mobile has 10 digits starting 6, 7, 8 or 9; a landline starts with 0 (04286 220011).` : '';
         };
-        boxes.forEach((x) => { x.addEventListener('input', () => check(false)); x.addEventListener('blur', () => check(true)); });
-        code.addEventListener('change', () => check(true));
+        boxes.forEach((x) => { x.onChange(() => check(false)); x.input.addEventListener('blur', () => check(true)); });
         const addr = input('cpAddress', { type: 'text', maxlength: '200', value: b.address || '', placeholder: 'e.g. 12, Main Road, Namakkal' });
         const web = input('cpWeb', { type: 'text', maxlength: '120', inputmode: 'url', autocapitalize: 'none', value: b.website || '', placeholder: 'www.yourcompany.com' });
         check(true);
         return {
             kids: [el('div', { class: 'tt-card tt-form' }, [
-                ...boxes.map((x, i) => field(x.id, i === 0 ? 'Phone' : i === 1 ? 'Second phone (if you have)' : `Phone ${i + 1}`, x)), hint,
-                field('cpAddress', 'Address', addr), field('cpWeb', 'Website (if you have)', web), field('cpCode', 'Country', code)
+                ...boxes.map((x, i) => field(x.id, i === 0 ? 'Phone' : i === 1 ? 'Second phone (if you have)' : `Phone ${i + 1}`, x.el)), hint,
+                field('cpAddress', 'Address', addr), field('cpWeb', 'Website (if you have)', web)
             ])],
-            save: () => { app.saveCompany({ phoneCountryCode: code.value, phones: boxes.map((x) => oneLine(x.value)).filter(Boolean).join(', '), address: oneLine(addr.value), website: oneLine(web.value) }); }
+            save: () => { const own = main(); app.saveCompany({ phoneCountryCode: own, phones: boxes.map((x) => oneLine(x.input.value) && (x.code === own ? oneLine(x.input.value) : `${x.code} ${oneLine(x.input.value)}`)).filter(Boolean).join(', '), address: oneLine(addr.value), website: oneLine(web.value) }); }
         };
     });
 }

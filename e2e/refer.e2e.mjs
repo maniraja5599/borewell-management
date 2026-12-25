@@ -42,7 +42,8 @@ async function as(role, { paid = '2027-04-20T18:29:59Z', bills = 4, active = tru
         a.saveToStorage('borebill_history', a.history);
     }, bills);
 }
-const text = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText.replace(/\s+/g, ' ') || '');
+// Without the short message under the title ("First bill saved!" from the start of the test).
+const text = () => app(() => { const x = [...document.querySelectorAll('.tt-sheet')].pop(); const m = x?.querySelector('#toastContainer')?.innerText || ''; return (x?.innerText || '').replace(m, '').replace(/\s+/g, ' '); });
 const close = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.querySelector('.is-close')?.click()));
 const tile = (name) => app((n) => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => x.innerText.trim().startsWith(n)); b?.click(); return b?.innerText.replace(/\s+/g, ' ') || ''; }, name);
 const clickIn = (re) => app((s) => { const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button, a')].find((x) => new RegExp(s).test(x.innerText)); b?.click(); return !!b; }, re.source);
@@ -63,30 +64,32 @@ await step('R1 owner: Refer and earn', async () => {
     const t0 = await tile('Refer and earn'); await wait(700);
     check('R1a Menu tile: what is in My balance', /₹300 in My balance/.test(t0) || /Money off for each friend/.test(t0), t0);
     const t = await text();
-    check('R1b ₹300 for you, ₹150 for your friend, code', /For every borewell friend who joins ₹300 for you ₹150 for your friend You cannot withdraw this money\. You can use it to buy your DrillRig plan\. Your code SRIMK7P2/.test(t), t.slice(0, 300));
-    check('R1c My balance is a row, no days anywhere', /My balance ₹300 For your plan/.test(t) && !/free day/i.test(t), t.slice(200, 500));
-    check('R1d every friend: how far, and the money', /Selvam Drillers 5 of 6 bills · 1 more bill to go ₹600 soon/.test(t) && /Muthu Rigs 6 of 6 bills · 5 days to go ₹300 soon/.test(t) && /Ravi Borewells 6 of 6 bills · given on 18 Dec \+₹300/.test(t) && /Kumar Rigs Joined 20 Dec · no bill yet ₹300/.test(t) && !/no bill yet ₹300 soon/.test(t), t.slice(300));
-    check('R1e friend 3 gives ₹600 (the 2nd to finish from now)', /Friend 3 gives ₹600 1 of 3 done\. Friends 5 and 10 give ₹600 too\./.test(t) && /Selvam Drillers.{0,60}₹600 soon/.test(t), t.slice(-300));
+    check('R1b what you get, what your friend gets', /For every borewell friend who joins Your next friend You get ₹300 Your friend gets ₹150/.test(t), t.slice(0, 300));
+    check('R1c My balance is a row, no days as a gift', /My balance ₹300 For your plan/.test(t) && !/free day/i.test(t), t.slice(100, 400));
+    check('R1d every friend: what is left, the money, bills and days as bars', /Selvam Drillers 1 more bill to go ₹600 soon Bills 5 of 6 Days 10 of 10/.test(t) && /Muthu Rigs Bills done\. 5 more days ₹300 soon Bills 6 of 6 Days 5 of 10/.test(t) && /Ravi Borewells Finished on 18 Dec \+₹300/.test(t) && /Kumar Rigs Joined 20 Dec, no bill yet ₹300 Bills 0 of 6/.test(t) && !/See all/.test(t), t.slice(200));
+    check('R1d2 the three steps stand on the page', /When does the ₹300 come\? 1 A new business joins With your link, on a new mobile number 2 They make 6 real bills On 2 or more days\. Quotations do not count 3 They use DrillRig for 10 days Then the ₹300 comes to My balance Only to buy your DrillRig plan You cannot withdraw it as cash\. No end date\./.test(t), t.slice(400));
+    check('R1e friends 3, 5 and 10 give ₹600', /Friends 3, 5 and 10 give ₹600 1 of 3 done\. Up to 12 friends in a year/.test(t), t.slice(-300));
+    const foot = await app(() => { const f = document.querySelector('.rp-foot').getBoundingClientRect(); const b = document.querySelector('.rp-share').getBoundingClientRect(); return { text: document.querySelector('.rp-foot').innerText.replace(/\s+/g, ' '), gap: Math.round(innerHeight - f.bottom), seen: b.bottom <= innerHeight && b.top > 0 }; });
+    check('R1e2 code and Share always at the bottom', /Your code ?SRIMK7P2 Copy link Share on WhatsApp/.test(foot.text) && foot.gap === 0 && foot.seen, foot);
     const wa = await app(() => decodeURIComponent(document.querySelector('.rp-share').href));
     check('R1f WhatsApp share has the link with the code', /^https:\/\/wa\.me\/\?text=/.test(wa) && /\?ref=SRIMK7P2/.test(wa) && /make 6 bills, use it for 10 days and get ₹150 off your DrillRig plan/.test(wa), wa);
-    check('R1f2 bills done, waiting for the 10 days', /Muthu Rigs 6 of 6 bills · 5 days to go/.test(t), t.slice(300));
     await sizes('refer');
-    await app(() => document.querySelector('.rp-friend').click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.rp-friend')].find((x) => /Selvam/.test(x.innerText)).click()); await wait(500);
     const f = await text();
-    check('R1g friend: steps, only a count, Remind', /Selvam Drillers/.test(f) && /5 of 6 bills made Last bill on 19 Dec/.test(f) && /Bills on 2 different days/.test(f) && /You: ₹\d+\. They: ₹150\./.test(f) && /never see their customers or money/.test(f) && /Remind on WhatsApp/.test(f), f);
+    check('R1g friend: what is left, steps, only a count, Remind', /Selvam Drillers Joined 12 Dec with your code 1 more bill, then you get ₹600 Joined with your code 12 Dec 2026 2 5 of 6 bills made 1 more to go 10 days done On 22 Dec/.test(f) && /Selvam Drillers gets ₹150 at the same time/.test(f) && /never see their customers or money/.test(f) && /Remind on WhatsApp/.test(f), f);
     await sizes('friend');
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(400);
-    await clickIn(/How it works/); await wait(500);
+    await clickIn(/^All rules/); await wait(500);
     const r = await text();
     check('R1h rules: same money for all, only to buy the plan', /Same money for 1 rig or 10 rigs ₹300 for you, ₹150 for your friend\./.test(r) && /Friends 3, 5 and 10 give ₹600\./.test(r) && /cannot withdraw it as cash/.test(r) && /has no end date/.test(r) && /2 or more different days/.test(r) && /Up to 12 friends/.test(r), r);
     await sizes('rules');
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(400);
     await clickIn(/^My balance/); await wait(600);
     const bal = await text();
-    check('R1i My balance: what is in it, on the way (closest first, friend 3 = ₹600), what came', /My balance ₹300 You cannot withdraw this money\. You can use it to buy your DrillRig plan\./.test(bal) && /On the way Selvam Drillers 5 of 6 bills · 1 more bill to go ₹|On the way Muthu Rigs/.test(bal) && /₹600/.test(bal) && /What came and went Ravi Borewells finished their bills 18 Dec 2026 \+₹300/.test(bal), bal);
+    check('R1i My balance: what is in it, on the way (closest first, friend 3 = ₹600), what came', /My balance ₹300 You cannot withdraw this money\. You can use it to buy your DrillRig plan\./.test(bal) && /On the way Muthu Rigs Bills done\. 5 more days ₹300 Selvam Drillers 1 more bill to go ₹600/.test(bal) && /₹600/.test(bal) && /What came and went Ravi Borewells finished their bills 18 Dec 2026 \+₹300/.test(bal), bal);
     await sizes('balance');
     await clickIn(/Tell a friend/); await wait(400);
-    check('R1j Tell a friend goes back to the code', /Your code SRIMK7P2/.test(await text()) && await app(() => document.querySelectorAll('.tt-sheet').length) === 1);
+    check('R1j Tell a friend goes back to the code', /Your code ?SRIMK7P2/.test(await text()) && await app(() => document.querySelectorAll('.tt-sheet').length) === 1);
     await close(); await wait(400);
 });
 
@@ -121,12 +124,13 @@ await step('R4 the friend side, a code typed later, a rig that ended', async () 
     check('R4a Home: my own joining gift first', /1 more bill Then you get ₹150 off your plan/.test(h), h);
     await app(() => window.boreBillApp.openRefer()); await wait(700);
     let t = await text();
-    check('R4b joined-through card', /1 more bill and you get ₹150 Mani Borewells told you about DrillRig\. They get ₹300 too\./.test(t) && /can see your business name and how many of the first 6 bills/.test(t) && /Nobody has joined with your code yet/.test(t), t.slice(0, 400));
+    check('R4b joined-through card: the same steps for my gift', /Your joining gift from Mani Borewells 1 more bill and \d+ days?, then you get ₹150 Joined with a code 20 Dec 2026 2 5 of 6 bills made 1 more to go 3 \d of 10 days with DrillRig Done on 30 Dec Mani Borewells gets ₹300 too\. They see your business name and how many of the first 6 bills/.test(t)
+        && /For each friend You get ₹300/.test(t) && !/Your friends/.test(t) && !/My balance ₹0/.test(t), t.slice(0, 600));
     await sizes('gift');
     await close(); await wait(300);
     answer = { ...answer, referred_by: { ...answer.referred_by, bills: 6, from: new Date(Date.now() + 3.5 * 864e5).toISOString() } };
     await app(() => window.boreBillApp.openRefer()); await wait(700);
-    check('R4b2 bills done, days to go', /Bills done\. ₹150 comes in 4 days/.test(await text()), (await text()).slice(0, 200));
+    check('R4b2 bills done, days to go', /4 more days, then you get ₹150/.test(await text()), (await text()).slice(0, 200));
     await close(); await wait(300);
     answer = { ...answer, referred_by: null, can_enter_referral: true };
     await app(() => window.boreBillApp.openRefer()); await wait(700);
@@ -141,6 +145,39 @@ await step('R4 the friend side, a code typed later, a rig that ended', async () 
     await clickIn(/Pay for TN 45/); await wait(600);
     check('R4e Pay opens', /Pay for your rigs/.test(await text()), (await text()).slice(0, 100));
     await close(); await wait(300);
+});
+
+await step('R6 many friends: the closest three, then the list', async () => {
+    const soon = (d) => new Date(Date.now() + d * 864e5 - 36e5).toISOString();
+    const way = Array.from({ length: 38 }, (_, i) => ({ name: `Way Rigs ${i + 1}`, at: at(20), status: 'pending', rupees: 0, days: 0, bills: i % 6, need: 6, from: soon(1 + i % 9), other_day: false, last_at: null }));
+    const done = Array.from({ length: 7 }, (_, i) => ({ name: i ? `Done Rigs ${i}` : 'Sri Venkateswara Borewells and Drilling Contractors Namakkal', at: at('02'), status: 'rewarded', rupees: i === 2 || i === 4 ? 600 : 300, days: 0, done_at: at(10 + i), bills: 6, need: 6, from: at(12), other_day: false, last_at: null }));
+    answer = { ...base, me: { done: 7, left: 5, each: 300, next_double: false }, referrals: [...way, ...done] };
+    await as('owner');
+    await app(() => window.boreBillApp.openRefer()); await wait(700);
+    const t = await text();
+    check('R6a page: a count, the closest three, See all', /Your friends: 38 on the way, 7 finished/.test(t) && (t.match(/Way Rigs/g) || []).length === 3 && /5 of 6/.test(t) && /See all 45 friends/.test(t) && /Friend 10 gives ₹600 7 of 10 done/.test(t), t);
+    await sizes('many');
+    await clickIn(/See all 45/); await wait(500);
+    const rows = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.rp-friend').length);
+    let l = await text();
+    check('R6b list: on the way first, 30 at a time', /45 joined with your code, ₹2,700 came/.test(l) && /On the way 38 Finished 7 All 45/.test(l) && await rows() === 30 && /Show more · 8 left/.test(l), l.slice(0, 300));
+    check('R6c only the friends of this year have money', await app(() => { const x = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.rp-tag')].map((e) => e.textContent); return x.slice(0, 5).every((v) => /₹[36]00/.test(v)) && x.slice(5).every((v) => v === '₹0'); }));
+    await sizes('friends-list');
+    await clickIn(/Show more/); await wait(300);
+    check('R6d Show more shows the rest', await rows() === 38 && !/Show more/.test(await text()), await rows());
+    await app(() => [...document.querySelectorAll('[name=rpFriendTab]')].find((x) => x.value === 'done').click()); await wait(300);
+    l = await text();
+    check('R6e Finished: newest first, no bars', await rows() === 7 && /Done Rigs 6 Finished on 16 Dec \+₹300/.test(l) && !/Bills \d of/.test(l), l.slice(0, 400));
+    await app(() => { [...document.querySelectorAll('[name=rpFriendTab]')].find((x) => x.value === 'all').click(); const q = document.querySelector('#rpFriendQ'); q.value = 'namakkal'; q.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(300);
+    check('R6f search by name, a long name fits', await rows() === 1, await rows());
+    await sizes('friends-search');
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(400);
+    check('R6g Close goes back to Refer and earn', /You get ₹300/.test(await text()));
+    await close(); await wait(300);
+    answer = { ...answer, me: { done: 12, left: 0, each: 300, next_double: false } };
+    await app(() => window.boreBillApp.openRefer()); await wait(700);
+    check('R6h this year is full: said on top', /You have your 12 friends of this year Your friend gets ₹150/.test(await text()) && /When does the money come\?/.test(await text()), (await text()).slice(0, 300));
+    await sizes('full'); await close(); await wait(300);
 });
 
 await step('R5 switched off by DrillRig; manager; message tap', async () => {

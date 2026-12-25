@@ -22,7 +22,7 @@ await step('H1 new business (no bill yet): the app opens on New Bill, not Home',
     await homeOn();
     check('H1 opens on New Bill', await active() === 'tab-bill', await active());
     const nav = await app(() => [...document.querySelectorAll('.bottom-nav .b-nav-item')].map((b) => b.querySelector('.b-nav-label')?.textContent.trim()));
-    check('H1b bottom bar: Home · Bills · New Bill · Rates · Menu (no Customers)', JSON.stringify(nav) === JSON.stringify(['Home', 'Bills', 'New Bill', 'Rates', 'Menu']), nav);
+    check('H1b bottom bar: Home · Bills · New Bill · Expenses · Menu (no Customers)', JSON.stringify(nav) === JSON.stringify(['Home', 'Bills', 'New Bill', 'Expenses', 'Menu']), nav);
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(300);
     const t = await app(() => document.getElementById('tab-home').innerText);
     check('H1c Home before the first bill: only "Make your first bill" + New Bill', /Make your first bill/.test(t) && /New Bill/.test(t) && !/To collect/i.test(t), t);

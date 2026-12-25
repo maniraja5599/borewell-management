@@ -1,5 +1,71 @@
 [
     {
+        "version": "2.126.0",
+        "date": "2026-12-25",
+        "headline": "Find anything, and an app for your staff",
+        "items": [
+            {
+                "icon": "list-checks",
+                "title": "Find: one box for everything",
+                "text": "Tap the search button at the top right. Type a name, a bill number, a mobile number or a village. The exact one comes first."
+            },
+            {
+                "icon": "phone-user",
+                "title": "Staff see their own days and salary",
+                "text": "Menu, Staff, tap a name, Give the app. They open a link on their own phone. No Gmail, no password. You can stop it at any time."
+            },
+            {
+                "icon": "key",
+                "title": "Aadhaar number, locked",
+                "text": "Only you can open it, others see the last 4 digits. One page is ready if police or a hospital asks."
+            }
+        ]
+    },
+    {
+        "version": "2.125.0",
+        "date": "2026-12-25",
+        "headline": "Choose how your bill looks",
+        "items": [
+            {
+                "icon": "palette",
+                "title": "4 bill designs, 8 colours",
+                "text": "Menu, Bill look: tap a design and a colour, then Save. All your bills change, the amounts stay the same."
+            },
+            {
+                "icon": "drill",
+                "title": "Bit is one page, hammer is another",
+                "text": "Menu, Dealers: Add dealer and Add purchase are on top. Tap Bit or Hammer, each has only its own boxes."
+            },
+            {
+                "icon": "qr-code",
+                "title": "Your UPI QR on the bill, from a picture",
+                "text": "Take a screenshot of your QR in GPay, PhonePe or Paytm and choose it in Menu, Company profile, UPI QR. Done."
+            }
+        ]
+    },
+    {
+        "version": "2.124.0",
+        "date": "2026-12-25",
+        "headline": "Expenses: type the amount, tap the picture",
+        "items": [
+            {
+                "icon": "wallet",
+                "title": "Expenses is in the bottom bar",
+                "text": "Tap Expenses, Add expense, type 120, tap Tea. It is saved and ready for the next one."
+            },
+            {
+                "icon": "cog",
+                "title": "A picture for every expense",
+                "text": "Rig, compressor, support vehicle, food, bore site. Type your own name and a picture comes by itself. What you use most comes first."
+            },
+            {
+                "icon": "calculator",
+                "title": "Rates is in the Menu now",
+                "text": "Tap Menu, then Rates & slabs. Your rates are the same."
+            }
+        ]
+    },
+    {
         "version": "2.123.0",
         "date": "2026-12-24",
         "headline": "Refer and earn: ₹300 for each friend",

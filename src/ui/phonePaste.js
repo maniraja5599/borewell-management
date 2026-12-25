@@ -18,7 +18,7 @@ export function pastedNumber(text, parse, code = '+91', { std = false } = {}) {
     return std && p.meta.indiaRule && !/^[6-9]/.test(p.localDigits) ? `0${p.localDigits}` : p.localDigits;
 }
 
-const codeOf = (box, app) => (box.closest('.country-phone-input-group')?.querySelector('select') || (/^cpPhone/.test(box.id) ? document.getElementById('cpCode') : null))?.value || app.defaultCountryCode || '+91';
+const codeOf = (box, app) => box.closest('.country-phone-input-group')?.querySelector('select')?.value || app.defaultCountryCode || '+91';
 
 export function initPhonePaste(app) {
     const put = (e, text) => {

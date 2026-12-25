@@ -30,6 +30,7 @@ import { lowTanks } from './dieselUI.js';
 import { tankOf } from './dieselMath.js';
 import { openDieselPage } from './dieselPage.js';
 import { pipeRow } from '../reminders/cardRows.js';
+import { buyTabs } from './buyTabs.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
 import { toolLimits } from '../tools/toolsMath.js';
 import { dieselMonth, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
@@ -84,7 +85,7 @@ export function stockTileSub(app) {
     const n = names(app);
     if (isAgent(app)) return `${low ? `⚠ ${low} low · ` : ''}${c1 !== null ? `${n.casing1} ${c1.toLocaleString('en-IN')} ft` : 'Pipes and other items'}`;
     if (low) return `⚠ ${low} low · pipes, bits, diesel`;
-    return c1 !== null ? `${n.casing1} ${c1.toLocaleString('en-IN')} ft · bits, diesel` : 'Pipes, bits & hammers, diesel';
+    return c1 !== null ? `${n.casing1} ${c1.toLocaleString('en-IN')} ft · bits, diesel` : 'Pipes, bits, hammers, diesel';
 }
 
 export function openStock(app, { rigId: startRig } = {}) {
@@ -108,7 +109,7 @@ export function openStock(app, { rigId: startRig } = {}) {
         const agent = isAgent(app); // hires rigs: only pipes and items are his (23 Dec 2026)
         const { s, st, low, d } = stockFor(app, rigId);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
-        sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : agent ? 'Pipes and other items' : 'Pipes, bits & hammers, diesel'));
+        sheet.setSub(rigName || (s.tracking ? `Pipes counted since ${shortDate(s.since)}` : agent ? 'Pipes and other items' : 'Pipes, bits, hammers, diesel'));
         // Pipes are the big number, feet small (owner, 18 Dec 2026: pipes are counted, not feet).
         const pipe = (key) => {
             const w = low.find((x) => x.key === key);
@@ -208,12 +209,12 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     const rigs = rigList();
     if (!rigs.some((r) => r.id === rigId)) rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0]?.id ?? null;
     const rigName = () => rigs.find((r) => r.id === rigId)?.name || '';
-    const openBits = () => {
+    const openTool = (kind) => {
         const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
-        openBuyBill(app, { rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
+        openBuyBill(app, { kind, rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onTab: (k, shop) => openPurchase(app, { rigId, tab: k, dealer: shop, askRig }), onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
     };
     let from = null;
-    if (startTab === 'tools') { openBits(); return; }
+    if (startTab === 'bit' || startTab === 'hammer') { openTool(startTab); return; }
     const sheet = openSheet({ title: 'Add purchase', sub: rigName(), ic: 'shopping-cart' });
     const st = stockSettings(app.brand);
     const n = names(app);
@@ -360,15 +361,11 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     }
 
     function render() {
-        const tabs = [['pipes', 'Pipes', 'cylinder'], ['items', 'Other items', 'package'], ['tools', 'Bit / hammer', 'hammer'], ['diesel', 'Diesel', 'fuel']];
-        const tabBar = el('div', { class: 'sh-tabs', role: 'tablist' }, tabs.map(([k, t]) => el('button', {
-            type: 'button', role: 'tab', class: `sh-tab${tab === k ? ' is-on' : ''}`, 'aria-selected': String(tab === k), text: t,
-            onclick: () => {
-                // Straight to the bits & hammers purchase; closing it goes back to Stock (owner, 18 Dec 2026).
-                if (k === 'tools') { sheet.close(); openBits(); return; }
-                tab = k; sheet.say(''); render();
-            }
-        })));
+        const tabBar = buyTabs(tab, (k) => {
+            // Bits and hammers have their own form; closing it goes back to Stock (owner, 18 Dec 2026).
+            if (k === 'bit' || k === 'hammer') { sheet.close(); openTool(k); return; }
+            tab = k; sheet.say(''); render();
+        });
         sheet.setSub(rigName());
         const which = askRig && rigs.length > 1 ? rigPick('shBuyRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; render(); }, { title: 'For which rig?' }) : null;
         sheet.body.replaceChildren(...[which, tabBar].filter(Boolean), ...(tab === 'diesel' ? dieselForm() : tab === 'items' ? itemsForm() : pipesForm()).filter(Boolean));

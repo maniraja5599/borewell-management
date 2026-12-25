@@ -33,7 +33,7 @@ const nav = () => app(() => [...document.querySelectorAll('.b-nav-item')].filter
 await as({ ...ALL, all_rigs: true });
 
 await step('A pages', async () => {
-    check('A1 no New Bill and no Rates at the bottom', JSON.stringify(await nav()) === '["tab-home","tab-history","tab-brand"]', await nav());
+    check('A1 no New Bill and Expenses is there', JSON.stringify(await nav()) === '["tab-home","tab-history","tab-expenses","tab-brand"]', await nav());
     const first = await app(() => document.querySelector('.tab-panel.active').id);
     check('A2 the app opens on Home', first === 'tab-home', first);
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(200);
@@ -85,7 +85,7 @@ await step('C popups', async () => {
         const Z = (ms) => new Promise((r) => setTimeout(r, ms));
         const a = window.boreBillApp; const pages = {}; const seen = new Set();
         const tileEls = () => [...document.querySelectorAll('#menuTiles .menu-tile')];
-        const top = () => [...document.querySelectorAll('.tt-overlay')].filter((e) => e.getClientRects().length && getComputedStyle(e).opacity !== '0').pop();
+        const top = () => [...document.querySelectorAll('.tt-overlay')].filter((e) => e.getClientRects().length && getComputedStyle(e).opacity !== '0').pop() || document.querySelector('#tab-expenses.active');
         const lab = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().replace(/[\d,.]+/g, '9').slice(0, 40);
         const on = (o, q) => [...o.querySelectorAll(q)].filter((e) => e.getClientRects().length && !e.disabled);
         async function open(tile, path) {
@@ -110,7 +110,7 @@ await step('C popups', async () => {
         return pages;
     });
     const CHANGE = /^(\+|Add|Save|Edit|Delete|Remove|Purchase|Count|Adjust|Mark|Give|Pay |Move|Serviced|Sharpened|Renew|Update|Hide|Show again|Not buying|Fill|Sold|Received|All present|Holiday|New )/i;
-    const okBox = /^BOX (caDay|rxFrom|rxTo|gstDlFrom|gstDlTo|lgFind.*|)$/;
+    const okBox = /^BOX (caDay|caBookDay|rxFrom|rxTo|gstDlFrom|gstDlTo|lgFind.*|)$/;
     const bad = Object.entries(out).flatMap(([k, v]) => v.filter((l) => (l.startsWith('BOX ') ? !okBox.test(l) : CHANGE.test(l))).map((l) => `${k}: ${l}`));
     check('C1 25 pages or more opened', Object.keys(out).length >= 25, Object.keys(out).length);
     check('C2 no button and no box that changes something', bad.length === 0, bad.slice(0, 12));
@@ -128,9 +128,9 @@ await step('D save guard', async () => {
 await step('E ticks', async () => {
     const one = async (k, more = {}) => { await as({ [k]: true, all_rigs: true, ...more }); return { t: await tiles(), n: await nav() }; };
     const bills = await one('bills');
-    check('E1 only Bills: Customers, no money pages, no reports', bills.n.includes('tab-history') && !bills.t.some((x) => /Staff|Expenses|Stock|Reports|Dealers|Rigs/.test(x)), bills);
+    check('E1 only Bills: Customers, no money pages, no reports', !bills.n.includes('tab-expenses') && bills.n.includes('tab-history') && !bills.t.some((x) => /Staff|Expenses|Stock|Reports|Dealers|Rigs/.test(x)), bills);
     const exp = await one('expenses');
-    check('E2 only Expenses: no bills, no staff', !exp.n.includes('tab-history') && exp.t.includes('Expenses') && !exp.t.some((x) => /Staff|Stock|Customers/.test(x)), exp);
+    check('E2 only Expenses: no bills, no staff', !exp.n.includes('tab-history') && exp.t.includes('Expenses') && exp.n.includes('tab-expenses') && !exp.t.some((x) => /Staff|Stock|Customers/.test(x)), exp);
     const wk = await one('workers');
     check('E3 only Staff', wk.t.includes('Staff') && !wk.t.some((x) => /Expenses|Stock|Customers/.test(x)), wk);
     const st = await one('stock');
@@ -141,7 +141,7 @@ await step('F sizes', async () => {
     await as({ ...ALL, all_rigs: true }, RIGS);
     for (const w of [360, 411, 430]) {
         await p.setViewport({ width: w, height: 860, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-        for (const t of ['tab-home', 'tab-brand']) { await go(t); check(`F1 ${t} fits ${w}`, await app(() => document.documentElement.scrollWidth <= innerWidth + 1)); }
+        for (const t of ['tab-home', 'tab-expenses', 'tab-brand']) { await go(t); check(`F1 ${t} fits ${w}`, await app(() => document.documentElement.scrollWidth <= innerWidth + 1)); }
         await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => /Reports/.test(x.textContent)).click()); await wait(300);
         const bad = await popupProblems();
         check(`F2 Reports popup fits ${w}`, !bad || bad.length === 0, bad);

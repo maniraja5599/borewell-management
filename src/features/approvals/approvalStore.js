@@ -1,7 +1,7 @@
 // The list of questions ("Ask the owner", SQL 0038) on this phone: loads it, keeps it, tells the screens.
 // Owners get everybody's, staff their own. Kept small on purpose: the 🔔 button reads it too.
 import { getAccess, getRole, isOwnerOrLocal, isViewer } from '../../cloud/access.js';
-import { getSupabase } from '../../cloud/auth.js';
+import { plainRpc } from '../../cloud/plainRpc.js';
 
 const DONE_KEY = 'drillrig_asks_done';     // answers this phone already dealt with
 const GRANT_KEY = 'drillrig_ask_grants';   // discount / new total the owner allowed, used when the bill is saved
@@ -35,19 +35,7 @@ export function putRow(row) {
 
 /** Ask the server something in plain words: throws an Error the person can read. */
 export async function askRpc(name, args) {
-    let res;
-    try { res = await (await getSupabase()).rpc(name, args); } catch { throw new Error('No internet. Try again, or call the owner.'); }
-    const { data, error } = res;
-    if (error) {
-        const t = `${error.message || ''} ${error.code || ''}`;
-        console.warn('[asks]', t);
-        if (/PGRST202|could not find the function/i.test(t)) { missing = true; throw new Error('Not ready yet. Close DrillRig, open it again and try.'); }
-        if (/fetch|network|timeout|load failed|in time/i.test(t)) throw new Error('No internet. Try again, or call the owner.');
-        if (/42501|jwt|permission|not allowed/i.test(t)) throw new Error('You cannot do this with this sign-in.');
-        throw new Error('Something went wrong. Try again.');
-    }
-    if (data && data.ok === false) throw new Error(data.error || 'Something went wrong. Try again.');
-    return data;
+    try { return await plainRpc(name, args, { offline: 'No internet. Try again, or call the owner.' }); } catch (e) { if (e.why === 'missing') missing = true; throw e; }
 }
 
 /** Load the list when it is older than `maxAge` ms. Quiet: offline keeps the last list. */

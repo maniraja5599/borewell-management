@@ -8,7 +8,8 @@
 //                         No business is created for them, so staff never end up "owners".
 //
 // Without 0013 (older server) or offline, nothing is asked and the app works as before.
-import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { dialMobile, mobileHelp, showMobile } from '../../core/phone.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { getSupabase, signOut } from '../../cloud/auth.js';
 import { readMyPhone, saveMyPhone } from './myNumber.js';
 import { storage } from '../../data/storage.js';
@@ -100,7 +101,8 @@ export function showWhoScreen(app, acc) {
         };
 
         const showWaiting = () => {
-            const phone = el('input', { id: 'wayPhone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel', maxlength: '14', placeholder: 'Your mobile number' });
+            const mobile = phoneBox(app, 'wayPhone', { class: '', autocomplete: 'tel', placeholder: 'Your mobile number' });
+            const phone = mobile.input;
             const status = el('p', { class: 'way-status', role: 'status' }, [el('span', { class: 'way-pulse', 'aria-hidden': 'true' }), el('span', { text: 'Waiting for your invitation…' })]);
             const sendBtn = el('button', { type: 'button', class: 'sw-btn primary way-wa' }, [icon('message-circle'), ' Send my details to my owner']);
             const checkBtn = el('button', { type: 'button', class: 'sw-link', text: 'Check now' });
@@ -114,7 +116,7 @@ export function showWhoScreen(app, acc) {
                 el('h2', { id: 'wayTitle', class: 'sw-title', text: 'Join your owner’s rig' }),
                 el('p', { class: 'sw-sub', text: 'Your owner adds you in DrillRig. Then you make bills for their rig from this phone.' }),
                 el('ol', { class: 'way-steps' }, [
-                    step(1, 'Send your details to your owner', 'Your name, Gmail and mobile go on WhatsApp.', el('div', { class: 'way-send' }, [phone, sendBtn])),
+                    step(1, 'Send your details to your owner', 'Your name, Gmail and mobile go on WhatsApp.', el('div', { class: 'way-send' }, [mobile.el, sendBtn])),
                     step(2, 'Your owner sends you a link', 'They add you in Menu → Team and send an invite on WhatsApp. Open that link on this phone.'),
                     step(3, 'Tap Accept', 'The invitation opens here by itself. Tap Accept and start billing.')
                 ]),
@@ -127,18 +129,18 @@ export function showWhoScreen(app, acc) {
             (async () => {
                 try {
                     const saved = await readMyPhone();
-                    if (saved && !phone.value) phone.value = saved.replace(/^\+91/, '');
+                    if (saved && !phone.value) mobile.set(saved);
                 } catch { /* ignore */ }
             })();
 
             sendBtn.addEventListener('click', async () => {
-                const digits = indianMobile(phone.value);
-                if (!digits) { phone.setAttribute('aria-invalid', 'true'); phone.focus(); app?.showToast?.(MOBILE_HELP); return; }
+                const number = dialMobile(mobile.value);
+                if (!number) { phone.setAttribute('aria-invalid', 'true'); phone.focus(); app?.showToast?.(mobileHelp(mobile.value)); return; }
                 phone.removeAttribute('aria-invalid');
                 try { // saved, so "Add person" on the owner's phone shows who this number is
-                    await saveMyPhone(`+91${digits}`);
+                    await saveMyPhone(number);
                 } catch { /* the message still goes */ }
-                const text = staffRequestText({ name: acc.name, email: acc.email, phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` });
+                const text = staffRequestText({ name: acc.name, email: acc.email, phone: number.startsWith('+91') ? `+91 ${showMobile(number)}` : showMobile(number) });
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
             });
 

@@ -58,7 +58,7 @@ await step('N3 stock: price, minus, fast typing', async () => {
     if (!has) { check('N3 purchase form', false, await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText.slice(0, 400))); return; }
     await tapAt('#shCount'); await wait(300); let s = await st();
     check('N3 the count is marked: the first key writes a new one', s.val === '1' && s.show === '1' && await app(() => !!document.querySelector('.np-show .is-fresh')), s);
-    await keys('40'); await wait(120); s = await st(); check('N3b 40 pipes', s.val === '40', s);
+    await keys('40'); await wait(120); s = await st(); check('N3b 40 pipes', s.val === '40', s); await tapAt('.np-done'); await wait(300); await tapAt('#shCount'); await wait(300); await keys('⌫'); await wait(120); s = await st(); check('N3b2 delete as the first key takes one digit, not the number', s.val === '4', s); await keys('0'); await wait(120);
     await tapAt('.np-next'); await wait(300); s = await st();
     const ms = await app(() => { // 30 keys, each on finger-down
         const ks = ['1', '8', '5', '0', '⌫', '⌫'].map((k) => document.querySelector(`.np-pad [data-k="${k}"]`));

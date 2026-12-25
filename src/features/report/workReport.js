@@ -166,7 +166,7 @@ export function workWhatsAppLines(r, { max = 5 } = {}) {
     for (const o of r.operators.slice(0, max)) {
         lines.push(`• ${o.name}: ${o.bores} bore${o.bores === 1 ? '' : 's'}, ${o.feet.toLocaleString('en-IN')} ft${o.perHour ? `, ${o.perHour} ft/h` : ''}`);
     }
-    if (r.tools.warnings) lines.push(`⚠️ ${r.tools.warnings} bit/hammer${r.tools.warnings === 1 ? '' : 's'} to check`);
+    for (const k of ['bit', 'hammer']) { const c = r.tools.active.filter((t) => t.warning && t.tool === k).length; if (c) lines.push(`⚠️ ${c} ${k}${c === 1 ? '' : 's'} to check`); }
     if (t.missing) lines.push(`• ${t.missing} bill${t.missing === 1 ? '' : 's'} without work details`);
     return lines;
 }

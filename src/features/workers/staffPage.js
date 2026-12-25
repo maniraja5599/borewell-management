@@ -16,6 +16,9 @@ import { daySummary, isActive, marksOn, ledger, byWorker, STATUSES } from './att
 import { todayYmd, workerLabel, wageText } from './workersMath.js';
 import { workerAvatar, workerPill } from './workerLook.js';
 import { openStaffPerson, balanceWords } from './staffPerson.js';
+import { appOf, canGive, refreshStaffApp } from './staffAppStore.js';
+import { openStaffApps, staffAppCards } from './staffApp.js';
+import { lineBox, lineBtn, lineRow } from '../../ui/lineRow.js';
 import { inr } from '../cash/cashMath.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 
@@ -50,7 +53,7 @@ export function openStaff(app) {
     let place = 'all';
     let query = '';
     fixSameCodes(app);
-    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed'];
+    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed', 'drillrig:staff-app-changed'];
     const onChange = () => { try { render(); } catch { /* ignore */ } };
     const onSaved = (e) => { if (STAFF_KEYS.includes(e.detail?.key)) onChange(); };
     const sheet = openSheet({
@@ -126,12 +129,14 @@ export function openStaff(app) {
                 ])
             ]),
             el('div', { class: 'sf-top-acts' }, [
-                btn('Add staff', { kind: 'pri', ic: 'user-plus', onclick: () => openAddStaff(app, { rigId: place !== 'all' && place !== 'office' ? place : null }) }),
+                btn('Add staff', { kind: 'pri', ic: 'user-plus', onclick: () => openAddStaff(app, { give: true, rigId: place !== 'all' && place !== 'office' ? place : null }) }),
                 s.active ? btn('Mark today', { kind: 'soft', ic: 'check', onclick: () => openAttendance(app, { place }) }) : null
             ].filter(Boolean)),
+            ...staffAppCards(app),
             places.length > 2 ? rigPick('sfPlace', places, place, (v) => { place = v; render(); }, { title: 'Show staff of' }) : null,
             long ? find : null,
             people,
+            canGive() && all.some(isActive) ? lineBox([lineRow({ art: 'phone-user', title: 'Their own app', sub: `${all.filter((w) => isActive(w) && appOf(w.id)).length} of ${all.filter(isActive).length} see their days and salary`, end: lineBtn('Open', () => openStaffApps(app)) })], 'sf-apps') : null,
             left.length ? el('details', { class: 'tt-fold tt-card sf-left' }, [
                 el('summary', {}, [el('span', { class: 'tt-tile is-grey' }, [icon('user-x')]), el('span', { class: 'tt-fold-title', text: `Inactive (${left.length})` }), el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])]),
                 el('div', { class: 'tt-fold-body sf-people' }, left.map((w) => person(w, marks, bal.get(w.id))))
@@ -142,5 +147,6 @@ export function openStaff(app) {
         drawPeople();
     }
     render();
+    refreshStaffApp(60e3);
     return sheet;
 }

@@ -4,9 +4,10 @@
 // "Who are you?" (whoAreYou.js) and this row all use them, so the row is right after each of them.
 import { getSupabase } from '../../cloud/auth.js';
 import { isOwnerOrLocal } from '../../cloud/access.js';
-import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { dialMobile, mobileHelp, showMobile } from '../../core/phone.js';
 import { storage } from '../../data/storage.js';
-import { el, field, input, btn, openSheet } from '../../ui/sheet.js';
+import { el, field, btn, openSheet } from '../../ui/sheet.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { icon } from '../../ui/icon.js';
 
@@ -20,12 +21,6 @@ function set(p) {
     phone = String(p || '');
     if (me) { try { storage.setRaw(KEY, JSON.stringify({ id: me.id, phone })); } catch { /* storage full: read again next time */ } }
     paint();
-}
-
-/** "+919842712345" → "98427 12345"; a number of another country stays as it is. */
-export function showMobile(p) {
-    const d = indianMobile(p);
-    return d ? `${d.slice(0, 5)} ${d.slice(5)}` : String(p || '');
 }
 
 /** The saved number ('' = none). Throws when the server cannot be asked. */
@@ -47,27 +42,23 @@ export async function saveMyPhone(p) {
     if (me?.id === who) set(data?.phone || p);
 }
 
-/** The typed number checked: { phone } to save, or { error } to show. Another country keeps its own rule. */
-export function checkMyPhone(app, raw) {
-    const code = app?.defaultCountryCode || '+91';
-    if (code !== '+91' && app?.validateMobileNumber) {
-        const v = app.validateMobileNumber(raw);
-        return v.valid ? { phone: v.fullPhone } : { error: v.message };
-    }
-    const d = indianMobile(raw);
-    return d ? { phone: `+91${d}` } : { error: MOBILE_HELP };
+/** The typed number checked: { phone } to save ("+919842712345"), or { error } to show. Another country keeps its own rule. */
+export function checkMyPhone(raw) {
+    const n = dialMobile(raw);
+    return n ? { phone: n } : { error: mobileHelp(raw) };
 }
 
 function openMyNumber(app) {
     const sh = openSheet({ title: 'My mobile number', sub: phone ? `Now ${showMobile(phone)}` : 'No number saved yet', ic: 'phone-user' });
-    const box = input('myPhoneIn', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: '17', placeholder: '98427 12345', 'aria-describedby': 'myPhoneErr' });
+    const pb = phoneBox(app, 'myPhoneIn', { autocomplete: 'tel', placeholder: '98427 12345', 'aria-describedby': 'myPhoneErr' });
+    const box = pb.input;
     const err = el('p', { class: 'mynum-err', id: 'myPhoneErr', role: 'alert' });
     const fail = (t) => { err.textContent = t; box.setAttribute('aria-invalid', 'true'); box.focus(); };
     const save = btn('Save number', { kind: 'pri', cls: 'mynum-save' });
     box.addEventListener('input', () => { err.textContent = ''; box.removeAttribute('aria-invalid'); });
     const go = async () => {
         if (save.disabled) return;
-        const r = checkMyPhone(app, box.value);
+        const r = checkMyPhone(pb.value);
         if (r.error) return fail(r.error);
         if (r.phone === phone) return fail('This is the number you have now.');
         const who = me?.id;
@@ -88,7 +79,7 @@ function openMyNumber(app) {
     save.addEventListener('click', go);
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     sh.body.append(...[
-        field('myPhoneIn', 'New number', box), err,
+        field('myPhoneIn', 'New number', pb.el), err,
         el('p', { class: 'mynum-note', text: `You still sign in with ${me?.email || 'your Gmail'}. Only your number changes.` }),
         save,
         // staff do not change the company's papers

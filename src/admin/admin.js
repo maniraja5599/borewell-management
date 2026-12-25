@@ -11,10 +11,12 @@ import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
 import { createTicketsUi } from './ticketsPage.js';
 import { stepsPages } from './stepsPage.js';
 import { createNoticesUi } from './noticesPage.js';
+import { createExpenseNamesUi } from './expenseNamesPage.js';
 import { createCouponsUi } from './couponsPage.js';
 import { businessPages } from './businessPage.js';
 import '../styles/bill-paper-v4.css';
 import '../styles/bill-paper-c.css';
+import '../styles/bill-looks.css';
 import './admin.css';
 
 // Installed app: the admin console opens inside the app's own window, and Android reopens an app
@@ -169,7 +171,7 @@ onAccountChange(() => {}).catch(() => {});
 const TABS = [['overview', 'Home', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['validity', 'Subscriptions', 'calendar-check'],
     ['tickets', 'Tickets', 'headphones', 'Problems, ideas, questions'], ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
     ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
-    ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
+    ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['expnames', 'Expense names', 'x-more', 'New names, choose a picture'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
 const known = (id) => id === 'menu' || TABS.some((t) => t[0] === id);
 const inMenu = (id) => TABS.findIndex((t) => t[0] === id) >= BAR;
@@ -223,7 +225,7 @@ function go(id, { first = false, pop = false } = {}) {
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, errors: errorsUi.errors, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -1465,7 +1467,7 @@ async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
-        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
+        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');
@@ -1502,6 +1504,7 @@ const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });
+const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });
 const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet });
 const ticketsUi = createTicketsUi({ ...pageUi, rpc, isMissing, onChange: () => paintTabBadges() });
 start().catch(fail);

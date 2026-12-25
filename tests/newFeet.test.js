@@ -15,7 +15,8 @@ import { moneyFor, profitSum, profitTrend } from '../src/features/money/moneyMat
 import { makeVehicle } from '../src/features/units/unitMath.js';
 import { COMP_COLORS, svg3d } from '../src/ui/icons3d.js';
 import { COMP_COLOR_LIST, compColor } from '../src/ui/compressorArt.js';
-import { checkMyPhone, showMobile } from '../src/features/account/myNumber.js';
+import { checkMyPhone } from '../src/features/account/myNumber.js';
+import { showMobile } from '../src/core/phone.js';
 
 const S = (x) => ({ docType: 'INVOICE', drillingType: 'new', grandTotal: 60000, ...x });
 const RE = S({ drillingType: 'repair', oldBoreDepth: 300, totalDepth: 600 });
@@ -105,9 +106,9 @@ describe('compressor colours', () => {
 
 describe('my mobile number', () => {
     it('takes the ways people type it, refuses the rest with a reason', () => {
-        for (const t of ['98427 12345', '+91 98427 12345', '919842712345', '09842712345']) expect(checkMyPhone({}, t)).toEqual({ phone: '+919842712345' });
-        for (const t of ['', '98427 123', '12345 67890', '98427 123456']) expect(checkMyPhone({}, t).error).toMatch(/10-digit/);
+        for (const t of ['98427 12345', '+91 98427 12345', '919842712345', '09842712345']) expect(checkMyPhone(t)).toEqual({ phone: '+919842712345' });
+        for (const t of ['', '98427 123', '12345 67890', '98427 123456']) expect(checkMyPhone(t).error).toMatch(/10-digit/);
         expect(showMobile('+919842712345')).toBe('98427 12345');
-        expect(showMobile('+9779812345678')).toBe('+9779812345678');
+        expect(showMobile('+9779812345678')).toBe('+977 9812345678');
     });
 });

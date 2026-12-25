@@ -42,7 +42,7 @@ async function seed(role = 'owner', perms = {}) {
     }, DAYS, R1);
     await wait(400);
 }
-const top = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '');
+const top = () => app(() => ([...document.querySelectorAll('.tt-sheet')].pop() || document.querySelector('#tab-expenses.active'))?.innerText || '');
 const clickIn = (re) => app((src) => { const r = new RegExp(src); const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button, a, label')].find((x) => r.test(x.innerText.trim())); if (b) b.click(); return !!b; }, re.source);
 const type = async (sel, v) => { await app((sel, v) => { const i = [...document.querySelectorAll(sel)].pop(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, sel, v); };
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
@@ -112,7 +112,8 @@ await step('D7 Expenses: diesel shows the discount, amount is the net; same form
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => /^\s*Expenses/.test(x.innerText)).click()); await wait(500);
     const t = await top();
     check('D7a Expenses list: "₹94.50/L − ₹1.50 off", −₹37,200', /₹94\.50\/L − ₹1\.50 off/.test(t) && /37,200/.test(t), t.slice(0, 900));
-    await app(() => document.querySelector('.ex-tile[data-tile="diesel"]').click()); await wait(400);
+    await app(() => document.querySelector('.ex-add').click()); await wait(350);
+    await app(() => document.querySelector('.is-exadd .ex-t[data-name="diesel"]').click()); await wait(500);
     const f = await app(() => ({ src: !!document.querySelector('.tt-sheet .df') && /From a bunk/.test(document.querySelector('.df').innerText), veh: document.querySelectorAll('.df-veh .sh-chip').length }));
     check('D7b Cash → Diesel uses the same form: From a bunk / From a vehicle + vehicle chips', f.src && f.veh === 3, f);
     // From a vehicle: no rate, no discount, no paid by; saved with no cost (the rate of the last fill is not used)

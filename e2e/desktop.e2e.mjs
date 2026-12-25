@@ -89,7 +89,7 @@ await step('D3 side menu: DrillRig logo, every Menu page as a row, each row open
     await home();
     const s = await app(() => ({ logo: document.querySelector('.side-logo').naturalWidth, rows: [...document.querySelectorAll('.side-item')].map((x) => x.dataset.side), tiles: [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent.trim()),
         wide: document.querySelector('.bottom-nav').scrollWidth - document.querySelector('.bottom-nav').clientWidth, cut: [...document.querySelectorAll('.side-item')].filter((x) => x.scrollWidth > x.clientWidth + 1).length }));
-    check('D3 logo is there; rows = Menu tiles (Rates has its own place); nothing cut', s.logo > 0 && s.rows.length >= 9 && s.rows.join() === s.tiles.filter((x) => x !== 'Rates & slabs').join() && s.wide <= 0 && !s.cut, s);
+    check('D3 logo is there; rows = Menu tiles (Expenses has its own place); nothing cut', s.logo > 0 && s.rows.length >= 9 && s.rows.join() === s.tiles.filter((x) => x !== 'Expenses').join() && s.wide <= 0 && !s.cut, s);
     await p.screenshot({ path: `${OUT}/d3_home_1440.png` });
     const seen = {};
     for (const name of s.rows) {
@@ -97,12 +97,12 @@ await step('D3 side menu: DrillRig logo, every Menu page as a row, each row open
         await app((n) => [...document.querySelectorAll('.side-item')].find((x) => x.dataset.side === n).click(), name); await wait(900);
         seen[name] = await app(() => { const pop = [...document.querySelectorAll('.tt-sheet, [role="dialog"][aria-modal="true"]')].filter((x) => x.getClientRects().length).pop();
             const view = [...document.querySelectorAll('.settings-view.active, [id^="set-view-"]')].find((x) => x.getClientRects().length);
-            return pop ? `popup: ${pop.querySelector('h2,h3')?.textContent.trim()}` : `page: ${document.querySelector('#tab-customers.active, #tab-home.active, #tab-brand.active')?.id}${view ? ` / ${view.id}` : ''}`; });
+            return pop ? `popup: ${pop.querySelector('h2,h3')?.textContent.trim()}` : `page: ${document.querySelector('#tab-customers.active, #tab-home.active, #tab-brand.active, #tab-rates.active')?.id}${view ? ` / ${view.id}` : ''}`; });
         if (name === 'Customers') check('D3 Customers row lights up, Menu does not', await app(() => document.querySelector('.side-item.active')?.dataset.side === 'Customers' && getComputedStyle(document.querySelector('.b-nav-item[data-tab="tab-brand"]')).backgroundColor === 'rgba(0, 0, 0, 0)'));
         if (name === 'Agents') check('D3 Agents row lights up', await app(() => [...document.querySelectorAll('.side-item.active')].map((x) => x.dataset.side).join() === 'Agents'));
         if (name === 'Company profile') await p.screenshot({ path: `${OUT}/d3_profile_1440.png` });
     }
-    check('D3 every row opens something', Object.values(seen).every((v) => v !== 'page: tab-home') && /tab-customers/.test(seen.Customers) && /set-view-company/.test(seen['Company profile']) && /set-view-vault/.test(seen.Backup), seen);
+    check('D3 every row opens something', Object.values(seen).every((v) => v !== 'page: tab-home') && /tab-customers/.test(seen.Customers) && /tab-rates/.test(seen['Rates & slabs']) && /set-view-company/.test(seen['Company profile']) && /set-view-vault/.test(seen.Backup), seen);
     console.log(JSON.stringify(seen));
     await home(); await p.setViewport({ width: 1100, height: 640 }); await wait(400);
     check('D3 low window: the menu scrolls to its last row', await app(() => { const b = document.querySelector('.bottom-nav'); b.scrollTop = 9999; const r = [...document.querySelectorAll('.side-item')].pop().getBoundingClientRect(); return r.bottom <= innerHeight + 1; }));

@@ -58,8 +58,8 @@ await step('T2 Attendance: from Rig 10, then all rigs', async () => {
 await step('T3 Expenses → Staff advance: the people of the rig picked there', async () => {
     await openTile('Expenses');
     await pickRig('#caPlacePick', 'Rig 10');
-    const tile = async (t) => { await top((s, t) => s.querySelector(`.ex-tile[data-tile="${t}"]`).click(), t); await wait(350); };
-    await tile('advance');
+    const tile = async (t) => { if (!await app(() => !!document.querySelector('.is-exadd'))) { await app(() => document.querySelector('.ex-add').click()); await wait(350); } await top((s, t) => s.querySelector(`.ex-t[data-name="${t}"]`).click(), t); await wait(500); };
+    await tile('staff');
     const names = () => top((s) => ({ people: s.querySelectorAll('.smp-p').length, find: !!s.querySelector('#smpFind'), chosen: s.querySelector('.smp-one')?.innerText.replace(/\s+/g, ' ').trim() || '', amt: !!s.querySelector('input[id^="atAmt"]') }));
     const a = await names();
     check('T3a Rig 10: its 4 people, no search needed', a.people === 4 && !a.find, a);
@@ -73,7 +73,7 @@ await step('T3 Expenses → Staff advance: the people of the rig picked there', 
     // the same rig with 12 people: search, and only the picked one above the money box
     const more = Array.from({ length: 8 }, (_, i) => ({ ...l.workers[0], id: `x${i}`, name: `New person ${i}`, code: `HP-9${i}`, phone: `97877${10000 + i}`, type: 'helper', rigId: rid(9) }));
     await app((w) => window.boreBillApp.saveToStorage('borebill_workers', w), [...l.workers, ...more]);
-    await tile('advance');
+    await tile('staff');
     const b = await names();
     check('T3c 12 people: a search box', b.people === 12 && b.find, b);
     await p.focus('#smpFind'); await p.keyboard.type('9787710005'); await wait(150);
@@ -90,9 +90,9 @@ await step('T3 Expenses → Staff advance: the people of the rig picked there', 
 
 await step('T4 Expenses: which rig, which person', async () => {
     await openTile('Expenses');
-    const lines = await top((s) => [...s.querySelectorAll('.rp-line')].map((x) => [x.id, x.innerText.replace(/\s+/g, ' ').trim()]));
+    const lines = await app(() => [...document.querySelectorAll('#tab-expenses .rp-line')].map((x) => [x.id, x.innerText.replace(/\s+/g, ' ').trim()]));
     check('T4a pickers are one line each', lines.length >= 1 && lines.every(([, t]) => t.length < 60), lines);
-    await shot('t4-expenses'); await fits('Expenses');
+    await shot('t4-expenses'); check('T4b the page fits', await app(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#tab-expenses *')].every((e) => { const r = e.getBoundingClientRect(); return !r.width || (r.left > -1 && r.right <= innerWidth + 1) || Boolean(e.closest('.tt-seg')); })));
     await closeSheets();
 });
 

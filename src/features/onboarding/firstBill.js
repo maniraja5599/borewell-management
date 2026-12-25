@@ -10,6 +10,7 @@ import { storage } from '../../data/storage.js';
 import { isOwnerOrLocal, can, onAccessChange } from '../../cloud/access.js';
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { computeBillTotals } from '../../core/slabEngine.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 
@@ -62,7 +63,7 @@ export async function fillNewBill(app, d) {
     document.getElementById('headerAddCustPopupBtn')?.click();
     await later(300);
     setBox('crmCustName', String(d.name || '').trim());
-    setBox('crmCustPhone', String(d.phone || '').replace(/\D/g, '').slice(-10));
+    setBox('crmCustPhone', String(d.phone || ''));
     setBox('crmCustVillage', String(d.village || '').trim());
     document.getElementById('saveCrmCustomerBtn')?.click();
     await later(400);
@@ -76,18 +77,18 @@ export function openQuickBill(app) {
     const d = readDraft();
     const sheet = openSheet({ onClose: () => window.dispatchEvent(new CustomEvent('drillrig:firstbill-changed')), title: 'Your first bill', sub: 'Only 5 things. The rest can be added later.', ic: 'file-text' });
     const name = input('fbName', { type: 'text', maxlength: '80', placeholder: 'e.g. Murugan', value: d.name || '', autocomplete: 'off' });
-    const phone = input('fbPhone', { type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: '10-digit mobile', value: d.phone || '' });
+    const phone = phoneBox(app, 'fbPhone', { placeholder: '10-digit mobile', value: d.phone || '' });
     const village = input('fbVillage', { type: 'text', maxlength: '80', placeholder: 'e.g. Paramathi', value: d.village || '', autocomplete: 'off' });
     const depth = input('fbDepth', { type: 'number', inputmode: 'numeric', min: '1', max: '2500', placeholder: 'e.g. 450', value: d.depth || '' });
     const casing = input('fbCasing', { type: 'number', inputmode: 'numeric', min: '0', placeholder: '0', value: d.casing || '' });
     const total = el('strong', { class: 'fb-total-v' });
     const cur = () => ({ name: name.value.trim(), phone: phone.value.trim(), village: village.value.trim(), depth: depth.value, casing: casing.value });
     const paint = () => { const t = quickTotal(app?.rates || {}, cur()); total.textContent = t ? inr(t) : '—'; saveDraft(cur()); };
-    [name, phone, village, depth, casing].forEach((x) => x.addEventListener('input', paint));
+    [name, phone.input, village, depth, casing].forEach((x) => x.addEventListener('input', paint));
     paint();
     sheet.body.append(
         field('fbName', 'Customer name', name),
-        field('fbPhone', 'Phone (for WhatsApp)', phone),
+        field('fbPhone', 'Phone (for WhatsApp)', phone.el),
         field('fbVillage', 'Village / site', village),
         field('fbDepth', 'Depth drilled (ft)', depth),
         field('fbCasing', `${app?.getCasing1ShortName?.() || '7"'} casing (ft)`, casing),

@@ -2,6 +2,7 @@
 import { pageScrollTo } from '../../ui/pageScroll.js';
 import { initCompanyPage } from './companyPage.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { drawIcons } from '../../ui/icon.js';
 
 const WA_TOGGLES_MAP = {
     waToggleCompanyHeader: 'companyHeader',
@@ -47,9 +48,7 @@ export class SettingsListeners {
             this.syncWaFormatUI();
             this.renderWaFormatLivePreview();
         }
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            try { window.lucide.createIcons(); } catch (_) {}
-        }
+        drawIcons();
         pageScrollTo({ top: 0, behavior: 'smooth' });
     }
 

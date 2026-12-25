@@ -64,7 +64,7 @@ await step('Add new bit', async () => {
     await tap(/Save and use/); check('N3 pay later needs the dealer', /Choose who you bought from/.test(await top()), await top());
     await tap(/^\s*Paid/, 'label'); await tap(/Save and use/); await wait(300);
     const c = (await list('cash')).filter((x) => x.amount === 9500);
-    check('N4 saved, in Expenses once, used in this bore', c.length === 1 && c[0].category === 'bits_hammers' && /KB-1050 500 ft run/.test(await top()), { c, t: await top() });
+    check('N4 saved, in Expenses once, used in this bore', c.length === 1 && c[0].category === 'bit_buy' && /KB-1050 500 ft run/.test(await top()), { c, t: await top() });
 });
 await step('changed in this bore', async () => {
     await tap(/Bit changed in this bore/); await tap(/KB-1023/, '.tp-main');

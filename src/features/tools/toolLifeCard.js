@@ -1,6 +1,6 @@
 // Bills card "Bit / hammer near the end" (13 Dec 2026; 19 Dec: bit = at or below the owner's
 // warning size, hammer = past its feet). Sits in the Reminders box; the phone
-// reminder sends it too (Low stock, bits & hammers). Tap = Bits & Hammers of that rig.
+// reminder sends it too (Bits, Hammers). Tap = the Bits or the Hammers page of that rig.
 import { el } from '../../ui/sheet.js';
 import { can, visibleRigs, onAccessChange } from '../../cloud/access.js';
 import { toolLimits, toolName } from './toolsMath.js';
@@ -31,11 +31,13 @@ export function initToolLifeCard(app) {
     if (typeof document === 'undefined' || !app) return;
     const anchor = document.getElementById('stockLowCard') || document.getElementById('unitSetupCard');
     if (!anchor) return;
-    const cardEl = el('button', { type: 'button', class: 'sh-billcard', id: 'toolLifeCard', hidden: true });
-    anchor.insertAdjacentElement('afterend', cardEl);
+    const bitEl = el('button', { type: 'button', class: 'sh-billcard', id: 'toolLifeCard', hidden: true });
+    anchor.insertAdjacentElement('afterend', bitEl);
+    const hammerEl = el('button', { type: 'button', class: 'sh-billcard', id: 'hammerLifeCard', hidden: true });
+    bitEl.insertAdjacentElement('afterend', hammerEl);
     // Hammer service due (owner 5-B, 16 Dec 2026): only when the owner set "every N ft".
     const svcEl = el('button', { type: 'button', class: 'sh-billcard', id: 'hammerServiceCard', hidden: true });
-    cardEl.insertAdjacentElement('afterend', svcEl);
+    hammerEl.insertAdjacentElement('afterend', svcEl);
     const renderSvc = () => {
         svcEl.hidden = true;
         if (!can('stock')) return;
@@ -48,24 +50,29 @@ export function initToolLifeCard(app) {
         svcEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔧' }),
             el('span', { class: 'sh-bc-tx', text: `${rn ? `${rn} · ` : ''}Hammer service due: ${toolName(w.tool)} · ${w.since.toLocaleString('en-IN')} ft since ${w.last ? 'the last service' : 'it was bought'}${due.length > 1 ? ` · +${due.length - 1} more` : ''}` }),
             el('span', { class: 'sh-bc-go', text: 'Open ›' }));
-        svcEl.onclick = () => openTools(app, { rigId: w.tool.rigId });
+        svcEl.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: 'hammer' });
         svcEl.hidden = false;
     };
-    const render = () => {
-        try { renderSvc(); } catch { /* ignore */ }
-        cardEl.hidden = true;
-        if (!can('stock')) return;
-        const near = toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs());
+    // One card for bits and one for hammers (owner, 25 Dec 2026: never in one row).
+    const drawLife = (card, near) => {
+        card.hidden = true;
         if (!near.length) return;
         const w = near[0];
-        const what = w.tool.tool === 'bit' ? `Bit at your warning size: ${toolName(w.tool)} · ${w.mm} mm`
+        const bit = w.tool.tool === 'bit';
+        const what = bit ? `Bit at your warning size: ${toolName(w.tool)} · ${w.mm} mm`
             : `Hammer past its feet: ${toolName(w.tool)} · ${w.info.used.toLocaleString('en-IN')} of ${w.info.life.toLocaleString('en-IN')} ft`;
         const more = near.length > 1 ? ` · +${near.length - 1} more` : '';
         const said = { name: toolName(w.tool), rig: multiRig() ? w.rigName : '', others: near.length - 1 };
-        cardEl.ntRow = w.tool.tool === 'bit' ? bitRow({ ...said, mm: w.mm }) : hammerRow({ ...said, used: w.info.used, life: w.info.life });
-        cardEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔩' }), el('span', { class: 'sh-bc-tx', text: `${w.rigName && multiRig() ? `${w.rigName} · ` : ''}${what}${more}` }), el('span', { class: 'sh-bc-go', text: 'Open ›' }));
-        cardEl.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: w.tool.tool });
-        cardEl.hidden = false;
+        card.ntRow = bit ? bitRow({ ...said, mm: w.mm }) : hammerRow({ ...said, used: w.info.used, life: w.info.life });
+        card.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔩' }), el('span', { class: 'sh-bc-tx', text: `${w.rigName && multiRig() ? `${w.rigName} · ` : ''}${what}${more}` }), el('span', { class: 'sh-bc-go', text: 'Open ›' }));
+        card.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: w.tool.tool });
+        card.hidden = false;
+    };
+    const render = () => {
+        try { renderSvc(); } catch { /* ignore */ }
+        const near = can('stock') ? toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs()) : [];
+        drawLife(bitEl, near.filter((x) => x.tool.tool === 'bit'));
+        drawLife(hammerEl, near.filter((x) => x.tool.tool === 'hammer'));
     };
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const res = orig(tabId, ...rest); if (tabId === 'tab-history') { try { render(); } catch { /* ignore */ } } return res; };

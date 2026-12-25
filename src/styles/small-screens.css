@@ -371,8 +371,12 @@ html .rw-head .icon-close-btn { width: 44px; height: 44px; }
 .sh-note { margin: 8px 2px; font: 500 11.5px/1.45 Inter, sans-serif; color: #64748b; }
 .sh-tabs { display: flex; gap: 4px; margin: 0 0 6px; padding: 4px; border-radius: 12px; background: #eef2f7; }
 .sh-tab { flex: 1; min-width: 0; min-height: 36px; padding: 8px 2px; border: 0; border-radius: 9px; background: transparent; font: 700 12.5px Inter, sans-serif; line-height: 1.2; color: #64748b; cursor: pointer; }
-.sh-tabs:has(.sh-tab:nth-child(4)) .sh-tab { font-size: 11.5px; padding: 7px 1px; }
 .oi-total { min-height: 4px; margin: 6px 2px 0; font: 700 13px Inter, sans-serif; color: #166534; }
+/* Add purchase: a picture for each thing (stock/buyTabs.js) */
+.sh-tabs.is-pic { gap: 5px; margin: 0 0 14px; padding: 0; background: transparent; }
+.sh-tabs.is-pic .sh-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 1px 8px; border: 1.5px solid #dfe6e2; border-radius: 14px; background: #fff; color: #26352c; font-size: 12px; font-weight: 600; }
+.sh-tabs.is-pic .sh-tab.is-on { border-color: #15803d; background: #eaf6ee; color: #14532d; font-weight: 700; box-shadow: none; }
+.sh-tab-ic { display: inline-flex; }
 .sh-tab.is-on { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .sh-lab { margin: 12px 2px 5px; font: 700 11.5px Inter, sans-serif; letter-spacing: .3px; color: #64748b; }
 .sh-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -685,21 +689,11 @@ html.signin-gate-open .tm-overlay:has(.legal-page) { z-index: 2147483100; } /* T
 .sh-report small { flex: 1 1 100%; padding-right: 18px; font: 600 12px Inter, sans-serif; color: #4338ca; }
 .sh-report-go { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 800 18px Inter, sans-serif; color: #4338ca; }
 /* Expenses C (Dec 2026): spent card, six pictures, amount keypad */
-.ex-hero { padding: 14px; background: linear-gradient(135deg, #f0fdf4, #ecfeff); border: 1px solid #bbf7d0; }
-.ex-hero > small { display: block; font: 700 12.5px Inter, sans-serif; color: #166534; }
-.ex-big { display: block; margin: 2px 0 8px; font: 800 28px Inter, sans-serif; color: #0f172a; }
-.ex-big.is-neg { color: #b91c1c; }
 .ex-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.ex-mini > div { padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .8); min-width: 0; }
+.ex-mini > div { padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; min-width: 0; }
 .ex-mini small { display: block; font: 600 11px Inter, sans-serif; color: #64748b; }
 .ex-mini strong { display: block; font: 800 13.5px Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
 .ex-line { margin: 0; font: 600 12.5px/1.45 Inter, sans-serif; color: #334155; }
-.ex-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-.ex-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 10px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; font: 700 13px Inter, sans-serif; color: #0f172a; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
-.ex-tile:active { transform: scale(.97); background: #f8fafc; }
-.ex-em { font-size: 26px; line-height: 1; }
-.btn.ex-back { margin: 0 0 10px; }
-.ap-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .ap-show { padding: 10px 12px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; text-align: center; }
 .ap-show small { display: block; font: 600 12px Inter, sans-serif; color: #64748b; }
 .ap-amt { display: block; font: 800 34px Inter, sans-serif; color: #0f172a; }
@@ -864,7 +858,7 @@ button.hm-li { cursor: pointer; }
 .mv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mv-acts.is-one { grid-template-columns: 1fr; }
 .mv-acts .tt-btn { min-height: 48px; margin: 0; justify-content: center; }
-.ex-parts { margin-top: 6px; padding-top: 6px; border-top: 1px solid #bbf7d0; }
+.ex-parts { padding: 7px 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
 .ex-parts > div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font: 600 12.5px/1.4 Inter, sans-serif; color: #334155; }
 .ex-parts b { font-weight: 800; color: #0f172a; white-space: nowrap; }
 .dp-bar { display: block; width: 100%; margin: 0 0 8px; padding: 11px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: inherit; }

@@ -6,11 +6,11 @@ import { RIGS, rid, accessOf, lists, seed, readLists, dayBefore } from './tenrig
 
 const { p, OUT, check, app, step, freshCompany, finish, openTile } = await startHarness('moverigs');
 const T = dayBefore(0);
-const top = () => app(() => [...document.querySelectorAll('.tt-overlay')].at(-1)?.innerText.replace(/\s+/g, ' ') || '');
-const tap = async (sel, text) => { const ok = await app((sel, text) => { const o = [...document.querySelectorAll('.tt-overlay')].at(-1) || document; const b = [...o.querySelectorAll(sel)].find((x) => !text || x.textContent.replace(/\s+/g, ' ').includes(text)); b?.click(); return Boolean(b); }, sel, text); await wait(350); return ok; };
+const top = () => app(() => ([...document.querySelectorAll('.tt-overlay')].at(-1) || document.querySelector('#tab-expenses.active'))?.innerText.replace(/\s+/g, ' ') || '');
+const tap = async (sel, text) => { const ok = await app((sel, text) => { const o = [...document.querySelectorAll('.tt-overlay')].at(-1) || document.querySelector('#tab-expenses.active') || document; const b = [...o.querySelectorAll(sel)].find((x) => !text || x.textContent.replace(/\s+/g, ' ').includes(text)); b?.click(); return Boolean(b); }, sel, text); await wait(350); return ok; };
 const type = (id, v) => app((id, v) => { const i = document.getElementById(id); i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); }, id, v);
 const closeAll = async () => { for (let i = 0; i < 6 && await app(() => { const b = [...document.querySelectorAll('.tt-overlay')].at(-1)?.querySelector('.is-close'); b?.click(); return Boolean(b); }); i++) await wait(150); };
-const fits = () => app(() => { const s = [...document.querySelectorAll('.tt-overlay')].at(-1)?.querySelector('.tt-sheet'); return s ? [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.className).slice(0, 4) : ['none']; });
+const fits = () => app(() => { const s = [...document.querySelectorAll('.tt-overlay')].at(-1)?.querySelector('.tt-sheet') || document.querySelector('#tab-expenses.active'); return s ? [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.className).slice(0, 4) : ['none']; });
 const size = async (w) => { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await wait(250); };
 const data = (nRigs) => {
     const x = lists();

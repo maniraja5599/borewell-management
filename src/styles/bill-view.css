@@ -118,7 +118,6 @@
 /* ---------- Bill paper: nothing smaller than 11px (owner, 2 Dec 2026; e2e audit "tiny-font") ---------- */
 html.ui-v3 .sbv-paper .bill-style-c .slab-table-header { font-size: 11px !important; letter-spacing: 0 !important; }
 .receipt-note, .receipt-note.is-final-bill, .receipt-note.is-quotation { font-size: 12px; }
-.rcpt-qr-sub { font-size: 11px; letter-spacing: 0; }
 .receipt-saas-branding { font-size: 11px; }
 /* "Made with DrillRig." link: a tap area of at least 32px */
 a.receipt-saas-branding { min-height: 34px; box-sizing: border-box; }

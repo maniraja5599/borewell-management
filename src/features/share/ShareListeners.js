@@ -28,7 +28,6 @@ export class ShareListeners {
 
         document.getElementById('waPreviewCountryCode')?.addEventListener('change', (e) => {
             const selectedCode = e.target.value || '+91';
-            this.setDefaultCountryCode(selectedCode);
             this.syncPhoneInputMetaForCountry('waPreviewPhoneInput', selectedCode);
             const phoneInp = document.getElementById('waPreviewPhoneInput');
             if (phoneInp) {
@@ -46,7 +45,6 @@ export class ShareListeners {
                 if (parsed.countryCode !== activeCode && codeSelect) {
                     codeSelect.value = parsed.countryCode;
                     activeCode = parsed.countryCode;
-                    this.setDefaultCountryCode(activeCode);
                     this.syncPhoneInputMetaForCountry('waPreviewPhoneInput', activeCode);
                 }
                 e.target.value = parsed.localDigits;

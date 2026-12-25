@@ -27,7 +27,7 @@ for (const [name, width, height, touch] of SIZES.filter((x) => !only || String(x
         await app(() => { const a = window.boreBillApp; a.brand.upiId = ''; a.brand.upiName = ''; a.saveToStorage('borebill_brand', a.brand); a.applyBrandToUI(); a.switchTab('tab-brand'); a.switchSettingsView('set-view-company'); }); await wait(300);
         await p.locator('.cp-row[data-row="upi"]').click(); await wait(500);
         await p.click('#upiqId'); await p.keyboard.type('9876543210@ybl'); await p.click('#upiqName'); await p.keyboard.type('S Kumar'); await wait(200);
-        const a = await read('.uq-canvas');
+        const a = await read('.uq-card:not([hidden]) .uq-canvas');
         check(`${name}: the QR comes in the popup while typing`, ok(a), why(a));
         const bad = await popupProblems(name); check(`${name}: popup, nothing on top of anything`, !bad.length, bad);
         await p.screenshot({ path: `${OUT}/popup-${width}.png` });

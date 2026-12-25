@@ -7,14 +7,21 @@ import { paintIcons } from '../../ui/icon.js';
 import { openSheet } from '../../ui/sheet.js';
 import { setLeft, duplicateCodeFixes, workerLabel } from './workersMath.js';
 import { staffForm, readWorkers, saveWorkers } from './staffForm.js';
+import { canGive } from './staffAppStore.js';
+import { openGiveApp } from './staffApp.js';
 
 export { readWorkers };
 
-/** "+ Add staff" (Staff page): the staff form in its own popup. onDone(worker) after saving. */
-export function openAddStaff(app, { rigId = null, type = 'operator', onDone } = {}) {
+/**
+ * "+ Add staff": the staff form in its own popup. onDone(worker) after saving. give (Staff page): the owner is then
+ * asked to send this person the link to their own days and salary (owner, 25 Dec 2026).
+ */
+export function openAddStaff(app, { rigId = null, type = 'operator', onDone, give = false } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Workers')); return null; }
     const sheet = openSheet({ title: 'Add staff', sub: 'Only the name is a must', ic: 'hard-hat' });
-    sheet.body.replaceChildren(staffForm(app, { rigId, type, onSaved: (w) => { sheet.close(); app?.showToast?.(`${workerLabel(w)} added`); onDone?.(w); } }));
+    sheet.body.replaceChildren(staffForm(app, { rigId, type, onSaved: (w) => { sheet.close(); onDone?.(w);
+        if (give && canGive()) openGiveApp(app, w.id, { added: true, onMore: () => openAddStaff(app, { rigId, type: w.type, onDone, give }) }); else app?.showToast?.(`${workerLabel(w)} added`);
+    } }));
     paintIcons();
     setTimeout(() => document.getElementById('sfNamenew')?.focus(), 80);
     return sheet;

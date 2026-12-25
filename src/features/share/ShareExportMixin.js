@@ -292,7 +292,6 @@ export class ShareExportMixin {
         const selectedCode = countrySelect?.value || this.defaultCountryCode || '+91';
         const parsed = this.parsePhoneWithCountryCode(phoneInput?.value || '', selectedCode);
         if (!this.waNumberOk(phoneInput, selectedCode)) return;
-        this.setDefaultCountryCode(parsed.countryCode);
 
         let waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
         if (parsed.localDigits.length >= parsed.meta.minLen) {

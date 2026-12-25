@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { drawUpiQr } from './upiQr.js';
+import { paintLook } from '../bill/billLook.js';
 import { openLogoCropper } from './logoCropper.js';
 
 export class BrandMixin {
@@ -226,6 +227,8 @@ export class BrandMixin {
             const drawn = drawUpiQr(qrCanvas, b);
             const qrCard = qrCanvas?.closest?.('.rcpt-qr-card');
             if (qrCard) qrCard.style.display = drawn ? '' : 'none';
+            const upiTitle = document.getElementById('rcptUpiTitle');
+            if (upiTitle) upiTitle.textContent = drawn ? 'Scan to pay by UPI' : 'UPI / GPay';
         } else {
             upiBox.style.display = 'none';
         }
@@ -233,6 +236,7 @@ export class BrandMixin {
         const hasLogo = Boolean(b.logoDataUrl);
         // Bill paper: the letterhead keeps the logo's own shape, and is centred when there is none.
         document.getElementById('printableBillCard')?.classList.toggle('has-logo', hasLogo);
+        paintLook(document.getElementById('printableBillCard'), b); // design and colour (Menu › Bill look)
         ['headerLogo', 'receiptLogo'].forEach(p => {
             const img = document.getElementById(`${p}Img`);
             const fb = document.getElementById(`${p}Fallback`);

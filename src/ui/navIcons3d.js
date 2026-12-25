@@ -1,5 +1,9 @@
 // Bottom bar: 3D-style icons (gradients, a darker "side", a soft shadow) in place of the line icons.
 // Static SVG, no user data. Each icon gets its own gradient ids.
+import { svg3d } from './icons3d.js';
+
+/** One picture per thing: Expenses is the same wallet as everywhere else (24 Dec 2026). */
+const SAME = { 'tab-expenses': 'wallet' };
 export const NAV_ART = {
     // Home (Dashboard, 19 Dec 2026): a house with a green roof and a small rising bar chart on its wall.
     'tab-home': (id) => `<defs>
@@ -83,6 +87,8 @@ export function applyNavIcons3d() {
         if (btn.classList.contains('b-nav-fab') || btn.dataset.tab === 'tab-brand') return; // Menu: icons3d 'menu' (main.js)
         const draw = NAV_ART[btn.dataset.tab];
         const slot = btn.querySelector('.b-nav-icon');
+        const same = SAME[btn.dataset.tab];
+        if (same && slot) { slot.classList.add('is-3d'); slot.innerHTML = svg3d(same, 26); return; }
         if (!draw || !slot) return;
         const id = `nav3d${++seq}`;
         slot.classList.add('is-3d');

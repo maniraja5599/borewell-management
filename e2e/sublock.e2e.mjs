@@ -111,7 +111,8 @@ await step('A2 bill screen banner says what is locked, with a Renew button (owne
 
 await step('A3 the quick menu has no locked page', async () => {
     const q = await app(() => [...document.querySelectorAll('#quickBar .qm-q')].map((b) => b.innerText.trim()));
-    check('A3 no Stock, Tools, Staff or Expenses in the quick menu', q.length > 1 && !q.some((t) => /^(Stock|Tools|Staff|Expenses)$/.test(t)), q);
+    check('A3 no Stock, Tools, Staff or Expenses in the quick menu', q.length > 1 && !q.some((t) => /^(Stock|Bits|Hammers|Staff|Expenses)$/.test(t)), q);
+    check('A3b no Expenses in the bottom bar', await app(() => !document.querySelector('.b-nav-item[data-tab="tab-expenses"]').getClientRects().length));
 });
 
 await step('A4 a new bill is refused with a clear message; nothing saved', async () => {

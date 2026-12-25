@@ -135,25 +135,29 @@ await step('B guided set-up', async () => {
     const asset = await app(() => (window.boreBillApp.loadFromStorage('borebill_assets', []) || [])[0] || null);
     check('M3 saved in the owner-only list: ₹42,00,000 + loan ₹85,000 SBI', asset?.values && Object.values(asset.values)[0]?.price === 4200000 && asset.loan?.amount === 85000 && asset.loan.bank === 'SBI', asset);
     const end = await sheetText();
-    check('B9 end: ready + skipped list', /is ready/.test(end) && /Rig vehicle · hour meter/.test(end) && /Compressor · hour meter/.test(end) && /Bike · number/.test(end) && /Water tanker · number/.test(end), end.slice(0, 400));
-    check('B9b support vehicle filled, not listed as skipped', !/Support vehicle · number/.test(end));
-    check('S9 skipped service listed (bike, tanker); answered ones (rig, support, compressor) not', /Bike · service/.test(end) && /Water tanker · service/.test(end) && !/Rig vehicle · service/.test(end) && !/Support vehicle · service/.test(end) && !/Compressor · service/.test(end), end.slice(0, 600));
+    const left = await app(() => Object.fromEntries([...document.querySelectorAll('.un-left .nr-row')].map((r) => [r.querySelector('b, strong')?.textContent.trim(), r.querySelector('small')?.textContent.trim()])));
+    check('B9 end: ready + one row for each vehicle with what is still to add', /is ready/.test(end) && /hour meter/.test(left['Rig vehicle']) && /hour meter/.test(left.Compressor) && /number/.test(left.Bike) && /number/.test(left['Water tanker']), left);
+    check('B9b support vehicle filled, its number not listed', !/number/.test(left['Support vehicle'] || ''), left);
+    const pics = await app(() => [...document.querySelectorAll('.un-left .nr-pic, .un-next .nr-pic')].map((x) => !!x.querySelector('svg, img')));
+    check('B9c every row has its picture', pics.length > 5 && pics.every(Boolean), pics);
+    check('B9d "What happens now": FC from today, services, EMI every month, readings every month', /What happens now/i.test(end) && /FC, Rig vehicle/.test(end) && /From today/.test(end) && /Lorry service, Rig vehicle/.test(end) && /Loan EMI ₹85,000/.test(end) && /Km and hours/.test(end) && /Every month/.test(end) && /You see it on the bell/.test(end), end.slice(0, 900));
+    check('S9 skipped service listed (bike, tanker); answered ones (rig, support, compressor) not', /service/.test(left.Bike) && /service/.test(left['Water tanker']) && !/service/.test(left['Rig vehicle']) && !/service/.test(left['Support vehicle']) && !/service/.test(left.Compressor), left);
     const svRig = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig')?.service || null);
     check('S10 rig service saved (last 60,000 km / 6,900 hrs)', svRig?.on && svRig.items[0].last?.at === 60000 && svRig.items[1].last?.at === 6900 && svRig.items[1].every === 250, svRig);
     const comp = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'compressor')?.service || null);
     check('S11 compressor: air filter, oil, separator + own Hydraulic oil by hrs', comp?.on && comp.items.length === 4 && comp.items.map((x) => x.key).slice(0, 3).join() === 'air,oil,separator' && comp.items[3].label === 'Hydraulic oil' && comp.items[3].meter === 'hrs', comp);
-    check('P5 skipped papers listed; answered ones (rig, bike) not', /Support vehicle · paper dates/.test(end) && /Water tanker · paper dates/.test(end) && !/Rig vehicle · paper dates/.test(end) && !/Bike · paper dates/.test(end), end.slice(0, 500));
+    check('P5 skipped papers listed; answered ones (rig, bike) not', /paper dates/.test(left['Support vehicle']) && /paper dates/.test(left['Water tanker']) && !/paper dates/.test(left['Rig vehicle']) && !/paper dates/.test(left.Bike), left);
     const rigRec = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).find((v) => v.type === 'rig') || null);
     check('P6 rig papers saved', JSON.stringify(rigRec.papers || []).includes(FC_DATE), rigRec.papers);
     await p.screenshot({ path: `${OUT}/B9-end.png` });
-    await clickBtn(/Add now/); await wait(300);
-    check('B10 "Add now" jumps to that question', /Rig vehicle/.test(await sheetText()) && (await val('unsRigNo')) === 'TN45AB 1234');
+    await app(() => [...document.querySelectorAll('.un-left .nr-row')].find((r) => /^Rig vehicle/.test(r.textContent.trim())).click()); await wait(300);
+    check('B10 a tap on the row asks only that vehicle', /Rig vehicle/.test(await sheetText()) && /Question 1 of 1/.test(await sheetText()) && (await val('unsRigNo')) === 'TN45AB 1234', (await sheetText()).slice(0, 120));
     await type('unsRigHrs', '7140');
     await clickBtn(/^Next$/); await wait(300);
-    // walk to the end again with Next
-    for (let i = 0; i < 24 && !/is ready|all set/.test(await sheetText()); i++) { await clickBtn(/^Next$/); await wait(250); }
+    // then back on the last page by itself
+    
     const end2 = await sheetText();
-    check('B11 the rig hour meter is no longer skipped', /is ready/.test(end2) && !/Rig vehicle · hour meter/.test(end2), end2.slice(0, 300));
+    check('B11 the rig hour meter is no longer listed', /is ready/.test(end2) && !(await app(() => [...document.querySelectorAll('.un-left .nr-row')].some((r) => /^Rig vehicle/.test(r.textContent.trim())))), end2.slice(0, 300));
     await pickChip('unsRemind', '3days');
     await clickBtn(/^Done$/); await wait(400);
     check('B12 Done closes the set-up', !(await app(() => !!document.querySelector('.tt-overlay'))));
@@ -238,17 +242,17 @@ await step('C reminder', async () => {
     await app(() => { const RealDate = Date; const t = new RealDate('2030-01-01T09:00:00').getTime(); window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; });
     await app(() => window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'))); await wait(300);
     const c = await card();
-    check('C2 later: "Finish rig set-up · 6 left" (bike no., compressor hrs, tanker no. + km, bike + tanker service; papers were answered by the Next walk)', /Finish rig set-up · 6 left/.test(c) && /\+3 more/.test(c), c);
+    check('C2 later: "Finish rig set-up · 8 left" (bike no., compressor hrs, tanker no. + km, support + tanker papers, bike + tanker service)', /Finish rig set-up · 8 left/.test(c) && /\+5 more/.test(c), c);
     await p.screenshot({ path: `${OUT}/C2-finish.png` });
     await app(() => [...document.querySelectorAll('#unitSetupCard button')].find((b) => /Continue/.test(b.textContent)).click()); await wait(400);
     const t = await sheetText();
-    check('C3 Continue asks only what is left (5 questions)', /Question 1 of 5/.test(t) && /Bike/.test(t), t.slice(0, 120));
+    check('C3 Continue asks only what is left (7 questions)', /Question 1 of 7/.test(t) && /Bike/.test(t), t.slice(0, 120));
     // phone back button (TWA = browser history back)
     const url0 = await app(() => location.href);
     await clickBtn(/^Skip/); await wait(300);
-    check('C4 Skip → question 2', /Question 2 of 5/.test(await sheetText()));
+    check('C4 Skip → question 2', /Question 2 of 7/.test(await sheetText()));
     await app(() => history.back()); await wait(400);
-    check('C5 phone back = Back: question 1 again', /Question 1 of 5/.test(await sheetText()) && /Bike/.test(await sheetText()), (await sheetText()).slice(0, 80));
+    check('C5 phone back = Back: question 1 again', /Question 1 of 7/.test(await sheetText()) && /Bike/.test(await sheetText()), (await sheetText()).slice(0, 80));
     await app(() => history.back()); await wait(400);
     check('C6 phone back on question 1 closes the set-up, app stays', !(await app(() => !!document.querySelector('.tt-overlay'))) && (await app(() => location.href)) === url0);
 });

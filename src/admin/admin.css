@@ -88,6 +88,11 @@ dialog.biz .act-row { justify-content: flex-start; gap: 8px; }
 /* messages stay above an open popup */
 .toast[popover] { inset: auto auto calc(92px + env(safe-area-inset-bottom)) 50%; margin: 0; border: 0; overflow: visible; }
 /* Message to users (noticesPage.js, 23 Dec 2026) */
+/* iPhone: a date box takes its own width and went past the card (owner, 25 Dec 2026). Every date box of the admin pages; the app has the same in notch.css. */
+@supports (-webkit-touch-callout: none) {
+    input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box; }
+    input[type="date"]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+}
 .nt-form { display: flex; flex-direction: column; gap: 14px; }
 .nt-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .nt-f > label, .nt-l { font-size: .85rem; font-weight: 700; color: #1e293b; }
@@ -218,3 +223,7 @@ dialog.biz .act-row { justify-content: flex-start; gap: 8px; }
 .tk-send { width: 100%; min-height: 52px; margin: 8px 0 10px; font-size: 1rem; }
 .tk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; } .tk-two .btn { min-height: 46px; } .tk-two .note { grid-column: 1 / -1; }
 .tk-seg.is-state { margin-top: 14px; }
+/* Expense names (0059) */
+.en-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.en-pics button { min-height: 76px; padding: 6px 2px; border: 1px solid #dfe6e2; border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 12px/1.2 Inter, sans-serif; color: #1e293b; cursor: pointer; }
+.en-pics button.on { border: 2px solid #15803d; background: #f0fdf4; }

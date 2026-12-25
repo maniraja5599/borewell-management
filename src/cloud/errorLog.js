@@ -10,7 +10,7 @@ const KEY = 'drillrig_errors_wait';
 const MAX = 10;               // different errors kept on the phone
 const SEND_MS = 60e3;         // together, not one call for each
 // Not a fault of the app: no signal, a closed share list, browser extensions, the browser's own notes.
-const NOISE = /ResizeObserver loop|^Script error|Failed to fetch|Load failed|NetworkError|network error|AbortError|aborted|timed? ?out|Importing a module script failed|dynamically imported module|extension:\/\/|NotAllowedError|Java object is gone|webkit\.messageHandlers/i;
+const NOISE = /ResizeObserver loop|^Script error|Failed to fetch|Load failed|NetworkError|network error|AbortError|aborted|timed? ?out|Failed to update a ServiceWorker|fetching the script|Importing a module script failed|dynamically imported module|extension:\/\/|NotAllowedError|Java object is gone|webkit\.messageHandlers/i;
 
 /** The error text without anything a person typed (pure). */
 export function cleanMessage(text) {
@@ -48,13 +48,13 @@ const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]
 const save = (l) => { try { if (l.length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY); } catch { /* full: skip */ } };
 
 /** Note an error the app caught itself. where = a short word for the part ("start: Money"). Never throws. */
-export function noteError(err, where = '') {
+export function noteError(err, where = '', at = {}) {
     try {
         const raw = [where, err?.name && err.name !== 'Error' && !String(err.message).startsWith(err.name) ? `${err.name}:` : '', err?.message ?? err].filter(Boolean).join(' ');
         if (!raw || NOISE.test(raw)) return;
         const message = cleanMessage(raw);
         if (!message) return;
-        const page = document.querySelector('.tab-panel.active')?.id?.replace('tab-', '') || '';
+        const page = at.page || document.querySelector('.tab-panel.active')?.id?.replace('tab-', '') || '';
         save(addError(read(), { message, place: placeOf(err?.stack, location.origin), page, version: String(APP_VERSION).slice(0, 20), os: osOf(navigator.userAgent) || '' }));
         if (ready) later();
     } catch { /* noting an error must never make another */ }
@@ -78,5 +78,5 @@ export function startErrorLog() { if (!ready) { ready = true; send(); } }
 /** First thing in main.js: anything nobody caught. */
 export function watchErrors() {
     window.addEventListener('error', (e) => { if (e.error || e.message) { if (e.filename && !e.filename.startsWith(location.origin)) return; noteError(e.error || { message: e.message, stack: `${e.filename}:${e.lineno}:${e.colno}` }); } });
-    window.addEventListener('unhandledrejection', (e) => { if (e.reason && (e.reason instanceof Error || typeof e.reason === 'string')) noteError(e.reason); });
+    window.addEventListener('unhandledrejection', (e) => { if (e.reason && (e.reason.message || typeof e.reason === 'string')) noteError(e.reason); });
 }

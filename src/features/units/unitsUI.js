@@ -28,7 +28,9 @@ import { RIG_TANK, WARN_PCTS, DEFAULT_WARN, cleanTank } from '../stock/dieselMat
 import { movedTank } from './movedSync.js';
 import { rigColor, rigSlot } from '../../ui/rigArt.js';
 import { isAgent } from '../hire/hireStore.js';
-import { COMP_COLOR_LIST, compColor } from '../../ui/compressorArt.js';
+import { COMP_COLOR_LIST, compColor, compSlot } from '../../ui/compressorArt.js';
+import { leftGroups, leftLine, whatNext } from './setupNext.js';
+import { rowBox, rowEl } from '../reminders/reminderRows.js';
 
 export const readVehicles = () => storage.getList(STORAGE_KEYS.vehicles) || [];
 function saveVehicles(app, list) {
@@ -461,23 +463,39 @@ export function openVehicleEditor(app, { rigId: firstRig, existing = null, prese
     paintFields();
 }
 
+/** A vehicle's own picture: the lorries in the rig's colour, the compressor in its colour, else the picture of its type. */
+function vehiclePic(cls, v, size, list = readVehicles()) {
+    if (v.type === 'rig' || v.type === 'support') return rigSlot(cls, v.rigId, size, v.type);
+    return v.type === 'compressor' ? compSlot(cls, v, size) : slot3d(cls, typeOf(v, list).ic, size) || slot3d(cls, 'support', size);
+}
+
+/** One vehicle with what is still to add, as a row. */
+const leftRow = (g) => ({ art: g.art, pic: g.v ? vehiclePic('nr-pic', g.v, 36) : null, title: g.title, sub: g.what.join(', ') });
+
 // ---------------------------------------------------------------------------------------------
 // Guided set-up: one question per screen. Each answer is saved when Next is tapped, so Back,
 // Skip or closing half-way never loses anything.
-export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
+export function openUnitSetup(app, rigId, { onlyMissing = false, only = null } = {}) {
     if (!isOwnerOrLocal()) return;
     const list0 = readVehicles();
     if (!unitOf(list0, rigId)) upsert(app, [makeUnit(rigId, { startedAt: new Date().toISOString() })]);
     let steps = setupSteps(readVehicles(), rigId, { onlyMissing });
     if (!steps.length) steps = setupSteps(readVehicles(), rigId);
+    if (only?.length) steps = [...only]; // one vehicle of the "still to add" list
     let idx = 0;
     const back = []; // indexes we came from
     let atEnd = false;
+    let fromEnd = false; // a question opened from the list on the last page: Back goes there
     const sheet = openSheet({
-        title: `Set up ${rigName(rigId)}`, sub: 'Not printed on bills', ic: 'list-checks',
+        title: `Set up ${rigName(rigId)}`, sub: 'Not printed on bills', ic: 'rig',
         // Phone back button = the Back button here; on the first question it closes.
-        onBack: () => { if (!back.length) return false; goBack(); return true; }
+        onBack: () => { if (!back.length && (atEnd || !fromEnd)) return false; goBack(); return true; }
     });
+
+    // The same height for every question: Next stays under the finger (owner, 25 Dec 2026).
+    sheet.body.closest('.tt-sheet')?.classList.add('is-setup');
+    // A finger phone: the keyboard opens only on a tap in a box, not by itself on every question.
+    const mouse = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
 
     // Keyboard: "next" goes to the next box; on the last box it works as Next, so the keyboard
     // never has to be closed to reach the button under it (phone check, 12 Dec 2026).
@@ -498,7 +516,8 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
     const setAnswers = (answers) => upsert(app, [makeUnit(rigId, { answers }, unit())]);
     const mine = () => vehiclesOf(list(), rigId);
 
-    function frame(q, sub, kids, { onNext }) {
+    /** pic: a vehicle, or the name of a picture. */
+    function frame(q, sub, kids, { onNext, pic = null }) {
         const prog = el('div', { class: 'un-prog' }, [
             el('div', { class: 'un-prog-row' }, [
                 el('span', { text: `Question ${idx + 1} of ${steps.length}` }),
@@ -507,17 +526,20 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             el('div', { class: 'un-bar' }, [el('i', { style: `width:${Math.round(((idx + 1) / steps.length) * 100)}%` })])
         ]);
         const foot = el('div', { class: 'un-foot' }, [
-            btn(back.length ? 'Back' : 'Close', { ic: back.length ? 'chevron-left' : 'x', onclick: () => (back.length ? goBack() : sheet.close()) }),
+            btn(back.length || fromEnd ? 'Back' : 'Close', { ic: back.length || fromEnd ? 'chevron-left' : 'x', onclick: goBack }),
             btn('Next', { kind: 'pri', ic: 'chevron-right', onclick: () => { if (onNext() !== false) go(idx + 1); } })
         ]);
-        sheet.body.replaceChildren(...[prog, el('h3', { class: 'un-q', text: q }), sub ? el('p', { class: 'un-qsub', text: sub }) : null, ...kids, foot].filter(Boolean));
+        const art = pic && (typeof pic === 'string' ? (pic === 'rig' || pic === 'support' ? rigSlot('un-q-pic', rigId, 52, pic) : slot3d('un-q-pic', pic, 52)) : vehiclePic('un-q-pic', pic, 52));
+        art?.setAttribute('aria-hidden', 'true');
+        sheet.body.replaceChildren(...[prog, el('div', { class: 'un-q-row' }, [art, el('h3', { class: 'un-q', text: q })]), sub ? el('p', { class: 'un-qsub', text: sub }) : null, ...kids, foot].filter(Boolean));
         sheet.scroller?.scrollTo?.({ top: 0 });
         paintIcons();
-        setTimeout(() => sheet.body.querySelector('input:not([type=radio]):not([type=checkbox])')?.focus?.(), 60);
+        if (mouse) setTimeout(() => sheet.body.querySelector('input:not([type=radio]):not([type=checkbox])')?.focus?.(), 60);
     }
 
     function go(next) {
         back.push(idx);
+        if (only) { if (next >= steps.length) { showEnd(); return; } idx = next; renderStep(); return; }
         // Vehicles added during the set-up get their papers question at the end.
         for (const v of paperVehicles(list(), rigId)) {
             const st = `papers:${v.id}`;
@@ -542,8 +564,9 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         renderStep();
     }
     function goBack() {
+        if (!back.length) { if (fromEnd && !atEnd) showEnd(); else sheet.close(); return; }
         atEnd = false;
-        idx = back.pop() ?? 0;
+        idx = back.pop();
         renderStep();
     }
 
@@ -558,6 +581,7 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             field('unsRigKm', meterLabel('km'), km, meterHint('km')),
             field('unsRigHrs', meterLabel('hrs'), hrs, 'Deck engine hours today')
         ], {
+            pic: 'rig',
             onNext: () => {
                 if (!rig && !no.value.trim() && !km.value.trim() && !hrs.value.trim()) return true; // nothing typed = skip
                 const res = makeVehicle({ rigId, type: 'rig', number: no.value, km: km.value, hrs: hrs.value }, { existing: rig, list: list() });
@@ -591,6 +615,7 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             chips('unsSup', [{ key: 'no', label: 'No' }, { key: '1', label: 'Yes, 1' }, { key: '2', label: 'Yes, 2' }], { value: pick, onChange: (k) => { pick = k; paint(); } }),
             blocks
         ], {
+            pic: 'support',
             onNext: () => {
                 if (!pick) return true; // not answered = skip
                 if (pick === 'no') return setAnswers({ support: 'no' });
@@ -650,6 +675,7 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { newBox.hidden = false; newName.focus(); } }, [icon('plus'), el('span', { text: 'New type' })]),
             newBox
         ], {
+            pic: 'bike',
             onNext: () => {
                 const recs = [];
                 for (const key of picked) {
@@ -680,6 +706,7 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             field('unsVNo', t.plate ? 'Vehicle number (optional)' : 'Number / serial (optional)', no),
             ...t.meters.map((m) => field(`unsV${m}`, meterLabel(m), ins[m], meterHint(m)))
         ], {
+            pic: v,
             onNext: () => {
                 const res = makeVehicle({ type: v.type, number: no.value, km: ins.km?.value, hrs: ins.hrs?.value }, { existing: v, list: list() });
                 if (res.error) { sheet.say(res.error); return false; }
@@ -693,7 +720,8 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         const v = mine().find((x) => x.id === id);
         if (!v) { go(idx + 1); return; }
         const boxes = paperBoxes(v, list(), 'unsP');
-        frame(`Papers · ${vehicleTitle(v, list())}${v.number ? ` · ${v.number}` : ''}`, 'Valid till date of each paper. Fill what you know — skip the rest. We remind you 15 days before.', [boxes.node], {
+        frame(`Papers · ${vehicleTitle(v, list())}${v.number ? ` · ${v.number}` : ''}`, 'Valid till date of each paper. Fill what you know, skip the rest. We remind you 15 days before.', [boxes.node], {
+            pic: v,
             onNext: () => {
                 const r = savePaperBoxes(app, v, boxes.read());
                 if (r.error) { sheet.say(r.error); return false; }
@@ -709,6 +737,7 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         const boxes = serviceBoxes(v, list(), 'unsS');
         const t = typeOf(v, list());
         frame(`Service · ${vehicleTitle(v, list())}`, t.meters.length > 1 ? 'Remind you when a service is near? It has 2 meters, so 2 services.' : 'Remind you when a service is near? Use what your mechanic says.', [boxes.node], {
+            pic: v,
             onNext: () => {
                 const r = boxes.read();
                 if (!r) return true; // Yes / No not picked = skip
@@ -722,24 +751,26 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
     // --- question: how often to ask the meter readings (phase 1c; owner: month by default)
     function stepReadings() {
         let how = unit()?.answers?.readings || 'month';
-        const names = serviceVehicles(list(), rigId).map((v) => `${vehicleTitle(v, list())} · ${typeOf(v, list()).meters.join(' + ')}`);
+        const names = serviceVehicles(list(), rigId).map((v) => [v, `${vehicleTitle(v, list())} · ${typeOf(v, list()).meters.join(' + ')}`]);
         frame('How often should we ask for meter readings?', 'One small screen asks km / hrs of all vehicles together. Service reminders need these.', [
             chips('unsRead', [{ key: 'week', label: 'Every week' }, { key: 'month', label: 'Every month' }, { key: 'off', label: 'Don\'t ask' }], { value: how, onChange: (k) => { how = k; } }),
-            el('div', { class: 'tt-card un-mini' }, names.map((n) => el('span', { class: 'un-qsub', text: n }))),
+            el('div', { class: 'tt-card un-mini' }, names.map(([v, n]) => el('span', { class: 'un-qsub un-pic-line' }, [vehiclePic('un-line-pic', v, 26), el('span', { text: n })]))),
             el('p', { class: 'un-qsub', text: 'Busy at a site? "Later" on the card asks again next day. Update any time from Menu → Rigs & vehicles.' })
-        ], { onNext: () => setAnswers({ readings: how }) });
+        ], { pic: 'gauge', onNext: () => setAnswers({ readings: how }) });
     }
 
     // --- 1e questions (owner only): what was paid for each vehicle; loan EMI reminder
     function stepValue() {
         const b = valueBoxes(rigId, 'unsM');
         frame('What did you pay for each vehicle?', 'Optional. Only you (owner) see this. Used later for net profit and "rig paid back".', [b.node], {
+            pic: 'indian-rupee',
             onNext: () => { const r = saveValues(app, rigId, b.read()); if (r.error) { sheet.say(r.error); return false; } return true; }
         });
     }
     function stepLoan() {
         const b = loanBoxes(rigId, 'unsL');
         frame('Is there a loan on this rig?', 'Only a reminder before the EMI date. No interest or months asked. Only you see this.', [b.node], {
+            pic: 'landmark',
             onNext: () => {
                 const typed = b.read();
                 if (!typed) return true; // not answered = skip
@@ -764,19 +795,14 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
         else stepVehicle(s);
     }
 
-    // --- the end: what was skipped, and when to remind
+    // --- the end (owner, 25 Dec 2026): what happens from now on, when and how; then what is still to add
     function showEnd() {
         atEnd = true;
+        sheet.say('');
         const left = missingItems(list(), rigId);
+        const groups = leftGroups(list(), rigId);
         let remind = '3days';
-        const jump = (step) => {
-            const i = setupSteps(list(), rigId).indexOf(step);
-            steps = setupSteps(list(), rigId);
-            back.push(idx);
-            idx = Math.max(0, i);
-            atEnd = false;
-            renderStep();
-        };
+        const jump = (g) => { only = steps = [...g.steps]; back.length = 0; idx = 0; atEnd = false; fromEnd = true; renderStep(); };
         const done = () => {
             const today = todayYmd();
             const patch = left.length ? { remindAt: remindDate(remind, today), remindOff: remind === 'off' } : { remindAt: null, remindOff: false };
@@ -784,20 +810,29 @@ export function openUnitSetup(app, rigId, { onlyMissing = false } = {}) {
             sheet.close();
             app?.showToast?.(left.length ? (remind === 'off' ? 'Saved. Finish it any time from Menu → Rigs & vehicles.' : 'Saved. We will remind you to finish.') : `${rigName(rigId)} is all set`);
         };
+        const next = whatNext(list(), assetOf(readAssets(), rigId), rigId, todayYmd());
+        const phone = el('div', { class: 'un-phone' });
+        const paintPhone = () => { const r = app?.phoneAlertRow?.(paintPhone); phone.replaceChildren(...(r ? [r] : [])); paintIcons(); };
+        const foot = el('div', { class: 'un-foot' }, [
+            btn(back.length ? 'Back' : 'Close', { ic: back.length ? 'chevron-left' : 'x', onclick: () => goBack() }),
+            btn('Done', { kind: 'pri', ic: 'check', onclick: done })
+        ]);
         sheet.body.replaceChildren(...[
-            el('div', { class: 'un-done' }, [icon('circle-check', 'un-done-ic'), el('h3', { class: 'un-q', text: left.length ? `${rigName(rigId)} is ready` : `${rigName(rigId)} is all set` })]),
-            el('p', { class: 'un-qsub', text: left.length ? 'Bills work as before. You skipped these — add them any time:' : 'Everything is filled. Change it any time from Menu → Rigs & vehicles.' }),
-            left.length ? el('div', { class: 'tt-card un-left' }, [
-                label('Skipped', left.length),
-                ...left.map((m) => el('button', { type: 'button', class: 'un-left-row', onclick: () => jump(m.step) }, [el('span', { text: m.text }), el('b', { text: 'Add now' }), icon('chevron-right')]))
-            ]) : null,
+            el('div', { class: 'un-q-row' }, [rigSlot('un-q-pic', rigId, 52), el('h3', { class: 'un-q', text: left.length ? `${rigName(rigId)} is ready` : `${rigName(rigId)} is all set` })]),
+            el('p', { class: 'un-qsub', text: 'Bills work as before. Change this any time: Menu, Rigs & vehicles.' }),
+            label('What happens now'),
+            next.length ? rowBox(next.map((r) => rowEl(r.v ? { ...r, pic: r.v.type === 'compressor' ? vehiclePic('nr-pic', r.v, 36) : null } : r)), 'un-next')
+                : el('p', { class: 'tt-empty', text: 'No reminder yet. Add a paper date or a service below, and we remind you in time.' }),
+            next.length ? rowBox([rowEl({ art: 'bell', title: 'You see it on the bell', sub: 'On top of the app and on Home, on the day it starts. One tap when it is done.' })], 'un-how') : null,
+            next.length ? phone : null,
+            groups.length ? label('Still to add', groups.length) : null,
+            groups.length ? rowBox(groups.map((g) => rowEl({ ...leftRow(g), chip: 'Add', tone: 'green' }, () => jump(g))), 'un-left') : null,
             left.length ? el('span', { class: 'tt-mini', text: 'Remind me to finish' }) : null,
             left.length ? chips('unsRemind', [{ key: 'tomorrow', label: 'Tomorrow' }, { key: '3days', label: 'In 3 days' }, { key: 'week', label: 'Next week' }, { key: 'off', label: 'Don\'t remind' }], { value: remind, onChange: (k) => { remind = k; } }) : null,
-            el('div', { class: 'un-foot' }, [
-                btn('Back', { ic: 'chevron-left', onclick: () => goBack() }),
-                btn('Done', { kind: 'pri', ic: 'check', onclick: done })
-            ])
+            foot
         ].filter(Boolean));
+        sheet.scroller?.scrollTo?.({ top: 0 });
+        paintPhone();
         paintIcons();
     }
 
@@ -839,6 +874,15 @@ export function initUnits(app) {
             : !st.started ? 'New · Add your rig\'s vehicles'
             : multi && st.items.length > 1 ? `Finish set-up · ${st.items.length} rigs left`
                 : multi ? `Finish ${first.rig.name} set-up · ${first.card.left.length} left` : `Finish rig set-up · ${first.card.left.length} left`;
+        // The row on the Notifications page: what is missing, vehicle by vehicle, and why (owner, 25 Dec 2026).
+        const why = 'Add these, then we remind you before a paper ends or a service is due.';
+        const all = readVehicles();
+        const groups = leftGroups(all, first.rig.id);
+        card.ntRow = !st.started ? { title: 'Add your rig\'s vehicles', sub: 'Then we remind you of papers, service and EMI', art: 'rig', chip: '1 minute' }
+            : st.items.length > 1 ? { title: `${st.items.length} rigs: details to add`, sub: st.items.slice(0, 2).map((x) => `${x.rig.name}: ${x.card.left.length}`).join(', ') + (st.items.length > 2 ? `, +${st.items.length - 2} more` : ''), art: 'rig', chip: 'To add', why,
+                list: st.items.map((x) => ({ title: x.rig.name, sub: leftLine(leftGroups(all, x.rig.id)), art: 'rig', pic: rigSlot('nr-pic', x.rig, 36), chip: `${x.card.left.length} left`, go: () => openUnitSetup(app, x.rig.id, { onlyMissing: true }) })) }
+                : { title: multi ? `${first.rig.name}: details to add` : 'Rig details to add', sub: leftLine(groups), art: 'rig', chip: `${first.card.left.length} left`, why,
+                    list: groups.map((g) => ({ ...leftRow(g), chip: 'Add', tone: 'green', go: () => openUnitSetup(app, first.rig.id, { only: g.steps }) })) };
         const sub = onlyPapers ? 'Insurance, road tax, FC, PUC, permit. We remind you 15 days before. Not printed on bills.'
             : !st.started ? 'Rig number, support vehicle, bike, compressor and meters. About 1 minute. Not printed on bills.'
             : (multi ? st.items.slice(0, 2) : st.items).map((x) => (multi ? `${x.rig.name}: ${x.card.left.length} left`

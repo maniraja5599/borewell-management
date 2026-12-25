@@ -35,7 +35,7 @@ beforeAll(async () => {
         create schema net; create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ select 1::bigint $$;`);
     for (const [i, u] of [ADM, OWN, OTHER].entries()) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `u${i}@x.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0043_admin_business_details.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0043_admin_business_details.sql', '0060_admin_bill_look.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     await as(OTHER);
     otherCo = (await rows(`select * from public.drillrig_my_company('Other', 'OT')`))[0].company_id;
@@ -46,7 +46,7 @@ beforeAll(async () => {
     r2 = (await rpc('drillrig_save_rig', `$1, null, 'Rig 2', 'BB'`, [co])).id;
     const rig = { 1: r1, 2: r2 };
     const res = await rpc('drillrig_push', '$1,$2::jsonb', [co, JSON.stringify([
-        { kind: 'setting', id: 'brand', data: { companyName: 'Sri Borewells', phones: '9000000000', logoDataUrl: 'data:x' + 'y'.repeat(400000), upiId: 'secret@upi' } },
+        { kind: 'setting', id: 'brand', data: { companyName: 'Sri Borewells', phones: '9000000000', logoDataUrl: 'data:x' + 'y'.repeat(400000), upiId: 'secret@upi', billLook: 'book', billColor: 'red' } },
         { kind: 'worker', id: 'w1', rig_id: r1, data: { id: 'w1', name: 'Murugan', type: 'operator', salary: 30000, rigId: r1 } },
         { kind: 'worker', id: 'w2', rig_id: r1, data: { id: 'w2', name: 'Selvam', type: 'helper', status: 'left', rigId: r1 } },
         { kind: 'tool', id: 't1', rig_id: r1, data: { id: 't1', tool: 'hammer', size: '6.5', brand: 'Mission', price: 90000 } },
@@ -101,7 +101,7 @@ describe('0043 admin: one business in full', () => {
         const f = await rpc('drillrig_admin_bill_full', `$1, 'b1'`, [co]);
         expect(f).toMatchObject({ rig: 'Rig 1', made_by: 'u1@x.com', total: 60000, paid: 20000, due: 40000, day: today, deleted: false, company: 'Sri' });
         expect(f.names).toEqual({ workers: { w1: 'Murugan', w2: 'Selvam' }, tools: { t1: { tool: 'hammer', size: '6.5', code: null, brand: 'Mission' }, t2: { tool: 'bit', size: null, code: 'KB-7', brand: null } } });
-        expect(f.brand).toEqual({ companyName: 'Sri Borewells', phones: '9000000000' });
+        expect(f.brand).toEqual({ companyName: 'Sri Borewells', phones: '9000000000', billLook: 'book', billColor: 'red' }); // the look since 0060
         expect((await rpc('drillrig_admin_bill_full', `$1, 'b3'`, [co])).names).toEqual({ workers: {}, tools: {} });
         await expect(rpc('drillrig_admin_bill_full', `$1, 'x1'`, [co])).rejects.toThrow(/bill not found/); // another business's bill
     });

@@ -1,0 +1,22 @@
+// The app finds problems that give no error (owner, 25 Dec 2026; src/cloud/appHealth.js). They wait on the phone
+// (drillrig_errors_wait) and go to the super admin's "App errors" after sign-in.
+import { startHarness, wait } from './harness.mjs';
+const { p, app, freshCompany, finish, check } = await startHarness('health');
+await p.setViewport({ width: 411, height: 891, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await freshCompany();
+const list = () => app(() => JSON.parse(localStorage.getItem('drillrig_errors_wait') || '[]').map((e) => `${e.page}: ${e.message}`));
+check('a normal open notes nothing', !(await list()).some((x) => /closed|stuck|Popup|wider|missing/.test(x)), await list());
+await app(() => localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now(), page: 'brand' })));
+await p.evaluateOnNewDocument(() => { if (!localStorage.getItem('drillrig_open_beat')) localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now(), page: 'brand' })); });
+await p.reload({ waitUntil: 'networkidle0' }); await wait(800);
+await app(() => { const i = new Image(); i.src = '/no-such-picture-12345678.png'; document.body.append(i); }); // 404 or the app page itself (preview)
+await app(() => new Promise((r) => { setTimeout(() => { const t = performance.now(); while (performance.now() - t < 3300); setTimeout(r, 50); }, 10); }));
+await app(() => window.boreBillApp.openHelp()); await wait(500);
+await app(() => { const o = document.querySelector('.tm-overlay'); o.style.setProperty('bottom', '300px', 'important'); });
+await wait(14500);
+const l = await list();
+check('closed by itself, with the page where it was', l.includes('brand: App closed by itself'), l);
+check('a stuck screen', l.some((x) => /Screen was stuck for 3 to 8 seconds/.test(x)), l);
+check('a popup with the page bright below it', l.some((x) => /Popup: the page shows bright/.test(x)), l);
+check('each one once', new Set(l).size === l.length, l);
+await finish();

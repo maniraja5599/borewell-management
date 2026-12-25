@@ -93,8 +93,8 @@ await step('C1 Add purchase › Other items tab', async () => {
     await app(() => window.boreBillApp.openStock()); await wait(300);
     await clickIn(/^Add purchase$/); await wait(300);
     const tabs = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].map((x) => x.textContent));
-    check('C1a tabs: Pipes · Other items · Bit / hammer · Diesel', JSON.stringify(tabs) === JSON.stringify(['Pipes', 'Other items', 'Bit / hammer', 'Diesel']), tabs);
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Other items').click()); await wait(300);
+    check('C1a tabs with pictures: Pipes · Bit · Hammer · Diesel · Other', JSON.stringify(tabs) === JSON.stringify(['Pipes', 'Bit', 'Hammer', 'Diesel', 'Other']), tabs);
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Other').click()); await wait(300);
     await clickIn(/^End cap$/); await wait(200);
     const t = await top();
     check('C1b first time: "HOW MANY END CAPS ARE ON THE RIG NOW?", no Cancel', /HOW MANY END CAPS ARE ON THE RIG NOW\?/.test(t) && !/Cancel/.test(t), t.slice(0, 300));
@@ -108,7 +108,7 @@ await step('C1 Add purchase › Other items tab', async () => {
     const t3 = await top();
     check('C1d bought 5 × ₹300 = ₹1,500 shown', /HOW MANY END CAPS BOUGHT\?/.test(t3) && /5 × ₹300 = ₹1,500/.test(t3), t3.slice(0, 400));
     const probs = await popupProblems('Add purchase · Other items');
-    check('C1e nothing overlapping (4 tabs)', probs.length === 0, probs);
+    check('C1e nothing overlapping (5 tabs)', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/items-tab.png` });
     await clickIn(/^Save stock$/); await wait(400);
     await closeAll();
@@ -149,13 +149,13 @@ await step('C2 ✏️ / 🗑 on an Other items entry', async () => {
     check('C2d 🗑 asks, then deletes: End cap 10', confirmed && /End cap 10\b/.test(await cardText(/Other items/)), await cardText(/Other items/));
 });
 
-await step('D1 Bit / hammer purchase: one Save (bottom "Save bill"), ✕ in the head', async () => {
+await step('D1 Bit purchase: one Save at the bottom, ✕ in the head', async () => {
     await closeAll();
     await app(() => window.boreBillApp.openStock()); await wait(300);
     await clickIn(/^Add purchase$/); await wait(300);
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Bit / hammer').click()); await wait(400);
-    const r = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { head: !!s.querySelector('.tt-head-save'), close: !!s.querySelector('.tt-head .is-close'), bottom: [...s.querySelectorAll('button')].some((b) => /Save bill/.test(b.innerText)), title: s.querySelector('h2')?.textContent }; });
-    check('D1a "New purchase": no Save in the head, ✕ there, "Save bill" at the bottom', r.title === 'New purchase' && !r.head && r.close && r.bottom, r);
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Bit').click()); await wait(400);
+    const r = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { head: !!s.querySelector('.tt-head-save'), close: !!s.querySelector('.tt-head .is-close'), bottom: [...s.querySelectorAll('button')].filter((b) => /^\s*Save/.test(b.innerText)).length === 1, title: s.querySelector('h2')?.textContent }; });
+    check('D1a "New purchase": no Save in the head, ✕ there, one Save at the bottom', r.title === 'New purchase' && !r.head && r.close && r.bottom, r);
     await p.screenshot({ path: `${OUT}/buybill.png` });
 });
 

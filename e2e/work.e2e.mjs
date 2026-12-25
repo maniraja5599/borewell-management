@@ -23,7 +23,7 @@ const meter = async (v) => {
     }, v);
     await wait(120);
 };
-const res = () => app(() => { const r = document.querySelector('.tt-sheet .wk-res'); return r ? { t: r.innerText.replace(/\s+/g, ' '), c: r.className } : null; });
+const res = () => app(() => { const r = document.querySelector('.tt-sheet .wk-res'); return r ? { t: r.innerText.replace(/\s+/g, ' '), c: r.className, s: r.dataset.speed || '', bg: getComputedStyle(r).backgroundColor } : null; });
 const next = async () => { await app(() => [...document.querySelectorAll('.tt-sheet .wk-next')].pop().click()); await wait(250); };
 const btnText = (re) => app((src) => { const b = [...document.querySelectorAll('.tt-sheet .tt-btn')].find((x) => new RegExp(src).test(x.innerText)); if (b) b.click(); return !!b; }, re.source);
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
@@ -74,6 +74,9 @@ await step('W3 keypad 1254.5 → 6 hrs · 100 ft/hr; less than start → red, Ne
     await meter('1254.5');
     let r = await res();
     check('W3a 600 ft in 6 hrs = 100 ft/hr', /6 hrs · 100 ft\/hr/.test(r?.t), r);
+    // Only the colour changes (owner, 25 Dec 2026): 80 and more green, 60 to 79 orange, under 60 red
+    const tones = []; for (const v of ['1256', '1256.1', '1258.5', '1258.7', '1254.5']) { await meter(v); const x = await res(); tones.push([x.t, x.s, x.bg]); }
+    check('W3a2 80 green, 79 orange, 60 orange, 59 red, 100 green again; three colours, same words', tones.map((x) => x[1]).join() === 'good,slow,slow,low,good' && new Set(tones.map((x) => x[2])).size === 3 && tones.every((x) => /^[\d.]+ hrs · \d+ ft\/hr$/.test(x[0].trim())), tones);
     await meter('1240');
     r = await res();
     const dis = await app(() => document.querySelector('.tt-sheet .wk-next').disabled);
@@ -358,7 +361,7 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.wl-month').click()); await wait(700);
     const m = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); const pp = s.querySelector('.wr-paper'); return { title: s.querySelector('h2')?.textContent, month: s.querySelector('.wr-mname')?.textContent, paper: pp?.innerText || '', w: pp?.offsetWidth }; });
     const mon = new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' });
-    check('W12g month report: this month, table with bill no + depth + pipes + amount + balance, totals', m.title === 'Month report' && m.month === mon && m.w === 980 && /#SM-201/.test(m.paper) && /40 \/ 20/.test(m.paper) && /₹36,400/.test(m.paper) && /Total · \d+ bores?/.test(m.paper) && /Pipes used/i.test(m.paper) && /Operators/i.test(m.paper) && /Bits & hammers/i.test(m.paper), { title: m.title, month: m.month, w: m.w, t: m.paper.slice(0, 900) });
+    check('W12g month report: this month, table with bill no + depth + pipes + amount + balance, totals', m.title === 'Month report' && m.month === mon && m.w === 980 && /#SM-201/.test(m.paper) && /40 \/ 20/.test(m.paper) && /₹36,400/.test(m.paper) && /Total · \d+ bores?/.test(m.paper) && /Pipes used/i.test(m.paper) && /Operators/i.test(m.paper) && /\bBits\b/i.test(m.paper) && /\bHammers\b/i.test(m.paper) && !/Bits (&|and) hammers/i.test(m.paper), { title: m.title, month: m.month, w: m.w, t: m.paper.slice(0, 900) });
     await p.screenshot({ path: `${OUT}/w12-month-report.png` });
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.wr-prev').click()); await wait(400);
     const prev = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.wr-mname')?.textContent);

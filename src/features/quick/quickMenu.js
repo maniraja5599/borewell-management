@@ -1,6 +1,6 @@
 // Quick menu (owner, 23 Dec 2026, canvas "Quick menu bar and messages", picks A and A):
 //   Home          the bar is always there under the top bar: pages this person uses most + Edit
-//   other pages   the ⊞ button in the top bar slides the same bar down; a tap anywhere else puts it back
+//   other pages   no bar: the button in the top bar is Find since 25 Dec 2026 (features/find)
 //   Edit          show / hide, order, "Most used first"; only on this phone, only for this person
 //   a wish or message from DrillRig: one line above the bar until it is closed (server: SQL 0046)
 // The pages come from the Menu tiles (menuTiles.js), so permissions and names are the same everywhere.
@@ -34,13 +34,10 @@ const pic = (ic, size) => { const s = el('span', { class: 'qm-ic', 'aria-hidden'
 
 export function initQuickMenu(app) {
     const wrap = document.getElementById('appTopHeaderWrap');
-    const btn = document.getElementById('headerDashboardBtn');
-    if (!wrap || !btn || !app) return;
+    if (!wrap || !app) return;
     const wish = el('div', { class: 'qm-wish', id: 'quickWish', role: 'status', hidden: true });
     const bar = el('nav', { class: 'qm-bar', id: 'quickBar', 'aria-label': 'Quick menu', hidden: true });
     wrap.querySelector('.app-header').after(wish, bar);
-    btn.setAttribute('aria-controls', 'quickBar');
-    let down = false; // slid down by ⊞ on a page that is not Home
     let shown = null; // names in the bar now: the order changes on the next visit to Home, never under a finger
 
     const tab = () => document.querySelector('.tab-panel.active')?.id || '';
@@ -48,7 +45,7 @@ export function initQuickMenu(app) {
         const list = (app.menuPages?.() || []).map((p) => ({ name: p.title, ic: p.ic, open: p.open }));
         if (FEATURES.pipeStock && can('stock') && !isAgent(app)) { // an agent has no bits and hammers
             const at = list.findIndex((p) => p.name === 'Stock');
-            list.splice(at < 0 ? list.length : at + 1, 0, { name: 'Tools', ic: 'hammer', open: () => { noteOpen('Tools'); openTools(app); } });
+            list.splice(at < 0 ? list.length : at + 1, 0, ...[['Bits', 'drill', 'bit'], ['Hammers', 'hammer', 'hammer']].map(([name, ic, kind]) => ({ name, ic, open: () => { noteOpen(name); openTools(app, { kind }); } })));
         }
         return list;
     };
@@ -58,30 +55,16 @@ export function initQuickMenu(app) {
         const by = new Map(list.map((p) => [p.name, p]));
         if (fresh || !shown) shown = split(read(), list.map((p) => p.name)).bar;
         const now = shown.filter((n) => by.has(n));
-        bar.replaceChildren(...now.map((n) => el('button', { type: 'button', class: 'qm-q', 'data-page': n, onclick: () => { slide(false); by.get(n).open(); } }, [pic(by.get(n).ic, 30), el('span', { text: n })])),
-            el('button', { type: 'button', class: 'qm-q is-edit', id: 'quickEdit', onclick: () => { slide(false); openEdit(); } }, [el('span', { class: 'qm-ic', 'aria-hidden': 'true' }, [el('i', { class: 'qm-pen' }, [icon('pencil')])]), el('span', { text: 'Edit' })]));
+        bar.replaceChildren(...now.map((n) => el('button', { type: 'button', class: 'qm-q', 'data-page': n, onclick: () => by.get(n).open() }, [pic(by.get(n).ic, 30), el('span', { text: n })])),
+            el('button', { type: 'button', class: 'qm-q is-edit', id: 'quickEdit', onclick: () => openEdit() }, [el('span', { class: 'qm-ic', 'aria-hidden': 'true' }, [el('i', { class: 'qm-pen' }, [icon('pencil')])]), el('span', { text: 'Edit' })]));
         paintIcons();
         return list.length > 0;
     }
     function paint(fresh = false) {
-        const home = tab() === 'tab-home';
         const some = paintBar(fresh);
-        btn.hidden = !some;
-        if (home) down = false;
-        bar.hidden = !some || !(home || down);
-        bar.classList.toggle('is-over', !home); // over the page, so nothing on it jumps
-        btn.classList.toggle('is-on', down);
-        btn.setAttribute('aria-expanded', String(!bar.hidden));
-        const t = home ? 'Quick menu: choose what is in the bar' : down ? 'Close the quick menu' : 'Quick menu';
-        btn.setAttribute('aria-label', t); btn.title = t;
-        btn.replaceChildren(icon(down ? 'x' : 'layout-grid', 'icon-xs'));
-        paintIcons();
+        bar.hidden = !some || tab() !== 'tab-home';
         paintWish();
     }
-    function slide(on) { if (down === on) return; down = on; paint(on); }
-    btn.addEventListener('click', (e) => { e.preventDefault(); if (tab() === 'tab-home') openEdit(); else slide(!down); });
-    document.addEventListener('click', (e) => { if (down && !bar.contains(e.target) && !btn.contains(e.target)) slide(false); }, true);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && down) slide(false); });
 
     // ── Edit ──
     function openEdit() {
@@ -133,7 +116,7 @@ export function initQuickMenu(app) {
     }
 
     const orig = app.switchTab.bind(app);
-    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); try { down = false; paint(tabId === 'tab-home'); } catch (e) { console.error('Quick menu:', e); } return r; };
+    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); try { paint(tabId === 'tab-home'); } catch (e) { console.error('Quick menu:', e); } return r; };
     window.addEventListener('drillrig:menu-pages', () => { try { paint(); } catch { /* ignore */ } }); // other permissions, first dealer …
     onAccessChange(() => { shown = null; setTimeout(fetchNotice, 1500); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fetchNotice(); });

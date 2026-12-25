@@ -1,11 +1,12 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
-import { isViewer } from '../cloud/access.js';
+import { can, isViewer } from '../cloud/access.js';
 import { pageScrollTo } from './pageScroll.js';
 import { svg3d } from './icons3d.js';
 import { STORAGE_KEYS, storage } from '../data/storage.js';
 import { I18N_DICTIONARY } from '../i18n/dictionary.js';
 import { toastIconKind, toastIcon3dSvg } from './toastIcons3d.js';
 import { addToast, dropToast, toastBox } from './toastPlace.js';
+import { drawIcons } from './icon.js';
 
 export class ShellMixin {
     applyLanguage(lang) {
@@ -30,6 +31,7 @@ export class ShellMixin {
 
     switchTab(tabId, persist = true, scroll = true) {
         if (isViewer() && (tabId === 'tab-bill' || tabId === 'tab-rates')) tabId = 'tab-home'; // view only: nothing to make here
+        if (tabId === 'tab-expenses' && !can('expenses')) tabId = 'tab-brand';
         // Leaving Rates with the editor open: drop the unsaved draft first, so the
         // brand save below never writes draft rates to storage (and the cloud).
         if (tabId !== 'tab-rates' && this.isRateStudioOpen()) {
@@ -41,9 +43,9 @@ export class ShellMixin {
         document.querySelectorAll('.tab-panel').forEach(p => {
             p.classList.toggle('active', p.id === tabId);
         });
-        // Rates has its own button in the bottom bar now; without one, Menu stays highlighted there.
+        // Rates and Customers are Menu tiles (Expenses took the place of Rates in the bar, 24 Dec 2026): Menu is highlighted there.
         const hasOwnButton = !!document.querySelector(`.b-nav-item[data-tab="${tabId}"]`);
-        const navTab = (tabId === 'tab-rates' || tabId === 'tab-customers') && !hasOwnButton ? 'tab-brand' : tabId; // Customers: a Menu tile (19 Dec 2026)
+        const navTab = (tabId === 'tab-rates' || tabId === 'tab-customers') && !hasOwnButton ? 'tab-brand' : tabId;
         document.querySelectorAll('.b-nav-item').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === navTab);
         });
@@ -69,9 +71,7 @@ export class ShellMixin {
                 this.switchSettingsView('menu');
             }
             this.syncCasingNamesUI();
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                try { window.lucide.createIcons(); } catch (_) {}
-            }
+            drawIcons();
             // Smooth glance animation for segmented tabs scroll
             setTimeout(() => {
                 const segNav = document.querySelector('.settings-nav-segmented');

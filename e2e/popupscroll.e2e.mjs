@@ -16,7 +16,7 @@ await p.setViewport({ width: 411, height: 760, deviceScaleFactor: 1, isMobile: f
 await freshCompany();
 await step('PS1 no popup → the page is not locked, on every tab', async () => {
     await app(() => document.querySelectorAll('.sw-overlay, .tt-overlay').forEach((o) => o.remove()));
-    for (const t of ['tab-bill', 'tab-history', 'tab-customers', 'tab-rates', 'tab-brand']) {
+    for (const t of ['tab-bill', 'tab-history', 'tab-customers', 'tab-expenses', 'tab-rates', 'tab-brand']) {
         await tab(t); await wait(500);
         const s = await state();
         check(`PS1 ${t}: lock only when a popup shows`, s.lock === s.open && !s.lock, s);

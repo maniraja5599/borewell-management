@@ -9,11 +9,15 @@ import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { versionLabel } from '../../config/version.js';
 import { buildComingSoonTicker } from '../settings/comingSoon.js';
 import { pendingJoinCode } from '../team/joinLink.js';
+import { myPages } from '../mywork/myWork.js';
 import { svg3d } from '../../ui/icons3d.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
 export const SIGNIN_GATE_SKIP_KEY = 'drillrig_signin_gate_skip';
+
+/** Browser tests and ?test=1: the app without signing in. */
+export const signInSkipped = () => { try { return localStorage.getItem(SIGNIN_GATE_SKIP_KEY) === '1'; } catch { return false; } };
 
 /** True when this phone has a saved Supabase session (works offline, no network call). */
 export function hasStoredSession() {
@@ -33,6 +37,7 @@ function el(tag, attrs = {}, children = []) {
         if (v == null || v === false) continue;
         if (k === 'text') n.textContent = v;
         else if (k === 'class') n.className = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
         else n.setAttribute(k, v === true ? '' : v);
     }
     for (const c of [].concat(children)) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(String(c)));
@@ -437,7 +442,7 @@ export function initSignInGate(app) {
     try {
         if (isLocalTestHost(location.hostname) && new URLSearchParams(location.search).get('test') === '1') localStorage.setItem(SIGNIN_GATE_SKIP_KEY, '1');
     } catch { /* ignore */ }
-    try { if (localStorage.getItem(SIGNIN_GATE_SKIP_KEY) === '1') return; } catch { /* ignore */ }
+    if (signInSkipped()) return;
 
     let gate = null;
     let slot = null;
@@ -528,6 +533,7 @@ export function initSignInGate(app) {
                     bills > 0 ? el('p', { class: 'sg-local' }, [icon3('check'), el('span', { text: bills === 1 ? 'The 1 bill on this phone stays here and is backed up to your account after you sign in.' : `The ${bills} bills on this phone stay here and are backed up to your account after you sign in.` })]) : null,
                     slot,
                     msg,
+                    myPages().length ? el('button', { type: 'button', class: 'tt-btn tt-wide sg-mywork', text: `Open My work (${myPages()[0].name})`, onclick: () => { location.href = location.pathname; } }) : null,
                     el('p', { class: 'sg-offline-note' }, [icon3('wifi'), el('span', { text: 'After the first sign-in, DrillRig works without internet.' })]),
                     el('p', { class: 'sg-legal' }, ['By continuing you agree to the ',
                         el('a', { href: './terms.html', target: '_blank', rel: 'noopener', text: 'Terms' }), ' and ',

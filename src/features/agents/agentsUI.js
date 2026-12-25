@@ -6,7 +6,8 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { agentLedger, ruleText, cleanRule, agentStatement, gaveSplit, gotSplit, searchBills } from './agentMath.js';
 import { getAgents, findAgent, saveAgent, removeAgent, addAgentPayment, removeAgentPayment, agentsAllowed } from './agentStore.js';
 import { isOwnerOrLocal, onAccessChange } from '../../cloud/access.js';
-import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { cleanMobile, dialMobile, mobileHelp, showMobile, waMobile } from '../../core/phone.js';
+import { phoneBox } from '../../ui/phoneBox.js';
 import { mountQuickAmounts, mountModeChips } from '../payments/payEntry.js';
 
 const today = () => {
@@ -18,10 +19,6 @@ const fmtDate = (ymd) => {
     return new Date(`${ymd.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 };
 const digits = (v) => String(v || '').replace(/[^0-9]/g, '');
-const fmtPhone = (p) => {
-    const d = digits(p).replace(/^91(?=\d{10}$)/, '');
-    return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : String(p || '');
-};
 
 /* ------------------------------------------------------------------ add / edit an agent */
 
@@ -34,19 +31,20 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
     sh.scroller.closest('.tt-sheet')?.classList.add('ag-form-sheet');
     const uid = Math.random().toString(36).slice(2, 7);
     const nameIn = input(`agName${uid}`, { value: a.name || '', placeholder: 'e.g. Selvaraj', maxlength: 80, enterkeyhint: 'next' });
-    const phoneIn = input(`agPhone${uid}`, { type: 'tel', value: a.phone ? fmtPhone(a.phone) : '', placeholder: 'e.g. 94431 50290', inputmode: 'numeric', autocomplete: 'off', maxlength: 16 });
+    const mobile = phoneBox(app, `agPhone${uid}`, { value: a.phone || '', placeholder: 'e.g. 94431 50290' });
+    const phoneIn = mobile.input;
     // Same mobile rule as everywhere: 10 digits starting 6–9 (+91 / 0 in front is fine). Shown as he types.
     const phoneHint = el('small', { class: 'ag-phone-hint', 'aria-live': 'polite' });
     const checkPhone = (final = false) => {
-        const raw = phoneIn.value.trim();
+        const raw = mobile.value;
         const d = digits(raw);
-        const ok = !raw || !!indianMobile(raw);
+        const ok = !raw || !!cleanMobile(raw);
         // still typing a number that can become right: no red yet (only after leaving the box or Save)
-        const typing = !final && ((/^[6-9]/.test(d) && d.length < 10) || (/^0/.test(d) && d.length < 11) || (/^91/.test(d) && d.length < 12));
+        const typing = !final && (mobile.code !== '+91' || (/^[6-9]/.test(d) && d.length < 10) || (/^0/.test(d) && d.length < 11) || (/^91/.test(d) && d.length < 12));
         const bad = !ok && !typing;
         phoneIn.toggleAttribute('aria-invalid', bad);
         phoneIn.classList.toggle('is-bad', bad);
-        phoneHint.textContent = bad ? MOBILE_HELP : (ok && raw ? '✓ Mobile number OK' : '');
+        phoneHint.textContent = bad ? mobileHelp(raw) : (ok && raw ? '✓ Mobile number OK' : '');
         phoneHint.className = `ag-phone-hint${bad ? ' is-bad' : ok && raw ? ' is-ok' : ''}`;
         return ok;
     };
@@ -90,12 +88,11 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
     const save = () => {
         const name = nameIn.value.trim();
         if (!name) { sh.say('Type the agent\'s name.'); nameIn.focus(); return; }
-        if (!checkPhone(true)) { sh.say(MOBILE_HELP); phoneIn.focus(); return; }
-        const ph = indianMobile(phoneIn.value);
+        if (!checkPhone(true)) { sh.say(mobileHelp(mobile.value)); phoneIn.focus(); return; }
         const dup = getAgents().find((x) => x.id !== a.id && x.name.trim().toLowerCase() === name.toLowerCase());
         if (dup) { sh.say(`"${dup.name}" is already in your agents.`); return; }
         const saved = saveAgent({
-            id: a.id, name, phone: ph ? `+91${ph}` : '', place: placeIn.value, note: noteIn.value,
+            id: a.id, name, phone: dialMobile(mobile.value), place: placeIn.value, note: noteIn.value,
             rule: { type, drill: drillIn.value, casing7: c7In.value, casing10: c10In.value, fixed: fixedIn.value, extra: extraIn.value },
             discount: discIn.value, rateProfileId: cardSel.value
         });
@@ -110,8 +107,8 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
         try {
             const [c] = await navigator.contacts.select(['name', 'tel'], { multiple: false });
             if (!c) return;
-            const tel = (c.tel || []).map((t) => digits(t).slice(-10)).find((t) => t.length === 10) || '';
-            if (tel) { phoneIn.value = fmtPhone(tel); checkPhone(true); }
+            const tel = (c.tel || []).map(dialMobile).find(Boolean) || '';
+            if (tel) { mobile.set(tel); checkPhone(true); }
             const nm = String((c.name || [])[0] || '').trim();
             if (nm && !nameIn.value.trim()) nameIn.value = nm;
             nameIn.dispatchEvent(new Event('input', { bubbles: true }));
@@ -137,7 +134,7 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
     sh.body.append(...[
         el('div', { class: 'tt-card' }, [
             field(`agName${uid}`, 'Name', nameIn),
-            el('div', { class: 'ag-two' }, [el('div', { class: 'ag-phone-field' }, [field(`agPhone${uid}`, 'Mobile', phoneIn), phoneHint]), field(`agPlace${uid}`, 'Place', placeIn)]),
+            el('div', { class: 'ag-phone-field' }, [field(`agPhone${uid}`, 'Mobile', mobile.el), phoneHint]), field(`agPlace${uid}`, 'Place', placeIn),
             pickBtn
         ]),
         agent ? null : el('div', { class: 'ag-actions' }, [btn(forBill ? 'Save & pick agent' : 'Add agent', { kind: 'pri', ic: 'check', onclick: save, cls: 'ag-wide' })]),
@@ -389,7 +386,7 @@ export function openAgentAccount(app, agentId) {
         const fmt = (n) => app.formatINR(n);
         const led = agentLedger(a, app.history || []);
         if (!sh) sh = openSheet({ title: a.name, sub: '', ic: 'handshake', onClose: () => window.removeEventListener('drillrig:agents-changed', onChange) });
-        sh.setSub([a.place, a.phone ? fmtPhone(a.phone) : '', ruleText(a.rule, fmt)].filter(Boolean).join(' · '));
+        sh.setSub([a.place, a.phone ? showMobile(a.phone) : '', ruleText(a.rule, fmt)].filter(Boolean).join(' · '));
         const kids = [];
 
         // 1. One balance, in words, with why
@@ -431,9 +428,8 @@ export function openAgentAccount(app, agentId) {
 
         if (a.phone || lines.length) {
             const text = agentStatement(a, led, fmt, app.brand?.companyName || '');
-            const ph = digits(a.phone).slice(-10);
             kids.push(el('div', { class: 'ag-actions' }, [
-                el('a', { class: 'tt-btn ag-wide', href: `https://wa.me/${ph ? `91${ph}` : ''}?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'Send statement on WhatsApp' })])
+                el('a', { class: 'tt-btn ag-wide', href: `https://wa.me/${waMobile(a.phone)}?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'Send statement on WhatsApp' })])
             ]));
         }
         if (isOwnerOrLocal()) {

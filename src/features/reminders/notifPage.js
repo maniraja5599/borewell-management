@@ -13,6 +13,8 @@ import { todayNow, loadToday } from './todayList.js';
 import { CARD_KIND, phoneRow, phoneAlertsOn } from './phoneReminders.js';
 import { askCards, openAlertBill } from '../approvals/approvals.js';
 import { needsMyOk, refreshAsks } from '../approvals/approvalStore.js';
+import { staffAppCards } from '../workers/staffApp.js';
+import { refreshStaffApp, staffWaiting } from '../workers/staffAppStore.js';
 import { ticketNews, openTicketNews } from '../support/support.js';
 
 const SHORT = 5; // rows of Today before "Show all"
@@ -30,7 +32,7 @@ export function openNotifications(app, { card = '' } = {}) {
     const fresh = new Set(reminderCards().filter((c) => c.fresh).map((c) => c.id)); // new since the last look: a red dot while this page is open
     let all = false;
     const origSwitch = app.switchTab;
-    const LISTEN = [['drillrig:reminders-changed', paintTodo], ['drillrig:phone-reminders', paintPhone], ['drillrig:asks-changed', paintAsks], ['drillrig:ticket-news', paintToday]];
+    const LISTEN = [['drillrig:reminders-changed', paintTodo], ['drillrig:phone-reminders', paintPhone], ['drillrig:asks-changed', paintAsks], ['drillrig:staff-app-changed', paintAsks], ['drillrig:attendance-changed', paintAsks], ['drillrig:ticket-news', paintToday]];
     let done = false;
     const cleanup = () => {
         if (done) return; done = true;
@@ -54,7 +56,7 @@ export function openNotifications(app, { card = '' } = {}) {
     const lbl = (text, n = '') => el('div', { class: 'nt-lbl' }, [el('span', { text }), n ? el('b', { text: String(n) }) : null]);
     function paintSub() {
         const n = shownIds().length;
-        const ok = needsMyOk().length;
+        const ok = needsMyOk().length + staffWaiting().length;
         sheet.setSub([ok ? `${ok} need${ok === 1 ? 's' : ''} your OK` : '', n ? `${n} to do` : ''].filter(Boolean).join(', ') || 'Nothing due');
         empty.hidden = Boolean(n || asks.childElementCount || today.childElementCount);
     }
@@ -80,12 +82,13 @@ export function openNotifications(app, { card = '' } = {}) {
         today.replaceChildren(...(rows.length ? [lbl(list.length ? got.label : 'Today'), rowBox([...rows, more].filter(Boolean))] : []));
         paintSub();
     }
-    function paintAsks() { asks.replaceChildren(...askCards(app)); paintSub(); }
+    function paintAsks() { asks.replaceChildren(...askCards(app), ...staffAppCards(app)); paintSub(); }
 
     sheet.body.replaceChildren(asks, phoneTop, todo, today, empty, phoneEnd);
     paintPhone(); paintAsks(); paintTodo(); paintToday();
     for (const [ev, fn] of LISTEN) window.addEventListener(ev, fn);
     refreshAsks(3000);
+    refreshStaffApp(3000);
     loadToday().then(() => { if (!done) paintToday(); }).catch(() => { /* no signal: the page is fine without it */ });
     app.markRemindersSeen?.();
     // A message about one kind of thing (phone message "Insurance ends in 3 days"): its row is tapped for you.

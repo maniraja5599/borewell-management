@@ -26,6 +26,9 @@ const rigName = (id) => deps.unitRigs().find((r) => r.id === id)?.name || 'Rig 1
 
 const STATE_CLS = { expired: 'is-bad', soon: 'is-warn', ok: 'is-ok', none: 'is-muted' };
 
+/** Papers people add by hand, besides the five on the list. */
+const USUAL_PAPERS = ['National permit', 'Goods permit', 'Green tax', 'Speed governor', 'Driving licence', 'Drilling licence'];
+
 /** A date box. On Android an empty one shows nothing at all, so it says "Tap to pick date" (phone check). */
 function dateBox(id, value) {
     const box = input(id, { type: 'date', value: value || '', class: 'tt-input pp-date' });
@@ -65,32 +68,38 @@ export function paperBoxes(v, list, prefix = 'pp') {
             return field(id, `${p.label} · valid till`, d.wrap);
         }));
     };
-    const name = input(`${prefix}New`, { type: 'text', placeholder: 'e.g. Goods permit, Pollution', maxlength: '30' });
+    const name = input(`${prefix}New`, { type: 'text', placeholder: 'e.g. Goods permit', maxlength: '30' });
     const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
+    // The usual ones are one tap: no keyboard at all (owner, 25 Dec 2026: the page went up and down with it).
+    const usual = el('div', { class: 'tt-chips pp-usual' });
+    const paintUsual = () => usual.replaceChildren(...USUAL_PAPERS.filter((n) => !papers.some((p) => p.label.toLowerCase() === n.toLowerCase())).map((n) => el('button', { type: 'button', class: 'tt-chip', text: n, onclick: () => addPaper(n) })));
+    function addPaper(text) {
+        const r = makePaper(text, papers);
+        if (r.error) { err.hidden = false; err.textContent = r.error; return; }
+        err.hidden = true;
+        if (!papers.some((p) => p.key === r.paper.key)) papers = [...papers, { ...r.paper, till: '' }];
+        open(false);
+        name.value = '';
+        paint();
+        const row = boxes.get(r.paper.key)?.wrap;
+        requestAnimationFrame(() => row?.scrollIntoView?.({ block: 'center' }));
+    }
     const add = el('div', { class: 'un-newtype', hidden: true }, [
+        el('span', { class: 'tt-mini', text: 'Tap the paper, or type its name' }),
+        usual,
         field(`${prefix}New`, 'Name of the paper', name),
         err,
         el('div', { class: 'tt-acts' }, [
-            btn('Cancel', { onclick: () => { add.hidden = true; } }),
-            btn('Add paper', {
-                kind: 'pri', ic: 'plus',
-                onclick: () => {
-                    const r = makePaper(name.value, papers);
-                    if (r.error) { err.hidden = false; err.textContent = r.error; return; }
-                    err.hidden = true;
-                    if (!papers.some((p) => p.key === r.paper.key)) papers = [...papers, { ...r.paper, till: '' }];
-                    add.hidden = true;
-                    name.value = '';
-                    paint();
-                    boxes.get(r.paper.key)?.box.focus?.();
-                }
-            })
+            btn('Cancel', { onclick: () => open(false) }),
+            btn('Add paper', { kind: 'pri', ic: 'plus', onclick: () => addPaper(name.value) })
         ])
     ]);
+    const more = el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { open(true); add.scrollIntoView?.({ block: 'nearest' }); } }, [icon('plus'), el('span', { text: 'Other paper' })]);
+    function open(on) { add.hidden = !on; more.hidden = on; if (on) paintUsual(); else name.blur(); }
     paint();
     const node = el('div', { class: 'pp-block' }, [
         rows,
-        el('button', { type: 'button', class: 'tt-dashed un-newtype-btn', onclick: () => { add.hidden = false; name.focus(); } }, [icon('plus'), el('span', { text: 'Other paper' })]),
+        more,
         add
     ]);
     return { node, read: () => papers.map((p) => ({ key: p.key, label: p.label, till: boxes.get(p.key)?.box.value || '' })) };

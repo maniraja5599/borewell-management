@@ -158,7 +158,7 @@ const fmt = (n) => Number(n).toLocaleString('en-IN');
 export const readingText = (r, m) => (r ? `${fmt(r.now)} ${METER_TEXT[m]}` : '');
 
 /**
- * What a rig's set-up still lacks, in question order. Each: { step, text }.
+ * What a rig's set-up still lacks, in question order. Each: { step, text, vid (the vehicle, when it is about one) }.
  * step: 'rig' | 'support' | 'extras' | <vehicle id>.
  */
 export function missingItems(list, rigId) {
@@ -169,29 +169,29 @@ export function missingItems(list, rigId) {
     const rig = mine.find((v) => v.type === 'rig');
     if (!rig) out.push({ step: 'rig', text: 'Rig vehicle · number and meters' });
     else {
-        if (!rig.number) out.push({ step: 'rig', text: 'Rig vehicle · number' });
-        if (!rig.km) out.push({ step: 'rig', text: 'Rig vehicle · odometer (km)' });
-        if (!rig.hrs) out.push({ step: 'rig', text: 'Rig vehicle · hour meter (hrs)' });
+        if (!rig.number) out.push({ step: 'rig', vid: rig.id, text: 'Rig vehicle · number' });
+        if (!rig.km) out.push({ step: 'rig', vid: rig.id, text: 'Rig vehicle · odometer (km)' });
+        if (!rig.hrs) out.push({ step: 'rig', vid: rig.id, text: 'Rig vehicle · hour meter (hrs)' });
     }
     if (!a.support) out.push({ step: 'support', text: 'Support vehicle?' });
     else if (a.support !== 'no') {
         for (const v of mine.filter((x) => x.type === 'support')) {
-            if (!v.number) out.push({ step: 'support', text: `${vehicleTitle(v, list)} · number` });
-            if (!v.km) out.push({ step: 'support', text: `${vehicleTitle(v, list)} · km` });
+            if (!v.number) out.push({ step: 'support', vid: v.id, text: `${vehicleTitle(v, list)} · number` });
+            if (!v.km) out.push({ step: 'support', vid: v.id, text: `${vehicleTitle(v, list)} · km` });
         }
     }
     if (!a.extras) out.push({ step: 'extras', text: 'Other vehicles / machines?' });
     for (const v of mine.filter((x) => x.type !== 'rig' && x.type !== 'support')) {
         const t = typeOf(v, list);
-        if (t.plate && !v.number) out.push({ step: v.id, text: `${vehicleTitle(v, list)} · number` });
-        for (const m of t.meters) if (!v[m]) out.push({ step: v.id, text: `${vehicleTitle(v, list)} · ${m === 'km' ? 'km' : 'hour meter'}` });
+        if (t.plate && !v.number) out.push({ step: v.id, vid: v.id, text: `${vehicleTitle(v, list)} · number` });
+        for (const m of t.meters) if (!v[m]) out.push({ step: v.id, vid: v.id, text: `${vehicleTitle(v, list)} · ${m === 'km' ? 'km' : 'hour meter'}` });
     }
     for (const v of paperVehicles(list, rigId)) {
-        if (!v.papersAsked) out.push({ step: `papers:${v.id}`, text: `${vehicleTitle(v, list)} · paper dates` });
+        if (!v.papersAsked) out.push({ step: `papers:${v.id}`, vid: v.id, text: `${vehicleTitle(v, list)} · paper dates` });
     }
     const svc = serviceVehicles(list, rigId);
     for (const v of svc) {
-        if (!v.serviceAsked) out.push({ step: `service:${v.id}`, text: `${vehicleTitle(v, list)} · service` });
+        if (!v.serviceAsked) out.push({ step: `service:${v.id}`, vid: v.id, text: `${vehicleTitle(v, list)} · service` });
     }
     if (svc.length && !a.readings) out.push({ step: 'readings', text: 'How often to ask meter readings' });
     return out;

@@ -3,29 +3,29 @@ import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow, 
 import { stateOf, problem, addDays } from '../src/admin/noticesPage.js';
 
 const NOW = Date.parse('2026-12-23T06:00:00Z');
-const ALL = ['Money', 'Customers', 'Rates & slabs', 'Agents', 'Staff', 'Expenses', 'Work log', 'Stock', 'Tools', 'Rigs & vehicles', 'Help guide'];
+const ALL = ['Money', 'Customers', 'Rates & slabs', 'Agents', 'Staff', 'Expenses', 'Work log', 'Stock', 'Bits', 'Hammers', 'Rigs & vehicles', 'Help guide'];
 const use = (s, n, k, now = NOW) => { for (let i = 0; i < k; i++) s = noteUse(s, n, now); return s; };
 
 describe('quick menu bar', () => {
-    it('a new person: Stock, Tools, Staff, Expenses; never a page of the bottom bar', () => {
+    it('a new person: Stock, Bits, Hammers, Staff, Rates; never a page of the bottom bar', () => {
         const r = split(readState(null), ALL, NOW);
-        expect(r.bar).toEqual(['Stock', 'Tools', 'Staff', 'Expenses']);
-        expect(r.more).toContain('Money'); expect([...r.bar, ...r.more]).not.toContain('Rates & slabs');
+        expect(r.bar).toEqual(['Stock', 'Bits', 'Hammers', 'Staff', 'Rates & slabs']);
+        expect(r.more).toContain('Money'); expect([...r.bar, ...r.more]).not.toContain('Expenses');
     });
     it('only pages this person may open; with few pages the bar still has something', () => {
         expect(split(readState(null), ['Customers', 'Help guide'], NOW).bar).toEqual(['Customers', 'Help guide']);
         expect(split(readState(null), [], NOW)).toEqual({ bar: [], more: [] });
     });
     it('most used first, and a page opened often comes in by itself', () => {
-        const s = use(use(readState(null), 'Expenses', 5), 'Work log', 9);
-        expect(split(s, ALL, NOW).bar).toEqual(['Work log', 'Expenses', 'Stock', 'Tools', 'Staff']);
+        const s = use(use(readState(null), 'Rates & slabs', 5), 'Work log', 9);
+        expect(split(s, ALL, NOW).bar).toEqual(['Work log', 'Rates & slabs', 'Stock', 'Bits', 'Hammers', 'Staff']);
         expect(timesNow(s, 'Work log', NOW)).toBe(9);
     });
     it('the last month counts half, older months are forgotten', () => {
         let s = use(readState(null), 'Staff', 10, Date.parse('2026-10-10T06:00:00Z'));
-        s = use(s, 'Tools', 6, Date.parse('2026-11-10T06:00:00Z')); s = use(s, 'Stock', 4);
+        s = use(s, 'Bits', 6, Date.parse('2026-11-10T06:00:00Z')); s = use(s, 'Stock', 4);
         expect(Object.keys(s.uses).sort()).toEqual(['2026-11', '2026-12']);
-        expect(split(s, ALL, NOW).bar.slice(0, 2)).toEqual(['Stock', 'Tools']);
+        expect(split(s, ALL, NOW).bar.slice(0, 2)).toEqual(['Stock', 'Bits']);
         const jan = use(s, 'Staff', 1, Date.parse('2027-01-02T06:00:00Z')); expect(Object.keys(jan.uses).sort()).toEqual(['2026-12', '2027-01']);
     });
     it('turned off stays off, even when used a lot; turned on stays on', () => {
@@ -33,20 +33,26 @@ describe('quick menu bar', () => {
         expect(split(s, ALL, NOW).bar).not.toContain('Staff');
         s = toggle(s, 'Agents', true); expect(split(s, ALL, NOW).bar).toContain('Agents');
         s = toggle(s, 'Staff', true); expect(split(s, ALL, NOW).bar[0]).toBe('Staff');
-        let none = readState(null); for (const n of ['Stock', 'Tools', 'Staff', 'Expenses']) none = toggle(none, n, false);
+        let none = readState(null); for (const n of ['Stock', 'Bits', 'Hammers', 'Staff', 'Rates & slabs']) none = toggle(none, n, false);
         expect(split(none, ALL, NOW).bar).toEqual([]);
     });
     it('own order: arrows switch "Most used first" off and nothing else moves', () => {
-        let s = use(readState(null), 'Expenses', 9); const bar = split(s, ALL, NOW).bar;
+        let s = use(readState(null), 'Rates & slabs', 9); const bar = split(s, ALL, NOW).bar;
         s = move(s, bar, 'Stock', -1); expect(s.auto).toBe(false);
-        expect(split(s, ALL, NOW).bar).toEqual(['Stock', 'Expenses', 'Tools', 'Staff']);
-        s = use(s, 'Work log', 30); expect(split(s, ALL, NOW).bar).toEqual(['Stock', 'Expenses', 'Tools', 'Staff']);
+        expect(split(s, ALL, NOW).bar).toEqual(['Stock', 'Rates & slabs', 'Bits', 'Hammers', 'Staff']);
+        s = use(s, 'Work log', 30); expect(split(s, ALL, NOW).bar).toEqual(['Stock', 'Rates & slabs', 'Bits', 'Hammers', 'Staff']);
         expect(move(s, ['Stock'], 'Stock', -1)).toBe(s); expect(move(s, ['Stock'], 'Gone', 1)).toBe(s);
         expect(split(setAuto(s, bar, true), ALL, NOW).bar[0]).toBe('Work log');
         expect(split(setAuto(readState(null), bar, false), ALL, NOW).bar).toEqual(bar);
     });
+    it('"Tools" chosen, used or switched off before now counts for Bits and for Hammers (25 Dec 2026)', () => {
+        const s = readState({ on: ['Tools'], off: [], order: ['Tools', 'Stock'], auto: false, uses: { '2026-12': { Tools: 7 } } });
+        expect([timesNow(s, 'Bits', NOW), timesNow(s, 'Hammers', NOW)]).toEqual([7, 7]);
+        expect(split(s, ALL, NOW).bar.slice(0, 3)).toEqual(['Bits', 'Hammers', 'Stock']);
+        const off = split(readState({ off: ['Tools'] }), ALL, NOW).bar; expect(off).not.toContain('Bits'); expect(off).not.toContain('Hammers');
+    });
     it('damaged or somebody else\'s memory starts fresh', () => {
-        for (const raw of ['{', '[]', 'null', '5', { on: 'x', off: 7, order: [null, 3], uses: { bad: 1, '2026-12': { Stock: 'x', Staff: -2 } } }]) expect(split(readState(raw), ALL, NOW).bar).toEqual(['Stock', 'Tools', 'Staff', 'Expenses']);
+        for (const raw of ['{', '[]', 'null', '5', { on: 'x', off: 7, order: [null, 3], uses: { bad: 1, '2026-12': { Stock: 'x', Staff: -2 } } }]) expect(split(readState(raw), ALL, NOW).bar).toEqual(['Stock', 'Bits', 'Hammers', 'Staff', 'Rates & slabs']);
         expect(readState({ user: 'a', off: ['Stock'] }, 'b').off).toEqual([]);
         expect(readState({ user: 'a', off: ['Stock'] }, 'a').off).toEqual(['Stock']);
     });

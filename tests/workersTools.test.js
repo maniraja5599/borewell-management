@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextCode, makeWorker, wageOn, wageText, isMonthly, cleanAadhaar, setLeft, duplicateCodeFixes, workerLabel } from '../src/features/workers/workersMath.js';
+import { nextCode, makeWorker, wageOn, wageText, isMonthly, setLeft, duplicateCodeFixes, workerLabel } from '../src/features/workers/workersMath.js';
 import { makeTool, finishTool, sellTool, reuseTool, toolName, toolSummary, knownBrands } from '../src/features/tools/toolsMath.js';
 
 const NOW = new Date('2026-11-22T10:00:00Z');
@@ -50,15 +50,15 @@ describe('workers', () => {
     it('staff details (owner 20 Dec 2026): address, reference, Aadhaar, licence, + fields, opening advance', () => {
         const r = makeWorker({
             name: 'Kumar', phone: '98765 43210', address: ' 12, North  Street ', refName: 'Ramesh', refPhone: '9443011223',
-            aadhaar: '1234-5678-9012', licence: 'tn39 2019 0012345', blood: 'B+', bank: 'kumar@okaxis', dob: '1990-05-01',
+            aadhaar: '2345-6789-0124', licence: 'tn39 2019 0012345', blood: 'B+', bank: 'kumar@okaxis', dob: '1990-05-01',
             own: [{ label: 'PAN', value: 'ABCDE1234F' }, { label: 'Empty', value: '' }], opening: '5000', joinedOn: '2026-11-01', perDay: 900
         }, { now: NOW }).worker;
-        expect(r).toMatchObject({ address: '12, North Street', refName: 'Ramesh', refPhone: '9443011223', aadhaar: '1234 5678 9012',
+        expect(r).toMatchObject({ address: '12, North Street', refName: 'Ramesh', refPhone: '9443011223',
             licence: 'TN39 2019 0012345', blood: 'B+', bank: 'kumar@okaxis', dob: '1990-05-01', own: [{ label: 'PAN', value: 'ABCDE1234F' }],
             opening: { amount: 5000, date: '2026-11-01' } });
         expect(makeWorker({ name: 'A', phone: '9842712345', aadhaar: '1234' }).error).toMatch(/12 digits/);
         expect(makeWorker({ name: 'A', phone: '9842712345', refPhone: '123' }).error).toMatch(/Reference mobile/);
-        expect(cleanAadhaar('')).toBe('');
+        expect(JSON.stringify(r)).not.toMatch(/2345\D?6789/); // the full number is never in the staff record (25 Dec 2026)
     });
 
     it('monthly salary: a full month adds up to the salary; the wage line says /month', () => {

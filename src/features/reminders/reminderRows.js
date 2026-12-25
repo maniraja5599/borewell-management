@@ -9,7 +9,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { has3d, svg3d } from '../../ui/icons3d.js';
 
 const LATER_RE = /^(later|not now|hide|dismiss|tomorrow|skip)\b/i;
-const ART = { paperDueCard: 'file-text', serviceDueCard: 'wrench', emiCard: 'landmark', payCard: 'indian-rupee', stockLowCard: 'cylinder', toolLifeCard: 'drill', hammerServiceCard: 'hammer', dieselLowCard: 'fuel', workDueCard: 'clipboard-list', readingsCard: 'gauge', storageCard: 'database-backup', unitSetupCard: 'rig' };
+const ART = { paperDueCard: 'file-text', serviceDueCard: 'wrench', emiCard: 'landmark', payCard: 'indian-rupee', stockLowCard: 'cylinder', toolLifeCard: 'drill', hammerLifeCard: 'hammer', hammerServiceCard: 'hammer', dieselLowCard: 'fuel', workDueCard: 'clipboard-list', readingsCard: 'gauge', storageCard: 'database-backup', unitSetupCard: 'rig' };
 
 /** The card's own main button (not its Later). A card that is itself one button (Stock low, Work details) is its own. */
 export function mainButton(card) {
@@ -42,13 +42,13 @@ export const rowOf = (card) => {
 
 export const pic = (art, px = 36) => { const s = el('span', { class: 'nr-pic', 'aria-hidden': 'true' }); s.innerHTML = svg3d(has3d(art) ? art : 'bell', px); return s; };
 
-/** One row: picture, title, a line under it, and at the end a chip, a time or an arrow. Not a button without onclick. */
+/** One row: picture (r.pic: a ready one, e.g. a rig in its colour), title, a line under it, and at the end a chip, a time or an arrow. Not a button without onclick. */
 export function rowEl(r, onclick = null) {
     const end = r.chip ? el('span', { class: `nr-chip${r.tone ? ` is-${r.tone}` : ''}`, text: r.chip })
         : r.time ? el('span', { class: 'nr-time', text: r.time })
             : r.arrow ? icon('chevron-right') : null;
     return el(onclick ? 'button' : 'div', { ...(onclick ? { type: 'button', onclick } : {}), class: `nr-row${r.tone === 'red' ? ' is-red' : ''}` }, [
-        pic(r.art),
+        r.pic ? r.pic.cloneNode(true) : pic(r.art),
         el('span', { class: 'nr-tx' }, [
             el('strong', {}, [r.fresh ? el('i', { class: 'nr-new', role: 'img', 'aria-label': 'New' }) : null, r.title || 'Reminder']),
             r.sub ? el('small', { text: r.sub }) : null
@@ -70,7 +70,7 @@ export function tapCard(card) {
 
 function openReminder(card, r) {
     const main = mainButton(card);
-    const sheet = openSheet({ title: r.title, sub: r.list ? '' : r.sub, ic: 'bell' });
+    const sheet = openSheet({ title: r.title, sub: r.list ? r.why || '' : r.sub, ic: 'bell' });
     const box = sheet.body.closest('.tt-sheet');
     box?.classList.add('nr-sheet');
     const head = box?.querySelector('.tt-head .tt-tile.is-head');

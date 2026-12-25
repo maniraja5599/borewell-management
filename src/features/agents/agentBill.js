@@ -10,6 +10,7 @@ import { FEATURES } from '../../config/features.js';
 import { can, onAccessChange } from '../../cloud/access.js';
 import { commissionFor, cleanRule, ruleText, bookingForBill, syncAgentPayment, noNameCustomer, lastBooking, agentOrder, itemKey, AGENT_PAY_ID, MODES } from './agentMath.js';
 import { normalizeExtraItems } from '../../core/slabEngine.js';
+import { showMobile } from '../../core/phone.js';
 import { isAgent } from '../hire/hireStore.js';
 import { getAgents, findAgent, agentsAllowed, bindAgentStore } from './agentStore.js';
 import { openAgentForm, initAgentsList, openAgentAccount } from './agentsUI.js';
@@ -354,7 +355,7 @@ function renderCard(app) {
         const ag = findAgent(b.agentId);
         kids.push(el('div', { class: 'agb-agent' }, [
             avatar(b.agentName, 'ag-av'),
-            el('span', { class: 'ag-row-main' }, [el('strong', { text: b.agentName }), el('small', { text: ag ? [ag.place, ag.phone ? ag.phone.replace(/^\+91/, '') : ''].filter(Boolean).join(' · ') || 'Agent' : 'Agent (removed from list)' })]),
+            el('span', { class: 'ag-row-main' }, [el('strong', { text: b.agentName }), el('small', { text: ag ? [ag.place, showMobile(ag.phone)].filter(Boolean).join(' · ') || 'Agent' : 'Agent (removed from list)' })]),
             el('button', { type: 'button', class: 'agb-link', onclick: () => openAgentPicker(app, (a) => useAgent(app, a)) }, [el('span', { text: 'Change' })])
         ]));
         if (ag?.note) kids.push(el('div', { class: 'ag-note-box' }, [icon('sticky-note'), el('span', { text: ag.note })]));

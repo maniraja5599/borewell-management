@@ -51,9 +51,6 @@ export class HistoryMixin {
         }
 
         const cPhone = phoneVal.valid ? phoneVal.fullPhone : '';
-        if (phoneVal.valid && phoneVal.countryCode) {
-            this.setDefaultCountryCode(phoneVal.countryCode);
-        }
 
         // Bill dated after today: ask once (owner, 11 Dec 2026).
         const billYmd = document.getElementById('billDateInput')?.value || '';

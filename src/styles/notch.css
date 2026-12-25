@@ -8,8 +8,8 @@
     html body #crmCustomerFormDrawer .cust-popup-dialog::before { top: calc(6px + var(--safe-top, 0px)); }
 }
 /* A popup squeezed above the number pad or the keyboard stops below the notch */
-html.kb-fit :is(.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop):not(#crmCustomerFormDrawer) { padding-top: calc(6px + var(--safe-top, 0px)) !important; }
-html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog) { max-height: calc(var(--kb-vh) - 12px - var(--safe-top, 0px)) !important; }
+html.kb-fit :is(.tm-overlay, .sw-overlay, .rig-sheet-overlay, .cust-popup-backdrop):not(#crmCustomerFormDrawer) { padding-top: calc(var(--kb-top) + 6px + var(--safe-top, 0px)) !important; }
+html.kb-fit :is(.tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog) { max-height: calc(var(--kb-vh) + var(--kb-h) - 12px - var(--safe-top, 0px)) !important; }
 
 /* WhatsApp message: on a short phone the middle scrolls, the buttons below are never cut off */
 .wa-preview-modal { display: flex; flex-direction: column; }

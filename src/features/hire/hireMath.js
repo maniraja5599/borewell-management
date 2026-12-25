@@ -3,7 +3,7 @@
 //   rig record (kept in the dealers list, hire: true): { id, hire, name, owner, phone, place, rates, opening?, hidden? }
 //   rates: { kind: 'flat' | 'slab', perFt, slabs: [{ span, rate }], bata, casing1, casing2, pvc5 }  (₹ per ft, bata ₹ per bore)
 import { hashString } from '../../cloud/syncPlan.js';
-import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { cleanMobile, mobileHelp } from '../../core/phone.js';
 import { boreCount, savedBores } from '../../core/bores.js';
 import { isHired } from '../../core/hired.js';
 import { billDay, dueOf, isInvoice, totalOf } from '../report/reportMath.js';
@@ -39,9 +39,9 @@ export function makeHireRig(input, { existing = null, rigs = [], now = new Date(
     const name = clean(input?.name);
     if (!name) return { error: 'Enter the rig or owner name.' };
     if (rigs.some((r) => r && r.id !== existing?.id && nameKey(r.name) === nameKey(name))) return { error: `${name} is already in your rigs.` };
-    const typed = clean(input?.phone, 20);
-    const phone = typed ? indianMobile(typed) : '';
-    if (typed && !phone) return { error: MOBILE_HELP };
+    const typed = clean(input?.phone, 30);
+    const phone = typed ? cleanMobile(typed) : '';
+    if (typed && !phone) return { error: mobileHelp(typed) };
     const err = rateError(input?.rates);
     if (err) return { error: err };
     const raw = String(input?.opening ?? '').replace(/[,₹\s]/g, '');

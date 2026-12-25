@@ -258,6 +258,16 @@ export function boreSpeed(work, snap) {
 }
 
 /**
+ * Feet per hour as a colour (owner, 25 Dec 2026): 80 and more is good, under 80 slow, under 60 very slow.
+ * '' = nothing to judge (no hours, no new drilling, or a reading that cannot be right).
+ */
+export const SPEED = { good: 80, slow: 60 };
+export function speedTone({ hours, perHr } = {}) {
+    if (!(hours > 0) || hours > 24 || !(perHr > 0)) return '';
+    return perHr >= SPEED.good ? 'good' : perHr >= SPEED.slow ? 'slow' : 'low';
+}
+
+/**
  * Hour meter close of the rig's bore just BEFORE this bill (so filling an old bill late still
  * starts from the right reading). Falls back to null.
  */

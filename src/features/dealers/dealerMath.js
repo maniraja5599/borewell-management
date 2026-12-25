@@ -14,7 +14,7 @@
 // Part payment = the purchase is payLater and the part paid is a dealerPay entry on the same buyId.
 // A purchase with no payLater mark is settled: this is what every record before this page meant.
 import { hashString } from '../../cloud/syncPlan.js';
-import { indianMobile, MOBILE_HELP } from '../../core/phone.js';
+import { cleanMobile, mobileHelp } from '../../core/phone.js';
 import { todayYmd } from '../workers/workersMath.js';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -29,13 +29,16 @@ export const KIND_WORDS = { pipe: ['pipe', 'pipes'], bit: ['bit', 'bits'], hamme
 
 /** What a dealer sells (owner, 23 Dec 2026, canvas "Dealers and reports" D2). ic = the 3D picture. */
 export const DEALER_KINDS = [
-    { key: 'pipe', label: 'Pipes', ic: 'stock' },
-    { key: 'tool', label: 'Bits, hammers', ic: 'hammer' },
+    { key: 'pipe', label: 'Pipes', ic: 'cylinder' },
+    { key: 'bit', label: 'Bits', ic: 'drill' },
+    { key: 'hammer', label: 'Hammers', ic: 'hammer' },
     { key: 'spare', label: 'Spares, repair', ic: 'wrench' },
     { key: 'diesel', label: 'Diesel', ic: 'fuel' },
     { key: 'item', label: 'Other items', ic: 'package' }
 ];
-const kindOf = (what) => (what === 'pipe' ? 'pipe' : what === 'bit' || what === 'hammer' ? 'tool' : what === 'diesel' ? 'diesel' : 'item');
+const kindOf = (what) => (['pipe', 'bit', 'hammer', 'diesel'].includes(what) ? what : 'item');
+/** A dealer saved before 25 Dec 2026 with "Bits, hammers" sells both. */
+const savedSells = (rec) => arr(rec?.sells).flatMap((k) => (k === 'tool' ? ['bit', 'hammer'] : [k]));
 /** The bill of a diesel fill: paid at once, or what we owe the bunk for it. */
 export const dieselCost = (e) => Math.max(0, Math.round(num(e?.amount) || (e?.payLater === true ? num(e.dueAmount) : 0)));
 
@@ -155,8 +158,9 @@ export function dealerBooks({ dealers = [], tools = [], stock = [], cash = [], s
         for (const x of b.bills) for (const k of Object.keys(x.n)) kinds[k] = (kinds[k] || 0) + 1;
         b.kinds = Object.keys(kinds).sort((p, q) => kinds[q] - kinds[p]);
         // What they sell: chosen in Dealer details, and whatever was bought from them.
-        const sells = new Set([...arr(b.rec?.sells), ...b.kinds.map(kindOf)]);
+        const sells = new Set([...savedSells(b.rec), ...b.kinds.map(kindOf)]);
         b.sells = DEALER_KINDS.filter((k) => sells.has(k.key)).map((k) => k.key);
+        b.most = b.kinds.length ? kindOf(b.kinds[0]) : b.sells[0] || ''; // bought most often from them: their picture
         b.hidden = b.rec?.hidden === true;
         // Last used = the last bill or payment; a dealer with none yet: the day it was added.
         b.used = [...b.bills, ...b.pays.map((e) => ({ date: ymd(e.date), at: String(e.createdAt || '') }))].reduce((m, x) => { const k = `${x.date}|${x.at || ''}`; return k > m ? k : m; }, '')
@@ -236,8 +240,8 @@ export function makeDealer(input, { existing = null, was = '', dealers = [], now
     const owner = nameIndex(dealers).get(nameKey(name));
     if (owner && owner.id !== existing?.id) return { error: owner.hidden === true ? `${cleanName(owner.name)} is in Dealers › Hidden dealers. Open it and tap Show again.` : `${cleanName(owner.name)} is already in your dealers.` };
     const raw10 = String(input?.phone ?? '').trim();
-    const phone = raw10 ? indianMobile(raw10) : '';
-    if (raw10 && !phone) return { error: MOBILE_HELP };
+    const phone = raw10 ? cleanMobile(raw10) : '';
+    if (raw10 && !phone) return { error: mobileHelp(raw10) };
     const gst = String(input?.gst ?? '').toUpperCase().replace(/\s/g, '');
     if (gst && !GST_RE.test(gst)) return { error: 'The GST number has 15 letters and numbers. Check it or leave it empty.' };
     const raw = String(input?.opening ?? '').replace(/[,₹\s]/g, '');

@@ -91,7 +91,7 @@ export const HELP_TOPICS = [
             'Tap Save work details.'
         ],
         more: [
-            'The start reading is the last close of this rig; only the owner changes it. You see hours and ft/hr. Details › opens the Compressor page.',
+            'The start reading is the last close of this rig; only the owner changes it. You see hours and ft/hr: green from 80, orange 60 to 79, red under 60. Details › opens the Compressor page.',
             '+ Add adds staff. Change opens the bit list, biggest size first; Add new bit adds one.',
             'Bit changed in the middle? Tap + Bit changed in this bore and type the depth: each one gets its own feet.',
             'After saving, Needs attention shows compressor service, a bit at your size or a hammer past its feet.',
@@ -111,29 +111,29 @@ export const HELP_TOPICS = [
         ],
         more: [
             'One bore shows the bill, customer, depth, pipes, Paid and Balance to collect, then hour meter, diesel, bit, hammer and team.',
-            'A month has one row for every bore, with totals. Below: Pipes used, Operators, Compressor & diesel, Bits & hammers.',
+            'A month has one row for every bore, with totals. Below: Pipes used, Operators, Compressor & diesel, Bits, Hammers.',
             'More than one rig? Pick the rig on the month page. Tap the report to zoom.'
         ],
         example: 'December, Rig 1: 18 bores, 7,600 ft, billed ₹12,45,000, to collect ₹2,65,000, 142 hrs at 55 ft/hr, diesel about 8,800 L.',
-        ui: ['Work report', 'Report', 'Month report', 'PDF', 'Print', 'WhatsApp', 'Picture', 'Balance to collect', 'Pipes used', 'Bits & hammers'],
+        ui: ['Work report', 'Report', 'Month report', 'PDF', 'Print', 'WhatsApp', 'Picture', 'Balance to collect', 'Pipes used', 'Hammers'],
         go: 'history', words: 'work report month report bore report pdf print picture share whatsapp bill amount balance pipes depth operator hours diesel owner'
     },
     {
         id: 'buy-bits', group: 'stock', icon: 'shopping-cart', title: 'Buy bits and hammers',
         short: 'Who you bought from, what, the price. Pay now or later.',
         steps: [
-            'Menu → Stock → Bits (or Hammers) → Add purchase.',
-            'Tap who you bought from, or New distributor.',
-            'Tap + Bit or + Hammer: brand, Bit ID, price. Tap Add to bill.',
-            'Choose Paid now or Pay later, then Save bill.'
+            'Menu → Dealers → Add purchase. Tap Bit or Hammer on top.',
+            'Tap who you bought from, or add a new dealer.',
+            'A bit: Bit ID, brand, size and price. A hammer: brand and price.',
+            'Type what you paid now. The rest goes to Pay later. Tap Save.'
         ],
         more: [
-            'The last price fills in by itself. Add & next bit is for more bits. ✕ takes a wrong one out.',
-            'Paid now goes to Expenses.',
-            'Distributors tab: what you owe each one, Pay, Call, and who sells cheaper.'
+            'The last price fills in by itself. Add one more bit is for more bits in one bill. ✕ takes a wrong one out.',
+            'Bits and hammers are kept apart. A hammer from the same shop? Tap Add in the popup after saving: shop, bill number and date are filled in.',
+            'Paid now goes to Expenses. Menu → Dealers shows what you owe each shop.'
         ],
-        example: '2 Mission bits at ₹9,200 + one 9″ Atlas hammer at ₹41,000 from Balaji Traders, Pay later = ₹59,400 owed to Balaji. Pay ₹9,400 → ₹50,000 left.',
-        ui: ['Add purchase', 'Add to bill', 'Add & next bit', 'Pay later', 'Save bill', 'Distributors', 'Best value'],
+        example: '2 Mission bits at ₹9,200 from Balaji Traders = ₹18,400. Paid now ₹8,400 → ₹10,000 to pay later.',
+        ui: ['Add purchase', 'Add one more', 'Bought from', 'To pay later'],
         go: 'page:Stock', words: 'bit hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
     },
     {
@@ -198,21 +198,24 @@ export const HELP_TOPICS = [
         id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses of the day',
         short: 'Diesel, staff advance, food, service: tap the picture, type the amount, Save. ‹ › for other days.',
         steps: [
-            'Tap Menu, then Expenses. It opens on today.',
-            'Tap a picture: Diesel, Food, Service, Staff advance …',
-            'Type the amount, tap Save.',
+            'Tap Expenses at the bottom, then Add expense.',
+            'Type the amount, for example 120.',
+            'Tap the picture: Tea. It is saved. Type the next one at once.',
             'Day book: see Cash in hand tonight and count your cash.'
         ],
         more: [
+            'Not there? Tap More: all names with pictures. Or type your own name, a picture comes by itself.',
+            'The names you use most come first by themselves. Same amount as before? One tap on top.',
+            'Diesel opens its own page: litres, price, which vehicle.',
             '‹ › or a tap on the date opens another day.',
             'Staff advance and Wages also go into that person\'s account on the Staff page.',
             'Owner: Everyone / Me / a manager\'s name shows whose lines. A manager\'s lines say "by" and their name.',
             'Day book: Cash at start + Got − Spent = Cash in hand tonight.',
-            'Manager: Company cash with you is on top. Tap Give cash back to owner; the owner ticks Received ✓.'
+            'Manager: Cash with you is on top. Tap Give cash back to owner; the owner ticks Received ✓.'
         ],
         example: 'Morning ₹12,000 + bill cash ₹25,000 − diesel ₹19,000 − advance to Kumar ₹2,000 − service ₹1,000 = Cash in hand tonight ₹15,000.',
-        ui: ['Expenses', 'Spent today', 'Staff advance', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Company cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand · now'],
-        go: 'page:Expenses', words: 'expense expenses daily day book cash in hand spent kharcha food repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
+        ui: ['Expenses', 'Add expense', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand · now'],
+        go: 'page:Expenses', words: 'expense expenses daily day book cash in hand spent kharcha food tea water puncture toll icon picture category own name repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
     },
     {
         id: 'pipe-stock', group: 'stock', icon: 'cylinder', title: 'Pipe stock and other items',
@@ -305,12 +308,12 @@ export const HELP_TOPICS = [
         id: 'dealers', group: 'stock', icon: 'store', title: 'Dealers: what you owe each shop',
         short: 'Pipe shops, bit shops, diesel bunks: every bill, payment and balance.',
         steps: [
-            'Open Menu › Dealers (or Stock › Dealers) and tap Add dealer. Only the name is a must.',
-            'When you buy, pick the dealer and choose Pay later.',
+            'Open Menu › Dealers and tap Add dealer on top. Only the name is a must.',
+            'When you buy, tap Add purchase, pick the dealer and choose Pay later.',
             'Open the dealer to see the balance. Tap Pay dealer when you pay.'
         ],
         more: [
-            'Tap what you buy from them: Pipes, Bits, hammers, Spares, repair, Diesel, Other items. Tap a kind to see only those shops.',
+            'Tap what you buy from them: Pipes, Bits, Hammers, Spares, repair, Diesel, Other items. Tap a kind to see only those shops.',
             'Diesel on credit counts as spent on the day you pay the bunk.',
             'Not buying from a shop now? Open it and tap Hide. Hidden dealers at the end of the list brings it back.'
         ],
@@ -351,10 +354,62 @@ export const HELP_TOPICS = [
         go: 'history', words: 'payment paid received kaasu panam collect money balance mode upi gpay remark note'
     },
     {
+        id: 'staff-app', group: 'people', icon: 'phone-user', title: 'Staff see their own days and salary',
+        short: 'Send one link. No Gmail, no password.',
+        steps: [
+            'Tap Menu, then Staff. Tap a name, then Give the app.',
+            'Tap Send the link on WhatsApp, or Copy link. They open it on their own phone.',
+            'They see only their own days, salary, what was given and the balance.',
+            'They can send their details. You check them in Notifications, then tap Right, save it.'
+        ],
+        more: [
+            'A link works once, for 7 days, on one phone. New phone? Send a new link.',
+            'A manager or office staff who signs in already needs no link: tap Choose, pick the name. They find My work in their Menu.',
+            'Turn on "can say I came today" if you want. It counts only after you tap Right.',
+            'Show my family on their page gives a second link: 2 phones at most, only to look. You see how many, and Stop closes them.',
+            'Take the app back closes it on every phone at once. Attendance and money stay.'
+        ],
+        example: 'Ramu, ₹800 a day, 22 days = ₹17,600. You gave ₹6,000. The page of Ramu shows Balance ₹11,600, the same as yours.',
+        ui: ['Give the app', 'Send the link on WhatsApp', 'Copy link', 'My work', 'Show my family', 'Take the app back', 'Right, save it'],
+        go: 'page:Staff', words: 'staff labour worker app link login family salary attendance my work own page i came today sambalam manager balance'
+    },
+    {
+        id: 'aadhaar', group: 'people', icon: 'key', title: 'Aadhaar of staff, kept locked',
+        short: 'Only you can open it. Ready if police or a hospital asks.',
+        steps: [
+            'Tap Menu, then Staff. Tap a name, then the pencil. Type the Aadhaar number and save.',
+            'After that every phone shows only the last 4 digits.',
+            'To see it: the name, then the Aadhaar line, then Show.',
+            'For police or hospital: one page with name, photo, address, family number and Aadhaar.'
+        ],
+        more: [
+            'The number is locked in the cloud. It is not on any phone, not in a backup, a report or a message.',
+            'You can allow one more person. Each time someone opens a number, you see who and when.',
+            'It needs internet: to save a number, and to show it.'
+        ],
+        example: 'A helper from another state is hurt at the site. Tap the name, then For police or hospital: Aadhaar, home address and the family number to call are on one page.',
+        ui: ['Aadhaar number', 'For police or hospital', 'Who can open it', 'One person you allow', 'Opened by'],
+        go: 'page:Staff', words: 'aadhaar aadhar adhar id proof card police hospital accident death address family emergency lock safe'
+    },
+    {
+        id: 'find', group: 'phone', icon: 'list-checks', title: 'Find anything',
+        short: 'A bill, a customer, staff, a dealer, a bit … in one box.',
+        steps: [
+            'Tap the search button at the top right, next to 🔔.',
+            'Type a name, a bill number, a mobile number, a village or an amount. The exact one comes first.',
+            'Tap Bills, Customers, Staff … to see only those.',
+            'Tap a line to open it.'
+        ],
+        more: ['What you opened last is there the next time, before you type.', 'It works without signal.', 'On a computer, press F.'],
+        example: 'Type 168: bill #SM-168 is on top, then #SM-1680. Type ravi: the bills, the customer and the driver Ravi, each in its own part.',
+        ui: ['Opened last', 'Rigs & vehicles', 'Name, number, place or amount'],
+        go: 'home', words: 'find search look bill number customer name mobile village amount thedu where'
+    },
+    {
         id: 'quick-menu', group: 'phone', icon: 'list-checks', title: 'Quick menu',
         short: 'The pages you use most, one tap away.',
         steps: [
-            'On Home, the bar is under the top bar. On other pages, tap the box button next to 🔔.',
+            'On Home, the bar is under the top bar.',
             'Tap Edit: turn a page on or off, or move it with the arrows.'
         ],
         more: [
@@ -363,7 +418,7 @@ export const HELP_TOPICS = [
         ],
         example: 'You open Expenses 20 times and Stock 5 times this month: Expenses comes first in the bar.',
         ui: ['Quick menu', 'Most used first', 'In the bar', 'Add more'],
-        go: 'home', words: 'quick menu shortcut bar icon edit most used message wish box button'
+        go: 'home', words: 'quick menu shortcut bar icon edit most used message wish'
     },
     {
         id: 'home', group: 'money', icon: 'house', title: 'Home: money and profit of the month',
@@ -446,7 +501,7 @@ export const HELP_TOPICS = [
         id: 'rates', group: 'setup', icon: 'calculator', title: 'Your rates',
         short: 'Rates has three parts: Slab rates, Casing pipes, Other items.',
         steps: [
-            'Tap Rates at the bottom.',
+            'Tap Menu, then Rates & slabs.',
             'Tap Slab rates, Casing pipes or Other items.',
             'Change the rate and tap Save.'
         ],
@@ -456,14 +511,14 @@ export const HELP_TOPICS = [
             'New bills use the new rates. Saved bills keep their own prices.'
         ],
         example: 'Change 7" pipe from ₹400 to ₹420: the next bill uses ₹420. Yesterday\'s saved bill still shows ₹400.',
-        ui: ['Rates', 'Slab rates', 'Casing pipes', 'Other items', 'Choose rigs'],
+        ui: ['Rates & slabs', 'Slab rates', 'Casing pipes', 'Other items', 'Choose rigs'],
         go: 'rates', words: 'rate price slab per foot vilai cost casing bata'
     },
     {
         id: 'new-rate', group: 'setup', icon: 'trending-up', title: 'Make a new rate card',
         short: 'Base rate till which depth, the rate, then how much more each 100 ft.',
         steps: [
-            'Tap Rates, then Slab rates, then New rate.',
+            'Tap Menu, Rates & slabs, then Slab rates, then New rate.',
             'Give it a name, e.g. Hard rock.',
             'Base rate till which depth? Pick 1–100, 1–200, 1–300, 1–400 or 1–500 ft.',
             'Type the rate per foot for that first slab.',
@@ -490,7 +545,7 @@ export const HELP_TOPICS = [
         id: 'casing', group: 'setup', icon: 'cylinder', title: 'Casing pipe names and rates',
         short: 'Rename your pipes and set their rate per foot.',
         steps: [
-            'Tap Rates, then Casing pipes.',
+            'Tap Menu, Rates & slabs, then Casing pipes.',
             'Change the pipe name, e.g. 7" PVC 6 kg.',
             'Type the rate per foot and tap Save.'
         ],
@@ -506,7 +561,7 @@ export const HELP_TOPICS = [
         id: 'other-items', group: 'setup', icon: 'package', title: 'Other items (MS pipe, cap …)',
         short: 'Items you add to bills often, ready as one-tap chips.',
         steps: [
-            'Tap Rates, then Other items.',
+            'Tap Menu, Rates & slabs, then Other items.',
             'Add an item: name, rate and unit (/ft, /nos or /set). Tap Add item.',
             'On New Bill, tap the item chip to put it on the bill. Tap again for one more.',
             'Change a rate here any time. The trash icon takes it off the list; old bills do not change.'
@@ -601,26 +656,47 @@ export const HELP_TOPICS = [
     },
     {
         id: 'upiqr', group: 'setup', icon: 'qr-code', title: 'UPI QR on your bill',
-        short: 'Type your UPI ID once. Every bill gets a QR.',
+        short: 'Give a picture of your own QR once. Every bill gets a QR.',
         steps: [
             'Tap Menu, then Company profile, then UPI QR.',
-            'Type your UPI ID (like 9876543210@ybl). The QR comes at once.',
-            'Scan it with another phone: your name must show. Then Save.'
+            'Open your QR in GPay, PhonePe or Paytm and take a screenshot.',
+            'Tap Choose my QR picture and pick it. Your name and UPI ID show.',
+            'Is it yours? Tap Yes, put it on my bills.'
         ],
         more: [
+            'You can also type the UPI ID (like 9876543210@ybl), or take a photo of your QR board.',
+            'The picture stays on your phone. DrillRig only reads the UPI ID in it.',
             'The customer scans the bill and pays you. Then enter the payment on the bill.'
         ],
-        example: 'Only a mobile number does not work in a QR. In GPay tap your photo at the top: the UPI ID is under your name.',
-        ui: ['Company profile', 'UPI QR', 'Your UPI ID'],
-        go: 'upi', words: 'upi qr code gpay phonepe paytm scan pay payment id'
+        example: 'Only a mobile number does not work in a QR. In GPay tap your photo at the top, take a screenshot of the QR, and choose it here.',
+        ui: ['Company profile', 'UPI QR', 'Your UPI ID', 'Choose my QR picture', 'Yes, put it on my bills'],
+        go: 'upi', words: 'upi qr code gpay phonepe paytm scan pay payment id picture photo screenshot'
     },
     {
-        id: 'theme', group: 'setup', icon: 'palette', title: 'Bill colours',
-        short: 'Choose the colour of the app, bill and PDF.',
-        steps: ['Tap Menu, then Colour theme.', 'Pick a colour. Your bills use it.'],
-        example: 'Pick blue: the app, the bill and the PDF all turn blue.',
+        id: 'billlook', group: 'setup', icon: 'palette', title: 'Bill design and colour',
+        short: '4 designs and 8 colours for your bill. No amount changes.',
+        steps: [
+            'Tap Menu, then Bill look.',
+            'Tap a design: Clean, Colour head, Bill book or Soft.',
+            'Tap a colour. Your own bill above changes at once.',
+            'Tap Save.'
+        ],
+        more: [
+            'The PDF, the picture and your old bills all come in the new look. The amounts stay the same.',
+            'Only the owner can change it. Tap Clean and Green to go back to the first look.'
+        ],
+        example: 'Your letterhead is red: tap Bill book, tap Red, Save. The next bill looks like your printed bill book.',
+        ui: ['Bill look', 'Clean', 'Colour head', 'Bill book', 'Soft', 'Tap a design and a colour'],
+        go: 'page:Bill look', words: 'bill design template look style format colour color letterhead pdf invoice change'
+    },
+    {
+        id: 'theme', group: 'setup', icon: 'palette', title: 'Colour of the app',
+        short: 'Choose the colour of the app.',
+        steps: ['Tap Menu, then Colour theme.', 'Pick a colour.'],
+        more: ['Your bills use this colour too, until you pick a bill colour in Menu, Bill look.'],
+        example: 'Pick blue: the app turns blue. The bill turns blue too if no bill colour is chosen.',
         ui: ['Colour theme'],
-        go: 'theme', words: 'colour color theme design'
+        go: 'theme', words: 'colour color theme app'
     },
     {
         id: 'offers', group: 'setup', icon: 'gift', title: 'Refer and earn, My plan',

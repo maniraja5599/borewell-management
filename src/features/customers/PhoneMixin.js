@@ -1,5 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { COUNTRY_DIAL_CODES } from '../../config/constants.js';
+import { parseMobile } from '../../core/phone.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 
 export class PhoneMixin {
@@ -54,80 +55,7 @@ export class PhoneMixin {
         }
     }
 
-    parsePhoneWithCountryCode(raw, fallbackCode = null) {
-        const fallbackMeta = this.getCountryCodeMeta(fallbackCode || this.defaultCountryCode || '+91');
-        let str = String(raw || '').trim();
-        if (!str) {
-            return {
-                countryCode: fallbackMeta.code,
-                localDigits: '',
-                meta: fallbackMeta,
-                hasExplicitCode: false
-            };
-        }
-
-        if (str.startsWith('00')) {
-            str = '+' + str.slice(2).trim();
-        }
-
-        // Sort by longest dial code first so +971 / +966 match before +91 / +1
-        const sortedCodes = [...COUNTRY_DIAL_CODES].sort((a, b) => b.dial.length - a.dial.length);
-
-        if (str.startsWith('+')) {
-            const afterPlus = str.slice(1).trim();
-            for (const c of sortedCodes) {
-                if (afterPlus.startsWith(c.dial)) {
-                    let restDigits = afterPlus.slice(c.dial.length).replace(/\D/g, '');
-                    if (restDigits.length === c.maxLen + 1 && restDigits.startsWith('0')) restDigits = restDigits.slice(1); // +91 098765 43210
-                    return {
-                        countryCode: c.code,
-                        localDigits: restDigits.slice(0, c.maxLen),
-                        meta: c,
-                        hasExplicitCode: true
-                    };
-                }
-            }
-        }
-
-        let digits = str.replace(/\D/g, '');
-        if (!digits) {
-            return {
-                countryCode: fallbackMeta.code,
-                localDigits: '',
-                meta: fallbackMeta,
-                hasExplicitCode: false
-            };
-        }
-
-        if (digits.length === fallbackMeta.dial.length + fallbackMeta.maxLen + 1 && digits.startsWith(`0${fallbackMeta.dial}`)) digits = digits.slice(1); // 091 98765 43210
-
-        // Auto-detect if user pasted full international digits without '+' (e.g. 919876543210, 971501234567)
-        for (const c of sortedCodes) {
-            if (
-                digits.length === (c.dial.length + c.maxLen) &&
-                digits.startsWith(c.dial) &&
-                (c.code === fallbackMeta.code || digits.length > fallbackMeta.maxLen)
-            ) {
-                return {
-                    countryCode: c.code,
-                    localDigits: digits.slice(c.dial.length, c.dial.length + c.maxLen),
-                    meta: c,
-                    hasExplicitCode: true
-                };
-            }
-        }
-
-        if (digits.length === (fallbackMeta.maxLen + 1) && digits.startsWith('0')) {
-            digits = digits.slice(1);
-        }
-
-        return {
-            countryCode: fallbackMeta.code,
-            localDigits: digits.slice(0, fallbackMeta.maxLen),
-            meta: fallbackMeta,
-            hasExplicitCode: false
-        };
-    }
+    parsePhoneWithCountryCode(raw, fallbackCode = null) { return parseMobile(raw, fallbackCode || this.defaultCountryCode); }
 
     normalizeMobileNumber(raw, countryCode = null) {
         // Remembered per (number, country): the customer and bill screens look up the same
@@ -414,7 +342,6 @@ export class PhoneMixin {
         if (parsed.hasExplicitCode && parsed.countryCode !== activeCode) {
             activeCode = parsed.countryCode;
             if (codeSelect) codeSelect.value = activeCode;
-            this.setDefaultCountryCode(activeCode);
         }
         this.syncPhoneInputMetaForCountry('crmCustPhone', activeCode);
 

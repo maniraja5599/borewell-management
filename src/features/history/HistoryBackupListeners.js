@@ -2,6 +2,7 @@
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
 import { allowWipe } from '../../cloud/sync.js';
+import { withoutId } from '../workers/aadhaar.js';
 
 export class HistoryBackupListeners {
     setupHistoryAndBackupListeners() {
@@ -64,7 +65,7 @@ export class HistoryBackupListeners {
                 waFormat: this.waFormat,
                 stock: (() => { try { return JSON.parse(storage.getRaw(STORAGE_KEYS.stock) || '[]'); } catch (_) { return []; } })(),
                 // Rig work (2.4): workers, bits & hammers, expenses & cash, attendance.
-                workers: storage.getList(STORAGE_KEYS.workers) || [],
+                workers: (storage.getList(STORAGE_KEYS.workers) || []).map(withoutId), // never a full Aadhaar number
                 tools: storage.getList(STORAGE_KEYS.tools) || [],
                 cash: storage.getList(STORAGE_KEYS.cash) || [],
                 attendance: storage.getList(STORAGE_KEYS.attendance) || [],

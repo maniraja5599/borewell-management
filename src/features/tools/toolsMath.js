@@ -5,10 +5,6 @@
 import { todayYmd } from '../workers/workersMath.js';
 import { logMove } from '../../cloud/moved.js';
 
-export const TOOL_KINDS = [
-    { key: 'bit', label: 'Bit' },
-    { key: 'hammer', label: 'Hammer' }
-];
 // 6.5″ = main bore; 9″ OB = over-size hammer for the 7″ casing section.
 // Bits: 6.5″ only for now (the owner does not track OB bits: they do not measure them).
 export const TOOL_SIZES = [

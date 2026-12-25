@@ -23,7 +23,7 @@ for (const [w, h] of SIZES.filter((_, i) => i % parts === part - 1)) {
         await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
         await p.reload({ waitUntil: 'domcontentloaded' }); await wait(500);
         const bad = [];
-        for (const tab of ['tab-home', 'tab-bill', 'tab-history', 'tab-rates', 'tab-brand']) {
+        for (const tab of ['tab-home', 'tab-bill', 'tab-history', 'tab-expenses', 'tab-rates', 'tab-brand']) {
             await app((t) => window.boreBillApp.switchTab(t, false, false), tab); await wait(60);
             await pull(w, h, -160, 0); await pull(w, h, 160, 0); await pull(w, h, -120, -60);
             const s = await side(); if (!still(s)) bad.push([tab, s]);

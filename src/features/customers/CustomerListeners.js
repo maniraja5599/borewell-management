@@ -246,7 +246,6 @@ export class CustomerListeners {
 
         document.getElementById('crmCustCountryCode')?.addEventListener('change', (e) => {
             const selectedCode = e.target.value || '+91';
-            this.setDefaultCountryCode(selectedCode);
             this.syncPhoneInputMetaForCountry('crmCustPhone', selectedCode);
             const phoneEl = document.getElementById('crmCustPhone');
             if (phoneEl) {
@@ -266,7 +265,6 @@ export class CustomerListeners {
                 if (parsed.countryCode !== activeCode && codeSelect) {
                     codeSelect.value = parsed.countryCode;
                     activeCode = parsed.countryCode;
-                    this.setDefaultCountryCode(activeCode);
                     this.syncPhoneInputMetaForCountry('crmCustPhone', activeCode);
                 }
                 e.target.value = parsed.localDigits;
@@ -357,9 +355,6 @@ export class CustomerListeners {
                 this.showToast('⚠️ Please enter Customer Place');
                 return;
             }
-
-            // Remember chosen country code as the default for next time!
-            if (!noNumber) this.setDefaultCountryCode(phoneVal.countryCode);
 
             let savedRecord = null;
             if (editId) {

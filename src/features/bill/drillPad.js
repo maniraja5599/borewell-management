@@ -95,7 +95,7 @@ export function openDrillPad(app, id) {
     document.addEventListener('keydown', onKey);
 
     function press(k) {
-        if (k === '⌫') digits = fresh ? '' : digits.slice(0, -1);
+        if (k === '⌫') digits = digits.slice(0, -1); // one digit, also as the first key (owner, 25 Dec 2026)
         else {
             const base = fresh ? '' : digits;
             if (!(base === '' && /^0+$/.test(k))) digits = (base + k).slice(0, spec.max);

@@ -14,12 +14,13 @@
 //   • Refer line: the friend closest to the money.  • Big + New Bill.  • Full report (dashboard.html).
 // A brand-new user never lands here: the app opens on Home only after the first bill is saved, and
 // only when no bill is being typed (owner: a first user must not be confused).
-import { el, openSheet } from '../../ui/sheet.js';
+import { el, btn, openSheet } from '../../ui/sheet.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readAttendance } from '../workers/attendanceUI.js';
 import { daySummary, isActive } from '../workers/attendanceMath.js';
 import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser, rigById, isViewer, seesAllSpending } from '../../cloud/access.js';
 import { readCash, openCash } from '../cash/cashUI.js';
+import { openExpenseAdd } from '../cash/expenseAdd.js';
 import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
@@ -223,7 +224,8 @@ export function initHome(app) {
             el('small', { class: 'hm-lbl', text: 'Today' }),
             none ? el('p', { class: 'hm-empty', text: 'Nothing entered yet today.' }) : el('div', { class: 'hm-t3' }, [
                 box(`${t.feet.toLocaleString('en-IN')} ft`, `${t.bores} bore${t.bores === 1 ? '' : 's'}`), box(inr(t.got), 'Got'), owner ? box(inr(t.spent), 'Spent') : null]),
-            rows.length ? el('div', { class: 'hm-split' }, rows) : null
+            rows.length ? el('div', { class: 'hm-split' }, rows) : null,
+            can('expenses') && !isViewer() ? btn('Add expense', { kind: 'soft', ic: 'plus', cls: 'tt-wide', onclick: () => openExpenseAdd(app) }) : null
         ]);
     }
 

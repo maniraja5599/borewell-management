@@ -39,6 +39,7 @@ import { RateListeners } from '../features/rates/RateListeners.js';
 import { SettingsListeners } from '../features/settings/SettingsListeners.js';
 import { ShareListeners } from '../features/share/ShareListeners.js';
 import { HistoryBackupListeners } from '../features/history/HistoryBackupListeners.js';
+import { drawIcons } from '../ui/icon.js';
 
 export class BoreBillSaaSApp {
     constructor() {
@@ -247,9 +248,7 @@ export class BoreBillSaaSApp {
         this._iconRefreshScheduled = true;
         requestAnimationFrame(() => {
             this._iconRefreshScheduled = false;
-            try {
-                window.lucide.createIcons();
-            } catch (_) {}
+            drawIcons();
         });
     }
 

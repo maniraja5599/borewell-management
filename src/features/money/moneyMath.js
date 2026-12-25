@@ -13,6 +13,7 @@
 // money, counted only under All rigs.
 import { boreCount } from '../../core/bores.js';
 import { isHired } from '../../core/hired.js';
+import { isUpkeep } from '../cash/expenseArt.js';
 import { isInvoice, billDay, totalOf, dueOf, customerOf } from '../report/reportMath.js';
 
 export const SPEND_GROUPS = Object.freeze([
@@ -48,7 +49,7 @@ export function groupOf(e) {
     if (c === 'loan_emi') return 'emi';
     if (c === 'rig_hire') return 'hire'; // paid to a rig we hire
     if (c === 'vehicle_papers') return 'papers';
-    if (c === 'vehicle_service' || c === 'service' || c === 'spares') return 'service';
+    if (isUpkeep(c)) return 'service'; // rig, compressor and vehicle upkeep: spares, oil, welding, puncture …
     return 'other';
 }
 

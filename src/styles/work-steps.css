@@ -32,6 +32,9 @@
 .tt-sheet.is-wk .wk-res.is-muted { background: #f8fafc; color: #64748b; }
 .tt-sheet.is-wk .wk-res.is-warn { background: #fffbeb; color: #92400e; }
 .tt-sheet.is-wk .wk-res.is-bad { background: #fef2f2; color: #b91c1c; }
+/* Feet per hour: only the colour changes (owner, 25 Dec 2026): 80+ green, 60 to 79 orange, under 60 red */
+.tt-sheet.is-wk .wk-res[data-speed="slow"] { background: #fff7ed; color: #b45309; }
+.tt-sheet.is-wk .wk-res[data-speed="low"] { background: #fef2f2; color: #b91c1c; }
 
 /* Warning rows (compressor, bit, hammer: one look) */
 .tt-sheet.is-wk .wk-warn { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid #fde68a; background: #fffbeb; color: #92400e; text-align: left; font: inherit; box-sizing: border-box; }
@@ -239,5 +242,5 @@
 .np-pad .ap-keys { margin: 0; }
 .np-pad .ap-key { padding: 11px 0; touch-action: manipulation; }
 .np-pad .ap-key.is-hit { background: #dcfce7; }
-html.np-open body #crmCustomerFormDrawer .cust-popup-dialog { max-height: calc(var(--kb-vh) - 6px) !important; }
+html.np-open body #crmCustomerFormDrawer .cust-popup-dialog { max-height: calc(var(--kb-vh) + var(--kb-h) - 6px) !important; }
 html.np-open body.keyboard-open .app-main { padding-bottom: calc(var(--np-h, 280px) + 40px) !important; }

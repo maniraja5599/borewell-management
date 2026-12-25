@@ -17,7 +17,7 @@ await seed(p, app, data, accessOf('owner', RIGS.slice(0, 3)), wait);
 /** The last start step is done, every page draws, and a bill still adds up. */
 const works = async () => {
     let ok = false; for (let i = 0; i < 60 && !ok; i++) { ok = await app(() => typeof window.boreBillApp?.openHelp === 'function').catch(() => false); if (!ok) await wait(50); }
-    const pages = await app(() => { const bad = []; for (const t of ['tab-home', 'tab-bill', 'tab-history', 'tab-customers', 'tab-rates', 'tab-brand']) try { window.boreBillApp.switchTab(t, false, false); } catch (e) { bad.push(`${t}: ${e.message}`); } return bad; }).catch((e) => [e.message]);
+    const pages = await app(() => { const bad = []; for (const t of ['tab-home', 'tab-bill', 'tab-history', 'tab-customers', 'tab-expenses', 'tab-rates', 'tab-brand']) try { window.boreBillApp.switchTab(t, false, false); } catch (e) { bad.push(`${t}: ${e.message}`); } return bad; }).catch((e) => [e.message]);
     const total = await app(() => { const put = (v) => { const i = document.getElementById('totalDepth'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); return window.boreBillApp.lastResult?.grandTotal; }; const t = put('300'); put(''); return t; }).catch((e) => e.message);
     const words = await app(() => /\bundefined\b|\bNaN\b|\[object /.exec(document.body.innerText)?.[0] || '').catch(() => '');
     return { ok: ok && !pages.length && total > 20000 && !words && !said.length, pages, total, words, said: said.splice(0) };

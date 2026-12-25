@@ -4,11 +4,13 @@ import './styles/ui-v3.css';
 import './styles/popups-v2.css'; // bill + customer popups (after ui-v3 so its rules win)
 import './styles/team-v2.css'; // Team, invitation cards, Your businesses
 import './styles/team-rigs.css'; // worker colours, Team tiles
+import './styles/expenses.css'; // Expenses page, Add expense
 import './styles/refer-plan.css'; // Refer and earn, My plan, Home charts
 import './styles/rates-v2.css'; // Rates page, rate popup, rate editor // new look; only applies with FEATURES.uiV3 (html.ui-v3)
 import './styles/newbill-v4.css'; // New bill tab, approved 24 Nov 2026 (on top of ui-v3)
 import './styles/bill-paper-v4.css'; // top total strip + the bill paper (also its image / PDF export)
 import './styles/bill-paper-c.css'; // bill paper "C · bill-book" + preview popup (1 Dec 2026)
+import './styles/bill-looks.css'; // the four designs of the bill (25 Dec 2026)
 import './styles/newbill-fold.css'; // New bill: one section open at a time (25 Nov 2026)
 import './styles/toast-v2.css'; // messages: dark pill + 3D icons (picked 1 Dec 2026)
 import './styles/logo-cropper.css'; // logo crop sheet + same logo fit everywhere (2 Dec 2026)
@@ -34,6 +36,8 @@ import './styles/hire.css'; // rigs I hire, rig cost, what do you do (23 Dec 202
 import './styles/ledger.css'; // staff account, dealers, who gave, purchase payment (22 Dec 2026)
 import './styles/notif.css'; // Notifications page, Today's reminders (24 Dec 2026)
 import './styles/support.css'; // Support, Write to us, My tickets (24 Dec 2026)
+import './styles/staff-app.css'; // staff: Give the app, Aadhaar, My work (25 Dec 2026)
+import './styles/find.css'; // Find: one search for everything (25 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)
 import './styles/notch.css'; // camera notch, home line, phone on its side (23 Dec 2026, loaded last)
@@ -50,6 +54,7 @@ import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
+import { initExpenses } from './features/cash/expensesPage.js';
 import { initSupport } from './features/support/support.js';
 import { initMyNumber } from './features/account/myNumber.js';
 import { initProfileHero } from './features/account/profileHero.js';
@@ -106,15 +111,18 @@ import { openPlan } from './features/team/planPage.js';
 import { initFinishBill } from './features/onboarding/finishBill.js';
 import { initHome } from './features/home/homePage.js';
 import { initQuickMenu } from './features/quick/quickMenu.js';
+import { initFind } from './features/find/findPage.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
 import { initMoved } from './features/units/movedSync.js';
 import { initStorageCard } from './features/reminders/storageCard.js';
+import { initUpiFixCard } from './features/settings/upiFixCard.js';
 import { initPhoneReminders } from './features/reminders/phoneReminders.js';
 import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initBeforeSave } from './features/bill/beforeSave.js';
 import { initGstGate } from './features/bill/gstGate.js';
 import { noteError, watchErrors } from './cloud/errorLog.js';
+import { initAppHealth } from './cloud/appHealth.js';
 import { initGstBills } from './features/gst/gstBillsUI.js';
 import { initReports } from './features/reports/reportsUI.js';
 import { initBackGuard } from './ui/backGuard.js';
@@ -125,7 +133,9 @@ import { initKbFit } from './ui/kbFit.js';
 import { initNumPad } from './ui/numPad.js';
 import { initPhonePaste } from './ui/phonePaste.js';
 import { initDateGuard } from './ui/dateGuard.js';
-import { initSignInGate } from './features/account/signInGate.js';
+import { initSignInGate, hasStoredSession, signInSkipped } from './features/account/signInGate.js';
+import { captureStaffCode, initMyWork, onlyMyWork, startMyWork } from './features/mywork/myWork.js';
+import { initStaffAppStore } from './features/workers/staffAppStore.js';
 import { initTestLogin } from './features/account/testLogin.js';
 import { billFooterEnquiryLink, supportWhatsAppDisplay } from './config/plans.js';
 
@@ -143,10 +153,22 @@ if (import.meta.env.VITE_CHANNEL === 'beta') {
     document.body.appendChild(tag);
 }
 
-watchErrors(); // before anything else starts: errors go to the super admin's "App errors" (23 Dec 2026)
+watchErrors(); initAppHealth(); // before anything else starts: errors go to the super admin's "App errors" (23 Dec 2026)
 
 async function boot() {
     try {
+        captureStaffCode(); // ?staff=CODE: a link to one staff person's own days and salary (25 Dec 2026)
+        if (onlyMyWork(hasStoredSession() || signInSkipped())) {
+            initPWAAndZoomLock();
+            step('initScrollLock', () => { initScrollLock(placeToasts); });
+            step('initAppFeel', () => { initAppFeel(); });
+            step('initBackGuard', () => { initBackGuard(); });
+            step('initKbFit', () => { initKbFit(); });
+            step('initDateGuard', () => { initDateGuard(); });
+            step('initNumPad', () => { initNumPad(); });
+            startMyWork();
+            return;
+        }
         // Bills, customers and stock come from IndexedDB; load them before the app draws anything.
         await initStorage();
         // Read-only status for support and tests: where data lives and how many changes are not on disk yet.
@@ -234,7 +256,10 @@ async function boot() {
         step('initPhonePaste', () => { initPhonePaste(window.boreBillApp); }); // a copied number: only the part after the country code (24 Dec 2026)
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card
         step('initWorkGate', () => { if (FEATURES.workDetails) initWorkGate(window.boreBillApp); }); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)
+        step('initStaffAppStore', () => { initStaffAppStore(); }); // staff who see their own days and salary; "I came today" waiting for a yes (SQL 0061)
+        step('initMyWork', () => { initMyWork(window.boreBillApp); }); // Menu > My work, or a staff link opened on a phone that is signed in
         step('initApprovals', () => { initApprovals(window.boreBillApp); }); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)
+        step('initUpiFixCard', () => { initUpiFixCard(window.boreBillApp); }); // UPI ID is only a mobile number: "The UPI QR on your bill is missing" under To do (25 Dec 2026)
         step('initRemindersBox', () => { initRemindersBox(); }); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         step('initNotifPage', () => { initNotifPage(window.boreBillApp); }); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         step('initHeaderAlerts', () => { initHeaderAlerts(window.boreBillApp); }); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide
@@ -245,9 +270,11 @@ async function boot() {
         step('initProfileHero', () => { initProfileHero(window.boreBillApp); }); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         step('initSupport', () => { initSupport(window.boreBillApp); }); // Menu > Support: write to us, my tickets, WhatsApp, call (24 Dec 2026)
         step('initMyNumber', () => { initMyNumber(window.boreBillApp); }); // Menu card: my mobile number, right under the Gmail (so after the chips are placed)
+        step('initExpenses', () => { initExpenses(window.boreBillApp); }); // Expenses in the bottom bar (sets app.openExpenses; 24 Dec 2026)
         step('initMenuTiles', () => { initMenuTiles(window.boreBillApp); }); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         step('initHome', () => { initHome(window.boreBillApp); }); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)
-        step('initQuickMenu', () => { initQuickMenu(window.boreBillApp); }); // bar of the pages used most: always on Home, ⊞ elsewhere; wishes from DrillRig above it (23 Dec 2026)
+        step('initQuickMenu', () => { initQuickMenu(window.boreBillApp); }); // bar of the pages used most, on Home; wishes from DrillRig above it (23 Dec 2026)
+        step('initFind', () => { initFind(window.boreBillApp); }); // top right on every page: find any bill, person or thing (25 Dec 2026; it was ⊞)
         step('initBillPreviewPopup', () => { initBillPreviewPopup(window.boreBillApp); }); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         step('initFirstBillGuide', () => { initFirstBillGuide(window.boreBillApp); }); // New Bill: "Make your first bill" checklist until the first bill
@@ -257,7 +284,7 @@ async function boot() {
         step('fill3dIcons', () => { fill3dIcons(); }); // Menu list + Rates list rows
         { const v = document.getElementById('appVersionChip'); if (v) { v.textContent = versionLabel(); if (APP_BUILD_DATE) v.title = `DrillRig ${versionLabel()} · built ${APP_BUILD_DATE}`; } }
         step('initFitText', () => { initFitText(); }); // shrink money amounts that would not fit (narrow / zoomed phones)
-        step('initDesktopKeys', () => { initDesktopKeys(); }); // computer keyboard: N B C R M to switch, / to search
+        step('initDesktopKeys', () => { initDesktopKeys(); }); // computer keyboard: N B C R M to switch, F to find, / to search
         step('initSuperAdmin', () => { initSuperAdmin(); }); // admins only (checked on the server): Super admin card in Settings
         step('initUpdateNotice', () => { initUpdateNotice(window.boreBillApp); }); // a newer build is live: "Update ready" pill
         step('initWhatsNew', () => { initWhatsNew(window.boreBillApp); }); // after an update: "What's new" once; app.openHelp() = Help guide

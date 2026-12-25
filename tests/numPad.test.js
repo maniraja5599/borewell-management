@@ -11,7 +11,8 @@ describe('our number pad', () => {
     });
     it('the first key writes a new number', () => {
         expect(type(['4', '5'], { fresh: true }, '2000')).toBe('45');
-        expect(type(['⌫'], { fresh: true }, '2000')).toBe('');
+        expect(type(['⌫'], { fresh: true }, '2000')).toBe('200'); // one digit, never the whole number
+        expect(type(['⌫', '5'], { fresh: true }, '2000')).toBe('2005');
         expect(type(['4'], {}, '2000')).toBe('20004');
     });
     it('one point, only where parts of a number are allowed', () => {

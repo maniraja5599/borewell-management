@@ -1,7 +1,7 @@
 // v2.85.0 (owner picks Q1 A+B, Q2-A, Q3-A, 16 Dec 2026) in a phone-sized browser:
 //   Menu → 👷 Staff tile → popup (at work today, wages to pay, Mark attendance, Attendance /
 //   Wages & advances / Workers rows; numbers redraw after marking), Menu → 💰 Expenses & cash tile,
-//   Coming soon has only Profit & Loss, Bits & hammers purchase "+ Bit" = a small popup on top,
+//   Coming soon has only Profit & Loss, buying a bit is one page,
 //   Work details "+ New bit" → purchase popup → the new bit is picked on the bore.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/staff.e2e.mjs                               (in another)
@@ -11,7 +11,7 @@ const { p, OUT, check, app, step, freshCompany, finish, popupProblems } = await 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const TODAY = ymd(new Date());
-const top = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '');
+const top = () => app(() => ([...document.querySelectorAll('.tt-sheet')].pop() || document.querySelector('#tab-expenses.active'))?.innerText || '');
 const sheets = () => app(() => [...document.querySelectorAll('.tt-sheet h2')].map((h) => h.textContent));
 const clickIn = (re) => app((src) => { const r = new RegExp(src); const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button, a')].find((x) => r.test(x.innerText.trim())); if (b) b.click(); return !!b; }, re.source);
 const type = (sel, v) => app((sel, v) => { const i = [...document.querySelectorAll(sel)].pop(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, sel, v);
@@ -95,7 +95,7 @@ await step('S4 Add staff: only the name a must (mobile optional), Aadhaar 12 dig
     await type('#sfAadnew', '1234');
     await clickIn(/^Add staff$/); await wait(200);
     check('S4f Aadhaar 4 digits: "Aadhaar number has 12 digits."', /12 digits/.test(await msg()), await msg());
-    await type('#sfAadnew', '123456789012');
+    await type('#sfAadnew', '234567890124');
     await clickIn(/^\+ Blood group$/); await wait(100);
     await type('#sfbloodnew', 'B+');
     await clickIn(/^\+ Your own field$/); await wait(100);
@@ -103,8 +103,8 @@ await step('S4 Add staff: only the name a must (mobile optional), Aadhaar 12 dig
     await clickIn(/^Add staff$/); await wait(500);
     const after = await sheets();
     const w = await app(() => (window.boreBillApp.loadFromStorage('borebill_workers', []) || []).find((x) => x.name === 'Murugan'));
-    check('S4g saved without a mobile: back on Staff; per month 15,000, Aadhaar 1234 5678 9012, B+, PAN, advance before joining 5,000',
-        after.join('|') === 'Staff' && w && !w.phone && w.wages[0].perMonth === 15000 && w.aadhaar === '1234 5678 9012' && w.blood === 'B+' && w.own[0].label === 'PAN' && w.opening.amount === 5000, { after, w });
+    check('S4g saved without a mobile: back on Staff; per month 15,000, the Aadhaar number never on the phone, B+, PAN, advance before joining 5,000',
+        after.join('|') === 'Staff' && w && !w.phone && w.wages[0].perMonth === 15000 && !w.aadhaar && !JSON.stringify(w).includes('5678') && w.blood === 'B+' && w.own[0].label === 'PAN' && w.opening.amount === 5000, { after, w });
     const row = await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Murugan/.test(b.innerText))?.innerText.replace(/\s+/g, ' '));
     check('S4h Murugan in the list: "₹15,000/month", "Advance left ₹5,000"', /₹15,000\/month/.test(row || '') && /Advance left ₹5,000/.test(row || ''), row);
 });
@@ -146,43 +146,24 @@ await step('S5a Tap a name: the ledger. Give advance → advance still with them
 await step('S5 Expenses & cash tile opens the Expenses & cash page', async () => {
     await tapTile(/^Expenses/); await wait(400);
     const h = await sheets();
-    check('S5 Expenses page', h.join('|') === 'Expenses', h);
+    check('S5 Expenses page, no popup', !h.length && await app(() => document.querySelector('.tab-panel.active').id === 'tab-expenses' && !!document.querySelector('.ex-add')), h);
     await closeAll(); await wait(200);
 });
-await step('S6 Bits & hammers purchase: + Bit opens a small popup on top; Add to bill closes it', async () => {
+await step('S6 Buying a bit: everything on one page; phone Back closes it', async () => {
     await app(() => window.boreBillApp.openStock()); await wait(400);
     await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
-    await clickIn(/^Add purchase$/); await wait(400);
+    await clickIn(/^Buy a bit$/); await wait(400);
     await app(() => document.querySelector('.lg-from').click()); await wait(300);
     await app(() => [...document.querySelectorAll('.tt-pick')].find((x) => /Balaji/.test(x.innerText)).click()); await wait(300);
-    await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][0].click()); await wait(400);
-    const r = await app(() => {
-        const pop = document.querySelector('.tt-sheet.bb-item-sheet');
-        const bill = [...document.querySelectorAll('.tt-sheet')].find((s) => s.querySelector('.bb-add'));
-        return { pop: !!pop, top: [...document.querySelectorAll('.tt-sheet')].pop() === pop, title: pop?.querySelector('h2')?.textContent, sub: pop?.querySelector('.tt-head-txt p')?.textContent,
-            inline: !!bill?.querySelector('.bb-form'), price: document.getElementById('bbPrice')?.value, foc: document.activeElement?.id, h: Math.round(pop?.getBoundingClientRect().height || 0) };
-    });
-    check('S6a "Add a bit" popup on top, "From Balaji Traders", price 9200 filled, Bit ID focused, nothing inside the bill', r.pop && r.top && r.title === 'Add a bit' && r.sub === 'From Balaji Traders' && r.price === '9200' && r.foc === 'bbCode' && !r.inline, r);
-    await p.screenshot({ path: `${OUT}/s6-bit-popup.png` });
-    const probs = await popupProblems('Add a bit');
-    check('S6b nothing overlapping in the Add a bit popup', probs.length === 0, probs);
-    await type('#bbCode', 'KB-2001');
-    await clickIn(/^Add & next bit$/); await wait(300);
-    const g = await app(() => ({ pop: !!document.querySelector('.bb-item-sheet'), msg: document.querySelector('.bb-item-sheet .tt-msg')?.innerText || '', items: document.querySelectorAll('.bb-it').length, code: document.getElementById('bbCode').value }));
-    check('S6c Add & next bit: popup stays, "Added KB-2001 · 1 in the bill", 1 item behind', g.pop && /Added KB-2001 · 1 in the bill/.test(g.msg) && g.items === 1 && g.code === '', g);
-    await type('#bbCode', 'KB-2001');
-    await clickIn(/^Add to bill$/); await wait(300);
-    const err = await top();
-    check('S6d same Bit ID again: refused inside the popup', /KB-2001 is already in your list/.test(err), err.slice(0, 200));
-    await type('#bbCode', 'KB-2002');
-    await clickIn(/^Add to bill$/); await wait(300);
-    const k = await app(() => ({ pop: !!document.querySelector('.bb-item-sheet'), items: document.querySelectorAll('.bb-it').length }));
-    check('S6e Add to bill: popup closed, 2 bits in the bill', !k.pop && k.items === 2, k);
-    await app(() => [...document.querySelectorAll('.bb-add .tt-btn')][1].click()); await wait(300);
-    const hm = await app(() => document.querySelector('.bb-item-sheet h2')?.textContent);
+    const r = await app(() => ({ from: document.querySelector('.lg-from')?.innerText || '', price: document.getElementById('bbPrice')?.value, more: !!document.querySelector('.bb-more') }));
+    check('S6a Balaji Traders picked, price 9200 filled, one more bit can be added', /Balaji Traders/.test(r.from) && r.price === '9200' && r.more, r);
+    await p.screenshot({ path: `${OUT}/s6-bit.png` });
+    await type('#bbCode', 'KB-2001'); await clickIn(/^Add one more bit$/); await wait(300);
+    const n = await sheets();
     await app(() => window.history.back()); await wait(400);
-    const back = await app(() => ({ pop: !!document.querySelector('.bb-item-sheet'), bill: !!document.querySelector('.bb-add'), items: document.querySelectorAll('.bb-it').length }));
-    check('S6f + Hammer → "Add a hammer"; phone Back closes only the popup, nothing added', hm === 'Add a hammer' && !back.pop && back.bill && back.items === 2, { hm, back });
+    const asked = await app(() => { const o = document.querySelector('.unsaved-overlay'); const b = [...(o?.querySelectorAll('button') || [])].find((x) => /discard|don|without/i.test(x.innerText)); b?.click(); return !!o; }); await wait(300);
+    const back = await sheets();
+    check('S6b phone Back asks about the unsaved bill, then goes back to Bits only', asked && back.length === n.length - 1 && back[back.length - 1] === 'Bits', { n, back, asked });
     await closeAll(); await wait(200);
 });
 await step('S7 Work details: + New bit → purchase popup → Save → the new bit is picked', async () => {
@@ -200,8 +181,8 @@ await step('S7 Work details: + New bit → purchase popup → Save → the new b
     await clickIn(/^More details/); await wait(500);
     const full = await app(() => ({ code: document.getElementById('bbCode')?.value, price: document.getElementById('bbPrice')?.value }));
     check('S7b More details → the purchase bill with what was typed', full.code === 'KB-3001' && full.price === '9000', full);
-    await clickIn(/^Add to bill$/); await wait(300);
     await app(() => document.querySelector('.bb-go').click()); await wait(600);
+    await clickIn(/^Done$/); await wait(300);
     const r = await app(() => {
         const all = [...document.querySelectorAll('.tt-sheet')]; const s = all.pop();
         return { title: s?.querySelector('h2')?.textContent, n: all.length, bit: s.querySelector('.is-bit .wt-ht strong')?.textContent, mm: s?.querySelector('input[aria-label="Bit size in mm"]')?.value };

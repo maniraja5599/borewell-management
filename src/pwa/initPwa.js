@@ -1,6 +1,7 @@
 import { renderIosInstallGuide } from './iosInstallGuide.js';
 import { anyPopupOpen } from '../ui/scrollLock.js';
 import { isFirstDay } from '../features/onboarding/firstDay.js';
+import { drawIcons } from '../ui/icon.js';
 
 export function initPWAAndZoomLock() {
     // 1. Prevent Multi-Touch Pinch-to-Zoom on Mobile
@@ -56,7 +57,7 @@ export function initPWAAndZoomLock() {
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
             if (reg) {
-                reg.update();
+                reg.update().catch(() => {}); // no signal: it asks again next time
             }
         }).catch(() => {});
     }
@@ -180,9 +181,7 @@ export function initPWAAndZoomLock() {
         }
 
         modalOverlay.style.display = 'flex';
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            try { window.lucide.createIcons(); } catch (_) {}
-        }
+        drawIcons();
     }
 
     // Expose showPwaModal globally

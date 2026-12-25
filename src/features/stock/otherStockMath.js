@@ -96,6 +96,7 @@ export function itemStock({ entries = [], bills = [], rigId = null, rigOf = (x) 
             const q = billQty(b, it.key);
             if (!q) continue;
             it.used += q;
+            it.times = (it.times || 0) + 1;
             if (month && day.startsWith(month)) it.usedMonth += q;
         }
     }
@@ -106,7 +107,8 @@ export function itemStock({ entries = [], bills = [], rigId = null, rigOf = (x) 
         it.balance = r1(it.in - it.used);
         it.entries.sort((a, b) => String(b.day).localeCompare(String(a.day)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    const often = (x) => (x.times || 0) + x.entries.length; // most used first (owner, 25 Dec 2026)
+    return out.sort((a, b) => often(b) - often(a) || a.name.localeCompare(b.name));
 }
 
 /** Items at or below their warn level (lows: { key: n }), or below 0. */

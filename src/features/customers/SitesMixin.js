@@ -32,9 +32,6 @@ export class SitesMixin {
         } else {
             const prefillParsed = this.parsePhoneWithCountryCode(prefill?.phone || '', this.defaultCountryCode);
             const activeCode = prefillParsed.hasExplicitCode ? prefillParsed.countryCode : (this.defaultCountryCode || '+91');
-            if (prefillParsed.hasExplicitCode) {
-                this.setDefaultCountryCode(activeCode);
-            }
             if (editIdEl) editIdEl.value = '';
             if (fromBillEl) fromBillEl.value = fromBill ? 'true' : 'false';
             if (titleEl) titleEl.textContent = 'New customer';

@@ -32,7 +32,7 @@ import { chipName } from '../tools/toolPick.js';
 import { toolStep } from './toolStep.js';
 import { toolFeet } from '../tools/toolLife.js';
 import { toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
-import { cleanWork, checkWork, boreSpeed, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, lastMm, avgSpeed, teamPresent } from './workMath.js';
+import { cleanWork, checkWork, boreSpeed, speedTone, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, lastMm, avgSpeed, teamPresent } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
 import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
 import { wasOnRig } from '../../cloud/moved.js';
@@ -261,7 +261,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose } = {}) 
         if (bad) res = el('p', { class: 'wk-res is-bad', text: 'Close is less than start — check the reading' });
         else if (sp.hours !== null) {
             const speed = sp.newFt > 0 ? `${sp.perHr.toLocaleString('en-IN')} ft/hr` : '0 ft/hr (no new drilling)';
-            res = el('p', { class: `wk-res${sp.hours > 24 ? ' is-warn' : ''}` }, [el('strong', { text: `${n1(sp.hours)} hrs · ${speed}` }),
+            res = el('p', { class: `wk-res${sp.hours > 24 ? ' is-warn' : ''}`, 'data-speed': speedTone(sp) || null }, [el('strong', { text: `${n1(sp.hours)} hrs · ${speed}` }),
                 sp.hours > 24 ? el('small', { text: 'More than 24 hrs for one bore — check the reading' }) : null]);
         } else res = el('p', { class: 'wk-res is-muted', text: sp.newFt > 0 ? `${sp.newFt.toLocaleString('en-IN')} ft new drilling` : 'No new drilling on this bill · note the hours only' });
         const startLine = d.compStart === '' && target !== 'start'

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    categories, addCategory, renameCategory, removeCategory, makeEntry, markReceived, undoReceived, cashEffect,
+    categories, saveName, nameKey, makeEntry, markReceived, undoReceived, cashEffect,
     collections, cashBook, holders, adoptLocalEntries, pendingHandovers, spendSummary, daySpend, dayBook, bunkNames, entryTitle, entryLine, DEFAULT_CATEGORIES
 } from '../src/features/cash/cashMath.js';
 
@@ -18,17 +18,32 @@ describe('categories', () => {
     it('defaults; owner adds, renames, removes; "other" and no "diesel"', () => {
         expect(categories({}).map((c) => c.key)).toEqual(['spares', 'food', 'bike', 'service', 'other']);
         expect(categories({ expenseCategories: [{ label: 'Tea' }, { key: 'diesel', label: 'Diesel' }, { label: 'Tea' }] })).toEqual([{ key: 'tea', label: 'Tea' }, { key: 'other', label: 'Other' }]);
-        let list = categories({});
-        list = addCategory(list, '  Staff   salary ').list;
-        expect(list.at(-2)).toEqual({ key: 'staff_salary', label: 'Staff salary' }); // before "Other"
-        expect(addCategory(list, 'food').error).toMatch(/already/);
-        expect(addCategory(list, 'Diesel').error).toMatch(/own button/);
-        expect(addCategory(list, '').error).toMatch(/name/);
-        list = renameCategory(list, 'bike', 'Bike petrol').list;
-        expect(list.find((c) => c.key === 'bike').label).toBe('Bike petrol');
-        expect(renameCategory(list, 'bike', 'Food').error).toMatch(/already/);
-        expect(removeCategory(list, 'other').error).toMatch(/stays/);
-        expect(removeCategory(list, 'food').list.some((c) => c.key === 'food')).toBe(false);
+        const all = categories({});
+        const made = saveName(null, { label: '  Rope   way ', ic: 'x-rope' }, all);
+        expect(made).toMatchObject({ key: 'rope_way' });
+        expect(made.list.at(-1)).toEqual({ key: 'rope_way', label: 'Rope way', ic: 'x-rope' });
+        expect(categories({ expenseCategories: made.list }).find((c) => c.key === 'rope_way')).toEqual({ key: 'rope_way', label: 'Rope way', ic: 'x-rope' });
+        expect(saveName(null, { label: 'food' }, all).error).toMatch(/already/);
+        expect(saveName(null, { label: 'Diesel' }, all).error).toMatch(/own picture/);
+        expect(saveName(null, { label: ' ' }, all).error).toMatch(/name/);
+        const bike = saveName(null, { key: 'bike', label: 'Bike petrol' }, all);
+        expect(bike.list).toHaveLength(5); expect(bike.list.find((c) => c.key === 'bike').label).toBe('Bike petrol');
+        expect(saveName(null, { key: 'bike', label: 'Food' }, all).error).toMatch(/already/);
+        expect(categories({ expenseCategories: saveName(null, { key: 'food', label: 'Food', off: true }, all).list }).some((c) => c.key === 'food')).toBe(false);
+    });
+    it('a name in Tamil letters gets its own key; two different ones never share it; 80 at most', () => {
+        expect(nameKey('டீ')).toMatch(/^n/); expect(nameKey('டீ')).not.toBe(nameKey('சோறு'));
+        const many = Array.from({ length: 80 }, (_, i) => ({ key: `k${i}`, label: `Name ${i}` }));
+        expect(saveName(many, { label: 'One more' }, many).error).toMatch(/80/);
+        expect(saveName(many, { key: 'k3', label: 'Changed' }, many).list).toHaveLength(80);
+        const a = saveName([{ key: 'a_b', label: 'A b' }], { label: 'A-b' }, []); expect(a.key).toBe('a_b_');
+    });
+    it('the picture chosen for an own name is kept on the entry, and goes when the name changes', () => {
+        const own = { key: 'sand_bags', label: 'Sand bags', pic: 'x-cement', own: true };
+        const e = mk({ type: 'expense', category: 'sand_bags', amount: 90 }, { cats: [own] });
+        expect(e).toMatchObject({ category: 'sand_bags', categoryLabel: 'Sand bags', ic: 'x-cement' });
+        expect(makeEntry({ type: 'expense', category: 'food', amount: 90, rigId: 'r1' }, { existing: e, now: NOW }).entry.ic).toBeUndefined();
+        expect(mk({ type: 'expense', category: 'food', amount: 90 }).ic).toBeUndefined();
     });
 });
 
@@ -45,7 +60,7 @@ describe('entries', () => {
 
     it('an old entry keeps a category the owner has since removed', () => {
         const e = mk({ type: 'expense', category: 'bike', amount: 300 });
-        const cats = removeCategory(DEFAULT_CATEGORIES, 'bike').list;
+        const cats = DEFAULT_CATEGORIES.filter((c) => c.key !== 'bike');
         const r = makeEntry({ type: 'expense', category: 'bike', amount: 350, rigId: 'r1' }, { existing: e, cats, now: NOW });
         expect(r.entry).toMatchObject({ id: e.id, category: 'bike', categoryLabel: 'Bike', amount: 350, holderId: 'u-m' });
     });

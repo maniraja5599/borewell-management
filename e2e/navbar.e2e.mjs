@@ -12,7 +12,7 @@ const tab = async (t) => { await app((t) => window.boreBillApp.switchTab(t), t);
 const good = (s) => s.b === s.h && s.hit && s.doc <= 0 && s.win === 0;
 for (const w of [360, 411]) {
     await p.setViewport({ width: w, height: 780, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-    for (const t of ['tab-bill', 'tab-history', 'tab-customers', 'tab-rates', 'tab-brand']) await step(t, async () => {
+    for (const t of ['tab-bill', 'tab-history', 'tab-customers', 'tab-expenses', 'tab-rates', 'tab-brand']) await step(t, async () => {
         await tab(t);
         await app(() => { const x = document.createElement('div'); x.id = 'tall'; x.style.height = '2500px'; document.querySelector('.app-main').append(x); });
         const s = [];

@@ -71,6 +71,9 @@ await step('D3 finger tap on Rate: keypad box, no phone keyboard', async () => {
     check('D3b 9 5 → ₹95, Bill total now = bill total', r.v === '95' && r.big === '95' && r.now === `₹${r.gt.toLocaleString('en-IN')}` && r.gt === 69500, r);
     await app(() => document.querySelectorAll('.dp-sheet .dp-step')[0].click()); await wait(200);
     check('D3c − → ₹94', (await app(() => document.getElementById('baseDrillingRate').value)) === '94');
+    const one = (k) => app((k) => { [...document.querySelectorAll('.dp-sheet .ap-key')].find((x) => x.textContent === k).click(); return document.querySelector('.dp-sheet .dp-num').textContent; }, k);
+    const d1 = await one('⌫'); const d2 = await one('4'); await wait(200);
+    check('D3c2 delete as the first key takes one digit, not the number', d1 === '9' && d2 === '94', [d1, d2]);
     await shot('pad-rate');
     await app(() => document.querySelector('.dp-sheet .dp-done').click()); await wait(300);
     const b = await app(() => ({ gone: !document.querySelector('.dp-sheet'), home: !!document.getElementById('smartSlabDropdownPanel').closest('#progDrillingSection'), disp: document.getElementById('smartSlabDropdownPanel').style.display }));

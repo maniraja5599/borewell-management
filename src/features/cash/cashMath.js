@@ -38,7 +38,7 @@ export const TO = [
     { key: 'owner', label: 'Owner' },
     { key: 'office', label: 'Office' }
 ];
-/** Owner can add, rename and remove these (saved in the company profile). Diesel has its own form. */
+/** The company's list before the owner changed anything (all names with pictures: expenseArt.js). Diesel has its own form. */
 export const DEFAULT_CATEGORIES = Object.freeze([
     { key: 'spares', label: 'Spares' },
     { key: 'food', label: 'Food' },
@@ -49,9 +49,11 @@ export const DEFAULT_CATEGORIES = Object.freeze([
 export const LOCAL_HOLDER = { id: 'me', name: 'Me' };
 
 const MAX_AMOUNT = 10000000;
+const MAX_NAMES = 80;
 const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 const text = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const keyOf = (label) => text(label, 40).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'cat';
+/** "Bike petrol" → bike_petrol. A name in another script (only letters a–z are kept) gets a key from its letters. */
+export const nameKey = (label) => text(label, 40).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || `n${[...text(label, 40)].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7).toString(36)}`;
 /** A number from a form box ('' / null = null; junk = NaN). */
 const numIn = (v) => {
     if (v === '' || v === null || v === undefined) return null;
@@ -70,39 +72,35 @@ export function categories(brand) {
     const out = [];
     for (const c of list) {
         const label = text(c?.label, 40);
-        const key = text(c?.key, 40) || keyOf(label);
+        const key = text(c?.key, 40) || nameKey(label);
         if (!label || seen.has(key) || key === 'diesel') continue;
         seen.add(key);
-        out.push({ key, label });
+        if (c.off !== true) out.push({ key, label, ...(c.ic ? { ic: text(c.ic, 30) } : {}) });
     }
     if (!seen.has('other')) out.push({ key: 'other', label: 'Other' });
-    return out.slice(0, 40);
+    return out.slice(0, MAX_NAMES);
 }
 
-/** Returns { list } or { error }. */
-export function addCategory(list, label) {
-    const name = text(label, 40);
-    if (!name) return { error: 'Type the category name.' };
-    if (/^diesel$/i.test(name)) return { error: 'Diesel has its own button.' };
-    if (list.some((c) => c.label.toLowerCase() === name.toLowerCase())) return { error: `${name} is already there.` };
-    if (list.length >= 40) return { error: 'Up to 40 categories.' };
-    let key = keyOf(name);
-    while (list.some((c) => c.key === key)) key += '_';
-    const other = list.findIndex((c) => c.key === 'other');
-    const next = [...list];
-    next.splice(other < 0 ? next.length : other, 0, { key, label: name });
-    return { list: next };
-}
-export function renameCategory(list, key, label) {
-    const name = text(label, 40);
-    if (!name) return { error: 'Type the category name.' };
-    if (list.some((c) => c.key !== key && c.label.toLowerCase() === name.toLowerCase())) return { error: `${name} is already there.` };
-    return { list: list.map((c) => (c.key === key ? { ...c, label: name } : c)) };
-}
-/** Old entries keep their saved label, so removing a category never changes the past. */
-export function removeCategory(list, key) {
-    if (key === 'other') return { error: '"Other" stays, for anything that fits nowhere else.' };
-    return { list: list.filter((c) => c.key !== key) };
+const rawNames = (saved) => (Array.isArray(saved) ? saved : DEFAULT_CATEGORIES).filter((c) => text(c?.label, 40)).map((c) => ({ ...c, key: text(c.key, 40) || nameKey(c.label) }));
+
+/**
+ * The company's list after a change of one name: { list } or { error }.
+ * name = { key (none = new), label, ic, off }. A known name (Food, Tea …) is only in the list once the owner changed it.
+ * others = every name the owner sees, so two never have the same words. Old entries keep the name they were saved with.
+ */
+export function saveName(saved, name, others = []) {
+    const label = text(name?.label, 40);
+    if (!label) return { error: 'Type the name.' };
+    if (/^diesel$/i.test(label)) return { error: 'Diesel has its own picture.' };
+    const same = (a, b) => text(a, 40).toLowerCase() === text(b, 40).toLowerCase();
+    if (others.some((c) => c.key !== name.key && !c.off && same(c.label, label))) return { error: `${label} is already there.` };
+    const list = rawNames(saved);
+    let key = name.key || nameKey(label);
+    if (!name.key) while (list.some((c) => c.key === key && !same(c.label, label)) || others.some((c) => c.key === key && !same(c.label, label))) key += '_';
+    const next = { key, label, ...(name.ic ? { ic: text(name.ic, 30) } : {}), ...(name.off ? { off: true } : {}) };
+    const at = list.findIndex((c) => c.key === key);
+    if (at < 0 && list.length >= MAX_NAMES) return { error: `Up to ${MAX_NAMES} names.` };
+    return { list: at < 0 ? [...list, next] : list.map((c, i) => (i === at ? next : c)), key };
 }
 
 // ---------------------------------------------------------------------------- entries
@@ -159,6 +157,8 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
             if (!cat) return { error: 'Choose what it was for.' };
             out.category = cat.key;
             out.categoryLabel = cat.label;
+            // An own name's picture goes along: staff cannot save the company's list, so the others see it from the entry.
+            if (cat.own && cat.pic) out.ic = text(cat.pic, 30);
             out.paidBy = PAID_BY.some((p) => p.key === input?.paidBy) ? input.paidBy : 'cash';
         } else if (type === 'advance' || type === 'wage') {
             out.workerId = text(input.workerId, 120);
@@ -183,7 +183,7 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         createdAt: at
     };
     // Old fields of another type do not stay behind when the type changes.
-    for (const k of ['category', 'categoryLabel', 'paidBy', 'litres', 'rate', 'disc', 'vehicleId', 'source', 'bunk', 'payLater', 'dueAmount', 'from', 'fromName', 'to', 'toName', 'workerId', 'workerName']) delete base[k];
+    for (const k of ['category', 'categoryLabel', 'ic', 'paidBy', 'litres', 'rate', 'disc', 'vehicleId', 'source', 'bunk', 'payLater', 'dueAmount', 'from', 'fromName', 'to', 'toName', 'workerId', 'workerName']) delete base[k];
     return { entry: { ...base, ...out, rigId: input?.rigId || null, updatedAt: at } };
 }
 

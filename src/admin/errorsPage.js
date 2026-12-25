@@ -1,6 +1,6 @@
 // "App errors" (owner, 23 Dec 2026; server: supabase/drillrig/0049): what broke on people's phones, how many
 // people, which page and version. "Fixed" takes it off the list; if it comes again it is listed again.
-export const PAGES = { home: 'Home', bill: 'New Bill', history: 'Bills', customers: 'Customers', rates: 'Rates', brand: 'Menu' };
+export const PAGES = { home: 'Home', bill: 'New Bill', history: 'Bills', customers: 'Customers', rates: 'Rates', expenses: 'Expenses', brand: 'Menu' };
 export const pageName = (p) => PAGES[p] || p || 'Opening the app';
 const OS = { android: 'Android', ios: 'iPhone', windows: 'Windows', mac: 'Mac', linux: 'Linux', other: 'Other' };
 const osText = (l) => (l || []).map((o) => OS[o] || o).join(', ');

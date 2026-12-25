@@ -121,8 +121,7 @@ await step('T7 Expenses: the advance and wages count as Staff today', async () =
     await closeSheets();
     await openTile('Expenses');
     const wages = await app(() => [...document.querySelectorAll('.ex-mini > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim())[1] || '');
-    const txt = await sheetText();
-    await closeSheets();
+    const txt = await app(() => document.getElementById('tab-expenses').innerText);
     check('T7 Expenses: Staff ₹900 and "Advance to Kumar" in Today', wages === 'Staff ₹900' && /Advance to Kumar/.test(txt), { wages, txt: txt.slice(0, 400) });
 });
 

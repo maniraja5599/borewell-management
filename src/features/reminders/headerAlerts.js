@@ -13,6 +13,7 @@ import { svg3d } from '../../ui/icons3d.js';
 import { ORDER, shownIds } from './remindersBox.js';
 import { onAccessChange, isViewer } from '../../cloud/access.js';
 import { needsMyOk } from '../approvals/approvalStore.js';
+import { staffWaiting } from '../workers/staffAppStore.js';
 
 export const SLIDE_PAPERS = ['insurance', 'fc', 'permit', 'road_tax'];
 export const SLIDE_DAYS = 30;
@@ -78,7 +79,7 @@ export function reminderCards() {
 function shownCards() {
     if (isViewer()) return []; // view only: papers, service and money to do are not theirs
     return ORDER.map((id) => document.getElementById(id))
-        .filter((c) => c && !c.hidden && c.id !== 'unitSetupCard') // set-up is a to-do, not a reminder
+        .filter((c) => c && !c.hidden && c.id !== 'unitSetupCard' && c.id !== 'upiFixCard') // set-up and the UPI QR are to-dos, not reminders
         .map((c) => {
             const text = (c.textContent || '').replace(/\s+/g, ' ');
             const lines = [...c.querySelectorAll('strong, small')].map((x) => x.textContent || '');
@@ -112,8 +113,8 @@ export function initHeaderAlerts(app) {
         line.addEventListener('click', () => app.openNotifications?.());
         box.prepend(line);
     }
-    // Questions from staff ("Needs your OK") count too, and are red: someone is waiting.
-    const askSigs = () => needsMyOk().map((r) => `ask|${r.id}|r`);
+    // Questions from staff ("Needs your OK") and what staff sent from "My work" count too, and are red: someone is waiting.
+    const askSigs = () => [...needsMyOk().map((r) => `ask|${r.id}|r`), ...staffWaiting().map((s) => `${s}|r`)];
     const paintBell = () => {
         const cards = shownCards();
         const asks = askSigs();
@@ -155,6 +156,7 @@ export function initHeaderAlerts(app) {
     app.markRemindersSeen = markSeen;
     window.addEventListener('drillrig:reminders-changed', paintBell);
     window.addEventListener('drillrig:asks-changed', paintBell);
+    window.addEventListener('drillrig:staff-app-changed', paintBell);
 
     // ── 📄 papers slide ──
     let items = [];

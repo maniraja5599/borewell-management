@@ -9,18 +9,20 @@ import { multiRig } from '../team/rigFilter.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { el, btn, field, input, seg, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { svg3d } from '../../ui/icons3d.js';
 import { inr, bigBox, totals, periodLine, ledgerRow, ledgerList, footActs, pickFrom, sharePicture, shareCard, SHARE_LINES, dayMon } from '../../ui/ledger.js';
 import { shortInr } from '../home/homeMath.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { PAID_BY, makeEntry } from '../cash/cashMath.js';
 import { whoGave, cashHint } from '../cash/whoGave.js';
-import { PIPE_CAT, TOOL_CAT, ITEM_CAT, BUNK_CAT, withBuyCats } from '../cash/payPart.js';
+import { PIPE_CAT, ITEM_CAT, BUNK_CAT, toolCat, withBuyCats } from '../cash/payPart.js';
 import { askDeleteEntry } from '../cash/cashUI.js';
 import { editFill } from '../stock/dieselPage.js';
 import { DEALER_KINDS, billText, dealerLedger, matchDealer, yearTotals } from './dealerMath.js';
 import { booksNow, canDealers, dealerMoney, hideDealer, removeDealer, seesAll } from './dealerStore.js';
-import { dealerPic, dealerSub, kindsText, openDealerForm, phoneText } from './dealerPick.js';
+import { dealerPic, dealerSub, kindsText, openDealerForm } from './dealerPick.js';
+import { dialMobile, showMobile } from '../../core/phone.js';
 
 const EVENTS = ['drillrig:dealers-changed', 'drillrig:stock-changed', 'drillrig:tools-changed', 'drillrig:tool-saved', 'drillrig:cash-changed'];
 const KEYS = [STORAGE_KEYS.dealers, STORAGE_KEYS.tools, STORAGE_KEYS.stock, STORAGE_KEYS.cash];
@@ -58,6 +60,11 @@ export function openDealers(app, { rigId = null } = {}) {
     const listBox = el('div', { class: 'lg-stack' });
     const topBox = el('div', { class: 'lg-stack' });
     const kindBox = el('div', { class: 'dk-chips', role: 'group', 'aria-label': 'Which dealers' });
+    const two = (art, text, main, onclick) => {
+        const ic = el('span', { class: 'dk-two-ic', 'aria-hidden': 'true' });
+        ic.innerHTML = svg3d(art, 30);
+        return el('button', { type: 'button', class: `dk-two-b${main ? ' is-pri' : ''}`, onclick }, [ic, el('span', { text })]);
+    };
     let books = [];
     const sheet = liveSheet({ title: 'Dealers', sub: 'Shops you buy from', ic: 'store' }, () => render());
 
@@ -89,14 +96,18 @@ export function openDealers(app, { rigId = null } = {}) {
         sheet.setSub(count ? `${count} dealer${count === 1 ? '' : 's'} · last used first` : 'Shops you buy from');
         topBox.replaceChildren(...[
             money && books.length ? totals([[`Bought ${year}`, shortInr(sum('bought')), ''], ['Paid', shortInr(sum('paid')), 'ok'], ['To pay', shortInr(sum('due')), sum('due') ? 'owe' : 'ok']]) : null,
-            btn('Add purchase', { kind: 'pri', ic: 'plus', cls: 'lg-wide', onclick: () => app.openPurchase?.({ rigId, askRig: !rigId }) })
+            // Both on top, each with its picture (owner, 25 Dec 2026: Add dealer under a long list was not seen).
+            el('div', { class: 'dk-two is-change' }, [
+                two('shopping-cart', 'Add purchase', true, () => app.openPurchase?.({ rigId, askRig: !rigId })),
+                two('store', 'Add dealer', false, () => openDealerForm(app, { onSaved: (d) => { sheet.say(`${d.name} added.`, true); render(); } }))
+            ])
         ].filter(Boolean));
         find.hidden = books.length < 7;
         drawList();
     }
     const find = el('div', { class: 'lg-find', hidden: true }, [icon('search'), search]);
     search.addEventListener('input', () => { q = search.value; drawList(); });
-    sheet.body.append(topBox, find, kindBox, listBox, btn('Add dealer', { ic: 'plus', cls: 'lg-wide', onclick: () => openDealerForm(app, { onSaved: (d) => { sheet.say(`${d.name} added.`, true); render(); } }) }));
+    sheet.body.append(topBox, find, kindBox, listBox);
     render();
     return sheet;
 }
@@ -150,8 +161,8 @@ export function openDealer(app, key, { rigId = null } = {}) {
         const box = sheet.body.closest('.tt-sheet');
         box.querySelector('h2').textContent = b.name;
         box.querySelector('.tt-head .is-head')?.replaceWith(dealerPic(b, 'lg-ini is-head'));
-        sheet.setSub([phoneText(b.phone), b.place].filter(Boolean).join(' · ') || 'No mobile number yet');
-        const buy = btn('Add purchase', { kind: money && led.due ? '' : 'pri', onclick: () => app.openPurchase?.({ rigId, askRig: !rigId, dealer: b.name, tab: { pipe: 'pipes', tool: 'tools', diesel: 'diesel' }[b.sells[0]] || (b.sells.length ? 'items' : 'pipes') }) });
+        sheet.setSub([showMobile(b.phone), b.place].filter(Boolean).join(' · ') || 'No mobile number yet');
+        const buy = btn('Add purchase', { kind: money && led.due ? '' : 'pri', onclick: () => app.openPurchase?.({ rigId, askRig: !rigId, dealer: b.name, tab: { pipe: 'pipes', bit: 'bit', hammer: 'hammer', diesel: 'diesel' }[b.most] || (b.most ? 'items' : 'pipes') }) });
         sheet.body.replaceChildren(...[
             kindsText(b) || b.rec?.gst ? el('div', { class: 'dk-tags' }, [...DEALER_KINDS.filter((k) => b.sells.includes(k.key)).map((k) => el('span', { text: k.label })), b.rec?.gst ? el('span', { text: `GST ${b.rec.gst}` }) : null, b.hidden ? el('span', { text: 'Hidden' }) : null]) : null,
             money ? dueBox(b, led) : null,
@@ -165,7 +176,7 @@ export function openDealer(app, key, { rigId = null } = {}) {
             money && led.lines.length ? totals([['Bought', inr(t.bought), ''], ['Paid', inr(t.paid), 'ok'], ['Bills', String(t.count), '']]) : null,
             ledgerList(lines, row, { empty: led.lines.length ? 'Nothing in this year. Tap Change to see the others.' : 'No bills yet. Tap Add purchase.' }),
             footActs([
-                b.phone ? { text: 'Call', href: `tel:${/^\d{10}$/.test(b.phone) ? `+91${b.phone}` : b.phone}` } : null,
+                b.phone ? { text: 'Call', href: `tel:${dialMobile(b.phone) || b.phone}` } : null,
                 { text: b.phone ? 'Edit details' : 'Add mobile', onclick: () => details(b) },
                 money ? { text: 'Share picture', onclick: () => share(b, led, lines) } : null,
                 money && app.openReport ? { text: 'Download', onclick: () => app.openReport('dealers', { dealer: b.key }) } : null
@@ -218,7 +229,7 @@ export function openPayDealer(app, book, { rigId = null, onSaved } = {}) {
     const last = lastLater.find((b) => rigs.some((r) => r.id === b.rigId));
     const rig = last?.rigId || (rigs.some((r) => r.id === rigId) ? rigId : null) || getCurrentRig()?.id || rigs[0]?.id || null;
     const what = lastLater[0] || book.bills[0];
-    const cat = what?.fill ? BUNK_CAT : what?.n.bit || what?.n.hammer ? TOOL_CAT : what?.n.pipe ? PIPE_CAT : ITEM_CAT;
+    const cat = what?.fill ? BUNK_CAT : what?.n.bit || what?.n.hammer ? toolCat(what.n) : what?.n.pipe ? PIPE_CAT : ITEM_CAT;
     let paidBy = 'cash';
     let done = false;
     const sheet = openSheet({ title: 'Pay dealer', sub: `${book.name} · to pay ${inr(led.due)}`, ic: 'indian-rupee', save: { head: false, onSave: () => save() } });

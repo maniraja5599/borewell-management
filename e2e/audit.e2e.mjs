@@ -208,7 +208,7 @@ for (const [w, h] of VIEWS) {
     await insets(w);
     await wait(300);
 
-    for (const [id, name] of [['tab-bill', 'New bill'], ['tab-customers', 'Customers'], ['tab-history', 'Bills'], ['tab-rates', 'Rates'], ['tab-brand', 'Settings']]) {
+    for (const [id, name] of [['tab-bill', 'New bill'], ['tab-customers', 'Customers'], ['tab-history', 'Bills'], ['tab-expenses', 'Expenses'], ['tab-rates', 'Rates'], ['tab-brand', 'Settings']]) {
         await tab(id);
         await record(name, view);
     }
@@ -261,16 +261,18 @@ for (const [w, h] of VIEWS) {
     await topRows(1);
     await record('Casing pipes - entries + settings', view);
     await openPage('Expenses'); await record('Expenses', view);
-    for (const b of ['food', 'other', 'diesel']) {
-        await app((b) => document.querySelector(`.ex-tile[data-tile="${b}"]`)?.click(), b);
-        await wait(250);
-        await record(`Expenses - ${b} popup`, view);
-        await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click());
-        await wait(250);
+    await app(() => [...document.querySelectorAll('#tab-expenses .tt-row')].slice(0, 2).forEach((r) => r.click())); await wait(200);
+    await record('Expenses - entries open', view);
+    for (const [name, sel] of [['Day book', '.ex-book'], ['Expense names', '.ex-namesline button, button.ex-namesline'], ['Add expense', '.ex-add']]) {
+        if (!await clickIn(sel)) all.push({ screen: 'Expenses', view, kind: 'not-found', el: name, detail: 'button' });
+        await wait(300); await record(`Expenses - ${name}`, view);
+        if (name !== 'Add expense') await closeSheets();
     }
-    await app(() => document.querySelector('.tt-sheet details.tt-fold')?.setAttribute('open', ''));
-    await topRows(2);
-    await record('Expenses - entries + categories', view);
+    for (const b of ['diesel', 'staff', 'more']) {
+        if (!await clickIn(`.is-exadd .ex-t[data-name="${b}"]`)) all.push({ screen: 'Add expense', view, kind: 'not-found', el: b, detail: 'picture' });
+        await wait(300); await record(`Expenses - ${b} popup`, view);
+        await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click()); await wait(250);
+    }
     await openPage('Attendance & wages'); await record('Attendance - day', view);
     await app(() => { const r = document.querySelector('input[name="atTab"][value="wages"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
     await wait(200);
@@ -305,21 +307,23 @@ await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: t
 const skip = /delete|remove|clear|sign out|close/i;
 viewNow = '390';
 const topTitle = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('h2')?.textContent || '');
+// Expenses is a page of the bottom bar, the others are popups.
+const buttonsIn = (sheet) => (sheet === 'Expenses' ? '#tab-expenses' : '.tt-sheet');
 for (const sheet of TAPS ? ['Staff', 'Staff person', 'Attendance & wages', 'Stock', 'Bits', 'Hammers', 'Casing pipes', 'Diesel', 'Dealers', 'Expenses'] : []) {
     await openPage(sheet);
     await topRows(3);
     const title = await topTitle();
-    const n = await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelectorAll('button').length || 0);
+    const n = await app((sel) => [...document.querySelectorAll(sel)].pop()?.querySelectorAll('button').length || 0, buttonsIn(sheet));
     let tapped = 0;
     for (let i = 0; i < n; i++) {
-        const label = await app((i, skipSrc) => {
-            const b = [...document.querySelectorAll('.tt-sheet')].pop()?.querySelectorAll('button')[i];
+        const label = await app((i, skipSrc, sel) => {
+            const b = [...document.querySelectorAll(sel)].pop()?.querySelectorAll('button')[i];
             if (!b || b.disabled || b.offsetParent === null) return null;
             const t = (b.textContent || b.getAttribute('aria-label') || '').trim();
             if (new RegExp(skipSrc, 'i').test(t) || b.classList.contains('is-close')) return null;
             b.click();
             return t;
-        }, i, skip.source);
+        }, i, skip.source, buttonsIn(sheet));
         if (label !== null) tapped++;
         await wait(120);
         const where = await app(() => location.pathname + (window.boreBillApp ? '' : ' (no app)')).catch(() => 'navigating');

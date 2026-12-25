@@ -53,6 +53,8 @@ const MOCK = {
             who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0' }, { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0' }] },
         { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), who: [] }],
     drillrig_admin_error_fixed: 1,
+    drillrig_admin_expense_names: { pics: { zumba: 'x-rope' }, names: [{ name: 'Qwerty <b>x</b>', n: 4, ic: null, last: '2026-12-24' }, { name: 'zumba', n: 1, ic: null, last: '2026-12-24' }, { name: 'Food', n: 9, ic: null, last: '2026-12-24' }] },
+    drillrig_admin_set_expense_pic: null,
     drillrig_admin_tickets: { new: 2, looking: 1, done: 6, phones: 1, rows: [
         { id: 14, kind: 'problem', state: 'new', text: 'The casing amount is not on the PDF <b>bill</b>', business: 'Raju Borewells', company_id: COMPANY.id, version: '2.120.0', os: 'android', page: 'history', last_at: iso(0), answered: false, ok: null },
         { id: 13, kind: 'question', state: 'new', text: 'How do I add my second rig?', business: 'Vel Borewells', version: '2.120.0', os: 'ios', page: 'home', last_at: iso(-0.1), answered: false, ok: false },
@@ -322,7 +324,7 @@ const bar = await app(() => { const b = [...document.querySelectorAll('.tabs but
 check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Home,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '3', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: twelve pages, number on Tickets, Payments, Play testers and App errors', mn.length === 12 && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
+check('menu: thirteen pages, number on Tickets, Payments, Play testers and App errors', mn.length === 13 && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -404,12 +406,24 @@ await app(() => document.querySelector('.rw').click()); await wait(200);
 check('message: tapping a sent one copies it to the form', await app(() => document.getElementById('ntTitle').value) === 'New: dealers');
 await clickText('.rw button', 'Stop'); await wait(80); await clickText('.rw button', 'Sure?'); await wait(400);
 check('message: Stop stops that one', noticeCalls.length === 2 && noticeCalls[1][1].p_id === 2, noticeCalls);
+{   // Expense names (owner, 24 Dec 2026): names people typed; choose a picture, everyone gets it.
+    await at('expnames');
+    const rows = await app(() => [...document.querySelectorAll('.rw')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    check('expense names: without a picture first, ours (Food) not in the list, typed text stays text', rows.length === 2 && /Qwerty <b>x<\/b>/.test(rows[0]) && /4 businesses/.test(rows[0]) && /No picture yet/.test(rows[0]) && /zumba/.test(rows[1]), rows);
+    await shot('expnames');
+    let sent = null; const see = (q) => { if (/drillrig_admin_set_expense_pic/.test(q.url()) && q.method() === 'POST') sent = JSON.parse(q.postData()); };
+    p.on('request', see);
+    await app(() => document.querySelector('.rw').click()); await wait(300);
+    const pics = await app(() => ({ n: document.querySelectorAll('.en-pics [data-pic]').length, svg: document.querySelectorAll('.en-pics svg').length, side: document.documentElement.scrollWidth - innerWidth })); await shot('expnames-pick');
+    await app(() => document.querySelector('.en-pics [data-pic="x-cement"]').click()); await wait(500); p.off('request', see);
+    check('expense names: every picture is drawn; a tap saves it and the popup closes', pics.n > 50 && pics.svg >= pics.n && pics.side <= 1 && sent?.p_pic === 'x-cement' && /^qwerty/.test(sent.p_name) && await app(() => !document.querySelector('dialog[open]')), { pics, sent });
+}
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
-    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'expnames', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
-check('computer: side menu with the DrillRig logo and all 16 pages', dk.rows === 16 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+check('computer: side menu with the DrillRig logo and all 17 pages', dk.rows === 17 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['tickets', 'usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 {   // Two quick taps on a slow signal: the first page answers last and must not cover the second.

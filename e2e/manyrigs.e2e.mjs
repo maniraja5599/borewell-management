@@ -18,10 +18,10 @@ const tile = async (t) => {
 };
 const click = async (src) => { const ok = await app((src) => { const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => new RegExp(src).test(x.innerText.trim())); b?.click(); return !!b; }, src); await wait(350); return ok; };
 const top = () => app(() => {
-    const s = [...document.querySelectorAll('.tt-sheet')].pop();
+    const s = [...document.querySelectorAll('.tt-sheet')].pop() || document.querySelector('#tab-expenses.active');
     const b = s.getBoundingClientRect();
     const spill = [...s.querySelectorAll('.tt-seg label, .rp-line, .tt-pick')].filter((l) => l.getClientRects().length).filter((l) => { const r = l.getBoundingClientRect(); return r.right > b.right + 1 || r.left < b.left - 1 || l.scrollWidth > l.clientWidth + 1; }).map((l) => l.innerText);
-    return { title: s.querySelector('h2').textContent, line: s.querySelector('.rp-line strong')?.textContent || '', rows: [...s.querySelectorAll('.tt-pick')].filter((x) => !x.hidden).map((x) => x.querySelector('strong').textContent), rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), rigBox: s.querySelector('.sf-rigs')?.innerText.trim(), spill };
+    return { title: s.querySelector('h2')?.textContent || '', line: s.querySelector('.rp-line strong')?.textContent || '', rows: [...s.querySelectorAll('.tt-pick')].filter((x) => !x.hidden).map((x) => x.querySelector('strong').textContent), rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), rigBox: s.querySelector('.sf-rigs')?.innerText.trim(), spill };
 });
 const fill = (sfx, v) => app((sfx, v) => { const i = [...document.querySelectorAll(`input[id^="sf${sfx}"]`)].pop(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, sfx, v);
 const type = (k) => app((k) => [...document.querySelectorAll(`.wrk-${k}`)].pop().click(), k);

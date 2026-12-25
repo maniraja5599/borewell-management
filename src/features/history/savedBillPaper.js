@@ -8,6 +8,7 @@
 //    snapshot. Nothing is recalculated and nothing on the New Bill screen is touched.
 
 import { cloneDrawn } from '../../ui/clonePaper.js';
+import { paintLook } from '../bill/billLook.js';
 import { bataNote, depthText } from '../../core/bores.js';
 import { slabRowsHtml } from '../bill/slabRows.js';
 import { siteText, checkGstin } from '../customers/place.js';
@@ -35,6 +36,7 @@ export function buildSavedBillPaper(app, item) {
     // Tax invoice papers only for bills saved with the new GST lines; older GST bills stay as they were.
     const taxInv = isTaxInvoice(snap);
     if (taxInv) card.classList.add('is-tax-invoice');
+    paintLook(card, app.brand); // the business's design and colour of today, for old bills too (owner, 25 Dec 2026)
 
     // ---- Letterhead (copied), with this bill's type, number and date ----
     const header = live?.querySelector('.receipt-header')?.cloneNode(true);

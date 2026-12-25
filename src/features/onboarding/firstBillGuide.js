@@ -285,7 +285,6 @@ export function initFirstBillGuide(app) {
     document.addEventListener('focusout', () => setTimeout(() => {
         if (!document.activeElement?.matches?.('#tab-bill input, #tab-bill textarea')) { try { coach(); } catch { /* ignore */ } }
     }, 200));
-    document.querySelectorAll('.b-nav-item[data-tab="tab-rates"]').forEach((b) => b.addEventListener('click', () => set(RATES_SEEN_KEY)));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
     render();

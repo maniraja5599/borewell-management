@@ -1,12 +1,14 @@
 // Quick menu, the pure part (tests/quickMenu.test.js). What a phone remembers for one person:
 //   { user, auto, on: [names], off: [names], order: [names], uses: { "2026-12": { Stock: 24 } } }
 // A page is known by its Menu name ("Stock"). A name that is gone (no permission now) is simply not shown.
-export const FIRST = ['Stock', 'Rigs I hire', 'Tools', 'Staff', 'Expenses']; // in the bar until the person chooses
-export const HIDE = ['Rates & slabs']; // already in the bottom bar
+export const FIRST = ['Stock', 'Rigs I hire', 'Bits', 'Hammers', 'Staff', 'Rates & slabs']; // in the bar until the person chooses
+export const HIDE = ['Expenses']; // already in the bottom bar
 export const JOIN_AT = 4; // opened this often lately = comes into the bar by itself
 export const MAX = 8;
 
-const names = (x) => (Array.isArray(x) ? [...new Set(x.filter((n) => typeof n === 'string'))] : []);
+// "Tools" became Bits and Hammers (owner, 25 Dec 2026): what a person chose or used counts for both.
+const apart = (n) => (n === 'Tools' ? ['Bits', 'Hammers'] : [n]);
+const names = (x) => (Array.isArray(x) ? [...new Set(x.filter((n) => typeof n === 'string').flatMap(apart))] : []);
 const month = (now) => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const before = (m) => { const [y, n] = m.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}`; };
 
@@ -18,7 +20,8 @@ export function readState(raw, user = '') {
     const uses = {};
     for (const [m, list] of Object.entries(s.uses && typeof s.uses === 'object' ? s.uses : {})) {
         if (!/^\d{4}-\d\d$/.test(m) || !list || typeof list !== 'object') continue;
-        uses[m] = Object.fromEntries(Object.entries(list).filter(([, n]) => Number.isFinite(n) && n > 0));
+        uses[m] = {};
+        for (const [name, n] of Object.entries(list)) if (Number.isFinite(n) && n > 0) for (const x of apart(name)) uses[m][x] = (uses[m][x] || 0) + n;
     }
     return { user, auto: s.auto !== false, on: names(s.on), off: names(s.off), order: names(s.order), uses };
 }

@@ -1,5 +1,5 @@
 // Menu (was Settings): four big tiles at the top for what people open most —
-// Rates & slabs, Team, Rigs & vehicles, Company profile, Backup — each with a live line.
+// Rates & slabs (out of the bottom bar, 24 Dec 2026: Expenses took its place), Team, Rigs & vehicles, Company profile, Backup — each with a live line.
 // The full list of settings stays below them.
 import { isOwnerOrLocal, getAccess, getRole, can, canSeeBills, isViewer, onAccessChange, hasRigs } from '../../cloud/access.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -29,7 +29,10 @@ import { openWorkLog, workLogPending } from '../rigwork/workLog.js';
 import { noteOpen } from '../quick/quickMenu.js';
 import { canWork } from '../work/workPage.js';
 import { canReports } from '../reports/reportsUI.js';
+import { lookText } from '../bill/billLook.js';
+import { openBillLook } from '../bill/billLookPage.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { hasMyWorkHere } from '../mywork/myWork.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -75,8 +78,9 @@ export function initMenuTiles(app) {
     }
     const openTab = () => document.querySelector('.tab-panel.active')?.id;
     const IN_MENU = ['Company profile', 'Backup']; // pages inside the Menu tab: open the tab first
-    const markSide = (tabId, name = 'Customers') => side.querySelectorAll('.side-item').forEach((b) => { // Agents is a page inside the Customers tab
-        const on = tabId === 'tab-customers' && b.dataset.side === name;
+    const SIDE = { 'tab-customers': 'Customers', 'tab-rates': 'Rates & slabs' };
+    const markSide = (tabId, name = SIDE[tabId]) => side.querySelectorAll('.side-item').forEach((b) => { // Agents is a page inside the Customers tab
+        const on = Boolean(name) && b.dataset.side === name;
         b.classList.toggle('active', on);
         if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -88,7 +92,7 @@ export function initMenuTiles(app) {
         const was = pages.map((p) => p.title).join('|');
         pages = tiles.map(({ side: s }) => ({ title: s.title, ic: s.ic, open: () => openPage(s) }));
         if (pages.map((p) => p.title).join('|') !== was) window.dispatchEvent(new CustomEvent('drillrig:menu-pages'));
-        side.replaceChildren(...tiles.filter((t) => t.side.title !== 'Rates & slabs').map(({ side: s }) => el('button', { type: 'button', class: 'side-item', 'data-side': s.title,
+        side.replaceChildren(...tiles.filter((t) => t.side.title !== 'Expenses').map(({ side: s }) => el('button', { type: 'button', class: 'side-item', 'data-side': s.title,
             onclick: () => openPage(s) }, [icSlot(s.ic, s.cls), el('span', { text: s.title })])));
         markSide(openTab());
     };
@@ -127,6 +131,8 @@ export function initMenuTiles(app) {
         // Staff and Expenses & cash (owner Q2-A, Q3-A, 16 Dec 2026).
         if (can('workers') && (!agent || readWorkers().length)) tiles.push(tile('hard-hat', 'is-blue', 'Staff', staffTileSub(), () => openStaff(app)));
         if (can('expenses')) tiles.push(tile('wallet', 'is-green', 'Expenses', myCashLine(app), () => openCash(app)));
+        // Their own days and salary: a manager the owner connected, or a link opened on this phone (25 Dec 2026).
+        if (hasMyWorkHere() && app.openMyWork) tiles.push(tile('calendar-check', 'is-green', 'My work', 'My days, salary and money', () => app.openMyWork()));
         // Work log (owner pick 4, 16 Dec 2026): every Final bill with its work details.
         if (FEATURES.workDetails && canWork() && !agent) {
             const n = workLogPending(app);
@@ -152,7 +158,7 @@ export function initMenuTiles(app) {
             tiles.push(tile('bell', 'is-amber', 'Phone alerts', pr.on ? `On · daily at ${prHour(pr.hour ?? 8)}` : getRole() === 'owner' ? 'New bills, payments, reminders' : 'One message a day when due', () => app.openPhoneReminders?.()));
         }
         { const t = inviteTile(); if (t) tiles.push(tile('play-store', 'is-green', t[0], t[1], () => app.openPlayInvite?.())); }
-        if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI QR, bill no.', () => app.switchSettingsView?.('set-view-company')));
+        if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI QR, bill no.', () => app.switchSettingsView?.('set-view-company')), tile('palette', 'is-purple', 'Bill look', lookText(app.brand), () => openBillLook(app)));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));
         tiles.push(tile('book-open', 'is-green', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
         box.hidden = !tiles.length;
@@ -172,6 +178,7 @@ export function initMenuTiles(app) {
     for (const ev of ['attendance', 'workers', 'cash', 'rewards']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
     window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key) || e.detail?.key === STORAGE_KEYS.history) onTab(); });
     window.addEventListener('drillrig:work-as', () => app.renderMenuTiles());
+    { let mine = hasMyWorkHere(); window.addEventListener('drillrig:staff-app-changed', () => { if (mine !== hasMyWorkHere()) { mine = !mine; app.renderMenuTiles(); } }); }
     window.addEventListener('drillrig:dealers-changed', onTab);
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } markSide(tabId); return r; };

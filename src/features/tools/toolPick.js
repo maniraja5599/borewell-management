@@ -9,7 +9,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { LOCAL_HOLDER, inr, makeEntry } from '../cash/cashMath.js';
-import { canExpense, newBuyId, savePurchase, withBuyCats, TOOL_CAT } from '../cash/payPart.js';
+import { canExpense, newBuyId, savePurchase, withBuyCats, toolCat } from '../cash/payPart.js';
 import { dealerLine } from '../dealers/dealerPick.js';
 import { BIT_PROBLEMS, TOOL_SIZES, finishTool, knownBrands, parkTool, sendToDealer } from './toolsMath.js';
 import { bitWear, hammerMax } from './toolLife.js';
@@ -159,7 +159,7 @@ export function addTool(app, { kind, rigId = null, limits, onSaved }) {
     const brand = input('tpBrand', { type: 'text', maxlength: '60', placeholder: 'e.g. Mission' });
     const mm = input('tpMm', { type: 'number', inputmode: 'decimal', step: '0.5', min: '100', max: '300', value: String(limits.newBitMm) });
     const price = input('tpPrice', { type: 'number', inputmode: 'numeric', step: '1', min: '0', placeholder: 'Optional' });
-    const from = dealerLine(app, { kind: 'tool', onChange: (n) => { dealer = n; } });
+    const from = dealerLine(app, { kind, onChange: (n) => { dealer = n; } });
     const fromBox = el('div', { hidden: true }, [el('span', { class: 'lg-lab', text: 'Bought from' }), from.el]);
     const hint = el('p', { class: 'tt-hint' });
     const paintPay = () => {
@@ -183,7 +183,7 @@ export function addTool(app, { kind, rigId = null, limits, onSaved }) {
         el('div', { class: 'wk-foot tp-foot' }, [
             btn('Save and use in this bore', { kind: 'pri', cls: 'tt-wide tp-save', onclick: save }),
             btn('More details: dealer, date, bill no.', { cls: 'tt-wide', onclick: () => openBuyBill(app, {
-                rigId, start: kind, dealer, prefill: { code: code.value, mm: mm.value, price: price.value, brand: brand.value, size },
+                rigId, kind, dealer, other: false, prefill: { code: code.value, mm: mm.value, price: price.value, brand: brand.value, size },
                 onSaved: (res) => { const t = (res?.tools || []).find((x) => x.tool === kind); if (t) { done = true; sheet.close(); onSaved(t); } }
             }) })
         ])
@@ -200,7 +200,7 @@ export function addTool(app, { kind, rigId = null, limits, onSaved }) {
         const t = res.tools[0];
         const cash = [];
         if (money && pay === 'paid' && cost > 0) {
-            const r = makeEntry({ type: 'expense', category: TOOL_CAT.key, amount: t.price, paidBy: 'cash', date, note: `${bit ? 'Bit' : 'Hammer'} ${chipName(t)}`, rigId: rigId && rigId !== 'local' ? rigId : null }, { me: currentUser() || LOCAL_HOLDER, cats: withBuyCats(app?.brand) });
+            const r = makeEntry({ type: 'expense', category: toolCat({ [kind]: 1 }).key, amount: t.price, paidBy: 'cash', date, note: `${bit ? 'Bit' : 'Hammer'} ${chipName(t)}`, rigId: rigId && rigId !== 'local' ? rigId : null }, { me: currentUser() || LOCAL_HOLDER, cats: withBuyCats(app?.brand) });
             if (r.error) { sheet.say(r.error); return; }
             cash.push({ ...r.entry, dealer: '', buyId });
         }

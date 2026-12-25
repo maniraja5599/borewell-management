@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    initials, nameColor, lastPrices, suggestPrice, lastFrom,
+    lastPrices, suggestPrice, lastFrom,
     billTotal, itemsText, checkItem, makeBuy, bestValue
 } from '../src/features/tools/buyMath.js';
 
@@ -14,15 +14,6 @@ const tools = [
     T({ tool: 'hammer', brand: 'Atlas', from: 'Balaji Traders', price: 38000, purchasedOn: '2026-12-05', payLater: true }),
     T({ code: 'OLD', brand: 'KB', price: 7000, purchasedOn: '2025-06-01' })
 ];
-
-describe('names', () => {
-    it('initials and a fixed colour', () => {
-        expect(initials('Balaji Traders')).toBe('BT');
-        expect(initials('murugan')).toBe('MU');
-        expect(initials('')).toBe('?');
-        expect(nameColor('Balaji Traders')).toBe(nameColor('balaji  traders'));
-    });
-});
 
 describe('prices', () => {
     it('last price per distributor, cheapest first', () => {
