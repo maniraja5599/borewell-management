@@ -15,6 +15,8 @@ import { createNoticesUi } from './noticesPage.js';
 import { createExpenseNamesUi } from './expenseNamesPage.js';
 import { createFestivalsUi, festivalsToDo } from './festivalsPage.js';
 import { createCouponsUi } from './couponsPage.js';
+import { createReferralsUi, toCheck } from './referralsPage.js';
+import { createNews } from './newsCard.js';
 import { businessPages } from './businessPage.js';
 import '../styles/bill-paper-v4.css';
 import '../styles/bill-paper-c.css';
@@ -164,7 +166,7 @@ function showSignIn() {
         .catch((e) => { msg.textContent = e.message; });
 }
 
-signOutBtn.addEventListener('click', async () => { await signOut(); showSignIn(); });
+signOutBtn.addEventListener('click', async () => { news.stop(); await signOut(); showSignIn(); });
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
@@ -197,16 +199,18 @@ function renderShell() {
         ...TABS.map((t, i) => btn(t, i < BAR ? 'nb' : 'more')), btn(['menu', 'Menu', 'menu'], 'nb only-bar')]), page);
     go(current, { first: true });
     paintTabBadges();
+    news.start();
 }
 // What waits for the super admin: the same numbers on Home, the side menu, the bottom bar and the Menu tiles.
-const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0, festivals: 0 };
+const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0, festivals: 0, referrals: 0 };
 function paintBadge(host, id) {
     host.querySelector('.tab-badge')?.remove();
     if (waiting[id]) host.append(h('span', { class: 'tab-badge', text: String(waiting[id]) }));
 }
 async function paintTabBadges() {
     const soft = (p) => p.catch(() => null);
-    const [rigs, pays, tests, errs, tks, fests] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals'))]);
+    const [rigs, pays, tests, errs, tks, fests, refs] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals')), soft(cachedRpc('drillrig_admin_referrals'))]);
+    waiting.referrals = toCheck(refs);
     waiting.festivals = festivalsToDo(fests);
     waiting.tickets = Number(tks?.new) || 0;
     waiting.errors = (errs || []).filter((x) => isNewError(x)).length;
@@ -230,7 +234,7 @@ function go(id, { first = false, pop = false } = {}) {
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals: referralsUi.referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -354,7 +358,7 @@ async function overview() {
     const [top, parts] = await Promise.all([todayUi.todayTop(), usageUi.homeParts(), paintTabBadges()]);
     const dayMsg = top ? null : await stepsUi.dayCard();
     if (mine !== goSeq) return;
-    const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days'], ['festivals', 'calendar-check', 'Festival days to check', 'No wish goes without your yes']]
+    const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['referrals', 'phone-user', 'Referrals to check', 'Same phone on both sides'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days'], ['festivals', 'calendar-check', 'Festival days to check', 'No wish goes without your yes']]
         .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
     const todoCard = h('section', {}, [h('h2', { text: 'To do now' }), h('div', { class: 'card' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
     const more = h('details', { class: 'all-nums' }, [h('summary', { text: 'All numbers and charts' }), h('div', { class: 'stack' })]);
@@ -1397,85 +1401,13 @@ async function payments() {
     ]));
 }
 
-/* ---------- referrals ---------- */
-async function referrals() {
-    const r = await cachedRpc('drillrig_admin_referrals');
-    const s = r.settings || {};
-    const numIn = (v, min, max) => h('input', { type: 'number', min, max, value: v });
-    const on = h('input', { type: 'checkbox', checked: !!s.referrals_on });
-    const inputs = { referrer_rupees: numIn(s.referrer_rupees ?? 0, 0, 10000), referee_rupees: numIn(s.referee_rupees ?? 0, 0, 10000), min_bills: numIn(s.min_bills, 0, 1000), min_days: numIn(s.min_days ?? 0, 0, 365),
-        new_business_days: numIn(s.new_business_days, 1, 365), max_rewards: numIn(s.max_rewards, 0, 1000) };
-    const settings = h('form', { class: 'card', onsubmit: async (e) => {
-        e.preventDefault();
-        try {
-            await write('drillrig_admin_reward_settings', { p: { referrals_on: on.checked, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)])) } });
-            toast('Referral rules saved');
-            go('referrals');
-        } catch (ex) { toast(ex.message); }
-    } }, [
-        h('div', { class: 'card-head' }, [h('h2', { text: 'Referral rules' }), h('label', { class: 'check' }, [on, h('span', { text: 'Referrals on' })])]),
-        h('div', { class: 'form-grid' }, [
-            field('Referrer gets (₹)', inputs.referrer_rupees, 'off the rig fee, the same for 1 rig or 10. Friend 3, 5 and 10 give double'),
-            field('New business gets (₹)', inputs.referee_rupees, 'off its rig fee, after the bills below (0 = nothing). Friends who joined earlier keep what they were told'),
-            field('Both get them after', inputs.min_bills, 'real bills of the new business, on 2 or more days'),
-            field('and after (days)', inputs.min_days, 'since the new business joined. Friends who joined earlier keep the old rule'),
-            field('Code can be entered within', inputs.new_business_days, 'days of the new business joining'),
-            field('Max friends in a year', inputs.max_rewards, 'for one business (0 = no limit)')
-        ]),
-        h('div', { class: 'bar' }, [h('button', { type: 'submit', class: 'btn primary', text: 'Save rules' }),
-            h('span', { class: 'note', text: 'Each business finds its code in Menu → Refer and earn. Link: drillrig.in/?ref=CODE' })])
-    ]);
-    const rows = r.rows || [];
-    const gave = (money, days) => (Number(money) ? inr(money) : Number(days) ? `${num(days)} days` : inr(0)); // days: before 24 Dec 2026
-    const refChip = (x) => chip(x.status === 'rewarded' ? 'free' : x.status === 'pending' ? 'paid' : 'ended', x.status === 'rewarded' ? `Rewarded +${gave(x.referrer_rupees, x.referrer_days)}` : x.status === 'pending' ? 'Waiting' : 'Rejected');
-    function refSheet(x) {
-        const decide = async (approve) => { try { await write('drillrig_admin_referral_decide', { p_id: x.id, p_approve: approve }); toast(approve ? 'Approved' : 'Rejected'); closeSheet(); go('referrals'); } catch (e) { toast(e.message); } };
-        openSheet({
-            title: x.referred, sub: `referred by ${x.referrer}`, chips: [refChip(x)],
-            body: [
-                x.status === 'pending' ? h('div', { class: 'act-row sh-acts' }, [
-                    h('button', { type: 'button', class: 'btn sm primary', text: 'Approve now', onclick: () => decide(true) }), sureButton('Reject', () => decide(false))]) : null,
-                kv([['New business', h('button', { type: 'button', class: 'link', text: x.referred, onclick: () => openBusiness(x.referred_id) })],
-                    ['Referred by', h('button', { type: 'button', class: 'link', text: x.referrer, onclick: () => openBusiness(x.referrer_id) })],
-                    ['When', `${when(x.at)} · ${full(x.at)}`, true], ['Bills made', `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(x.need_bills ?? s.min_bills)} needed` : ''}`],
-                    ['Given from', x.status === 'pending' && x.free_from ? full(x.free_from) : '—'],
-                    ['Referrer got', x.status === 'rewarded' ? gave(x.referrer_rupees, x.referrer_days) : '—'], [x.status === 'rewarded' ? 'New business got' : 'New business will get', x.status === 'rejected' ? '—' : gave(x.referee_rupees, x.referee_days)],
-                    ['Note', x.note, true]])
-            ]
-        });
-    }
-    const view = listView({
-        key: 'referrals',
-        filters: [['all', 'All', () => true], ['pending', 'Waiting', (x) => x.status === 'pending'], ['rewarded', 'Rewarded', (x) => x.status === 'rewarded'], ['rejected', 'Rejected', (x) => x.status === 'rejected']],
-        sorts: [['at', 'Newest', byTime((x) => x.at)], ['bills', 'Most bills', byNum((x) => x.referred_bills)], ['referrer', 'Referrer A–Z', byText((x) => x.referrer)]],
-        item: (x) => rowItem({ name: x.referred, title: x.referred, sub: `referred by ${x.referrer}`,
-            meta: `${num(x.referred_bills)}${x.status === 'pending' ? ` of ${num(x.need_bills ?? s.min_bills)}` : ''} bills${x.note ? ` · ${x.note}` : ''}`,
-            side: [refChip(x), timeTag(x.at)], onOpen: () => refSheet(x) }),
-        csv: { name: 'referrals', head: ['New business', 'Referred by', 'When', 'Bills', 'Status', 'Referrer rupees', 'New business rupees'],
-            line: (x) => [x.referred, x.referrer, ymd(x.at), x.referred_bills, x.status, x.referrer_rupees, x.status === 'rewarded' ? x.referee_rupees : 0] }
-    });
-    view.set(rows);
-    const top = r.top || [];
-    body.replaceChildren(
-        h('div', { class: 'tiles' }, [
-            statTile('Referrals', num(rows.length), null, 'gift', 'green'),
-            statTile('Waiting', num(rows.filter((x) => x.status === 'pending').length), `until ${num(s.min_bills)} bills`, 'clock', 'amber'),
-            statTile('Rewarded', num(rows.filter((x) => x.status === 'rewarded').length), `${inr(rows.reduce((t, x) => t + (x.status === 'rewarded' ? Number(x.referrer_rupees || 0) + Number(x.referee_rupees || 0) : 0), 0))} given`, 'gift', 'violet')
-        ]),
-        settings,
-        h('div', { class: 'card' }, [view.el]),
-        top.length ? h('div', { class: 'card' }, [h('h2', { text: 'Top referrers' }), rowsOf(top.map((t) => rowItem({ name: t.name, title: t.name,
-            sub: `${num(t.count)} referred · ${num(t.rewarded)} rewarded`, side: [h('small', { class: 'rw-time', text: `${inr(t.rupees)} earned` })], onOpen: () => openBusiness(t.id) })))]) : ''
-    );
-}
-
 /* ---------- admin log ---------- */
 async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
         extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', alerts_set: 'Changed My messages', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
-        reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
+        reward_settings: 'Changed referral rules', referral_same_ok: 'Same phone is OK, referral', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');
     const note = h('p', { class: 'note' });
@@ -1516,4 +1448,10 @@ const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chi
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });
 const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet });
 const ticketsUi = createTicketsUi({ ...pageUi, rpc, isMissing, onChange: () => paintTabBadges() });
+const referralsUi = createReferralsUi({ ...pageUi, inr, full, ymd, field, chip, closeSheet, sureButton, statTile, listView, byTime, byNum, byText, timeTag, busted: paintTabBadges });
+// Something new: the counts, and the Today page if it is the one in front (not under a popup, not while the charts are open).
+const news = createNews({ ...pageUi, rpc, isMissing, onNews: () => {
+    bust(); paintTabBadges();
+    if (current === 'overview' && !anyOpen() && !body.querySelector('details[open]')) overview().catch(() => {});
+} });
 start().catch(fail);

@@ -132,8 +132,9 @@ export function alertMessage(kind, d = {}, a = null) {
         const money = Number(d.rupees) > 0;
         const got = money ? rupee(d.rupees) : `${d.days} free day${Number(d.days) === 1 ? '' : 's'}${Number(d.rigs) > 1 ? ' on each rig' : ''}`;
         const some = money || Number(d.days) > 0;
-        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills${d.use_days > 0 ? ` and use DrillRig for ${d.use_days} days` : ''}, you get ${money ? `${got} off your plan` : 'your gift'}.`]
-            : d.step === 'done' ? [some ? `You got ${got}` : `${d.name} finished`, some ? `${d.name} made their first bills. ${money ? 'It is in My balance: use it to buy your DrillRig plan. It cannot be withdrawn.' : 'Tap to see your plan date.'}` : 'You reached this year\'s limit of friends.']
+        const m = d.step === 'joined' ? [`${d.name} joined with your code`, `When they make ${d.need} bills${d.use_days > 0 ? `${d.pay ? ',' : ' and'} use DrillRig for ${d.use_days} days` : ''}${d.pay ? ' and pay for their plan' : ''}, you get ${money ? `${got} off your plan` : 'your gift'}.`]
+            : d.step === 'pay' ? [`${d.name}: payment pending`, `Their first bills are done. ${money ? `Your ${got} comes` : 'Your gift comes'} after they pay for their plan.`] // SQL 0065
+            : d.step === 'done' ? [some ? `You got ${got}` : `${d.name} finished`, some ? `${d.name} ${d.pay ? 'paid for their plan' : 'made their first bills'}. ${money ? 'It is in My balance: use it to buy your DrillRig plan. It cannot be withdrawn.' : 'Tap to see your plan date.'}` : 'You reached this year\'s limit of friends.']
             : [`You got ${got}`, `You joined through ${d.name} and made your first bills.${money ? ' It is in My balance.' : ''}`];
         return { title: cut(m[0], 70), body: cut(m[1], 180), url: './?refer=1', tag: `refer-${d.step}-${d.name}`, pic: 'gift' };
     }

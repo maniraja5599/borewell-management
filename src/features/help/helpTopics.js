@@ -708,15 +708,17 @@ export const HELP_TOPICS = [
         short: '₹300 off your DrillRig plan when a friend joins. My plan shows till which day you can use DrillRig.',
         steps: [
             'Tap Menu, then Refer and earn. Share your link with another rig owner.',
-            'When they have made 6 bills and used DrillRig for 10 days, you get ₹300 and they get ₹150.',
+            'They get ₹150 when they have made 6 bills and used DrillRig for 10 days.',
+            'You get ₹300 when they have also paid for their plan.',
             'The money waits in My balance. When you buy your plan it is used by itself.'
         ],
         more: [
-            'Your friends 3, 5 and 10 give ₹600. It is the same for 1 rig or 10 rigs.',
+            'Bring as many friends as you like, there is no limit. Every friend gives the same, for 1 rig or 10 rigs.',
+            'Payment pending: everything else is done. Your ₹300 comes when they have paid ₹300 or more in all. DrillRig is free till 31 March 2027, so it can come only after that.',
             'You cannot withdraw this money. You can use it to buy your DrillRig plan. It has no end date.',
             'Menu, then My plan shows the date for each rig. A coupon code goes there too: it is taken off your next payment.'
         ],
-        example: 'A friend joins on 1 January and makes 6 bills by 8 January: on 11 January you get ₹300, they get ₹150.',
+        example: 'A friend joins on 1 January and makes 6 bills by 8 January: on 11 January they get ₹150. They pay for their plan on 2 April: you get ₹300.',
         ui: ['Refer and earn', 'My plan'],
         go: 'refer', words: 'offer coupon referral money rupees balance wallet share friend plan validity till date subscription rig fee cash withdraw bank'
     },

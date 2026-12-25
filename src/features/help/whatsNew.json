@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.129.0",
+        "date": "2026-12-25",
+        "headline": "Refer and earn: no limit",
+        "items": [
+            {
+                "icon": "gift",
+                "title": "Bring as many friends as you like",
+                "text": "Refer and earn: ₹300 off your plan for every friend. No limit in a year."
+            },
+            {
+                "icon": "clock",
+                "title": "See where each friend stands",
+                "text": "Their bills, their days, and Payment pending. Your ₹300 comes after they pay for their plan."
+            }
+        ]
+    },
+    {
         "version": "2.128.0",
         "date": "2026-12-25",
         "headline": "Expenses: easier to add",

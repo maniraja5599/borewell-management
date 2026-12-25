@@ -1,5 +1,6 @@
 // Refer and earn in rupees, My balance, and coupon + balance on a payment (supabase/drillrig/0058_refer_rupees_and_pay.sql)
 // on real Postgres (PGlite), and the app's own sum (payMath.js) next to the server's.
+// Here friends need no payment (min_paid 0, as before 0065) and the yearly limit is 12; the friend who pays first is in sqlReferPaid.test.js.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -55,7 +56,7 @@ beforeAll(async () => {
     `);
     const files = readdirSync(dir).filter((f) => /^00\d\d_.*\.sql$/.test(f) && f !== '0002_soft_delete_and_size_limit.sql').sort();
     for (const f of files) { await db.exec(read(f)); if (/^0058/.test(f)) await db.exec(read(f)); } // safe to run again
-    await db.exec(`insert into drillrig.admin (user_id) values ('${ADMIN}')`);
+    await db.exec(`insert into drillrig.admin (user_id) values ('${ADMIN}'); update drillrig.reward_settings set min_paid = 0, max_rewards = 12`);
     await as(BIG);
     big = (await one(`select * from public.drillrig_my_company('Sri Murugan Borewells', 'SM')`)).company_id;
     for (const n of [2, 3]) await rpc('drillrig_save_rig', 'p_company => $1, p_rig => null, p_name => $2, p_prefix => $3', [big, `Rig ${n}`, `R${n}`]);
@@ -91,20 +92,20 @@ describe('0058 a friend gives rupees', () => {
         expect(r.rules).toMatchObject({ on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, max: 12 });
         expect(r.plan).toEqual({ price: null, more: null, first: R[0], founding: true });
     });
-    it('friend 3 gives ₹600; the yearly limit stops the referrer only; 0 = no limit', async () => {
+    it('friend 3 gives the same ₹300 (no double since 0065); the yearly limit stops the referrer only; 0 = no limit', async () => {
         for (const n of ['Second', 'Third']) await finish(await friend(n));
         await as(BIG);
-        expect((await rewards(big)).balance.now).toBe(300 + 300 + 600);
+        expect((await rewards(big)).balance.now).toBe(300 + 300 + 300);
         await db.exec('update drillrig.reward_settings set max_rewards = 3');
         const f = await friend('Fourth'); await finish(f);
         expect((await rewards(f.c)).balance.now).toBe(150);
         await as(BIG);
-        expect((await rewards(big)).balance.now).toBe(1200);
+        expect((await rewards(big)).balance.now).toBe(900);
         await db.exec('update drillrig.reward_settings set max_rewards = 0');
         await finish(await friend('Fifth'));
         await as(BIG);
-        expect((await rewards(big)).balance.now).toBe(1500); // the 4th that gives something: ₹300
-        expect((await rewards(big)).me).toMatchObject({ left: 1000, next_double: true, each: 600 });
+        expect((await rewards(big)).balance.now).toBe(1200);
+        expect((await rewards(big)).me).toMatchObject({ left: 1000, next_double: false, each: 300 });
         await db.exec('update drillrig.reward_settings set max_rewards = 12');
     });
     it('somebody who joined while days were promised still gets those days; a removed business leaves the money', async () => {
@@ -116,7 +117,7 @@ describe('0058 a friend gives rupees', () => {
         await db.query('delete from drillrig.company where id = $1', [f.c]);
         await as(BIG);
         const r = await rewards(big);
-        expect(r.balance.list[0]).toMatchObject({ kind: 'friend', name: 'Old promise', amount: 600 });
+        expect(r.balance.list[0]).toMatchObject({ kind: 'friend', name: 'Old promise', amount: 300 });
     });
     it('phone messages in rupees, and still right for a message from before', () => {
         const text = (d) => { const m = alertMessage('refer', d); return `${m.title} | ${m.body}`; };
@@ -245,7 +246,7 @@ describe('0058 paying', () => {
         expect(await rpc('drillrig_admin_reward_settings', '$1::jsonb', [JSON.stringify({ referrer_rupees: 250, referee_rupees: 100 })])).toMatchObject({ referrer_rupees: 250, referee_rupees: 100, min_bills: 6 });
         const r = await rpc('drillrig_admin_referrals');
         expect(r.rows.at(-1)).toMatchObject({ referred: 'Ravi Borewells', referrer_rupees: 300, referee_rupees: 150 });
-        expect(r.top[0]).toMatchObject({ name: 'Sri Murugan Borewells', rupees: 1500 });
+        expect(r.top[0]).toMatchObject({ name: 'Sri Murugan Borewells', rupees: 1200 });
         const f = await friend('New rule');
         expect(f.r.rupees).toBe(100);
     });

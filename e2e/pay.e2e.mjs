@@ -62,7 +62,7 @@ await step('P6 manager: no Pay card, no Pay button', async () => {
 });
 
 // The price is on the server only (SQL 0058). With one: the sum, a saved coupon, My balance, and no UPI when they cover everything.
-const plan = { rules: { on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, new_business_days: 30, max: 12 }, me: { done: 0, left: 12, each: 300, next_double: false }, code: 'SRIMK7P2', referrals: [], events: [],
+const plan = { rules: { on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, new_business_days: 30, max: 0, min_paid: 300 }, me: { done: 0, left: null, each: 300, next_double: false }, code: 'SRIMK7P2', referrals: [], events: [],
     coupons: [], offers: [{ code: 'RIG10', kind: 'percent', value: 10 }], balance: { now: 300, list: [] }, plan: { price: 299, founding: true }, referred_by: null, can_enter_referral: false };
 let answer = plan; let quote = null; const sent = [];
 rpcStub('drillrig_my_rewards', () => answer);

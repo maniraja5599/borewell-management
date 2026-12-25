@@ -4,11 +4,14 @@
 // money off the rig fee instead of free days, kept in "My balance"; 6 bills and 10 days since joining).
 // The three steps to the money stand on the page itself, each friend shows bills and days as two bars,
 // Share stays at the bottom; many friends = the closest three here, the rest in "Your friends" (owner, 24 Dec 2026).
+// Since SQL 0065 (owner, 25 Dec 2026, canvas boards 14 and 14A): the friend also pays for the plan before the money comes
+// ("Payment pending"), every friend gives the same, and there is no limit of friends.
 import { getAccess } from '../../cloud/access.js';
 import { el, btn, input, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { cachedRewards, inr, loadRewards, needOf, onTheWay, waitDays } from './rewardsStore.js';
+import { earlyAccessEndLabel, isEarlyAccess } from '../../config/plans.js';
+import { cachedRewards, inr, loadRewards, needOf, onlyPay, onTheWay, waitDays } from './rewardsStore.js';
 import { codeBox } from './rewards.js';
 import { dayLabel } from './rigPlan.js';
 
@@ -20,6 +23,7 @@ const wa = (label, text, cls = 'is-pri') => el('a', { class: `tt-btn ${cls}`, hr
 const NO_CASH = 'You cannot withdraw this money. You can use it to buy your DrillRig plan.';
 export const canRefer = () => getAccess()?.role === 'owner' && cachedRewards()?.rules?.on !== false;
 
+const payText = () => `${isEarlyAccess() ? `DrillRig is free till ${earlyAccessEndLabel()}. After that, keep` : 'Keep'} your DrillRig plan on: open Menu, then My plan. ${appUrl()}`;
 export const remindText = (left) => `${left > 0 ? `Make ${s(left, 'more bill')} in DrillRig` : 'Make one more bill in DrillRig on another day'} and we both get money off our DrillRig plan. ${appUrl()}`;
 
 /** How far one friend is: bills still to make, days still to wait, and the days they need (0 = no days asked). */
@@ -35,36 +39,27 @@ function progress(x, r) {
 function friendLine(x, r) {
     if (x.status === 'rewarded') return `Finished on ${dayLabel(x.done_at, false)}`;
     if (x.status === 'rejected') return 'Not counted';
-    const { bills, left, wait } = progress(x, r);
-    const days = wait ? s(wait, 'more day') : '';
+    const { need, bills, left, wait, total } = progress(x, r);
     if (x.other_day) return '1 more bill, on another day';
-    if (!left) return days ? `Bills done. ${days}` : 'Bills done';
     if (!bills) return `Joined ${dayLabel(x.at, false)}, no bill yet`;
-    return `${s(left, 'more bill')}${days ? ` and ${days}` : ' to go'}`;
+    if (!left && !wait) return `${s(need, 'bill')}${total ? ` and ${s(total, 'day')}` : ''} done`;
+    return `${bills} of ${s(need, 'bill')}${wait ? `, ${s(wait, 'more day')}` : ''}`;
 }
 
-/** The money of one friend: "+₹300" given, "₹300 soon" when only a little is left, else "₹300". */
-function friendTag(x, way) {
+/** The money of one friend: "+₹300" given, "Payment pending", "Checking" (same phone on both sides), else "₹300". */
+function friendTag(x, r, way) {
     const tag = (text, cls = '') => el('b', { class: `rp-tag${cls}`, text });
     if (x.status === 'rejected') return null;
     if (x.status === 'rewarded') return tag(x.rupees ? `+${inr(x.rupees)}` : x.days ? `+${s(x.days, 'day')}` : 'Done', ' is-ok');
     const w = way.find((f) => f.x === x);
     if (!w) return null;
-    return w.money ? tag(`${inr(w.money)}${w.left <= 1 ? ' soon' : ''}`) : tag('₹0', ' is-none'); // over the friends of this year
+    if (!w.money) return tag('₹0', ' is-none'); // over the friends of this year
+    return onlyPay(x, r) ? tag('Payment pending') : x.check && !progress(x, r).left && !waitDays(x) && !x.other_day ? tag('Checking') : tag(inr(w.money), ' is-none');
 }
 
-/** One friend in a list: name, what is left, the money, and two bars while they are on the way. */
-function friendRow(x, r, way) {
-    const p = progress(x, r);
-    const bar = (label, n, of) => el('span', { class: 'rp-meter' }, [
-        el('span', {}, [el('span', { text: label }), el('b', { class: n >= of ? 'is-ok' : '', text: `${n} of ${of}` })]),
-        el('i', { 'aria-hidden': 'true' }, [el('i', { style: `width:${Math.round(100 * n / of)}%` })])
-    ]);
-    return el('button', { type: 'button', class: 'rp-friend', onclick: () => openFriend(x, r) }, [
-        el('span', { class: 'rp-fr-top' }, [el('span', { class: 'rp-fr-t' }, [el('strong', { text: x.name }), el('small', { text: friendLine(x, r) })]), friendTag(x, way)]),
-        x.status === 'pending' ? el('span', { class: 'rp-meters' }, [bar('Bills', p.bills, p.need), p.total ? bar('Days', p.days, p.total) : null]) : null
-    ]);
-}
+/** One friend in a list: name, how far, the money. */
+const friendRow = (x, r, way) => el('button', { type: 'button', class: 'rp-friend', onclick: () => openFriend(x, r) }, [
+    el('span', { class: 'rp-fr-t' }, [el('strong', { text: x.name }), el('small', { text: friendLine(x, r) })]), friendTag(x, r, way)]);
 
 /** Closest to the money first, then the finished ones (newest first), then what is not counted. */
 function inOrder(r, way = onTheWay(r)) {
@@ -72,21 +67,24 @@ function inOrder(r, way = onTheWay(r)) {
     return { way: way.map((f) => f.x), done: of('rewarded').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))), no: of('rejected') };
 }
 
-/** The steps with a line between them: [{ ok, title, sub }]. A finished one has a tick, else its number. */
-const stepList = (rows) => el('ol', { class: 'rp-road' }, rows.filter(Boolean).map((x, i) => el('li', { class: x.ok ? 'is-ok' : '' }, [
+/** The steps with a line between them: [{ ok, wait, title, sub }]. A finished one has a tick, else its number; wait = the one that is pending. */
+const stepList = (rows) => el('ol', { class: 'rp-road' }, rows.filter(Boolean).map((x, i) => el('li', { class: x.ok ? 'is-ok' : x.wait ? 'is-wait' : '' }, [
     el('span', { class: 'rp-road-n', 'aria-label': x.ok ? 'Done' : null }, x.ok ? [icon('check')] : [String(i + 1)]),
     el('span', { class: 'rp-st-t' }, [el('strong', { text: x.title }), x.sub ? el('small', { text: x.sub }) : null])
 ])));
 
-/** Joined, bills, days: how far this one is (a friend of mine, or me with the code of a friend). */
-function progressSteps(x, r, joined) {
+/** Joined, bills, days: how far this one is (a friend of mine, or me with the code of a friend); a friend of mine also pays. */
+function progressSteps(x, r, joined, money = 0) {
     const p = progress(x, r);
     const done = x.status === 'rewarded';
     const billSub = !done && x.other_day ? 'One more bill on another day' : !done && p.left ? (p.bills ? `${p.left} more to go` : 'No bill yet') : x.last_at ? `Last bill on ${dayLabel(x.last_at, false)}` : '';
+    const last = onlyPay(x, r);
     return stepList([
         { ok: true, title: joined, sub: dayLabel(x.at) },
         { ok: done || (!p.left && !x.other_day), title: `${p.bills} of ${s(p.need, 'bill')} made`, sub: billSub },
-        p.total ? { ok: done || !p.wait, title: done || !p.wait ? `${s(p.total, 'day')} done` : `${p.days} of ${s(p.total, 'day')} with DrillRig`, sub: x.from ? `${done || !p.wait ? 'On' : 'Done on'} ${dayLabel(x.from, false)}` : '' } : null
+        p.total ? { ok: done || !p.wait, title: done || !p.wait ? `${s(p.total, 'day')} done` : `${p.days} of ${s(p.total, 'day')} with DrillRig`, sub: x.from ? `${done || !p.wait ? 'On' : 'Done on'} ${dayLabel(x.from, false)}` : '' } : null,
+        !x.need_paid ? null : done || x.paid ? { ok: true, title: 'Paid for their plan' }
+            : { wait: last, title: last ? 'Payment pending' : 'They pay for their plan', sub: `${last ? 'Everything else is done. ' : ''}${money ? `Your ${inr(money)} comes` : 'It is finished'} after they pay for their plan.` }
     ]);
 }
 
@@ -102,20 +100,24 @@ function openFriend(x, r) {
     const done = x.status === 'rewarded';
     const out = x.status === 'rejected';
     const money = onTheWay(r).find((f) => f.x === x)?.money || 0;
-    const { need, left } = progress(x, r);
-    const rest = whatIsLeft(x, r);
+    const { left } = progress(x, r);
+    const pay = onlyPay(x, r);
+    const rest = pay ? 'Payment pending' : whatIsLeft(x, r);
     const full = 'You have your friends of this year, so no money for this one';
     const big = out ? 'Not counted' : done ? (x.rupees ? `You got ${inr(x.rupees)}` : x.days ? `You got ${s(x.days, 'free day')}` : 'Finished')
-        : money ? (rest ? `${rest}, then you get ${inr(money)}` : `${inr(money)} comes soon`) : rest ? `${rest} to go` : 'Bills done';
+        : money ? (rest ? `${rest}, then you get ${inr(money)}` : `${inr(money)} comes soon`) : rest ? `${rest}${pay ? '' : ' to go'}` : 'Bills done';
     sheet.body.replaceChildren(...[
         el('div', { class: 'rp-card' }, [
             el('strong', { class: 'rp-big', text: big }),
-            out ? null : progressSteps(x, r, 'Joined with your code'),
+            out ? null : progressSteps(x, r, 'Joined with your code', money),
             done ? el('p', { class: 'rp-note', text: x.rupees || x.days ? `It came on ${dayLabel(x.done_at)}.` : `${full}.` }) : null,
-            !done && !out ? el('p', { class: 'rp-note', text: money ? (r.rules.friend ? `${x.name} gets ${inr(r.rules.friend)} at the same time.` : 'The money comes by itself.') : `${full}.` }) : null
+            !done && !out && !money ? el('p', { class: 'rp-note', text: `${full}.` }) : null,
+            x.check && !rest ? el('p', { class: 'rp-note', text: 'The DrillRig team checks this one. It takes a day or two.' }) : null
         ]),
-        el('p', { class: 'rp-note', text: `You see only the first ${need} bills as a count. You never see their customers or money.` }),
-        done || out || (!left && !x.other_day) ? null : wa('Remind on WhatsApp', remindText(left))
+        !done && !out && x.need_paid && !x.paid && isEarlyAccess() ? el('div', { class: 'rp-card is-soon rp-side' }, [slot3d('rp-ic', 'calendar-check', 36), el('span', { class: 'rp-st-t' }, [
+            el('strong', { text: `Free till ${earlyAccessEndLabel()}` }), el('small', { text: 'Nobody pays before that, so it can come only after it.' })])]) : null,
+        el('p', { class: 'rp-note', text: 'You never see how much they paid, their customers or their bills.' }),
+        done || out || (!pay && !left && !x.other_day) ? null : wa('Remind on WhatsApp', pay ? payText() : remindText(left))
     ].filter(Boolean));
     paintIcons();
 }
@@ -163,15 +165,16 @@ function openRules(r) {
     sheet.body.replaceChildren(el('div', { class: 'rp-card' }, [
         rule('A new business only', `A new owner and a new mobile number. The code is saved in the first ${s(st.new_business_days, 'day')}. Your own second business does not count.`),
         rule(s(st.min_bills, 'real bill'), `${st.min_bills > 1 ? 'Made on 2 or more different days. ' : ''}Quotations, the sample bill and deleted bills do not count.`),
-        st.min_days > 0 ? rule(`${s(st.min_days, 'day')} with DrillRig`, `The money comes ${s(st.min_days, 'day')} after they joined, or later when the bills are done.`) : null,
-        rule('Same money for 1 rig or 10 rigs', `${inr(st.you)} for you${st.friend ? `, ${inr(st.friend)} for your friend` : ''}.`),
-        rule(st.max ? `Up to ${st.max} friends in a year` : 'Bring as many friends as you like', `Friends 3, 5 and 10 give ${inr(st.you * 2)}.`),
+        st.min_days > 0 ? rule(`${s(st.min_days, 'day')} with DrillRig`, `Counted from the day they joined.${st.friend ? ` After the bills and the days your friend gets ${inr(st.friend)}.` : ''}`) : null,
+        st.min_paid > 0 ? rule('They pay for their plan', `Your money comes when your friend has paid ${inr(st.min_paid)} or more by UPI, in one payment or in many. A coupon or My balance is not a payment.`) : null,
+        rule(st.max ? `Up to ${st.max} friends in a year` : 'Bring as many friends as you like', `Every friend gives the same: ${inr(st.you)} for you${st.friend ? `, ${inr(st.friend)} for your friend` : ''}. The same for 1 rig or 10 rigs.`),
+        rule('One person, one gift', 'A second mail or a second business of your own does not count. When both were opened on the same phone, the DrillRig team checks it first.'),
         rule('Only to buy your DrillRig plan', 'You cannot withdraw it as cash or give it to another business. It has no end date.')
     ]), btn('OK', { kind: 'pri', cls: 'tt-wide', onclick: () => sheet.close() }));
 }
 
 const ENTRY = {
-    friend: (e) => ['users', `${e.name || 'A friend'} finished their bills`], gift: (e) => ['gift', `Joining gift from ${e.name || 'a friend'}`],
+    friend: (e) => ['users', `${e.name || 'A friend'} joined through you`], gift: (e) => ['gift', `Joining gift from ${e.name || 'a friend'}`],
     pay: () => ['wallet', 'Used for your plan'], back: () => ['wallet', 'Came back: payment not found']
 };
 /** What is in it, what is on the way, and every rupee that came or went. */
@@ -189,9 +192,9 @@ export function openBalance(app, { fromRefer = false } = {}) {
             el('div', { class: 'rp-hero' }, [el('span', { text: 'My balance' }), el('strong', { class: 'rp-bal', text: inr(r.balance.now) }), el('span', { text: NO_CASH })]),
             way.length || g ? el('div', { class: 'rp-card' }, [el('h3', { text: 'On the way' }),
                 g ? row('gift', 'Your joining gift', friendLine(g, r), inr(g.rupees), 'is-wait') : null,
-                ...way.slice(0, 20).map((f) => row('users', f.x.name, friendLine(f.x, r), inr(f.money), 'is-wait'))]) : null,
+                ...way.slice(0, 20).map((f) => row('users', f.x.name, onlyPay(f.x, r) ? 'Payment pending' : friendLine(f.x, r), inr(f.money), 'is-wait'))]) : null,
             list.length ? el('div', { class: 'rp-card' }, [el('h3', { text: 'What came and went' }), ...list.map((e) => { const [art, title] = (ENTRY[e.kind] || ENTRY.back)(e); return row(art, title, dayLabel(e.at), `${e.amount < 0 ? '− ' : '+'}${inr(Math.abs(e.amount))}`, e.amount < 0 ? '' : 'is-in'); })])
-                : el('p', { class: 'rp-note', text: way.length ? 'The money comes here when a friend finishes.' : 'Nothing yet. When a friend joins and finishes their first bills, the money comes here.' }),
+                : el('p', { class: 'rp-note', text: way.length ? 'The money comes here when a friend finishes.' : 'Nothing yet. When a friend joins and finishes the steps, the money comes here.' }),
             r.rules.on ? btn('Tell a friend', { kind: 'pri', cls: 'tt-wide', onclick: () => { sheet.close(); if (!fromRefer) openRefer(app); } }) : null
         ].filter(Boolean));
     }
@@ -212,7 +215,7 @@ function giftCard(r) {
         el('h3', { text: `Your joining gift from ${g.name}` }),
         el('strong', { class: 'rp-big', text: rest ? `${rest}${gift ? `, then you get ${gift}` : ' to go'}` : `${gift || 'The gift'} comes soon` }),
         progressSteps(g, r, 'Joined with a code'),
-        el('p', { class: 'rp-note', text: `${g.name} gets ${inr(r.rules.you)} too. They see your business name and how many of the first ${needOf(g, r)} bills are done. Nothing else.` })
+        el('p', { class: 'rp-note', text: g.check && !rest ? 'The DrillRig team checks this one. It takes a day or two.' : `${g.name} gets ${inr(r.rules.you)}${r.rules.min_paid > 0 ? ' after you pay for your plan' : ' too'}. They see your business name, how many of the first ${needOf(g, r)} bills are done${r.rules.min_paid > 0 ? ' and if the plan is paid' : ''}. Nothing else.` })
     ]);
 }
 
@@ -243,8 +246,6 @@ export function openRefer(app) {
         const o = inOrder(r, way);
         const few = list.length > 4 ? [...o.way, ...o.done].slice(0, 3) : [...o.way, ...o.done, ...o.no];
         const full = me.left <= 0;
-        const big = [3, 5, 10].filter((n) => n > me.done);
-        const year = st.max ? `Up to ${st.max} friends in a year` : 'Bring as many friends as you like';
         foot.replaceChildren(
             el('div', { class: 'rp-code' }, [
                 el('span', {}, [el('small', { text: 'Your code' }), el('b', { text: r.code })]),
@@ -254,7 +255,7 @@ export function openRefer(app) {
         sheet.body.replaceChildren(...[
             giftCard(r),
             el('div', { class: 'rp-hero is-row' }, [slot3d('rp-ic', 'gift', 54), el('div', {}, [
-                el('span', { text: full ? `You have your ${st.max} friends of this year` : me.next_double ? 'Your next friend gives double' : list.length ? 'Your next friend' : 'For each friend' }),
+                el('span', { text: full ? `You have your ${st.max} friends of this year` : 'For each friend' }),
                 el('strong', { class: full ? 'is-long' : '', text: !full ? `You get ${inr(me.each)}` : st.friend ? `Your friend gets ${inr(st.friend)}` : 'Thank you' }),
                 st.friend && !full ? el('span', { text: `Your friend gets ${inr(st.friend)}` }) : null
             ])]),
@@ -269,13 +270,13 @@ export function openRefer(app) {
                 stepList([
                     { title: 'A new business joins', sub: 'With your link, on a new mobile number' },
                     { title: `They make ${s(st.min_bills, 'real bill')}`, sub: `${st.min_bills > 1 ? 'On 2 or more days. ' : ''}Quotations do not count` },
-                    st.min_days > 0 ? { title: `They use DrillRig for ${s(st.min_days, 'day')}`, sub: `Then the ${full ? 'money' : inr(me.each)} comes to My balance` } : null
+                    st.min_days > 0 ? { title: `They use DrillRig for ${s(st.min_days, 'day')}`, sub: st.friend ? `Then your friend gets ${inr(st.friend)}` : '' } : null,
+                    st.min_paid > 0 ? { title: 'They pay for their plan', sub: `${inr(st.min_paid)} or more in all. Then ${full ? 'the money' : `your ${inr(me.each)}`} comes` } : null
                 ])
             ]),
             el('div', { class: 'rp-card is-soon rp-side' }, [slot3d('rp-ic', 'wallet', 32), el('span', { class: 'rp-st-t' }, [el('strong', { text: 'Only to buy your DrillRig plan' }), el('small', { text: 'You cannot withdraw it as cash. No end date.' })])]),
-            big.length && !full ? el('div', { class: 'rp-card rp-side' }, [slot3d('rp-ic', 'medal', 36), el('span', { class: 'rp-st-t' }, [
-                el('strong', { text: big.length === 3 ? `Friends 3, 5 and 10 give ${inr(st.you * 2)}` : big.length === 2 ? `Friends 5 and 10 give ${inr(st.you * 2)}` : `Friend 10 gives ${inr(st.you * 2)}` }),
-                el('small', { text: `${me.done ? `${me.done} of ${big[0]} done. ` : ''}${year}` })])]) : null,
+            el('div', { class: 'rp-card rp-side' }, [slot3d('rp-ic', 'users', 34), el('span', { class: 'rp-st-t' }, [
+                el('strong', { text: st.max ? `Up to ${st.max} friends in a year` : 'Bring as many friends as you like' }), el('small', { text: st.max ? 'Every friend gives the same' : 'No limit in a year' })])]),
             r.can_enter_referral ? (codeIn ||= codeBox({ app, onDone: refresh })) : null,
             el('button', { type: 'button', class: 'rp-more', onclick: () => openRules(r) }, [el('span', { text: 'All rules' }), icon('chevron-right')])
         ].filter(Boolean));

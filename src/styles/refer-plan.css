@@ -23,10 +23,10 @@
 .rp-purse > b { font: 700 12.5px/1.3 Inter, sans-serif; color: #065f46; }
 .rp-purse > svg { flex: none; width: 18px; height: 18px; color: #475569; }
 /* The new look: three steps on the page, bills and days per friend, Share always at the bottom (owner, 24 Dec 2026) */
-.rp-hero.is-row { flex-direction: row; align-items: center; gap: 14px; padding: 16px 18px; }
+.rp-hero.is-row { flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px; background: #ecfdf5; border: 1px solid #bbf7d0; }
 .rp-hero.is-row > div { flex: 1; min-width: 0; }
-.rp-hero.is-row > div > span { display: block; font: 600 14px/1.45 Inter, sans-serif; color: #d1fae5; }
-.rp-hero.is-row > div > strong { display: block; font: 800 32px/1.15 Inter, sans-serif; overflow-wrap: anywhere; }
+.rp-hero.is-row > div > span { display: block; font: 600 14px/1.45 Inter, sans-serif; color: #475569; }
+.rp-hero.is-row > div > strong { display: block; font: 800 30px/1.2 Inter, sans-serif; color: #14532d; overflow-wrap: anywhere; }
 .rp-hero.is-row > div > strong.is-long { font-size: 23px; line-height: 1.25; }
 .rp-big:has(+ .rp-road) { font-size: 20px; text-wrap: balance; }
 .rp-card h3.rp-h { font: 800 17px/1.3 Inter, sans-serif; color: #0f172a; }
@@ -36,27 +36,24 @@
 .rp-road li:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: 34px; bottom: 4px; width: 2px; background: #cfe8da; }
 .rp-road-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 800 14px/1 Inter, sans-serif; background: #e7f6ee; color: #065f46; }
 .rp-road .is-ok .rp-road-n { background: #15803d; color: #fff; }
+.rp-road .is-wait .rp-road-n { background: #fef3c7; box-shadow: inset 0 0 0 2px #f59e0b; color: #78350f; }
+.rp-road .is-wait .rp-st-t strong { color: #92400e; }
 .rp-road-n svg { width: 16px; height: 16px; stroke-width: 3.2; }
 .rp-road .rp-st-t { padding-top: 3px; }
 .rp-road .rp-st-t strong { font-size: 15.5px; }
 .rp-road .rp-st-t small, .rp-side .rp-st-t small { font-size: 13px; }
 .rp-card.rp-side { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
-.rp-card.is-soon.rp-side strong, .rp-card.is-soon.rp-side small { color: #78350f; }
-.rp-friend { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-height: 48px; padding: 11px 0 2px; border-top: 1px solid #eef2f0; cursor: pointer; }
-.rp-card > .rp-friend:first-child { border-top: 0; padding-top: 0; }
-.rp-fr-top { display: flex; align-items: center; gap: 12px; }
-.rp-meters { display: flex; gap: 14px; }
-.rp-meter { flex: 1 1 0; min-width: 0; }
-.rp-meter > span { display: flex; justify-content: space-between; gap: 6px; font: 500 12.5px/1.3 Inter, sans-serif; color: #475569; }
-.rp-meter b { font-weight: 700; color: #0f172a; }
-.rp-meter b.is-ok { color: #065f46; }
-.rp-meter > i { display: block; height: 7px; margin-top: 4px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
-.rp-meter > i > i { display: block; height: 7px; border-radius: 4px; background: #059669; }
+.rp-card.is-soon.rp-side strong, .rp-card.is-soon.rp-side small { color: #78350f; } .rp-card.rp-side small { text-wrap: pretty; }
+.rp-friend { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid #eef2f0; cursor: pointer; }
+.rp-card > .rp-friend:first-child { border-top: 0; }
+.rp-card:has(> .rp-friend) { gap: 0; padding: 6px 14px; }
+.rp-card:has(> .rp-friend) > h3 { padding: 8px 0 2px; }
+.rp-card:has(> .rp-friend) > h3 + .rp-friend { border-top: 0; }
 .rp-tag.is-none { background: #eef2f0; color: #475569; }
 .rp-more { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; font: 700 14.5px/1.3 Inter, sans-serif; color: #065f46; cursor: pointer; }
 .rp-more:focus-visible { outline: 2px solid #047857; outline-offset: -2px; border-radius: 10px; }
 .rp-more svg { width: 16px; height: 16px; }
-.rp-card > .rp-more { border-top: 1px solid #eef2f0; margin-bottom: -8px; }
+.rp-card > .rp-more { border-top: 1px solid #eef2f0; margin-bottom: -4px; }
 .rp-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #e2e8f0; }
 .rp-foot[hidden] { display: none; }
 .rp-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

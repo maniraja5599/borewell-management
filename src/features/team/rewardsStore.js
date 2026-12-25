@@ -63,11 +63,15 @@ export const waitDays = (x, now = Date.now()) => { const t = Date.parse(x?.from 
 /** Bills this friend has to make: the promise they joined with. */
 export const needOf = (x, r) => x?.need || r?.rules?.min_bills || 6;
 
-/** Friends who are not finished, closest first: [{ x, left (bills), money }]. The 3rd, 5th and 10th who finishes gives double; past the yearly limit nothing. */
+/** Everything done but the payment (SQL 0065, owner 25 Dec 2026): the friend pays for their plan before the money comes. */
+export const onlyPay = (x, r) => x?.status === 'pending' && x.paid === false && !x.other_day && (x.bills || 0) >= needOf(x, r) && !waitDays(x);
+
+/** Friends who are not finished, closest first: [{ x, left (bills), money }]. Every friend gives the same; past a yearly limit (none now) nothing. */
 export function onTheWay(r) {
     if (!r?.me || !r.rules) return [];
     return (r.referrals || []).filter((x) => x.status === 'pending').map((x) => ({ x, left: Math.max(0, needOf(x, r) - (x.bills || 0)) }))
         .sort((a, b) => a.left - b.left || waitDays(a.x) - waitDays(b.x))
-        .map((f, i) => ({ ...f, money: i >= r.me.left ? 0 : r.rules.you * ([3, 5, 10].includes(r.me.done + 1 + i) ? 2 : 1) }));
+        .map((f, i) => ({ ...f, money: i >= r.me.left ? 0 : r.rules.you }));
 }
-export const nextFriend = (r) => onTheWay(r)[0] || null;
+/** The friend closest to the money who still has something to do in the app (a payment is nothing to remind on Home). */
+export const nextFriend = (r) => onTheWay(r).find((f) => !onlyPay(f.x, r)) || null;

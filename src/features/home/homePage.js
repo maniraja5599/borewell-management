@@ -333,7 +333,7 @@ export function initHome(app) {
         const f = nextFriend(r);
         if (f) return line(`${f.x.name}: ${f.left > 0 ? `${f.left} bill${f.left === 1 ? '' : 's'} left` : f.x.other_day || !waitDays(f.x) ? '1 more day' : `bills done, ${waitDays(f.x)} day${waitDays(f.x) === 1 ? '' : 's'} to go`}`, f.money ? `Then you get ${rupees(f.money)} off your plan` : 'Then they get their gift',
             f.left > 0 || f.x.other_day ? el('a', { class: 'hm-call', href: `https://wa.me/?text=${encodeURIComponent(remindText(f.left))}`, target: '_blank', rel: 'noopener', text: 'Remind' }) : null);
-        return d.bills.filter((b) => b && !b.deleted && !b.isSample && !b.sample).length >= 3 && r.me.left > 0 ? line(`${rupees(r.me.each)} for ${r.me.next_double ? 'your next friend' : 'each friend'}`, 'Share DrillRig with another rig owner', el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })) : null;
+        return d.bills.filter((b) => b && !b.deleted && !b.isSample && !b.sample).length >= 3 && r.me.left > 0 ? line(`${rupees(r.me.each)} for each friend`, 'Share DrillRig with another rig owner', el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })) : null;
     }
 
     function render() {

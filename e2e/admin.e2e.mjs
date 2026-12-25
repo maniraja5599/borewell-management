@@ -88,9 +88,11 @@ const MOCK = {
           months: 6, amount: 2694, utr: '434512345678', status: 'pending', by_email: 'anand@example.com', created_at: iso(-0.1),
           due: 2700, balance_used: 300, parts: { coupon: { code: 'RIG10', off: 242 }, balance: 300 } }
     ],
-    drillrig_admin_referrals: { settings: { referrals_on: true, referrer_rupees: 300, referee_rupees: 150, min_bills: 6, min_days: 10, new_business_days: 30, max_rewards: 12 },
+    drillrig_admin_referrals: { settings: { referrals_on: true, referrer_rupees: 300, referee_rupees: 150, min_bills: 6, min_days: 10, min_paid: 300, new_business_days: 30, max_rewards: 0 },
         rows: [{ id: 1, status: 'rewarded', at: iso(-12), decided_at: iso(-1), referrer_rupees: 300, referee_rupees: 150, referrer_days: 0, referee_days: 0, need_bills: 6, referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Ravi Borewells', referred_bills: 9 },
-            { id: 2, status: 'pending', at: iso(-2), referrer_rupees: 0, referee_rupees: 150, referrer_days: 0, referee_days: 0, need_bills: 6, free_from: iso(8), referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Selvam Drillers', referred_bills: 2 }],
+            { id: 2, status: 'pending', at: iso(-2), referrer_rupees: 0, referee_rupees: 150, referrer_days: 0, referee_days: 0, need_bills: 6, free_from: iso(8), referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Selvam Drillers', referred_bills: 2, bills: 2, need_paid: 300, paid: 0, check: false },
+            { id: 3, status: 'pending', at: iso(-20), referrer_rupees: 0, referee_rupees: 150, friend_at: iso(-3), need_bills: 6, free_from: iso(-9), referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Kumar Borewells', referred_bills: 11, bills: 11, need_paid: 300, paid: 0, check: false },
+            { id: 4, status: 'pending', at: iso(-4), referrer_rupees: 0, referee_rupees: 150, need_bills: 6, free_from: iso(6), referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Second Mail Rigs', referred_bills: 3, bills: 3, need_paid: 300, paid: 0, check: true }],
         top: [{ id: COMPANY.id, name: COMPANY.name, count: 2, rewarded: 1, rupees: 300, days: 0 }] },
     drillrig_admin_reward_settings: { ok: true },
     drillrig_admin_coupons: [
@@ -310,9 +312,27 @@ check('payments: Confirm sends ok for payment 7', decided.length === 1 && decide
 check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10 ₹242, Their balance ₹300/.test(pt.t), pt.t.slice(0, 900));
 await shot('phone-tab-payments');
 await p.goto(`${BASE}/admin.html#tab=referrals`, { waitUntil: 'networkidle0' }); await wait(600);
-const rt = await app(() => ({ t: document.body.innerText, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
-check('referrals in rupees: rules, given, one row each', /Referrer gets \(₹\)/.test(rt.t) && /₹450 given/.test(rt.t) && /Rewarded \+₹300/.test(rt.t) && /₹300 earned/.test(rt.t) && !/days given|days earned/.test(rt.t) && !rt.wide, rt.t.slice(0, 1500));
+const refText = () => app(() => document.getElementById('root').innerText);
+let rt = await refText();
+check('referrals: the check first, then on the way with the closest first, then finished', /Check before the money goes\s*Anand borewell brought Second Mail Rigs\s*Both were opened on the same phone/.test(rt) && rt.indexOf('Kumar Borewells') < rt.indexOf('Selvam Drillers')
+    && /Kumar Borewells\s*Brought by Anand borewell\s*Payment pending/.test(rt) && /Selvam Drillers\s*Brought by Anand borewell\s*2 of 6 bills/.test(rt) && /Finished\s*Ravi Borewells\s*Brought by Anand borewell, [^\n]+\s*\+₹300/.test(rt), rt.slice(0, 1200));
+check('referrals: the rules, what was given, no double', /They must have paid \(₹\)/.test(rt) && /Given\s*₹600/.test(rt) && /₹300 earned/.test(rt) && !/double/.test(rt), rt.slice(-1500));
+check('referrals: the badge shows how many to check', await app(() => document.querySelector('.tabs [data-tab=referrals] .tab-badge')?.textContent) === '1');
+for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true }); await wait(80); check(`${w} referrals fit`, await app(() => document.documentElement.scrollWidth <= innerWidth + 1)); }
+await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await shot('phone-tab-referrals');
+const refCalls = [];
+MOCK.drillrig_admin_referral_same_ok = (b) => { refCalls.push(['ok', b.p_id]); MOCK.drillrig_admin_referrals.rows[3].check = false; return { ok: true, status: 'pending' }; };
+MOCK.drillrig_admin_referral_decide = (b) => { refCalls.push([b.p_approve, b.p_id]); return { ok: true }; };
+const refTap = (t) => app((x) => [...document.querySelectorAll('.rf-check button')].find((b) => b.textContent === x || (x === 'sure' && b.closest('.two-btn') && b === b.closest('.two-btn').firstChild)).click(), t);
+await refTap('Do not count'); await wait(150);
+check('referrals: Do not count asks once more', refCalls.length === 0);
+await refTap('sure'); await wait(500);
+check('referrals: then it is not counted', JSON.stringify(refCalls) === '[[false,4]]', refCalls);
+await refTap('It is OK'); await wait(500); rt = await refText();
+check('referrals: It is OK takes it off the top', JSON.stringify(refCalls.at(-1)) === '["ok",4]' && !/Check before/.test(rt) && /Second Mail Rigs\s*Brought by Anand borewell\s*3 of 6 bills/.test(rt), rt.slice(0, 500));
+await app(() => document.querySelector('.all-nums summary').click()); await wait(300);
+check('referrals: the whole list to sort and download is there', await app(() => document.querySelectorAll('.all-nums .rw').length === 4 && /CSV/.test(document.querySelector('.all-nums').innerText)));
 // Home, Menu, Usage (0040): bottom bar on a phone, side menu on a computer.
 const at = async (tab) => { await p.goto('about:blank'); await p.goto(`${BASE}/admin.html#tab=${tab}`, { waitUntil: 'networkidle0' }); await wait(600); };
 const text = () => app(() => document.getElementById('root').innerText);
@@ -493,6 +513,30 @@ const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button'
 check('computer: side menu with the DrillRig logo and all 19 pages', dk.rows === 19 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['tickets', 'usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
+{   // Something new while the page is open (0065): a card at once, the numbers of Today fresh, Open goes there.
+    const news = []; const asked = [];
+    MOCK.drillrig_admin_news = (b) => { asked.push(b.p_after ?? null); return { last: news.at(-1)?.id || 5, rows: b.p_after == null ? [] : news.filter((x) => x.id > b.p_after) }; };
+    const look = async () => { await app(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(700); };
+    const card = () => app(() => { const c = document.querySelector('.nw-card'); const r = c.getBoundingClientRect(); return { on: !c.hidden, t: c.innerText.replace(/\s+/g, ' ').trim(), right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom), top: Math.round(r.top), w: Math.round(r.width) }; });
+    await at('overview'); let c = await card();
+    check('news: opening the page shows nothing old', !c.on && asked[0] === null, [c, asked]);
+    news.push({ id: 6, kind: 'adm_user', at: new Date().toISOString(), data: { id: COMPANY.id, business: 'Sri Example Rigs', n: 6 } });
+    await look(); c = await card();
+    check('news: a new user comes as a card, bottom right on the computer', c.on && /^New: Sri Example Rigs 6th new user today\. ✕ Just now Open$/.test(c.t) && c.right === 24 && c.bottom === 24 && c.w === 380 && asked.at(-1) === 5, [c, asked]);
+    await shot('desk-news');
+    news.push({ id: 7, kind: 'adm_pay', at: new Date().toISOString(), data: { id: 9, amount: 900, business: 'Sri Example Rigs' } }, { id: 8, kind: 'something_later', at: new Date().toISOString(), data: {} });
+    await look(); c = await card();
+    check('news: a second one, and what this page does not know is left out', /^₹900 payment to check .* 2 new · just now Open$/.test(c.t), c);
+    await app(() => document.querySelector('.nw-open').click()); await wait(600); c = await card();
+    check('news: Open goes to the payment, the one before is next', await app(() => document.querySelector('.pg-head h1').textContent) === 'Payments' && /^New: Sri Example Rigs/.test(c.t), c);
+    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('payments'); // a phone opens it fresh
+    news.push({ id: 9, kind: 'adm_first', at: new Date().toISOString(), data: { id: COMPANY.id, business: 'Sri Example Rigs', minutes: 40 } });
+    await look(); c = await card();
+    check('news: on a phone it is on top', c.on && c.top < 120 && c.right === 10, c);
+    await shot('phone-news');
+    await app(() => document.querySelector('.nw-x').click()); check('news: × closes it', !(await card()).on);
+    await p.setViewport({ width: 1440, height: 900 });
+}
 {   // Two quick taps on a slow signal: the first page answers last and must not cover the second.
     slowRpc = 'drillrig_admin_agents'; await at('overview'); await app(() => document.getElementById('refreshBtn').click()); await wait(300);
     await app(() => document.querySelector('.tabs [data-tab=agents]').click()); await wait(50); await app(() => document.querySelector('.tabs [data-tab=log]').click()); await wait(1700); slowRpc = '';
