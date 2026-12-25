@@ -1,7 +1,7 @@
 // Quick menu, the pure part (tests/quickMenu.test.js). What a phone remembers for one person:
 //   { user, auto, on: [names], off: [names], order: [names], uses: { "2026-12": { Stock: 24 } } }
 // A page is known by its Menu name ("Stock"). A name that is gone (no permission now) is simply not shown.
-export const FIRST = ['Stock', 'Rigs I hire', 'Bits', 'Hammers', 'Staff', 'Rates & slabs']; // in the bar until the person chooses
+export const FIRST = ['Stock', 'Bookings', 'Price', 'Rigs I hire', 'Bits', 'Hammers', 'Staff', 'Rates & slabs']; // in the bar until the person chooses
 export const HIDE = ['Expenses']; // already in the bottom bar
 export const JOIN_AT = 4; // opened this often lately = comes into the bar by itself
 export const MAX = 8;

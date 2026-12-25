@@ -221,7 +221,7 @@ export function initDrillPad(app) {
     for (const id of PAD_IDS) {
         const inp = document.getElementById(id);
         if (!inp) continue;
-        if (finger) inp.inputMode = 'none';
+        if (finger) { inp.inputMode = 'none'; inp.setAttribute('virtualkeyboardpolicy', 'manual'); } // Chrome on Android listens only to the second one
 
         inp.addEventListener('click', () => {
             if (!finger || inp.disabled || inp.readOnly || app.isSavedBillReadOnly || document.querySelector('.dp-sheet')) return;

@@ -242,7 +242,8 @@ export function collections(bills, holderId) {
         for (const p of b.payments) {
             if (!p || !isCashPayment(p) || p.by?.id !== holderId) continue;
             const amount = Math.round(Number(p.amount) || 0);
-            if (amount > 0) out.push({ billId: b.id, billNo: b.billNo || '', custName: b.custName || '', date: String(p.date || '').slice(0, 10), amount, rigId: b.rigId || null, payId: p.id });
+            // An advance given back when a booking was cancelled is cash out of the same hand.
+            if (amount > 0 || (amount < 0 && p.refund === true)) out.push({ billId: b.id, ...(b.bookingId ? { bookingId: b.bookingId } : {}), billNo: b.billNo || '', custName: b.custName || '', date: String(p.date || '').slice(0, 10), amount, rigId: b.rigId || null, payId: p.id });
         }
     }
     return out;

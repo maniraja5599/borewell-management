@@ -26,6 +26,24 @@ const SETTING_NAMES = {
     waFormat: 'WhatsApp format', savedExtras: 'saved extras', savedNotes: 'saved notes'
 };
 
+const verbOf = (action) => ({ create: 'added', delete: 'deleted', restore: 'brought back' }[action] || 'changed');
+const CASH = { expense: 'an expense', diesel: 'diesel', wage: 'salary', advance: 'a staff advance', in: 'cash given to a person', handover: 'a hand-over' };
+/** Staff, bits, vehicles, expenses … (they were all written as "bill #…" until 25 Dec 2026). */
+function otherLine(entry, s, who, money) {
+    const thing = {
+        worker: () => `staff ${s.name || ''}`,
+        attendance: () => `the attendance of ${s.worker || 'a worker'}${s.date ? ` on ${s.date.split('-').reverse().join('/')}` : ''}`,
+        tool: () => [s.tool === 'hammer' ? 'hammer' : 'bit', s.brand, s.code].filter(Boolean).join(' '),
+        stock: () => 'pipe stock',
+        cash: () => `${CASH[s.type] || 'a cash entry'}${s.amount ? ` of ${money(s.amount)}` : ''}`,
+        agent: () => `agent ${s.name || ''}`,
+        dealer: () => `dealer ${s.name || ''}`,
+        vehicle: () => `vehicle ${s.number || s.name || ''}`,
+        asset: () => 'the value and loan of a rig'
+    }[entry.kind];
+    return `${who} ${verbOf(entry.action)} ${(thing ? thing() : 'a record').trim()}`;
+}
+
 /** One plain-language line for an entry, e.g. "Murugan recorded a payment on #SM-121: paid ₹0 → ₹10,000". */
 export function describeActivity(entry, formatINR = (n) => `₹${Math.round(n || 0).toLocaleString('en-IN')}`) {
     const s = entry?.summary || {};
@@ -40,6 +58,12 @@ export function describeActivity(entry, formatINR = (n) => `₹${Math.round(n ||
         const verb = { create: 'added customer', update: 'edited customer', delete: 'deleted customer', restore: 'restored customer' }[entry.action] || 'changed customer';
         return `${who} ${verb} ${name}`;
     }
+    if (entry?.kind === 'booking') {
+        const who2 = [s.name || 'a customer', s.place].filter(Boolean).join(', ');
+        const verb = { create: 'booked', delete: 'deleted the booking of', restore: 'brought back the booking of' }[entry.action] || (s.status === 'cancelled' ? 'cancelled the booking of' : 'changed the booking of');
+        return `${who} ${verb} ${who2}`;
+    }
+    if (entry?.kind && entry.kind !== 'bill') return otherLine(entry, s, who, money);
     const what = `${s.docType === 'QUOTATION' ? 'quotation' : 'bill'} #${s.billNo || entry?.record_id || ''}`;
     switch (entry?.action) {
         case 'create': return `${who} created ${what} (${money(s.total)})`;

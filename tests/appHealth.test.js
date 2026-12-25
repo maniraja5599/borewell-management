@@ -10,6 +10,11 @@ describe('app health', () => {
         expect(cutOff({ t: 9000 }, 1000)).toBe(false); // the clock was changed
         for (const x of [null, {}, { t: 'x' }]) expect(cutOff(x, 5)).toBe(false);
     });
+    it('closed by the person, but Chrome forgot to take the mark away (25 Dec 2026): nothing', () => {
+        expect(cutOff({ t: 1000 }, 31000, 6000)).toBe(false);
+        expect(cutOff({ t: 1000 }, 31000, 1000)).toBe(false);
+        expect(cutOff({ t: 1000 }, 31000, 900)).toBe(true); // left before, opened again, then cut off
+    });
     it('stuck: two lines only', () => expect([200, 2999, 3000, 7999, 8000, 60000].map(stuckText)).toEqual(['', '', 'Screen was stuck for 3 to 8 seconds', 'Screen was stuck for 3 to 8 seconds', 'Screen was stuck for 8 seconds or more', 'Screen was stuck for 8 seconds or more']));
     it('the popup of 25 Dec 2026 (in the middle, page bright below) is found; a good one is not', () => {
         const s = { height: 926, width: 428, pageWidth: 428 };

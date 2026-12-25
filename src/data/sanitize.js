@@ -87,7 +87,7 @@ export function sanitizeList(list, idPrefix = 'item') {
 const TEXT_FIELDS = ['billDate', 'date', 'name', 'custName', 'custPhone', 'custLocation', 'phone', 'billNo', 'status', 'type', 'dealer', 'from', 'purchasedOn', 'finishedOn', 'code', 'note', 'number'];
 const STAMP_FIELDS = ['createdAt', 'updatedAt']; // "2026-12-23T10:00:00.000Z"
 const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers', 'rigLog', 'pauses', 'own', 'tankReads']; // papers = [{ key, till }] (unitMath.js)
-const OBJECT_FIELDS = ['opening', 'work', 'away'];
+const OBJECT_FIELDS = ['opening', 'work', 'away', 'cancel'];
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 export function repairRecord(name, v) {
     if (!isObj(v)) return null;
@@ -139,7 +139,7 @@ export function repairSetting(defaults, v) {
 }
 
 /** Clean one downloaded sync record's data. Returns null to drop the record. */
-export const LIST_RECORD_KINDS = Object.freeze(['customer', 'bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'agent', 'vehicle', 'asset', 'dealer']);
+export const LIST_RECORD_KINDS = Object.freeze(['customer', 'bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'agent', 'vehicle', 'asset', 'dealer', 'booking']);
 
 export function sanitizeRecordData(kind, data) {
     // Every list kind (cloud/syncPlan.js LIST_KINDS). A kind missing here is dropped on download

@@ -92,7 +92,7 @@ function writeLocal(app, local, changed) {
         if (gone.length) try { app.onCloudRemovedBills?.(gone); } catch (e) { console.warn('[sync] removed bills', e); } // approvals.js: a bill deleted by an answer goes to the bin
     }
     // Lists with their own screens: save and tell those screens (drillrig:<list>-changed).
-    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets', 'dealers']) {
+    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets', 'dealers', 'bookings']) {
         if (!changed.has(name)) continue;
         storage.setList(STORAGE_KEYS[name], local[name]);
         try { window.dispatchEvent(new CustomEvent(`drillrig:${name}-changed`)); } catch { /* ignore */ }
@@ -252,7 +252,7 @@ export function setPreferredCompany(id) {
  * workers, bits & hammers) and download what is visible now. What is not in the cloud yet stays: a bill saved
  * while the upload was running, or one waiting for storage, was lost here (24 Dec 2026).
  */
-const RIG_KINDS = ['bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'vehicle', 'asset']; // asset: owner only (0031), dropped when the role changes
+const RIG_KINDS = ['bill', 'stock', 'worker', 'tool', 'cash', 'attendance', 'vehicle', 'asset', 'booking']; // asset: owner only (0031), dropped when the role changes
 function reloadVisibleBills(app) {
     const st = ctx.state;
     // View only: customers and dealers are ticks too, so those lists go as well (nothing on this phone waits to be sent).
@@ -266,7 +266,7 @@ function reloadVisibleBills(app) {
     const isRigKey = (key) => !kept.has(key) && kinds.some((k) => key.startsWith(`${k}:`));
     for (const key of Object.keys(st.hashes)) if (isRigKey(key)) delete st.hashes[key];
     if (st.rejected) for (const key of Object.keys(st.rejected)) if (isRigKey(key)) delete st.rejected[key];
-    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'vehicles', 'assets']) {
+    for (const name of ['stock', 'workers', 'tools', 'cash', 'attendance', 'vehicles', 'assets', 'bookings']) {
         try { window.dispatchEvent(new CustomEvent(`drillrig:${name}-changed`)); } catch { /* ignore */ }
     }
     st.lastRev = 0;
@@ -292,7 +292,7 @@ function allowedWipes() {
  * Stock, workers, tools, cash, agents and vehicles wait on the phone until the server supports them (0005 / 0014 / 0016 / 0017 / 0022 / 0030);
  * drivers (retired role) never upload them.
  */
-const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers' };
+const KIND_CAP = { stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers', booking: 'bookings' };
 export function filterPushable(rows, role, rejected = {}, caps = []) {
     if (role === 'viewer') return []; // view only (0053): nothing ever goes up
     return rows.filter((r) => {

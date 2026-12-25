@@ -14,6 +14,7 @@ import { applyHire } from '../hire/hireBill.js';
 import { TRASH_SVG } from '../../ui/icons.js';
 import { askOwner, canAsk } from '../approvals/approvals.js';
 import { advanceModeFields, advancePaidByOf } from '../bill/advanceMode.js';
+import { linkBooking } from '../bookings/bookingBill.js';
 
 export class HistoryMixin {
     saveCurrentBillToHistory({ allowDuplicate = false, allowFuture = false } = {}) {
@@ -221,11 +222,13 @@ export class HistoryMixin {
                 ['custAddress', 'custDistrict', 'custState'].forEach((k) => { if (this.history[idx][k] === undefined) delete this.history[idx][k]; });
                 if (removedPaymentIds.length) this.history[idx].removedPaymentIds = [...new Set(removedPaymentIds)];
                 else delete this.history[idx].removedPaymentIds;
+                const billed = linkBooking(this, this.history[idx], false); // a quotation from a booking that is a Final Bill now takes its advances
                 applyAgentBooking(this, this.history[idx]); // agent + his commission payment (features/agents)
                 applyHire(this, this.history[idx]); // what the hired rig costs us (features/hire)
                 this.syncBillPaymentSnapshot(this.history[idx]);
                 const overpaid = this.getBillOverpaidAmount(this.history[idx]);
                 this.saveToStorage(STORAGE_KEYS.history, this.history, []); // replaced, not edited in place
+                billed();
                 this.isBillPreviewOpen = true;
                 this.isBillSavedAndReadyToShare = true;
                 if (postSaveBannerTitle) {
@@ -291,12 +294,14 @@ export class HistoryMixin {
         // ...and shows who made it (owner, partner, manager or driver).
         const me = currentUser();
         if (me) record.createdBy = { id: me.id, name: me.name, role: me.role };
+        const billed = linkBooking(this, record, true); // from a booking: its advances, each with its own day (features/bookings)
         applyAgentBooking(this, record); // booked through an agent (features/agents)
         applyHire(this, record); // drilled by a hired rig (features/hire)
         this.syncBillPaymentSnapshot(record);
 
         this.history.unshift(record);
         this.saveToStorage(STORAGE_KEYS.history, this.history, []); // a new bill only
+        billed();
 
         // Compute next auto sequence in brand storage while keeping current saved bill active on screen
         this.getNextAutoDocNumber(this.state.docType);

@@ -63,7 +63,7 @@ const liveBill = (app) => app.lastResult || app.state || {};
 const isNewBill = (app) => !app.loadedHistoryBillId;
 
 /** Choose an agent for the bill being typed: his commission, rate card and discount. */
-function useAgent(app, agent) {
+function useAgent(app, agent, { quiet = false } = {}) {
     const prev = booking(app);
     const b = {
         agentId: agent.id,
@@ -108,7 +108,7 @@ function useAgent(app, agent) {
     if (isNewBill(app) && !String(document.getElementById('custName')?.value || '').trim()) setNoName(app);
     app.calculateAndRender?.();
     renderCard(app);
-    app.showToast(`🤝 ${agent.name}${said.length ? ` · ${said.join(' · ')} applied` : ' · agent added to this bill'}`);
+    if (!quiet) app.showToast(`🤝 ${agent.name}${said.length ? ` · ${said.join(' · ')} applied` : ' · agent added to this bill'}`);
 }
 
 /** Back to a direct bill: undo his rate card and the discount we filled in. */
@@ -582,6 +582,7 @@ export function initAgents(app) {
         useAgent(app, a);
         document.getElementById('quickCustSearchInput')?.focus();
     };
+    app.useBillAgent = (agent, o) => useAgent(app, agent, o); // a booking made through an agent (bookings/bookingBill.js)
     app.openAgentAccount = (id) => openAgentAccount(app, id);
 
     initAgentsList(app);

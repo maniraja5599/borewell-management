@@ -25,6 +25,7 @@ await step('N1 customer mobile', async () => {
     let s = await st(); await shot('N1');
     check('N1 pad opens, the phone keyboard does not', s.open && s.mode === 'none' && s.id === 'crmCustPhone' && s.bottom === 0, s);
     check('N1a2 Chrome on Android: its keyboard is told to stay away (inputmode alone is not enough)', await app(() => document.getElementById('crmCustPhone').getAttribute('virtualkeyboardpolicy')) === 'manual');
+    check('N1a3 the same on the New Bill boxes: the cursor goes to Depth by itself after a customer', await app(() => ['totalDepth', 'baseDrillingRate', 'pvc7Length', 'oldBoreDepth', 'billBoreBataInput'].filter((i) => { const b = document.getElementById(i); return !b || b.inputMode !== 'none' || b.getAttribute('virtualkeyboardpolicy') !== 'manual'; }).join()) === '');
     check('N1b the box stays above the pad', s.above, s);
     await keys('9842712345'); await wait(120); s = await st();
     check('N1c ten digits typed', s.val === '9842712345' && s.show === '9842712345', s);

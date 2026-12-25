@@ -25,12 +25,13 @@
 import { hashData } from '../cloud/syncPlan.js';
 import { repairRecord } from './sanitize.js';
 
-export const BIG_LISTS = ['history', 'customers', 'stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets', 'dealers'];
+export const BIG_LISTS = ['history', 'customers', 'stock', 'workers', 'tools', 'cash', 'attendance', 'agents', 'vehicles', 'assets', 'dealers', 'bookings'];
 // 6 (9 Dec 2026): phones that once opened the beta site were already at 5 (beta's own stores) and never got 'agents'.
 // 7 (11 Dec 2026): 'vehicles' (rig units).
 // 8 (13 Dec 2026): 'assets' (purchase value + loan of a rig unit, owner only).
 // 9 (22 Dec 2026): 'dealers' (shops we buy from).
-export const IDB_VERSION = 9;
+// 10 (25 Dec 2026): 'bookings' (bores promised for a day).
+export const IDB_VERSION = 10;
 /** Lists whose store an upgrade had to add to an existing database: sync downloads them again (cloud/sync.js). */
 export const RESYNC_LISTS_KEY = 'drillrig_resync_lists';
 const CHUNK = 400;          // records per transaction

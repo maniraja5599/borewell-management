@@ -7,17 +7,19 @@ import { isOwnerOrLocal, can, isViewer } from '../../cloud/access.js';
 import { el, btn, input, openSheet } from '../../ui/sheet.js';
 import { popupBusy, OPEN_OFF_KEY } from '../reminders/openReminders.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { bookingsOf } from '../bookings/bookingMath.js';
+import { openList } from '../bookings/bookingStore.js';
 
 export const DAY_KEY = 'drillrig_finish_bill_day';
 const AWAY_MS = 30 * 60000; // back after this long = opened again
 const GIVE_UP_MS = 180000;
 
 /** Whose bill waits: the customer on New Bill, else the last one added. Null once any bill was made. (pure) */
-export function waitingCustomer({ history = [], customers = [], state = {} } = {}) {
+export function waitingCustomer({ history = [], customers = [], state = {}, booked = [] } = {}) {
     if ((history || []).length) return null;
     const onBill = String(state?.custName || '').trim();
     if (onBill) return { name: onBill, village: String(state.custLocation || '').trim(), rec: null };
-    const list = (customers || []).filter((c) => c && !c.deleted && String(c.name || '').trim());
+    const list = (customers || []).filter((c) => c && !c.deleted && String(c.name || '').trim() && !bookingsOf(booked, c).length); // booked: the bore is still to come
     if (!list.length) return null;
     const last = [...list].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
     return { name: String(last.name).trim(), village: String(last.village || last.place || '').trim(), rec: last };
@@ -44,7 +46,7 @@ export function initFinishBill(app) {
     if (typeof document === 'undefined' || !app) return;
     const mayBill = () => !isViewer() && (isOwnerOrLocal() || can('bills'));
     /** For the cards on Home and Bills: { name, village } or null. */
-    app.waitingBill = () => (mayBill() ? waitingCustomer({ history: app.history, customers: app.customers, state: app.state }) : null);
+    app.waitingBill = () => (mayBill() ? waitingCustomer({ history: app.history, customers: app.customers, state: app.state, booked: openList(app) }) : null);
 
     app.openFinishBill = () => {
         const c = app.waitingBill();

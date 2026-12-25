@@ -6,6 +6,13 @@ await p.setViewport({ width: 411, height: 891, deviceScaleFactor: 1, isMobile: t
 await freshCompany();
 const list = () => app(() => JSON.parse(localStorage.getItem('drillrig_errors_wait') || '[]').map((e) => `${e.page}: ${e.message}`));
 check('a normal open notes nothing', !(await list()).some((x) => /closed|stuck|Popup|wider|missing/.test(x)), await list());
+// Left the normal way and swiped away at once: Chrome forgets that the mark was taken away. No alarm then.
+const lost = await p.evaluateOnNewDocument(() => localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now() - 20000, page: 'brand' })));
+await p.reload({ waitUntil: 'networkidle0' });
+check('the time of leaving is kept where Chrome does not lose it', await app(() => new Promise((r) => { const o = indexedDB.open('drillrig-left', 1); o.onsuccess = () => { const g = o.result.transaction('s').objectStore('s').get('left'); g.onsuccess = () => r(Date.now() - g.result < 15000); }; })));
+await wait(14000);
+check('closed by the person: no alarm', !(await list()).some((x) => /closed by itself/.test(x)), await list());
+await p.removeScriptToEvaluateOnNewDocument(lost.identifier);
 await app(() => localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now(), page: 'brand' })));
 await p.evaluateOnNewDocument(() => { if (!localStorage.getItem('drillrig_open_beat')) localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now(), page: 'brand' })); });
 await p.reload({ waitUntil: 'networkidle0' }); await wait(800);

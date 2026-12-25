@@ -9,6 +9,7 @@ import { teamNow, loadTeam } from '../../cloud/teamList.js';
 import { el } from '../../ui/sheet.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { LOCAL_HOLDER, cashBook, inr } from './cashMath.js';
+import { billsAndAdvances } from '../bookings/bookingStore.js';
 
 export const meNow = () => currentUser() || LOCAL_HOLDER;
 
@@ -56,7 +57,7 @@ export function whoGave({ rig = () => null, onChange } = {}) {
 export function cashHint(app, { amount, paidBy, who, memo = new Map() }) {
     if (paidBy !== 'cash') return `Paid by ${paidBy === 'upi' ? 'UPI' : 'bank'}: nobody's cash in hand changes.`;
     // memo: the form asks on every key, the cash book is worked out once per person
-    if (!memo.has(who.id)) memo.set(who.id, cashBook(storage.getList(STORAGE_KEYS.cash) || [], app?.history || [], who.id).balance);
+    if (!memo.has(who.id)) memo.set(who.id, cashBook(storage.getList(STORAGE_KEYS.cash) || [], billsAndAdvances(app), who.id).balance);
     const n = Math.round(Number(amount) || 0);
     return `${n > 0 ? inr(n) : 'It'} goes out of ${who.me ? 'your' : `${who.name}'s`} cash in hand (${inr(memo.get(who.id))} now).`;
 }

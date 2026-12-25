@@ -154,7 +154,7 @@ export function trend(invoices, r) {
     }
     for (const bill of invoices) {
         const day = billDay(bill);
-        if (inRange(day, r)) {
+        if (!bill.advanceOnly && inRange(day, r)) { // advanceOnly: money of a booking that has no bill yet
             const b = index.get(bucketStart(day, size));
             if (b) { b.billed += totalOf(bill); b.bores += boreCount(bill.snapshot); b.feet += newFeet(bill.snapshot); }
         }
@@ -164,6 +164,7 @@ export function trend(invoices, r) {
             if (b) b.received += p.amount;
         }
     }
+    for (const b of buckets) b.received = Math.max(0, b.received); // an advance given back can be more than what came that day
     return { size, buckets };
 }
 
@@ -174,7 +175,7 @@ export function paymentsOf(bill) {
             amount: Number(p.amount) || 0,
             date: /^\d{4}-\d{2}-\d{2}/.test(p.date || '') ? p.date.slice(0, 10) : billDay(bill),
             mode: p.isAdvance || p.mode === 'Advance' ? 'Advance' : (p.mode || 'Other')
-        })).filter((p) => p.amount > 0);
+        })).filter((p) => p.amount > 0 || (bill.advanceOnly && p.amount)); // booking: given back is a minus
     }
     const adv = Number(bill.snapshot?.advancePaidAmount) || 0;
     return adv > 0 ? [{ amount: adv, date: billDay(bill), mode: 'Advance' }] : [];
@@ -188,7 +189,7 @@ export function paymentModes(invoices, r) {
             if (inRange(p.date, r)) by.set(p.mode, (by.get(p.mode) || 0) + p.amount);
         }
     }
-    return [...by].map(([mode, amount]) => ({ mode, amount })).sort((a, b) => b.amount - a.amount);
+    return [...by].map(([mode, amount]) => ({ mode, amount })).filter((m) => m.amount > 0).sort((a, b) => b.amount - a.amount);
 }
 
 /**

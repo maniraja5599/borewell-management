@@ -27,6 +27,7 @@ import {
     PAID_BY, FROM, TO, makeEntry, markReceived, undoReceived, adoptLocalEntries, cashBook, holders, pendingHandovers,
     spendSummary, daySpend, dayBook, entryTitle, entryLine, inr
 } from './cashMath.js';
+import { billsAndAdvances } from '../bookings/bookingStore.js';
 import { artOf } from './expenseArt.js';
 import { cashChanged, expensePlaces, isReceiver, learned, loadLearned, LOCAL, me, namePic, OFFICE, readCash, readNames, rigIdOf, saveCash, upsertCash } from './expenseStore.js';
 import { askDeleteEntry } from './cashUI.js';
@@ -145,7 +146,7 @@ export function initExpenses(app) {
     /** Everyone / Me / each person who has cash lines (owner / office only). */
     function whoChips(all, id, again) {
         if (!isReceiver()) return null;
-        const hs = holders(all.filter(inPlace), app.history || [], me()).filter((h) => h.id);
+        const hs = holders(all.filter(inPlace), billsAndAdvances(app), me()).filter((h) => h.id);
         if (hs.length < 2 && st.who === ALL) return null;
         const mine = isViewer() ? [] : hs.filter((h) => h.id === me().id);
         const others = hs.filter((h) => h.id !== me().id);
@@ -169,7 +170,7 @@ export function initExpenses(app) {
         const list = all.filter(inPlace);
         const ds = daySpend(list, { day: st.day, holderId: holderId() });
         const month = spendSummary(list, { start: `${st.day.slice(0, 8)}01`, end: st.day, holderId: holderId() });
-        const b = isReceiver() ? null : cashBook(all, app.history || [], me().id);
+        const b = isReceiver() ? null : cashBook(all, billsAndAdvances(app), me().id);
         const right = b ? ['Cash with you', b.balance] : [`${new Date(`${st.day}T00:00:00`).toLocaleString('en-IN', { month: 'long' })} so far`, month.total];
         const mini = (t, v) => el('div', {}, [el('small', { text: t }), el('strong', { text: inr(v) })]);
         return [
@@ -191,12 +192,12 @@ export function initExpenses(app) {
         const draw = () => {
             const all = readCash().filter((e) => e && !e.deleted);
             const holder = st.who === ALL ? me().id : st.who;
-            const d = dayBook(all, app.history || [], holder, st.day);
-            const name = holder === me().id ? 'You' : (holders(all, app.history || [], null).find((h) => h.id === holder)?.name || 'They');
+            const d = dayBook(all, billsAndAdvances(app), holder, st.day);
+            const name = holder === me().id ? 'You' : (holders(all, billsAndAdvances(app), null).find((h) => h.id === holder)?.name || 'They');
             const line = (t, sub, v, cls = '') => el('div', { class: `ex-bk-r ${cls}` }, [el('span', {}, [el('strong', { text: t }), sub ? el('small', { text: sub }) : null]), el('b', { text: v })]);
             const rows = d.lines.map((l) => {
                 const e = l.entry;
-                const t = l.kind === 'collection' ? `Bill payment · ${l.bill.custName || l.bill.billNo}` : entryTitle(e);
+                const t = l.kind === 'collection' ? `${l.bill.bookingId ? (l.amount < 0 ? 'Advance given back' : 'Booking advance') : 'Bill payment'} · ${l.bill.custName || l.bill.billNo}` : entryTitle(e);
                 const sub = [timeOf(e), l.kind === 'collection' ? l.bill.billNo : entryLine(e)].filter(Boolean).join(' · ');
                 const v = l.amount > 0 ? `+ ${inr(l.amount)}` : l.amount < 0 ? `− ${inr(-l.amount)}` : (e?.type === 'handover' ? 'waiting' : 'not cash');
                 return line(t, sub, v, l.amount > 0 ? 'is-in' : l.amount < 0 ? 'is-out' : 'is-zero');

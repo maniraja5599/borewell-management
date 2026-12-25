@@ -455,6 +455,41 @@ export const HELP_TOPICS = [
         go: 'history', words: 'due balance pending baaki outstanding unpaid kadan'
     },
     {
+        id: 'bookings', group: 'bill', icon: 'booking', title: 'Bookings and calendar',
+        short: 'Write the bores you promised: who, where, which day, which rig, advance.',
+        steps: [
+            'Menu › Bookings › + New booking (or + Booking on Home).',
+            'Choose Direct or Through agent, then the customer. Only the name is a must.',
+            'Tap the day and the rig, and type the advance.',
+            'After drilling, open the booking and tap Make the bill. Name, village, rig, size and advance are filled.',
+            'Type the feet and save.'
+        ],
+        more: [
+            'Home shows the bores of today and tomorrow. A day that is over stays on top until the bill is made.',
+            'Each advance keeps its own day. Tap + Advance when more money comes.',
+            'Calendar: tap a day twice to book on it. By rig shows which rig is free.',
+            'Tap Tamil date in the calendar to show the Tamil date, Rahu Kalam, Ashtami and Navami, or hide them.',
+            'Cancel booking asks what happened to the advance: given back, or kept for their next bore.',
+            'Send the day on WhatsApp sends the customer the day, the place and the advance.'
+        ],
+        example: 'Gopal, Tiruppur, Thursday, Rig 2, advance ₹10,000. On Thursday: Make the bill, 520 ft, Save.',
+        ui: ['Bookings', '+ New booking', '+ Booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'Tamil date', 'Cancel booking', 'Send the day on WhatsApp'],
+        go: 'page:Bookings', words: 'booking book calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami'
+    },
+    {
+        id: 'price', group: 'bill', icon: 'price', title: 'A customer calls: total for each depth',
+        short: 'Tell the price on the phone, from your own rate card.',
+        steps: [
+            'Menu › Price.',
+            'Choose New bore or Re-bore, the bore size and the casing pipe feet.',
+            'Read the total for each depth. Another depth? Tap Another depth.',
+            'Tap Send these prices on WhatsApp, or make a quotation, or Book a day.'
+        ],
+        example: '6.5" bore with 40 ft pipe: 400 ft, 500 ft and 600 ft with the total of each.',
+        ui: ['Price', 'New bore', 'Re-bore', 'Another depth', 'Send these prices on WhatsApp', 'Book a day'],
+        go: 'page:Price', words: 'how much phone call evlo'
+    },
+    {
         id: 'advance', group: 'money', icon: 'badge-indian-rupee', title: 'Advance and discount',
         short: 'Money taken before the work, or a price cut.',
         steps: [
@@ -464,6 +499,7 @@ export const HELP_TOPICS = [
         ],
         more: [
             'The advance comes off the balance. Only cash counts in your cash in hand.',
+            'Money taken when the bore was booked? Write it in Bookings; the bill takes it with its own day.',
             '✕ clears the discount. Later, tap + Give discount while adding a payment.'
         ],
         example: 'Total ₹45,000, discount ₹1,000, advance ₹10,000 → Balance ₹34,000.',

@@ -29,8 +29,11 @@ import { entryLine, entryTitle, inr } from '../cash/cashMath.js';
 import { isReceiver } from '../cash/expenseStore.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { hits, ready, search } from './findMath.js';
+import { readBookings, seesBookings } from '../bookings/bookingStore.js';
+import { advanceOf, dayText, titleOf } from '../bookings/bookingMath.js';
+import { openBooking } from '../bookings/bookingUI.js';
 
-const KINDS = [['bill', 'Bills', 'receipt'], ['customer', 'Customers', 'users'], ['staff', 'Staff', 'hard-hat'], ['dealer', 'Dealers', 'store'], ['agent', 'Agents', 'handshake'], ['rig', 'Rigs & vehicles', 'rig'],
+const KINDS = [['bill', 'Bills', 'receipt'], ['customer', 'Customers', 'users'], ['booking', 'Bookings', 'booking'], ['staff', 'Staff', 'hard-hat'], ['dealer', 'Dealers', 'store'], ['agent', 'Agents', 'handshake'], ['rig', 'Rigs & vehicles', 'rig'],
     ['bit', 'Bits', 'drill'], ['hammer', 'Hammers', 'hammer'], ['expense', 'Expenses', 'wallet'], ['page', 'Pages', 'list-checks']];
 const ORDER = KINDS.map((k) => k[0]);
 const LABEL = Object.fromEntries(KINDS.map(([k, l]) => [k, l]));
@@ -60,6 +63,9 @@ function sources(app) {
     if (canSeeBills()) out.customer = () => (app.customers || []).filter((c) => c && !c.deleted).map((c) => ({
         kind: 'customer', id: c.id, title: join(c.name || 'No name', c.village), sub: () => { const a = app.getCustomerAggregates(c); return join(a.billsCount ? `${a.billsCount} bill${a.billsCount === 1 ? '' : 's'}` : 'No bill yet', a.totalPending > 0 ? `to collect ${inr(a.totalPending)}` : '', showMobile(c.phone)); },
         day: c.createdAt || '', words: [c.name, c.village, c.address, c.gstin], phones: [c.phone, c.phone2, c.altPhone], open: () => app.openCustomerDetailModal(c.id) }));
+    if (seesBookings()) out.booking = () => readBookings().map((b) => ({
+        kind: 'booking', id: b.id, title: titleOf(b), sub: join(b.date ? dayText(b.date) : 'No date yet', rigById(b.rigId)?.name, b.status === 'cancelled' ? 'Cancelled' : b.billId ? 'Bill made' : ''), end: advanceOf(b) > 0 ? inr(advanceOf(b)) : '', day: b.date || '',
+        words: [b.name, b.village, b.place, b.agent?.name], phones: [b.phone], open: () => openBooking(app, b.id) }));
     if (can('workers')) out.staff = () => readWorkers().filter((w) => w && !w.deleted).map((w) => ({
         kind: 'staff', id: w.id, title: w.name || 'No name', art: () => workerAvatar(w, 'tt-avatar', 36), sub: join(staffType(w.type).label, rigById(w.rigId)?.name, showMobile(w.phone), isActive(w) ? '' : 'Not working now'),
         day: isActive(w) ? '1' : '0', words: [workerLabel(w), w.address], nos: [w.code], phones: [w.phone, w.emergencyPhone], open: () => openStaffPerson(app, w.id) }));

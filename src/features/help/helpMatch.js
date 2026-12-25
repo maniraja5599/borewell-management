@@ -98,6 +98,8 @@ export const ASKS = {
     expenses: 'expense add|cash in hand|expense entry|petty cash|food expense|staff cash',
     'pipe-stock': 'pipe stock|casing stock|stock count|opening stock|stock move rig|stock transfer|pipe balance stock',
     quotation: 'quotation|estimate',
+    bookings: 'booking|bore booking|calendar|book a day|next bore|tamil date|rahu kalam|which day which rig',
+    price: 'price on the phone|tell the price on call|how much for 500 feet',
     rebore: 'rebore|flushing|old bore deepen',
     'gst-bill': 'gst bill|tax invoice|gst number|gst filing|gst add',
     reports: 'report download|excel report|auditor report|month report|report pdf|all bills excel',

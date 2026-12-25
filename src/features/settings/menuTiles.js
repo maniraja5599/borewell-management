@@ -33,6 +33,9 @@ import { lookText } from '../bill/billLook.js';
 import { openBillLook } from '../bill/billLookPage.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { hasMyWorkHere } from '../mywork/myWork.js';
+import { bookingsSub, seesBookings } from '../bookings/bookingStore.js';
+import { openBookings } from '../bookings/bookingUI.js';
+import { canPrice, openPrice } from '../bookings/pricePage.js';
 
 export function initMenuTiles(app) {
     const nav = document.querySelector('#tab-brand .settings-menu');
@@ -107,6 +110,9 @@ export function initMenuTiles(app) {
         if (money) tiles.push(tile('trending-up', 'is-green', 'Money', money, () => app.openMoney()));
         // Customers: out of the bottom bar into the Menu (owner pick A, 19 Dec 2026: Home took its place).
         if (!isViewer() || canSeeBills()) { const n = (app.customers || []).length; tiles.push(tile('users', 'is-blue', 'Customers', n ? `${n} customer${n === 1 ? '' : 's'} · dues, bores, call` : 'Your customers and their dues', () => app.switchTab('tab-customers'))); }
+        // Bookings and Price on the phone (owner, 25 Dec 2026).
+        if (seesBookings()) tiles.push(tile('booking', 'is-orange', 'Bookings', bookingsSub(app), () => openBookings(app)));
+        if (canPrice()) tiles.push(tile('price', 'is-amber', 'Price', 'Tell the price on the phone', () => openPrice(app)));
         if (isOwnerOrLocal()) {
             const p = app.getActiveRateProfile?.();
             const end = slabLadderEnd(app.rates) || 0;
@@ -180,6 +186,7 @@ export function initMenuTiles(app) {
     window.addEventListener('drillrig:work-as', () => app.renderMenuTiles());
     { let mine = hasMyWorkHere(); window.addEventListener('drillrig:staff-app-changed', () => { if (mine !== hasMyWorkHere()) { mine = !mine; app.renderMenuTiles(); } }); }
     window.addEventListener('drillrig:dealers-changed', onTab);
+    window.addEventListener('drillrig:bookings-changed', onTab);
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } markSide(tabId); return r; };
     render();

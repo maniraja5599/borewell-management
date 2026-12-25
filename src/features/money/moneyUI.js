@@ -9,9 +9,10 @@ import { readCash } from '../cash/cashUI.js';
 import { readTools } from '../tools/toolsUI.js';
 import { isAgent } from '../hire/hireStore.js';
 import { agentMonth } from '../hire/hireMath.js';
+import { advanceMoney } from '../bookings/bookingStore.js';
 import { moneyFor, profitSum, profitTrend, moneyLine, thisMonth, addMonths, monthShort, monthLong, inr } from './moneyMath.js';
 
-const data = (app) => ({ bills: app?.history || [], cash: readCash(), tools: readTools(), defaultRig: billRigId({}) });
+const data = (app) => ({ bills: app?.history || [], pre: advanceMoney(app), cash: readCash(), tools: readTools(), defaultRig: billRigId({}) });
 export const canSeeMoney = () => isOwnerOrLocal();
 
 function chips(items, on, pick) {

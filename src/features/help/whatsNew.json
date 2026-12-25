@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.131.0",
+        "date": "2026-12-25",
+        "headline": "Bookings and calendar",
+        "items": [
+            {
+                "icon": "calendar-days",
+                "title": "Write each bore you promise",
+                "text": "Menu, Bookings: customer or agent, day, rig and advance. Home shows today and tomorrow."
+            },
+            {
+                "icon": "hand-coins",
+                "title": "No advance is missed",
+                "text": "Tap Make the bill: name, village, rig and every advance are filled. You type only the feet."
+            },
+            {
+                "icon": "tag",
+                "title": "Price on the phone",
+                "text": "Menu, Price: the total for each depth from your own rates. Send it on WhatsApp."
+            }
+        ]
+    },
+    {
         "version": "2.130.0",
         "date": "2026-12-25",
         "headline": "New phone? Find your mail",

@@ -1360,6 +1360,7 @@
         import './src/styles/small-screens.css';
         import { initFitText } from './src/ui/fitText.js';
         import { can, getAccess } from './src/cloud/access.js';
+        import { advanceMoney } from './src/features/bookings/bookingStore.js';
         import { iconsWhenReady, paintIcons } from './src/ui/icon.js';
         initFitText();
 
@@ -1645,14 +1646,16 @@
             const inPeriod = invoices.filter(b => inRange(billDay(b), r))
                 .sort((a, b) => billDay(b).localeCompare(billDay(a)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
             currentRange = r;
-            currentInvoices = invoices;
+            // Received: with the advances of bookings that have no bill yet, the same as Got on Home.
+            const money = useSampleData ? invoices : [...invoices, ...advanceMoney({ history: getDataSource() }).filter((b) => activeRigId === 'all' || b.rigId === activeRigId)];
+            currentInvoices = money;
             currentFilteredBills = inPeriod;
 
             const now = summarize(inPeriod);
             const before = r.prev ? summarize(invoices.filter(b => inRange(billDay(b), r.prev))) : null;
             renderKPIs(now, before, r);
             renderTrend();
-            renderLists(invoices, inPeriod, r);
+            renderLists(money, inPeriod, r);
             renderBores(inPeriod);
             renderWork(inPeriod);
             paintIcons();

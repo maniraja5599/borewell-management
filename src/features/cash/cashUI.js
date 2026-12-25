@@ -10,6 +10,7 @@ import { el, btn, label, pill } from '../../ui/sheet.js';
 import { pickFrom } from '../../ui/ledger.js';
 import { openAmountPad } from '../../ui/amountPad.js';
 import { LOCAL_HOLDER, makeEntry, cashBook, holders, spendSummary, entryTitle, inr } from './cashMath.js';
+import { billsAndAdvances } from '../bookings/bookingStore.js';
 import { askDeleteMove } from '../stock/moveStore.js';
 import { cashChanged, isReceiver, me, readCash, saveCash } from './expenseStore.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -37,7 +38,7 @@ export function myCashLine(app) {
         const s = spendSummary(all, { start: `${todayYmd().slice(0, 8)}01`, end: todayYmd() });
         return s.count ? `Spent in ${monthShort()} ${inr(s.total)}` : isAgent(app) ? 'Rig payments, travel, food …' : 'Diesel, wages, food, service …';
     }
-    const b = cashBook(all, app?.history || [], me().id);
+    const b = cashBook(all, billsAndAdvances(app), me().id);
     return b.lines.length ? `Cash with you ${inr(b.balance)}${b.pendingCount ? ` · ${inr(b.pending)} waiting` : ''}` : 'Diesel, wages, food, service …';
 }
 const monthShort = () => new Date().toLocaleString('en-IN', { month: 'short' });
@@ -75,7 +76,7 @@ export function staffCashPart(app, { rigId = null } = {}) {
     if (!can('expenses') || !isReceiver() || !visibleRigs().length) return null;
     const myId = me().id;
     const onRig = rigId ? new Set(readCash().filter((e) => e && e.rigId === rigId).map((e) => e.holderId)) : null;
-    const hs = holders(readCash(), app.history || [], null).filter((h) => h.id !== myId && h.id !== LOCAL_HOLDER.id && (!onRig || onRig.has(h.id)));
+    const hs = holders(readCash(), billsAndAdvances(app), null).filter((h) => h.id !== myId && h.id !== LOCAL_HOLDER.id && (!onRig || onRig.has(h.id)));
     const rigName = (id) => visibleRigs().find((r) => r.id === id)?.name || '';
     const letter = (name) => el('span', { class: 'tt-avatar', 'aria-hidden': 'true', text: (name || '?').charAt(0).toUpperCase() });
     const lastRig = (id) => readCash().find((e) => e && e.holderId === id && e.rigId)?.rigId || null;

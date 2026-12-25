@@ -46,6 +46,8 @@ import { toolFeet, lifeInfo } from '../tools/toolLife.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
 import { cachedRewards, inr as rupees, loadRewards, needOf, nextFriend, waitDays } from '../team/rewardsStore.js';
 import { canRefer, remindText } from '../team/referPage.js';
+import { nextBoresCard } from '../bookings/bookingUI.js';
+import { advanceMoney } from '../bookings/bookingStore.js';
 
 export const HOME_OFF_KEY = 'drillrig_home_start_off'; // tests only: keep New Bill as the start screen
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -75,7 +77,7 @@ export function initHome(app) {
     if (!panel) return;
     const st = { month: thisMonth(), view: 'money' };
 
-    const data = () => ({ bills: app.history || [], cash: readCash(), tools: readTools() });
+    const data = () => ({ bills: app.history || [], pre: advanceMoney(app), cash: readCash(), tools: readTools() });
 
     // N2: the same reminders the 🔔 counts, most urgent (red) first; set-up to-dos last.
     function noticeBar() {
@@ -343,11 +345,14 @@ export function initHome(app) {
         const owner = seesAllSpending();
         if (!hasFirstBill(d.bills)) {
             if (isViewer()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [viewOnlyLine(), el('p', { class: 'hm-empty', text: 'No bills yet. They show here after the first one.' })])); return; }
+            const booked = nextBoresCard(app); // a booking can come before the first bill
+            const top = booked?.busy ? [booked.el] : [];
             const c = app.waitingBill?.();
             if (c) {
                 const pic = el('span', { 'aria-hidden': 'true' });
                 pic.innerHTML = svg3d('file-text', 40);
                 panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
+                    ...top,
                     el('div', { class: 'hm-first hm-fin' }, [
                         el('div', { class: 'hm-fin-top' }, [pic, el('span', {}, [el('strong', { text: billOf(c.name) }), el('span', { text: subOf(c) })])]),
                         el('button', { type: 'button', class: 'hm-newbill', text: 'Finish the bill', onclick: () => app.openFinishBill() })
@@ -358,6 +363,7 @@ export function initHome(app) {
                 return;
             }
             panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
+                ...top,
                 el('div', { class: 'hm-first' }, [el('strong', { text: 'Make your first bill' }), el('span', { text: 'Your numbers show here after the first bill.' })]),
                 el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') })
             ]));
@@ -365,10 +371,13 @@ export function initHome(app) {
         }
         const agent = isAgent(app) && isOwnerOrLocal(); // hires rigs: his month is the profit card (canvas 23 Dec 2026)
         const dues = duesSummary(d.bills, ymd());
+        const bores = nextBoresCard(app);
         panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
             noticeBar(),
             viewOnlyLine(),
+            bores?.busy ? bores.el : null, // Next bores (25 Dec 2026): first when something is booked
             agent ? profitCard(app, d, st.month, setMonth) : todayCard(d, owner),
+            bores && !bores.busy ? bores.el : null,
             agent ? null : chartCard(d, owner),
             el('div', { class: 'hm-card hm-collect' }, [
                 el('button', { type: 'button', class: 'hm-due', onclick: () => openDues(dues) }, [
@@ -445,7 +454,7 @@ export function initHome(app) {
         let t = 0;
         new MutationObserver(() => { clearTimeout(t); t = setTimeout(render, 300); }).observe(box2, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
     }
-    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:dealers-changed', 'drillrig:work-as', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
+    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:bookings-changed', 'drillrig:dealers-changed', 'drillrig:work-as', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
     // Phone back from another page (Full report, a website): open where the person left, not Home (owner, 23 Dec 2026).
     const came = cameBackTo();

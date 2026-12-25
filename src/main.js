@@ -39,6 +39,7 @@ import './styles/notif.css'; // Notifications page, Today's reminders (24 Dec 20
 import './styles/support.css'; // Support, Write to us, My tickets (24 Dec 2026)
 import './styles/staff-app.css'; // staff: Give the app, Aadhaar, My work (25 Dec 2026)
 import './styles/find.css'; // Find: one search for everything (25 Dec 2026)
+import './styles/bookings.css'; // Bookings, calendar, Price (25 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)
 import './styles/notch.css'; // camera notch, home line, phone on its side (23 Dec 2026, loaded last)
@@ -76,6 +77,7 @@ import { svg3d, fill3dIcons } from './ui/icons3d.js';
 import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
 import { initAgents } from './features/agents/agentBill.js';
+import { initBookings } from './features/bookings/initBookings.js';
 import { initCustSuggest } from './features/customers/custSuggest.js';
 import { initPlaceForm } from './features/customers/placeForm.js';
 import { initAppFeel } from './platform/appFeel.js';
@@ -193,6 +195,7 @@ async function boot() {
         step('initRigBar', () => { initRigBar(window.boreBillApp); watchRigs(window.boreBillApp); });
         step('initStockUI', () => { if (FEATURES.pipeStock) initStockUI(window.boreBillApp); });
         step('initAgents', () => { if (FEATURES.agents) initAgents(window.boreBillApp); }); // agents / brokers: New Bill booking, Customers → Agents
+        step('initBookings', () => { initBookings(window.boreBillApp); }); // bookings: the bill takes the customer, rig and advances from one
         step('initHireBill', () => { const a = window.boreBillApp; initHireBill(a); a.openHires = () => openHires(a); a.openBillHire = (id) => openBillHire(a, id); }); // agents who hire a rig: rig cost on a bill, their account (23 Dec 2026)
         step('initScrollLock', () => { initScrollLock(placeToasts); }); // popup open = the page behind it does not scroll (16 Dec 2026), a message goes into it (24 Dec 2026)
         step('initAppFeel', () => { initAppFeel(); }); // installed app: long press = no browser link menu / word selection

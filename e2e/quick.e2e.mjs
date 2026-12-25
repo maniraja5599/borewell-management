@@ -15,7 +15,7 @@ await p.setViewport({ width: 360, height: 760, deviceScaleFactor: 2, isMobile: t
 await freshCompany();
 await step('Q1 Home: always there', async () => {
     await go('tab-home'); const b = await bar();
-    check('Q1 Stock, Bits, Hammers, Staff, Rates & slabs, Edit (Expenses is in the bottom bar); in the page, nothing cut', b.on && b.t.join() === 'Stock,Bits,Hammers,Staff,Rates & slabs,Edit' && !b.cut.length && !b.small && b.side <= 0, b);
+    check('Q1 Stock, Bookings, Price, Bits, Hammers, Staff, Rates & slabs, Edit (Expenses is in the bottom bar); in the page, nothing cut', b.on && b.t.join() === 'Stock,Bookings,Price,Bits,Hammers,Staff,Rates & slabs,Edit' && !b.cut.length && !b.small && b.side <= 0, b);
     await app(() => { const s = [...document.querySelectorAll('#tab-home, .main-content, html')]; s.forEach((e) => { e.scrollTop = 500; }); window.scrollTo(0, 500); }); await wait(200);
     check('Q1b still on screen after scrolling', await app(() => { const r = document.getElementById('quickBar').getBoundingClientRect(); return r.top >= 0 && r.bottom < 200; }));
     await p.screenshot({ path: `${OUT}/home-360.png` });
@@ -43,7 +43,7 @@ await step('Q4 most used first, counted from the Menu too', async () => {
     for (let i = 0; i < 5; i++) { await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((x) => x.querySelector('strong').textContent === 'Help guide').click()); await wait(200); await app(() => [...document.querySelectorAll('.tt-sheet .is-close, .hg-close')].pop()?.click()); await wait(150); }
     await go('tab-home'); const b = await bar(); check('Q4 Help guide came first', b.t[0] === 'Help guide' && b.t.includes('Stock'), b.t);
     await app(() => { document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()); localStorage.setItem('drillrig_quick_menu', '{"on":5,"uses":[1]'); }); await go('tab-history'); await go('tab-home');
-    check('Q4b damaged memory: the usual bar', (await bar()).t.join() === 'Stock,Bits,Hammers,Staff,Rates & slabs,Edit', (await bar()).t);
+    check('Q4b damaged memory: the usual bar', (await bar()).t.join() === 'Stock,Bookings,Price,Bits,Hammers,Staff,Rates & slabs,Edit', (await bar()).t);
 });
 await step('Q5 a wish above the bar, until closed', async () => {
     const put = (n) => app((n) => { const d = new Date(); const y = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; localStorage.setItem('drillrig_notice', JSON.stringify({ user: '', at: Date.now(), notice: { from: y, till: y, ...n } })); }, n);

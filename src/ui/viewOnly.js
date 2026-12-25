@@ -7,7 +7,7 @@
 import { isViewer } from '../cloud/access.js';
 import { svg3d } from './icons3d.js';
 
-const CHANGES = /^(Add|Buy|Save|Edit|Delete|Remove|Change|Changed|Count|Mark|Give|Pay|Make|Move|Send to dealer|Sold|Life over|Received|Not received|Serviced|Sharpened|Back to use|Back in use|Renewed|Renew|Update|Set-up|Tank now|Tank settings|Holiday|All present|You gave|You got|New bill|New Bill|New rate|Use another|Link agent|Choose agent|Loan closed|No pipes|Hide this|Show again|Paid|Fill now|Skip|Take it back|Bit|Hammer)\b/;
+const CHANGES = /^(Add|Buy|Save|Edit|Delete|Remove|Change|Changed|Count|Mark|Give|Pay|Make|Move|Send to dealer|Sold|Life over|Received|Not received|Serviced|Sharpened|Back to use|Back in use|Renewed|Renew|Update|Set-up|Tank now|Tank settings|Holiday|All present|You gave|You got|New bill|New Bill|New rate|Use another|Link agent|Choose agent|Loan closed|No pipes|Hide this|Show again|Paid|Fill now|Skip|Take it back|Bit|Hammer|Book|New booking)\b/;
 const COPIES = /\b(PDF|Excel|picture|image)\b/i; // "Save as PDF" takes a copy, it changes nothing
 
 /** Does a button with these words add or change something? */

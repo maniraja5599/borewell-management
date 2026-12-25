@@ -58,7 +58,10 @@ const billRig = (b, defaultRig) => b.rigId || defaultRig || null;
 const billIn = (b, rig, defaultRig) => !b?.deleted && isInvoice(b) && (rig === null || (!isHired(b) && billRig(b, defaultRig) === rig));
 const cashIn = (e, rig) => rig === null || ((e.rigId || null) === rig && e.category !== 'rig_hire');
 
-/** Payments received on the days `on(day)` accepts, on the bills of this rig (date of the payment; old bills: bill day). */
+/**
+ * Payments received on the days `on(day)` accepts, on the bills of this rig (date of the payment; old bills: bill day).
+ * `pre` in the sums below = advances of bookings that have no bill yet (bookings/bookingMath.js openMoney): money got, nothing else.
+ */
 export function gotIn(bills, on, rig = null, defaultRig = null) {
     let got = 0;
     for (const b of bills) {
@@ -82,7 +85,7 @@ const gstOf = (b) => (b?.snapshot?.gstEnabled ? Math.round(Number(b.snapshot.gst
 export const profitSum = (x) => `Billed ${inr(x.billed)}${x.gst ? ` − GST ${inr(x.gst)}` : ''} − Spent ${inr(x.spent)}${x.refunds ? ` + Refunds ${inr(x.refunds)}` : ''}`;
 
 /** The month for all rigs (rig null) or one rig. */
-export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null, defaultRig = null }) {
+export function moneyFor({ bills = [], pre = [], cash = [], tools = [], month, rig = null, defaultRig = null }) {
     const mine = bills.filter((b) => billIn(b, rig, defaultRig) && monthOf(billDay(b)) === month);
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
     const gst = mine.reduce((t, b) => t + gstOf(b), 0);
@@ -106,7 +109,7 @@ export function moneyFor({ bills = [], cash = [], tools = [], month, rig = null,
     }
     return {
         month, rig, billed, bores: mine.reduce((t, b) => t + boreCount(b.snapshot), 0),
-        got: gotIn(bills, (d) => monthOf(d) === month, rig, defaultRig),
+        got: gotIn(pre.length ? [...bills, ...pre] : bills, (d) => monthOf(d) === month, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map(customerOf(dues))).size,
         gst, spent, refunds, profit: billed - gst - spent + refunds,
         groups: [...SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0), ...(moved ? [{ key: 'moved', label: moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs', ic: '🚛', amount: moved }] : [])].sort((a, b) => b.amount - a.amount)

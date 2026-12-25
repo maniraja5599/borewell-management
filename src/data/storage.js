@@ -21,6 +21,7 @@ export const STORAGE_KEYS = Object.freeze({
     vehicles: 'borebill_vehicles',          // vehicles & machines of each rig unit, plus one set-up record per rig (features/units)
     assets: 'borebill_assets',              // owner only: purchase value + loan EMI of each rig unit (features/units, 0031)
     dealers: 'borebill_dealers',            // shops we buy from: mobile, place, old balance (features/dealers, 0045)
+    bookings: 'borebill_bookings',          // bores promised for a day, with their advances (features/bookings, 0068)
     rateProfiles: 'borebill_rate_profiles',
     rates: 'borebill_rates',
     brand: 'borebill_brand',                // company profile, bill counters, terms
@@ -48,7 +49,8 @@ const BIG = {
     [STORAGE_KEYS.agents]: 'agents',
     [STORAGE_KEYS.vehicles]: 'vehicles',
     [STORAGE_KEYS.assets]: 'assets',
-    [STORAGE_KEYS.dealers]: 'dealers'
+    [STORAGE_KEYS.dealers]: 'dealers',
+    [STORAGE_KEYS.bookings]: 'bookings'
 };
 export const isBigKey = (key) => Object.prototype.hasOwnProperty.call(BIG, key);
 

@@ -18,12 +18,13 @@ export const SETTING_IDS = ['brand', 'rates', 'rateProfiles', 'savedExtras', 'sa
  *   attendance — one worker, one day (migration 0017)
  *   agent  — agents / brokers, with the money given to them in `payments` (migration 0021)
  *   dealer — shops we buy from: name, mobile, place, old balance (migration 0045)
+ *   booking — a bore promised for a day, with its advances in `payments` (migration 0068)
  * A new list kind is added here, in STORAGE_KEYS / BIG_LISTS, and on the server.
  */
-export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers' });
+export const LIST_KINDS = Object.freeze({ customer: 'customers', bill: 'history', stock: 'stock', worker: 'workers', tool: 'tools', cash: 'cash', attendance: 'attendance', agent: 'agents', vehicle: 'vehicles', asset: 'assets', dealer: 'dealers', booking: 'bookings' });
 export const LIST_NAMES = Object.freeze(Object.values(LIST_KINDS));
 /** Went to a rig of another manager (migration 0051): the server takes no more changes to these from this phone. */
-const MOVED_AWAY = ['worker', 'tool', 'vehicle', 'attendance'];
+const MOVED_AWAY = ['worker', 'tool', 'vehicle', 'attendance', 'booking'];
 
 /** Fast 53-bit string hash (cyrb53). Plenty for change detection. */
 export function hashString(str) {
@@ -186,7 +187,7 @@ export function planPull(rows, index, hashes, { firstSync = false, defaults = nu
             // other phone's payments are added to this phone's copy (which is then uploaded).
             const mine = index.get(key)?.data;
             // An agent's money entries (commission paid, advances) are merged the same way.
-            const merged = (row.kind === 'bill' || row.kind === 'agent') && !row.deleted && mine ? mergeBillPayments(mine, row.data) : null;
+            const merged = ['bill', 'agent', 'booking'].includes(row.kind) && !row.deleted && mine ? mergeBillPayments(mine, row.data) : null;
             if (merged) apply.push({ kind: row.kind, id: row.id, data: merged, deleted: false, key, hash: hashData(merged), merged: true });
             continue;
         }
