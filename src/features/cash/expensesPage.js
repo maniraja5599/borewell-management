@@ -291,7 +291,7 @@ export function initExpenses(app) {
         const rest = today.length - st.rows;
         const kids = [
             viewOnlyLine(),
-            places.length > 1 ? rigPick('caPlace', places, st.place, (v) => { st.place = v; render(); }) : null,
+            places.length > 1 ? rigPick('caPlace', places, st.place, (v) => { st.place = v; render(); }, { list: true, title: 'Expenses of which rig?' }) : null,
             dateBar('caDay', render),
             whoChips(all, 'caWho', render),
             isViewer() && !can('workers') ? el('p', { class: 'ca-note', text: 'Staff salary and advances are not shown to you.' }) : null,

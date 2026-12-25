@@ -27,7 +27,7 @@ beforeAll(async () => {
         create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.calls (body) values (body) returning id $$;`);
     for (const [i, u] of IDS.entries()) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `u${i}@gmail.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0042_steps_and_day_message.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0042_steps_and_day_message.sql', '0062_admin_alerts_today.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again (0062 has the newer numbers)
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     for (const u of [ADM, BIZ, DET, CUST, ONE, THREE]) { await as(u); co[u] = (await rows(`select * from public.drillrig_my_company('Biz', 'RB')`))[0].company_id; }
     await db.query(`insert into drillrig.member (company_id, user_id, role) values ($1, $2, 'manager'), ($3, $4, 'owner')`, [co[ONE], STAFF, co[ADM], TESTER]);
@@ -76,7 +76,7 @@ describe('0042 the 9 PM message', () => {
         const u = await rpc('drillrig_admin_usage');
         expect(q[0].data).toMatchObject({ came: u.people.filter((p) => p.today).length, bills: u.people.reduce((n, p) => n + p.bills1, 0), makers: 2, payments: 0, testers: 0 });
         expect(q[0].data.bills).toBe(4);
-        expect(q[0].data.new).toBe(u.daily.at(-1).new);
+        expect(q[0].data.new).toBe(u.daily.at(-1).new + 1); // + who signed in and has no business yet (0062)
     });
     it('switched off: the clock sends nothing; Send now still does; both changes are in the log', async () => {
         await as(ADM);
@@ -97,9 +97,9 @@ describe('0042 the 9 PM message', () => {
         expect((await rows(`select has_table_privilege('authenticated', 'drillrig.day_message', 'select') c`))[0].c).toBe(false);
     });
     it('the words: counts only', () => {
-        expect(alertMessage('day', { came: 12, new: 2, bills: 8, makers: 4, payments: 1, testers: 0 })).toMatchObject({ title: 'Today: 12 people came, 8 bills', body: '2 new · 4 people made bills · 1 payment to check', url: './admin.html#tab=usage' });
-        expect(alertMessage('day', { came: 1, new: 0, bills: 1, makers: 1 })).toMatchObject({ title: 'Today: 1 person came, 1 bill', body: 'Nobody new · 1 person made bills' });
-        expect(alertMessage('day', {})).toMatchObject({ title: 'Today: 0 people came, 0 bills', body: 'Nobody new' });
+        expect(alertMessage('day', { came: 12, new: 2, bills: 8, makers: 4, amount: 1840000, feet: 14820, first: 2, payments: 1, testers: 0 })).toMatchObject({ title: 'Today: 2 new, 8 bills', body: '₹18.4 L billed by 4 businesses, 14,820 ft. 2 made their first bill. 1 payment to check.', url: './admin.html#tab=overview' });
+        expect(alertMessage('day', { came: 1, new: 0, bills: 1, makers: 1 })).toMatchObject({ title: 'Today: 0 new, 1 bill', body: 'By 1 business.' });
+        expect(alertMessage('day', {})).toMatchObject({ title: 'Today: 0 new, 0 bills', body: '0 people opened the app.' });
         expect(joinAlerts([{ kind: 'day', data: {} }])).toHaveLength(1);
     });
 });

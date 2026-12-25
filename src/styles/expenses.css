@@ -5,6 +5,7 @@
 #tab-expenses { animation: none; } /* it would carry the fixed button along */
 .ex-page { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin: 0 auto; padding: 12px 12px 104px; font-family: Inter, -apple-system, sans-serif; color: #0f172a; }
 .ex-page > .ex-date { margin: 0; }
+.ex-page > .rp-line { min-height: 46px; padding: 4px 12px 4px 9px; }
 .ex-page > .tt-label { margin: 4px 0 -2px; }
 .ex-page p { margin: 0; }
 .ex-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 16px; background: #064e3b; color: #fff; overflow: hidden; }
@@ -50,7 +51,12 @@
 .ex-top .ap-chip.is-on { background: #064e3b; border-color: #064e3b; }
 .ap-date.is-other { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
 .ex-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ex-note { margin-bottom: 10px; }
+.ex-note { margin-bottom: 8px; } /* always there, only typed when wanted (owner, 25 Dec 2026) */
+.ex-note .tt-input { height: 42px; min-height: 42px; padding: 0 12px; }
+/* three rows of five: smaller pictures, so more names are seen at once */
+.is-exadd .ex-grid { gap: 6px; }
+.is-exadd .ex-t { min-height: 56px; gap: 2px; padding: 4px 1px 3px; border-radius: 12px; font-size: 11.5px; }
+.is-exadd .ex-pic svg { width: 26px; height: 26px; }
 .ex-same { margin-bottom: 10px; }
 .ex-same.is-away { visibility: hidden; }
 .ex-same small { display: block; margin-bottom: 5px; font: 700 13px/1.2 Inter, sans-serif; color: #475569; }
@@ -83,23 +89,34 @@
 
 /* ---- a short phone (iPhone SE, 360 x 640): amount, pictures and all the keys on one screen */
 .tt-sheet.is-names .tt-body { min-height: 70dvh; }
-@media (max-height: 900px) and (max-width: 700px) {
+@media (max-height: 1000px) and (max-width: 700px) {
     .tt-sheet.is-exadd { max-height: calc(100dvh - var(--safe-top, 0px) - 10px) !important; }
     .tt-sheet.is-exadd .tt-head { padding-top: 10px; padding-bottom: 6px; }
     .tt-sheet.is-exadd .tt-head p, .tt-sheet.is-exadd .ex-same small { display: none; }
     .tt-sheet.is-exadd .ex-line-top { min-height: 38px; }
     .tt-sheet.is-exadd .ex-line-top button { min-height: 38px; }
-    .tt-sheet.is-exadd .ex-t { min-height: 56px; gap: 2px; padding: 4px 1px 3px; }
+    .tt-sheet.is-exadd .ex-t { min-height: 50px; gap: 1px; }
+    .tt-sheet.is-exadd .ex-pic svg { width: 24px; height: 24px; }
+    .tt-sheet.is-exadd .ex-note, .tt-sheet.is-exadd .ex-same { margin-bottom: 7px; }
+    .tt-sheet.is-exadd .ex-note .tt-input { height: 40px; min-height: 40px; }
     .tt-sheet.is-exadd .ap-key { padding: 7px 0; }
     .tt-sheet.is-exadd .ex-top { margin: 6px 0; }
     .tt-sheet.is-exadd .ex-amt { font-size: 28px; }
     .tt-sheet.is-exadd .ex-foot { padding-top: 7px; padding-bottom: calc(7px + var(--safe-bottom, 0px)); }
 }
+@media (max-height: 800px) and (max-width: 700px) {
+    .tt-sheet.is-exadd .ex-same { display: none; }
+    .tt-sheet.is-exadd .ex-t > span:last-child { display: block; white-space: nowrap; text-overflow: ellipsis; } /* a long name of their own never makes the row taller */
+}
+@media (max-height: 760px) and (max-width: 700px) {
+    .tt-sheet.is-exadd .ex-t { min-height: 45px; }
+    .tt-sheet.is-exadd .ex-pic svg { width: 21px; height: 21px; }
+    .tt-sheet.is-exadd .ap-key { padding: 5px 0; }
+}
 @media (max-height: 690px) and (max-width: 700px) {
     .tt-sheet.is-exadd .ex-line-top:not(.is-saved) { display: none; }
-    .tt-sheet.is-exadd .ex-same { display: none; }
-    .tt-sheet.is-exadd .ex-pic svg { width: 26px; height: 26px; }
-    .tt-sheet.is-exadd .ex-t { min-height: 48px; }
+    .tt-sheet.is-exadd .ex-pic svg { width: 20px; height: 20px; }
+    .tt-sheet.is-exadd .ex-t { min-height: 44px; font-size: 11px; }
 }
 
 /* ---- computer: no bar at the bottom, the button is on top of the page */

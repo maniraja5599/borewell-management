@@ -118,7 +118,7 @@ p.on('request', (r) => {
         if (m[1] === 'drillrig_admin_ticket_answer' || m[1] === 'drillrig_admin_ticket_state') tickCalls.push([m[1], JSON.parse(r.postData() || '{}')]);
         if (m[1] === 'drillrig_admin_notice_send' || m[1] === 'drillrig_admin_notice_stop') { noticeCalls.push([m[1].slice(-4), JSON.parse(r.postData() || '{}')]); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 3, told: 2 }) }); }
         if (m[1] === 'drillrig_admin_play_live') { liveCalls.push(JSON.parse(r.postData() || '{}')); MOCK.drillrig_admin_testers.live_at = iso(0); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, told: 3 }) }); }
-        if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) });
+        if (m[1] in MOCK) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(typeof MOCK[m[1]] === 'function' ? MOCK[m[1]](JSON.parse(r.postData() || '{}')) : MOCK[m[1]]) });
         return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
     }
     if (/\/auth\/v1\/user/.test(u)) return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ id: 'u1', email: 'admin@example.com', aud: 'authenticated' }) });
@@ -311,7 +311,8 @@ const at = async (tab) => { await p.goto('about:blank'); await p.goto(`${BASE}/a
 const text = () => app(() => document.getElementById('root').innerText);
 await at('overview');
 const hm = await text();
-check('home: today, 14-day chart, what waits, newest users', /3\s*Came\s*1\s*New\s*2\s*Made bills\s*3\s*Bills/.test(hm) && /Payments to check/.test(hm) && /Play testers to add/.test(hm) && /Newest users/.test(hm), hm.slice(0, 700));
+// The server without 0062 yet: the older parts of the page stay.
+check('home before 0062: today, 14-day chart, what waits, newest users', /3\s*Came\s*1\s*New\s*2\s*Made bills\s*3\s*Bills/.test(hm) && /Payments to check/.test(hm) && /Play testers to add/.test(hm) && /Newest users/.test(hm), hm.slice(0, 700));
 check('home: 14 bars with the total on top', await app(() => { const c = [...document.querySelectorAll('.sb-c')]; return c.length === 14 && c[10].textContent === '72' && c[10].querySelector('.nw').offsetHeight > c[10].lastChild.offsetHeight; }));
 const dm = await app(() => { const s = document.querySelector('#dayMsg'); return { t: s?.innerText.replace(/\s+/g, ' ') || '', on: s?.querySelector('[role=switch]').getAttribute('aria-checked'), low: [...(s?.querySelectorAll('button') || [])].filter((b) => b.offsetHeight < 44).length }; });
 check('home: 9 PM message with a switch and Send now', /9 PM message/.test(dm.t) && /2 of your phones/.test(dm.t) && dm.on === 'true' && !dm.low, dm);
@@ -321,10 +322,10 @@ check('home: Send now says so', /Sent\. It shows on your phone/.test(await app((
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
 const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=menu] .tab-badge')?.textContent, wide: b.filter((x) => x.querySelector('.tab-t').scrollWidth > x.clientWidth).length }; });
-check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Home,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '3', bar);
+check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '3', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: thirteen pages, number on Tickets, Payments, Play testers and App errors', mn.length === 13 && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
+check('menu: fourteen pages, number on Tickets, Payments, Play testers and App errors', mn.length === 14 && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -345,6 +346,45 @@ await shot('phone-usage-person');
 await app(() => document.querySelector('dialog.sheet[open]').close()); await wait(250);
 await p.goBack(); await wait(300);
 check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && await app(() => location.hash) === '#tab=menu');
+// ---------- Today and My messages (0062, canvas boards 4 and 6) ----------
+{
+    const spans = []; const sets = [];
+    const set = { payment: true, ticket: true, person: true, first: true, error: true, tester: true, bill: false, quiet: true, day: true, phones: 2 };
+    const nums = (k) => ({ new: 6 * k, came: 48 * k, bills: 23 * k, makers: 14, amount: 1840000 * k, feet: 14820 * k, bores: 21 * k, first: 2 * k, first_new: 1 * k });
+    const who = (i, o) => ({ user_id: `n${i}`, name: `Person ${i}`, email: `n${i}@example.com`, phone: `98000000${String(i).padStart(2, '0')}`, created_at: iso(-0.02), company_id: COMPANY.id, business: `Sample Rigs ${i}`, role: 'owner', color: 'blue', address: '', bills: 0, rates: false, details: false, ...o });
+    MOCK.drillrig_admin_today = (b) => { spans.push(b.p_span); return { span: b.p_span, from: iso(0).slice(0, 10), to: iso(0).slice(0, 10), now: b.p_span === 'yesterday' ? { ...nums(0), makers: 0 } : nums(1), before: { ...nums(1), new: 4, came: 51, amount: 1590000 },
+        people: b.p_span === 'yesterday' ? [] : [who(1, { business: 'Example Borewells', color: 'green', address: '12, Main Road, Erode - 638001', bills: 1 }), who(2, { address: 'Salem', rates: true, phone: '' }),
+            { ...who(3), company_id: null, business: null, role: null, name: null }, who(4, { role: 'manager', name: 'Kumar <b>K</b>' }), ...Array.from({ length: b.p_span === 'month' ? 60 : 1 }, (_, i) => who(i + 5, { business: 'A very long business name that never ends Borewells and Drilling Company Private Limited' }))],
+        stopped: b.p_span === 'today' ? [{ company_id: COMPANY.id, business: 'Quiet Rigs', last_day: '2026-12-15', bills: 12, phone: '+919800000050' }] : [] }; };
+    MOCK.drillrig_admin_alerts = (b) => { if (b.p) { sets.push(b.p); Object.assign(set, b.p); } return set; };
+    const wide = () => app(() => document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll('.pg *')].some((e) => { const q = e.getBoundingClientRect(); return q.width && q.right > innerWidth + 1 && getComputedStyle(e.parentElement).overflow !== 'hidden' && !e.closest('.fchips'); }));
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 890, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await at('overview'); check(`Today fits at ${w}`, !(await wide()));
+        check(`Today at ${w}: the first name in the list is not cut at the top`, await app(() => { const c = document.querySelector('.card.td-list'), r = c.querySelector('.td-row'); return r.getBoundingClientRect().top >= c.getBoundingClientRect().top - 0.5 && r.getBoundingClientRect().left >= c.getBoundingClientRect().left - 0.5; })); await shot(`phone-today-${w}`); }
+    const t = await app(() => ({ h: document.querySelector('.pg-head').innerText, box: [...document.querySelectorAll('.td-box')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), rows: [...document.querySelectorAll('.td-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), tel: [...document.querySelectorAll('.td-call')].map((a) => a.getAttribute('href')),
+        low: [...document.querySelectorAll('.td-chips button, .td-call, .td-row')].filter((x) => x.offsetHeight < 44).length, old: /See who|Newest users/.test(document.body.innerText), nine: !!document.querySelector('#dayMsg'), todo: /To do now/.test(document.body.innerText) }));
+    check('Today: the day under the name, six numbers beside the time before', /^Today\s+\w+,? \d+ \w+/.test(t.h) && t.box.join('|') === 'New users 6 yesterday 4|Opened the app 48 yesterday 51|Bills made 23 by 14 businesses|Bill amount ₹18.4 L yesterday ₹15.9 L|Drilled 14,820 ft 21 bores|First bill ever 2 1 joined today', t);
+    check('Today: new people with the town and how far they came', t.rows[0] === 'Example Borewells Erode · made the first bill Call' && t.rows[1] === 'Sample Rigs 2 Salem · rates saved, no bill yet No mobile' && /^No business name yet n3@example\.com · signed in \d+ min ago Call$/.test(t.rows[2]) && t.rows[3] === 'Kumar <b>K</b> Staff of Sample Rigs 4 Call', t.rows);
+    check('Today: who has no bill for 10 days', t.rows.at(-1) === 'Quiet Rigs 12 bills before, last on 15 Dec Call' && t.tel.at(-1) === 'tel:+919800000050', t.rows);
+    check('Today: finger size; the older lists are not there twice; To do stays', !t.low && !t.old && !t.nine && t.todo, t);
+    await app(() => document.querySelectorAll('.td-row')[2].click()); await wait(300);
+    check('Today: no business yet: mail, number, a ready message', /n3@example\.com/.test(await app(() => document.querySelector('dialog[open]')?.innerText || ''))); await app(() => document.querySelector('dialog[open]').close()); await wait(200);
+    await clickText('.td-chips button', 'Yesterday'); await wait(400);
+    const y = await text(); check('Today: Yesterday', /New yesterday/.test(y) && /Nobody new/.test(y) && /the day before 4/.test(y) && !/No bill for 10 days/.test(y), y.slice(0, 500));
+    await clickText('.td-chips button', 'Month'); await wait(400);
+    const few = await app(() => document.querySelectorAll('.td-row').length); await clickText('.td-more', 'Show all 64'); await wait(100);
+    check('Today: a month of 64 new people: 8 first, then all', few === 8 && await app(() => document.querySelectorAll('.td-row').length) === 64 && /last month 4/.test(await text()), few);
+    await app(() => { const b = [...document.querySelectorAll('.td-chips button')]; b[0].click(); b[1].click(); b[2].click(); }); await wait(500);
+    check('Today: three quick taps: the last one is shown', await app(() => document.querySelector('.td-chips .on').textContent) === '7 days' && /New in 7 days/.test(await text()));
+    await p.goto('about:blank'); await p.goto(`${BASE}/admin.html#tab=overview&to=stopped`, { waitUntil: 'networkidle0' }); await wait(700);
+    check('the 9 PM message "stopped" opens Today at that list', await app(() => { const q = document.querySelector('#tdStopped').getBoundingClientRect(); return q.top > 0 && q.bottom < innerHeight; }));
+    await at('alerts'); await shot('phone-my-messages');
+    const m = await app(() => ({ h: document.querySelector('.pg-head').innerText.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.td-sw')].map((b) => `${b.querySelector('strong').textContent}:${b.getAttribute('aria-checked')}`), low: [...document.querySelectorAll('.td-sw, .td-foot .btn')].filter((b) => b.offsetHeight < 44).length }));
+    check('My messages: nine switches, only "Every bill" is off', /My messages What comes to your phone/.test(m.h) && m.rows.join() === 'Payment to check:true,Help ticket:true,New user:true,First bill of a new user:true,App error:true,Play Store tester:true,Every bill:false,Day report at 9 PM:true,Quiet from 10 PM to 7 AM:true' && !m.low && !(await wide()), m);
+    await app(() => { document.querySelector('[data-key=bill]').click(); document.querySelector('[data-key=bill]').click(); }); await wait(300); await app(() => document.querySelector('[data-key=day]').click()); await wait(300);
+    check('My messages: a tap saves only that one; a double tap is one', JSON.stringify(sets) === '[{"bill":true},{"day":false}]' && await app(() => document.querySelector('[data-key=bill]').getAttribute('aria-checked')) === 'true', sets);
+    await clickText('.td-foot .btn', 'Send now'); await wait(300); check('My messages: Send now says so', /Sent\. It shows on your phone/.test(await app(() => document.body.innerText)));
+    await p.setViewport({ width: 1280, height: 860 }); await at('overview'); check('Today on a computer: three boxes in a row, nothing sticks out', !(await wide()) && await app(() => { const q = [...document.querySelectorAll('.td-box')].map((x) => x.getBoundingClientRect().top); return q[0] === q[2] && q[3] > q[0]; })); await shot('desk-today');
+}
 // ---------- message to users ----------
 await p.setViewport({ width: 411, height: 860, isMobile: true, hasTouch: true }); await at('tickets');
 {
@@ -423,7 +463,7 @@ for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, 
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
-check('computer: side menu with the DrillRig logo and all 17 pages', dk.rows === 17 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+check('computer: side menu with the DrillRig logo and all 18 pages', dk.rows === 18 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['tickets', 'usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 {   // Two quick taps on a slow signal: the first page answers last and must not cover the second.

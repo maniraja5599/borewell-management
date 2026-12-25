@@ -8,7 +8,7 @@
 import { can, isOwnerOrLocal, isViewer, lockedText } from '../../cloud/access.js';
 import { el, btn, input, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
-import { keypad, nextDigits } from '../../ui/amountPad.js';
+import { keypad, nextDigits, noteBoxIn } from '../../ui/amountPad.js';
 import { pickRig } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -19,6 +19,7 @@ import { sameAsBefore, topNames } from './expenseNames.js';
 import { cashChanged, expensePlaces, loadLearned, LOCAL, me, namePic, readCash, readNames, rigIdOf, saveCash, starters, upsertCash } from './expenseStore.js';
 import { nameTile, openNamePick } from './expenseNamePick.js';
 
+const TILES = 15; // three rows of five (owner, 25 Dec 2026)
 const QUIET = 450; // ms after a save: a double tap on the same picture is one entry
 const FIXED = [{ key: 'diesel', label: 'Diesel', ic: 'fuel' }, { key: 'staff', label: 'Staff', ic: 'hand-coins' }, { key: 'more', label: 'More', ic: 'x-more' }];
 
@@ -36,7 +37,7 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
     let names = readNames(app);
     const staffOk = can('workers');
     const fixed = FIXED.filter((f) => f.key !== 'staff' || staffOk);
-    const top = topNames(names, 10 - fixed.length, starters(app));
+    const top = topNames(names, TILES - fixed.length, starters(app));
     const same = sameAsBefore(readCash(), names, { meId: me().id, today });
     const amount = () => Number(digits || 0);
 
@@ -57,9 +58,8 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
     const dateText = el('span');
     const dateChip = el('label', { class: 'ap-chip ap-date' }, [dateText, dateIn]);
     const how = ['cash', 'upi'].map((k) => el('button', { type: 'button', class: 'ap-chip', 'data-how': k, text: k === 'cash' ? 'Cash' : 'UPI', onclick: () => { paidBy = k; paint(); } }));
-    const noteIn = input('exNote', { type: 'text', maxlength: '200', placeholder: 'Note, for example hose clamp' });
-    const noteBox = el('div', { class: 'ex-note', hidden: true }, [noteIn]);
-    const noteChip = el('button', { type: 'button', class: 'ap-chip', text: 'Note', onclick: () => { noteBox.hidden = !noteBox.hidden; paint(); if (!noteBox.hidden) noteIn.focus(); } });
+    const noteIn = noteBoxIn('exNote', { placeholder: 'Note, only if you want: hose clamp', 'aria-label': 'Note' });
+    const noteBox = el('div', { class: 'ex-note' }, [noteIn]);
     const placeChip = places.length > 1 ? el('button', { type: 'button', class: 'ap-chip ex-place', onclick: () => pickRig('Which rig?', places, place, (k) => { place = k; paint(); }) }) : null;
     const sameEl = same.length ? el('div', { class: 'ex-same' }, [el('small', { text: 'Same as before, one tap' }), el('div', {}, same.map((x) => el('button', { type: 'button', 'data-same': x.key, onclick: () => save(x, { amount: x.amount, paidBy: x.paidBy }) }, [namePic(x, 22), el('span', { text: `${x.label} ${inr(x.amount)}` })])))]) : null;
     const tiles = [...top.map((n) => nameTile(n, () => tap(n))), ...fixed.map((f) => nameTile(f, () => ({ diesel: openDiesel, staff: () => openStaff(), more: openMore })[f.key]()))];
@@ -71,7 +71,6 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
         amt.className = `ex-amt${n ? '' : ' is-empty'}`;
         hint.textContent = pick ? `${pick.label}: type the amount` : n ? 'Now tap what it was for' : last ? 'Next amount' : 'Type the amount';
         how.forEach((b) => { const on = b.dataset.how === paidBy; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
-        noteChip.classList.toggle('is-on', !noteBox.hidden || Boolean(noteIn.value.trim()));
         dateText.textContent = `${dateIn.value === today ? 'Today' : shortDate(dateIn.value || today)} ▾`;
         dateChip.classList.toggle('is-other', dateIn.value !== today); // yesterday's list: seen at once
         if (placeChip) placeChip.textContent = `${places.find((p) => p.key === place)?.label} ▾`;
@@ -91,7 +90,7 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
     }
 
     function press(k) { digits = nextDigits(digits, k); sheet.say(''); paint(); }
-    function clear() { digits = ''; pick = null; fixing = null; paidBy = 'cash'; noteIn.value = ''; noteBox.hidden = true; }
+    function clear() { digits = ''; pick = null; fixing = null; paidBy = 'cash'; noteIn.value = ''; }
     function savedNow(e) {
         last = e;
         clear();
@@ -159,10 +158,9 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
     }
 
     dateIn.addEventListener('change', () => { if (!dateIn.value || dateIn.value > today) dateIn.value = today; paint(); });
-    noteIn.addEventListener('input', () => paint());
     sheet.body.append(...[
         lineEl,
-        el('div', { class: 'ex-top' }, [el('span', {}, [hint, amt]), el('div', { class: 'ap-row' }, [...how, noteChip, dateChip, placeChip].filter(Boolean))]),
+        el('div', { class: 'ex-top' }, [el('span', {}, [hint, amt]), el('div', { class: 'ap-row' }, [...how, dateChip, placeChip].filter(Boolean))]),
         noteBox, sameEl,
         el('div', { class: 'ex-grid' }, tiles),
         keypad(press)

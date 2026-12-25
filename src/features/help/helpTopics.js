@@ -209,6 +209,7 @@ export const HELP_TOPICS = [
         more: [
             'Not there? Tap More: all names with pictures. Or type your own name, a picture comes by itself.',
             'The names you use most come first by themselves. Same amount as before? One tap on top.',
+            'Note: write one only if you want, before you tap the picture. More than one rig? Tap the rig on top of Expenses to see one or all.',
             'Diesel opens its own page: litres, price, which vehicle.',
             '‹ › or a tap on the date opens another day.',
             'Staff advance and Wages also go into that person\'s account on the Staff page.',

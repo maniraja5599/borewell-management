@@ -13,17 +13,22 @@ const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
 /** The typed digits after one more key. */
 export const nextDigits = (digits, k) => (k === '⌫' ? digits.slice(0, -1) : digits.length < MAX_DIGITS && !(digits === '' && /^0+$/.test(k)) ? (digits + k).slice(0, MAX_DIGITS) : digits);
+// A key keeps the focus where it is (fastBtn), so a note box that still had the cursor opened the phone's own keyboard
+// again over our keys (Android, real phone, 25 Dec 2026). The cursor leaves the note with the first key.
+const leaveNote = () => { const a = document.activeElement; if (a?.matches?.('input, textarea')) a.blur(); };
+/** A note box: the ✓ on the phone's keyboard closes the keyboard. */
+export const noteBoxIn = (id, attrs) => input(id, { type: 'text', maxlength: '200', enterkeyhint: 'done', onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); e.target.blur(); } }, ...attrs });
 /** The twelve keys. */
 export const keypad = (press) => el('div', { class: 'ap-keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => fastBtn(el('button', {
     type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k
-}), () => press(k))));
+}), () => { leaveNote(); press(k); })));
 
 export function openAmountPad({ title, sub = '', ic = 'wallet', saveText = 'Save', onSave } = {}) {
     let digits = '';
     let noteOpen = false;
     const today = todayYmd();
     const dateIn = input('apDate', { type: 'date', value: today, max: today, 'aria-label': 'Date' });
-    const noteIn = input('apNote', { type: 'text', maxlength: '200', placeholder: 'Note (optional)' });
+    const noteIn = noteBoxIn('apNote', { placeholder: 'Note (optional)' });
     const onKey = (e) => {
         if (e.target === noteIn || e.target === dateIn) return;
         if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { press('⌫'); e.preventDefault(); } else if (e.key === 'Enter') { save(); e.preventDefault(); }

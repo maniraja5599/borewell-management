@@ -2,6 +2,7 @@
 //   up to 3 short names  → buttons side by side, as before
 //   4 or more, or a long name (a lorry number) → one line "Rig 1 ▾"; tap = a list with everything
 //   that is known about each rig, and a search box when the list is long.
+//   list: true → always the one line, also for 2 rigs (Expenses, owner 25 Dec 2026)
 // options: [{ key, label, sub? }]. "All" and "Office" are options like any other.
 import { el, openSheet, seg, input } from './sheet.js';
 import { icon, paintIcons } from './icon.js';
@@ -63,8 +64,8 @@ export function pickRig(title, options, value, onPick) {
 }
 
 /** The picker element. onChange(key) runs when another one is chosen. */
-export function rigPick(name, options, value, onChange, { title = 'Which rig?' } = {}) {
-    if (!needsList(options)) return seg(name, options, value, onChange);
+export function rigPick(name, options, value, onChange, { title = 'Which rig?', list = false } = {}) {
+    if (!list && !needsList(options)) return seg(name, options, value, onChange);
     let now = value;
     const text = el('strong', { text: options.find((o) => o.key === now)?.label || title });
     let art = rigSlot('rp-ic', now, 24);

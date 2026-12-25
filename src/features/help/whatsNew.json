@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.128.0",
+        "date": "2026-12-25",
+        "headline": "Expenses: easier to add",
+        "items": [
+            {
+                "icon": "truck",
+                "title": "Choose the rig from a list",
+                "text": "Expenses: tap the rig on top and choose one rig or all rigs."
+            },
+            {
+                "icon": "wallet",
+                "title": "A note box, and more pictures",
+                "text": "Add expense: write a note only if you want. Three rows of pictures, the ones you use most come first."
+            }
+        ]
+    },
+    {
         "version": "2.127.0",
         "date": "2026-12-25",
         "headline": "Work details in 10 seconds",

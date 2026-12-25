@@ -10,6 +10,7 @@ import { usagePages } from './usagePage.js';
 import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
 import { createTicketsUi } from './ticketsPage.js';
 import { stepsPages } from './stepsPage.js';
+import { todayPages } from './todayPage.js';
 import { createNoticesUi } from './noticesPage.js';
 import { createExpenseNamesUi } from './expenseNamesPage.js';
 import { createCouponsUi } from './couponsPage.js';
@@ -168,9 +169,9 @@ onAccountChange(() => {}).catch(() => {});
 /* ---------- shell + tabs ---------- */
 // [id, name, 3D icon, one line for the Menu tile]. Phone: the first four and Menu sit in the bottom bar, the rest are
 // tiles in Menu. Computer: all of them in the side menu.
-const TABS = [['overview', 'Home', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['validity', 'Subscriptions', 'calendar-check'],
+const TABS = [['overview', 'Today', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['validity', 'Subscriptions', 'calendar-check'],
     ['tickets', 'Tickets', 'headphones', 'Problems, ideas, questions'], ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
-    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
+    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['alerts', 'My messages', 'bell', 'What comes to your phone'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
     ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['expnames', 'Expense names', 'x-more', 'New names, choose a picture'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
 const known = (id) => id === 'menu' || TABS.some((t) => t[0] === id);
@@ -180,8 +181,9 @@ let current = hashTab();
 const body = h('div', { class: 'stack' });
 const refresh = () => { bust(); if (root.querySelector('.tabs')) { go(current); paintTabBadges(); } toast('Fresh data loaded'); };
 const pgTitle = h('h1');
+const pgSub = h('p', { class: 'pg-sub' });
 const pgBack = h('button', { type: 'button', class: 'pg-back', 'aria-label': 'Back to Menu', text: '←', onclick: () => go('menu') });
-const pageHead = h('div', { class: 'pg-head' }, [pgBack, pgTitle, h('div', { class: 'pg-acts' }, [h('button', { type: 'button', class: 'btn', text: 'Refresh', onclick: refresh }), h('a', { class: 'btn', href: './index.html', text: 'Open app' })])]);
+const pageHead = h('div', { class: 'pg-head' }, [pgBack, h('div', { class: 'pg-t' }, [pgTitle, pgSub]), h('div', { class: 'pg-acts' }, [h('button', { type: 'button', class: 'btn', text: 'Refresh', onclick: refresh }), h('a', { class: 'btn', href: './index.html', text: 'Open app' })])]);
 
 // The page scrolls inside this box and the bottom bar stays outside it, so scrolling can never move the bar.
 const page = h('div', { class: 'pg' }, [pageHead, body]);
@@ -222,10 +224,11 @@ function go(id, { first = false, pop = false } = {}) {
     current = id;
     root.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on || (b.dataset.tab === 'menu' && inMenu(id))); b.setAttribute('aria-selected', String(on)); });
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
+    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : '';
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, alerts: todayUi.alerts, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -345,14 +348,16 @@ const timeTag = (t, label) => h('small', { class: `rw-time${age(t) >= 30 * DAY_M
 /* ---------- home ---------- */
 async function overview() {
     const mine = goSeq;
-    const [parts, dayMsg] = await Promise.all([usageUi.homeParts(), stepsUi.dayCard(), paintTabBadges()]);
+    // top = null: the server does not have 0062 yet, the older parts of this page stay.
+    const [top, parts] = await Promise.all([todayUi.todayTop(), usageUi.homeParts(), paintTabBadges()]);
+    const dayMsg = top ? null : await stepsUi.dayCard();
     if (mine !== goSeq) return;
     const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days']]
         .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
     const todoCard = h('section', {}, [h('h2', { text: 'To do now' }), h('div', { class: 'card' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
     const more = h('details', { class: 'all-nums' }, [h('summary', { text: 'All numbers and charts' }), h('div', { class: 'stack' })]);
     more.addEventListener('toggle', () => { const box = more.lastChild; if (more.open && !box.childNodes.length) { box.append(h('div', { class: 'card empty', text: 'Loading…' })); allNumbers(box).catch((e) => box.replaceChildren(h('div', { class: 'card empty', text: e.message }))); } });
-    body.replaceChildren(...[parts.note, parts.today, h('div', { class: 'two-col' }, [parts.chart, todoCard]), parts.newest, dayMsg, more].filter(Boolean));
+    body.replaceChildren(...[top, parts.note, top ? null : parts.today, h('div', { class: 'two-col' }, [todoCard, parts.chart]), top ? null : parts.newest, dayMsg, more].filter(Boolean));
 }
 const openList = (id, filter) => { rememberView(id, { ...(viewPrefs[id] || {}), filter }); go(id); };
 async function allNumbers(box) {
@@ -1467,7 +1472,7 @@ async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
-        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
+        extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', alerts_set: 'Changed My messages', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');
@@ -1502,6 +1507,7 @@ const pageUi = { h, body, num, when, day, cachedRpc, write, toast, slot3d, rowIt
 const bizUi = businessPages({ ...pageUi, inr, inrS, mb, ymd, iso, rpc, sheetSection, statTile, avatar, chip, validBadge, validOf, validityActions, vehicleCard, endOfDayIst, monthLabel, isMissing, openLayer, watchLayer, closeSheet, currentTab: () => current });
 const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
+const todayUi = todayPages({ ...pageUi, isMissing });
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });

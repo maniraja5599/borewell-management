@@ -34,7 +34,7 @@ const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) 
 /** Send everything waiting in drillrig.alert_queue. Rows are taken first, so two runs never send one twice. */
 async function sendInstant() {
     const rows = await sql`update drillrig.alert_queue set sent_at = now()
-        where id in (select id from drillrig.alert_queue where sent_at is null and made_at > now() - interval '1 day' order by id limit 300 for update skip locked)
+        where id in (select id from drillrig.alert_queue where sent_at is null and made_at > now() - interval '1 day' and (not_before is null or not_before <= now()) order by id limit 300 for update skip locked)
         returning id, company_id, kind, data, not_to, only_to`;
     if (!rows.length) return 0;
     rows.sort((a: any, b: any) => Number(a.id) - Number(b.id));

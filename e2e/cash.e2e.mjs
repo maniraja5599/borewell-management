@@ -54,7 +54,7 @@ await step('A1 bottom bar → Expenses: today, spent, the month; Add expense', a
 await step('A2 amount, then the picture = saved; the panel is ready for the next one', async () => {
     await openAdd();
     const tiles = await app(() => [...document.querySelectorAll('.is-exadd .ex-t')].map((b) => b.innerText.trim()));
-    check('A2a ten pictures: the usual ones, then Diesel, Staff, More', tiles.join('|') === 'Food|Tea|Water|Puncture|Transport|Spares|Service|Diesel|Staff|More', tiles);
+    check('A2a three rows of five: the usual ones, then Diesel, Staff, More', tiles.join('|') === 'Food|Tea|Water|Puncture|Transport|Spares|Service|Petrol|Toll|Welding|Hydraulic oil|Bata|Diesel|Staff|More', tiles);
     await keys('5 00 ⌫ 0');
     const amt = await app(() => document.querySelector('.ex-amt').textContent);
     await p.screenshot({ path: `${OUT}/cash-pad.png` });
@@ -72,7 +72,14 @@ await step('A2 amount, then the picture = saved; the panel is ready for the next
 await step('A3 picture first, then amount, UPI, note, Save', async () => {
     await pic('Spares');
     const save0 = await app(() => ({ t: document.querySelector('.ex-done').textContent.trim(), off: document.querySelector('.ex-done').disabled }));
-    await clickText('UPI'); await clickText('Note');
+    await clickText('UPI');
+    check('A3n Notes is always there, not a button', await app(() => { const i = document.getElementById('exNote'); return i.getClientRects().length > 0 && !i.value && ![...document.querySelectorAll('.is-exadd .ap-chip')].some((b) => b.textContent.trim() === 'Note'); }));
+    // Real Android, 25 Dec 2026: the cursor stayed in the note, so the first number key opened the phone's keyboard again.
+    const inNote = async (then) => { await app(() => document.getElementById('exNote').focus()); await then(); return app(() => document.activeElement.id === 'exNote'); };
+    const finger = await inNote(() => app(() => document.querySelector('.is-exadd .ap-key').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, cancelable: true }))));
+    const typed = await app(() => document.querySelector('.ex-top strong').textContent); await keys('⌫');
+    const enter = await inNote(() => p.keyboard.press('Enter'));
+    check('A3k a number key takes the cursor out of the note; Enter closes the keyboard and saves nothing', !finger && typed === '₹1' && !enter && !(await cash()).some((e) => e.category === 'spares'), { finger, typed, enter });
     await typeInto('exNote', 'Hose clip');
     await keys('2000');
     const say = await app(() => document.querySelector('.ex-top small').textContent);
@@ -180,15 +187,17 @@ await step('A9 change a saved line: another name and amount', async () => {
 });
 
 await step('A10 widths and short phones: nothing sticks out, every key is on the screen', async () => {
-    for (const [w, h] of [[320, 640], [360, 640], [375, 667], [411, 891], [430, 932]]) {
+    await wait(4500); // the "saved" message of the step before takes a row under the title while it shows
+    for (const [w, h] of [[320, 640], [360, 640], [375, 667], [390, 664], [412, 780], [411, 891], [430, 932]]) {
         await p.setViewport({ width: w, height: h, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(300);
         const page = await noSideScroll();
         await openAdd();
         const pad = await noSideScroll();
         const fit = await app(() => { const f = document.querySelector('.ex-foot').getBoundingClientRect(); return [...document.querySelectorAll('.ap-key')].every((k) => { const r = k.getBoundingClientRect(); return r.right <= window.innerWidth && r.bottom <= f.top + 1; }) && f.bottom <= window.innerHeight + 1; });
-        if (w === 320) await p.screenshot({ path: `${OUT}/cash-pad-320.png` });
+        const size = await app(() => [innerWidth, innerHeight, Math.round([...document.querySelectorAll('.ap-key')].pop().getBoundingClientRect().bottom - document.querySelector('.ex-foot').getBoundingClientRect().top), !!document.querySelector('.is-exadd .is-saved')].join());
+        if (w < 370) await p.screenshot({ path: `${OUT}/cash-pad-${w}.png` });
         await closeTop();
-        check(`A10 ${w} x ${h}`, page && pad && fit, { page, pad, fit });
+        check(`A10 ${w} x ${h}`, page && pad && fit, { page, pad, fit, size });
     }
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(200);
 });
@@ -244,7 +253,7 @@ await step('B1 manager: Company cash with you = from owner + customer cash − s
 
 await step('B2 manager: no Office place, no Received list, no list of names', async () => {
     const t = await pageText();
-    const office = await app(() => !!document.querySelector('input[name="caPlace"][value="office"]'));
+    const office = await app(() => !!document.querySelector('#caPlacePick, input[name="caPlace"]'));
     const cats = await app(() => !!document.querySelector('.ex-namesline'));
     check('B2 manager view is simple', !office && !cats && !/Waiting for "Received/i.test(t) && !/so far/.test(t), { office, cats });
 });
@@ -288,6 +297,18 @@ await step('C1 owner: Staff shows Company cash with staff; Give adds cash to Rav
     await p.screenshot({ path: `${OUT}/cash-staff.png` });
     check('C1b Give cash to Ravi ₹5,000 → ₹30,800', /^Give cash to Ravi/.test(pad) && /₹30,800/.test(row2), { pad: pad.slice(0, 80), row2 });
     await closeTop();
+});
+
+await step('C1r one rig and Office: the rig on top is a drop-down, not buttons', async () => {
+    await openExpenses();
+    const top = await app(() => ({ line: document.querySelector('#caPlacePick')?.innerText.replace(/\s+/g, ' ').trim(), high: Math.round(document.querySelector('#caPlacePick')?.getBoundingClientRect().height), btns: document.querySelectorAll('input[name="caPlace"]').length }));
+    await app(() => document.querySelector('#caPlacePick').click()); await wait(300);
+    const list = await app(() => [...document.querySelectorAll('.tt-pick strong')].map((x) => x.textContent));
+    await app(() => [...document.querySelectorAll('.tt-pick')].find((b) => /Office/.test(b.textContent)).click()); await wait(300);
+    const now = await app(() => document.querySelector('#caPlacePick strong').textContent);
+    await app(() => document.querySelector('#caPlacePick').click()); await wait(300);
+    await app(() => [...document.querySelectorAll('.tt-pick')].find((b) => /Rig 1/.test(b.textContent)).click()); await wait(300);
+    check('C1r Rig 1 ▾ → Rig 1 / Office → Office', /^Rig 1/.test(top.line) && top.high <= 52 && !top.btns && list.join() === 'Rig 1,Office' && now === 'Office', { top, list, now });
 });
 
 await step('C2 owner ticks Received ✓ in Expenses: Ravi\'s cash goes down', async () => {

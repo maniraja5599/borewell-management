@@ -45,9 +45,36 @@ export function askLine(kind, info = {}) {
 export const ASK_PIC = { skip_work: 'clipboard-list', pay_edit: 'wallet', pay_remove: 'wallet', bill_delete: 'trash-2', discount: 'calculator', bill_change: 'file-text' };
 /** Every picture a message can have: public/msg/<name>.png (scripts/message-pictures.mjs). The phone's own reminders bring theirs in `art`. */
 export const MESSAGE_PICS = ['receipt', 'coins', 'users', 'key', 'wallet', 'clipboard-list', 'trash-2', 'calculator', 'file-text', 'play-store', 'bar-chart-3', 'trending-up', 'bell', 'gift', 'wrench', 'sparkles', 'headphones',
-    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check'];
+    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check', 'clock'];
 const TICKET_PIC = { problem: 'wrench', idea: 'sparkles', question: 'headphones' };
 const open = (t) => [{ a: 'open', t }];
+/** ₹85,400 · ₹18.4 L · ₹1.4 Cr */
+export const shortRupee = (n) => { const v = Math.round(Number(n) || 0); const c = (x) => String(Number(x.toFixed(1))); return v >= 1e7 ? `₹${c(v / 1e7)} Cr` : v >= 1e5 ? `₹${c(v / 1e5)} L` : rupee(v); };
+const n = (v, one, many = `${one}s`) => `${(Number(v) || 0).toLocaleString('en-IN')} ${Number(v) === 1 ? one : many}`;
+const nth = (v) => `${v}${v % 100 > 10 && v % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] || 'th'}`;
+const PAGE = { home: 'Home', bill: 'New Bill', history: 'Bills', customers: 'Customers', rates: 'Rates', expenses: 'Expenses', brand: 'Menu' };
+/** "2 hours", from minutes. */
+const howLong = (min) => { const m = Number(min) || 0; return m < 2 ? '' : m < 60 ? `${m} minutes` : m < 1440 ? n(Math.round(m / 60), 'hour') : n(Math.round(m / 1440), 'day'); };
+
+/** To the super admin's own phones (SQL 0062, canvas board 5). */
+function adminMessage(kind, d) {
+    const who = cut(d.business || 'A business', 45);
+    if (kind === 'adm_pay') return { title: `${Number(d.amount) > 0 ? rupee(d.amount) : '₹'} payment to check`, body: `${who} sent the UPI number.`, url: './admin.html#tab=payments', tag: `adm-pay-${d.id}`, pic: 'wallet', acts: open('Check') };
+    if (kind === 'adm_user') return { title: `New: ${who}`, body: `${nth(Math.max(1, Number(d.n) || 1))} new user today.`, url: './admin.html#tab=overview', tag: `adm-user-${d.id}`, pic: 'users' };
+    if (kind === 'adm_first') { const t = howLong(d.minutes); return { title: `First bill: ${who}`, body: t ? `They joined ${t} ago.` : 'They joined just now.', url: './admin.html#tab=overview', tag: `adm-first-${d.id}`, pic: 'sparkles' }; }
+    if (kind === 'adm_error') return { title: `App error on ${n(d.people, 'phone')}`, body: [`${PAGE[d.page] || 'Opening the app'}${PAGE[d.page] ? ' page' : ''}`, d.version ? `version ${d.version}` : ''].filter(Boolean).join(', '), url: './admin.html#tab=errors', tag: `adm-error-${d.id}`, pic: 'wrench', acts: open('See it') };
+    if (kind === 'adm_tester') return { title: `Wants to test: ${who}`, body: 'Add the mail to the Play list.', url: './admin.html#tab=testers', tag: `adm-tester-${d.id}`, pic: 'play-store', acts: open('Open') };
+    if (kind === 'adm_bill') return { title: `${d.docType === 'INVOICE' ? 'Bill' : 'Quotation'} ${rupee(d.total)}`, body: [who, Number(d.feet) > 0 ? `${Number(d.feet).toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(', '), url: './admin.html#tab=overview', tag: `adm-bill-${d.id}`, pic: 'receipt' };
+    if (kind === 'adm_stopped') return Number(d.stopped) > 0 ? { title: `${d.stopped} stopped using DrillRig`, body: 'No bill for 10 days. Tap to call them.', url: './admin.html#tab=overview&to=stopped', tag: 'adm-stopped', pic: 'clock', acts: open('Call them') } : null;
+    return null;
+}
+/** What waited for the hour or for the morning comes as one message. */
+function adminMany(kind, list) {
+    const names = [...new Set(list.map((r) => r.data.business).filter(Boolean))].join(', ');
+    const t = { adm_user: `${list.length} new users`, adm_first: `First bill of ${list.length} businesses`, adm_error: `${list.length} app errors`, adm_tester: `${list.length} want to test`, adm_bill: `${list.length} bills, ${shortRupee(list.reduce((s, r) => s + (Number(r.data.total) || 0), 0))}` }[kind];
+    const m = adminMessage(kind, list[0].data);
+    return t && m ? { title: t, body: cut(names || m.body, 180), url: m.url, tag: `many-${kind}`, pic: m.pic, ...(m.acts ? { acts: m.acts } : {}) } : null;
+}
 
 /** One alert → { title, body, url, tag, pic, acts }. `a` (approval) is there for ask / answer.
  *  pic: public/msg/<pic>.png · acts: buttons under the message ('open' = the same as a tap, 'later' = only closes it). */
@@ -70,14 +97,15 @@ export function alertMessage(kind, d = {}, a = null) {
         const details = d.what === 'details';
         return { title: cut(details ? `${d.by || 'Staff'} sent the details` : `${d.by || 'Staff'}: something is wrong`, 70), body: details ? 'Check once, then it is saved.' : cut(d.text || 'Open DrillRig to see it.', 180), url: './?reminders=1', tag: `staff-${d.what}-${d.by}`, pic: details ? 'file-text' : 'headphones', acts: open(details ? 'Check' : 'Read') };
     }
+    if (kind.startsWith('adm_')) return adminMessage(kind, d);
     if (kind === 'tester') return { title: 'Your Play Store app is ready', body: 'Tap here to install it. It takes 1 minute.', url: './?playapp=1', tag: 'play-app', pic: 'play-store', acts: open('Install') };
     if (kind === 'store') return { title: 'DrillRig is on Play Store', body: 'Tap here to install it. All your bills are already there.', url: './?playapp=1', tag: 'play-app', pic: 'play-store', acts: open('Install') };
-    // The super admin's 9 PM message (SQL 0042): only counts, no names.
+    // The super admin's 9 PM message (SQL 0042, 0062): only counts, no names.
     if (kind === 'day') {
-        const n = (v, one, many) => `${Number(v) || 0} ${Number(v) === 1 ? one : many}`;
-        const body = [Number(d.new) > 0 ? `${d.new} new` : 'Nobody new', Number(d.bills) > 0 ? `${n(d.makers, 'person', 'people')} made bills` : '',
-            Number(d.payments) > 0 ? `${n(d.payments, 'payment', 'payments')} to check` : '', Number(d.testers) > 0 ? `${n(d.testers, 'Play tester', 'Play testers')} to add` : ''].filter(Boolean).join(' · ');
-        return { title: `Today: ${n(d.came, 'person', 'people')} came, ${n(d.bills, 'bill', 'bills')}`, body, url: './admin.html#tab=usage', tag: 'day-message', pic: 'bar-chart-3' };
+        const by = n(d.makers, 'business', 'businesses');
+        const body = [Number(d.bills) > 0 ? (Number(d.amount) > 0 ? `${shortRupee(d.amount)} billed by ${by}${Number(d.feet) > 0 ? `, ${Number(d.feet).toLocaleString('en-IN')} ft` : ''}` : `By ${by}`) : `${n(d.came, 'person', 'people')} opened the app`,
+            Number(d.first) > 0 ? `${d.first} made their first bill` : '', Number(d.payments) > 0 ? `${n(d.payments, 'payment')} to check` : '', Number(d.testers) > 0 ? `${n(d.testers, 'Play tester')} to add` : ''].filter(Boolean).join('. ');
+        return { title: `Today: ${Number(d.new) || 0} new, ${n(d.bills, 'bill')}`, body: `${body}.`, url: './admin.html#tab=overview', tag: 'day-message', pic: 'bar-chart-3' };
     }
     // 8 PM to the owner (SQL 0044): the same numbers as the Today card on Home.
     if (kind === 'today') {
@@ -117,9 +145,15 @@ const MANY_PIC = { bill: 'receipt', paid: 'coins', joined: 'users' };
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'staff', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer']) {
+    for (const kind of ['ask', 'answer', 'staff', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
+        if (kind.startsWith('adm_')) {
+            const held = list.filter((r) => r.data?.held);
+            const many = held.length > 1 ? adminMany(kind, held) : null;
+            out.push(...(many ? [...list.filter((r) => !r.data?.held), { kind, many }] : list));
+            continue;
+        }
         if (kind === 'ask' || kind === 'answer' || kind === 'staff' || kind === 'refer' || kind === 'notice' || kind.startsWith('ticket') || list.length <= max) { out.push(...list); continue; }
         const sum = list.reduce((t, r) => t + (Number(kind === 'paid' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');

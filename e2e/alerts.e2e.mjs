@@ -50,7 +50,7 @@ await step('H2 insurance expired: red slide, 🔔 1 red, red line on Bills', asy
     await p.setViewport({ width: 360, height: 760, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(400);
     check('H5 slide text fits at 360 px', (await state()).fits);
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300); // New Bill has no 🔔 ⊞ (owner pick B)
-    const bb = await app(() => ['headerBellBtn', 'headerDashboardBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.right <= innerWidth]; }));
+    const bb = await app(() => ['headerBellBtn', 'headerDashboardBtn'].map((id) => { const r = document.getElementById(id), q = r.getBoundingClientRect(); return [r.offsetWidth, r.offsetHeight, q.right <= innerWidth + 4]; })); // offset: the bell may be shaking just now
     check('H6 🔔 and ⊞ are 38–40 px squares inside the screen at 360 px', bb.every((x) => x[0] >= 36 && x[0] <= 41 && x[1] >= 36 && x[1] <= 41 && x[2]), bb);
     await p.screenshot({ path: `${OUT}/H5-360.png`, clip: { x: 0, y: 0, width: 411, height: 120 } });
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(300);

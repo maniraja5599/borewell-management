@@ -63,7 +63,7 @@ await step('X the same move in Expenses, Stock and delete', async () => {
     await openTile('Expenses'); await wait(400);
     let t = await top();
     check('X1 giving rig: To Rig 2, minus', /To Rig 2/.test(t) && /−₹40,000/.test(t) && /Went to Rig 2/.test(t), t);
-    await tap('label, button', 'Rig 2');
+    await tap('#caPlacePick', 'Rig 1'); await tap('.tt-pick', 'Rig 2');
     t = await top();
     check('X2 getting rig: From Rig 1, not cash, parts of the month', /From Rig 1/.test(t) && /not cash/.test(t) && /Came from Rig 1 ₹40,000/.test(t) && /Paid in cash or UPI/.test(t), t);
     await p.screenshot({ path: `${OUT}/move-expenses.png` });
