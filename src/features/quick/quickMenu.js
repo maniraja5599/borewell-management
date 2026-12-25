@@ -15,6 +15,8 @@ import { todayYmd } from '../workers/workersMath.js';
 import { openTools } from '../tools/toolsUI.js';
 import { isAgent } from '../hire/hireStore.js';
 import { canSeeHome } from '../home/homePage.js';
+import { canRefer } from '../team/referPage.js';
+import { cachedRewards, inr, loadRewards } from '../team/rewardsStore.js';
 import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow } from './quickMath.js';
 
 export const QUICK_KEY = 'drillrig_quick_menu';
@@ -96,10 +98,17 @@ export function initQuickMenu(app) {
         const n = tab() === (canSeeHome() ? 'tab-home' : 'tab-history') ? noticeNow(box.notice, box.closed, todayYmd()) : null;
         wish.hidden = !n;
         if (!n) { wish.replaceChildren(); wish.dataset.id = ''; return; }
-        if (wish.dataset.id === `${n.id}|${n.title}|${n.body}`) return;
-        wish.dataset.id = `${n.id}|${n.title}|${n.body}`;
+        // Under a festival wish: Refer and earn, for the owner while referrals are on (SQL 0063).
+        const you = n.link === 'refer' && canRefer() && app.openRefer ? cachedRewards()?.rules?.you || 0 : null;
+        const key = `${n.id}|${n.title}|${n.body}|${you}`;
+        if (wish.dataset.id === key) return;
+        wish.dataset.id = key;
+        if (you === 0) loadRewards().then(() => { if (cachedRewards()?.rules) paintWish(); }).catch(() => { /* no signal: the button without a number */ });
+        const refer = you === null ? null : el('button', { type: 'button', class: 'qm-refer', text: you ? `Refer and earn ${inr(you)}` : 'Refer and earn', onclick: () => app.openRefer() });
         const x = el('button', { type: 'button', class: 'qm-x', 'aria-label': 'Close message', onclick: () => { const b = mail(); writeJson(NOTICE_KEY, { ...b, closed: [...(Array.isArray(b.closed) ? b.closed : []), n.id].slice(-30) }); paintWish(); } }, [icon('x')]);
-        wish.replaceChildren(pic(has3d(n.pic) ? n.pic : 'bell', 34), el('span', { class: 'qm-tx' }, [el('strong', { text: n.title }), n.body ? el('small', { text: n.body }) : null]), x);
+        const fest = String(n.pic).startsWith('f-');
+        wish.classList.toggle('is-fest', fest);
+        wish.replaceChildren(pic(has3d(n.pic) ? n.pic : 'bell', fest ? 46 : 34), el('span', { class: 'qm-tx' }, [el('strong', { text: n.title }), n.body ? el('small', { text: n.body }) : null, refer]), x);
         paintIcons();
     }
     let asking = false;

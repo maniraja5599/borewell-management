@@ -17,6 +17,10 @@
 .qm-tx strong { font: 700 15px/1.3 Inter, -apple-system, system-ui, sans-serif; color: #0f1a14; }
 .qm-tx small { font: 500 12.5px/1.35 Inter, -apple-system, system-ui, sans-serif; color: #56665d; }
 .qm-wish .qm-tx small { color: #6b4a12; }
+.qm-wish.is-fest { padding: 11px 4px 11px 14px; gap: 12px; }
+.qm-wish.is-fest .qm-x { align-self: flex-start; margin-top: -6px; }
+.qm-refer { align-self: flex-start; min-height: 44px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 12px; background: #15803d; color: #fff; font: 700 14px/1.2 Inter, -apple-system, system-ui, sans-serif; cursor: pointer; }
+.qm-refer:active { background: #116431; }
 .qm-x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #6b4a12; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .qm-x svg { width: 20px; height: 20px; }
 .qm-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 12px; margin-bottom: 8px; background: #fff; border: 1px solid #e6ece8; border-radius: 14px; }

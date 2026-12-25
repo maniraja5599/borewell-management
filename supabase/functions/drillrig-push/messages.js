@@ -45,13 +45,17 @@ export function askLine(kind, info = {}) {
 export const ASK_PIC = { skip_work: 'clipboard-list', pay_edit: 'wallet', pay_remove: 'wallet', bill_delete: 'trash-2', discount: 'calculator', bill_change: 'file-text' };
 /** Every picture a message can have: public/msg/<name>.png (scripts/message-pictures.mjs). The phone's own reminders bring theirs in `art`. */
 export const MESSAGE_PICS = ['receipt', 'coins', 'users', 'key', 'wallet', 'clipboard-list', 'trash-2', 'calculator', 'file-text', 'play-store', 'bar-chart-3', 'trending-up', 'bell', 'gift', 'wrench', 'sparkles', 'headphones',
-    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check', 'clock'];
+    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check', 'clock', 'star', 'rig',
+    'f-christmas', 'f-newyear', 'f-pongal', 'f-flag', 'f-ramzan', 'f-bakrid', 'f-lamp', 'f-ugadi', 'f-mayday', 'f-ganesh', 'f-ayudha', 'f-deepavali'];
 const TICKET_PIC = { problem: 'wrench', idea: 'sparkles', question: 'headphones' };
 const open = (t) => [{ a: 'open', t }];
 /** ₹85,400 · ₹18.4 L · ₹1.4 Cr */
 export const shortRupee = (n) => { const v = Math.round(Number(n) || 0); const c = (x) => String(Number(x.toFixed(1))); return v >= 1e7 ? `₹${c(v / 1e7)} Cr` : v >= 1e5 ? `₹${c(v / 1e5)} L` : rupee(v); };
 const n = (v, one, many = `${one}s`) => `${(Number(v) || 0).toLocaleString('en-IN')} ${Number(v) === 1 ? one : many}`;
 const nth = (v) => `${v}${v % 100 > 10 && v % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] || 'th'}`;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2027-03-10" is "10 Mar" */
+const dayText = (ymd) => { const [, m, d] = String(ymd || '').split('-').map(Number); return MON[m - 1] ? `${d} ${MON[m - 1]}` : 'the day'; };
 const PAGE = { home: 'Home', bill: 'New Bill', history: 'Bills', customers: 'Customers', rates: 'Rates', expenses: 'Expenses', brand: 'Menu' };
 /** "2 hours", from minutes. */
 const howLong = (min) => { const m = Number(min) || 0; return m < 2 ? '' : m < 60 ? `${m} minutes` : m < 1440 ? n(Math.round(m / 60), 'hour') : n(Math.round(m / 1440), 'day'); };
@@ -65,6 +69,9 @@ function adminMessage(kind, d) {
     if (kind === 'adm_error') return { title: `App error on ${n(d.people, 'phone')}`, body: [`${PAGE[d.page] || 'Opening the app'}${PAGE[d.page] ? ' page' : ''}`, d.version ? `version ${d.version}` : ''].filter(Boolean).join(', '), url: './admin.html#tab=errors', tag: `adm-error-${d.id}`, pic: 'wrench', acts: open('See it') };
     if (kind === 'adm_tester') return { title: `Wants to test: ${who}`, body: 'Add the mail to the Play list.', url: './admin.html#tab=testers', tag: `adm-tester-${d.id}`, pic: 'play-store', acts: open('Open') };
     if (kind === 'adm_bill') return { title: `${d.docType === 'INVOICE' ? 'Bill' : 'Quotation'} ${rupee(d.total)}`, body: [who, Number(d.feet) > 0 ? `${Number(d.feet).toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(', '), url: './admin.html#tab=overview', tag: `adm-bill-${d.id}`, pic: 'receipt' };
+    // A festival whose day moves (SQL 0063): no wish goes without a yes. id 'set' = days of the new year are still open.
+    if (kind === 'adm_fest') return { ...(d.id === 'set' ? { title: `Festivals of ${d.year}: ${n(d.n, 'day')} to set`, body: 'Without a day no wish goes.' }
+        : { title: `${d.name || 'A festival'}: is ${dayText(d.day)} right?`, body: `${Number(d.left) === 1 ? 'It is tomorrow.' : `In ${n(d.left, 'day')}.`} Say yes, or change the day. Without a yes no wish goes.` }), url: './admin.html#tab=festivals', tag: `adm-fest-${d.id}`, pic: 'calendar-check', acts: open('Open') };
     if (kind === 'adm_stopped') return Number(d.stopped) > 0 ? { title: `${d.stopped} stopped using DrillRig`, body: 'No bill for 10 days. Tap to call them.', url: './admin.html#tab=overview&to=stopped', tag: 'adm-stopped', pic: 'clock', acts: open('Call them') } : null;
     return null;
 }
@@ -113,7 +120,7 @@ export function alertMessage(kind, d = {}, a = null) {
         return { title: bores ? `Today: ${bores} bore${bores === 1 ? '' : 's'}, ${(Number(d.feet) || 0).toLocaleString('en-IN')} ft` : 'Today: no bore', body: `Got ${rupee(d.got)}, spent ${rupee(d.spent)}`, url: './', tag: 'today', pic: 'trending-up' };
     }
     // A wish or message from the super admin (SQL 0046).
-    if (kind === 'notice') return d.title ? { title: cut(d.title, 70), body: cut(d.body || 'Open DrillRig to see it.', 180), url: './', tag: `notice-${d.id}`, pic: 'bell' } : null;
+    if (kind === 'notice') return d.title ? { title: cut(d.title, 70), body: cut(d.body || 'Open DrillRig to see it.', 180), url: './', tag: `notice-${d.id}`, pic: MESSAGE_PICS.includes(d.pic) ? d.pic : 'bell' } : null;
     // Help tickets (SQL 0056): to the super admin (new, written more, not OK yet), and our answer to the person who asked.
     if (kind === 'ticket') {
         const what = { problem: 'Problem', idea: 'Idea', question: 'Question' }[d.kind] || 'Ticket';
@@ -145,7 +152,7 @@ const MANY_PIC = { bill: 'receipt', paid: 'coins', joined: 'users' };
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'staff', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped']) {
+    for (const kind of ['ask', 'answer', 'staff', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped', 'adm_fest']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
         if (kind.startsWith('adm_')) {

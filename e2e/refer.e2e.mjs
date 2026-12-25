@@ -197,4 +197,21 @@ await step('R5 switched off by DrillRig; manager; message tap', async () => {
     check('R5c phone message opens Refer and earn', /For every borewell friend/.test(await text()) && !/refer=1/.test(p.url()), p.url());
 });
 
+await step('R6 a festival wish on top of Home, with the button for the owner only', async () => {
+    let wish = { id: 900, pic: 'f-pongal', title: 'Happy Pongal!', body: 'Good bores and a good year to you and your family. From DrillRig', link: 'refer' };
+    rpcStub('drillrig_notice', () => wish);
+    const day = (n) => new Date(Date.now() + 330 * 60000 + n * 864e5).toISOString().slice(0, 10);
+    const show = async (role) => { await app(() => localStorage.removeItem('drillrig_notice')); await as(role); await app((n) => { localStorage.setItem('drillrig_notice', JSON.stringify({ user: 'u1', at: Date.now(), notice: n })); window.boreBillApp.switchTab('tab-history'); window.boreBillApp.switchTab('tab-home'); }, { ...wish, from: day(0), till: day(1) }); await wait(900); };
+    const seen = () => app(() => { const w = document.getElementById('quickWish'); const b = w.querySelector('.qm-refer'); const x = w.querySelector('.qm-x').getBoundingClientRect(); const r = b?.getBoundingClientRect(); return { on: w.getClientRects().length > 0, text: w.innerText.replace(/\s+/g, ' ').trim(), pic: w.querySelector('.qm-ic svg')?.getBoundingClientRect().width, btn: b?.innerText || '', h: r ? Math.round(r.height) : 0, over: r ? r.right > x.left && r.top < x.bottom : false, side: document.documentElement.scrollWidth - innerWidth }; });
+    await show('owner');
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(250); const s = await seen();
+        check(`R6a ${w}: the picture, the words and "Refer and earn ₹300"`, s.on && /^Happy Pongal! Good bores .* From DrillRig Refer and earn ₹300$/.test(s.text) && s.pic === 46 && s.h >= 44 && !s.over && s.side <= 0, s); await p.screenshot({ path: `${OUT}/wish-${w}.png` }); }
+    await app(() => document.querySelector('.qm-refer').click()); await wait(700); check('R6b the button opens Refer and earn', /For every borewell friend/.test(await text())); await close(); await wait(400);
+    await app(() => document.querySelector('#quickWish .qm-x').click()); await wait(200); check('R6c closed, and stays closed', !(await seen().catch(() => ({ on: false }))).on);
+    await show('manager'); let s = await seen(); check('R6d staff: the wish without the button', s.on && !s.btn && /Happy Pongal!/.test(s.text), s);
+    answer = { ...base, rules: { ...base.rules, on: false } }; await show('owner'); await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(700); await app(() => window.boreBillApp.switchTab('tab-home')); await wait(300); s = await seen();
+    check('R6e referrals are off: no button', s.on && !s.btn, s); answer = base;
+    wish = { ...wish, link: undefined, id: 901 }; await show('owner'); s = await seen(); check('R6f a wish without the button', s.on && !s.btn && s.pic === 46, s);
+});
+
 await finish();

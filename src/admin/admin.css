@@ -266,3 +266,19 @@ button.td-box:active { background: #f1f5f2; }
     .td-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .td-sw { max-width: none; }
 }
+
+/* Festivals (canvas board 8, 25 Dec 2026) */
+.fs-row { display: flex; align-items: center; }
+.fs-row + .fs-row { border-top: 1px solid #eef2f0; }
+.fs-open { flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 4px 0 4px 14px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.fs-open > span:last-child { min-width: 0; }
+.fs-open strong { display: block; font-size: .97rem; font-weight: 700; overflow-wrap: anywhere; }
+.fs-open small { display: block; font-size: .82rem; color: #475569; } .fs-open small.is-ask { color: #92400e; }
+.fs-row.is-off .td-pic { opacity: .45; }
+.fs-open:active { background: #f5f8f6; }
+.fs-open:focus-visible, .fs-sw:focus-visible { outline: 2px solid #15803d; outline-offset: -2px; }
+.fs-sw { flex: none; min-height: 50px; padding: 0 14px 0 10px; border: 0; background: none; display: flex; align-items: center; cursor: pointer; }
+.nt-pics.fs-pics { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.fs-pics button { height: 48px; }
+.fs-btn { display: inline-block; margin-top: 6px; padding: 6px 12px; border-radius: 10px; background: #15803d; color: #fff; font-size: .8rem; font-weight: 700; font-style: normal; }
+.fs-sw[aria-checked=true] .sw { background: #15803d; } .fs-sw[aria-checked=true] .sw::after { transform: translateX(20px); }

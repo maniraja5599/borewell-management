@@ -13,6 +13,7 @@ import { stepsPages } from './stepsPage.js';
 import { todayPages } from './todayPage.js';
 import { createNoticesUi } from './noticesPage.js';
 import { createExpenseNamesUi } from './expenseNamesPage.js';
+import { createFestivalsUi, festivalsToDo } from './festivalsPage.js';
 import { createCouponsUi } from './couponsPage.js';
 import { businessPages } from './businessPage.js';
 import '../styles/bill-paper-v4.css';
@@ -171,7 +172,7 @@ onAccountChange(() => {}).catch(() => {});
 // tiles in Menu. Computer: all of them in the side menu.
 const TABS = [['overview', 'Today', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['validity', 'Subscriptions', 'calendar-check'],
     ['tickets', 'Tickets', 'headphones', 'Problems, ideas, questions'], ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
-    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['alerts', 'My messages', 'bell', 'What comes to your phone'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
+    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['festivals', 'Festivals', 'f-pongal', 'Wishes at 9 AM, by themselves'], ['alerts', 'My messages', 'bell', 'What comes to your phone'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
     ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['expnames', 'Expense names', 'x-more', 'New names, choose a picture'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
 const BAR = 4;
 const known = (id) => id === 'menu' || TABS.some((t) => t[0] === id);
@@ -198,14 +199,15 @@ function renderShell() {
     paintTabBadges();
 }
 // What waits for the super admin: the same numbers on Home, the side menu, the bottom bar and the Menu tiles.
-const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0 };
+const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0, festivals: 0 };
 function paintBadge(host, id) {
     host.querySelector('.tab-badge')?.remove();
     if (waiting[id]) host.append(h('span', { class: 'tab-badge', text: String(waiting[id]) }));
 }
 async function paintTabBadges() {
     const soft = (p) => p.catch(() => null);
-    const [rigs, pays, tests, errs, tks] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets'))]);
+    const [rigs, pays, tests, errs, tks, fests] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals'))]);
+    waiting.festivals = festivalsToDo(fests);
     waiting.tickets = Number(tks?.new) || 0;
     waiting.errors = (errs || []).filter((x) => isNewError(x)).length;
     waiting.validity = Array.isArray(rigs) ? subGroups(rigs).filter((b) => b.status === 'expired' || b.status === 'soon7').length : 0;
@@ -224,11 +226,11 @@ function go(id, { first = false, pop = false } = {}) {
     current = id;
     root.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on || (b.dataset.tab === 'menu' && inMenu(id))); b.setAttribute('aria-selected', String(on)); });
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
-    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : '';
+    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : id === 'festivals' ? 'Sent at 9 AM by itself. Tap one to change the words.' : '';
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, alerts: todayUi.alerts, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -352,7 +354,7 @@ async function overview() {
     const [top, parts] = await Promise.all([todayUi.todayTop(), usageUi.homeParts(), paintTabBadges()]);
     const dayMsg = top ? null : await stepsUi.dayCard();
     if (mine !== goSeq) return;
-    const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days']]
+    const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days'], ['festivals', 'calendar-check', 'Festival days to check', 'No wish goes without your yes']]
         .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
     const todoCard = h('section', {}, [h('h2', { text: 'To do now' }), h('div', { class: 'card' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
     const more = h('details', { class: 'all-nums' }, [h('summary', { text: 'All numbers and charts' }), h('div', { class: 'stack' })]);
@@ -1508,6 +1510,7 @@ const bizUi = businessPages({ ...pageUi, inr, inrS, mb, ymd, iso, rpc, sheetSect
 const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
 const todayUi = todayPages({ ...pageUi, isMissing });
+const festivalsUi = createFestivalsUi({ ...pageUi, sureButton, closeSheet, isMissing, busted: paintTabBadges });
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });

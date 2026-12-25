@@ -15,6 +15,10 @@ const check = (name, ok, detail = '') => results.push({ ok: !!ok, name, detail: 
 
 const now = Date.now();
 const iso = (d) => new Date(now + d * 864e5).toISOString();
+// Ramzan is 4 days away and nobody said yes; Ugadi has no day in a new year.
+const FEST_ROWS = [['newyear', 'f-newyear', 'New Year', '2027-01-01'], ['pongal', 'f-pongal', 'Pongal', '2027-01-15'], ['republic', 'f-flag', 'Republic Day', '2027-01-26'], ['ramzan', 'f-ramzan', 'Ramzan', iso(4).slice(0, 10), 1], ['ugadi', 'f-ugadi', 'Ugadi', null, 1], ['tamilnewyear', 'f-lamp', 'Tamil New Year', '2027-04-14'], ['mayday', 'f-mayday', 'May Day', '2027-05-01'],
+    ['bakrid', 'f-bakrid', 'Bakrid', iso(140).slice(0, 10), 1], ['independence', 'f-flag', 'Independence Day', '2027-08-15'], ['ganesh', 'f-ganesh', 'Vinayagar Chaturthi', iso(250).slice(0, 10), 1], ['ayudha', 'f-ayudha', 'Ayudha Pooja', iso(280).slice(0, 10), 1], ['deepavali', 'f-deepavali', 'Deepavali', iso(300).slice(0, 10), 1], ['christmas', 'f-christmas', 'Christmas', '2027-12-25']];
+const FESTS = { today: iso(0).slice(0, 10), phones: 5, rows: FEST_ROWS.map(([key, pic, name, day, ask]) => ({ key, pic, name, title: `Happy ${name}!`, body: 'Good bores and a good year to you and your family. From DrillRig', day, ask: Boolean(ask), ok: false, on: true, refer: true, own: false, to_set: !day })) };
 const COMPANY = { id: '11111111-1111-4111-8111-111111111111', name: 'Anand borewell', owner_email: 'anand@example.com', rigs: ['free'], members: 1, bills: 31, customers: 9, bytes: 1000, created_at: iso(-20), last_change: iso(-1) };
 const saved = [];
 const decided = [];
@@ -55,6 +59,9 @@ const MOCK = {
     drillrig_admin_error_fixed: 1,
     drillrig_admin_expense_names: { pics: { zumba: 'x-rope' }, names: [{ name: 'Qwerty <b>x</b>', n: 4, ic: null, last: '2026-12-24' }, { name: 'zumba', n: 1, ic: null, last: '2026-12-24' }, { name: 'Food', n: 9, ic: null, last: '2026-12-24' }] },
     drillrig_admin_set_expense_pic: null,
+    drillrig_admin_festivals: FESTS,
+    drillrig_admin_festival_save: { ...FESTS, sent: false, told: 0 },
+    drillrig_admin_festival_test: { told: 1 },
     drillrig_admin_tickets: { new: 2, looking: 1, done: 6, phones: 1, rows: [
         { id: 14, kind: 'problem', state: 'new', text: 'The casing amount is not on the PDF <b>bill</b>', business: 'Raju Borewells', company_id: COMPANY.id, version: '2.120.0', os: 'android', page: 'history', last_at: iso(0), answered: false, ok: null },
         { id: 13, kind: 'question', state: 'new', text: 'How do I add my second rig?', business: 'Vel Borewells', version: '2.120.0', os: 'ios', page: 'home', last_at: iso(-0.1), answered: false, ok: false },
@@ -325,7 +332,7 @@ const bar = await app(() => { const b = [...document.querySelectorAll('.tabs but
 check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '3', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: fourteen pages, number on Tickets, Payments, Play testers and App errors', mn.length === 14 && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
+check('menu: fifteen pages, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 15 && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -458,12 +465,32 @@ check('message: Stop stops that one', noticeCalls.length === 2 && noticeCalls[1]
     await app(() => document.querySelector('.en-pics [data-pic="x-cement"]').click()); await wait(500); p.off('request', see);
     check('expense names: every picture is drawn; a tap saves it and the popup closes', pics.n > 50 && pics.svg >= pics.n && pics.side <= 1 && sent?.p_pic === 'x-cement' && /^qwerty/.test(sent.p_name) && await app(() => !document.querySelector('dialog[open]')), { pics, sent });
 }
+{   // Festivals (owner, 25 Dec 2026): wishes that go by themselves; a day that moves needs a yes.
+    const calls = []; const see = (q) => { if (/drillrig_admin_festival_/.test(q.url()) && q.method() === 'POST') calls.push([q.url().split('/').pop(), JSON.parse(q.postData())]); }; p.on('request', see);
+    await at('overview'); check('festivals: a day to check is under To do now', await app(() => /Festival days to check/.test(document.querySelector('.pg').innerText)));
+    await at('festivals');
+    const f = await app(() => ({ rows: [...document.querySelectorAll('.fs-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), low: [...document.querySelectorAll('.fs-row button')].filter((b) => b.getBoundingClientRect().height < 44).length, cut: [...document.querySelectorAll('.fs-open strong, .fs-open small')].filter((x) => x.scrollWidth > x.clientWidth + 1).length, sub: document.querySelector('.pg-sub').textContent, svg: document.querySelectorAll('.fs-row svg').length })); await shot('festivals');
+    check('festivals: the list as in the canvas', f.rows.length === 13 && f.rows[0] === 'New Year 1 Jan' && /: is it right\?$/.test(f.rows[3]) && f.rows[4] === 'Ugadi Date to set' && /^Bakrid about .*, asks you 7 days before$/.test(f.rows[7]) && f.svg === 13 && !f.low && !f.cut && /9 AM by itself/.test(f.sub), f);
+    const tapRow = (k) => app((k) => document.querySelector(`[data-key="${k}"] .fs-open`).click(), k);
+    await app(() => document.querySelector('[data-key="mayday"] .fs-sw').click()); await wait(400); check('festivals: the switch turns one off', JSON.stringify(calls[0][1].p) === '{"key":"mayday","on":false}', calls);
+    await tapRow('ramzan'); await wait(300); await shot('festivals-yes'); await app(() => document.getElementById('fsYes').click()); await wait(500);
+    check('festivals: Yes sends the day that was on the screen and closes', calls[1][1].p.key === 'ramzan' && calls[1][1].p.ok === FESTS.rows[3].day && !('day' in calls[1][1].p) && await app(() => !document.querySelector('dialog[open]')), calls[1]);
+    await tapRow('pongal'); await wait(300); check('festivals: no Yes button when the day never moves', await app(() => !document.getElementById('fsYes')));
+    await app(() => { const i = document.getElementById('fsTitle'); i.value = 'x'; i.dispatchEvent(new Event('input')); document.getElementById('fsSave').click(); }); await wait(200);
+    check('festivals: a wrong title is told, nothing is sent', calls.length === 2 && await app(() => /title/.test(document.querySelector('dialog[open] .nt-err').innerText)));
+    await app(() => { const i = document.getElementById('fsTitle'); i.value = 'Pongal wishes <b>!'; i.dispatchEvent(new Event('input')); }); const look = await app(() => document.querySelector('dialog[open] .nt-look').innerText);
+    await app(() => document.getElementById('fsTest').click()); await wait(700);
+    check('festivals: Test saves the new words first, then sends only to me', /Pongal wishes <b>!/.test(look) && calls[2][1].p.title === 'Pongal wishes <b>!' && /festival_test/.test(calls[3][0]) && calls[3][1].p_key === 'pongal', calls.slice(2));
+    await app(() => document.getElementById('festAdd').click()); await wait(300); await app((day) => { const s = (id, v, e) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event(e)); }; s('fsName', 'Onam', 'input'); s('fsDay', day, 'change'); document.querySelector('[data-pic="f-lamp"]').click(); document.querySelector('dialog[open] [data-key="ask"]').click(); }, iso(30).slice(0, 10)); await shot('festivals-add');
+    const side = await app(() => { const s = document.querySelector('dialog[open] .sh-body'); return s.scrollWidth - s.clientWidth; }); await app(() => document.getElementById('fsSave').click()); await wait(500); p.off('request', see);
+    check('festivals: add one; the title is filled in from the name', JSON.stringify(calls[4][1].p) === JSON.stringify({ name: 'Onam', pic: 'f-lamp', ask: true, title: 'Happy Onam!', body: 'From DrillRig', refer: true, day: iso(30).slice(0, 10) }) && side <= 1, [calls[4], side]);
+}
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
-    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'expnames', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'expnames', 'festivals', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
-check('computer: side menu with the DrillRig logo and all 18 pages', dk.rows === 18 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+check('computer: side menu with the DrillRig logo and all 19 pages', dk.rows === 19 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['tickets', 'usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 {   // Two quick taps on a slow signal: the first page answers last and must not cover the second.

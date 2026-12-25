@@ -2,6 +2,7 @@
 // gradient face, white highlight. Keyed by the lucide name they replace. Generated art; no text.
 import { NAV_ART } from './navIcons3d.js';
 import { EXPENSE_PICS } from './expensePics.js';
+import { FESTIVAL_PICS } from './festPics.js';
 import { ART } from '../features/settings/comingSoon.js';
 /** A worker: light / dark = the work's colour; cap true = driver's cap, false = helmet, null = no hat (hair). */
 function workerArt(id, light, dark, cap = false) {
@@ -147,7 +148,7 @@ const A = {
 
 // The Compressor vehicle type keeps 'wind' as its line icon; its 3D art is the compressor.
 A.wind = A.compressor;
-Object.assign(A, EXPENSE_PICS); // 'x-tea', 'x-tyre' … (owner, 24 Dec 2026)
+Object.assign(A, EXPENSE_PICS, FESTIVAL_PICS); // 'x-tea', 'x-tyre' … (owner, 24 Dec 2026), 'f-pongal' … (25 Dec 2026)
 
 let seq = 0;
 export const has3d = (name) => Boolean(A[name]);
