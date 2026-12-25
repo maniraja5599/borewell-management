@@ -18,6 +18,9 @@ import { isActive } from './attendanceMath.js';
 import { masked, spaced } from './aadhaar.js';
 import { SHOW_SECONDS, allowId, idInfo, mayOpenIds, openId } from './idLock.js';
 import { readWorkers } from './staffForm.js';
+import { readAttendance } from './attendanceUI.js';
+import { billRigId, multiRig } from '../team/rigFilter.js';
+import { isHired } from '../../core/hired.js';
 
 const ROLE = { manager: 'Manager', office: 'Office staff' };
 const findW = (id) => readWorkers().find((x) => x?.id === id) || null;
@@ -85,13 +88,19 @@ export function openIdSheet(app, workerId) {
     return sheet;
 }
 
-/** The last bill this person worked on: { billNo, place, day } or null. */
-export function lastBoreOf(bills, workerId) {
+/**
+ * The last bill this person worked on: { billNo, place, day } or null. Work details name only the operator (25 Dec 2026):
+ * for the others it is a bore of the rig they were marked at work on that day. attendance = their marks.
+ */
+export function lastBoreOf(bills, workerId, { attendance = [], sameRig = (b, rigId) => (b.rigId || null) === rigId } = {}) {
+    const there = new Map(attendance.filter((a) => a && !a.deleted && a.workerId === workerId && ['present', 'half'].includes(a.status)).map((a) => [a.date, a.rigId || null]));
     const day = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
     let best = null;
     for (const b of bills || []) {
         const k = b?.work;
-        if (!k || b.deleted || (k.operatorId !== workerId && k.operator2Id !== workerId && !(k.helperIds || []).includes(workerId))) continue;
+        const named = k && (k.operatorId === workerId || k.operator2Id === workerId || (k.helperIds || []).includes(workerId));
+        const marked = b?.snapshot?.docType === 'INVOICE' && there.has(day(b)) && !isHired(b) && sameRig(b, there.get(day(b)));
+        if (!b || b.deleted || (!named && !marked)) continue;
         if (!best || day(b) > day(best)) best = b;
     }
     return best ? { billNo: best.billNo || '', place: String(best.custLocation || '').trim(), day: day(best) } : null;
@@ -107,7 +116,7 @@ export function openForPolice(app, workerId) {
     no = lockedNumber(w, { say: (t) => sheet.say(t), seconds: 0 });
     no.btn.hidden = true; // until we know this person may open it
     const call = (to) => (to ? el('a', { class: 'ln-btn', href: `tel:${to}` }, ['Call']) : null);
-    const bore = lastBoreOf(app?.history, w.id);
+    const bore = lastBoreOf(app?.history, w.id, { attendance: w.type === 'office' ? [] : readAttendance(), sameRig: (b, rigId) => !multiRig() || billRigId(b) === rigId });
     const about = [w.dob ? `Born ${shortDate(w.dob)}` : '', `${typeOf(w.type).label}${w.joinedOn ? ` since ${shortDate(w.joinedOn)}` : ''}`, w.blood ? `Blood ${w.blood}` : '', isActive(w) ? '' : 'Not working here now'].filter(Boolean).join(' · ');
     const rows = () => [
         ['Mobile', showMobile(w.phone), call(dialMobile(w.phone))], ['Home address', w.address], ['Family person', [w.emergency, showMobile(w.emergencyPhone)].filter(Boolean).join(' · '), call(homePhone(w))],

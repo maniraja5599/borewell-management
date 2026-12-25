@@ -9,7 +9,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { has3d, svg3d } from '../../ui/icons3d.js';
 
 const LATER_RE = /^(later|not now|hide|dismiss|tomorrow|skip)\b/i;
-const ART = { paperDueCard: 'file-text', serviceDueCard: 'wrench', emiCard: 'landmark', payCard: 'indian-rupee', stockLowCard: 'cylinder', toolLifeCard: 'drill', hammerLifeCard: 'hammer', hammerServiceCard: 'hammer', dieselLowCard: 'fuel', workDueCard: 'clipboard-list', readingsCard: 'gauge', storageCard: 'database-backup', unitSetupCard: 'rig' };
+const ART = { paperDueCard: 'file-text', serviceDueCard: 'wrench', emiCard: 'landmark', payCard: 'indian-rupee', stockLowCard: 'cylinder', toolLifeCard: 'drill', hammerLifeCard: 'hammer', hammerServiceCard: 'hammer', dieselLowCard: 'fuel', workDueCard: 'clipboard-list', readingsCard: 'gauge', attendCard: 'calendar-check', storageCard: 'database-backup', unitSetupCard: 'rig' };
 
 /** The card's own main button (not its Later). A card that is itself one button (Stock low, Work details) is its own. */
 export function mainButton(card) {

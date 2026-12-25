@@ -13,7 +13,7 @@
 
 import { seesRig } from '../../cloud/access.js';
 import { unseen } from '../../cloud/moved.js';
-import { boresBetween, newFeet } from '../../core/bores.js';
+import { boresBetween, boreCount, newFeet } from '../../core/bores.js';
 import { isHired } from '../../core/hired.js';
 
 const num = (v) => {
@@ -46,7 +46,7 @@ export function cleanWork(w) {
         waterIn: num(w.waterIn),
         note: String(w.note || '').trim().slice(0, 200)
     };
-    // Team on the bore (owner 20 Dec 2026): the others who worked; each got Present that day.
+    // Team on the bore (owner 20 Dec 2026): the others who worked. (Their attendance is marked in Staff.)
     const helpers = [...new Set((Array.isArray(w.helperIds) ? w.helperIds : []).map(id).filter((x) => x && x !== out.operatorId))].slice(0, 20);
     if (helpers.length) out.helperIds = helpers;
     const empty = !out.operatorId && !out.operator2Id && out.compEnd === null && !out.obHammerId && !out.hammerId
@@ -343,8 +343,49 @@ export function avgSpeed(bills, { rig = null, rigOf = (b) => b.rigId || null, ex
     return n >= 2 ? Math.round(ft / hrs) : null;
 }
 
-/** Attendance for the team of a bore: Present on the bill's day for those not marked yet. */
-export function teamPresent(workers, attendance, ids, day) {
-    const marked = new Set((attendance || []).filter((a) => a && !a.deleted && a.date === day && a.status && a.status !== 'none').map((a) => a.workerId));
-    return [...new Set(ids || [])].filter((id) => id && !marked.has(id)).map((id) => (workers || []).find((w) => w && w.id === id && w.status !== 'left')).filter(Boolean);
+/** The day a bore counts on. */
+export const workDay = (b) => billDay(b);
+/**
+ * What each operator drilled (owner, 25 Dec 2026): Map id → { bores, feet, hours, perHr, days, ids }. feet = new drilling;
+ * perHr = the feet of bores with the hour meter over their hours, null without any. month 'YYYY-MM', '' = all.
+ * A second operator (old bills only) gets the bore too.
+ */
+export function operatorStats(bills, { month = '', exceptId = null } = {}) {
+    const out = new Map();
+    for (const b of bills || []) {
+        if (!ownWork(b) || b.deleted || b.id === exceptId || (month && !billDay(b).startsWith(month))) continue;
+        const sp = boreSpeed(b.work, b.snapshot || {});
+        for (const id of new Set([b.work.operatorId, b.work.operator2Id].filter(Boolean))) {
+            if (!out.has(id)) out.set(id, { bores: 0, feet: 0, hours: 0, timedFt: 0, days: new Set(), ids: [] });
+            const o = out.get(id);
+            o.bores += boreCount(b.snapshot); o.feet += sp.newFt; o.days.add(billDay(b)); o.ids.push(b.id);
+            if (sp.hours > 0) { o.hours += sp.hours; o.timedFt += sp.newFt; }
+        }
+    }
+    for (const [id, o] of out) out.set(id, { bores: o.bores, feet: o.feet, hours: Math.round(o.hours * 10) / 10, perHr: o.hours > 0 && o.timedFt > 0 ? Math.round(o.timedFt / o.hours) : null, days: o.days.size, ids: o.ids });
+    return out;
+}
+
+/** What an hour meter box may hold: up to 7 digits and one decimal (0.1 hr); a copied "4,188.5" is fine. */
+export function meterText(v) {
+    const [a, ...b] = String(v ?? '').replace(/[^\d.]/g, '').split('.');
+    const whole = a.replace(/^0+(?=\d)/, '').slice(0, 7);
+    return b.length ? `${whole || '0'}.${b.join('').slice(0, 1)}` : whole;
+}
+
+/**
+ * About how many more bores a bit is good for, before the owner's warning size: from its own bores only (feet for
+ * each mm lost). points = toolPoints(bills)[bit]. null = not known: under 500 ft or under 1 mm lost, or far away (over 20).
+ */
+export function boresLeft(points, { newMm = null, warnMm }) {
+    const list = (points || []).filter((p) => num(p.mm) !== null);
+    if (!list.length) return null;
+    const now = num(list[list.length - 1].mm);
+    const from = num(newMm) ?? num(list[0].mm);
+    const done = num(newMm) !== null ? points : points.slice(points.indexOf(list[0]) + 1);
+    const feet = done.reduce((n, p) => n + (Number(p.ft) || 0), 0);
+    const lost = from - now;
+    if (!(lost >= 1) || feet < 500 || !(now > warnMm)) return null;
+    const n = Math.round(((now - warnMm) * (feet / lost)) / (feet / done.length));
+    return n >= 1 && n <= 20 ? n : null;
 }

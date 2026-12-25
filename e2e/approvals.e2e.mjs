@@ -78,10 +78,10 @@ await step('D discount rule', async () => {
     await shut(); await wait(200);
 });
 await step('E skip work details', async () => {
-    await app(() => { window.__e2eNoWorkGate = false; localStorage.setItem('drillrig_workgate_from', '2020-01-01'); localStorage.removeItem('drillrig_work_skipped'); });
+    await app(() => { window.boreBillApp.brand.workGate = true; window.__e2eNoWorkGate = false; localStorage.setItem('drillrig_workgate_from', '2020-01-01'); localStorage.removeItem('drillrig_work_skipped'); });
     await app(() => { window.boreBillApp.switchTab('tab-history'); window.boreBillApp.switchTab('tab-bill'); }); await wait(500);
     const t = await top();
-    check('E1 manager gets "Ask the owner to skip"', /One thing first/.test(t) && /Ask the owner to skip/.test(t), t);
+    check('E1 manager gets "Ask the owner to skip"', /Last bore: 600 ft/.test(t) && /Ask the owner to skip/.test(t), t);
     await p.screenshot({ path: `${OUT}/E-gate.png` });
     await tap(/Ask the owner to skip/); await wait(300); await tap(/Ask now/); await wait(500); await answer(true);
     check('E2 allowed: both pages close, the bill is skipped', !(await app(() => document.querySelector('.tt-overlay'))) && (await app(() => localStorage.getItem('drillrig_work_skipped')))?.includes('b'), await top());

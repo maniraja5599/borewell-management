@@ -2,7 +2,7 @@
 // picture, hour meter now, this month's hours, hours per bore, diesel per hour (62 L/hr until the
 // owner changes it, right here), and each service with a bar. "Mark serviced" opens the ONE
 // service-done form (serviceUI.openServiceDone); "Edit services" opens the ONE vehicle form, where
-// items are added or removed (with a warning). Opens from Work details (step 1 "Details ›" and the
+// items are added or removed (with a warning). Opens from Work details ("Details ›" and the
 // Saved screen). Nothing here is on a bill.
 import { el, btn, input, openSheet, label } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';

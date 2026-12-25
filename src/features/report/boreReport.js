@@ -12,7 +12,7 @@
 import { boreCount, savedBores } from '../../core/bores.js';
 import { isHired } from '../../core/hired.js';
 import { isInvoice, billDay, totalOf, dueOf, paidOf } from './reportMath.js';
-import { boreSpeed, newDrillFeet, toolUsage, lastMm } from '../work/workMath.js';
+import { boreSpeed, newDrillFeet, toolUsage, lastMm, operatorStats } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -193,7 +193,6 @@ export function monthReportData(bills, month, ctx = {}) {
     const pipeFt = ctx.pipeFt || 20;
     const dph = num(ctx.dieselPerHr) > 0 ? num(ctx.dieselPerHr) : 62;
     const limits = ctx.limits || { bitWarnMm: 160, hammerWarnFt: { '6.5': 10000 } };
-    const ops = new Map();
     const t = { bores: 0, depth: 0, newFt: 0, p7: 0, p10: 0, p7Amt: 0, p10Amt: 0, p7Pipes: 0, p10Pipes: 0, billed: 0, collected: 0, due: 0, hours: 0, timedFt: 0, withWork: 0 };
     let meterFrom = null;
     let meterTo = null;
@@ -218,12 +217,6 @@ export function monthReportData(bills, month, ctx = {}) {
             const st = b.work.compStart ?? b.work.compEnd;
             if (meterFrom === null || st < meterFrom) meterFrom = Number(st);
             if (meterTo === null || b.work.compEnd > meterTo) meterTo = Number(b.work.compEnd);
-        }
-        for (const id of [b.work?.operatorId, b.work?.operator2Id].filter(Boolean)) {
-            if (!ops.has(id)) { const p = nameOf(workers, id); ops.set(id, { name: p ? String(p.name || '').trim() || 'Worker' : '(removed)', bores: 0, feet: 0, hours: 0, timedFt: 0, days: new Set() }); }
-            const o = ops.get(id);
-            o.bores += boreCount(s); o.feet += bore.newFt; o.days.add(billDay(b));
-            if (sp.hours > 0) { o.hours += sp.hours; o.timedFt += sp.newFt; }
         }
         return {
             id: b.id, day: billDay(b), billNo: String(b.billNo || ''), cust: String(b.custName || '').trim() || 'Customer',
@@ -266,7 +259,7 @@ export function monthReportData(bills, month, ctx = {}) {
         rows,
         totals: { ...t, perHr, missing: list.length - t.withWork },
         pipes,
-        operators: [...ops.values()].map((o) => ({ name: o.name, bores: o.bores, feet: o.feet, perHr: o.hours > 0 ? Math.round(o.timedFt / o.hours) : null, days: o.days.size }))
+        operators: [...operatorStats(list).entries()].map(([id, o]) => { const p = nameOf(workers, id); return { name: p ? String(p.name || '').trim() || 'Worker' : '(removed)', bores: o.bores, feet: o.feet, perHr: o.perHr, days: o.days }; })
             .sort((a, b) => b.feet - a.feet || a.name.localeCompare(b.name)),
         compressor: {
             from: meterFrom, to: meterTo, hours: t.hours,

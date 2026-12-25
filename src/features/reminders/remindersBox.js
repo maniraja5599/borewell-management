@@ -6,7 +6,7 @@
 import { el } from '../../ui/sheet.js';
 import { isViewer } from '../../cloud/access.js';
 
-export const ORDER = ['storageCard', 'paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'toolLifeCard', 'hammerLifeCard', 'hammerServiceCard', 'dieselLowCard', 'workDueCard', 'readingsCard', 'upiFixCard', 'unitSetupCard'];
+export const ORDER = ['storageCard', 'paperDueCard', 'serviceDueCard', 'emiCard', 'payCard', 'stockLowCard', 'toolLifeCard', 'hammerLifeCard', 'hammerServiceCard', 'dieselLowCard', 'attendCard', 'workDueCard', 'readingsCard', 'upiFixCard', 'unitSetupCard'];
 
 /** The shown cards, most urgent first. */
 export function orderShown(visibleIds) {

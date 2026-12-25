@@ -1,4 +1,5 @@
-// Work details, step 3: Bit and hammer on one page (owner pick, canvas "Bit and hammer", 23 Dec 2026).
+// Work details: the bit's page and the hammer's page (canvas "Bit and hammer", 23 Dec 2026; each on its own since
+// 25 Dec 2026: bit and hammer are never in one place).
 // Bit card: Change (the list, biggest size first), size − / +, small bar 165 → 158 mm, "+ Bit changed in
 // this bore". Hammer card: Change, feet out of 10,000, "+ Hammer changed in this bore"; the hammer picked
 // once stays for the next bores. Changed ones: a parts bar with each one's own feet of this bore.
@@ -17,7 +18,7 @@ const COLORS = ['#15803d', '#5b9bd5', '#d97706', '#7c3aed', '#0f766e', '#be123c'
 
 /**
  * toolStep({ app, bill, d, limits, usage, tools(), startMm(id), prevPoint(id), here(t), lastHammer, rigId, canChange, render })
- *   → { cards(), problem() }  d.bits / d.hammerId / d.hammer2Id / d.hammerChangeFt are changed in place.
+ *   → { card(kind), problem(kind), choose(kind), ran(id) }  kind = 'bit' | 'hammer'. d.bits / d.hammerId / d.hammer2Id / d.hammerChangeFt are changed in place.
  */
 export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoint, here, lastHammer = '', rigId = null, canChange = false, render }) {
     const snap = bill.snapshot || {};
@@ -128,7 +129,6 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
 
     function bitCard() {
         const first = d.bits[0];
-        const put = (b) => (id) => { if (id === b.toolId) return; b.toolId = id; b.mm = startMm(id); }; // the same one again keeps its size
         const pickFor = (i) => choose('bit', d.bits[i].toolId, [d.bits[i - 1]?.toolId, d.bits[i + 1]?.toolId].filter(Boolean), put(d.bits[i]));
         const more = plusLink('+ Bit changed in this bore', () => choose('bit', '', [d.bits.at(-1).toolId], (id) => d.bits.push({ toolId: id, mm: startMm(id), atFt: '' })));
         const canMore = first.toolId && total - startFt() > 1 && d.bits.length < 8;
@@ -184,13 +184,17 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
     }
 
     /** What stops the save here (a depth outside the new drilling), in plain words; '' = fine. */
-    function problem() {
+    function problem(kind) {
         const from = startFt();
         const bad = (v) => !(Number(v) > from && Number(v) < total);
-        if (d.bits.slice(1).some((b) => b.toolId && bad(b.atFt))) return `Bit changed at: type a depth between ${ft(from)} and ${ft(total)} ft.`;
-        if (d.hammer2Id && bad(d.hammerChangeFt)) return `Hammer changed at: type a depth between ${ft(from)} and ${ft(total)} ft.`;
-        return '';
+        if (kind === 'bit') return d.bits.slice(1).some((b) => b.toolId && bad(b.atFt)) ? `Bit changed at: type a depth between ${ft(from)} and ${ft(total)} ft.` : '';
+        return d.hammer2Id && bad(d.hammerChangeFt) ? `Hammer changed at: type a depth between ${ft(from)} and ${ft(total)} ft.` : '';
     }
+    const put = (b) => (id) => { if (id === b.toolId) return; b.toolId = id; b.mm = startMm(id); }; // the same one again keeps its size
 
-    return { cards: () => { setTimeout(paintIcons, 0); return [bitCard(), hammerCard()]; }, problem };
+    return {
+        card: (kind) => { setTimeout(paintIcons, 0); return kind === 'bit' ? bitCard() : hammerCard(); },
+        problem, ran,
+        choose: (kind) => (kind === 'bit' ? choose('bit', '', [], put(d.bits[0])) : choose('hammer', '', [], (h) => { d.hammerId = h; }))
+    };
 }

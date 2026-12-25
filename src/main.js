@@ -28,7 +28,7 @@ import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts,
 import './styles/units.css'; // rig units: vehicles & machines, set-up questions, Bills card (11 Dec 2026)
 import './styles/work-steps.css';
 import './styles/work-report.css';
-import './styles/gst-bills.css'; // Bills › GST tab + GST filing download (21 Dec 2026) // Work details in 3 steps, Compressor page, "One thing first" gate (v2.98.0)
+import './styles/gst-bills.css'; // Bills › GST tab + GST filing download (21 Dec 2026) // Work details page, Compressor page, the question before a new bill
 import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
 import './styles/newbill-drill-v2.css'; // New Bill Drilling & Casing: Depth / Rate, slab line, pipes, Re-Bore, keypad box (21 Dec 2026)
 import './styles/play-invite.css'; // Play Store launch invite (22 Dec 2026)
@@ -135,6 +135,7 @@ import { initPhonePaste } from './ui/phonePaste.js';
 import { initDateGuard } from './ui/dateGuard.js';
 import { initSignInGate, hasStoredSession, signInSkipped } from './features/account/signInGate.js';
 import { captureStaffCode, initMyWork, onlyMyWork, startMyWork } from './features/mywork/myWork.js';
+import { initAttendRemind } from './features/workers/attendRemindUI.js';
 import { initStaffAppStore } from './features/workers/staffAppStore.js';
 import { initTestLogin } from './features/account/testLogin.js';
 import { billFooterEnquiryLink, supportWhatsAppDisplay } from './config/plans.js';
@@ -260,6 +261,7 @@ async function boot() {
         step('initMyWork', () => { initMyWork(window.boreBillApp); }); // Menu > My work, or a staff link opened on a phone that is signed in
         step('initApprovals', () => { initApprovals(window.boreBillApp); }); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)
         step('initUpiFixCard', () => { initUpiFixCard(window.boreBillApp); }); // UPI ID is only a mobile number: "The UPI QR on your bill is missing" under To do (25 Dec 2026)
+        step('initAttendRemind', () => { initAttendRemind(window.boreBillApp); }); // "Mark today's attendance" at the hour chosen in Staff (25 Dec 2026)
         step('initRemindersBox', () => { initRemindersBox(); }); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         step('initNotifPage', () => { initNotifPage(window.boreBillApp); }); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         step('initHeaderAlerts', () => { initHeaderAlerts(window.boreBillApp); }); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide

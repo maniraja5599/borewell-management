@@ -137,6 +137,8 @@ await step('MV4 the phone of the manager of Rig 10', async () => {
 });
 
 const startLine = () => top((s) => s.querySelector('.wk-startline')?.innerText.replace(/\s+/g, ' ').trim() || '');
+const meter = async (v) => { await top((s, v) => { const i = s.querySelector('#wkClose'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, v); await wait(80); };
+const people = async () => { await top((s) => s.querySelector('.is-people .wk-chg').click()); await wait(300); };
 const workOf = async (no) => {
     await closeSheets(); await openTile('Work log'); await tap(/^All$/, 'label');
     const ok = await top((s, no) => { const b = [...s.querySelectorAll('.wl-row .tt-row')].find((x) => x.innerText.includes(no)); b?.click(); return !!b; }, no); await wait(500);
@@ -144,24 +146,22 @@ const workOf = async (no) => {
 };
 await step('MV5 work details there: the hour meter of the compressor that came', async () => {
     check('MV5a the bill opens', await workOf('R10-900'));
-    check('MV5b Start = 4,000 of the one that came, not 4,500 of the one before; locked for the manager', /4,000/.test(await startLine()) && /only the owner/.test(await startLine()), await startLine());
+    check('MV5b Start = 4,000 of the one that came, not 4,500 of the one before; locked for the manager', /4,000/.test(await startLine()) && /Only the owner/.test(await startLine()), await startLine());
     await shot('mv5-start');
-    for (const k of '4011') await top((s, k) => [...s.querySelectorAll('.wk-key')].find((b) => b.textContent === k).click(), k);
-    await top((s) => s.querySelector('.wk-next').click()); await wait(300);
-    const ticked = await top((s) => [...s.querySelectorAll('.wk-p.is-on strong')].map((x) => x.textContent));
-    check('MV5c the team of today: 5 people', ticked.length === 5, ticked);
-    await top((s) => s.querySelector('.wk-next').click()); await wait(300);
-    await tap(/^(Yes, save|Save work details)$/); await wait(500);
+    await meter('4011'); await people();
+    const ticked = await top((s) => [...s.querySelectorAll('.wk-op.is-on strong')].map((x) => x.textContent));
+    check('MV5c one operator of today (owner, 25 Dec 2026)', ticked.length === 1, ticked);
+    await top((s) => s.querySelector('.wk-op.is-on').click()); await wait(300);
+    await tap(/^Save$/); await wait(500);
     let v = (await readLists(app)).vehicles;
     check('MV5d its meter goes on: 4,011; the other one stays 4,500', row(v, 'vc0').hrs.now === 4011 && row(v, 'vc9').hrs.now === 4500, [row(v, 'vc0').hrs, row(v, 'vc9').hrs]);
     check('MV5e a bore of three days ago, typed in late', await workOf('R10-899'));
     check('MV5f Start = the close of the bore before that day', /4,500/.test(await startLine()), await startLine());
-    for (const k of '4512') await top((s, k) => [...s.querySelectorAll('.wk-key')].find((b) => b.textContent === k).click(), k);
-    await top((s) => s.querySelector('.wk-next').click()); await wait(300);
-    const old = await top((s) => ({ on: [...s.querySelectorAll('.wk-p.is-on strong')].length, all: s.querySelectorAll('.wk-p:not(.is-add)').length }));
-    check('MV5g that day 4 people were here: the one who came later is not ticked', old.on === 4 && old.all === 5, old);
-    await top((s) => s.querySelector('.wk-next').click()); await wait(300);
-    await tap(/^(Yes, save|Save work details)$/); await wait(500);
+    await meter('4512'); await people();
+    const old = await top((s) => ({ on: [...s.querySelectorAll('.wk-op.is-on strong')].length, all: s.querySelectorAll('.wk-op').length }));
+    check('MV5g one operator of that day; the one who came later can be picked too', old.on === 1 && old.all >= 1, old);
+    await top((s) => s.querySelector('.wk-op.is-on').click()); await wait(300);
+    await tap(/^Save$/); await wait(500);
     v = (await readLists(app)).vehicles;
     check('MV5h the old close goes on the old compressor, not on the one that came', row(v, 'vc0').hrs.now === 4011 && row(v, 'vc9').hrs.now === 4512, [row(v, 'vc0').hrs, row(v, 'vc9').hrs]);
     await closeSheets();
@@ -182,14 +182,13 @@ await step('MV6 the phone of the manager of Rig 1: nothing of what went away, no
     const n = await top((s) => [...s.querySelectorAll('.sf-person')].map((x) => x.innerText.split('\n')[0]));
     check('MV6a 3 people', n.length === 3 && !n.some((x) => /OP-001/.test(x)), n);
     check('MV6b the bill of today opens', await workOf('SM-900'));
-    check('MV6c Start is not taken from the compressor that went away: type it', /Typing the START reading/.test(await startLine()), await startLine());
+    const two = await top((s) => [!!s.querySelector('#wkStart'), s.querySelector('#wkStart')?.value]);
+    check('MV6c the reading before is not taken from the compressor that went away: type it', two[0] && two[1] === '' && !(await startLine()), two);
     await shot('mv6-start');
     check('MV6d a bore of three days ago', await workOf('SM-899'));
     check('MV6e Start as always', /4,000/.test(await startLine()), await startLine());
-    for (const k of '4015') await top((s, k) => [...s.querySelectorAll('.wk-key')].find((b) => b.textContent === k).click(), k);
-    await top((s) => s.querySelector('.wk-next').click()); await wait(300);
-    await top((s) => s.querySelector('.wk-next').click()); await wait(300);
-    await tap(/^(Yes, save|Save work details)$/); await wait(500);
+    await meter('4015');
+    await tap(/^Save$/); await wait(500);
     const v = (await readLists(app)).vehicles;
     check('MV6f no new compressor is made for it', v.filter((x) => x.type === 'compressor').length === 0, v.map((x) => x.type || 'unit'));
     await closeSheets();

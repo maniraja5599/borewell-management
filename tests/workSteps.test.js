@@ -1,7 +1,7 @@
 // Work details steps, gate and compressor page (owner 20 Dec 2026, picks 1A–5).
-import { describe, it, expect } from 'vitest';
-import { cleanWork, avgSpeed, teamPresent } from '../src/features/work/workMath.js';
-import { gateOn, skipWho, maySkip, gateBill, SKIP_PROBLEMS } from '../src/features/work/workGate.js';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { cleanWork, avgSpeed, meterText, boresLeft, operatorStats } from '../src/features/work/workMath.js';
+import { gateOn, skipWho, maySkip, gateBill, SKIP_PROBLEMS, neverFilled, notForMe, pendingGate } from '../src/features/work/workGate.js';
 import { compressorAlerts } from '../src/features/units/compressorPage.js';
 import { DIESEL_PER_HR, dieselFor } from '../src/features/stock/dieselRate.js';
 import { makeVehicle, setService, servicesOf } from '../src/features/units/unitMath.js';
@@ -53,6 +53,100 @@ describe('gateBill', () => {
     });
 });
 
+describe('asked once, never forced (owner, 25 Dec 2026)', () => {
+    const phone = (kv) => vi.stubGlobal('localStorage', { getItem: (k) => kv[k] ?? null, setItem: (k, v) => { kv[k] = String(v); }, removeItem: (k) => { delete kv[k]; } });
+    afterEach(() => vi.unstubAllGlobals());
+    const FROM = { drillrig_workgate_from: '2026-12-20T00:00:00.000Z' };
+    const fresh = [final('1', '2026-12-20T09:00:00Z')];
+    const used = [final('0', '2026-12-20T05:00:00Z', { work: { compEnd: 10 } }), ...fresh];
+    it('nobody filled any: deleted bills do not count', () => {
+        expect(neverFilled(fresh)).toBe(true);
+        expect(neverFilled(used)).toBe(false);
+        expect(neverFilled([final('1', '2026-12-20T09:00:00Z', { deleted: true, work: { compEnd: 1 } })])).toBe(true);
+        expect(neverFilled(null)).toBe(true);
+    });
+    it('the first new bill asks; after any answer it never stops one, until they filled one bill', () => {
+        phone({ ...FROM });
+        expect(pendingGate({ brand: {}, history: fresh })?.id).toBe('1');
+        for (const said of ['yes', 'no', 'later']) {
+            phone({ ...FROM, drillrig_work_intro: said });
+            expect(pendingGate({ brand: {}, history: fresh })).toBe(null);
+            expect(pendingGate({ brand: {}, history: used })?.id).toBe('1');
+        }
+    });
+    it('the owner switched the rule on: it stops from the first bill; off: never', () => {
+        phone({ ...FROM, drillrig_work_intro: 'no' });
+        expect(pendingGate({ brand: { workGate: true }, history: fresh })?.id).toBe('1');
+        expect(pendingGate({ brand: { workGate: false }, history: used })).toBe(null);
+    });
+    it('Not for me: no reminder either; whoever filled some keeps it', () => {
+        phone({ ...FROM, drillrig_work_intro: 'no' });
+        expect(notForMe({ brand: {}, history: fresh })).toBe(true);
+        expect(notForMe({ brand: {}, history: used })).toBe(false);
+        phone({ ...FROM, drillrig_work_intro: 'later' });
+        expect(notForMe({ brand: {}, history: fresh })).toBe(false);
+        expect(notForMe({ brand: { workGate: false }, history: fresh })).toBe(true);
+    });
+});
+
+describe('what each operator drilled (owner, 25 Dec 2026)', () => {
+    const b = (id, day, ft, op, hrs, extra = {}, snap = {}) => ({ id, billDate: day, snapshot: { docType: 'INVOICE', totalDepth: ft, ...snap }, work: { operatorId: op, helperIds: ['h1'], compStart: 100, compEnd: hrs === null ? null : 100 + hrs }, ...extra });
+    const list = [b('1', '2026-12-01', 600, 'a', 6), b('2', '2026-12-05', 400, 'a', 4), b('3', '2026-12-06', 300, 'b', 5), b('4', '2026-11-30', 900, 'a', 9)];
+    it('feet, bores, hours and the average of a month; helpers get none', () => {
+        const s = operatorStats(list, { month: '2026-12' });
+        expect([...s.keys()]).toEqual(['a', 'b']);
+        expect(s.get('a')).toEqual({ bores: 2, feet: 1000, hours: 10, perHr: 100, days: 2, ids: ['1', '2'] });
+        expect(s.get('b').perHr).toBe(60);
+        expect(operatorStats(list).get('a').feet).toBe(1900);
+        expect(operatorStats(list, { month: '2026-12', exceptId: '1' }).get('a').feet).toBe(400);
+    });
+    it('a bore without the hour meter counts its feet, not the average', () => {
+        const s = operatorStats([b('1', '2026-12-01', 600, 'a', 6), b('2', '2026-12-02', 500, 'a', null)]).get('a');
+        expect([s.feet, s.hours, s.perHr]).toEqual([1100, 6, 100]);
+        expect(operatorStats([b('2', '2026-12-02', 500, 'a', null)]).get('a').perHr).toBe(null);
+    });
+    it('re-bore: new feet only; deleted bills and bills without an operator do not count; old second operator does', () => {
+        expect(operatorStats([b('1', '2026-12-01', 600, 'a', 2, {}, { drillingType: 'repair', oldBoreDepth: 400 })]).get('a').feet).toBe(200);
+        expect(operatorStats([b('1', '2026-12-01', 600, 'a', 6, { deleted: true }), b('2', '2026-12-01', 600, '', 6), { id: '3' }, null]).size).toBe(0);
+        const two = b('1', '2026-12-01', 600, 'a', 6); two.work.operator2Id = 'c';
+        expect(operatorStats([two]).get('c').feet).toBe(600);
+        expect(operatorStats(null).size).toBe(0);
+    });
+});
+
+describe('hour meter box', () => {
+    it('digits and one decimal; a copied reading is fine', () => {
+        expect(meterText('4,188.55')).toBe('4188.5');
+        expect(meterText('4188.')).toBe('4188.');
+        expect(meterText('.5')).toBe('0.5');
+        expect(meterText('0042')).toBe('42');
+        expect(meterText('0')).toBe('0');
+        expect(meterText('12.3.4')).toBe('12.3');
+        expect(meterText('abc')).toBe('');
+        expect(meterText(null)).toBe('');
+        expect(meterText('123456789')).toBe('1234567');
+    });
+});
+
+describe('how many more bores a bit is good for', () => {
+    const at = (...x) => x.map(([ft, mm]) => ({ ft, mm }));
+    it('from its own bores only: 2,000 ft took 2 mm, 3 mm left = 3,000 ft = 6 bores of 500 ft', () => {
+        expect(boresLeft(at([500, 164.5], [500, 164], [500, 163.5], [500, 163]), { newMm: 165, warnMm: 160 })).toBe(6);
+    });
+    it('bought used (no new size): counted from its first measured size', () => {
+        expect(boresLeft(at([500, 164], [500, 163], [500, 162]), { warnMm: 160 })).toBe(2);
+    });
+    it('says nothing when it does not know: no size, too little drilled, no wear, past the size, too far', () => {
+        expect(boresLeft([], { newMm: 165, warnMm: 160 })).toBe(null);
+        expect(boresLeft(undefined, { newMm: 165, warnMm: 160 })).toBe(null);
+        expect(boresLeft(at([500, null]), { newMm: 165, warnMm: 160 })).toBe(null);
+        expect(boresLeft(at([300, 163]), { newMm: 165, warnMm: 160 })).toBe(null);
+        expect(boresLeft(at([500, 165]), { newMm: 165, warnMm: 160 })).toBe(null);
+        expect(boresLeft(at([500, 160]), { newMm: 165, warnMm: 160 })).toBe(null);
+        expect(boresLeft(at([5000, 164]), { newMm: 165, warnMm: 140 })).toBe(null);
+    });
+});
+
 describe('team (owner pick 5)', () => {
     it('cleanWork keeps helpers, never the operator twice', () => {
         const w = cleanWork({ operatorId: 'a', helperIds: ['b', 'a', 'b', 'c', ''] });
@@ -61,11 +155,6 @@ describe('team (owner pick 5)', () => {
     });
     it('helpers alone are still work details', () => {
         expect(cleanWork({ helperIds: ['b'] })?.helperIds).toEqual(['b']);
-    });
-    it('teamPresent: people not marked that day and not left', () => {
-        const workers = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', status: 'left' }];
-        const att = [{ workerId: 'b', date: '2026-12-20', status: 'absent' }, { workerId: 'a', date: '2026-12-19', status: 'present' }];
-        expect(teamPresent(workers, att, ['a', 'b', 'c', 'a'], '2026-12-20').map((w) => w.id)).toEqual(['a']);
     });
 });
 

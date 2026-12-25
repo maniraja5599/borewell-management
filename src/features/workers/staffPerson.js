@@ -25,6 +25,9 @@ import { refreshStaffApp } from './staffAppStore.js';
 import { askDeleteEntry } from '../cash/cashUI.js';
 import { LOCAL_HOLDER, inr } from '../cash/cashMath.js';
 import { shortDate } from '../tools/toolsMath.js';
+import { operatorStats } from '../work/workMath.js';
+import { openOperator, operatorWords } from '../work/operators.js';
+import { lineBox, lineRow } from '../../ui/lineRow.js';
 
 const readAttendance = () => storage.getList(STORAGE_KEYS.attendance) || [];
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -144,6 +147,7 @@ export function openStaffPerson(app, workerId) {
             appLine(app, w),
             periodLine(month ? monthName(month) : 'All months', 'Change month', () => changeMonth(all)),
             totals([['Earned', inr(t.earned), 'ok'], ['Given', inr(t.given), 'owe'], ['Days', halfDays(t.days)]]),
+            drilled(w),
             ledgerList(lines, row, { empty: all.lines.length ? 'Nothing in this month. Tap Change month to see the others.' : 'Nothing yet. Mark attendance or give an advance and it shows here.' }),
             footActs([
                 { text: 'Attendance', onclick: () => openStaffDays(app, workerId) },
@@ -152,6 +156,14 @@ export function openStaffPerson(app, workerId) {
             ])
         ].filter(Boolean));
         paintIcons();
+    }
+
+    /** What they drilled as the operator, for the month on the page (owner, 25 Dec 2026). */
+    function drilled(w) {
+        const every = operatorStats(app.history || []).get(w.id);
+        if (!every && (w.type || 'operator') !== 'operator') return null;
+        const s = month ? operatorStats(app.history || [], { month }).get(w.id) : every;
+        return lineBox([lineRow({ art: 'trending-up', title: 'Drilled', sub: operatorWords(s, month ? (month === todayYmd().slice(0, 7) ? 'this month' : `in ${monthName(month)}`) : 'in all'), cls: 'sp-drilled', onclick: every ? () => openOperator(app, w.id, { month }) : null })]);
     }
 
     function share(w, balance, lines) {

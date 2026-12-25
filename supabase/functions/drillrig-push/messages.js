@@ -45,7 +45,7 @@ export function askLine(kind, info = {}) {
 export const ASK_PIC = { skip_work: 'clipboard-list', pay_edit: 'wallet', pay_remove: 'wallet', bill_delete: 'trash-2', discount: 'calculator', bill_change: 'file-text' };
 /** Every picture a message can have: public/msg/<name>.png (scripts/message-pictures.mjs). The phone's own reminders bring theirs in `art`. */
 export const MESSAGE_PICS = ['receipt', 'coins', 'users', 'key', 'wallet', 'clipboard-list', 'trash-2', 'calculator', 'file-text', 'play-store', 'bar-chart-3', 'trending-up', 'bell', 'gift', 'wrench', 'sparkles', 'headphones',
-    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel'];
+    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check'];
 const TICKET_PIC = { problem: 'wrench', idea: 'sparkles', question: 'headphones' };
 const open = (t) => [{ a: 'open', t }];
 
@@ -130,6 +130,13 @@ export function joinAlerts(rows, max = 3) {
 
 // ── Once a day: the reminders (the phone's own list, see phoneReminders.js collectItems) ──
 const KIND_PIC = { papers: 'file-text', service: 'wrench', emi: 'landmark', payments: 'indian-rupee', stock: 'cylinder', readings: 'gauge', storage: 'database-backup' };
+/** "Mark today's attendance" (25 Dec 2026): an item with its own hour. marked = how many of its people have a mark today; nobody left = no message. */
+export function attendMessage(item, marked) {
+    const all = Array.isArray(item?.ids) ? item.ids.length : 0;
+    const left = all - Math.max(0, Number(marked) || 0);
+    if (!all || left <= 0) return null;
+    return { title: 'Mark today\'s attendance', body: left === all ? (all === 1 ? 'Not marked yet.' : 'Nobody is marked yet.') : `${left} of ${all} not marked yet.`, url: './?reminders=1&card=attendance', tag: 'attendance', pic: 'calendar-check', acts: open('Mark now') };
+}
 const daysTo = (ymd, today) => Math.round((Date.parse(`${ymd}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
 const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 const lateBy = (n) => `${-n} day${n === -1 ? '' : 's'}`;

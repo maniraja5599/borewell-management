@@ -82,24 +82,26 @@ export const HELP_TOPICS = [
     },
     {
         id: 'work', group: 'bill', icon: 'clipboard-list', title: 'Work details: hour meter, team, bit',
-        short: 'For you and your managers. 3 short steps. Never on the customer\'s bill.',
+        short: 'For you and your managers. About 10 seconds a bore. Never on the customer\'s bill.',
         steps: [
-            'Save a Final Bill, then tap Add work details (or Fill in Work log).',
-            'Hour meter now? Type the compressor close reading.',
-            'Who worked today? Tap a name to untick. They get Present for that day.',
-            'Bit and hammer: check the bit size with − / +.',
-            'Tap Save work details.'
+            'Save a Final Bill, then tap Add work details (or tap the bill in Work log).',
+            'Hour meter now: type the compressor reading after the bore.',
+            'Look at the rest: the operator, the bit and the hammer are there already.',
+            'Something else today? Tap Change next to it and choose.',
+            'Tap Save. You see feet per hour and the diesel of this bore.'
         ],
         more: [
-            'The start reading is the last close of this rig; only the owner changes it. You see hours and ft/hr: green from 80, orange 60 to 79, red under 60. Details › opens the Compressor page.',
-            '+ Add adds staff. Change opens the bit list, biggest size first; Add new bit adds one.',
+            'The reading before the bore is the last one of this rig; only the owner changes it. Feet per hour: green from 80, orange 60 to 79, red under 60. Details › opens the Compressor page.',
+            'One operator for each bore: the feet and the feet per hour count for that person. Add operator adds a new one, None of them leaves it empty. Everybody\'s attendance is separate: Menu → Staff → Mark today.',
+            'Work log → Operators: feet, bores and average feet per hour of each operator, for a month or all.',
+            'Bit size: check it with − / + on the bit\'s page. Change opens the bit list, biggest size first; Add new bit adds one.',
             'Bit changed in the middle? Tap + Bit changed in this bore and type the depth: each one gets its own feet.',
             'After saving, Needs attention shows compressor service, a bit at your size or a hammer past its feet.',
-            'Menu → Team → Rules → Work details before next bill (On at first): a new bill waits until the last bore has work details. Choose Who can skip there.'
+            'Menu → Team → Rules → Work details before next bill: the last bore\'s details open before a new bill. Choose Who can skip there. If you never used it, DrillRig asks you once; Not for me turns it off.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
-        ui: ['Add work details', 'Hour meter now?', 'Who worked today?', 'Bit and hammer', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Add new bit', 'Save work details', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Work log'],
-        go: 'history', words: 'work details hour meter rpm compressor hours operator helper team present attendance bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
+        ui: ['Add work details', 'Hour meter now', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Add new bit', 'Save without the hour meter', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
+        go: 'history', words: 'work details hour meter rpm compressor hours operator average feet who drilled helper team bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
     },
     {
         id: 'work-report', group: 'bill', icon: 'file-text', title: 'Work report (like a bill)',
@@ -187,12 +189,13 @@ export const HELP_TOPICS = [
         more: [
             'Pay per day or per month, mobile, address, Aadhaar and licence are optional.',
             'All present marks everyone at once.',
+            'Attendance reminder: choose the time. It comes every day at that time, only when somebody is not marked. With Phone alerts on it also comes as a phone message.',
             'Wrong advance or wages? The owner taps that line in Account, then Delete.',
             'Share as picture sends the account on WhatsApp.'
         ],
         example: 'Kumar ₹900 a day takes ₹5,000 advance. Kumar works 3 days = ₹2,700, so Advance left ₹2,300. Monthly ₹15,000: 2 days absent in a 30-day month = ₹14,000.',
-        ui: ['Staff', 'Add staff', 'Mark today', 'All present', 'Give advance', 'Pay wages', 'Account', 'Advance left', 'Share as picture', 'Per month'],
-        go: 'page:Staff', words: 'staff worker workers attendance present absent half day wages salary monthly advance coolie labour operator driver helper payroll aadhaar licence address reference passbook account'
+        ui: ['Staff', 'Add staff', 'Mark today', 'All present', 'Attendance reminder', 'Give advance', 'Pay wages', 'Account', 'Advance left', 'Share as picture', 'Per month'],
+        go: 'page:Staff', words: 'staff worker workers attendance remind reminder time present absent half day wages salary monthly advance coolie labour operator driver helper payroll aadhaar licence address reference passbook account'
     },
     {
         id: 'expenses', group: 'money', icon: 'wallet', title: 'Expenses of the day',

@@ -1,21 +1,23 @@
 // "Fill work details before the next bill" (owner 20 Dec 2026, canvas "Work details" G1; picks 3 + 4):
 // ON by default, the owner turns it off in Team (brand.workGate). When someone who fills work
-// details opens a NEW bill and the last Final Bill on this rig has none, "One thing first" shows:
-// Fill now (the steps open; "+ New Bill" there goes on to the new bill) or, when the owner allows it
-// (brand.workSkip: 'owner' default | 'all' | 'none'), Skip this time — which first says what goes
-// wrong. Only bills made after this phone got the feature can stop a new bill, so nobody is blocked
+// details opens a NEW bill and the last Final Bill on this rig has none, its work details open, ready to
+// save (canvas "Work details after a bore", owner 25 Dec 2026); or, when the owner allows it
+// (brand.workSkip: 'owner' default | 'all' | 'none'), Skip this time, which first says what goes
+// wrong. A business that never filled any is asked once, never forced: what they get, Try it / Not for me.
+// Only bills made after this phone got the feature can stop a new bill, so nobody is blocked
 // by an old bill. Saved bills are never changed: a skip is kept on this phone only.
 import { isOwnerOrLocal, getCurrentRig } from '../../cloud/access.js';
 import { multiRig, billRigId } from '../team/rigFilter.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
-import { icon, paintIcons } from '../../ui/icon.js';
-import { slot3d } from '../../ui/icons3d.js';
+import { lineBox, lineRow } from '../../ui/lineRow.js';
+import { STORAGE_KEYS } from '../../data/storage.js';
 import { openWorkPage, canWork, takesWork } from './workPage.js';
 import { isAgent } from '../hire/hireStore.js';
 import { askOwner, canAsk, onAllowed } from '../approvals/approvals.js';
 
 const FROM_KEY = 'drillrig_workgate_from';
 const SKIP_KEY = 'drillrig_work_skipped';
+const INTRO_KEY = 'drillrig_work_intro'; // yes | no | later: this phone was asked once
 export const SKIP_WHO = ['owner', 'all', 'none'];
 
 export const gateOn = (brand) => brand?.workGate !== false;
@@ -27,7 +29,7 @@ export const maySkip = (brand, owner) => { const w = skipWho(brand); return w ==
 export const SKIP_PROBLEMS = [
     'Compressor hours stop here, so service reminders come late.',
     'Bit and hammer feet for this bore are not counted.',
-    'The team does not get Present for this bore.',
+    'This bore\'s feet do not count for its operator.',
     'This bore is missing in Work log speed and reports.'
 ];
 
@@ -58,66 +60,86 @@ function gateFrom() {
     } catch { return new Date().toISOString(); }
 }
 
+const introAnswer = () => { try { return localStorage.getItem(INTRO_KEY) || ''; } catch { return ''; } };
+const answerIntro = (v) => { try { localStorage.setItem(INTRO_KEY, v); } catch { /* ignore */ } };
+/** Nobody here filled work details on any bill yet. */
+export const neverFilled = (bills) => !(bills || []).some((b) => b && !b.deleted && b.work);
+/** They said Not for me (or the owner turned it off) and never filled any: no reminder of it either. */
+export const notForMe = (app) => neverFilled(app?.history) && (!gateOn(app?.brand) || introAnswer() === 'no');
+
 /** The bill stopping a new bill on this phone right now, or null. */
 export function pendingGate(app) {
     if (!gateOn(app?.brand) || !canWork() || isAgent(app)) return null;
     const rig = multiRig() ? getCurrentRig()?.id : null;
+    // Asked once and never tried it: nothing stops a new bill, unless the owner switched the rule on in Team.
+    if (app.brand?.workGate !== true && introAnswer() && neverFilled(app.history)) return null;
     return gateBill(app?.history || [], { from: gateFrom(), skipped: readSkipped(), onRig: (b) => !rig || billRigId(b) === rig });
 }
 
 let openGate = null;
+const ENTRY = [
+    ['trending-up', 'Feet per hour', 'Which bore was slow, and why'],
+    ['fuel', 'Diesel for each bore', 'Litres and rupees, worked out for you'],
+    ['drill', 'Bit life', 'A message before the bit gets too small'],
+    ['hammer', 'Hammer life', 'How many feet it has run'],
+    ['worker-operator', 'Each operator', 'Feet drilled and average feet per hour']
+];
+/** The first time only: what they get for it. Closing it goes on to the new bill, and it does not ask again. */
+function showIntro(app, bill) {
+    const owner = isOwnerOrLocal();
+    let answer = 'later';
+    const sheet = openSheet({ title: 'What each bore costs', sub: 'About 10 seconds a bore. Never on the customer’s bill', ic: 'clipboard-list', onClose: () => { openGate = null; answerIntro(answer); if (answer === 'yes') showFill(app, bill); } });
+    openGate = sheet;
+    sheet.body.closest('.tt-sheet')?.classList.add('is-wk');
+    sheet.body.append(
+        lineBox(ENTRY.map(([art, title, sub]) => lineRow({ art, title, sub })), 'wg-gets'),
+        el('div', { class: 'wg-acts' }, [
+            btn('Try it on the last bore', { kind: 'pri', cls: 'tt-wide wg-fill', onclick: () => { answer = 'yes'; sheet.close(); } }),
+            btn('Not for me', { cls: 'tt-wide wg-no', onclick: () => {
+                answer = 'no';
+                if (owner) { app.brand.workGate = false; app.saveToStorage(STORAGE_KEYS.brand, app.brand); }
+                sheet.close();
+            } })
+        ]),
+        el('p', { class: 'wg-mini', text: owner ? 'You can turn it on later in Menu, Team.' : 'You can still add it on a saved bill.' })
+    );
+    return sheet;
+}
+
+/** What goes wrong, before a skip counts (owner pick 4, 20 Dec 2026). */
+function askSkip(onSkip) {
+    const sheet = openSheet({ title: 'If you skip', sub: 'You can still fill it later from Work log', ic: 'clipboard-list' });
+    sheet.body.append(
+        el('ul', { class: 'wg-list' }, SKIP_PROBLEMS.map((t) => el('li', { text: t }))),
+        el('div', { class: 'wg-acts' }, [
+            btn('Go back and fill it', { kind: 'pri', cls: 'tt-wide', onclick: () => sheet.close() }),
+            btn('Skip anyway', { kind: 'danger', cls: 'tt-wide wg-skip', onclick: () => { sheet.close(); onSkip(); } })
+        ])
+    );
+}
+
+/** The last bore's work details, with Skip this time under Save. */
+function showFill(app, bill) {
+    let passed = false;
+    const owner = isOwnerOrLocal();
+    const pass = (msg) => { addSkipped(bill.id); passed = true; openGate?.close(); app.showToast?.(msg); };
+    const may = maySkip(app.brand, owner);
+    const ask = !may && skipWho(app.brand) === 'owner' && canAsk(app, 'skip_work');
+    const skip = may ? { text: 'Skip this time', go: () => askSkip(() => pass(`#${bill.billNo || ''} skipped. It stays in Work log.`)) }
+        : ask ? { text: 'Ask the owner to skip', go: () => askOwner(app, { kind: 'skip_work', bill: bill.id, info: { billNo: bill.billNo, cust: bill.custName }, onYes: () => pass(`✅ Owner said yes. #${bill.billNo || ''} skipped. Make the new bill.`) }) }
+            : { note: owner ? 'Skipping is off (Team › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' };
+    openGate = openWorkPage(app, bill.id, {
+        title: `Last bore: ${(Number(bill.snapshot?.totalDepth) || 0).toLocaleString('en-IN')} ft`, skip,
+        onNewBill: () => { passed = true; app.startNewBill?.({ fresh: true }); },
+        // Closed with nothing saved: back to the bills, the new one still waits.
+        onClose: () => { openGate = null; if (!passed && !app.isBillFormInProgress?.() && pendingGate(app)) app.switchTab?.('tab-history'); }
+    });
+    return openGate;
+}
+
 export function showGate(app, bill) {
     if (openGate) return openGate;
-    let resolved = false;
-    let asking = false;
-    const sheet = openSheet({
-        title: 'One thing first', sub: 'Work details', ic: 'clipboard-list',
-        onClose: () => { openGate = null; if (!resolved) backToBills(); }
-    });
-    openGate = sheet;
-    const owner = isOwnerOrLocal();
-    const skip = maySkip(app.brand, owner);
-    const ask = !skip && skipWho(app.brand) === 'owner' && canAsk(app, 'skip_work');
-    const day = String(bill.billDate || bill.createdAt || '').slice(0, 10).split('-').reverse().slice(0, 2).join('/');
-    function backToBills() {
-        if (!app.isBillFormInProgress?.() && pendingGate(app)) app.switchTab?.('tab-history');
-    }
-    function fill() {
-        resolved = true;
-        sheet.close();
-        openWorkPage(app, bill.id, {
-            onNewBill: () => app.startNewBill?.({ fresh: true }),
-            onClose: () => backToBills()
-        });
-    }
-    function render() {
-        sheet.body.replaceChildren(...(asking ? [
-            el('div', { class: 'wg-top' }, [el('span', { class: 'wg-ic is-warn' }, [icon('triangle-alert')]), el('strong', { class: 'wg-h', text: 'If you skip' })]),
-            el('ul', { class: 'wg-list' }, SKIP_PROBLEMS.map((t) => el('li', { text: t }))),
-            el('p', { class: 'wg-sub', text: 'You can still fill it later from Work log.' }),
-            el('div', { class: 'wg-acts' }, [
-                btn('Fill now', { kind: 'pri', ic: 'check', cls: 'tt-wide', onclick: fill }),
-                btn('Skip anyway', { kind: 'danger', cls: 'tt-wide wg-skip', onclick: () => { addSkipped(bill.id); resolved = true; sheet.close(); app.showToast?.(`#${bill.billNo || ''} skipped. It stays in Work log.`); } })
-            ])
-        ] : [
-            el('div', { class: 'wg-top' }, [slot3d('wg-art', 'clipboard-list', 72) || el('span', { class: 'wg-ic' }, [icon('clipboard-list')]),
-                el('strong', { class: 'wg-h', text: 'Fill the work details first' }),
-                el('p', { class: 'wg-sub' }, [el('span', { text: 'Last bill ' }), el('b', { text: `#${bill.billNo || ''} · ${bill.custName || 'Customer'}` }), el('span', { text: ` (${day}) has no work details.` })]),
-                el('p', { class: 'wg-mini', text: 'Takes about 20 seconds.' })]),
-            el('div', { class: 'wg-acts' }, [
-                btn('Fill now', { kind: 'pri', ic: 'clipboard-list', cls: 'tt-wide wg-fill', onclick: fill }),
-                skip ? btn('Skip this time', { cls: 'tt-wide wg-later', onclick: () => { asking = true; render(); } }) : null,
-                ask ? btn('Ask the owner to skip', { cls: 'tt-wide wg-ask', onclick: () => askOwner(app, {
-                    kind: 'skip_work', bill: bill.id, info: { billNo: bill.billNo, cust: bill.custName },
-                    onYes: () => { addSkipped(bill.id); resolved = true; sheet.close(); app.showToast?.(`✅ Owner said yes. #${bill.billNo || ''} skipped. Make the new bill.`); }
-                }) }) : null
-            ].filter(Boolean)),
-            skip || ask ? null : el('p', { class: 'wg-mini', text: owner ? 'Skipping is off (Team › Rules).' : skipWho(app.brand) === 'none' ? 'Your owner turned this on for everyone.' : 'Your owner turned this on. Only the owner can skip.' })
-        ]).filter(Boolean));
-        paintIcons();
-    }
-    render();
-    return sheet;
+    return app.brand?.workGate !== true && neverFilled(app.history) && !introAnswer() ? showIntro(app, bill) : showFill(app, bill);
 }
 
 export function initWorkGate(app) {

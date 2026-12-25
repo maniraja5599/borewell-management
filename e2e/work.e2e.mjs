@@ -1,30 +1,27 @@
-// Work details after a bill, in 3 steps (owner pick A "steps", 20 Dec 2026; answers 1A–5):
-//   1 Hour meter now?  keypad; Start = last close; hours + ft/hr of NEW drilling; compressor warnings
-//   2 Who worked today? everyone ticked (Present on the bill's day), operator among them, + Add
-//   3 Bit and hammer: size − / +, bars, Change = the list, + Bit changed in this bore
-//   Saved: Needs attention + "+ New Bill". Gate: work details before the next bill (Team & Rigs).
+// Work details after a bill: one page, ready to save (canvas "Work details after a bore", owner 25 Dec 2026):
+//   the hour meter is the only thing to type; people, bit and hammer of last time are there, Change opens one page each.
+//   Saved: the bore in numbers + "Make the new bill". Before a new bill: the last bore opens; the first time a question.
 // Saved on the bill, never on the customer's bill; Bills → Reminders "N bills need work details".
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/work.e2e.mjs                                (in another)
 import { startHarness, wait } from './harness.mjs';
 
-const { p, OUT, check, app, typeInto, clickId, step, freshCompany, finish } = await startHarness('work');
+const { p, OUT, check, app, typeInto, clickId, step, freshCompany, finish, popupProblems } = await startHarness('work');
 const pad = (n) => String(n).padStart(2, '0');
 const d = new Date();
 const T = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const top = () => app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return s ? { title: s.querySelector('h2')?.textContent, txt: s.innerText, checked: [...s.querySelectorAll('.wkp-chip input:checked')].map((i) => i.closest('.wkp-chip').innerText.split('\n')[0]), on: [...s.querySelectorAll('.wk-p.is-on strong')].map((x) => x.textContent) } : null; });
-/** Type on the hour meter keypad (clears first). */
-const meter = async (v) => {
-    await app((v) => {
-        const keys = [...document.querySelectorAll('.tt-sheet .wk-key')];
-        const k = (t) => keys.length && [...document.querySelectorAll('.tt-sheet .wk-key')].find((b) => b.textContent === t).click();
-        for (let i = 0; i < 12; i++) k('⌫');
-        for (const ch of String(v)) k(ch);
-    }, v);
-    await wait(120);
+/** Type the hour meter ("wkStart" = the reading before the bore). */
+const meter = async (v, id = 'wkClose') => {
+    await app(([v, id]) => { const i = document.getElementById(id); i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); }, [v, id]);
+    await wait(60);
 };
+/** The row of the page: people | bit | hammer. */
+const row = (k) => app((k) => document.querySelector(`.tt-sheet.is-wk .wk-known .is-${k}`)?.innerText.replace(/\s+/g, ' ') || '', k);
+const change = async (k) => { await app((k) => document.querySelector(`.tt-sheet.is-wk .wk-known .is-${k} .wk-chg`).click(), k); await wait(250); };
+const done = async () => { await app(() => document.querySelector('.tt-sheet.is-wk .wk-ok').click()); await wait(200); };
+const save = async () => { const ok = await app(() => { const b = document.querySelector('.tt-sheet.is-wk .wk-save'); b?.click(); return !!b && !b.disabled; }); await wait(500); return ok; };
 const res = () => app(() => { const r = document.querySelector('.tt-sheet .wk-res'); return r ? { t: r.innerText.replace(/\s+/g, ' '), c: r.className, s: r.dataset.speed || '', bg: getComputedStyle(r).backgroundColor } : null; });
-const next = async () => { await app(() => [...document.querySelectorAll('.tt-sheet .wk-next')].pop().click()); await wait(250); };
 const btnText = (re) => app((src) => { const b = [...document.querySelectorAll('.tt-sheet .tt-btn')].find((x) => new RegExp(src).test(x.innerText)); if (b) b.click(); return !!b; }, re.source);
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 
@@ -62,54 +59,71 @@ await step('W1 save a final bill → "Add work details" under the share buttons'
     const r = await app(() => { const b = document.getElementById('workAfterSave'); return { shown: !!b && !b.hidden && b.offsetParent !== null, txt: b?.innerText || '', saved: window.boreBillApp.history.length }; });
     check('W1 save a final bill → "Add work details" under the share buttons', r.shown && /Add work details/.test(r.txt) && /Compressor hours · operator · bit · hammer/.test(r.txt) && r.saved === 2, r);
 });
-await step('W2 step 1: compressor picture, Hour meter now?, Started at 1,248.5', async () => {
+await step('W2 the page: hour meter asked, the rest is there already', async () => {
     await app(() => document.getElementById('workAfterSave').click()); await wait(500);
     const s = await top();
-    const r = await app(() => ({ art: !!document.querySelector('.tt-sheet .wk-comp svg'), keys: document.querySelectorAll('.tt-sheet .wk-key').length, big: document.querySelector('.tt-sheet .wk-big')?.textContent, head: !!document.querySelector('.tt-sheet .tt-head-save') }));
-    check('W2 step 1: "Step 1 of 3", compressor art, keypad, Started at 1,248.5, 600 ft new drilling', s.title === 'Work details' && /Step 1 of 3/i.test(s.txt) && /Hour meter now\?/.test(s.txt) && /Started at 1,248\.5/.test(s.txt) && /600 ft new drilling/.test(s.txt)
-        && r.art && r.keys === 12 && r.big === '0.0' && !r.head, { r, t: s.txt.slice(0, 300) });
-    await p.screenshot({ path: `${OUT}/w2-step1.png` });
+    const r = await app(() => ({ art: !!document.querySelector('.tt-sheet .wk-comp svg'), boxes: document.querySelectorAll('.tt-sheet .wk-meter').length, v: document.getElementById('wkClose')?.value, focus: document.activeElement?.id, save: document.querySelector('.tt-sheet .wk-save')?.innerText.trim() }));
+    check('W2a one box "Hour meter now", "It was 1,248.5 before this bore"; no keyboard by itself; no steps', s.title === 'Work details' && /Hour meter now/.test(s.txt) && /It was 1,248\.5 before this bore/.test(s.txt) && !/Step \d/i.test(s.txt)
+        && r.art && r.boxes === 1 && r.v === '' && r.focus !== 'wkClose' && r.save === 'Save without the hour meter', { r, t: s.txt.slice(0, 400) });
+    const rows = [await row('people'), await row('bit'), await row('hammer')];
+    check('W2b ready: Kumar (Selvam drilled last, they take turns), bit KB-1031 165 mm, hammer Mission, same as last time', /^Kumar .*this month.* Change$/.test(rows[0]) && rows[1] === 'Bit KB-1031, 165 mm Same bit as last time Change' && rows[2] === 'Hammer 6.5″ Mission No. 7 Same hammer as last time Change', rows);
+    await p.screenshot({ path: `${OUT}/w2-page.png` });
 });
-await step('W3 keypad 1254.5 → 6 hrs · 100 ft/hr; less than start → red, Next off', async () => {
+await step('W3 1254.5 → 6 hrs · 100 ft/hr; less than before → red, Save off', async () => {
     await meter('1254.5');
     let r = await res();
-    check('W3a 600 ft in 6 hrs = 100 ft/hr', /6 hrs · 100 ft\/hr/.test(r?.t), r);
+    check('W3a 600 ft in 6 hrs = 100 ft/hr; the button says Save', /6 hrs · 100 ft\/hr/.test(r?.t) && (await app(() => document.querySelector('.tt-sheet .wk-save').innerText.trim())) === 'Save', r);
     // Only the colour changes (owner, 25 Dec 2026): 80 and more green, 60 to 79 orange, under 60 red
     const tones = []; for (const v of ['1256', '1256.1', '1258.5', '1258.7', '1254.5']) { await meter(v); const x = await res(); tones.push([x.t, x.s, x.bg]); }
     check('W3a2 80 green, 79 orange, 60 orange, 59 red, 100 green again; three colours, same words', tones.map((x) => x[1]).join() === 'good,slow,slow,low,good' && new Set(tones.map((x) => x[2])).size === 3 && tones.every((x) => /^[\d.]+ hrs · \d+ ft\/hr$/.test(x[0].trim())), tones);
     await meter('1240');
     r = await res();
-    const dis = await app(() => document.querySelector('.tt-sheet .wk-next').disabled);
-    check('W3b close below start: red warning, Next is off', /less than start/.test(r?.t) && /is-bad/.test(r?.c) && dis === true, { r, dis });
-    await meter('1254.55'); // one decimal only → 1254.5
-    const big = await app(() => document.querySelector('.tt-sheet .wk-big').textContent);
-    check('W3c one decimal only', big === '1254.5', big);
-    await next();
+    const dis = await app(() => document.querySelector('.tt-sheet .wk-save').disabled);
+    check('W3b less than before: red, Save is off', /Less than before this bore/.test(r?.t) && /is-bad/.test(r?.c) && dis === true, { r, dis });
+    await meter('1,254.55'); // copied with a comma, one decimal only → 1254.5
+    const v = await app(() => document.getElementById('wkClose').value);
+    check('W3c comma out, one decimal only', v === '1254.5', v);
+    // The owner may correct the reading before the bore
+    await app(() => document.querySelector('.tt-sheet button.wk-startline').click()); await wait(150);
+    const two = await app(() => [document.getElementById('wkStart')?.value, document.getElementById('wkClose')?.value, document.activeElement?.id]);
+    await meter('1244.5', 'wkStart'); const ten = await res(); await meter('1248.5', 'wkStart');
+    check('W3d owner: tap the line, both boxes; 1244.5 → 10 hrs', two.join() === '1248.5,1254.5,wkStart' && /10 hrs · 60 ft\/hr/.test(ten?.t), { two, ten });
 });
-await step('W4 step 2: everyone ticked; + Add helper Raju; untick Kumar', async () => {
+await step('W4 only the operator is chosen; + Add operator', async () => {
+    await change('people');
     let s = await top();
-    const ops = await app(() => [...document.querySelectorAll('.tt-sheet .wk-chip')].map((c) => ({ n: c.textContent, on: c.classList.contains('is-on') })));
-    check('W4a "Who worked today?": Kumar + Selvam ticked; operator = Kumar: Selvam drilled the last bore, they take turns (owner, 23 Dec 2026)', /Who worked today\?/.test(s.txt) && s.on.includes('Kumar') && s.on.includes('Selvam') && ops.find((o) => o.on)?.n === 'Kumar', { on: s.on, ops });
-    await app(() => document.querySelector('.tt-sheet .wk-p.is-add').click()); await wait(250);
+    const o = await app(() => [...document.querySelectorAll('.tt-sheet .wk-op')].map((c) => `${c.querySelector('strong').textContent}:${c.getAttribute('aria-checked')}:${c.querySelector('small').textContent}`));
+    check('W4a operators only, each with their feet of the month: Kumar picked; no helper, no other workers, no word of attendance', o.length === 2 && /^Kumar:true:/.test(o[0]) && /^Selvam:false:300 ft this month/.test(o[1]) && /Who was the operator\?/.test(s.txt) && !/Present|ttendance|else worked/.test(s.txt) && !(await app(() => document.querySelector('.tt-sheet .wk-p'))), { o, t: s.txt });
+    await p.screenshot({ path: `${OUT}/w4-operator.png` });
+    await app(() => [...document.querySelectorAll('.tt-sheet .wk-op')][1].click()); await wait(250);
+    let r = await row('people'); const m = await app(() => document.getElementById('wkClose').value);
+    check('W4b one tap picks Selvam and goes back; the hour meter is kept', /^Selvam 300 ft this month.*Change$/.test(r) && m === '1254.5', { r, m });
+    await change('people');
+    await app(() => document.querySelector('.tt-sheet .wk-noop').click()); await wait(250);
+    r = await row('people');
+    check('W4c None of them: "Operator, Nobody chosen"', /^Operator Nobody chosen Choose$/.test(r), r);
+    await change('people');
+    check('W4c2 nobody picked: no "None of them"', await app(() => !document.querySelector('.tt-sheet .wk-noop') && !document.querySelector('.wk-op.is-on')));
+    await app(() => document.querySelector('.tt-sheet .wk-addop').click()); await wait(250);
     const form = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { title: s.querySelector('h2')?.textContent, type: s.querySelector('input[name="sfTypenew"]:checked')?.value }; });
-    check('W4b + Add opens the one "Add staff" form (Helper picked: the rig has operators)', form.title === 'Add staff' && form.type === 'helper', form);
+    check('W4d Add operator opens the one "Add staff" form, Operator picked', form.title === 'Add staff' && form.type === 'operator', form);
     await app(() => { for (const [id, v] of [['sfNamenew', 'Raju'], ['sfPhonenew', '9876543210']]) { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } });
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-btn.is-pri')].find((b) => /Add staff/.test(b.innerText)).click()); await wait(400);
-    s = await top();
-    check('W4c Raju added and ticked', s.title === 'Work details' && s.on.includes('Raju'), s.on);
-    await app(() => [...document.querySelectorAll('.tt-sheet .wk-p')].find((b) => /Kumar/.test(b.innerText)).click()); await wait(120);
-    s = await top();
-    const nx = await app(() => document.querySelector('.tt-sheet .wk-next').innerText);
-    check('W4d one tap unticks Kumar → "Next · 2 people"', !s.on.includes('Kumar') && /Next · 2 people/.test(nx), { on: s.on, nx });
-    await p.screenshot({ path: `${OUT}/w4-team.png` });
-    await next();
+    r = await row('people');
+    check('W4e Raju added, picked, back on the page', /^Raju No bores this month/.test(r) && (await top()).title === 'Work details', r);
+    await change('people'); await app(() => [...document.querySelectorAll('.tt-sheet .wk-op')].find((b) => /Selvam/.test(b.innerText)).click()); await wait(250);
 });
-await step('W5 step 3: same bit and hammer; bit size; hammer feet; changed bit; save', async () => {
+await step('W5 bit and hammer each on its own page; bit size; changed bit; save', async () => {
+    await change('hammer');
     let s = await top();
-    const art = await app(() => document.querySelectorAll('.tt-sheet .wt-h svg').length);
-    const bars = await app(() => ({ mm: [...document.querySelectorAll('.tt-sheet .is-bit .tp-mmbar small')].map((x) => x.textContent).join('-'), ham: document.querySelector('.tt-sheet .is-hammer .tp-bar i')?.style.width }));
-    check('W5a Bit KB-1031 with the 165-158 bar, Hammer Mission "900 ft run, 9,100 ft left of 10,000", same as the last bore', /Bit and hammer/.test(s.txt) && /KB-1031/.test(s.txt) && /6\.5″ Mission No\. 7/.test(s.txt) && /Same as the last bore/.test(s.txt) && /900 ft run/.test(s.txt) && /9,100 ft left of 10,000/.test(s.txt) && bars.mm === '165-158' && bars.ham === '9%' && art >= 2,
-        { art, bars, t: s.txt.slice(0, 400) });
+    const ham = await app(() => ({ w: document.querySelector('.tt-sheet .is-hammer .tp-bar i')?.style.width, bit: !!document.querySelector('.tt-sheet .wk-tool.is-bit') }));
+    check('W5a the hammer alone: "900 ft run, 9,100 ft left of 10,000", same as the last bore', /6\.5″ Mission No\. 7/.test(s.txt) && /Same as the last bore/.test(s.txt) && /900 ft run/.test(s.txt) && /9,100 ft left of 10,000/.test(s.txt) && ham.w === '9%' && !ham.bit, { ham, t: s.txt.slice(0, 400) });
+    await app(() => window.history.back()); await wait(300);
+    check('W5a1 phone Back goes to the page, not out of it', /^Selvam 300 ft/.test(await row('people')));
+    await change('bit');
+    s = await top();
+    const bars = await app(() => ({ mm: [...document.querySelectorAll('.tt-sheet .is-bit .tp-mmbar small')].map((x) => x.textContent).join('-'), ham: !!document.querySelector('.tt-sheet .wk-tool.is-hammer') }));
+    check('W5a2 the bit alone: KB-1031 with the 165-158 bar', /KB-1031/.test(s.txt) && bars.mm === '165-158' && !bars.ham, { bars, t: s.txt.slice(0, 300) });
     const mm0 = await app(() => document.querySelector('.tt-sheet input[aria-label="Bit size in mm"]')?.value);
     check('W5b bit size starts at 165 mm (new bit)', mm0 === '165', mm0);
     await app(() => document.querySelector('.tt-sheet [aria-label="Minus 0.5 mm"]').click()); await wait(80);
@@ -133,25 +147,28 @@ await step('W5 step 3: same bit and hammer; bit size; hammer feet; changed bit; 
     // Bit changed: pick, type the depth, the parts bar gives each its feet
     await pop(/Bit changed in this bore/, '.wkp-link'); await wait(250);
     await pop(/KB-1023/, '.tp-main'); await wait(250);
-    await btnText(/Save work details/); await wait(200);
+    await app(() => document.querySelector('.tt-sheet .wk-ok').click()); await wait(200);
     const ask = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.tt-msg').textContent);
-    check('W5f2 no depth typed → it asks, nothing saved', /type a depth between 0 and 600 ft/.test(ask), ask);
+    check('W5f2 no depth typed → Done asks for it', /type a depth between 0 and 600 ft/.test(ask), ask);
     await app(() => { const i = document.querySelector('.tt-sheet input[aria-label="Bit changed at feet"]'); i.value = '350'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(100);
     const parts = await app(() => [...document.querySelectorAll('.tt-sheet .wt-part')].map((x) => x.innerText.replace(/\s+/g, ' ')));
     check('W5f3 parts: KB-1031 0 to 350 = 350 ft, KB-1023 350 to 600 = 250 ft', parts.join('|') === 'KB-1031 0 to 350 350 ft|KB-1023 350 to 600 250 ft', parts);
+    await p.screenshot({ path: `${OUT}/w5-tools.png` });
+    await done();
+    check('W5f4 the page says "2 bits in this bore"', /^2 bits in this bore/.test(await row('bit')), await row('bit'));
     await app(() => document.querySelector('.tt-sheet .wk-link')?.click()); await wait(100); // + Note
     await app(() => { const i = document.getElementById('wkNote'); i.value = 'Water at 380 ft'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    await p.screenshot({ path: `${OUT}/w5-tools.png` });
-    await btnText(/Save work details/); await wait(600);
+    await save();
     const w = await app(() => window.boreBillApp.history.find((b) => b.custName === 'Ravi')?.work);
-    check('W5g saved: Selvam + helper Raju (not Kumar), 1248.5 → 1254.5, bits KB-1031 161 then KB-1023 at 350 ft, hammer, note',
-        w && w.operatorId === 'w2' && w.helperIds?.length === 1 && !w.helperIds.includes('w1') && w.compStart === 1248.5 && w.compEnd === 1254.5 && w.bits.length === 2 && w.bits[0].toolId === 'b2' && w.bits[0].mm === 161
+    check('W5g saved: Selvam alone, no other workers, 1248.5 → 1254.5, bits KB-1031 161 then KB-1023 at 350 ft, hammer, note',
+        w && w.operatorId === 'w2' && !w.helperIds && w.compStart === 1248.5 && w.compEnd === 1254.5 && w.bits.length === 2 && w.bits[0].toolId === 'b2' && w.bits[0].mm === 161
         && w.bits[1].toolId === 'b1' && w.bits[1].mm === 165 && w.bits[1].atFt === 350 && w.hammerId === 'h1' && w.note === 'Water at 380 ft', w);
     const att = await app((T) => (window.boreBillApp.loadFromStorage('borebill_attendance', []) || []).filter((a) => a.date === T).map((a) => `${a.workerName}:${a.status}`).sort(), T);
-    check('W5h team gets Present on the bill day (Selvam, Raju), not Kumar', att.length === 2 && att.every((x) => /:present$/.test(x)) && att.some((x) => /Selvam/.test(x)) && att.some((x) => /Raju/.test(x)), att);
+    check('W5h attendance is not touched: it is marked in Staff (owner, 25 Dec 2026)', att.length === 0, att);
     s = await top();
-    const done = await app(() => ({ nb: !!document.querySelector('.tt-sheet .wk-newbill'), att: [...document.querySelectorAll('.tt-sheet .wk-att')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
-    check('W5i saved screen: "Work details saved", 100 ft/hr, "+ New Bill", Compressor added row', /Work details saved/.test(s.txt) && /100 ft\/hr/.test(s.txt) && done.nb && done.att.some((x) => /Compressor added · 1,254\.5 hrs/.test(x)), { t: s.txt.slice(0, 300), done });
+    const end = await app(() => ({ tiles: [...document.querySelectorAll('.tt-sheet .wk-tile')].map((x) => x.innerText.replace(/\s+/g, ' ')), facts: document.querySelector('.tt-sheet .wk-facts')?.innerText.replace(/\s+/g, ' ') || '', nb: !!document.querySelector('.tt-sheet .wk-newbill'), att: [...document.querySelectorAll('.tt-sheet .wk-att')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
+    check('W5i saved: 100 ft per hour, 6 hrs, 372 L; the bit, the operator, no Present; "Make the new bill", Compressor added row', /Work details saved/.test(s.txt) && /^100 ft per hour\|6 hrs compressor\|372 L diesel, about \(62 L\/hr\)/.test(end.tiles.join('|')) && /Bit 165 mm A message comes at 160 mm/.test(end.facts) && /Selvam 900 ft this month/.test(end.facts) && !/Present/.test(s.txt)
+        && end.nb && /Make the new bill/.test(s.txt) && end.att.some((x) => /Compressor added · 1,254\.5 hrs/.test(x)), { t: s.txt.slice(0, 300), end });
     const comp = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).filter((v) => v.type === 'compressor'));
     const c = comp[0];
     check('W5j no compressor yet → one is added: 1,254.5 hrs from work details; air 250 / oil 500 / separator 1000', comp.length === 1 && c.hrs?.now === 1254.5 && c.hrs?.src === 'work' && c.service?.on
@@ -165,7 +182,7 @@ await step('W5x not on the customer bill', async () => {
     const t = await app(() => (document.getElementById('billReceiptPreviewWrapper')?.innerText || '') + JSON.stringify(window.boreBillApp.history.find((b) => b.custName === 'Ravi').snapshot));
     check('W5x not on the customer bill', !/Raju|KB-10|ft\/hr|hour meter/i.test(t));
 });
-await step('W6 re-bore with no new drilling: hours only, 0 ft/hr; Save work details', async () => {
+await step('W6 re-bore with no new drilling: hours only, 0 ft/hr', async () => {
     await app((T) => {
         const a = window.boreBillApp;
         a.history.unshift({ id: 'rb1', billNo: 'SM-102', billDate: T, createdAt: `${T}T23:58:00Z`, custName: 'Rebore', snapshot: { docType: 'INVOICE', drillingType: 'repair', totalDepth: 300, oldBoreDepth: 300, grandTotal: 8000 }, payments: [] });
@@ -174,15 +191,14 @@ await step('W6 re-bore with no new drilling: hours only, 0 ft/hr; Save work deta
     }, T); await wait(500);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
     const s = await top();
-    check('W6a Started at 1,254.5 (Ravi close); "No new drilling"', /Started at 1,254\.5/.test(s.txt) && /No new drilling/.test(s.txt), s.txt.slice(0, 300));
+    check('W6a It was 1,254.5 (Ravi close); "No new drilling"', /It was 1,254\.5 before/.test(s.txt) && /No new drilling/.test(s.txt), s.txt.slice(0, 300));
     await meter('1257');
     const r = await res();
     check('W6b 2.5 hrs · 0 ft/hr (no new drilling)', /2\.5 hrs · 0 ft\/hr \(no new drilling\)/.test(r?.t), r);
-    await next(); await next();
-    const yes = await btnText(/Save work details/); await wait(500);
+    const yes = await save();
     await btnText(/^Close$/); await wait(300);
     const row = await app(() => document.querySelector('#bdmWorkRow small')?.textContent);
-    check('W6c "Save work details" → saved-bill row: 2.5 hrs · 0 ft/hr', yes && /2\.5 hrs · 0 ft\/hr/.test(row || ''), row);
+    check('W6c Save → saved-bill row: 2.5 hrs · 0 ft/hr', yes && /2\.5 hrs · 0 ft\/hr/.test(row || ''), row);
     await app(() => window.boreBillApp.closeBillDetailModal?.()); await wait(300);
 });
 await step('W7 Bills → Reminders: bills without work details', async () => {
@@ -203,8 +219,7 @@ await step('W7 Bills → Reminders: bills without work details', async () => {
     const s = await top();
     check('W7b2 tap the bill → its work page on top', s.title === 'Work details' && /SM-103/.test(s.txt), s.txt.slice(0, 120));
     await meter('1261');
-    await next(); await next();
-    await btnText(/Save work details/); await wait(500);
+    await save();
     await btnText(/^Close$/); await wait(300);
     const hidden = await app(() => document.getElementById('workDueCard').hidden);
     check('W7c filled → card gone', hidden === true);
@@ -216,7 +231,7 @@ await step('W7 Bills → Reminders: bills without work details', async () => {
     check('W7e Menu has a Work log tile', /Work log Every bore · operator, hours, bit/.test(tile || ''), tile);
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(300);
 });
-await step('W10 compressor warnings in step 1 → Compressor page; diesel 62 L/hr, change right there', async () => {
+await step('W10 compressor warnings on the page → Compressor page; diesel 62 L/hr, change right there', async () => {
     // Air filter last done at 1,000 hrs (every 250) → over at 1,261; oil at 800 (every 500) → soon.
     await app((T) => {
         const a = window.boreBillApp;
@@ -230,7 +245,7 @@ await step('W10 compressor warnings in step 1 → Compressor page; diesel 62 L/h
     }, T); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
     const w = await app(() => [...document.querySelectorAll('.tt-sheet .wk-warn')].map((x) => ({ t: x.innerText.replace(/\s+/g, ' '), c: x.className, art: !!x.querySelector('svg') })));
-    check('W10a step 1 shows "Air filter 11 hrs over" (red) and "Oil + oil filter in 39 hrs" (amber) with the compressor picture',
+    check('W10a the page shows "Air filter 11 hrs over" (red) and "Oil + oil filter in 39 hrs" (amber) with the compressor picture',
         w.length === 2 && /Air filter 11 hrs over/.test(w[0].t) && /is-bad/.test(w[0].c) && /Oil \+ oil filter in 39 hrs/.test(w[1].t) && /is-warn/.test(w[1].c) && w.every((x) => x.art && /Details ›/.test(x.t)), w);
     // diesel of this bore: litres, rupees at the last price, tank left after it
     await app((T) => {
@@ -239,10 +254,6 @@ await step('W10 compressor warnings in step 1 → Compressor page; diesel 62 L/h
         cash.push({ id: 'dz1', type: 'diesel', date: T, litres: 100, rate: 91, amount: 9100, createdAt: `${T}T01:00:00Z` });
         a.saveToStorage('borebill_cash', cash);
     }, T);
-    const typed = '1266.5'; await meter(typed); await wait(300);
-    const dz = await app(() => document.querySelector('.tt-sheet .wk-diesel')?.innerText.replace(/\s+/g, ' ') || '');
-    check('W10d diesel of this bore: litres, ₹, hrs × L/hr', /Diesel ≈ 341 L · ≈ ₹31,031/.test(dz) && /5\.5 hrs × 62 L\/hr × ₹91/.test(dz), { dz, typed });
-    await p.screenshot({ path: `${OUT}/w10-diesel.png` });
     await app(() => document.querySelector('.tt-sheet .wk-warn').click()); await wait(400);
     let s = await top();
     const rows = await app(() => [...document.querySelectorAll('.tt-sheet .cp-svc')].map((x) => x.className.replace('cp-svc ', '')));
@@ -255,6 +266,11 @@ await step('W10 compressor warnings in step 1 → Compressor page; diesel 62 L/h
     s = await top();
     check('W10c diesel per hr changed to 55 right there', dph === 55 && /55 L/.test(s.txt), { dph });
     await p.screenshot({ path: `${OUT}/w10-compressor.png` });
+    await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); s.querySelector('.is-close').click(); }); await wait(300);
+    await meter('1266.5'); await save();
+    const t = await app(() => ({ tiles: [...document.querySelectorAll('.tt-sheet .wk-tile')].map((x) => x.innerText.replace(/\s+/g, ' ')), facts: document.querySelector('.tt-sheet .wk-facts')?.innerText.replace(/\s+/g, ' ') || '' }));
+    check('W10d saved: 91 ft per hour, 5.5 hrs, 303 L at 55 L/hr, ₹27,573; faster than the usual 70', t.tiles.join('|') === '91 ft per hour|5.5 hrs compressor|303 L diesel, about (55 L/hr)|₹27,573 diesel cost, about' && /Faster than usual Your usual is 70 ft per hour/.test(t.facts), t);
+    await p.screenshot({ path: `${OUT}/w10-saved.png` });
     await closeAll();
     await app(() => window.boreBillApp.closeBillDetailModal?.()); await wait(200);
 });
@@ -267,20 +283,20 @@ await step('W9 manager: adds new, views saved; edits only when the owner allows'
     await app(() => { window.boreBillApp.brand.workEditManagers = false; window.boreBillApp.openBillDetailModal('nw1'); }); await wait(400);
     const go = await app(() => document.querySelector('#bdmWorkRow .sbv-work-go')?.textContent);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    const ro = await app(() => ({ note: !!document.querySelector('.tt-sheet .wkp-ro'), keys: document.querySelectorAll('.tt-sheet .wk-key').length, txt: [...document.querySelectorAll('.tt-sheet')].pop().innerText }));
-    check('W9a manager, saved work: View only (no keypad)', role === 'manager' && go === 'View' && ro.note && ro.keys === 0 && /1,257 → 1,261/.test(ro.txt), { role, go, note: ro.note, keys: ro.keys, t: ro.txt.slice(0, 300) });
+    const ro = await app(() => ({ note: !!document.querySelector('.tt-sheet .wkp-ro'), keys: document.querySelectorAll('.tt-sheet .wk-meter').length, txt: [...document.querySelectorAll('.tt-sheet')].pop().innerText }));
+    check('W9a manager, saved work: View only (nothing to type)', role === 'manager' && go === 'View' && ro.note && ro.keys === 0 && /1,257 → 1,261/.test(ro.txt), { role, go, note: ro.note, keys: ro.keys, t: ro.txt.slice(0, 300) });
     await closeAll();
     await app(() => { window.boreBillApp.closeBillDetailModal?.(); window.boreBillApp.brand.workEditManagers = true; window.boreBillApp.openBillDetailModal('nw1'); }); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    const ed = await app(() => document.querySelectorAll('.tt-sheet .wk-key').length);
-    check('W9b owner switched it on: manager can edit', ed === 12, ed);
+    const ed = await app(() => document.querySelectorAll('.tt-sheet .wk-meter').length);
+    check('W9b owner switched it on: manager can edit', ed === 1, ed);
     await closeAll();
     await app(() => { window.boreBillApp.closeBillDetailModal?.(); window.boreBillApp.brand.workEditManagers = false; });
     await app((T) => { const a = window.boreBillApp; a.history.unshift({ id: 'nw2', billNo: 'SM-104', billDate: T, createdAt: `${T}T23:59:50Z`, custName: 'New2', snapshot: { docType: 'INVOICE', totalDepth: 400 }, payments: [] }); a.openBillDetailModal('nw2'); }, T); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    const add = await app(() => ({ keys: document.querySelectorAll('.tt-sheet .wk-key').length, line: document.querySelector('.tt-sheet .wk-startline')?.innerText, lock: !!document.querySelector('.tt-sheet .wk-startline svg, .tt-sheet .wk-startline i'), tag: document.querySelector('.tt-sheet .wk-startline')?.tagName }));
-    check('W9c manager can always add new work details', add.keys === 12, add);
-    check('W9d manager: Start = last close, locked: "only the owner can change it" (owner 2-A)', /Started at 1,261 · only the owner can change it/.test(add.line || '') && add.lock && add.tag === 'P', add);
+    const add = await app(() => ({ keys: document.querySelectorAll('.tt-sheet .wk-meter').length, line: document.querySelector('.tt-sheet .wk-startline')?.innerText, lock: !!document.querySelector('.tt-sheet .wk-startline svg, .tt-sheet .wk-startline i'), tag: document.querySelector('.tt-sheet .wk-startline')?.tagName }));
+    check('W9c manager can always add new work details', add.keys === 1, add);
+    check('W9d manager: Start = last close, locked: "only the owner can change it" (owner 2-A)', /It was 1,266\.5 before this bore\. Only the owner can change it/.test(add.line || '') && add.lock && add.tag === 'P', add);
     await closeAll();
     await app(() => window.boreBillApp.closeBillDetailModal?.());
     await app(() => localStorage.removeItem('drillrig_access_v1'));
@@ -289,11 +305,11 @@ await step('W9 manager: adds new, views saved; edits only when the owner allows'
 await step('W11 gate: work details before the next bill (owner picks 3 + 4)', async () => {
     // Bills made after this phone got the gate count: SM-104 (no work details) is the last bill.
     // New Bill (nav) = startNewBill: the saved bill on the form closes, then the gate shows.
-    await app(() => { window.__e2eNoWorkGate = false; window.boreBillApp.switchTab('tab-history'); }); await wait(2800);
+    await app(() => { window.__e2eNoWorkGate = false; delete window.boreBillApp.history.find((b) => b.id === 'nw5').work; window.boreBillApp.switchTab('tab-history'); }); await wait(2800);
     await app(() => window.boreBillApp.startNewBill({ fresh: true, quiet: true })); await wait(500);
     let s = await top();
     const why = await app(() => { const a = window.boreBillApp; return { inprog: a.isBillFormInProgress?.(), loaded: a.loadedHistoryBillId, from: localStorage.getItem('drillrig_workgate_from'), last: a.history.slice(0, 3).map((b) => `${b.billNo}:${b.createdAt}:${!!b.work}`) }; });
-    check('W11a New Bill → "One thing first": last bill #SM-105 has no work details; Fill now + Skip this time (owner)', s?.title === 'One thing first' && /Fill the work details first/.test(s.txt) && /#SM-105/.test(s.txt) && /Fill now/.test(s.txt) && /Skip this time/.test(s.txt), { why, t: s?.txt.slice(0, 300) });
+    check('W11a New Bill → "Last bore: 500 ft", #SM-105, ready to save; Skip this time (owner)', s?.title === 'Last bore: 500 ft' && /#SM-105 · Five · \d+ \w+ \d{4}/.test(s.txt) && /Hour meter now/.test(s.txt) && /Skip this time/.test(s.txt), { why, t: s?.txt.slice(0, 300) });
     await p.screenshot({ path: `${OUT}/w11-gate.png` });
     await app(() => document.querySelector('.tt-sheet .wg-later').click()); await wait(200);
     s = await top();
@@ -308,20 +324,54 @@ await step('W11 gate: work details before the next bill (owner picks 3 + 4)', as
     await app((T) => { const a = window.boreBillApp; a.brand.workSkip = 'none'; a.history.unshift({ id: 'nw6', billNo: 'SM-106', billDate: T, createdAt: `${T}T23:59:55Z`, custName: 'Six', snapshot: { docType: 'INVOICE', totalDepth: 300 }, payments: [] }); a.saveToStorage('borebill_history', a.history, []); a.switchTab('tab-history'); }, T); await wait(300);
     await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(400);
     s = await top();
-    check('W11e "Nobody" can skip: no Skip button', s?.title === 'One thing first' && /#SM-106/.test(s.txt) && !/Skip this time/.test(s.txt), s?.txt.slice(0, 300));
-    await app(() => document.querySelector('.tt-sheet .wg-fill').click()); await wait(400);
-    s = await top();
-    check('W11f Fill now → the steps for SM-106', s.title === 'Work details' && /SM-106/.test(s.txt) && /Step 1 of 3/i.test(s.txt), s.txt.slice(0, 200));
-    await meter('1265'); await next(); await next();
-    await btnText(/Save work details/); await wait(500);
+    check('W11e "Nobody" can skip: no Skip button', s?.title === 'Last bore: 300 ft' && /#SM-106/.test(s.txt) && !/Skip this time/.test(s.txt), s?.txt.slice(0, 300));
+    await app(() => document.querySelector('.tt-sheet .is-close').click()); await wait(300);
+    check('W11f closed with nothing saved: back on Bills, the new bill still waits', await app(() => document.querySelector('.b-nav-item.active')?.dataset.tab === 'tab-history'));
+    await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(400);
+    await meter('1270'); await save();
     await app(() => document.querySelector('.tt-sheet .wk-newbill').click()); await wait(500);
     const nb = await app(() => ({ sheet: !!document.querySelector('.tt-sheet'), work: !!window.boreBillApp.history.find((b) => b.id === 'nw6')?.work }));
-    check('W11g saved → "+ New Bill" goes on to the new bill, no gate', nb.work && !nb.sheet, nb);
+    check('W11g saved → "Make the new bill" goes on to the new bill, no gate', nb.work && !nb.sheet, nb);
     // Owner turns it off
     await app((T) => { const a = window.boreBillApp; a.brand.workGate = false; a.history.unshift({ id: 'nw7', billNo: 'SM-107', billDate: T, createdAt: `${T}T23:59:58Z`, custName: 'Seven', snapshot: { docType: 'INVOICE', totalDepth: 300 }, payments: [] }); a.switchTab('tab-history'); }, T); await wait(300);
     await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(400);
     check('W11h owner turned it off: no gate', !(await app(() => !!document.querySelector('.tt-sheet'))));
     await app(() => { window.boreBillApp.brand.workGate = true; window.__e2eNoWorkGate = true; window.boreBillApp.switchTab('tab-history'); }); await wait(200);
+});
+await step('W13 a business that never filled any: asked once, never forced', async () => {
+    const seed = async (gate) => {
+        await app(([T, gate]) => {
+            const a = window.boreBillApp; window.__keep = window.__keep || { h: a.history, gate: a.brand.workGate };
+            a.history = [{ id: 'fr1', billNo: 'SM-1', billDate: T, createdAt: `${T}T23:59:59Z`, custName: 'First', snapshot: { docType: 'INVOICE', totalDepth: 420, grandTotal: 40000 }, payments: [] }];
+            if (gate === undefined || gate === null) delete a.brand.workGate; else a.brand.workGate = gate;
+            a.brand.workSkip = 'owner'; window.__e2eNoWorkGate = false; a.switchTab('tab-history');
+        }, [T, gate]); await wait(200);
+    };
+    const newBill = async () => { await app(() => { window.boreBillApp.switchTab('tab-history'); window.boreBillApp.switchTab('tab-bill'); }); await wait(450); return top(); };
+    const act = (sel) => app((sel) => { [...document.querySelectorAll('.tt-sheet')].pop().querySelector(sel).click(); }, sel).then(() => wait(400));
+    const onBill = () => app(() => document.querySelector('.b-nav-item.active')?.dataset.tab === 'tab-bill' && !document.querySelector('.tt-sheet'));
+    await app(() => { localStorage.removeItem('drillrig_work_intro'); });
+    await seed();
+    let s = await newBill();
+    check('W13a the first time: what they get, Try it / Not for me; bit and hammer are two rows', s?.title === 'What each bore costs' && /Feet per hour/.test(s.txt) && /Bit life/.test(s.txt) && /Hammer life/.test(s.txt) && /Try it on the last bore/.test(s.txt) && /Not for me/.test(s.txt), s?.txt.slice(0, 500));
+    await p.screenshot({ path: `${OUT}/w13-first.png` });
+    await act('.is-close');
+    check('W13b closed: the new bill is there, and it does not ask again', (await onBill()) && !(await newBill()) && (await onBill()));
+    await app(() => localStorage.removeItem('drillrig_work_intro'));
+    await newBill(); await act('.wg-fill'); s = await top();
+    check('W13c Try it → the last bore opens', s?.title === 'Last bore: 420 ft' && /#SM-1 · First/.test(s.txt), s?.txt.slice(0, 200));
+    await act('.is-close');
+    check('W13d closed without saving: the new bill is not stopped', (await onBill()) && !(await newBill()));
+    const due = () => app(() => { window.boreBillApp.switchTab('tab-history'); return !document.getElementById('workDueCard').hidden; });
+    const before = await due();
+    await app(() => localStorage.removeItem('drillrig_work_intro'));
+    await newBill(); await act('.wg-no');
+    const off = await app(() => window.boreBillApp.brand.workGate);
+    check('W13e Not for me: the rule in Team goes off, no reminder, the new bill is there', before && off === false && !(await due()) && !(await newBill()) && (await onBill()), { before, off });
+    await seed(true); s = await newBill();
+    check('W13f switched on in Team: the last bore opens before a new bill, also when none was ever filled', s?.title === 'Last bore: 420 ft' && /Skip this time/.test(s.txt), s?.txt.slice(0, 200));
+    await closeAll();
+    await app(() => { const a = window.boreBillApp; a.history = window.__keep.h; a.brand.workGate = window.__keep.gate; a.saveToStorage('borebill_history', a.history, []); window.__e2eNoWorkGate = true; a.switchTab('tab-history'); }); await wait(300);
 });
 await step('W12 work report like a bill (owner only): one bore + month', async () => {
     // A full bill: slabs, 7″ + 10″ pipes, collar, transport, ₹30,000 paid; work details filled.
@@ -338,7 +388,7 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     // Saved screen → Work report
     await app(() => window.boreBillApp.openBillDetailModal('rp1')); await wait(400);
     await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-    await next(); await next(); await btnText(/Save work details/); await wait(500);
+    await save();
     const has = await app(() => !!document.querySelector('.tt-sheet .wk-report'));
     check('W12a owner: Saved screen has "Work report"', has, has);
     await app(() => document.querySelector('.tt-sheet .wk-report').click()); await wait(700);
@@ -378,19 +428,63 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     await app(() => localStorage.removeItem('drillrig_access_v1'));
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
 });
-await step('W8 phone widths: every step fits', async () => {
-    for (const width of [360, 430]) {
+await step('W14 operators: who drilled how much, and the average (owner, 25 Dec 2026)', async () => {
+    await closeAll();
+    const keep = await app((T) => {
+        const a = window.boreBillApp; window.__h = a.history; const ws = a.loadFromStorage('borebill_workers', []); const id = (n) => ws.find((w) => w.name === n).id;
+        const b = (n, ft, op, hrs, day, name) => ({ id: `op${n}`, billNo: `OP-${n}`, billDate: day, createdAt: `${day}T0${n}:00:00Z`, custName: name, snapshot: { docType: 'INVOICE', totalDepth: ft, grandTotal: 1000 }, payments: [], work: { v: 1, operatorId: id(op), helperIds: [], compStart: 100, compEnd: hrs ? 100 + hrs : null, bits: [], note: '' } });
+        a.history = [b(1, 600, 'Kumar', 6, T, 'Ravi'), b(2, 400, 'Kumar', 4, T, 'Murugan'), b(3, 300, 'Selvam', 5, T, 'Site with a very long customer name here'), b(4, 900, 'Selvam', 9, '2026-01-05', 'Old')];
+        return id('Kumar');
+    }, T);
+    const rows = () => app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.op-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    for (const width of [360, 411, 430]) {
+        await p.setViewport({ width, height: 800, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(200);
+        await app(() => window.boreBillApp.menuPages().find((x) => x.title === 'Work log').open()); await wait(400);
+        const bad = await popupProblems('Work log');
+        await app(() => document.querySelector('.tt-sheet .op-open').click()); await wait(350);
+        if (width === 360) {
+            const r = await rows();
+            check('W14a most feet first: Kumar 1,000 ft, 2 bores, 100 ft/hr; Selvam 300 ft, 60', /^Kumar 1,000 ft · 2 bores · 10 hrs 100 ft\/hr/.test(r[0]) && /^Selvam 300 ft · 1 bore · 5 hrs 60 ft\/hr/.test(r[1]) && r.length === 2, r);
+        }
+        bad.push(...await popupProblems('Operators')); await p.screenshot({ path: `${OUT}/w14-operators-${width}.png` });
+        await app(() => [...document.querySelectorAll('.tt-sheet .op-row')][1].click()); await wait(350);
+        if (width === 360) {
+            let s = await top();
+            check('W14b Selvam: this month one bore, 60 ft per hour', s.title === 'Selvam' && /300 ft\s+1 bore\s+60 ft\s+per hour, average/.test(s.txt) && (await rows()).length === 1, s.txt);
+            await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.lg-period button, .lg-period .lg-link').click()); await wait(300);
+            await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((b) => /^All months/.test(b.innerText.trim())).click()); await wait(300);
+            s = await top();
+            check('W14c all months: 1,200 ft, 2 bores, 86 ft per hour', /1,200 ft\s+2 bores\s+86 ft/.test(s.txt), s.txt);
+            await app(() => [...document.querySelectorAll('.tt-sheet .op-row')].pop().click()); await wait(400);
+            check('W14d a tap opens the bore', (await top()).title === 'Work details', (await top()).title);
+            await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
+        }
+        bad.push(...await popupProblems('Operator')); await p.screenshot({ path: `${OUT}/w14-one-${width}.png` });
+        check(`W14e ${width}px: nothing cut or overlapping`, bad.length === 0, bad);
+        await closeAll();
+    }
+    await app(async () => { window.boreBillApp.menuPages().find((x) => x.title === 'Staff').open(); }); await wait(400);
+    await app(() => [...document.querySelectorAll('.tt-sheet .sf-person')].find((b) => /Kumar/.test(b.innerText)).click()); await wait(500);
+    const line = await app(() => document.querySelector('.sp-drilled')?.innerText.replace(/\s+/g, ' '));
+    check('W14f Staff, Kumar: Drilled 1,000 ft this month, 100 ft per hour', /Drilled 1,000 ft this month, 100 ft per hour/.test(line || ''), { line, keep });
+    await p.screenshot({ path: `${OUT}/w14-staff.png` });
+    await closeAll();
+    await app(() => { window.boreBillApp.history = window.__h; });
+});
+await step('W8 phone widths: every page fits', async () => {
+    for (const width of [360, 411, 430]) {
         await p.setViewport({ width, height: 800, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(200);
         await app(() => window.boreBillApp.openBillDetailModal('nw7')); await wait(400);
         await app(() => document.getElementById('bdmWorkRow').click()); await wait(400);
-        const bad = [];
-        for (let i = 1; i <= 3; i++) {
-            const over = await app(() => { const s = document.querySelector('.tt-sheet.is-wk'); return [...s.querySelectorAll('.tt-body *')].filter((e) => e.getBoundingClientRect().right > s.getBoundingClientRect().right + 1).map((e) => e.className).slice(0, 3); });
-            if (over.length) bad.push({ i, over });
-            if (width === 360) await p.screenshot({ path: `${OUT}/w8-360-step${i}.png` });
-            if (i < 3) await next();
+        const bad = [...await popupProblems('page')];
+        for (const k of ['people', 'bit', 'hammer']) {
+            await change(k); bad.push(...await popupProblems(k));
+            if (width === 360) await p.screenshot({ path: `${OUT}/w8-360-${k}.png` });
+            if (k === 'people') { await app(() => document.querySelector('.tt-sheet .wk-op').click()); await wait(200); } else await done();
         }
-        check(`W8 ${width}px: steps 1–3 fit`, bad.length === 0, bad);
+        await save(); bad.push(...await popupProblems('saved'));
+        await p.screenshot({ path: `${OUT}/w8-${width}-saved.png` });
+        check(`W8 ${width}px: the page, people, bit, hammer and saved fit`, bad.length === 0, bad);
         await closeAll();
         await app(() => window.boreBillApp.closeBillDetailModal?.()); await wait(200);
     }

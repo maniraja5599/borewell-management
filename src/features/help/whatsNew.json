@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.127.0",
+        "date": "2026-12-25",
+        "headline": "Work details in 10 seconds",
+        "items": [
+            {
+                "icon": "gauge",
+                "title": "Work details: type only the hour meter",
+                "text": "The operator, the bit and the hammer are there already. Tap Change only when something is different."
+            },
+            {
+                "icon": "trending-up",
+                "title": "See what the bore cost at once",
+                "text": "Tap Save: feet per hour, diesel and its cost, and if this bore was faster or slower than usual."
+            },
+            {
+                "icon": "hard-hat",
+                "title": "One operator for each bore",
+                "text": "See how many feet each operator drilled and the average feet per hour: Menu, Work log, Operators."
+            },
+            {
+                "icon": "calendar-check",
+                "title": "Attendance reminder at your time",
+                "text": "Attendance is marked in Staff only, not in work details. Menu, Staff, Attendance reminder: choose the time. It comes only when somebody is not marked."
+            }
+        ]
+    },
+    {
         "version": "2.126.0",
         "date": "2026-12-25",
         "headline": "Find anything, and an app for your staff",
@@ -10,7 +37,7 @@
                 "text": "Tap the search button at the top right. Type a name, a bill number, a mobile number or a village. The exact one comes first."
             },
             {
-                "icon": "phone-user",
+                "icon": "smartphone",
                 "title": "Staff see their own days and salary",
                 "text": "Menu, Staff, tap a name, Give the app. They open a link on their own phone. No Gmail, no password. You can stop it at any time."
             },

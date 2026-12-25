@@ -11,6 +11,7 @@ import { rigPick } from '../../ui/rigPick.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { readWorkers, openAddStaff, groupByRig, fixSameCodes } from './workersUI.js';
 import { openAttendance, readAttendance } from './attendanceUI.js';
+import { attendRemindRow } from './attendRemindUI.js';
 import { readCash, staffCashPart } from '../cash/cashUI.js';
 import { daySummary, isActive, marksOn, ledger, byWorker, STATUSES } from './attendanceMath.js';
 import { todayYmd, workerLabel, wageText } from './workersMath.js';
@@ -53,7 +54,7 @@ export function openStaff(app) {
     let place = 'all';
     let query = '';
     fixSameCodes(app);
-    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed', 'drillrig:staff-app-changed'];
+    const events = ['drillrig:attendance-changed', 'drillrig:workers-changed', 'drillrig:cash-changed', 'drillrig:staff-app-changed', 'drillrig:attend-reminder'];
     const onChange = () => { try { render(); } catch { /* ignore */ } };
     const onSaved = (e) => { if (STAFF_KEYS.includes(e.detail?.key)) onChange(); };
     const sheet = openSheet({
@@ -132,6 +133,7 @@ export function openStaff(app) {
                 btn('Add staff', { kind: 'pri', ic: 'user-plus', onclick: () => openAddStaff(app, { give: true, rigId: place !== 'all' && place !== 'office' ? place : null }) }),
                 s.active ? btn('Mark today', { kind: 'soft', ic: 'check', onclick: () => openAttendance(app, { place }) }) : null
             ].filter(Boolean)),
+            s.active ? lineBox([attendRemindRow(app)], 'sf-remind') : null, // beside Mark today: a long list would hide it
             ...staffAppCards(app),
             places.length > 2 ? rigPick('sfPlace', places, place, (v) => { place = v; render(); }, { title: 'Show staff of' }) : null,
             long ? find : null,

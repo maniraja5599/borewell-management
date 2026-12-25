@@ -170,8 +170,7 @@ await step('S7 Work details: + New bit → purchase popup → Save → the new b
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     await app(() => document.getElementById('workDueCard').click()); await wait(500); // → Work log (owner 7-A)
     await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /Add details/.test(b.innerText)).click()); await wait(500);
-    await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
-    await app(() => document.querySelector('.tt-sheet .wk-next').click()); await wait(200);
+    await app(() => document.querySelector('.tt-sheet .is-bit .wk-chg').click()); await wait(250);
     await app(() => document.querySelector('.tt-sheet .is-bit .wt-change').click()); await wait(300);
     await app(() => document.querySelector('.tp-add').click()); await wait(400);
     const h = await sheets();
@@ -182,7 +181,6 @@ await step('S7 Work details: + New bit → purchase popup → Save → the new b
     const full = await app(() => ({ code: document.getElementById('bbCode')?.value, price: document.getElementById('bbPrice')?.value }));
     check('S7b More details → the purchase bill with what was typed', full.code === 'KB-3001' && full.price === '9000', full);
     await app(() => document.querySelector('.bb-go').click()); await wait(600);
-    await clickIn(/^Done$/); await wait(300);
     const r = await app(() => {
         const all = [...document.querySelectorAll('.tt-sheet')]; const s = all.pop();
         return { title: s?.querySelector('h2')?.textContent, n: all.length, bit: s.querySelector('.is-bit .wt-ht strong')?.textContent, mm: s?.querySelector('input[aria-label="Bit size in mm"]')?.value };
@@ -222,5 +220,32 @@ await step('S9 two rigs, all workers in the Office: Mark attendance opens on All
     await clickIn(/^Add staff$/); await wait(400);
     const rig = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { rigs: [...s.querySelectorAll('.sf-rigs label')].map((l) => l.innerText.trim()), add: !!s.querySelector('.sf-rigs .sf-chip-add') }; });
     check('S9b Add staff (owner, 2 rigs): Rig 1 / Rig 2 / Office chips; no Add rig here (only in Rigs & vehicles)', rig.rigs.join('|') === 'Rig 1|Rig 2|Office' && !rig.add, rig);
+});
+await step('S10 attendance reminder at the hour the owner chooses (owner, 25 Dec 2026)', async () => {
+    await closeAll();
+    const row = () => app(() => document.querySelector('.tt-sheet .at-remind')?.innerText.replace(/\s+/g, ' ').trim());
+    const card = () => app(() => { const c = document.getElementById('attendCard'); return c.hidden ? null : { t: c.ntRow.title, s: c.ntRow.sub }; });
+    await tapTile(/^Staff/); await wait(400);
+    check('S10a off until they choose a time; nothing under the bell', /^Attendance reminder Off\. Choose your time Set time$/.test(await row()) && !(await card()), await row());
+    await clickIn(/^Set time$/); await wait(300);
+    await app(() => [...document.querySelectorAll('.pr-chip')].find((b) => b.textContent === '7 PM').click()); await wait(200);
+    const t = await top();
+    check('S10b one tap on 7 PM turns it on', /Every day at 7 PM/.test(t) && (await app(() => JSON.parse(localStorage.getItem('drillrig_attend_remind')).hour)) === 19, t);
+    check('S10c the popup fits', (await popupProblems('Attendance reminder')).length === 0, await popupProblems('Attendance reminder'));
+    await p.screenshot({ path: `${OUT}/s10-remind.png` });
+    await p.select('#atHour', '0'); await wait(300); // midnight: its time has come at any hour of the test
+    await closeTop(); await wait(400);
+    check('S10d the Staff row says the time', /^Attendance reminder Every day at 12 AM Change$/.test(await row()), await row());
+    await p.screenshot({ path: `${OUT}/s10-staff.png` });
+    const c = await card();
+    check('S10e under the bell: Mark today\'s attendance, how many are left', c?.t === 'Mark today\'s attendance' && /^\w+day: (\d of 4 not marked yet|nobody is marked yet)$/.test(c.s), c);
+    await closeAll();
+    await app(() => document.getElementById('headerBellBtn').click()); await wait(500);
+    await p.screenshot({ path: `${OUT}/s10-bell.png` });
+    await app(() => [...document.querySelectorAll('.nr-row')].find((b) => /attendance/.test(b.innerText)).click()); await wait(500);
+    check('S10f a tap opens Mark today', /Present/.test(await top()) && /Kumar/.test(await top()), (await sheets()));
+    await clickIn(/^All present$/); await wait(500);
+    check('S10g all marked: the reminder is gone', !(await card()), await card());
+    await closeAll();
 });
 await finish();

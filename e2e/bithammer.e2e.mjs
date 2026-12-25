@@ -10,7 +10,10 @@ const set = (sel, v) => app(([s, v]) => { const i = [...document.querySelectorAl
 const list = (n) => app((n) => window.boreBillApp.loadFromStorage(`borebill_${n}`, []) || [], n);
 const bill = (id) => app((id) => window.boreBillApp.history.find((b) => b.id === id), id);
 const widths = async (n) => { for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await wait(120); const x = await popupProblems(n); check(`${n} fits at ${w}`, x.length === 0, x); await shot(`${n}-${w}`); } await p.setViewport({ width: 411, height: 860, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await wait(150); };
-const open = async (id) => { await app((id) => { window.boreBillApp.closeBillDetailModal?.(); window.boreBillApp.openBillDetailModal(id); document.getElementById('bdmWorkRow').click(); }, id); await wait(400); await tap(/Next/, '.wk-next'); await tap(/Next/, '.wk-next'); };
+const open = async (id) => { await app((id) => { window.boreBillApp.closeBillDetailModal?.(); window.boreBillApp.openBillDetailModal(id); document.getElementById('bdmWorkRow').click(); }, id); await wait(400); };
+/** Its own page: bit or hammer; ok = Done, back to the page. */
+const go = async (k) => { await app((k) => [...document.querySelectorAll('.tt-sheet')].pop().querySelector(`.is-${k} .wk-chg`).click(), k); await wait(250); };
+const ok = async () => { await tap(/^\s*Done/); await wait(200); };
 
 await freshCompany();
 await app(() => {
@@ -30,9 +33,14 @@ await app(() => {
 await step('the page', async () => {
     await open('new1');
     const t = await top();
-    check('P1 last bit and hammer are picked, feet with this bore', /KB-1023 6,740 ft run Change/.test(t) && /Mission Same as the last bore Change 6,740 ft run 3,260 ft left of 10,000/.test(t), t);
-    check('P2 one Save, no "Same bit?" question', /Save work details/.test(t) && !/Yes, save|Changed bit or hammer/.test(t));
+    check('P1 last bit and hammer are picked: one row each', /Bit KB-1023, 163\.5 mm Same bit as last time Change/.test(t) && /Hammer 6\.5″ Mission Same hammer as last time Change|Hammer Mission Same hammer as last time Change/.test(t), t);
+    check('P2 one Save, no "Same bit?" question', /Save without the hour meter/.test(t) && !/Yes, save|Changed bit or hammer/.test(t));
     await widths('page');
+    await go('hammer'); const h = await top();
+    check('P1b the hammer alone, feet with this bore', /Mission Same as the last bore Change 6,740 ft run 3,260 ft left of 10,000/.test(h) && !/KB-1023/.test(h), h);
+    await widths('hammer'); await ok(); await go('bit'); const b = await top();
+    check('P1c the bit alone, feet with this bore', /KB-1023 6,740 ft run Change/.test(b) && !/Mission/.test(b), b);
+    await widths('bit');
     await tap(/Minus 0\.5/); check('P3 what changed since the last bore', /Last bore \(#SM-5\) 163\.5 mm, 0\.5 mm less now/.test(await top()), await top());
 });
 await step('Which bit?', async () => {
@@ -71,28 +79,34 @@ await step('changed in this bore', async () => {
     await tap(/Plus 10 ft/); check('C1 first + starts in the middle', /0 to 250/.test(await top()), await top());
     for (let i = 0; i < 5; i++) await tap(/Plus 10 ft/);
     check('C2 each its own feet', /KB-1050 0 to 300 300 ft KB-1023 300 to 500 200 ft/.test(await top()), await top());
+    await widths('bits2'); await ok(); await go('hammer');
     await tap(/Hammer changed in this bore/);
     check('C3 the first hammer is not offered', !(await app(() => [...document.querySelectorAll('.tp-row strong')].some((x) => /Mission/.test(x.textContent)))));
     check('C4 past 10,000 in amber words', /10,900 ft, 900 ft past 10,000/.test(await top()), await top());
     await tap(/Numa/, '.tp-main'); await set('input[aria-label="Hammer changed at feet"]', '900');
-    await tap(/Save work details/); check('C5 a depth past the bore stops the save', /Hammer changed at: type a depth between 0 and 500 ft/.test(await top()), await top());
+    await ok(); check('C5 a depth past the bore: Done asks for it', /Hammer changed at: type a depth between 0 and 500 ft/.test(await top()), await top());
     await set('input[aria-label="Hammer changed at feet"]', '400'); await wait(200);
-    await widths('changed');
-    await tap(/Save work details/); await wait(500);
+    check('C5a a good depth: the red line goes', !/type a depth between/.test(await top()), await top());
+    await widths('hammers2'); await ok();
+    check('C5b the page says 2 bits, 2 hammers', /2 bits in this bore/.test(await top()) && /2 hammers in this bore/.test(await top()), await top());
+    await tap(/^\s*Save/); await wait(500);
     const w = (await bill('new1')).work;
     check('C6 saved', w.bits.length === 2 && w.bits[1].toolId === 'b3' && w.bits[1].atFt === 300 && w.hammerId === 'h1' && w.hammer2Id === 'h2' && w.hammerChangeFt === 400, w);
     await closeSheets();
     await open('new1'); check('C7 opened again: the same', /2 bits in this bore/.test(await top()) && /2 hammers in this bore/.test(await top()), await top());
-    await tap(/Remove KB-1023 from this bore/); await tap(/Remove .*Numa.* from this bore/);
-    check('C8 bins take only the change out', /KB-1050 500 ft run/.test(await top()) && !/2 hammers/.test(await top()), await top());
+    await go('bit'); await tap(/Remove KB-1023 from this bore/);
+    check('C8 the bin takes only the change out', /KB-1050 500 ft run/.test(await top()), await top());
+    await ok(); await go('hammer'); await tap(/Remove .*Numa.* from this bore/); await ok();
+    check('C8b the page: one bit, one hammer again', /Bit KB-1050/.test(await top()) && !/2 hammers|2 bits/.test(await top()), await top());
     await closeSheets();
 });
 await step('re-bore: only the new feet', async () => {
     await app(() => { const a = window.boreBillApp; a.history = [window.__rebore, ...a.history]; a.saveToStorage('borebill_history', a.history); }); await wait(400);
     await open('new2');
-    check('R1 the hammer in use last stays', /Numa Same as the last bore/.test(await top()), await top());
+    check('R1 the hammer in use last stays', /Numa Same hammer as last time/.test(await top()), await top());
+    await go('bit');
     await tap(/Bit changed in this bore/); await tap(/KB-1050|KB-1031/, '.tp-main');
-    await set('input[aria-label="Bit changed at feet"]', '200'); await tap(/Save work details/);
+    await set('input[aria-label="Bit changed at feet"]', '200'); await ok();
     check('R2 not above the old depth', /between 300 and 500 ft/.test(await top()), await top());
     await set('input[aria-label="Bit changed at feet"]', '420'); await wait(150);
     check('R3 120 + 80 ft', /300 to 420 120 ft/.test(await top()) && /420 to 500 80 ft/.test(await top()), await top());

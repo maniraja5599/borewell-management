@@ -8,6 +8,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { onAccessChange } from '../../cloud/access.js';
 import { openWorkPage, workLine, canWork, canEditWork, takesWork } from './workPage.js';
 import { pendingWorkBills, openWorkLog, WORK_FROM } from '../rigwork/workLog.js';
+import { notForMe } from './workGate.js';
 import { workRow } from '../reminders/cardRows.js';
 
 export { WORK_FROM };
@@ -49,7 +50,7 @@ export function initWorkEntry(app) {
     const due = el('button', { type: 'button', class: 'sh-billcard is-work', id: 'workDueCard', hidden: true });
     anchor?.insertAdjacentElement('afterend', due);
     function paintDue() {
-        const list = canWork() ? workDue(app.history) : [];
+        const list = canWork() && !notForMe(app) ? workDue(app.history) : [];
         due.hidden = !list.length;
         if (!list.length) return;
         due.ntRow = workRow(list.length);

@@ -97,4 +97,23 @@ await step('R10 alerts on from before v2.107: an owner gets the instant kinds by
         check(`R10 ${role}`, (save?.p_kinds.length || 0) === n && (!save || save.p_hour === 7), calls);
     }
 });
+await step('R11 the attendance reminder goes up with its own hour and the working staff (25 Dec 2026)', async () => {
+    await app(() => {
+        const w = (id, status) => ({ id, name: id, code: id, type: 'helper', status, rigId: null, wages: [] });
+        window.boreBillApp.saveToStorage('borebill_workers', [w('w1', 'active'), w('w2', 'active'), w('w3', 'left')]);
+        localStorage.setItem('drillrig_phone_reminders', JSON.stringify({ on: true, endpoint: 'https://fcm.googleapis.com/fcm/send/test-endpoint-123', hour: 8, kinds: ['papers'], v: 3, apart: true }));
+        localStorage.setItem('drillrig_attend_remind', JSON.stringify({ on: true, hour: 19 }));
+    });
+    await as('owner'); calls.length = 0;
+    await app(() => window.dispatchEvent(new CustomEvent('drillrig:attend-reminder'))); await wait(2600);
+    const at = (calls.filter((c) => c[0] === 'items').pop()?.[1].p_items || []).filter((x) => x.kind === 'attendance');
+    check('R11a one item: 7 PM, w1 and w2', at.length === 1 && at[0].at === 19 && at[0].ids.join() === 'w1,w2', calls);
+    await app(() => window.boreBillApp.openPhoneReminders()); await wait(400);
+    const row = await app(() => document.querySelector('.tt-sheet .at-remind')?.innerText.replace(/\s+/g, ' ').trim());
+    check('R11b Phone alerts shows it: Every day at 7 PM, Change', /Every day at 7 PM Change$/.test(row || ''), row);
+    calls.length = 0;
+    await app(() => localStorage.setItem('drillrig_attend_remind', JSON.stringify({ on: false, hour: 19 })));
+    await app(() => window.dispatchEvent(new CustomEvent('drillrig:attend-reminder'))); await wait(2600);
+    check('R11c switched off: taken off the server list', calls.some((c) => c[0] === 'items') && !calls.filter((c) => c[0] === 'items').pop()[1].p_items.some((x) => x.kind === 'attendance'), calls);
+});
 await finish();

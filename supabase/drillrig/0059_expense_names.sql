@@ -43,7 +43,8 @@ begin
                   and r.data->>'category' ~ '^[a-z0-9_]{1,40}$' and left(r.data->>'date', 10) >= to_char(now() - interval '60 days', 'YYYY-MM-DD')
                 group by 1 having count(distinct r.company_id) >= 3
                 order by 2 desc, 1 limit 15
-            ) x), '[]'::jsonb);
+            ) x), '[]'::jsonb)
+        where t.one; -- Supabase refuses an UPDATE without WHERE when the app calls it
     end if;
     return jsonb_build_object(
         'pics', coalesce((select jsonb_object_agg(p.name, p.pic) from drillrig.expense_pic p), '{}'::jsonb),

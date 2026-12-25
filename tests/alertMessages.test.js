@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ASK_PIC, MESSAGE_PICS, alertMessage, askLine, askShort, dailyMessage, joinAlerts } from '../supabase/functions/drillrig-push/messages.js';
+import { ASK_PIC, MESSAGE_PICS, alertMessage, attendMessage, askLine, askShort, dailyMessage, joinAlerts } from '../supabase/functions/drillrig-push/messages.js';
 
 describe('instant alert messages', () => {
     it('new bill, quotation and payment', () => {
@@ -59,7 +59,7 @@ describe('instant alert messages', () => {
         const a = { id: 'x', by: 'K', status: 'yes', answered_by: 'M', info: {} };
         const all = [...['bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'ticket_answer'].map((k) => alertMessage(k, {})), alertMessage('notice', { title: 'Hi' }), alertMessage('ticket', {}),
             ...['problem', 'idea', 'question'].map((kind) => alertMessage('ticket', { kind })), ...Object.keys(ASK_PIC).flatMap((kind) => [alertMessage('ask', {}, { ...a, kind }), alertMessage('answer', {}, { ...a, kind })]),
-            ...['papers', 'service', 'emi', 'payments', 'stock', 'readings', 'storage'].map((kind) => dailyMessage([{ kind, title: 'x' }], [kind], '2026-12-24'))];
+            ...['papers', 'service', 'emi', 'payments', 'stock', 'readings', 'storage'].map((kind) => dailyMessage([{ kind, title: 'x' }], [kind], '2026-12-24')), attendMessage({ ids: ['a'] }, 0)];
         for (const m of all) expect(MESSAGE_PICS, m.title).toContain(m.pic);
         for (const n of MESSAGE_PICS) expect(existsSync(new URL(`../public/msg/${n}.png`, import.meta.url)), n).toBe(true);
         for (const m of all) for (const b of m.acts || []) expect(b.t.length).toBeLessThanOrEqual(20);

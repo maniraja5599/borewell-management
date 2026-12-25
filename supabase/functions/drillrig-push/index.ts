@@ -8,7 +8,7 @@
 import postgres from 'npm:postgres@3.4.4';
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { alertMessage, dailyMessage, joinAlerts } from './messages.js';
+import { alertMessage, attendMessage, dailyMessage, joinAlerts } from './messages.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { max: 2, prepare: false });
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -117,7 +117,25 @@ Deno.serve(async (req) => {
             else if (r === 'gone') await sql`delete from drillrig.push_sub where id = ${sub.id}`;
             else await sql`update drillrig.push_sub set fails = fails + 1 where id = ${sub.id}`;
         }
-        return json({ ok: true, hour, checked: subs.length, sent, late });
+        // "Mark today's attendance", at the hour each phone chose in Staff (25 Dec 2026). The day's marks are read here,
+        // so a phone stays quiet when somebody else has marked them.
+        let attend = 0;
+        const phones = await sql`select s.id, s.endpoint, s.p256dh, s.auth, s.company_id, i.item from drillrig.push_sub s
+            cross join lateral jsonb_array_elements(s.items) i(item)
+            where s.fails < 10 and i.item->>'kind' = 'attendance' and i.item->>'at' = ${String(hour)}`;
+        for (const p of phones) {
+            const ids = (Array.isArray(p.item.ids) ? p.item.ids : []).map(String).slice(0, 100);
+            if (!ids.length) continue;
+            const [{ n }] = await sql`select count(*)::int as n from drillrig.record where company_id = ${p.company_id} and kind = 'attendance' and not deleted
+                and id = any(${ids.map((x: string) => `att_${x}_${today}`)}) and coalesce(data->>'status', 'none') <> 'none'`;
+            const m = attendMessage({ ids }, n);
+            if (!m) continue;
+            const r = await send(p, m);
+            if (r === 'ok') attend++;
+            else if (r === 'gone') await sql`delete from drillrig.push_sub where id = ${p.id}`;
+            else await sql`update drillrig.push_sub set fails = fails + 1 where id = ${p.id}`;
+        }
+        return json({ ok: true, hour, checked: subs.length, sent, late, attend });
     } catch (e: any) {
         console.error('drillrig-push', e?.message || e); // the text can hold database details: log it, do not send it out
         return json({ ok: false, error: 'Something went wrong. Open DrillRig and try there.' }, 500);

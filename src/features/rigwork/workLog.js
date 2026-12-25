@@ -7,6 +7,7 @@ import { rigById } from '../../cloud/access.js';
 import { multiRig, billRigId, matchesRigFilter, rigFilterOptions } from '../team/rigFilter.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { openWorkPage, workLine } from '../work/workPage.js';
+import { openOperators, operatorsButton } from '../work/operators.js';
 import { el, openSheet, pill, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { readWorkers } from '../workers/workersUI.js';
@@ -72,7 +73,7 @@ export function openWorkLog(app) {
             ]), rep ? el('button', { type: 'button', class: 'wl-rep', 'aria-label': `Work report #${b.billNo || ''}`, onclick: () => openBoreReport(app, b.id) }, [icon('file-text'), el('span', { text: 'Report' })]) : null]);
         };
         sheet.body.replaceChildren(...[
-            canSeeWorkReport() ? el('div', { class: 'wl-top' }, [el('button', { type: 'button', class: 'tt-btn tt-wide wl-month', onclick: () => openMonthReport(app) }, [icon('file-text'), el('span', { text: 'Month report' })])]) : null,
+            el('div', { class: 'wl-top' }, [operatorsButton('Operators', () => openOperators(app, { rig, openBill: (b, done) => openWorkPage(app, b.id, { onSaved: () => { render(); done(); } }) })), canSeeWorkReport() ? el('button', { type: 'button', class: 'tt-btn tt-wide wl-month', onclick: () => openMonthReport(app) }, [icon('file-text'), el('span', { text: 'Month report' })]) : null].filter(Boolean)),
             rigs.length ? rigPick('wlRig', rigs, rig, (v) => { rig = v; max = STEP; render(); }, { title: 'Bills of which rig?' }) : null,
             seg('wlShow', [{ key: 'needs', label: `Needs details (${needs.length})` }, { key: 'month', label: 'This month' }, { key: 'all', label: 'All' }], show, (v) => { show = v; max = STEP; render(); }),
             list.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, list.slice(0, max).map(row)),

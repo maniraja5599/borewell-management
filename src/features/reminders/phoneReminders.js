@@ -10,12 +10,16 @@ import { getAccess, getRole } from '../../cloud/access.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { lineBox } from '../../ui/lineRow.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { paperRow } from './cardRows.js';
 import { pic, rowEl, rowOf } from './reminderRows.js';
 import { papersDue, vehicleTitle, shortYmd } from '../units/unitMath.js';
 import { readVehicles, unitRigs } from '../units/unitsUI.js';
+import { attendItem, readReminder } from '../workers/attendRemind.js';
+import { readWorkers } from '../workers/staffForm.js';
+import { isActive } from '../workers/attendanceMath.js';
 
 export const VAPID_PUBLIC = 'BNEJRhCOYnirrdIdyJCL77GjAjiOJBGO8t0id-adsC8HcJ7dk56K9YtyDfJoz3xw2ni7k1VFeqHDjNbzhsXoGLc';
 export const KEY = 'drillrig_phone_reminders';
@@ -51,7 +55,7 @@ export function kindsOf(s, role) {
     return (s.v || 1) < 3 && s.kinds.includes('bill') && !s.kinds.includes('today') ? [...s.kinds, 'today'] : [...s.kinds];
 }
 // Reminder card on Bills → kind of message.
-export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'bits', hammerLifeCard: 'hammers', hammerServiceCard: 'hammers', dieselLowCard: 'stock', readingsCard: 'readings' };
+export const CARD_KIND = { storageCard: 'storage', paperDueCard: 'papers', serviceDueCard: 'service', emiCard: 'emi', payCard: 'payments', stockLowCard: 'stock', toolLifeCard: 'bits', hammerLifeCard: 'hammers', hammerServiceCard: 'hammers', dieselLowCard: 'stock', readingsCard: 'readings', attendCard: 'attendance' };
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };
@@ -78,7 +82,7 @@ export function collectItems(today = todayYmd(), doc = document, on = null) {
     const out = [];
     for (const [id, kind] of Object.entries(CARD_KIND)) {
         const c = doc.getElementById(id);
-        if (!c || c.hidden || (on && APART.includes(kind) && !on.includes(kind))) continue;
+        if (!c || c.hidden || kind === 'attendance' || (on && APART.includes(kind) && !on.includes(kind))) continue;
         const item = itemOf(serverKinds([kind])[0], rowOf(c), today, 3);
         if (item) out.push(item);
     }
@@ -118,7 +122,8 @@ async function rpc(name, args) {
 async function pushItems(force = false) {
     const s = read();
     if (!s.on || !s.endpoint || !allowed()) return;
-    const items = collectItems(todayYmd(), document, kindsOf(s, getRole()));
+    const attend = attendItem(readReminder(), readWorkers().filter(isActive).map((w) => w.id)); // its own hour; the server looks at the marks
+    const items = [...collectItems(todayYmd(), document, kindsOf(s, getRole())), attend].filter(Boolean);
     const sig = JSON.stringify(items);
     if (!force && sig === s.sig && Date.now() - (s.sentAt || 0) < 6 * 3600 * 1000) return;
     try {
@@ -162,7 +167,8 @@ export function openPhoneReminders(app) {
     let hour = okHour(s.hour);
     const isOwner = getRole() === 'owner';
     let kinds = new Set(kindsOf(s, getRole()));
-    const sheet = openSheet({ title: 'Phone alerts', sub: s.on ? `On · ${hourText(hour)}` : 'Off on this phone', ic: 'bell' });
+    const sheet = openSheet({ title: 'Phone alerts', sub: s.on ? `On · ${hourText(hour)}` : 'Off on this phone', ic: 'bell', onClose: () => window.removeEventListener('drillrig:attend-reminder', render) });
+    window.addEventListener('drillrig:attend-reminder', render);
     const head = sheet.body.closest('.tt-sheet')?.querySelector('.tt-head .tt-tile.is-head');
     if (head) { head.innerHTML = svg3d('bell', 30); head.classList.add('is-3d'); }
     const busy = async (fn, ok) => { try { await fn(); if (ok) sheet.say(ok, true); render(); window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); } catch (e) { sheet.say(e.message); } };
@@ -185,6 +191,7 @@ export function openPhoneReminders(app) {
     function render() {
         const cur = read();
         sheet.setSub(cur.on ? `On · ${hourText(hour)}` : 'Off on this phone');
+        const attend = cur.on ? app.attendRemindRow?.() : null;
         sheet.body.replaceChildren(...[
             !supported() ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'This phone cannot show reminders from DrillRig. On iPhone, add DrillRig to the home screen first.' })]) : null,
             el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone alerts', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : isOwner ? 'Turned on. New bills, payments and questions come at once.' : 'Turned on. One message a day when something is due.'))]),
@@ -200,6 +207,7 @@ export function openPhoneReminders(app) {
                 el('div', { class: 'pr-lbl', text: 'What to send' }),
                 ...KINDS.map(([k, label, sub, art]) => kindSw(k, label, { sub, art }))
             ]) : null,
+            attend ? lineBox([attend]) : null, // it has its own time
             cur.on ? btn('Send a test message', { ic: 'send', onclick: () => busy(sendTest, 'Sent. It should show on this phone now.') }) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: isOwner ? 'What you do yourself is never sent. Reminders: one message a day, only when something is due. Each phone turns it on for itself.' : 'One message a day, only when something is due. The owner\'s answers to your questions come at once. Each phone turns it on for itself.' })])
         ].filter(Boolean));
@@ -250,7 +258,7 @@ export function initPhoneReminders(app) {
         for (const id of Object.keys(CARD_KIND)) { const c = document.getElementById(id); if (c) mo.observe(c, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true }); }
         later();
     }, 1200);
-    window.addEventListener('drillrig:vehicles-changed', later);
+    for (const ev of ['drillrig:vehicles-changed', 'drillrig:workers-changed', 'drillrig:attend-reminder']) window.addEventListener(ev, later);
     // Alerts already on, from before a new kind (v < 3): the owner's phone gets it, once.
     setTimeout(async () => {
         const s = read();

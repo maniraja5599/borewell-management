@@ -55,3 +55,42 @@ describe('style files', () => {
         expect(bad).toEqual([]);
     });
 });
+
+// 25 Dec 2026, seen on a real phone after the push: an empty yellow box in What's new ("phone-user" is only a 3D picture).
+describe('line icons', () => {
+    it('every icon name used is one of lucide 1.60 (tests/lucideNames.txt)', () => {
+        const names = new Set(readFileSync(new URL('./lucideNames.txt', import.meta.url), 'utf8').trim().split(' '));
+        const pascal = (n) => n.replace(/(\w)(\w*)(_|-|\s*)/g, (g, a, b) => a.toUpperCase() + b.toLowerCase()); // as lucide does it
+        const pages = ['index.html', 'admin.html'].map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')]);
+        const bad = [];
+        for (const [f, s] of [...walk('.').filter((x) => /\.(js|json)$/.test(x)).map((x) => [x, js(x)]), ...pages]) {
+            for (const m of s.matchAll(/(?:\bicon\(|data-lucide="|"icon": ")['"]?([a-z0-9-]+)['"]/g)) if (!['rig', 'support'].includes(m[1]) && !names.has(pascal(m[1]))) bad.push(`${f}: ${m[1]}`);
+        }
+        expect(bad).toEqual([]);
+    });
+});
+
+// 25 Dec 2026: Supabase refuses an UPDATE or DELETE without WHERE when the app calls it (pg safeupdate); the SQL editor and
+// PGlite do not, so drillrig_expense_pics worked in every test and failed on the first phone.
+describe('server functions', () => {
+    it('no update or delete without its own WHERE', () => {
+        const dir = new URL('../supabase/drillrig/', import.meta.url);
+        const last = new Map();
+        for (const f of readdirSync(dir).filter((x) => /^0\d+_.*\.sql$/.test(x)).sort()) {
+            const s = readFileSync(new URL(f, dir), 'utf8');
+            for (const m of s.matchAll(/create (?:or replace )?function\s+([\w.]+)\s*\([\s\S]*?\bas (\$\w*\$)([\s\S]*?)\2/gi)) last.set(m[1], [f, m[3]]);
+        }
+        expect(last.size).toBeGreaterThan(80);
+        const bad = [];
+        for (const [name, [f, body]] of last) {
+            for (const st of body.replace(/--[^\n]*/g, '').replace(/'(?:[^']|'')*'/g, "''").split(';')) {
+                for (const m of st.matchAll(/\bupdate\s+[\w.]+\s+(?:\w+\s+)?set\b|\bdelete\s+from\b/gi)) {
+                    let depth = 0; let own = ''; // only this statement's own level: a WHERE inside brackets is another one's
+                    for (const c of st.slice(m.index)) { if (c === '(') depth++; else if (c === ')') { if (--depth < 0) break; } else if (!depth) own += c; }
+                    if (!/\bwhere\b/i.test(own)) bad.push(`${f} ${name}: ${own.trim().slice(0, 60)}`);
+                }
+            }
+        }
+        expect(bad).toEqual([]);
+    });
+});
