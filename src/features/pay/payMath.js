@@ -1,6 +1,6 @@
 // 2 Charging, option A (owner, 13 Dec 2026): what an owner pays for some rigs and months.
-// Pure. The price, "early user", saved coupons and My balance come from the server (rewardsStore.js, SQL 0058); no
-// price = not decided yet: nothing can be paid. The server works out the same sum itself (drillrig.pay_sum) and only
+// Pure. The prices, "early user", saved coupons and My balance come from the server (rewardsStore.js, SQL 0067); no
+// price = the fee is not switched on: nothing can be paid. The server works out the same sum itself (drillrig.pay_sum) and only
 // its answer counts; tests/sqlReferRupees.test.js keeps the two equal.
 import { PLANS, EARLY_ACCESS } from '../../config/plans.js';
 
@@ -10,39 +10,45 @@ const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** Rupees one saved coupon takes off `amount`. */
 const couponOff = (o, amount) => Math.min(amount, Math.round(o.kind === 'percent' ? (amount * o.value) / 100 : Number(o.value)));
 
+/** "1 year", "6 months", "1 month". */
+export const periodText = (months) => (months === 12 ? '1 year' : s(months, 'month'));
+
+/** Rupees for one rig on this place (1 = the first rig, the last price is for every rig after it) for so many months. */
+export function stepPrice(prices, step, months) {
+    const of = (list) => list[Math.min(step, list.length) - 1];
+    return months === 12 ? of(prices.year) : Math.round((of(prices.month) * months * (100 - (PLANS.periods.find((x) => x.months === months)?.offPct || 0))) / 100);
+}
+
 /**
- * The bill for `count` rigs × `months`: { ok, price, rows: [[label, amount]], after (before coupon and balance), coupon,
- * balance, left, total, perMonth } or { ok: false, reason } when the price is not set or nothing is chosen.
- * price = the first rig of the business, more = every further rig (null = the same); first: the first rig is one of the `count`;
- * ended: the name of the first rig when it has ended and is not one of them: the lower price is only next to a first rig that runs.
+ * The bill for the ticked rigs x `months`: { ok, rigs: [{ id, step, amount }], full (at the price of a month), ahead (saved), sum, founding,
+ * after (before coupon and balance), coupon, balance, left, total } or { ok: false, reason } when there is no price or nothing is chosen.
+ * rigs: every rig in use, first one first: [{ id, name, picked, ended }]. The place says the price: each further rig costs less (owner, 25 Dec 2026).
+ * An earlier rig that has ended and is not ticked: the lower price is only next to rigs that run (reason 'first', name).
  * offers: [{ code, kind: 'percent' | 'flat', value }], oldest first. One coupon for one payment: the one that takes off the most.
  */
-export function payQuote({ count, months, price = null, more = null, first = true, ended = '', founding = false, offers = [], balance = 0 }) {
-    if (!(price > 0)) return { ok: false, reason: 'price' };
-    if (!(count > 0)) return { ok: false, reason: 'rigs' };
-    const p = PLANS.periods.find((x) => x.months === months);
-    if (!p) return { ok: false, reason: 'months' };
-    const further = more > 0 && more < price ? more : price;
-    if (ended && !first && further < price) return { ok: false, reason: 'first', name: ended };
-    const full = months * (further * count + (first ? price - further : 0));
-    const ahead = Math.round((full * p.offPct) / 100);
-    const found = founding ? Math.round(((full - ahead) * EARLY_ACCESS.foundingDiscountPct) / 100) : 0;
-    const after = full - ahead - found;
+export function payQuote({ rigs = [], months, prices = null, founding = false, offers = [], balance = 0 }) {
+    if (!prices) return { ok: false, reason: 'price' };
+    const all = rigs.map((r, i) => ({ ...r, step: i + 1, month: stepPrice(prices, i + 1, 1) }));
+    const mine = all.filter((r) => r.picked);
+    if (!mine.length) return { ok: false, reason: 'rigs' };
+    if (!PLANS.periods.some((x) => x.months === months)) return { ok: false, reason: 'months' };
+    const over = all.find((r) => !r.picked && r.ended && mine.some((x) => x.step > r.step && x.month < r.month));
+    if (over) return { ok: false, reason: 'first', name: over.name };
+    const list = mine.map((r) => ({ id: r.id, step: r.step, amount: stepPrice(prices, r.step, months) }));
+    const full = mine.reduce((n, r) => n + r.month * months, 0);
+    const sum = list.reduce((n, r) => n + r.amount, 0);
+    const found = founding ? Math.round((sum * EARLY_ACCESS.foundingDiscountPct) / 100) : 0;
+    const after = sum - found;
     const best = offers.map((o) => ({ ...o, off: couponOff(o, after) })).reduce((a, b) => (b.off > (a?.off || 0) ? b : a), null);
     const use = Math.min(Math.max(balance, 0), after - (best?.off || 0));
-    return { ok: true, price, more: further, count, months, full, ahead, founding: found, after, coupon: best, balance: use, left: balance - use, total: after - (best?.off || 0) - use, perMonth: Math.round(after / months / count) };
+    return { ok: true, rigs: list, count: mine.length, months, full, ahead: full - sum, sum, founding: found, after, coupon: best, balance: use, left: balance - use, total: after - (best?.off || 0) - use };
 }
 
 /** The lines of the sum, for a quote of payQuote() or of the server. */
 export function payRows(q) {
     const c = q.coupon;
-    const each = q.full / q.months / q.count; // two prices in one sum: what all of them cost a month
-    const name = q.count === 1 && q.months === 1 ? 'Rig fee'
-        : q.count > 1 && q.more < q.price ? `${s(q.count, 'rig')}${q.months > 1 ? `, ${inr(q.full / q.months)} × ${s(q.months, 'month')}` : ''}`
-        : `${s(q.count, 'rig')} × ${s(q.months, 'month')} × ${inr(each)}`;
     return [
-        [name, q.full],
-        q.ahead ? [`Paying ahead, ${PLANS.periods.find((x) => x.months === q.months)?.offPct}% off`, -q.ahead] : null,
+        [`${s(q.count, 'rig')}, ${periodText(q.months)}`, q.sum],
         q.founding ? [EARLY_ACCESS.foundingDiscountPct === 50 ? 'Early user, half price' : `Early user, ${EARLY_ACCESS.foundingDiscountPct}% off`, -q.founding] : null,
         c ? [`Coupon ${c.code}, ${c.kind === 'percent' ? `${Number(c.value)}%` : inr(Number(c.value))} off`, -c.off] : null,
         q.balance ? ['From my balance', -q.balance] : null

@@ -728,11 +728,13 @@ export const HELP_TOPICS = [
         steps: [
             'Sign in with Google (Menu, at the top). Bills are copied to the cloud by themselves.',
             'New phone? Install DrillRig and sign in with the same Google account. Everything comes back.',
+            'Forgot which mail? On the sign-in page tap Find which mail I used and type your mobile number.',
             'Want a file too? Menu → Backup & restore → Export Backup.'
         ],
+        more: ['Only the first and last letters of the mail are shown, so nobody else can read it.', 'You cannot open that mail any more? Call us, we check and help you.'],
         example: 'Phone lost: on the new phone sign in with the same Google account, and all bills, customers and rates come back.',
         ui: ['Sign in with Google', 'Backup &amp; restore', 'Export Backup'],
-        go: 'backup', words: 'backup restore cloud sync google new phone lost data safe'
+        go: 'backup', words: 'backup restore cloud sync google new phone lost data safe forgot mail gmail email id account changed'
     },
     {
         id: 'install', group: 'phone', icon: 'download', title: 'Install the app',

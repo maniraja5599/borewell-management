@@ -33,7 +33,7 @@ await step('P2 owner: Pay sheet: rigs ticked, months, price not set → Pay off'
     const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', ticked: [...document.querySelectorAll('.tt-sheet .py-rig input')].map((x) => x.checked),
         go: document.querySelector('.tt-sheet .py-go')?.disabled, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
     check('P2 owner: Pay sheet: rigs ticked, months, price not set → Pay off',
-        /Pay for your rigs/.test(s.t) && /Free until 31 March 2027/.test(s.t) && /50% off for life/.test(s.t) && /6 months/.test(s.t) && /SAVE 10%/.test(s.t)
+        /Pay for your rigs/.test(s.t) && /Free until 31 March 2027/.test(s.t) && /50% off for life/.test(s.t) && /6 months/.test(s.t) && /SAVE 10%/.test(s.t) && /SAVE 30%/.test(s.t)
         && /price will be shown here before 1 March 2027/.test(s.t) && s.go === true && s.ticked.join() === 'true,false' && !s.wide, s);
     check('P3 owner: past payments listed with status', /Your payments/.test(s.t) && /₹249/.test(s.t) && /111122223333/.test(s.t) && /Paid/.test(s.t), s.t.slice(-300));
     await p.screenshot({ path: `${OUT}/pay-sheet.png` });
@@ -61,9 +61,9 @@ await step('P6 manager: no Pay card, no Pay button', async () => {
     check('P6 manager: no Pay card, no Pay button', !card && !b && !opened, { card, b, opened });
 });
 
-// The price is on the server only (SQL 0058). With one: the sum, a saved coupon, My balance, and no UPI when they cover everything.
+// The prices are on the server only (SQL 0067): 299, 179, 119, 99 a month; 2,499, 1,499, 999, 799 a year. With one: the sum, a saved coupon, My balance, and no UPI when they cover everything.
 const plan = { rules: { on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, new_business_days: 30, max: 0, min_paid: 300 }, me: { done: 0, left: null, each: 300, next_double: false }, code: 'SRIMK7P2', referrals: [], events: [],
-    coupons: [], offers: [{ code: 'RIG10', kind: 'percent', value: 10 }], balance: { now: 300, list: [] }, plan: { price: 299, founding: true }, referred_by: null, can_enter_referral: false };
+    coupons: [], offers: [{ code: 'RIG10', kind: 'percent', value: 10 }], balance: { now: 300, list: [] }, plan: { month: [299, 179, 119, 99], year: [2499, 1499, 999, 799], order: [R1, R2], founding: true }, referred_by: null, can_enter_referral: false };
 let answer = plan; let quote = null; const sent = [];
 rpcStub('drillrig_my_rewards', () => answer);
 rpcStub('drillrig_pay_quote', () => quote);
@@ -81,25 +81,25 @@ async function sizes(name) {
 }
 await step('P7 a price: two rigs together, coupon and balance come off, the server says the amount', async () => {
     await as('owner', 6);
-    quote = { ok: true, price: 299, count: 2, months: 6, full: 3588, ahead: 359, founding: 1615, after: 1614, coupon: { code: 'RIG10', kind: 'percent', value: 10, off: 161 }, balance: 300, left: 0, total: 1153 };
+    quote = { ok: true, count: 2, months: 12, full: 5736, ahead: 1738, sum: 3998, founding: 1999, after: 1999, coupon: { code: 'RIG10', kind: 'percent', value: 10, off: 200 }, balance: 300, left: 0, total: 1499 };
     await app(() => window.boreBillApp.openPay()); await wait(700);
     const t = await sheet();
-    check('P7a the sum, line by line', /2 rigs × 6 months × ₹299 ₹3,588 Paying ahead, 10% off − ₹359 Early user, half price − ₹1,615 Coupon RIG10, 10% off − ₹161 From my balance − ₹300 To pay ₹1,153/.test(t) && /Pay ₹1,153 by UPI/.test(t), t);
+    check('P7a the sum, line by line', /Rig 1 First rig .*?₹2,499 a year Rig 2 Second rig .*?₹1,499 ₹1,000 less/.test(t) && /Add one more rig: ₹999 a year The third rig costs less than the second\./.test(t) && /2 rigs, 1 year ₹3,998 Early user, half price − ₹1,999 Coupon RIG10, 10% off − ₹200 From my balance − ₹300 To pay ₹1,499/.test(t) && /Pay ₹1,499 by UPI/.test(t) && /1 month ₹239\/month 6 months ₹215\/month SAVE 10% 1 year ₹167\/month SAVE 30%/.test(t) && /If you hide a rig later Its money goes to another rig/.test(t), t);
     await sizes('pay-sum');
     await press(/^Pay ₹/); await wait(500);
-    check('P7b UPI step with the same amount', /Pay to DrillRig ₹1,153/.test(await sheet()) && await app(() => /am=1153/.test(document.querySelector('.tt-sheet a.py-go').href)), await sheet());
+    check('P7b UPI step with the same amount', /Pay to DrillRig ₹1,499/.test(await sheet()) && await app(() => /am=1499/.test(document.querySelector('.tt-sheet a.py-go').href)), await sheet());
     await app(() => { const i = document.getElementById('payUtr'); i.value = '434512345678'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await press(/I have paid/); await wait(500);
-    check('P7c sent once, with the server amount', sent.length === 1 && sent[0].p_amount === 1153 && sent[0].p_utr === '434512345678' && sent[0].p_rigs.length === 2 && /Sent\. Thank you!/.test(await sheet()), sent);
+    check('P7c sent once, with the server amount', sent.length === 1 && sent[0].p_amount === 1499 && sent[0].p_utr === '434512345678' && sent[0].p_rigs.length === 2 && /Sent\. Thank you!/.test(await sheet()), sent);
     await press(/^Done/); await wait(300);
 });
 await step('P8 the price or the balance changed on another phone: nothing is paid with the old amount', async () => {
-    quote = { ...quote, total: 1453, balance: 0 }; answer = plan;
+    quote = { ...quote, total: 1799, balance: 0 }; answer = plan;
     await app(() => window.boreBillApp.openPay()); await wait(700);
     answer = { ...plan, balance: { now: 0, list: [] } };
-    await press(/^Pay ₹1,153/); await wait(700);
+    await press(/^Pay ₹1,499/); await wait(700);
     const t = await sheet();
-    check('P8 says it changed and shows the new sum', /The amount changed\. Check it once more\./.test(t) && /To pay ₹1,453/.test(t) && !/Pay to DrillRig/.test(t), t);
+    check('P8 says it changed and shows the new sum', /The amount changed\. Check it once more\./.test(t) && /To pay ₹1,799/.test(t) && !/Pay to DrillRig/.test(t), t);
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
 });
 await step('P9 the balance covers it: no UPI, no UTR', async () => {
@@ -107,20 +107,26 @@ await step('P9 the balance covers it: no UPI, no UTR', async () => {
     await app((R) => window.boreBillApp.openPay({ rigId: R }), R1); await wait(700);
     await press(/^1 month/); await wait(300);
     const t = await sheet();
-    check('P9a ₹0 to pay, what is left, one button', /Rig fee ₹299 Early user, half price − ₹150 From my balance − ₹149 To pay ₹0 ₹151 left in My balance/.test(t) && /Use my balance/.test(t) && !/by UPI/.test(t.replace(/Your payments.*/, '')), t);
+    check('P9a ₹0 to pay, what is left, one button', /1 rig, 1 month ₹299 Early user, half price − ₹150 From my balance − ₹149 To pay ₹0 ₹151 left in My balance/.test(t) && /Use my balance/.test(t) && !/by UPI/.test(t.replace(/Your payments.*/, '')), t);
     await sizes('pay-balance');
     await press(/Use my balance/); await wait(600);
     check('P9b paid at once', sent.length === 1 && sent[0].p_amount === 0 && sent[0].p_utr === null && /Paid 1 rig · 1 month added\. ₹149 came from My balance, ₹151 is left\./.test(await sheet()), { sent, t: await sheet() });
     await press(/^Done/); await wait(300);
 });
-await step('P9c a further rig costs less (board 11D): each rig with its price, and what happens when one is hidden', async () => {
-    answer = { ...plan, offers: [], balance: { now: 0, list: [] }, plan: { price: 299, more: 199, first: R1, founding: true } };
-    await app(() => window.boreBillApp.openPay()); await wait(700); await press(/^1 month/); await wait(300);
+await step('P9c five rigs (boards 17, 17A): each with its own price, the last price for every further one', async () => {
+    answer = { ...plan, offers: [], balance: { now: 0, list: [] } };
+    await app((R1) => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); window.__rigs = a.rigs; for (let i = 3; i <= 5; i++) a.rigs.push({ ...a.rigs[0], id: `00000000-0000-4000-8000-00000000aa0${i}`, name: i === 4 ? 'TN 28 AB 1234 long name' : `Rig ${i}`, is_default: false }); localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); }, R1);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    await app(() => window.boreBillApp.openPay()); await wait(700);
     let t = await sheet();
-    check('P9c sum of both prices', /Rig 1 First rig .*?₹299 Rig 2 Second rig, ₹100 less every month .*?₹199/.test(t) && /2 rigs ₹498 Early user, half price − ₹249 To pay ₹249/.test(t) && /If you hide a rig later Its money goes to your other rig/.test(t) && /Pay ₹249 by UPI/.test(t), t);
-    await sizes('pay-two');
+    check('P9c five rigs a year', /Rig 3 Third rig .*?₹999 ₹1,500 less .*?long name Fourth rig .*?₹799 ₹1,700 less Rig 5 5th rig .*?₹799/.test(t) && /Add one more rig: ₹799 a year The same for every further rig\./.test(t) && /5 rigs, 1 year ₹6,595 Early user, half price − ₹3,298 To pay ₹3,297/.test(t), t);
+    await sizes('pay-five');
+    await press(/^6 months/); await wait(300); t = await sheet();
+    check('P9c2 the same for 6 months', /₹1,615 for 6 months/.test(t) && /₹967 ₹648 less/.test(t) && /5 rigs, 6 months ₹4,295/.test(t), t);
+    await as('owner', 6);
+    await app(() => window.boreBillApp.openPay()); await wait(700); await press(/^1 month/); await wait(300);
     await app(() => document.querySelectorAll('.tt-sheet .py-rig input')[0].click()); await wait(300); t = await sheet();
-    check('P9d only the second rig: its own price', /Rig fee ₹199 Early user, half price − ₹100 To pay ₹99/.test(t), t);
+    check('P9d only the second rig: its own price', /1 rig, 1 month ₹179 Early user, half price − ₹90 To pay ₹89/.test(t), t);
     await app((R1) => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.rigs.find((r) => r.id === R1).trial_ends_at = '2026-01-01T00:00:00Z'; a.rigs.find((r) => r.id === R1).active = false; localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); }, R1);
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
     await app((R2) => window.boreBillApp.openPay({ rigId: R2 }), R2); await wait(700); t = await sheet();

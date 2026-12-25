@@ -1,4 +1,4 @@
-// Hide a rig, its paid days go to another rig: supabase/drillrig/0064_hide_rig_days.sql on real Postgres (PGlite).
+// Hide a rig, its paid days go to another rig: supabase/drillrig/0064_hide_rig_days.sql and 0067_price_steps.sql on real Postgres (PGlite).
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -34,7 +34,7 @@ beforeAll(async () => {
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     for (const u of [OWN, MGR, ADM, OTHER]) await db.query('insert into auth.users(id,email) values($1,$2)', [u, `${u.slice(-2)}@x.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0064_hide_rig_days.sql', dir), 'utf8')); // safe to run again
+    await db.exec(readFileSync(new URL('0067_price_steps.sql', dir), 'utf8')); // safe to run again
     await db.query('insert into drillrig.admin(user_id) values($1)', [ADM]);
     await as(OWN);
     co = (await rows(`select * from public.drillrig_my_company('Co A','SM')`))[0].company_id;
@@ -46,7 +46,7 @@ beforeAll(async () => {
 // Each test starts with three rigs in use whose free time ended yesterday, nothing paid.
 beforeEach(async () => {
     await as(OWN);
-    await db.exec(`delete from drillrig.rig_move; delete from drillrig.payment; update drillrig.plan_settings set price_inr = null, price_more_inr = null; update drillrig.rig set archived_at = null, fee_secs = 0, fee_first = false, paid_until = null, trial_ends_at = now() - interval '1 day'`);
+    await db.exec(`delete from drillrig.rig_move; delete from drillrig.payment; update drillrig.plan_settings set fee_on = true, month_inr = '{299}', year_inr = '{2499}'; update drillrig.rig set archived_at = null, fee_secs = 0, fee_step = 1, paid_until = null, trial_ends_at = now() - interval '1 day'`);
 });
 
 describe('0064 hide a rig', () => {
@@ -182,23 +182,23 @@ describe('0064 hide a rig', () => {
     });
 });
 
-// Owner, 25 Dec 2026: "the 2nd rig costs less". 299 and 199 are only examples, nothing is decided.
+// Two prices (0064), 299 and 199 only as an example: the numbers of boards 11B and 11C.
 describe('0064 a further rig costs less: the money moves, not the count of days', () => {
     /** Paid days by hand, at the price the rig has now. */
     const give = async (id, days) => { await db.query('select drillrig.reprice($1)', [co]); await db.query('select drillrig.add_paid($1, $2)', [id, days * 86400]); };
     /** What all paid days are worth, in seconds of a first rig. */
-    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_left(g), g.fee_first, true)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
+    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_left(g), g.fee_step, 1)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
     const row = (c, id) => c.rigs.find((r) => r.id === id);
     const days = (t) => (Date.parse(t) - Date.now()) / DAY;
-    beforeEach(async () => { await db.exec('update drillrig.plan_settings set price_inr = 299, price_more_inr = 199'); });
+    beforeEach(async () => { await db.exec(`update drillrig.plan_settings set month_inr = '{299,199}', year_inr = '{2499,1499}'`); });
 
     it('board 11B: 96 days of the second rig are 64 on the first, and 96 again when it is shown', async () => {
         await give(R[0], 96); await give(R[1], 96);
         const all = await worth(); const c = await check(R[1]);
-        expect(c).toMatchObject({ days: 96, first: false, price: { first: 299, more: 199, half: true } });
-        expect(row(c, R[0])).toMatchObject({ own: 96, owns: 96, gets: 64, first: true });
+        expect(c).toMatchObject({ days: 96, step: 2, price: { steps: [299, 199], half: true } });
+        expect(row(c, R[0])).toMatchObject({ own: 96, owns: 96, gets: 64, step: 1 });
         expect(days(row(c, R[0]).then)).toBeCloseTo(96 + 63.9, 1);
-        expect(row(c, R[2])).toMatchObject({ gets: 96, first: false }); // from one further rig to another: the same price
+        expect(row(c, R[2])).toMatchObject({ gets: 96, was: 3, step: 2 }); // from one further rig to another: the same price
         expect(await hide(R[1], R[0])).toMatchObject({ days: 96, got: 64 });
         expect(days(row(c, R[0]).then)).toBeCloseTo((await end(R[0]) - Date.now()) / DAY, 3); // the popup said the truth
         expect(Math.abs(await worth() - all)).toBeLessThan(5);
@@ -211,8 +211,8 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
         await hide(R[2]); await db.exec('delete from drillrig.rig_move'); // two rigs
         await give(R[0], 96); await give(R[1], 96);
         const c = await check(R[0]);
-        expect(c).toMatchObject({ days: 96, first: true });
-        expect(row(c, R[1])).toMatchObject({ own: 96, owns: 64, gets: 96, first: true });
+        expect(c).toMatchObject({ days: 96, step: 1 });
+        expect(row(c, R[1])).toMatchObject({ own: 96, owns: 64, gets: 96, step: 1 });
         await hide(R[0], R[1]);
         const a = await end(R[1]);
         expect((a - Date.now()) / DAY).toBeCloseTo(159.9, 1);
@@ -223,8 +223,8 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
     it('the days of the first rig go to a third one: they are more there, and the second becomes the first', async () => {
         await give(R[0], 64); await give(R[1], 96); await give(R[2], 10);
         const all = await worth(); const c = await check(R[0]);
-        expect(row(c, R[1])).toMatchObject({ own: 96, owns: 64, first: true });
-        expect(row(c, R[2])).toMatchObject({ own: 10, owns: 10, gets: 97, first: false });
+        expect(row(c, R[1])).toMatchObject({ own: 96, owns: 64, step: 1 });
+        expect(row(c, R[2])).toMatchObject({ own: 10, owns: 10, gets: 97, step: 2 });
         const r = await hide(R[0], R[2]);
         expect(r).toMatchObject({ days: 64, got: 97 });
         expect(r.others.map((x) => x.id)).toEqual([R[1], R[2]]);
@@ -267,15 +267,93 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
     it('no lower price without a first rig that runs: pay for it too, or hide it', async () => {
         const quote = (rigs) => rpc('drillrig_pay_quote', '$1,$2::uuid[],1', [co, rigs]);
         expect(await quote([R[1]])).toMatchObject({ ok: false, first: 'Rig 1', error: 'Rig 1 has ended. Pay for it too, or hide it if you do not use it.' });
-        expect(await quote([R[0], R[1]])).toMatchObject({ ok: true, full: 498, one: true });
+        expect(await quote([R[0], R[1]])).toMatchObject({ ok: true, sum: 498 });
         await hide(R[0], R[1]);
-        expect(await quote([R[1]])).toMatchObject({ ok: true, full: 299 });
+        expect(await quote([R[1]])).toMatchObject({ ok: true, sum: 299 });
         await show(R[0]); await give(R[0], 5);
-        expect(await quote([R[1]])).toMatchObject({ ok: true, full: 199, one: false });
+        expect(await quote([R[1]])).toMatchObject({ ok: true, sum: 199 });
     });
-    it('the second price: never more than the first, never alone; equal = nothing to explain', async () => {
-        await expect(db.exec('update drillrig.plan_settings set price_more_inr = 300')).rejects.toThrow(/plan_more_not_dearer/);
-        await expect(db.exec('update drillrig.plan_settings set price_inr = null')).rejects.toThrow(/plan_more_not_dearer/);
-        for (const v of ['price_more_inr = 299', 'price_more_inr = null', 'price_inr = null, price_more_inr = null']) { await db.exec(`update drillrig.plan_settings set ${v}`); expect((await check(R[1])).price).toBe(null); }
+    it('one price for all: nothing to explain', async () => {
+        for (const v of ["month_inr = '{299}', year_inr = '{2499}'", "month_inr = '{299,299}', year_inr = '{2499,2499}'", 'fee_on = false']) { await db.exec(`update drillrig.plan_settings set ${v}`); expect((await check(R[1])).price).toBe(null); }
+    });
+});
+
+// Owner, 25 Dec 2026: "a little less for the next rig, and a little less again": 299, 179, 119, then 99 for every rig after it.
+describe('0067 a price for each place', () => {
+    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_left(g), g.fee_step, 1)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
+    const quote = (rigs, m = 12) => rpc('drillrig_pay_quote', '$1,$2::uuid[],$3', [co, rigs, m]);
+    let S;
+    beforeAll(async () => {
+        await as(OWN);
+        for (const n of [4, 5, 6]) await rpc('drillrig_save_rig', '$1,null,$2,$3', [co, `Rig ${n}`, `Q${n}`]);
+        S = (await rows('select id from drillrig.rig where company_id=$1 order by created_at, id', [co])).map((x) => x.id);
+    });
+    beforeEach(async () => { await db.exec(`update drillrig.plan_settings set month_inr = '{299,179,119,99}', year_inr = '{2499,1499,999,799}'`); });
+
+    it('boards 17 and 17A: 1 to 6 rigs for a year, and each rig its own price', async () => {
+        const sums = [];
+        for (let n = 1; n <= 6; n++) sums.push((await quote(S.slice(0, n))).sum);
+        expect(sums).toEqual([2499, 3998, 4997, 5796, 6595, 7394]);
+        expect((await quote(S)).rigs.map((r) => [r.step, r.amount])).toEqual([[1, 2499], [2, 1499], [3, 999], [4, 799], [5, 799], [6, 799]]);
+        expect((await quote(S.slice(0, 3), 6)).rigs.map((r) => r.amount)).toEqual([1615, 967, 643]);
+        expect((await rpc('drillrig_my_rewards', '$1', [co])).plan).toEqual({ founding: true, month: [299, 179, 119, 99], year: [2499, 1499, 999, 799], order: S });
+    });
+    it('one payment for six rigs gives each of them the whole time', async () => {
+        await pay(S, 12);
+        for (const id of S) { expect(await paid(id)).toBeGreaterThan(364); expect(await paid(id)).toBeLessThan(367); }
+        await pay([S[4]], 12);
+        expect(await paid(S[4])).toBeGreaterThan(728);
+    });
+    it('the first rig is hidden: the ones after it move up, the popup says the days that come, and all comes back', async () => {
+        await pay(S, 12);
+        const all = await worth(); const was = await Promise.all(S.map(paid)); const c = await check(S[0]);
+        expect(c.price.steps).toEqual([299, 179, 119, 99]);
+        expect(c.rigs.map((r) => [r.was, r.step])).toEqual([[2, 1], [3, 2], [4, 3], [5, 4], [6, 5]]);
+        await hide(S[0], S[5]);
+        for (const r of c.rigs) expect(Math.abs(Date.parse(r.id === S[5] ? r.then : r.after) - await end(r.id)), r.name).toBeLessThan(5000);
+        expect(await paid(S[4])).toBe(was[4]); // fifth to fourth: the same price
+        expect(Math.abs(await worth() - all)).toBeLessThan(20);
+        await show(S[0]);
+        for (const [i, id] of S.entries()) expect(Math.abs(await paid(id) - was[i])).toBeLessThanOrEqual(1);
+    });
+    it('no order of hiding and showing makes or loses a rupee', async () => {
+        await pay(S, 12); await pay([S[1], S[3]], 6);
+        const all = await worth(); let seed = 11; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+        for (let i = 0; i < 60; i++) {
+            const g = await rows('select id, archived_at from drillrig.rig where company_id=$1 order by created_at, id', [co]);
+            const x = g[rnd(6)]; const on = g.filter((y) => !y.archived_at && y.id !== x.id);
+            if (x.archived_at) await show(x.id); else if (on.length) await hide(x.id, on[rnd(on.length)].id);
+            await db.exec(`update drillrig.rig_move set at = at - interval '31 days'`);
+            expect(Math.abs(await worth() - all), `step ${i}`).toBeLessThan(200);
+        }
+    });
+    it('paid for the third place, checked after the first rig was hidden: the money counts, not the place of today', async () => {
+        const id = await pay([S[2]].concat(S[0], S[1]), 1, false);
+        expect((await rows('select rig_ids, rig_steps from drillrig.payment where id=$1', [id]))[0].rig_steps.map((s, i) => [s, i])).toHaveLength(3);
+        await hide(S[0], S[5]); await confirm(id);
+        const d = await paid(S[2]); // a month at 119 is about 20 days at 179
+        expect(d).toBeGreaterThan(17); expect(d).toBeLessThan(22);
+        await show(S[0]);
+        expect(await paid(S[2])).toBeGreaterThan(27); expect(await paid(S[2])).toBeLessThan(33);
+    });
+    it('an earlier rig that has ended is paid too, or hidden; where the price is the same it does not matter', async () => {
+        await pay(S.slice(0, 2), 12);
+        expect(await quote([S[3]])).toMatchObject({ ok: false, first: 'Rig 3' });
+        expect((await quote([S[2], S[3]])).ok).toBe(true);
+        await pay([S[2]], 12);
+        expect((await quote([S[5]])).sum).toBe(799); // the fourth and the fifth have ended, the same 799
+    });
+    it('switched off: no price is told, nothing can be asked to pay', async () => {
+        await db.exec('update drillrig.plan_settings set fee_on = false');
+        expect(await quote(S)).toEqual({ ok: false, error: 'There is no fee yet. Everything is free now.' });
+        expect((await rpc('drillrig_my_rewards', '$1', [co])).plan).toEqual({ founding: true, month: null, year: null, order: S });
+    });
+    it('prices that go up, are empty, or do not fit together are refused', async () => {
+        for (const v of ["month_inr = '{299,300,119,99}'", "month_inr = '{}'", "month_inr = '{299,179}'", "year_inr = '{2499,null,999,799}'", "month_inr = '{299,179,119,0}'", 'year_inr = null']) await expect(db.exec(`update drillrig.plan_settings set ${v}`), v).rejects.toThrow(/plan_steps_ok|null value/);
+    });
+    it('phones cannot call the inside functions', async () => {
+        await db.exec('set role authenticated');
+        for (const f of ['drillrig.step_price(1, 1)', `drillrig.pay_extend('${co}', array['${S[0]}']::uuid[], 12, array[1])`, `(select count(*) from drillrig.rig_steps('${co}'))`]) await expect(db.query(`select ${f}`)).rejects.toThrow(/permission denied/);
+        await db.exec('reset role');
     });
 });

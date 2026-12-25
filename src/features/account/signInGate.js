@@ -11,6 +11,7 @@ import { buildComingSoonTicker } from '../settings/comingSoon.js';
 import { pendingJoinCode } from '../team/joinLink.js';
 import { myPages } from '../mywork/myWork.js';
 import { svg3d } from '../../ui/icons3d.js';
+import { dropMailHint, mailHint, openFindMail } from './findMail.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
@@ -447,6 +448,7 @@ export function initSignInGate(app) {
     let gate = null;
     let slot = null;
     let msg = null;
+    let finder = null; // "Which mail did I use?" is open
     let rendering = false;
     let rendered = false;
 
@@ -459,7 +461,7 @@ export function initSignInGate(app) {
 
     // Our own "Continue with Google" button. Google's real button is laid over it, almost
     // invisible, so every tap still goes to Google's sign-in (same ID-token flow as before).
-    function buildGoogleSlot() {
+    function buildGoogleSlot(slot) {
         const sub = el('small', { class: 'sg-gsub', text: 'Getting Google ready…' });
         const face = el('div', { class: 'sg-gface', 'aria-hidden': 'true' }, [
             googleBadge(),
@@ -472,6 +474,21 @@ export function initSignInGate(app) {
         return { real, sub };
     }
 
+    /** The same button inside "Which mail did I use?". */
+    async function googleInto(host, say, under) {
+        const { real, sub } = buildGoogleSlot(host);
+        try {
+            await renderGoogleButton(real, ({ error }) => { if (error) say(`Sign-in did not work: ${error}. Please try again.`); }, { maxWidth: 400 });
+            host.dataset.state = 'ready';
+            sub.textContent = under;
+        } catch (e) {
+            host.dataset.state = 'error';
+            host.replaceChildren(el('button', { type: 'button', class: 'sg-retry', text: 'Try again' }));
+            host.firstChild.addEventListener('click', () => { say(''); googleInto(host, say, under); });
+            say(e?.message || 'Could not load Google sign-in. Check your internet and try again.');
+        }
+    }
+
     async function renderButton() {
         if (!gate || rendered || rendering) return;
         if (!navigator.onLine) {
@@ -480,7 +497,7 @@ export function initSignInGate(app) {
         }
         rendering = true;
         setMsg('');
-        const { real, sub } = buildGoogleSlot();
+        const { real, sub } = buildGoogleSlot(slot);
         try {
             await renderGoogleButton(real, ({ error }) => {
                 if (error) setMsg(`Sign-in did not work: ${error}. Please try again.`, 'error');
@@ -504,8 +521,11 @@ export function initSignInGate(app) {
         let bills = 0;
         try { bills = storage.getList(STORAGE_KEYS.history).length; } catch { /* ignore */ }
         slot = el('div', { class: 'sg-gbtn', id: 'signInGateButton' });
-        buildGoogleSlot();
+        buildGoogleSlot(slot);
         msg = el('p', { class: 'sg-msg', role: 'status', hidden: true });
+        const findBtn = el('button', { type: 'button', class: 'sg-find', id: 'sgFindMail', text: 'New phone? Find which mail I used' });
+        // Google keeps one answer place for all its buttons: after the popup, the button of this page is made again.
+        findBtn.addEventListener('click', () => { finder = openFindMail(app, { googleInto, onClose: () => { finder = null; if (gate) { rendered = false; renderButton(); } } }); });
         const hero = heroArt();
         const points = [
             ['cloud', 'Backed up automatically', 'A lost or broken phone loses nothing.'],
@@ -531,8 +551,10 @@ export function initSignInGate(app) {
                     ]))),
                     pendingJoinCode() ? el('p', { class: 'sg-local sg-invite' }, [icon3('check'), el('span', { text: 'You have been invited to a DrillRig team. Sign in with Google to see the invitation and accept it.' })]) : null,
                     bills > 0 ? el('p', { class: 'sg-local' }, [icon3('check'), el('span', { text: bills === 1 ? 'The 1 bill on this phone stays here and is backed up to your account after you sign in.' : `The ${bills} bills on this phone stay here and are backed up to your account after you sign in.` })]) : null,
+                    mailHint() ? el('p', { class: 'sg-local sg-usemail' }, [icon3('check'), el('span', {}, ['Choose this mail: ', el('strong', { text: mailHint() })])]) : null,
                     slot,
                     msg,
+                    findBtn,
                     myPages().length ? el('button', { type: 'button', class: 'tt-btn tt-wide sg-mywork', text: `Open My work (${myPages()[0].name})`, onclick: () => { location.href = location.pathname; } }) : null,
                     el('p', { class: 'sg-offline-note' }, [icon3('wifi'), el('span', { text: 'After the first sign-in, DrillRig works without internet.' })]),
                     el('p', { class: 'sg-legal' }, ['By continuing you agree to the ',
@@ -552,6 +574,8 @@ export function initSignInGate(app) {
         if (!gate) return;
         gate.remove();
         gate = null;
+        finder?.close();
+        dropMailHint();
         rendered = false;
         document.documentElement.classList.remove('signin-gate-open');
     }

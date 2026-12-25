@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.130.0",
+        "date": "2026-12-25",
+        "headline": "New phone? Find your mail",
+        "items": [
+            {
+                "icon": "mail-search",
+                "title": "Forgot which mail you used?",
+                "text": "Sign-in page: tap Find which mail I used, type your mobile number, and see your mail."
+            }
+        ]
+    },
+    {
         "version": "2.129.0",
         "date": "2026-12-25",
         "headline": "Refer and earn: no limit",

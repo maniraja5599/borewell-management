@@ -13798,13 +13798,13 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 .signin-gate .sg-local .sg-ic { width: 24px; height: 24px; border-radius: 50%; background: var(--brand-primary, #15803d); color: #fff; }
 .signin-gate .sg-local .sg-ic svg { width: 14px; height: 14px; }
 /* "Continue with Google": our 3D face + Google's real button (almost invisible) on top. */
-.signin-gate .sg-gbtn {
+:is(.signin-gate, .fm-google) .sg-gbtn {
     position: relative;
     width: 100%;
     min-height: 62px;
     margin: 4px 0 2px;
 }
-.signin-gate .sg-gface {
+:is(.signin-gate, .fm-google) .sg-gface {
     position: relative;
     display: flex;
     align-items: center;
@@ -13819,7 +13819,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.2s ease;
 }
 /* light sweep across the button */
-.signin-gate .sg-gface::after {
+:is(.signin-gate, .fm-google) .sg-gface::after {
     content: '';
     position: absolute;
     top: 0;
@@ -13831,10 +13831,10 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     pointer-events: none;
 }
 @keyframes sgShine { 0% { left: -60%; } 55%, 100% { left: 130%; } }
-.signin-gate .sg-gbtn:hover .sg-gface { transform: translateY(-1px); box-shadow: 0 5px 0 #0e5a2b, 0 16px 28px rgba(21, 128, 61, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
-.signin-gate .sg-gbtn[data-state="loading"] .sg-gface { filter: saturate(0.55) brightness(0.95); }
-.signin-gate .sg-gbtn[data-state="loading"] .sg-gface::after { animation-duration: 1.4s; animation-delay: 0s; }
-.signin-gate .sg-gbadge {
+:is(.signin-gate, .fm-google) .sg-gbtn:hover .sg-gface { transform: translateY(-1px); box-shadow: 0 5px 0 #0e5a2b, 0 16px 28px rgba(21, 128, 61, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+:is(.signin-gate, .fm-google) .sg-gbtn[data-state="loading"] .sg-gface { filter: saturate(0.55) brightness(0.95); }
+:is(.signin-gate, .fm-google) .sg-gbtn[data-state="loading"] .sg-gface::after { animation-duration: 1.4s; animation-delay: 0s; }
+:is(.signin-gate, .fm-google) .sg-gbadge {
     flex: none;
     width: 44px;
     height: 44px;
@@ -13845,10 +13845,10 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     justify-content: center;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), inset 0 -2px 0 rgba(15, 26, 20, 0.08);
 }
-.signin-gate .sg-gtxt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
-.signin-gate .sg-gtxt strong { font: 700 16.5px/1.15 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -0.1px; }
-.signin-gate .sg-gsub { font: 500 12.5px/1.2 Inter, sans-serif; color: rgba(255, 255, 255, 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.signin-gate .sg-garrow {
+:is(.signin-gate, .fm-google) .sg-gtxt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+:is(.signin-gate, .fm-google) .sg-gtxt strong { font: 700 16.5px/1.15 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -0.1px; }
+:is(.signin-gate, .fm-google) .sg-gsub { font: 500 12.5px/1.2 Inter, sans-serif; color: rgba(255, 255, 255, 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.signin-gate, .fm-google) .sg-garrow {
     flex: none;
     width: 38px;
     height: 38px;
@@ -13860,7 +13860,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     border: 1px solid rgba(255, 255, 255, 0.25);
 }
 /* Google's own button, stretched over ours and nearly transparent: it receives the tap. */
-.signin-gate .sg-greal {
+:is(.signin-gate, .fm-google) .sg-greal {
     position: absolute;
     left: 0;
     right: 0;
@@ -13873,7 +13873,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     display: flex;
     justify-content: center;
 }
-.signin-gate .sg-retry {
+:is(.signin-gate, .fm-google) .sg-retry {
     width: 100%;
     min-height: 50px;
     padding: 0 22px;
@@ -13923,7 +13923,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .signin-gate .sgx-flow,
     .signin-gate .sg-body,
-    .signin-gate .sg-gface::after { animation: none; }
+    :is(.signin-gate, .fm-google) .sg-gface::after { animation: none; }
 }
 @media (min-width: 600px) {
     .signin-gate {

@@ -21,14 +21,14 @@ rpcStub('drillrig_save_rig', (b) => {
 rpcStub('drillrig_rig_color', (b) => { calls.push(['color', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.color = b.p_color; return bare(r); });
 let plan = { days: 0, free: 0, from: null, pending: 0 }; // what the server says about the plan of the rig (SQL 0064)
 const NEW_END = '2027-10-04T18:29:59Z';
-let price = null; // { first, more, half }: a further rig costs less (examples, nothing is decided)
-/** The sums of the server (SQL 0064, tested there): own = paid days of the other rigs. */
+let price = null; // { steps, half }: each further rig costs less
+/** The sums of the server (SQL 0067, tested there): own = paid days of the other rigs. */
 rpcStub('drillrig_hide_check', (b) => {
     calls.push(['check', b]);
-    const on = RIGS.filter((r) => !r.archived); const l = on.filter((r) => r.id !== b.p_rig); const was = on[0].id; const then = l[0].id;
-    const at = (n, from, to) => (price && from !== to ? Math.ceil((n * (from ? price.first : price.more)) / (to ? price.first : price.more)) : n);
-    return { ...plan, first: b.p_rig === was, price, to: l[0].id, rigs: l.map((r) => { const own = plan.own || 0; const first = r.id === then;
-        return { id: r.id, name: r.name, till: r.paid_until || r.trial_ends_at, first, own, owns: at(own, r.id === was, first), gets: plan.from ? 0 : at(plan.days, b.p_rig === was, first), after: '2027-08-31T18:29:59Z', then: NEW_END }; }) };
+    const on = RIGS.filter((r) => !r.archived); const l = on.filter((r) => r.id !== b.p_rig); const mine = on.findIndex((r) => r.id === b.p_rig) + 1;
+    const at = (n, from, to) => (price && from !== to ? Math.ceil((n * price.steps[from - 1]) / price.steps[to - 1]) : n);
+    return { ...plan, step: mine, price, to: l[0].id, rigs: l.map((r, i) => { const own = plan.own || 0; const was = on.indexOf(r) + 1; const step = i + 1;
+        return { id: r.id, name: r.name, till: r.paid_until || r.trial_ends_at, was, step, own, owns: at(own, was, step), gets: plan.from ? 0 : at(plan.days, mine, step), after: '2027-08-31T18:29:59Z', then: NEW_END }; }) };
 });
 rpcStub('drillrig_archive_rig', (b) => {
     calls.push(['hide', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived;
@@ -153,20 +153,20 @@ await step('W "Hide a rig" under the list: which one, and why the days are fewer
     check('W2 each rig with its last bill; nothing is hidden yet', /Which rig to hide\?/.test(t) && /Last bill today/.test(t) && /No bill for 42 days/.test(t) && /Last bill 3 days ago/.test(t) && /days left/.test(t) && /Nothing is hidden yet/.test(t), t);
     check('W3 the one without a bill for a month is ticked, the button names it', await app((ts) => { const s = eval(ts); return [...s.querySelectorAll('.hd-pick.is-on')].map((x) => x.dataset.key).join() + s.querySelector('.hd-next').textContent; }, top) === `${R2}Next: TN 33 K 4410`);
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`W4 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/W-pick-${w}.png` }); }
-    plan = { days: 96, own: 96, free: 0, from: null, pending: 0 }; price = { first: 299, more: 199, half: false };
+    plan = { days: 96, own: 96, free: 0, from: null, pending: 0 }; price = { steps: [299, 179, 119, 99], half: false };
     await app((ts, id) => eval(ts).querySelector(`.hd-pick[data-key="${id}"]`).click(), top, R3); await clickBtn(/^Next: Rig 3$/); t = await sheetText();
-    check('W5 the money moves: 96 days of a further rig are 64 on the first, and it says why', /Then till 4 Oct 2027, 64 days more/.test(t) && /Why 64 days and not 96\?/.test(t) && /Rig 3, your third rig\s*96 days at ₹199 a month\s*₹637/.test(t) && /₹299 a month, so ₹637 is\s*64 days/.test(t) && /You lose no money/.test(t) && /Hide Rig 3 and move 64 days/.test(t), t);
+    check('W5 the money moves: 96 days of the third rig are 39 on the first, and it says why', /Then till 4 Oct 2027, 39 days more/.test(t) && /Why 39 days and not 96\?/.test(t) && /Rig 3, your third rig\s*96 days at ₹119 a month\s*₹381/.test(t) && /₹299 a month, so ₹381 is\s*39 days/.test(t) && /You lose no money/.test(t) && /Hide Rig 3 and move 39 days/.test(t), t);
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`W6 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/W-why-${w}.png` }); }
     await clickBtn(/^Change$/); await clickBtn(/^TN 33 K 4410/); t = await sheetText();
-    check('W7 to another further rig: the same price, the same days, no "Why"', /They go to TN 33 K 4410/.test(t) && /96 days more/.test(t) && !/Why/.test(t), t);
+    check('W7 to the second rig: its price is nearer, so more days stay', /They go to TN 33 K 4410/.test(t) && /64 days more/.test(t) && /TN 33 K 4410, your second rig\s*₹179 a month, so ₹381 is\s*64 days/.test(t), t);
     await clickBtn(/^Keep Rig 3$/);
     check('W8 Keep goes back to the list of rigs', /Which rig to hide\?/.test(await sheetText()));
     await app((ts, id) => eval(ts).querySelector(`.hd-pick[data-key="${id}"]`).click(), top, R1); await clickBtn(/^Next: TN 45/); t = await sheetText();
-    check('W9 the first rig: the next one is the first then, its own days are counted at that price', /Hide TN 45 AB 1234\?/.test(t) && /TN 33 K 4410 had its own days\s*96 days at ₹199 are, at ₹299\s*64 days/.test(t) && /TN 33 K 4410 then has\s*160 days/.test(t) && /is your first rig then/.test(t) && /Hide TN 45 AB 1234 and move its days/.test(t), t);
+    check('W9 the first rig: the others move up one place, their own days are counted at that price', /Hide TN 45 AB 1234\?/.test(t) && /TN 33 K 4410 had its own days\s*96 days at ₹179 are, at ₹299\s*58 days/.test(t) && /TN 33 K 4410 then has\s*154 days/.test(t) && /Rig 3 has its own days\s*96 days at ₹119 are, at ₹179\s*64 days/.test(t) && /TN 33 K 4410, Rig 3 move up one place/.test(t) && await app((ts) => eval(ts).querySelectorAll('.hd-other').length === 1, top) && /Hide TN 45 AB 1234 and move its days/.test(t), t);
     await p.screenshot({ path: `${OUT}/W-first.png` });
     await clickBtn(/^Change$/); await clickBtn(/^Rig 3/); t = await sheetText();
-    check('W10 its days to the third rig: the change of the second is shown too', /They go to Rig 3/.test(t) && /Then till 31 Aug 2027, 32 days less/.test(t), t);
-    await clickBtn(/^Hide TN 45 AB 1234 and move 145 days$/); await wait(300);
+    check('W10 its days to the third rig: the change of the second is shown too', /They go to Rig 3/.test(t) && /Then till 31 Aug 2027, 38 days less/.test(t), t);
+    await clickBtn(/^Hide TN 45 AB 1234 and move its days$/); await wait(300);
     check('W11 hidden: both pages close, back on the list', /2 rigs = 2 plans/.test(await sheetText()) && calls.filter((x) => x[0] === 'hide').at(-1)[1].p_to === R3, await sheetText());
     await clickBtn(/^Hide a rig/); await clickBtn(/^Next|^Choose/);
     check('W12 with a sheet for one rig left it still asks', /Hide TN 33 K 4410\?/.test(await sheetText()));

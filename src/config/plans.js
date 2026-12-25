@@ -1,5 +1,5 @@
-// Subscription display settings. The price itself is on the server only (drillrig.plan_settings, SQL 0058; not decided
-// yet = nothing is shown): the app reads it with planPrice() in features/team/rewardsStore.js.
+// Subscription display settings. The prices themselves are on the server only (drillrig.plan_settings, SQL 0067; not switched
+// on yet = nothing is shown): the app reads them with planPrices() in features/team/rewardsStore.js.
 export const PLANS = {
     trialDays: 30,
     // Renewals are activated by hand for now (see docs/MULTI_RIG_ROLES_DESIGN.md → Subscription).
@@ -7,8 +7,9 @@ export const PLANS = {
     // Option A (owner, 13 Dec 2026): owners pay this UPI, send the 12-digit UTR, the admin confirms.
     upiId: '8300030123@ybl',
     upiName: 'DrillRig',
-    // How long, and the saving for paying ahead (percent off). The server has the same (drillrig.pay_sum).
-    periods: [{ months: 1, offPct: 0 }, { months: 6, offPct: 10 }, { months: 12, offPct: 20 }]
+    // How long, and what paying ahead saves (percent). 6 months: worked out with it, the server has the same (drillrig.step_price).
+    // A year has its own prices there; its 30 is only said while there is no price to work it out from.
+    periods: [{ months: 1, offPct: 0 }, { months: 6, offPct: 10 }, { months: 12, offPct: 30 }]
 };
 
 /**

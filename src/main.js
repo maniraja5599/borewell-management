@@ -6,6 +6,7 @@ import './styles/team-v2.css'; // Team, invitation cards, Your businesses
 import './styles/team-rigs.css'; // worker colours, Team tiles
 import './styles/expenses.css'; // Expenses page, Add expense
 import './styles/refer-plan.css'; // Refer and earn, My plan, Home charts
+import './styles/find-mail.css'; // Which mail did I use?
 import './styles/rates-v2.css'; // Rates page, rate popup, rate editor // new look; only applies with FEATURES.uiV3 (html.ui-v3)
 import './styles/newbill-v4.css'; // New bill tab, approved 24 Nov 2026 (on top of ui-v3)
 import './styles/bill-paper-v4.css'; // top total strip + the bill paper (also its image / PDF export)

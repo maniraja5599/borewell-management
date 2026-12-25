@@ -2,7 +2,7 @@
 //  - "Your mobile number" for everyone who has not saved one (myNumber.js; changed later on the Menu card);
 //  - "Business name" too, for an owner whose company still has the placeholder name.
 // Looks like the first-run setup card (sw-* styles). Before migration 0010 it stays quiet.
-import { getCurrentAccount } from '../../cloud/auth.js';
+import { getCurrentAccount, signOut } from '../../cloud/auth.js';
 import { readMyPhone, saveMyPhone } from './myNumber.js';
 import { dialMobile, mobileHelp, parseMobile } from '../../core/phone.js';
 import { phoneBox } from '../../ui/phoneBox.js';
@@ -11,6 +11,8 @@ import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { workAsCards } from '../hire/workAs.js';
 import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
 import { focusSoon } from '../../ui/focusSoon.js';
+import { askOldMail, keepMailHint, otherMails } from './findMail.js';
+import { clearPhoneAndReload } from '../../cloud/sync.js';
 
 /** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
 export const googlePhotoUrl = (url) => String(url || '').replace(/=s\d+(-c)?$/, '=s256-c');
@@ -128,6 +130,7 @@ function show(app, acc, { needName, needPhone }) {
     ]);
     // A new business first says what it does (owner, 23 Dec 2026): an agent who hires rigs sees no rig pages.
     let workAs = 'rig';
+    let oldMailAsked = false;
     const nextBtn = el('button', { type: 'button', class: 'sw-btn primary', text: 'Next' });
     const first1 = needName ? el('div', { class: 'sw-card pp-card', id: 'ppWorkAs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ppWorkTitle' }, [
         el('h2', { id: 'ppWorkTitle', class: 'sw-title', text: 'What do you do?' }),
@@ -152,6 +155,19 @@ function show(app, acc, { needName, needPhone }) {
         }
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving…';
+        // A new mail on a new phone, and this number already has bills under another mail: ask before a second, empty business is made.
+        if (needName && needPhone && !oldMailAsked && ![app.history, app.customers, app.workers].some((l) => l?.length)) {
+            const mails = await otherMails(digits);
+            const say = mails.length ? await askOldMail(mails) : 'new';
+            if (say === 'old') {
+                keepMailHint(mails[0].mail);
+                try { await signOut(); } catch { /* no signal: the phone forgets it below */ }
+                await clearPhoneAndReload(); // nothing of the old business is on this phone yet, so nothing is lost
+                return;
+            }
+            if (!say) { saveBtn.disabled = false; saveBtn.textContent = 'Save & Start Billing'; return; }
+            oldMailAsked = true;
+        }
         try {
             let phoneSaved = !needPhone;
             if (needPhone) {

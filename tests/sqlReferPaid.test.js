@@ -77,7 +77,7 @@ describe('0065 the friend pays first', () => {
         const r = await rewards(BIG, big);
         expect(r.rules).toMatchObject({ you: 300, friend: 150, min_bills: 6, min_days: 10, min_paid: 300, max: 0 });
         expect(r.me).toEqual({ done: 0, left: 1000, each: 300, next_double: false });
-        await db.exec('update drillrig.reward_settings set max_rewards = 5'); await db.exec(read('0065_refer_paid_admin_news.sql'));
+        await db.exec('update drillrig.reward_settings set max_rewards = 5'); await db.exec(read('0065_refer_paid_admin_news.sql')); await db.exec(read('0067_price_steps.sql')); // 0067 has the newer drillrig_my_rewards
         expect((await one('select max_rewards as m from drillrig.reward_settings')).m).toBe(5); // running it again keeps what the admin chose
         await db.exec('update drillrig.reward_settings set max_rewards = 0');
     });

@@ -336,7 +336,8 @@ html .rw-head .icon-close-btn { width: 44px; height: 44px; }
 .py-trow.is-off { color: #15803d; }
 .py-trow.is-sum { border-top: 1px solid #e2e8f0; margin-top: 2px; padding-top: 9px; font: 800 15px Inter, sans-serif; color: #0f172a; }
 .py-trow.is-sum b { color: #15803d; }
-.py-price { flex: none; margin-left: auto; font: 700 15px Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; }
+.py-price { flex: none; margin-left: auto; text-align: right; font: 700 15px Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; }
+.py-price .is-less { color: #15803d; }
 .py-rig-ic { flex: none; }
 .py-left { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ecfdf5; border-color: #a7f3d0; }
 .py-left strong { display: block; font: 700 14px/1.35 Inter, sans-serif; color: #0f172a; }

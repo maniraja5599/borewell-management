@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <title>Borewell Bill Format: Example, PDF and Excel | DrillRig</title>
+    <meta name="description" content="What a borewell bill must show, with a full example for a 450 ft bore: feet and rate step by step, casing pipe, bata, advance, balance and GST. Free blank bill in PDF and Excel.">
+    <link rel="canonical" href="https://drillrig.in/borewell-bill-format.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Borewell bill format, with an example">
+    <meta property="og:description" content="Eight things that must be on a borewell bill. Free blank bill in PDF and Excel.">
+    <meta property="og:url" content="https://drillrig.in/borewell-bill-format.html">
+    <meta property="og:image" content="https://drillrig.in/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#064e3b">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <script type="application/ld+json">
+    { "@context": "https://schema.org", "@type": "Article", "headline": "Borewell bill format, with an example", "datePublished": "2026-12-25", "dateModified": "2026-12-25", "image": "https://drillrig.in/og-image.png",
+      "mainEntityOfPage": "https://drillrig.in/borewell-bill-format.html", "author": { "@type": "Organization", "name": "DrillRig", "url": "https://drillrig.in/" }, "publisher": { "@type": "Organization", "name": "DrillRig", "logo": "https://drillrig.in/icon-512.png" } }
+    </script>
+    <!-- Canvas boards 16 and 16A (owner, 25 Dec 2026). The blank bills come from scripts/bill-format-files.mjs and scripts/bill-format-excel.py. -->
+    <style>
+        :root { --ink: #0f172a; --mut: #475569; --line: #e2e8f0; --g: #15803d; --dk: #064e3b; }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        body { margin: 0; background: #f4f6f5; color: var(--ink); font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        a { color: var(--g); }
+        a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .top { background: var(--dk); }
+        .top > div { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; }
+        .w { max-width: 1100px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+        .top a:first-child { display: flex; align-items: center; min-height: 44px; }
+        .top img { display: block; height: 30px; width: auto; }
+        .top .open { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #6ee7b7; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; }
+        main { display: flex; flex-direction: column; gap: 26px; padding-top: 22px; padding-bottom: 26px; }
+        h1 { margin: 0 0 10px; font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -.5px; }
+        h2 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25; }
+        h3 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
+        p { margin: 0; color: #334155; }
+        section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+        .two { display: grid; gap: 26px; }
+        .n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid #f59e0b; border-radius: 11px; background: #fef3c7; color: #78350f; font-size: 12.5px; font-weight: 700; line-height: 1; }
+        .bill { background: #fff; border: 1.5px solid var(--g); border-radius: 6px; overflow: hidden; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+        .bill > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--line); }
+        .bill > div:first-child { border: 0; padding: 14px 12px; }
+        .bill .name { display: block; font-size: 19px; font-weight: 800; color: #14532d; }
+        .bill small { font-size: 13px; color: var(--mut); }
+        .bill table { width: 100%; border-collapse: collapse; }
+        .bill th { background: #ecfdf3; color: #14532d; font-size: 12.5px; font-weight: 700; }
+        .bill th, .bill td { border-top: 1px solid var(--line); padding: 9px 5px; text-align: right; white-space: nowrap; }
+        .bill th:first-child, .bill td:first-child { padding-left: 12px; text-align: left; white-space: normal; }
+        .bill th:last-child, .bill td:last-child { padding-right: 12px; }
+        .bill td:last-child { font-weight: 600; }
+        .bill td .n { margin-left: 6px; vertical-align: middle; }
+        .bill .sum { align-items: center; }
+        .bill .sum span:first-child { display: flex; align-items: center; gap: 8px; }
+        .bill .bal { background: #14532d; border: 0; color: #fff; font-size: 17px; font-weight: 800; }
+        .need { display: grid; gap: 14px; margin: 4px 0 0; padding: 0; list-style: none; }
+        .need li { display: flex; align-items: flex-start; gap: 10px; }
+        .need p { font-size: 15px; color: var(--mut); }
+        .get { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 1px solid #cbd5d0; border-radius: 14px; background: #fff; color: var(--ink); text-decoration: none; }
+        .get svg { flex: none; }
+        .get strong { display: block; }
+        .get small, .free { font-size: 14px; color: var(--mut); }
+        .app { align-self: start; gap: 12px; padding: 20px 18px; border-radius: 18px; background: var(--dk); color: #fff; }
+        .app p, .app small { color: #d1fae5; }
+        .app small { font-size: 14px; }
+        .app a { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: #fff; color: #14532d; font-size: 16.5px; font-weight: 700; text-decoration: none; }
+        .faq > div { margin-top: 4px; }
+        .faq p { font-size: 15.5px; }
+        footer { border-top: 1px solid var(--line); font-size: 14px; }
+        footer nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+        footer nav a { display: flex; align-items: center; min-height: 48px; }
+        @media (min-width: 900px) {
+            .w { padding-left: 60px; padding-right: 60px; }
+            main { gap: 34px; padding-top: 36px; padding-bottom: 34px; }
+            header.lead { max-width: 720px; }
+            h1 { font-size: 42px; }
+            .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; align-items: start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top"><div class="w"><a href="./" aria-label="DrillRig"><img src="drillrig_logo_light.webp" width="121" height="30" alt="DrillRig"></a><a class="open" href="./">Open the app</a></div></div>
+    <main class="w">
+        <header class="lead">
+            <h1>Borewell bill format, with an example</h1>
+            <p>Eight things that must be on a borewell bill, so the customer pays without asking twice. The example is a new bore of 450 ft. Your own rates will be different.</p>
+        </header>
+        <div class="two">
+            <div class="bill">
+                <div><span><strong class="name">Sample Borewells</strong><small>Namakkal, Tamil Nadu<br>Mobile: 98765 43210</small></span><span class="n" aria-label="see 1">1</span></div>
+                <div><span>Bill no. <strong>101</strong><br>Date <strong>25 Dec 2026</strong></span><span class="n" aria-label="see 2">2</span></div>
+                <div><span>To <strong>Ravi</strong>, 98765 00000<br>Bore site <strong>Paramathi</strong><br>Work <strong>New bore, 6.5", 450 ft</strong></span><span class="n" aria-label="see 3">3</span></div>
+                <table>
+                    <thead><tr><th>Particulars</th><th>Feet</th><th>Rate</th><th>Amount</th></tr></thead>
+                    <tbody>
+                        <tr><td>1 to 300 ft <span class="n" aria-label="see 4">4</span></td><td>300</td><td>₹90</td><td>₹27,000</td></tr>
+                        <tr><td>301 to 400 ft</td><td>100</td><td>₹100</td><td>₹10,000</td></tr>
+                        <tr><td>401 to 450 ft</td><td>50</td><td>₹110</td><td>₹5,500</td></tr>
+                        <tr><td>7" casing pipe <span class="n" aria-label="see 5">5</span></td><td>40</td><td>₹400</td><td>₹16,000</td></tr>
+                        <tr><td>Bore bata <span class="n" aria-label="see 6">6</span></td><td></td><td></td><td>₹2,000</td></tr>
+                    </tbody>
+                </table>
+                <div class="sum"><strong>Total</strong><strong>₹60,500</strong></div>
+                <div class="sum"><span>Advance paid, 20 Dec, UPI <span class="n" aria-label="see 7">7</span></span><span>− ₹20,000</span></div>
+                <div class="sum bal"><span>Balance to pay</span><span>₹40,500</span></div>
+                <div class="sum"><small>Payment: Cash or UPI</small><span><small>Signature</small> <span class="n" aria-label="see 8">8</span></span></div>
+            </div>
+            <section>
+                <h2>What the numbers mean</h2>
+                <ol class="need">
+                    <li><span class="n">1</span><div><h3>Your business</h3><p>Name, place and mobile number.</p></div></li>
+                    <li><span class="n">2</span><div><h3>Bill number and date</h3><p>One number for one bill, never the same twice.</p></div></li>
+                    <li><span class="n">3</span><div><h3>Customer and bore site</h3><p>Name, mobile, the village of the bore, new bore or re-bore, bit size, total feet.</p></div></li>
+                    <li><span class="n">4</span><div><h3>Feet and rate, step by step</h3><p>Each depth step on its own line. Most quarrels about a bill are about this line.</p></div></li>
+                    <li><span class="n">5</span><div><h3>Casing pipe</h3><p>Size, feet and rate. 7" and 10" on separate lines.</p></div></li>
+                    <li><span class="n">6</span><div><h3>Other charges</h3><p>Bore bata, flushing, transport: each one by its name.</p></div></li>
+                    <li><span class="n">7</span><div><h3>Advance and balance</h3><p>What was paid, on which day, and what is left.</p></div></li>
+                    <li><span class="n">8</span><div><h3>Signature</h3><p>Yours, and the customer’s if you can.</p></div></li>
+                </ol>
+            </section>
+        </div>
+        <div class="two">
+            <section>
+                <h2>Take a blank one</h2>
+                <a class="get" href="borewell-bill-format.pdf" download><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="ap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient><linearGradient id="af" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><ellipse cx="32" cy="60" rx="22" ry="2.6" fill="#0f1a14" opacity=".16"/><path d="M14 6h26l12 12v38a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#94a3b8"/><path d="M13 4h26l12 12v38a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="url(#ap)"/><path d="M39 4v12h12z" fill="url(#af)"/><rect x="17" y="26" width="26" height="4" rx="2" fill="#3b82f6"/><rect x="17" y="35" width="26" height="4" rx="2" fill="#93c5fd"/><rect x="17" y="44" width="16" height="4" rx="2" fill="#93c5fd"/></svg><span><strong>Blank bill, PDF</strong><small>Print it and write by hand</small></span></a>
+                <a class="get" href="borewell-bill-format.xlsx" download><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="bb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient></defs><ellipse cx="32" cy="60" rx="22" ry="2.6" fill="#0f1a14" opacity=".16"/><rect x="15.5" y="7.5" width="34" height="50" rx="8" fill="#14532d"/><rect x="14" y="6" width="34" height="50" rx="8" fill="url(#bb)"/><rect x="19" y="11" width="24" height="11" rx="3" fill="#ecfdf5"/><text x="40" y="20" text-anchor="end" font-family="Inter" font-size="8" font-weight="800" fill="#15803d">₹90</text><circle cx="22" cy="30.0" r="3" fill="#fff" opacity=".92"/><circle cx="31" cy="30.0" r="3" fill="#fff" opacity=".92"/><circle cx="40" cy="30.0" r="3" fill="#fff" opacity=".92"/><circle cx="22" cy="38.5" r="3" fill="#fff" opacity=".92"/><circle cx="31" cy="38.5" r="3" fill="#fff" opacity=".92"/><circle cx="40" cy="38.5" r="3" fill="#fff" opacity=".92"/><circle cx="22" cy="47.0" r="3" fill="#fff" opacity=".92"/><circle cx="31" cy="47.0" r="3" fill="#fff" opacity=".92"/><circle cx="40" cy="47.0" r="3" fill="#fff" opacity=".92"/><ellipse cx="20" cy="9" rx="6" ry="1.6" fill="#fff" opacity=".45"/></svg><span><strong>Blank bill, Excel</strong><small>Type feet and rate, it adds up</small></span></a>
+                <span class="free">Free. No sign-in, no mobile number.</span>
+            </section>
+            <section class="app">
+                <h2>Or let the app make it</h2>
+                <p>Type the feet. DrillRig works out each step, makes the PDF and opens WhatsApp. After the first sign-in it works without internet too.</p>
+                <a href="./">Make my bill</a>
+                <small>Free till 31 March 2027</small>
+            </section>
+        </div>
+        <div class="two">
+            <section>
+                <h2>If you have GST</h2>
+                <p>Write “Tax invoice” on top, your GSTIN and the customer’s GSTIN if they have one, and SAC 995434 (water well drilling). GST is 18%: CGST 9% + SGST 9% in your own state, IGST 18% for another state.</p>
+                <p>No GST registration? Then do not add GST to the bill.</p>
+            </section>
+            <section class="faq">
+                <h2>Questions</h2>
+                <div><h3>How is a 450 ft bore worked out?</h3><p>The first 300 ft at the first rate, the next 100 ft at the next rate, the last 50 ft at the third rate. In the example: ₹27,000 + ₹10,000 + ₹5,500 = ₹42,500.</p></div>
+                <div><h3>Is a handwritten bill fine?</h3><p>Yes, if everything above is on it. A PDF is easier to find again when the balance is late.</p></div>
+                <div><h3>Bill or quotation?</h3><p>A quotation is the price before the work. The bill comes after it, with the real feet.</p></div>
+            </section>
+        </div>
+    </main>
+    <footer><nav class="w"><a href="./">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer>
+</body>
+</html>

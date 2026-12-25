@@ -50,12 +50,16 @@ export async function loadRewards({ force = false } = {}) {
     return p;
 }
 
-/** Rupees a rig costs for a month, or null while it is not decided (the server is the only place that knows it). */
-export const planPrice = () => cachedRewards()?.plan?.price || null;
-/** The lower price of every further rig, or null when all cost the same (SQL 0064). */
-export const planMore = () => { const p = cachedRewards()?.plan; return p?.more > 0 && p.more < p.price ? p.more : null; };
-/** The rig that has the full price: the oldest one in use. */
-export const firstRig = (rigs) => rigs.find((r) => r.id === cachedRewards()?.plan?.first) || rigs[0] || null;
+/** Rupees for the first rig, the second one ... : { month: [299, …], year: [2499, …] }, or null while the fee is off (only the server knows them, SQL 0067). */
+export const planPrices = () => { const p = cachedRewards()?.plan; return p?.month?.length && p.year?.length ? { month: p.month, year: p.year } : null; };
+/** The rigs in use in the order of their price: the oldest one is the first; one that was just added is the last. */
+export function rigsInOrder(rigs) {
+    const order = cachedRewards()?.plan?.order || [];
+    const at = (r) => { const i = order.indexOf(r.id); return i < 0 ? order.length : i; };
+    return rigs.map((r, i) => [r, at(r), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
+}
+/** "first", "second", "third", "fourth", "5th" …: the place of a rig. */
+export const placeWord = (step) => ['first', 'second', 'third', 'fourth'][step - 1] || `${step}th`;
 export const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
 /** Whole days until the days since joining are enough (0 = over, or an older server). Owner, 23 Dec 2026: 10 days. */

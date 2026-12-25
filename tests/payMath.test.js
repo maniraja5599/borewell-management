@@ -1,41 +1,47 @@
 import { describe, it, expect } from 'vitest';
-import { payQuote, payRows, upiLink, cleanUtr, rigsToRenew, daysToEnd } from '../src/features/pay/payMath.js';
+import { payQuote, payRows, stepPrice, upiLink, cleanUtr, rigsToRenew, daysToEnd } from '../src/features/pay/payMath.js';
+
+const PRICES = { month: [299, 179, 119, 99], year: [2499, 1499, 999, 799] }; // the owner's four steps, 25 Dec 2026
+/** n rigs in use; pick = the ticked places. */
+const R = (n, pick = null, ended = []) => Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, name: `Rig ${i + 1}`, picked: !pick || pick.includes(i + 1), ended: ended.includes(i + 1) }));
+const flat = (m) => ({ month: [m], year: [m * 10] });
 
 describe('payMath', () => {
     it('no price yet: nothing can be paid', () => {
-        expect(payQuote({ count: 1, months: 1, price: null })).toEqual({ ok: false, reason: 'price' });
-        expect(payQuote({ count: 0, months: 1, price: 499 }).reason).toBe('rigs');
-        expect(payQuote({ count: 1, months: 3, price: 499 }).reason).toBe('months');
+        expect(payQuote({ rigs: R(1), months: 1 })).toEqual({ ok: false, reason: 'price' });
+        expect(payQuote({ rigs: R(2, []), months: 1, prices: PRICES }).reason).toBe('rigs');
+        expect(payQuote({ rigs: R(1), months: 3, prices: PRICES }).reason).toBe('months');
     });
-    it('2 rigs × 6 months, 10% ahead, founding 50%', () => {
-        const q = payQuote({ count: 2, months: 6, price: 499, founding: true });
-        expect(payRows(q)).toEqual([['2 rigs × 6 months × ₹499', 5988], ['Paying ahead, 10% off', -599], ['Early user, half price', -2695]]);
-        expect(q.total).toBe(2694);
-        expect(q.perMonth).toBe(225);
+    it('each further rig costs less; the fourth price is for every rig after it (canvas boards 17, 17A)', () => {
+        const year = (n) => payQuote({ rigs: R(n), months: 12, prices: PRICES }).total;
+        expect([1, 2, 3, 4, 5, 10].map(year)).toEqual([2499, 3998, 4997, 5796, 6595, 10590]);
+        const month = (n) => payQuote({ rigs: R(n), months: 1, prices: PRICES }).total;
+        expect([1, 2, 3, 4, 5, 10].map(month)).toEqual([299, 478, 597, 696, 795, 1290]);
+        expect([1, 2, 3, 4, 9].map((k) => stepPrice(PRICES, k, 6))).toEqual([1615, 967, 643, 535, 535]);
+        // one more rig always costs more in all, and paying longer never costs more than paying each month
+        for (const m of [1, 6, 12]) for (let n = 1; n < 40; n++) { const [a, b] = [n, n + 1].map((k) => payQuote({ rigs: R(k), months: m, prices: PRICES })); expect(b.total).toBeGreaterThan(a.total); expect(a.sum).toBeLessThanOrEqual(a.full); }
     });
-    it('1 rig × 1 month, not founding: full price', () => {
-        const q = payQuote({ count: 1, months: 1, price: 499 });
-        expect(payRows(q)).toEqual([['Rig fee', 499]]);
-        expect(q.total).toBe(499);
-    });
-    it('one coupon (the best one), then My balance, never below zero (the server says the same: sqlReferRupees)', () => {
+    it('the lines: rigs and time, early user, one coupon (the best one), then My balance, never below zero', () => {
         const offers = [{ code: 'FLAT75', kind: 'flat', value: 75 }, { code: 'RIG10', kind: 'percent', value: 10 }];
-        const q = payQuote({ count: 3, months: 6, price: 299, founding: true, offers, balance: 300 });
-        expect(payRows(q)).toEqual([['3 rigs × 6 months × ₹299', 5382], ['Paying ahead, 10% off', -538], ['Early user, half price', -2422], ['Coupon RIG10, 10% off', -242], ['From my balance', -300]]);
-        expect(q).toMatchObject({ total: 1880, left: 0, perMonth: 135 });
-        const one = payQuote({ count: 1, months: 1, price: 299, founding: true, offers, balance: 300 });
+        const q = payQuote({ rigs: R(3), months: 12, prices: PRICES, founding: true, offers, balance: 300 });
+        expect(payRows(q)).toEqual([['3 rigs, 1 year', 4997], ['Early user, half price', -2499], ['Coupon RIG10, 10% off', -250], ['From my balance', -300]]);
+        expect(q).toMatchObject({ full: 7164, ahead: 2167, after: 2498, left: 0, total: 1948 });
+        const one = payQuote({ rigs: R(1), months: 1, prices: PRICES, founding: true, offers, balance: 300 });
+        expect(payRows(one)[0]).toEqual(['1 rig, 1 month', 299]);
         expect(one).toMatchObject({ coupon: { code: 'FLAT75', off: 75 }, balance: 74, left: 226, total: 0 });
-        expect(payQuote({ count: 1, months: 1, price: 50, offers }).total).toBe(0); // ₹75 off a ₹50 fee
+        expect(payQuote({ rigs: R(1), months: 1, prices: flat(50), offers }).total).toBe(0); // ₹75 off a ₹50 fee
     });
-    it('a further rig costs less (owner, 25 Dec 2026: 299 and 199 are only examples)', () => {
-        const two = payQuote({ count: 2, months: 1, price: 299, more: 199, founding: true });
-        expect(payRows(two)).toEqual([['2 rigs', 498], ['Early user, half price', -249]]);
-        expect(two.total).toBe(249);
-        expect(payRows(payQuote({ count: 4, months: 6, price: 299, more: 199 }))[0]).toEqual(['4 rigs, ₹896 × 6 months', 5376]);
-        expect(payRows(payQuote({ count: 1, months: 6, price: 299, more: 199, first: false }))[0]).toEqual(['1 rig × 6 months × ₹199', 1194]);
-        // the first rig has ended and is not paid with it: no lower price on its own
-        expect(payQuote({ count: 1, months: 6, price: 299, more: 199, first: false, ended: 'Rig 1' })).toEqual({ ok: false, reason: 'first', name: 'Rig 1' });
-        expect(payQuote({ count: 1, months: 6, price: 299, first: false, ended: 'Rig 1' }).total).toBe(1615);
+    it('only some rigs: each at the price of its own place', () => {
+        const q = payQuote({ rigs: R(5, [2, 5]), months: 1, prices: PRICES });
+        expect(q.rigs).toEqual([{ id: 'r2', step: 2, amount: 179 }, { id: 'r5', step: 5, amount: 99 }]);
+        expect(q.total).toBe(278);
+    });
+    it('an earlier rig has ended and is not ticked: no lower price next to it', () => {
+        expect(payQuote({ rigs: R(3, [3], [2]), months: 6, prices: PRICES })).toEqual({ ok: false, reason: 'first', name: 'Rig 2' });
+        expect(payQuote({ rigs: R(3, [2, 3], [2]), months: 6, prices: PRICES }).ok).toBe(true);
+        expect(payQuote({ rigs: R(3, [1], [2, 3]), months: 6, prices: PRICES }).ok).toBe(true); // later ones may wait
+        expect(payQuote({ rigs: R(6, [6], [4, 5]), months: 6, prices: PRICES }).total).toBe(535); // the same price: nothing to gain
+        expect(payQuote({ rigs: R(3, [3], [1]), months: 1, prices: flat(299) }).total).toBe(299);
     });
     it('UPI link and UTR', () => {
         const u = upiLink(2694);

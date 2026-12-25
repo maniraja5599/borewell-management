@@ -1,0 +1,17 @@
+/* Which mail did I use? (canvas boards 15, 15A, 15B, 25 Dec 2026) */
+.sg-find { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; border: 0; background: none; font: 700 15px/1.3 Inter, sans-serif; color: #15803d; cursor: pointer; }
+.sg-find:focus-visible { outline: 2px solid #15803d; outline-offset: -2px; border-radius: 12px; }
+html.signin-gate-open .tt-overlay { z-index: 2147483100; } /* over the sign-in page */
+#profilePromptOverlay ~ .tt-overlay { z-index: 100001; } /* over the welcome card */
+.sg-usemail strong { white-space: nowrap; }
+.fm-page, .fm-out { display: flex; flex-direction: column; gap: 12px; }
+.fm-page { padding-bottom: 6px; }
+.fm-page .mynum-err, .fm-page .mynum-note { margin: 0; }
+.fm-out:empty { display: none; }
+.fm-mail { display: flex; flex-direction: column; gap: 2px; padding: 13px 14px; border: 1.5px solid #15803d; border-radius: 16px; background: #ecfdf3; }
+.fm-mail span { font: 500 13.5px/1.4 Inter, sans-serif; color: #475569; }
+.fm-mail strong { font: 800 20px/1.3 Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
+.fm-none { margin: 0; padding: 12px 14px; border: 1px solid #fde68a; border-radius: 14px; background: #fffbeb; font: 500 14.5px/1.5 Inter, sans-serif; color: #5c4210; }
+.tt-btn.fm-go { width: 100%; justify-content: center; min-height: 54px; font-size: 16px; }
+.tt-btn.fm-call { width: 100%; justify-content: center; min-height: 50px; font-size: 15px; box-sizing: border-box; text-decoration: none; }
+.fm-go[hidden] { display: none; }

@@ -36,7 +36,7 @@ try {
     }
 } catch { /* storage blocked */ }
 
-function deviceId() {
+export function deviceId() {
     let id = null;
     try { id = storage.getRaw(DEVICE_KEY); } catch { /* ignore */ }
     if (!id || id.length < 8) {

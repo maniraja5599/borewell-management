@@ -12,6 +12,7 @@ import { pickRig } from '../../ui/rigPick.js';
 import { isEarlyAccess } from '../../config/plans.js';
 import { EARLY_END, dayLabel, planDays } from './rigPlan.js';
 import { canAddRig } from './addRig.js';
+import { placeWord } from './rewardsStore.js';
 import { billRigId } from './rigFilter.js';
 
 const OFFLINE = 'No internet. Try again when the phone has signal.';
@@ -46,7 +47,7 @@ export function stillOnRig(rigId) {
 }
 
 const money = (n) => `₹${n % 1 ? n.toFixed(2) : n.toLocaleString('en-IN')}`;
-/** Its own days are counted again when a rig becomes the first one (it costs more then). */
+/** Its own days are counted again when a rig moves up to the place, and the price, of the rig before it. */
 const turns = (r) => !!r && r.own !== r.owns;
 
 /**
@@ -63,29 +64,32 @@ export function hideWords(name, q, to) {
 }
 
 /**
- * "Why 64 days and not 96?" (boards 11B and 11C): the first rig costs more than the others, so the same money is not the same count
- * of days. null when all rigs cost the same, or nothing changes. word(id) = "first" | "second" … as the rigs are now. Pure.
- * Returns { title, rows: [[name, how, result]], end }.
+ * "Why 57 days and not 96?" (boards 11B, 11C, 17): each place has its own price, so the same money is not the same count of days.
+ * null when all rigs cost the same, or nothing changes. Pure. Returns { title, rows: [[name, how, result]], end }.
  */
-export function whyWords(rig, q, to, word = () => 'other') {
+export function whyWords(rig, q, to) {
     const p = q?.price;
-    if (!p || !to) return null;
-    const month = (first) => (first ? p.first : p.more) * (p.half ? 0.5 : 1); // what this owner really pays
-    const became = (q.rigs || []).find((r) => r.first && turns(r)); // the rig that is the first one after this
+    if (!p?.steps?.length || !to) return null;
+    const month = (step) => p.steps[Math.min(step, p.steps.length) - 1] * (p.half ? 0.5 : 1); // what this owner really pays
+    const rigs = q.rigs || [];
+    const moved = rigs.filter(turns); // rigs on another place after this
     const move = q.from ? 0 : Number(q.days) || 0;
-    const only = (q.rigs || []).length === 1;
+    const only = rigs.length === 1;
     const half = p.half ? ' These are your early user prices, half of the full price.' : '';
-    const costs = became ? `${became.name} is your ${only ? 'only' : 'first'} rig then, so it costs ${money(month(true))} a month${only ? ' like a first rig' : ''}.` : '';
-    const own = became ? [`${became.name} ${became === to && move ? 'had its own days' : 'has its own days'}`, `${daysText(became.own)} at ${money(month(false))} are, at ${money(month(true))}`, daysText(became.owns)] : null;
-    if (became && (became === to || !move)) {
-        return { title: move ? `Why ${daysText(to.gets + to.owns - to.own)} more and not ${to.gets}?` : `Why ${daysText(became.own - became.owns)} less?`,
-            rows: [move ? [`${rig.name} gives all its days`, `${daysText(move)} at ${money(month(true))} a month`, daysText(to.gets)] : null, own, move ? [`${to.name} then has`, '', daysText(to.gets + to.owns)] : null].filter(Boolean),
+    const costs = moved.length > 1 ? `${moved.map((r) => r.name).join(', ')} move up one place, and a higher place costs more.`
+        : moved.length ? `${moved[0].name} is your ${only ? 'only' : placeWord(moved[0].step)} rig then, so it costs ${money(month(moved[0].step))} a month${only ? ' like a first rig' : ''}.` : '';
+    const own = (r) => [`${r.name} ${r === to && move ? 'had its own days' : 'has its own days'}`, `${daysText(r.own)} at ${money(month(r.was))} are, at ${money(month(r.step))}`, daysText(r.owns)];
+    const others = moved.filter((r) => r !== to).map(own);
+    if (turns(to) || !move) {
+        if (!moved.length) return null;
+        return { title: move ? `Why ${daysText(to.gets + to.owns - to.own)} more and not ${to.gets}?` : `Why ${moved.length > 1 ? 'fewer days' : `${daysText(moved[0].own - moved[0].owns)} less`}?`,
+            rows: [move ? [`${rig.name} gives all its days`, `${daysText(move)} at ${money(month(q.step))} a month`, daysText(to.gets)] : null, turns(to) ? own(to) : null, move ? [`${to.name} then has`, '', daysText(to.gets + to.owns)] : null, ...others].filter(Boolean),
             end: `You lose no money. ${costs}${half}` };
     }
-    const worth = money(Math.round((move * month(q.first)) / 30));
-    if (!move || to.gets === move) return null;
-    return { title: `Why ${daysText(to.gets)} and not ${move}?`,
-        rows: [[`${rig.name}, your ${word(rig.id)} rig`, `${daysText(move)} at ${money(month(q.first))} a month`, worth], [`${to.name}, your ${word(to.id)} rig`, `${money(month(to.first))} a month, so ${worth} is`, daysText(to.gets)], own].filter(Boolean),
+    const worth = money(Math.round((move * month(q.step)) / 30));
+    if (to.gets === move && !others.length) return null;
+    return { title: to.gets === move ? 'Why fewer days on the other rigs?' : `Why ${daysText(to.gets)} and not ${move}?`,
+        rows: [...(to.gets === move ? [] : [[`${rig.name}, your ${placeWord(q.step)} rig`, `${daysText(move)} at ${money(month(q.step))} a month`, worth], [`${to.name}, your ${placeWord(to.step)} rig`, `${money(month(to.step))} a month, so ${worth} is`, daysText(to.gets)]]), ...others],
         end: `You lose no money. All of the ${worth} goes to ${to.name}.${costs ? ` ${costs}` : ''}${half}` };
 }
 
@@ -98,7 +102,6 @@ export function shownText(name, r) {
 const endText = ({ till, own }, now = Date.now()) => { const e = Date.parse(till || '') || 0; return e <= now ? `Ended ${dayLabel(e)}` : `${isEarlyAccess(now) && e <= EARLY_END ? 'Free' : own > 0 ? 'Paid' : 'Plan'} till ${dayLabel(e)}`; };
 
 const thenText = (r, end = r.then, n = r.gets + r.owns - r.own) => `Then till ${dayLabel(end)}, ${daysText(Math.abs(n))} ${n < 0 ? 'less' : 'more'}`;
-const WORDS = ['first', 'second', 'third'];
 
 /** Hide a rig: asks first, in plain words. */
 export function hideRig(app, rig, { onDone = null } = {}) {
@@ -124,15 +127,14 @@ export function hideRig(app, rig, { onDone = null } = {}) {
         const short = rig.name.length <= 13; // a lorry number does not fit in the button with the days
         const gets = w.move || w.pays;
         const many = (q?.rigs || []).length > 1;
-        const all = visibleRigs();
-        const why = whyWords(rig, q, to, (id) => WORDS[all.findIndex((r) => r.id === id)] || 'other');
-        const third = (q?.rigs || []).find((r) => turns(r) && !(gets && r === to)); // a rig that gets nothing, but its own days change
+        const why = whyWords(rig, q, to);
+        const others = (q?.rigs || []).filter((r) => turns(r) && !(gets && r === to)); // rigs that get nothing, but their own days change
         const plan = [
             w.head ? el('div', { class: 'hd-row' }, [rigSlot('hd-ic', rig, 48), el('span', { class: 'hd-t' }, [el('strong', { text: w.head }), el('small', { text: w.line })])]) : null,
             gets ? el('div', { class: 'hd-row', id: 'hdTo' }, [rigSlot('hd-ic', to.id, 48),
                 el('span', { class: 'hd-t' }, [el('strong', { text: to.name }), el('small', { text: endText(to) }), w.move || turns(to) ? el('b', { text: thenText(to) }) : null]),
                 many ? el('button', { type: 'button', class: 'tt-btn is-soft', id: 'hdChange', 'aria-label': 'Change the rig that gets the days', onclick: () => pickRig('Which rig gets the days?', q.rigs.map((r) => ({ key: r.id, label: r.name, sub: endText(r) })), to.id, (id) => { to = q.rigs.find((r) => r.id === id); paint(); }) }, [el('span', { text: 'Change' }), icon('chevron-down')]) : null]) : null,
-            third ? el('div', { class: 'hd-row', id: 'hdThird' }, [rigSlot('hd-ic', third.id, 48), el('span', { class: 'hd-t' }, [el('strong', { text: third.name }), el('small', { text: endText(third) }), el('b', { text: thenText(third, third.after, third.owns - third.own) })])]) : null
+            ...others.map((r) => el('div', { class: 'hd-row hd-other' }, [rigSlot('hd-ic', r.id, 48), el('span', { class: 'hd-t' }, [el('strong', { text: r.name }), el('small', { text: endText(r) }), el('b', { text: thenText(r, r.after, r.owns - r.own) })])]))
         ].filter(Boolean);
         sheet.body.replaceChildren(...[
             failed ? el('div', { class: 'tt-card hd-card' }, [el('p', { class: 'tt-hint', text: failed }), btn('Try again', { ic: 'refresh-cw', cls: 'tt-wide', onclick: load })])
