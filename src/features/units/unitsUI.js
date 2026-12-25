@@ -11,7 +11,8 @@ import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange, hasRigs, rig
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d, slot3d } from '../../ui/icons3d.js';
 import { canAddRig, openAddRig } from '../team/addRig.js';
-import { openEditRig, hideRig, hiddenRigs, openHiddenRigs, plansLine } from '../team/rigActions.js';
+import { openEditRig, hiddenRigs, openHiddenRigs, plansLine } from '../team/rigActions.js';
+import { hideRig, pickRigToHide } from '../team/hideRig.js';
 import { rigPlanStatus } from '../team/rigPlan.js';
 import { el, btn, field, input, openSheet, item, label, rowIcons } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
@@ -183,8 +184,9 @@ export function openVehicles(app, { rigId = null } = {}) {
             canAddRig() ? el('div', { class: 'un-planline' }, [slot3d('tr-ic', 'indian-rupee', 30), el('span', { text: `${plansLine()} Vehicles need no plan.` })]) : null,
             ...rigs.map((r) => rigCard(r, list)),
             canAddRig() ? el('button', { type: 'button', class: 'un-addrig', onclick: openAdd }, [el('span', { class: 'un-add-ic', 'data-art': 'plus' }), el('span', { text: 'Add rig' })]) : null,
-            canAddRig() && hiddenRigs().length ? el('div', { class: 'tt-card tr-rows' }, [
-                moreRow('rig', `Hidden rigs (${hiddenRigs().length})`, 'Bills stay in the bill book', () => openHiddenRigs(app))
+            canAddRig() && (rigs.length > 1 || hiddenRigs().length) ? el('div', { class: 'tt-card tr-rows' }, [
+                rigs.length > 1 ? moreRow('rig', 'Hide a rig', 'Sold it or not using it? Its bills stay', () => pickRigToHide(app), 'un-hidepick') : null,
+                hiddenRigs().length ? moreRow('clipboard-list', `Hidden rigs (${hiddenRigs().length})`, 'Show one again', () => openHiddenRigs(app), 'un-hidden') : null
             ]) : null,
             el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Tap a rig to add or see its vehicles, papers and service.' })])
         ].filter(Boolean));

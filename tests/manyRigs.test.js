@@ -6,7 +6,7 @@ import {
 } from '../src/cloud/access.js';
 import { rigNames, needsList } from '../src/ui/rigPick.js';
 import { rigFilterOptions, matchesRigFilter, billRigId, watchRigs } from '../src/features/team/rigFilter.js';
-import { stillOnRig } from '../src/features/team/rigActions.js';
+import { stillOnRig } from '../src/features/team/hideRig.js';
 import { groupByRig, fixSameCodes, readWorkers } from '../src/features/workers/workersUI.js';
 import { toolSummary } from '../src/features/tools/toolsMath.js';
 import { purchaseBills } from '../src/features/dealers/dealerMath.js';

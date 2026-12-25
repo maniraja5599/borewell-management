@@ -650,12 +650,13 @@ export const HELP_TOPICS = [
         ],
         more: [
             'A new rig gets its own bill numbers and its own plan: an extra charge later, free now. Vehicles need no plan.',
-            'Not using a rig? Tap ✏️, then Hide this rig. Its bills stay. Hidden rigs → Show again brings it back.',
+            'Not using a rig? Tap Hide a rig under the list and choose it. Its bills stay. Hidden rigs → Show again brings it back.',
+            'Days you paid for on that rig go to another rig of yours. Show again brings back what is left.',
             'On a vehicle, ✏️ changes it. Which rig is it with? moves it. Remove this vehicle takes it out.',
             'A support lorry gets the colour of its rig. A compressor has six colours.'
         ],
-        example: 'Rig 2 is sold: open Rigs & vehicles, ✏️ on Rig 2, Hide this rig. Its old bills are still in Bills, and no new bill goes on it.',
-        ui: ['Rigs & vehicles', 'Add rig', 'Add vehicle / machine', 'Lorry colour', 'Compressor colour', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
+        example: 'Rig 2 is sold: open Rigs & vehicles, Hide a rig, Rig 2. Its old bills are still in Bills, and no new bill goes on it.',
+        ui: ['Rigs & vehicles', 'Add rig', 'Add vehicle / machine', 'Lorry colour', 'Compressor colour', 'Hide a rig', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
         go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge colour color picture'
     },
     {

@@ -1,30 +1,16 @@
 // What the owner does with a rig (owner, 22 Dec 2026; one place: Menu → Rigs & vehicles):
 //   openEditRig   name, bill prefix, its plan, Hide
-//   hideRig       a rig not wanted now: no new bills on it, not counted in the plan; bills stay
+//   hideRig       (hideRig.js) a rig not wanted now: no new bills on it, not counted in the plan; bills stay
 //   openHiddenRigs  the hidden ones, "Show again"
 // "Hide" = drillrig_archive_rig on the server (archived_at); nothing is ever deleted.
-import { getSupabase } from '../../cloud/auth.js';
-import { applyRig, getAccess, prefixTaken, rigBillsText, rigLetters, visibleRigs, rigById } from '../../cloud/access.js';
-import { syncNow } from '../../cloud/sync.js';
-import { storage, STORAGE_KEYS } from '../../data/storage.js';
+import { getAccess, prefixTaken, rigBillsText, rigLetters, visibleRigs, rigById } from '../../cloud/access.js';
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { dayLabel, rigPlanStatus, rigTill } from './rigPlan.js';
 import { canAddRig } from './addRig.js';
+import { hideRig, rigRpc, shownText } from './hideRig.js';
 import { COLOR_LIST, rigColor } from '../../ui/rigArt.js';
-
-/** Call the server, put the rig on screen, tell the open pages. */
-async function rigRpc(name, args) {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('No internet. Try again when the phone has signal.');
-    const sb = await getSupabase();
-    const { data, error } = await sb.rpc(name, { p_company: getAccess()?.companyId, ...args });
-    if (error) throw new Error(error.message || 'Could not save');
-    applyRig(data);
-    window.dispatchEvent(new CustomEvent('drillrig:vehicles-changed'));
-    syncNow();
-    return data;
-}
 
 /** "Both free till 31 Mar 2027" (the rig that ends first): the plan of all rigs in one line (empty when not signed in). */
 export function plansLine(rigs = visibleRigs(), now = Date.now()) {
@@ -36,38 +22,6 @@ export function plansLine(rigs = visibleRigs(), now = Date.now()) {
     const what = ended ? `${ended} ended, renew to keep billing`
         : free ? `${n === 1 ? 'Free' : n === 2 ? 'Both free' : 'All free'} till ${dayLabel(Math.min(...rigs.map((r) => rigTill(r, now))))}` : states.length === 1 ? states[0].line : '';
     return `${n} rig${n === 1 ? '' : 's'} = ${n} plan${n === 1 ? '' : 's'}${what ? ` · ${what}` : ''}.`;
-}
-
-/** "2 bits, 1 hammer, 4 staff": what is still on a rig, so nothing in use is hidden with it by mistake. */
-export function stillOnRig(rigId) {
-    const of = (key) => (storage.getList(key) || []).filter((x) => x && !x.deleted && x.rigId === rigId);
-    const tools = of(STORAGE_KEYS.tools).filter((t) => !['finished', 'sold'].includes(t.status || 'active'));
-    const count = (n, one, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : '');
-    return [
-        count(tools.filter((t) => t.tool === 'bit').length, 'bit'), count(tools.filter((t) => t.tool === 'hammer').length, 'hammer'),
-        count(of(STORAGE_KEYS.workers).filter((w) => w.status !== 'left').length, 'staff', 'staff')
-    ].filter(Boolean).join(', ');
-}
-
-/** Hide a rig: asks first, in plain words. */
-export function hideRig(app, rig, { onDone = null } = {}) {
-    if (!canAddRig()) return;
-    if (visibleRigs().length < 2) { app?.showToast?.('This is your only rig. Add another rig before hiding it.'); return; }
-    const on = stillOnRig(rig.id);
-    app.confirmDeleteModal({
-        title: 'Hide this rig?',
-        subtitle: 'You can show it again any time',
-        itemLabel: rig.name,
-        message: 'Its bills stay in the bill book. No new bills on it, and it is not counted in your plan. Managers who are only on this rig cannot make bills until you give them another rig.' + (on ? ` Still on it: ${on}. Move them to another rig first if you use them.` : ''),
-        confirmBtnLabel: 'Hide', confirmIcon: 'eye-off', art: 'rig',
-        onConfirm: async () => {
-            try {
-                await rigRpc('drillrig_archive_rig', { p_rig: rig.id, p_archived: true });
-                app?.showToast?.(`${rig.name} is hidden. Its bills stay in the bill book.`);
-                onDone?.();
-            } catch (err) { app?.showToast?.(`⚠️ ${err.message}`); }
-        }
-    });
 }
 
 export function openEditRig(app, rigId) {
@@ -142,8 +96,7 @@ export function openHiddenRigs(app) {
                     const b = e.currentTarget;
                     b.disabled = true;
                     try {
-                        await rigRpc('drillrig_archive_rig', { p_rig: r.id, p_archived: false });
-                        app?.showToast?.(`${r.name} is back. It has its own plan again.`);
+                        app?.showToast?.(shownText(r.name, await rigRpc('drillrig_archive_rig', { p_rig: r.id, p_archived: false })));
                         render();
                     } catch (err) { b.disabled = false; sheet.say(err.message); }
                 }

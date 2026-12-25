@@ -9,14 +9,17 @@ import { syncNow } from '../../cloud/sync.js';
 import { PLANS, isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { payRow } from '../reminders/cardRows.js';
-import { rigPlanStatus } from '../team/rigPlan.js';
+import { rigPlanStatus, rigTill } from '../team/rigPlan.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { cachedRewards, inr as rupees, loadRewards, planPrice } from '../team/rewardsStore.js';
+import { rigSlot } from '../../ui/rigArt.js';
+import { cachedRewards, inr as rupees, firstRig, loadRewards, planMore, planPrice } from '../team/rewardsStore.js';
 import { payQuote, payRows, upiLink, cleanUtr, rigsToRenew } from './payMath.js';
 
 const inr = (n) => `${n < 0 ? '− ' : ''}${rupees(Math.abs(n))}`;
 const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const dayLabel = (t) => (t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
+/** "Second rig, ₹100 less every month": why this rig costs what it costs (only when a further rig costs less). */
+const rigWord = (i, less) => (i === 0 ? 'First rig' : `${['', 'Second', 'Third'][i] || 'One more'} rig, ${inr(less)} less every month`);
 const isOwner = () => getAccess()?.role === 'owner';
 
 async function rpc(name, args) {
@@ -38,7 +41,11 @@ export function openPay(app, { rigId = null } = {}) {
     fresh();
     const sh = openSheet({ title: 'Pay for your rigs', sub: rigs.length > 1 ? 'One payment for all of them' : 'Vehicles and staff are free', ic: 'wallet' });
 
-    const quote = () => payQuote({ count: st.picked.size, months: st.months, price: planPrice(), founding, offers: r?.offers, balance: r?.balance?.now });
+    const prices = () => {
+        const one = firstRig(rigs);
+        return { count: st.picked.size, price: planPrice(), more: planMore(), first: st.picked.has(one?.id), ended: one && rigTill(one) <= Date.now() ? one.name || 'Rig' : '', founding };
+    };
+    const quote = () => payQuote({ ...prices(), months: st.months, offers: r?.offers, balance: r?.balance?.now });
     const history = el('div', { class: 'py-hist' });
     rpc('drillrig_my_payments', { p_company: a.companyId }).then((list) => {
         if (!Array.isArray(list) || !list.length) return;
@@ -57,20 +64,25 @@ export function openPay(app, { rigId = null } = {}) {
             ? el('div', { class: 'py-free' }, [`🎁 Free until ${earlyAccessEndLabel()}. ${founding ? 'You joined early: 50% off for life. ' : ''}Nothing stops before then — paid months start after it.`])
             : null;
         const all = st.picked.size === rigs.length;
+        const price = planPrice(); const more = planMore();
+        const one = firstRig(rigs);
+        const order = more ? [one, ...rigs.filter((r) => r !== one)] : rigs;
         const rigBox = el('div', { class: 'py-card' }, [el('div', { class: 'py-rh' }, [
             el('h3', { text: rigs.length > 3 ? `Which rigs? · ${st.picked.size} of ${rigs.length}` : 'Which rigs?' }),
             rigs.length > 3 ? el('button', { type: 'button', class: 'py-all', text: all ? 'Clear all' : 'Tick all', onclick: () => { st.picked = new Set(all ? [] : rigs.map((r) => r.id)); choose(); } }) : null
-        ]), ...rigs.map((r) => {
+        ]), ...order.map((r, i) => {
             const plan = rigPlanStatus(r);
             const cb = el('input', { type: 'checkbox', checked: st.picked.has(r.id) });
             cb.addEventListener('change', () => { if (cb.checked) st.picked.add(r.id); else st.picked.delete(r.id); choose(); });
-            return el('label', { class: 'py-rig' }, [cb, el('span', {}, [el('strong', { text: r.name || 'Rig' }), el('small', { text: plan.line })])]);
+            return el('label', { class: 'py-rig' }, [cb, more ? rigSlot('py-rig-ic', r, 34) : null, el('span', {}, [el('strong', { text: r.name || 'Rig' }), more ? el('small', { text: rigWord(i, price - more) }) : null, el('small', { text: plan.line })]),
+                more ? el('b', { class: 'py-price', text: inr(i ? more : price) }) : null]);
         })]);
         const periods = el('div', { class: 'py-periods' }, PLANS.periods.map((p) => {
-            const one = payQuote({ count: 1, months: p.months, price: planPrice(), founding });
+            // One price: for one rig. Two prices: for the rigs that are ticked, else the numbers say nothing.
+            const one = more && st.picked.size ? payQuote({ ...prices(), ended: '', months: p.months }) : payQuote({ count: 1, months: p.months, price, founding });
             return el('button', { type: 'button', class: `py-period${p.months === st.months ? ' is-on' : ''}`, 'aria-pressed': String(p.months === st.months), onclick: () => { st.months = p.months; choose(); } }, [
                 el('strong', { text: p.months === 12 ? '1 year' : `${p.months} month${p.months === 1 ? '' : 's'}` }),
-                el('span', { text: one.ok ? `${inr(one.perMonth)}/month` : '' }),
+                el('span', { text: one.ok ? `${inr(more && one.count > 1 ? Math.round(one.after / p.months) : one.perMonth)}/month` : '' }),
                 p.offPct ? el('small', { text: `SAVE ${p.offPct}%` }) : null
             ]);
         }));
@@ -79,9 +91,11 @@ export function openPay(app, { rigId = null } = {}) {
             el('div', { class: 'py-trow is-sum' }, [el('span', { text: 'To pay' }), el('b', { text: inr(q.total) })])
         ]) : el('div', { class: 'py-card py-soon' }, [q.reason === 'price'
             ? `The price will be shown here before 1 March 2027. Till ${earlyAccessEndLabel()} everything is free.`
+            : q.reason === 'first' ? `${q.name} has ended. Tick it too, or hide it in Rigs & vehicles if you do not use it.`
             : 'Choose at least one rig.']);
+        const later = more && rigs.length > 1 ? el('div', { class: 'py-card py-left' }, [slot3d('rp-ic', 'calendar-check', 34), el('span', {}, [el('strong', { text: 'If you hide a rig later' }), el('small', { text: 'Its money goes to your other rig. The days can be fewer, because the first rig costs more.' })])]) : null;
         sh.body.replaceChildren(...[head, rigBox, el('h3', { class: 'py-h', text: 'How long?' }), periods, total,
-            q.ok && q.balance && q.left ? el('div', { class: 'py-card py-left' }, [slot3d('rp-ic', 'wallet', 30), el('span', {}, [el('strong', { text: `${inr(q.left)} left in My balance` }), el('small', { text: 'It stays for your next payment' })])]) : null,
+            q.ok && q.balance && q.left ? el('div', { class: 'py-card py-left' }, [slot3d('rp-ic', 'wallet', 30), el('span', {}, [el('strong', { text: `${inr(q.left)} left in My balance` }), el('small', { text: 'It stays for your next payment' })])]) : null, later,
             q.ok && !q.total ? btn(q.balance ? 'Use my balance' : 'Use my coupon', { kind: 'pri', cls: 'py-go', onclick: (e) => useBalance(e.currentTarget, q) })
                 : btn(q.ok ? `Pay ${inr(q.total)} by UPI` : 'Pay by UPI', { kind: 'pri', cls: 'py-go', disabled: !q.ok, onclick: (e) => check(e.currentTarget) }),
             history].filter(Boolean));

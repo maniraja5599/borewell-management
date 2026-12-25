@@ -54,8 +54,7 @@ beforeAll(async () => {
         insert into auth.users (id, email) values ('${BIG}', 'big@y.com'), ('${ADMIN}', 'adm@y.com');
     `);
     const files = readdirSync(dir).filter((f) => /^00\d\d_.*\.sql$/.test(f) && f !== '0002_soft_delete_and_size_limit.sql').sort();
-    for (const f of files) await db.exec(read(f));
-    await db.exec(read('0058_refer_rupees_and_pay.sql')); // safe to run again
+    for (const f of files) { await db.exec(read(f)); if (/^0058/.test(f)) await db.exec(read(f)); } // safe to run again
     await db.exec(`insert into drillrig.admin (user_id) values ('${ADMIN}')`);
     await as(BIG);
     big = (await one(`select * from public.drillrig_my_company('Sri Murugan Borewells', 'SM')`)).company_id;
@@ -90,7 +89,7 @@ describe('0058 a friend gives rupees', () => {
         const r = await rewards(big);
         expect(r.settings).toMatchObject({ on: false, referrer_days: 0, referee_days: 0 });
         expect(r.rules).toMatchObject({ on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, max: 12 });
-        expect(r.plan).toEqual({ price: null, founding: true });
+        expect(r.plan).toEqual({ price: null, more: null, first: R[0], founding: true });
     });
     it('friend 3 gives ₹600; the yearly limit stops the referrer only; 0 = no limit', async () => {
         for (const n of ['Second', 'Third']) await finish(await friend(n));
@@ -149,23 +148,24 @@ describe('0058 what to pay', () => {
         await coupon('FLAT75', 'flat', 75); await coupon('HALF', 'percent', 12.5);
         const all = (await rewards(big)).offers; expect(all).toHaveLength(3);
         let n = 0;
-        for (const price of [1, 99, 299, 333, 499]) for (const founding of [true, false]) {
-            await db.query('update drillrig.plan_settings set price_inr = $1', [price]);
+        for (const [price, more] of [[1, null], [99, null], [299, 299], [333, 211], [299, 199]]) for (const founding of [true, false]) {
+            await db.query('update drillrig.plan_settings set price_inr = $1, price_more_inr = $2', [price, more]);
             await db.query(`update drillrig.company set created_at = $2 where id = $1`, [big, founding ? '2026-12-01' : '2027-04-02']);
             for (const bal of [0, 151, 100000]) {
                 await setBalance(bal);
-                for (const count of [1, 2, 3]) for (const months of [1, 6, 12]) {
-                    const q = await quote(R.slice(0, count), months);
-                    const j = payQuote({ count, months, price, founding, offers: all, balance: bal });
-                    const pick = (x) => [x.full, x.ahead, x.founding, x.after, x.coupon?.code, x.coupon?.off, x.balance, x.left, x.total];
-                    expect(pick(j), JSON.stringify({ price, founding, bal, count, months })).toEqual(pick(q));
+                for (const rigs of [[R[0]], [R[1]], [R[0], R[1]], [R[2], R[1]], R]) for (const months of [1, 6, 12]) {
+                    const count = rigs.length;
+                    const q = await quote(rigs, months);
+                    const j = payQuote({ count, months, price, more, first: rigs.includes(R[0]), founding, offers: all, balance: bal });
+                    const pick = (x) => [x.price, x.more, x.full, x.ahead, x.founding, x.after, x.coupon?.code, x.coupon?.off, x.balance, x.left, x.total];
+                    expect(pick(j), JSON.stringify({ price, more, founding, bal, count, months })).toEqual(pick(q));
                     n++;
                 }
             }
         }
-        expect(n).toBe(270);
+        expect(n).toBe(450);
         await db.query(`update drillrig.company set created_at = now() where id = $1`, [big]);
-        await db.query('update drillrig.plan_settings set price_inr = 299');
+        await db.query('update drillrig.plan_settings set price_inr = 299, price_more_inr = null');
         await db.query('update drillrig.coupon_use set settled_at = now() where company_id = $1', [big]);
         await setBalance(0);
     }, 60000);

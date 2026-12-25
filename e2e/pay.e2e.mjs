@@ -113,6 +113,23 @@ await step('P9 the balance covers it: no UPI, no UTR', async () => {
     check('P9b paid at once', sent.length === 1 && sent[0].p_amount === 0 && sent[0].p_utr === null && /Paid 1 rig · 1 month added\. ₹149 came from My balance, ₹151 is left\./.test(await sheet()), { sent, t: await sheet() });
     await press(/^Done/); await wait(300);
 });
+await step('P9c a further rig costs less (board 11D): each rig with its price, and what happens when one is hidden', async () => {
+    answer = { ...plan, offers: [], balance: { now: 0, list: [] }, plan: { price: 299, more: 199, first: R1, founding: true } };
+    await app(() => window.boreBillApp.openPay()); await wait(700); await press(/^1 month/); await wait(300);
+    let t = await sheet();
+    check('P9c sum of both prices', /Rig 1 First rig .*?₹299 Rig 2 Second rig, ₹100 less every month .*?₹199/.test(t) && /2 rigs ₹498 Early user, half price − ₹249 To pay ₹249/.test(t) && /If you hide a rig later Its money goes to your other rig/.test(t) && /Pay ₹249 by UPI/.test(t), t);
+    await sizes('pay-two');
+    await app(() => document.querySelectorAll('.tt-sheet .py-rig input')[0].click()); await wait(300); t = await sheet();
+    check('P9d only the second rig: its own price', /Rig fee ₹199 Early user, half price − ₹100 To pay ₹99/.test(t), t);
+    await app((R1) => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.rigs.find((r) => r.id === R1).trial_ends_at = '2026-01-01T00:00:00Z'; a.rigs.find((r) => r.id === R1).active = false; localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); }, R1);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    await app((R2) => window.boreBillApp.openPay({ rigId: R2 }), R2); await wait(700); t = await sheet();
+    check('P9e the first rig has ended: no lower price on its own, said what to do', /Rig 1 has ended\. Tick it too, or hide it in Rigs & vehicles if you do not use it\./.test(t) && await app(() => document.querySelector('.tt-sheet .py-go').disabled), t);
+    await app(() => document.querySelectorAll('.tt-sheet .py-rig input')[0].click()); await wait(300);
+    check('P9f both ticked: can be paid', /Pay ₹[\d,]+ by UPI/.test(await sheet()));
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
+    answer = { ...plan, offers: [] }; await as('owner', 6);
+});
 await step('P10 with a price the Bills card asks to pay, 15 days before the end', async () => {
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     check('P10 card shows', await app(() => { const c = document.getElementById('payCard'); return !!c && !c.hidden; }));

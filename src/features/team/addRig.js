@@ -4,7 +4,7 @@ import { getSupabase } from '../../cloud/auth.js';
 import { applyRig, getAccess, getRole, hasRigs, nextRigPrefix, prefixTaken, visibleRigs } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { PLANS, isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
-import { planPrice } from './rewardsStore.js';
+import { inr, planMore, planPrice } from './rewardsStore.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { slot3d } from '../../ui/icons3d.js';
 
@@ -13,7 +13,8 @@ export const canAddRig = () => hasRigs() && (getRole() || 'owner') === 'owner';
 /** What a new rig costs, in the same words on every screen that can add one. */
 export function newRigPlanLine(now = Date.now()) {
     const fee = planPrice();
-    const price = fee ? ` Then ₹${fee}/month per rig.` : '';
+    const more = planMore();
+    const price = more && visibleRigs().length ? ` Then ${inr(more)}/month, ${inr(fee - more)} less than your first rig.` : fee ? ` Then ${inr(fee)}/month per rig.` : '';
     // Free days are for a real new rig, not for one added after archiving another (server: 0037).
     if (!isEarlyAccess(now) && getAccess()?.rigs?.some((r) => r.archived)) return `It gets its own bill numbers and its own plan, which starts today.${price}`;
     if (isEarlyAccess(now)) return `It gets its own bill numbers and its own plan. Each rig will have an extra charge later. Now it is free, till ${earlyAccessEndLabel()}.${price}`;

@@ -19,7 +19,23 @@ rpcStub('drillrig_save_rig', (b) => {
     const r = RIGS.find((x) => x.id === b.p_rig); r.name = b.p_name; return bare(r);
 });
 rpcStub('drillrig_rig_color', (b) => { calls.push(['color', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.color = b.p_color; return bare(r); });
-rpcStub('drillrig_archive_rig', (b) => { calls.push(['hide', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived; return bare(r); });
+let plan = { days: 0, free: 0, from: null, pending: 0 }; // what the server says about the plan of the rig (SQL 0064)
+const NEW_END = '2027-10-04T18:29:59Z';
+let price = null; // { first, more, half }: a further rig costs less (examples, nothing is decided)
+/** The sums of the server (SQL 0064, tested there): own = paid days of the other rigs. */
+rpcStub('drillrig_hide_check', (b) => {
+    calls.push(['check', b]);
+    const on = RIGS.filter((r) => !r.archived); const l = on.filter((r) => r.id !== b.p_rig); const was = on[0].id; const then = l[0].id;
+    const at = (n, from, to) => (price && from !== to ? Math.ceil((n * (from ? price.first : price.more)) / (to ? price.first : price.more)) : n);
+    return { ...plan, first: b.p_rig === was, price, to: l[0].id, rigs: l.map((r) => { const own = plan.own || 0; const first = r.id === then;
+        return { id: r.id, name: r.name, till: r.paid_until || r.trial_ends_at, first, own, owns: at(own, r.id === was, first), gets: plan.from ? 0 : at(plan.days, b.p_rig === was, first), after: '2027-08-31T18:29:59Z', then: NEW_END }; }) };
+});
+rpcStub('drillrig_archive_rig', (b) => {
+    calls.push(['hide', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived;
+    const o = plan.days && !plan.from ? RIGS.find((x) => x.id === (b.p_to || R1)) : null;
+    if (o) o.paid_until = b.p_archived ? NEW_END : null;
+    return { ...bare(r), days: o ? plan.days : 0, got: o ? plan.days : 0, others: RIGS.filter((x) => !x.archived && x !== r).map(bare) };
+});
 
 const top = `[...document.querySelectorAll('.tt-overlay')].pop()`;
 const sheetText = () => app((ts) => eval(ts)?.textContent.replace(/\s+/g, ' ') || '', top);
@@ -77,8 +93,9 @@ await step('B rename, hide, show again', async () => {
     await p.screenshot({ path: `${OUT}/B-rig.png`, fullPage: false });
     await app(() => document.querySelector('.un-hiderig').click()); await wait(400);
     await p.screenshot({ path: `${OUT}/B-hide.png` });
-    const c = await confirm();
-    check('B4 asks first: bills stay, not counted in the plan', /Hide this rig\?/.test(c) && /bills stay/.test(c) && /not counted in your plan/.test(c), c.slice(0, 300));
+    const c = await sheetText();
+    check('B4 asks first: bills stay, not counted in the plan; nothing about days when none are paid', /Hide TN 45 AB 1234\?/.test(c) && /bills and work stay safe/.test(c) && /not counted in your plan/.test(c) && !/paid day/.test(c), c.slice(0, 400));
+    await clickBtn(/^Hide TN 45 AB 1234$/);
     const l = await sheetText();
     check('B5 back on the list: 2 rigs = 2 plans, Hidden rigs (1)', /2 rigs = 2 plans/.test(l) && /Hidden rigs \(1\)/.test(l) && (await cards()).length === 2, l.slice(0, 400));
     check('B6 new bills go on the next rig', await app(() => JSON.parse(localStorage.getItem('drillrig_access_v1')).currentRigId) === R2);
@@ -87,6 +104,76 @@ await step('B rename, hide, show again', async () => {
     await p.screenshot({ path: `${OUT}/B-hidden.png` });
     await clickBtn(/^Show again$/);
     check('B8 shown again, the empty page closes', (await n()) === 1 && (await cards()).length === 3, await cards());
+});
+
+await step('H hide a rig with paid days (canvas board 11, owner 25 Dec 2026)', async () => {
+    const till = () => app((id) => JSON.parse(localStorage.getItem('drillrig_access_v1')).rigs.find((r) => r.id === id).paid_until, R1);
+    const openHide = async (i) => { await app((k) => document.querySelectorAll('.un-rigcard')[k].click(), i); await wait(350); await app(() => document.querySelector('.un-hiderig').click()); await wait(500); };
+    await app(() => { const a = window.boreBillApp, f = a.showToast; window.__said = []; a.showToast = function (m) { window.__said.push(String(m)); return f.call(this, m); }; }); // messages wait in line on screen
+    const names = await cards(); const i3 = names.findIndex((x) => /^Rig 3/.test(x));
+    plan = { days: 96, free: 0, from: null, pending: 0 };
+    await openHide(i3);
+    let t = await sheetText();
+    check('H1 how many paid days, to which rig, till when then', /Rig 3 has 96 paid days left\s*They go to TN 45 AB 1234/.test(t) && /Free till 31 Mar 2027\s*Then till 4 Oct 2027, 96 days more/.test(t) && /Hide Rig 3 and move 96 days/.test(t) && /Keep Rig 3/.test(t) && /Show Rig 3 again and its unused days come back/.test(t) && !/Why/.test(t), t);
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`H2 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/H-${w}.png` }); }
+    await clickBtn(/^Change$/); await clickBtn(/^TN 33 K 4410/);
+    t = await sheetText();
+    check('H3 with 3 rigs the owner can choose which one gets them', /They go to TN 33 K 4410/.test(t), t);
+    await clickBtn(/^Change$/); await clickBtn(/^TN 45 AB 1234/);
+    await clickBtn(/^Keep Rig 3$/);
+    check('H4 Keep: nothing sent', !calls.some((x) => x[0] === 'hide' && x[1].p_rig === R3) && /Hide this rig/.test(await sheetText()));
+    await app(() => document.querySelector('.un-hiderig').click()); await wait(500);
+    await clickBtn(/^Hide Rig 3 and move 96 days$/);
+    const sent = calls.filter((x) => x[0] === 'hide').at(-1)[1];
+    check('H5 sent with the rig that gets them; its new end is on the phone at once', sent.p_rig === R3 && sent.p_archived === true && sent.p_to === R1 && (await till()) === NEW_END, { sent, till: await till() });
+    check('H6 said in words, back on the list', /Rig 3 is hidden\. TN 45 AB 1234 got 96 paid days/.test(await app(() => window.__said.join(' '))) && (await cards()).length === 2, await cards());
+    await clickBtn(/^Hidden rigs/); await clickBtn(/^Show again$/);
+    check('H7 Show again: the days come back', /Rig 3 is back with its 96 paid days/.test(await app(() => window.__said.join(' '))) && (await till()) === null);
+    // the other answers of the server
+    const i = (await cards()).findIndex((x) => /^Rig 3/.test(x));
+    plan = { days: 96, free: 0, from: '2027-01-24T05:00:00Z', pending: 0 };
+    await openHide(i); t = await sheetText();
+    check('H8 moved too often: they stay, said why and till when; the button does not promise days', /They stay on Rig 3\. Its days already moved 3 times in 30 days/.test(t) && /24 Jan 2027/.test(t) && !/and move/.test(t) && /Hide Rig 3/.test(t), t);
+    await p.screenshot({ path: `${OUT}/H-stay.png` }); await clickBtn(/^Keep Rig 3$/);
+    plan = { days: 0, free: 0, from: null, pending: 1 };
+    await app(() => document.querySelector('.un-hiderig').click()); await wait(500); t = await sheetText();
+    check('H9 a payment that is being checked is not lost', /A payment for Rig 3 is being checked\s*Its days go to TN 45 AB 1234/.test(t), t);
+    await p.screenshot({ path: `${OUT}/H-pending.png` }); await clickBtn(/^Keep Rig 3$/);
+    plan = { days: 0, free: 0, from: null, pending: 0 };
+    await app(() => document.querySelector('.un-back').click()); await wait(300);
+});
+
+await step('W "Hide a rig" under the list: which one, and why the days are fewer (boards 11 to 11C)', async () => {
+    const day = (n) => new Date(Date.now() + 198e5 - n * 864e5).toISOString().slice(0, 10);
+    await app((list) => { const a = window.boreBillApp; window.__was = a.history; a.history = list; }, [[R1, day(0)], [R2, day(42)], [R2, day(90)], [R3, day(3)]].map(([rigId, billDate], i) => ({ id: `w${i}`, rigId, billDate })));
+    let t = await sheetText();
+    check('W1 the row is under the list, no need to open a rig first', /Hide a rig\s*Sold it or not using it\? Its bills stay/.test(t) && !/Hidden rigs/.test(t), t.slice(-400));
+    await p.screenshot({ path: `${OUT}/W-list.png` });
+    await clickBtn(/^Hide a rig/); t = await sheetText();
+    check('W2 each rig with its last bill; nothing is hidden yet', /Which rig to hide\?/.test(t) && /Last bill today/.test(t) && /No bill for 42 days/.test(t) && /Last bill 3 days ago/.test(t) && /days left/.test(t) && /Nothing is hidden yet/.test(t), t);
+    check('W3 the one without a bill for a month is ticked, the button names it', await app((ts) => { const s = eval(ts); return [...s.querySelectorAll('.hd-pick.is-on')].map((x) => x.dataset.key).join() + s.querySelector('.hd-next').textContent; }, top) === `${R2}Next: TN 33 K 4410`);
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`W4 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/W-pick-${w}.png` }); }
+    plan = { days: 96, own: 96, free: 0, from: null, pending: 0 }; price = { first: 299, more: 199, half: false };
+    await app((ts, id) => eval(ts).querySelector(`.hd-pick[data-key="${id}"]`).click(), top, R3); await clickBtn(/^Next: Rig 3$/); t = await sheetText();
+    check('W5 the money moves: 96 days of a further rig are 64 on the first, and it says why', /Then till 4 Oct 2027, 64 days more/.test(t) && /Why 64 days and not 96\?/.test(t) && /Rig 3, your third rig\s*96 days at ₹199 a month\s*₹637/.test(t) && /₹299 a month, so ₹637 is\s*64 days/.test(t) && /You lose no money/.test(t) && /Hide Rig 3 and move 64 days/.test(t), t);
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`W6 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/W-why-${w}.png` }); }
+    await clickBtn(/^Change$/); await clickBtn(/^TN 33 K 4410/); t = await sheetText();
+    check('W7 to another further rig: the same price, the same days, no "Why"', /They go to TN 33 K 4410/.test(t) && /96 days more/.test(t) && !/Why/.test(t), t);
+    await clickBtn(/^Keep Rig 3$/);
+    check('W8 Keep goes back to the list of rigs', /Which rig to hide\?/.test(await sheetText()));
+    await app((ts, id) => eval(ts).querySelector(`.hd-pick[data-key="${id}"]`).click(), top, R1); await clickBtn(/^Next: TN 45/); t = await sheetText();
+    check('W9 the first rig: the next one is the first then, its own days are counted at that price', /Hide TN 45 AB 1234\?/.test(t) && /TN 33 K 4410 had its own days\s*96 days at ₹199 are, at ₹299\s*64 days/.test(t) && /TN 33 K 4410 then has\s*160 days/.test(t) && /is your first rig then/.test(t) && /Hide TN 45 AB 1234 and move its days/.test(t), t);
+    await p.screenshot({ path: `${OUT}/W-first.png` });
+    await clickBtn(/^Change$/); await clickBtn(/^Rig 3/); t = await sheetText();
+    check('W10 its days to the third rig: the change of the second is shown too', /They go to Rig 3/.test(t) && /Then till 31 Aug 2027, 32 days less/.test(t), t);
+    await clickBtn(/^Hide TN 45 AB 1234 and move 145 days$/); await wait(300);
+    check('W11 hidden: both pages close, back on the list', /2 rigs = 2 plans/.test(await sheetText()) && calls.filter((x) => x[0] === 'hide').at(-1)[1].p_to === R3, await sheetText());
+    await clickBtn(/^Hide a rig/); await clickBtn(/^Next|^Choose/);
+    check('W12 with a sheet for one rig left it still asks', /Hide TN 33 K 4410\?/.test(await sheetText()));
+    await clickBtn(/^Keep/); await clickBtn(/^Close$/); await clickBtn(/^Hidden rigs/); await clickBtn(/^Show again$/);
+    plan = { days: 0, free: 0, from: null, pending: 0 }; price = null;
+    await app(() => { window.boreBillApp.history = window.__was; });
+    check('W13 three rigs again', (await cards()).length === 3, await cards());
 });
 
 await step('C vehicle: move and remove', async () => {

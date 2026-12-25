@@ -27,6 +27,16 @@ describe('payMath', () => {
         expect(one).toMatchObject({ coupon: { code: 'FLAT75', off: 75 }, balance: 74, left: 226, total: 0 });
         expect(payQuote({ count: 1, months: 1, price: 50, offers }).total).toBe(0); // ₹75 off a ₹50 fee
     });
+    it('a further rig costs less (owner, 25 Dec 2026: 299 and 199 are only examples)', () => {
+        const two = payQuote({ count: 2, months: 1, price: 299, more: 199, founding: true });
+        expect(payRows(two)).toEqual([['2 rigs', 498], ['Early user, half price', -249]]);
+        expect(two.total).toBe(249);
+        expect(payRows(payQuote({ count: 4, months: 6, price: 299, more: 199 }))[0]).toEqual(['4 rigs, ₹896 × 6 months', 5376]);
+        expect(payRows(payQuote({ count: 1, months: 6, price: 299, more: 199, first: false }))[0]).toEqual(['1 rig × 6 months × ₹199', 1194]);
+        // the first rig has ended and is not paid with it: no lower price on its own
+        expect(payQuote({ count: 1, months: 6, price: 299, more: 199, first: false, ended: 'Rig 1' })).toEqual({ ok: false, reason: 'first', name: 'Rig 1' });
+        expect(payQuote({ count: 1, months: 6, price: 299, first: false, ended: 'Rig 1' }).total).toBe(1615);
+    });
     it('UPI link and UTR', () => {
         const u = upiLink(2694);
         expect(u.startsWith('upi://pay?')).toBe(true);

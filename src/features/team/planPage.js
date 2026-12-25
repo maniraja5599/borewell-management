@@ -35,6 +35,7 @@ function eventRow(e) {
     const [art, title, sub, right] = e.kind === 'friend' ? ['users', `${e.name} joined`, `${on}${e.rigs > 1 ? ` · on ${e.rigs} rigs` : ''}`, `+${s(e.days, 'day')}`]
         : e.kind === 'gift' ? ['gift', `Joining gift from ${e.name}`, on, `+${s(e.days, 'day')}`]
         : e.kind === 'coupon' ? ['percent', `Coupon ${e.name}`, on, `+${s(e.days, 'day')}`]
+        : e.kind === 'moved' || e.kind === 'back' ? ['rig', e.kind === 'back' ? `${e.to} shown again` : `${e.from} hidden`, `${on} · from ${e.from} to ${e.to}`, e.got && e.got !== e.days ? `${e.days} → ${s(e.got, 'day')}` : s(e.days, 'day')]
         : e.kind === 'team' ? ['medal', 'Added by the DrillRig team', on, `+${s(e.days, 'day')}`]
         : ['wallet', `${e.status === 'pending' ? 'Payment being checked' : 'Paid'}${e.rigs_text ? ` for ${e.rigs_text}` : ''}`, `${on} · ${s(e.months, 'month')}${e.balance ? ` · ${inr(e.balance)} from My balance` : ''}`, inr(e.amount)];
     return el('div', { class: 'rp-ev' }, [slot3d('rp-ic', art, 30), el('span', { class: 'rp-ev-t' }, [el('strong', { text: title }), el('small', { text: sub })]), el('b', { text: right })]);
@@ -73,7 +74,7 @@ export function openPlan(app, vehicles = () => []) {
             extra > 0 ? el('span', { class: 'rp-bar', role: 'img', 'aria-label': `Free time till ${dayLabel(EARLY)}, then ${s(extra, 'more day')}` }, [el('i', { style: `flex:${Math.max(1, p.days - extra)}` }), el('i', { class: 'is-x', style: `flex:${extra}` })]) : null,
             extra > 0 ? el('span', { class: 'rp-bar-l' }, [el('small', { text: 'Today' }), el('small', { text: dayLabel(EARLY, false) }), el('small', { text: dayLabel(p.till, false) })]) : null
         ]);
-        const events = [...(r?.events || [])];
+        const events = [...(r?.events || []), ...(r?.moves || [])].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
         sheet.body.replaceChildren(...[
             hero,
             el('div', { class: 'rp-card' }, [el('h3', { text: agent ? 'Your account' : 'Your rigs' }), ...plan.rows.map((x) => {

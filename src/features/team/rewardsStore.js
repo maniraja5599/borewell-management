@@ -52,6 +52,10 @@ export async function loadRewards({ force = false } = {}) {
 
 /** Rupees a rig costs for a month, or null while it is not decided (the server is the only place that knows it). */
 export const planPrice = () => cachedRewards()?.plan?.price || null;
+/** The lower price of every further rig, or null when all cost the same (SQL 0064). */
+export const planMore = () => { const p = cachedRewards()?.plan; return p?.more > 0 && p.more < p.price ? p.more : null; };
+/** The rig that has the full price: the oldest one in use. */
+export const firstRig = (rigs) => rigs.find((r) => r.id === cachedRewards()?.plan?.first) || rigs[0] || null;
 export const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
 /** Whole days until the days since joining are enough (0 = over, or an older server). Owner, 23 Dec 2026: 10 days. */
