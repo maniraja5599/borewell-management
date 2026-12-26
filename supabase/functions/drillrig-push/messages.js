@@ -45,7 +45,7 @@ export function askLine(kind, info = {}) {
 export const ASK_PIC = { skip_work: 'clipboard-list', pay_edit: 'wallet', pay_remove: 'wallet', bill_delete: 'trash-2', discount: 'calculator', bill_change: 'file-text' };
 /** Every picture a message can have: public/msg/<name>.png (scripts/message-pictures.mjs). The phone's own reminders bring theirs in `art`. */
 export const MESSAGE_PICS = ['receipt', 'coins', 'users', 'key', 'wallet', 'clipboard-list', 'trash-2', 'calculator', 'file-text', 'play-store', 'bar-chart-3', 'trending-up', 'bell', 'gift', 'wrench', 'sparkles', 'headphones',
-    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check', 'clock', 'star', 'rig',
+    'landmark', 'indian-rupee', 'cylinder', 'gauge', 'database-backup', 'compressor', 'drill', 'hammer', 'fuel', 'calendar-check', 'clock', 'star', 'rig', 'booking',
     'f-christmas', 'f-newyear', 'f-pongal', 'f-flag', 'f-ramzan', 'f-bakrid', 'f-lamp', 'f-ugadi', 'f-mayday', 'f-ganesh', 'f-ayudha', 'f-deepavali'];
 const TICKET_PIC = { problem: 'wrench', idea: 'sparkles', question: 'headphones' };
 const open = (t) => [{ a: 'open', t }];
@@ -178,6 +178,39 @@ export function attendMessage(item, marked) {
     const left = all - Math.max(0, Number(marked) || 0);
     if (!all || left <= 0) return null;
     return { title: 'Mark today\'s attendance', body: left === all ? (all === 1 ? 'Not marked yet.' : 'Nobody is marked yet.') : `${left} of ${all} not marked yet.`, url: './?reminders=1&card=attendance', tag: 'attendance', pic: 'calendar-check', acts: open('Mark now') };
+}
+/**
+ * The bores booked for a day (25 Dec 2026, canvas boards 21 to 21B), to a phone's lock screen: never a mobile number or an advance.
+ * list = [{ name, agent, village, place, job, feet, rig }]; many = the business has more than one rig; pipe = '7" pipes low: 40 ft left' (evening).
+ */
+export function boresMessage(list, { tomorrow = false, many = false, pipe = '' } = {}) {
+    const all = (Array.isArray(list) ? list : []).filter(Boolean);
+    if (!all.length) return null;
+    const who = (b) => [cut(b.name || (b.agent ? `${b.agent}'s customer` : 'No name'), 40), cut(b.village, 30)].filter(Boolean).join(', ');
+    const work = (b) => [b.job === 'rebore' ? 're-bore' : 'new bore', Number(b.feet) > 0 ? `${Number(b.feet).toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(', ');
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const rigOf = (b) => cut(b.rig, 25) || 'No rig yet';
+    const word = tomorrow ? 'Tomorrow' : 'Today';
+    const lines = [];
+    let title;
+    if (all.length === 1) {
+        const b = all[0];
+        title = `${word}: ${who(b)}`;
+        lines.push(many ? `${rigOf(b)}, ${work(b)}` : cap(work(b)), cut(b.place, 60));
+    } else {
+        // With many rigs: one line for each rig in its order, and the bores without a rig at the end.
+        const has = many ? all.filter((b) => b.rig).sort((a, b) => String(a.rig).localeCompare(String(b.rig), 'en', { numeric: true })) : all;
+        const none = many ? all.filter((b) => !b.rig) : [];
+        const rigs = new Set(has.map((b) => b.rig)).size;
+        title = tomorrow ? `Tomorrow: ${all.length} bores` : `${all.length} bores today${many && rigs > 1 ? `, ${rigs} rigs` : ''}`;
+        const full = all.length <= 3;
+        const show = has.slice(0, full ? 3 : 4);
+        lines.push(...show.map((b) => (many ? `${rigOf(b)}: ${who(b)}${full ? `, ${work(b)}` : ''}` : `${who(b)}: ${work(b)}`)));
+        if (has.length > show.length) lines.push(`and ${has.length - show.length} more`);
+        if (none.length) lines.push(`${none.length} ${none.length === 1 ? 'has' : 'have'} no rig yet: ${who(none[0])}${none.length > 1 ? ` and ${none.length - 1} more` : ''}`);
+    }
+    if (tomorrow && pipe) lines.push(cut(pipe, 80));
+    return { title: cut(title, 70), body: lines.filter(Boolean).join('\n'), url: './?reminders=1&card=bookings', tag: tomorrow ? 'bores-tomorrow' : 'bores-today', pic: 'booking', acts: open('Open') };
 }
 const daysTo = (ymd, today) => Math.round((Date.parse(`${ymd}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
 const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);

@@ -470,7 +470,8 @@ export const HELP_TOPICS = [
             'Calendar: tap a day twice to book on it. By rig shows which rig is free.',
             'Tap Tamil date in the calendar to show the Tamil date, Rahu Kalam, Ashtami and Navami, or hide them.',
             'Cancel booking asks what happened to the advance: given back, or kept for their next bore.',
-            'Send the day on WhatsApp sends the customer the day, the place and the advance.'
+            'Send the day on WhatsApp sends the customer the day, the place and the advance.',
+            'With Phone alerts on, the bores of the day come as a phone message at 6 AM. Change the time, or add a message the evening before, in Menu › Phone alerts.'
         ],
         example: 'Gopal, Tiruppur, Thursday, Rig 2, advance ₹10,000. On Thursday: Make the bill, 520 ft, Save.',
         ui: ['Bookings', '+ New booking', '+ Booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'Tamil date', 'Cancel booking', 'Send the day on WhatsApp'],

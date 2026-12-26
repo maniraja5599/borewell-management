@@ -194,7 +194,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(Promise.all([tellPages, self.registration.showNotification(d.title || 'DrillRig reminders', {
     body: d.body || 'Something is due. Tap to see it.',
     icon: pic,
-    badge: './badge-96.png',
+    badge: './badge-name-96.png',
     tag: d.tag || 'drillrig-reminders',
     renotify: true,
     ...(asks ? { requireInteraction: true, actions: [{ action: 'yes', title: 'Allow' }, { action: 'no', title: "Don't allow" }] } : acts.length ? { actions: acts } : {}),
@@ -213,7 +213,7 @@ async function answerFromMessage(n, yes) {
     else if (r.ok) { title = yes ? 'Allowed' : 'Not allowed'; body = `${r.by} is told now. ${n.body}`; }
     else if (r.error) { body = r.error; }
   } catch (e) { /* no internet: the text above */ }
-  await self.registration.showNotification(title, { body, icon: n.icon || './icon-192.png', badge: './badge-96.png', tag: n.tag, silent: true, data: { url: './?reminders=1' } });
+  await self.registration.showNotification(title, { body, icon: n.icon || './icon-192.png', badge: './badge-name-96.png', tag: n.tag, silent: true, data: { url: './?reminders=1' } });
   const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   list.forEach((c) => c.postMessage({ type: 'drillrig-alert' }));
 }

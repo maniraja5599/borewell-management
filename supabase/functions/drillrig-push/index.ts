@@ -8,7 +8,7 @@
 import postgres from 'npm:postgres@3.4.4';
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { alertMessage, attendMessage, dailyMessage, joinAlerts } from './messages.js';
+import { alertMessage, attendMessage, boresMessage, dailyMessage, joinAlerts } from './messages.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { max: 2, prepare: false });
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -18,11 +18,11 @@ const istNow = () => new Date(Date.now() + 330 * 60000);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 // pic = its own picture (public/msg), acts = buttons; an old app on the phone leaves both out (24 Dec 2026).
-async function send(sub: any, msg: { title: string; body: string; url?: string; tag?: string; ask?: string; pic?: string; acts?: { a: string; t: string }[] }, instant = false) {
+async function send(sub: any, msg: { title: string; body: string; url?: string; tag?: string; ask?: string; pic?: string; acts?: { a: string; t: string }[] }, instant = false, hours = instant ? 24 : 6) {
     try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
             JSON.stringify({ title: msg.title, body: msg.body, url: msg.url || '/?reminders=1', tag: msg.tag || 'drillrig-reminders', ...(msg.ask ? { ask: msg.ask } : {}), ...(msg.pic ? { pic: msg.pic } : {}), ...(msg.acts ? { acts: msg.acts } : {}) }),
-            { TTL: (instant ? 24 : 6) * 3600, urgency: instant ? 'high' : 'normal', timeout: 10000 });
+            { TTL: hours * 3600, urgency: instant ? 'high' : 'normal', timeout: 10000 });
         return 'ok';
     } catch (e: any) {
         return e?.statusCode === 404 || e?.statusCode === 410 ? 'gone' : 'fail';
@@ -135,7 +135,38 @@ Deno.serve(async (req) => {
             else if (r === 'gone') await sql`delete from drillrig.push_sub where id = ${p.id}`;
             else await sql`update drillrig.push_sub set fails = fails + 1 where id = ${p.id}`;
         }
-        return json({ ok: true, hour, checked: subs.length, sent, late, attend });
+        // The day's bores (25 Dec 2026), at the hour each phone chose, and the next day's the evening before. Read here, so a
+        // booking made on another phone is in it. Who sees which: as drillrig.can_see (SQL 0068), owner all, manager their rigs
+        // and what they booked. Billed or cancelled bookings are left out. One question for all phones; only phones with a bore come back.
+        let bores = 0;
+        const tomorrow = ymd(new Date(istNow().getTime() + 86400000));
+        const due = await sql`select s.id, s.endpoint, s.p256dh, s.auth, s.items, i.item->>'day' as day, b.list,
+                (select count(*)::int from drillrig.rig g where g.company_id = s.company_id and g.archived_at is null) as rigs
+            from drillrig.push_sub s
+            join drillrig.member m on m.company_id = s.company_id and m.user_id = s.user_id and m.status = 'active' and m.role in ('owner', 'manager')
+            cross join lateral jsonb_array_elements(s.items) i(item)
+            cross join lateral (
+                select jsonb_agg(jsonb_build_object('name', r.data->>'name', 'agent', r.data #>> '{agent,name}', 'village', r.data->>'village', 'place', r.data->>'place',
+                        'job', r.data->>'job', 'feet', r.data->'feet', 'rig', g.name) order by r.data->>'createdAt', r.id) as list
+                from drillrig.record r left join drillrig.rig g on g.id = r.rig_id and g.company_id = r.company_id
+                where r.company_id = s.company_id and r.kind = 'booking' and not r.deleted and r.data->>'status' is distinct from 'cancelled'
+                  and r.data->>'date' = case when i.item->>'day' = '1' then ${tomorrow} else ${today} end
+                  and not exists (select 1 from drillrig.record h where h.company_id = r.company_id and h.kind = 'bill' and h.id = r.data->>'billId' and not h.deleted)
+                  and (m.role = 'owner' or r.created_by = s.user_id or exists (select 1 from drillrig.member_rig mr where mr.company_id = r.company_id and mr.user_id = s.user_id and mr.rig_id = r.rig_id))
+            ) b
+            where s.fails < 10 and i.item->>'kind' = 'bores' and i.item->>'at' = ${String(hour)} and b.list is not null`;
+        for (let k = 0; k < due.length; k += 20) {
+            await Promise.all(due.slice(k, k + 20).map(async (p: any) => {
+                const pipe = (Array.isArray(p.items) ? p.items : []).find((x: any) => x?.kind === 'stock' && x.art === 'cylinder' && (!x.on || x.on <= today) && (!x.until || x.until >= today));
+                const m = boresMessage(p.list, { tomorrow: p.day === '1', many: p.rigs > 1, pipe: pipe ? [pipe.title, pipe.text].filter(Boolean).join(': ') : '' });
+                if (!m) return;
+                const r = await send(p, m, true, 6); // at once also when the phone sleeps; after 6 hours it is of no use
+                if (r === 'ok') bores++;
+                else if (r === 'gone') await sql`delete from drillrig.push_sub where id = ${p.id}`;
+                else await sql`update drillrig.push_sub set fails = fails + 1 where id = ${p.id}`;
+            }));
+        }
+        return json({ ok: true, hour, checked: subs.length, sent, late, attend, bores });
     } catch (e: any) {
         console.error('drillrig-push', e?.message || e); // the text can hold database details: log it, do not send it out
         return json({ ok: false, error: 'Something went wrong. Open DrillRig and try there.' }, 500);

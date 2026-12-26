@@ -59,8 +59,8 @@ beforeAll(async () => {
         }
     };
     const src = readFileSync(new URL('../supabase/functions/drillrig-push/index.ts', import.meta.url), 'utf8').replace(/^import .*$/gm, '');
-    const load = new Function('postgres', 'webpush', 'createClient', 'alertMessage', 'dailyMessage', 'joinAlerts', 'Deno', stripTypeScriptTypes(src));
-    load(() => sql, webpush, () => ({}), messages.alertMessage, messages.dailyMessage, messages.joinAlerts, { env: { get: () => 'x' }, serve: (h) => { handler = h; } });
+    const load = new Function('postgres', 'webpush', 'createClient', 'alertMessage', 'attendMessage', 'boresMessage', 'dailyMessage', 'joinAlerts', 'Deno', stripTypeScriptTypes(src));
+    load(() => sql, webpush, () => ({}), messages.alertMessage, messages.attendMessage, messages.boresMessage, messages.dailyMessage, messages.joinAlerts, { env: { get: () => 'x' }, serve: (h) => { handler = h; } });
 }, 120000);
 
 describe('drillrig-push', () => {
@@ -122,5 +122,40 @@ describe('drillrig-push', () => {
         await push(MGR, { id: 'b4', billNo: 'A-4' });
         expect(await call({ mode: 'cron' })).toMatchObject({ ok: true, sent: 1, late: 1 });
         expect(take().map((x) => [x.to, x.title])).toEqual([['own', 'New bill ₹90,000'], ['mgr', 'Pipes low']]);
+    });
+
+    it('the day\'s bores at the hour each phone chose: owner all, manager their rigs and their own bookings (25 Dec 2026)', async () => {
+        const ist = new Date(Date.now() + 330 * 60000);
+        const hour = ist.getUTCHours();
+        const day = (n) => new Date(ist.getTime() + n * 864e5).toISOString().slice(0, 10);
+        const rig2 = (await rows(`insert into drillrig.rig (company_id, name, bill_prefix) values ($1, 'Rig 2', 'BB') returning id`, [co]))[0].id;
+        await db.query(`update drillrig.rig set name = 'Rig 1' where id = $1`, [rig]);
+        const book = async (uid, id, data) => { await as(uid); return rpc('drillrig_push', '$1,$2::jsonb', [co, JSON.stringify([{ kind: 'booking', id, data: { id, status: 'open', payments: [{ id: 'p', amount: 5000, date: day(0) }], phone: '9840012345', date: day(0), job: 'new', feet: 500, createdAt: `2026-12-2${id.slice(-1)}`, ...data } }])]); };
+        expect((await book(OWN, 'bk1', { name: 'Ravi', village: 'Paramathi', rigId: rig })).rejected).toEqual([]);
+        await book(OWN, 'bk2', { name: 'Kumar', village: 'Mohanur', rigId: rig2, job: 'rebore', feet: 300 });
+        await book(OWN, 'bk3', { name: 'Selvi', rigId: rig, date: day(1) });
+        await book(OWN, 'bk4', { name: 'Off', rigId: rig, status: 'cancelled' });
+        await book(OWN, 'bk5', { name: 'Done', rigId: rig, billId: 'b4' });
+        expect((await book(MGR, 'bk6', { name: '', agent: { id: 'ag', name: 'Muthu', phone: '9' }, village: 'Salem' })).rejected).toEqual([]); // no rig yet
+        const items = async (uid, n, list) => { await as(uid); return rpc('drillrig_push_items', '$1,$2,$3::jsonb', [co, `https://fcm.googleapis.com/fcm/send/${n}`, JSON.stringify(list)]); };
+        const [now, eve, other] = [{ kind: 'bores', at: hour, day: 0, title: 'x' }, { kind: 'bores', at: hour, day: 1, title: 'x' }, { kind: 'bores', at: (hour + 1) % 24, day: 0, title: 'x' }];
+        await phone(OWN, 'own', ['bill'], (hour + 1) % 24);
+        await items(OWN, 'own', [now, eve, { kind: 'stock', art: 'cylinder', title: '7" pipes low', text: '40 ft left', on: day(0), until: day(3) }]);
+        await items(MGR, 'mgr', [now]);
+        await items(PAR, 'par', [other]);
+        await call({ mode: 'instant' }); take();
+        expect(await call({ mode: 'cron' })).toMatchObject({ ok: true, bores: 3 });
+        const got = take();
+        const of = (to, tag) => got.find((x) => x.to === to && x.tag === tag);
+        expect(of('own', 'bores-today')).toMatchObject({ title: '3 bores today, 2 rigs', body: 'Rig 1: Ravi, Paramathi, new bore, 500 ft\nRig 2: Kumar, Mohanur, re-bore, 300 ft\n1 has no rig yet: Muthu\'s customer, Salem', url: './?reminders=1&card=bookings', pic: 'booking', urgency: 'high' });
+        expect(of('own', 'bores-tomorrow')).toMatchObject({ title: 'Tomorrow: Selvi', body: 'Rig 1, new bore, 500 ft\n7" pipes low: 40 ft left' });
+        expect(of('mgr', 'bores-today').title).toBe('2 bores today');
+        expect(of('mgr', 'bores-today').body).toBe('Rig 1: Ravi, Paramathi, new bore, 500 ft\n1 has no rig yet: Muthu\'s customer, Salem');
+        expect(got.some((x) => x.to === 'par')).toBe(false);
+        expect(JSON.stringify(got)).not.toMatch(/98400|5,?000/); // never a mobile number or an advance
+        // Somebody who was taken off the team gets nothing, even if their phone is still in the list.
+        await db.query(`update drillrig.member set status = 'removed' where user_id = $1`, [MGR]);
+        await call({ mode: 'cron' });
+        expect(take().map((x) => x.to)).not.toContain('mgr');
     });
 });

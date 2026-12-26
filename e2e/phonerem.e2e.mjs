@@ -36,7 +36,7 @@ await step('R1 owner sees the Menu tile; sheet starts Off', async () => {
 });
 await step('R3 turn on', async () => {
     await app(() => document.querySelector('.tt-sheet .pr-row').click()); await wait(1200);
-    const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
+    const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].filter((c) => !c.closest('#prBores')).map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
     const save = calls.find((c) => c[0] === 'save')?.[1];
     check('R3 on: push address saved (8 AM, 5 daily + 5 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 10 && calls.some((c) => c[0] === 'items'), calls);
     check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Pipes and diesel/.test(s.t) && /Bits\s+Size getting small/.test(s.t) && /Hammers\s+Service, or feet over/.test(s.t) && /Send a test message/.test(s.t) && /comes at once/i.test(s.t) && /New bill/.test(s.t) && /Needs your OK/.test(s.t) && /Person joined/.test(s.t), s);
@@ -46,7 +46,7 @@ await step('R3 turn on', async () => {
 });
 await step('R6 change time and a kind', async () => {
     calls.length = 0;
-    await app(() => [...document.querySelectorAll('.pr-chip')].find((c) => /7 AM/.test(c.textContent)).click()); await wait(900);
+    await app(() => [...document.querySelectorAll('.pr-chip')].find((c) => !c.closest('#prBores') && /7 AM/.test(c.textContent)).click()); await wait(900);
     await app(() => [...document.querySelectorAll('.tt-sheet .pr-row')].find((r) => /Meter readings/.test(r.textContent)).click()); await wait(900);
     const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
     check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 11, calls);
@@ -115,5 +115,30 @@ await step('R11 the attendance reminder goes up with its own hour and the workin
     await app(() => localStorage.setItem('drillrig_attend_remind', JSON.stringify({ on: false, hour: 19 })));
     await app(() => window.dispatchEvent(new CustomEvent('drillrig:attend-reminder'))); await wait(2600);
     check('R11c switched off: taken off the server list', calls.some((c) => c[0] === 'items') && !calls.filter((c) => c[0] === 'items').pop()[1].p_items.some((x) => x.kind === 'attendance'), calls);
+});
+await step('R12 the day\'s bores: on at 6 AM by itself, own time, evening before, a tap opens Bookings (25 Dec 2026)', async () => {
+    const last = () => (calls.filter((c) => c[0] === 'items').pop()?.[1].p_items || []).filter((x) => x.kind === 'bores').map((x) => `${x.at}/${x.day}`).join();
+    await app(() => localStorage.removeItem('drillrig_bore_remind'));
+    await as('owner'); calls.length = 0;
+    await app(() => window.dispatchEvent(new CustomEvent('drillrig:bore-remind'))); await wait(2600);
+    check('R12a nothing chosen yet: 6 AM, today\'s bores', last() === '6/0' || !calls.length, calls);
+    await app(() => window.boreBillApp.openPhoneReminders()); await wait(500);
+    const card = () => app(() => document.querySelector('#prBores')?.innerText.replace(/\s+/g, ' ').trim() || '');
+    const t = await card();
+    check('R12b the card: both switches, times', /^Today's bores In the morning, only when a bore is booked 5 AM 6 AM 7 AM Other time .*Tomorrow's bores The evening before, at 7 PM$/.test(t), t);
+    const probs = await popupProblems('Phone alerts');
+    check('R12c nothing overlapping', probs.length === 0, probs);
+    await p.screenshot({ path: `${OUT}/bores.png` });
+    calls.length = 0;
+    await app(() => [...document.querySelectorAll('#prBores .pr-chip')].find((c) => c.textContent === '5 AM').click()); await wait(200);
+    await app(() => [...document.querySelectorAll('#prBores .pr-row')].pop().click()); await wait(2600);
+    check('R12d 5 AM and the evening go to the server', last() === '5/0,19/1', calls);
+    await p.select('#prBoreHour', '4'); await wait(2600);
+    check('R12e another time', last() === '4/0,19/1', calls);
+    await app(() => document.querySelector('#prBores .pr-row').click()); await wait(2600);
+    check('R12f morning off: its times go away, only the evening is left', last() === '19/1' && !(await app(() => document.querySelector('#prBoreHour'))), calls);
+    await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
+    await app(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'drillrig-open-reminders', card: 'bookings' } }))); await wait(600);
+    check('R12g a tap on the message opens Bookings', await app(() => [...document.querySelectorAll('.tt-sheet h2')].some((h) => h.textContent === 'Bookings')));
 });
 await finish();

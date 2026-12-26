@@ -20,6 +20,8 @@ import { readVehicles, unitRigs } from '../units/unitsUI.js';
 import { attendItem, readReminder } from '../workers/attendRemind.js';
 import { readWorkers } from '../workers/staffForm.js';
 import { isActive } from '../workers/attendanceMath.js';
+import { BORE_HOURS, EVENING_HOUR, boreItems, readBoreRemind, saveBoreRemind } from '../bookings/boreRemind.js';
+import { seesBookings } from '../bookings/bookingStore.js';
 
 export const VAPID_PUBLIC = 'BNEJRhCOYnirrdIdyJCL77GjAjiOJBGO8t0id-adsC8HcJ7dk56K9YtyDfJoz3xw2ni7k1VFeqHDjNbzhsXoGLc';
 export const KEY = 'drillrig_phone_reminders';
@@ -123,7 +125,8 @@ async function pushItems(force = false) {
     const s = read();
     if (!s.on || !s.endpoint || !allowed()) return;
     const attend = attendItem(readReminder(), readWorkers().filter(isActive).map((w) => w.id)); // its own hour; the server looks at the marks
-    const items = [...collectItems(todayYmd(), document, kindsOf(s, getRole())), attend].filter(Boolean);
+    const bores = seesBookings() ? boreItems(readBoreRemind()) : []; // their own hours too; the server reads the bookings
+    const items = [...collectItems(todayYmd(), document, kindsOf(s, getRole())), attend, ...bores].filter(Boolean);
     const sig = JSON.stringify(items);
     if (!force && sig === s.sig && Date.now() - (s.sentAt || 0) < 6 * 3600 * 1000) return;
     try {
@@ -178,15 +181,29 @@ export function openPhoneReminders(app) {
         art ? rowPic(art) : null, sub ? el('span', { class: 'pr-tx' }, [el('strong', { text: label }), el('small', { text: sub })]) : el('span', { class: 'pr-tx', text: label }), el('span', { class: 'pr-sw', 'aria-hidden': 'true' })
     ]);
     const kindSw = (k, label, more) => sw(kinds.has(k), label, () => { if (kinds.has(k)) kinds.delete(k); else kinds.add(k); save(); }, more);
-    function otherTime() {
-        const own = !HOURS.includes(hour);
-        const box = el('select', { id: 'prHour', class: own ? 'is-on' : '' }, [
+    function otherTime(id = 'prHour', now = hour, quick = HOURS, pick = (h) => { hour = h; save(); }) {
+        const own = !quick.includes(now);
+        const box = el('select', { id, class: own ? 'is-on' : '' }, [
             ...(own ? [] : [el('option', { value: '', text: 'Choose' })]),
             ...Array.from({ length: 24 }, (_, h) => el('option', { value: String(h), text: hourText(h) }))
         ]);
-        box.value = own ? String(hour) : '';
-        box.addEventListener('change', () => { if (box.value !== '') { hour = Number(box.value); save(); } });
+        box.value = own ? String(now) : '';
+        box.addEventListener('change', () => { if (box.value !== '') pick(Number(box.value)); });
         return box;
+    }
+    const timeChips = (hours, now, pick) => el('div', { class: 'pr-chips' }, hours.map((h) => el('button', { type: 'button', class: `pr-chip${h === now ? ' is-on' : ''}`, onclick: () => pick(h) }, [hourText(h)])));
+    /** The bores booked for the day (canvas board 21C): their own switches and time. */
+    function boresCard() {
+        const b = readBoreRemind();
+        const put = (x) => { const ok = saveBoreRemind({ ...b, ...x }); render(); sheet.say(ok ? 'Saved.' : 'Could not save on this phone.', ok); };
+        return el('div', { class: 'tt-card', id: 'prBores' }, [
+            sw(b.morning, 'Today\'s bores', () => put({ morning: !b.morning }), { sub: 'In the morning, only when a bore is booked', art: 'booking' }),
+            ...(b.morning ? [
+                timeChips(BORE_HOURS, b.hour, (h) => put({ hour: h })),
+                el('label', { class: 'pr-other' }, [el('span', { text: 'Other time' }), otherTime('prBoreHour', b.hour, BORE_HOURS, (h) => put({ hour: h }))])
+            ] : []),
+            sw(b.evening, 'Tomorrow\'s bores', () => put({ evening: !b.evening }), { sub: `The evening before, at ${hourText(EVENING_HOUR)}`, art: 'booking' })
+        ]);
     }
     function render() {
         const cur = read();
@@ -195,12 +212,14 @@ export function openPhoneReminders(app) {
         sheet.body.replaceChildren(...[
             !supported() ? el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'This phone cannot show reminders from DrillRig. On iPhone, add DrillRig to the home screen first.' })]) : null,
             el('div', { class: 'tt-card' }, [sw(Boolean(cur.on), 'Phone alerts', () => busy(cur.on ? turnOff : () => turnOn(app, { hour, kinds: [...kinds] }), cur.on ? 'Turned off on this phone.' : isOwner ? 'Turned on. New bills, payments and questions come at once.' : 'Turned on. One message a day when something is due.'))]),
+            cur.on && seesBookings() ? el('div', { class: 'nt-lbl', text: 'Bookings' }) : null,
+            cur.on && seesBookings() ? boresCard() : null,
             cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Comes at once' }) : null,
             cur.on && isOwner ? el('div', { class: 'tt-card' }, INSTANT.map(([k, label, sub, art]) => kindSw(k, label, { sub, art }))) : null,
             cur.on && isOwner ? el('div', { class: 'nt-lbl', text: 'Once a day' }) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
                 el('div', { class: 'pr-lbl', text: 'Time' }),
-                el('div', { class: 'pr-chips' }, HOURS.map((h) => el('button', { type: 'button', class: `pr-chip${h === hour ? ' is-on' : ''}`, onclick: () => { hour = h; save(); } }, [hourText(h)]))),
+                timeChips(HOURS, hour, (h) => { hour = h; save(); }),
                 el('label', { class: 'pr-other' }, [el('span', { text: 'Other time' }), otherTime()])
             ]) : null,
             cur.on ? el('div', { class: 'tt-card' }, [
@@ -258,15 +277,15 @@ export function initPhoneReminders(app) {
         for (const id of Object.keys(CARD_KIND)) { const c = document.getElementById(id); if (c) mo.observe(c, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true, characterData: true }); }
         later();
     }, 1200);
-    for (const ev of ['drillrig:vehicles-changed', 'drillrig:workers-changed', 'drillrig:attend-reminder']) window.addEventListener(ev, later);
+    for (const ev of ['drillrig:vehicles-changed', 'drillrig:workers-changed', 'drillrig:attend-reminder', 'drillrig:bore-remind']) window.addEventListener(ev, later);
     // Alerts already on, from before a new kind (v < 3): the owner's phone gets it, once.
     setTimeout(async () => {
         const s = read();
         if (!s.on || (s.v || 1) >= 3 || getRole() !== 'owner' || !supported() || Notification.permission !== 'granted') return;
         try { await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, 'owner') }); } catch { /* next time */ }
     }, 6000);
-    // Tap on the message: the Notifications page.
-    const openPage = (card) => { try { app.openNotifications?.({ card: String(card || '') }); } catch { /* ignore */ } };
+    // Tap on the message: the Notifications page; on the day's bores: Bookings.
+    const openPage = (card) => { try { if (card === 'bookings' && app.openBookings) app.openBookings(); else app.openNotifications?.({ card: String(card || '') }); } catch { /* ignore */ } };
     navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(e.data.card); });
     try {
         const u = new URL(location.href);

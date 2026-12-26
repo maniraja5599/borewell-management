@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.132.0",
+        "date": "2026-12-25",
+        "headline": "Today's bores on your phone",
+        "items": [
+            {
+                "icon": "bell",
+                "title": "A message at 6 AM",
+                "text": "Who, where and which rig goes today. It comes only when a bore is booked."
+            },
+            {
+                "icon": "calendar-days",
+                "title": "The evening before too",
+                "text": "Menu, Phone alerts: switch on Tomorrow's bores, or change the morning time."
+            }
+        ]
+    },
+    {
         "version": "2.131.0",
         "date": "2026-12-25",
         "headline": "Bookings and calendar",
