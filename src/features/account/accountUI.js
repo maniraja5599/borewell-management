@@ -7,6 +7,7 @@ import { maybeAskProfile } from './profilePrompt.js';
 import { reportSeen } from '../../cloud/seen.js';
 import { startUsage } from '../../cloud/usage.js';
 import { startErrorLog } from '../../cloud/errorLog.js';
+import { checkFixedNote } from '../help/fixedNote.js';
 import { askWhoYouAre } from './whoAreYou.js';
 import { getAccess, onAccessChange } from '../../cloud/access.js';
 import { isEarlyAccess, earlyAccessEndLabel, earlyAccessDaysLeft } from '../../config/plans.js';
@@ -116,7 +117,7 @@ export function initAccountUI(app) {
             firstSyncShown = true;
             // after the first sync the company and role are known: ask once for a missing mobile / business name
             if (first) setTimeout(() => maybeAskProfile(app), 600);
-            if (first) setTimeout(() => { reportSeen(); startUsage(); startErrorLog(); }, 2500); // how this phone opens the app, and for how long (super admin)
+            if (first) setTimeout(() => { reportSeen(); startUsage(); startErrorLog(); checkFixedNote(); }, 2500); // how this phone opens the app, and for how long (super admin)
             if (st.pulled > 0) say({ icon: '☁️', text: 'Synced', badge: `${plural(st.pulled, 'update', 'updates')} in`, tone: 'ok' });
             else if (st.pushed > 0) say({ icon: '☁️', text: 'Backed up', badge: plural(st.pushed, 'change', 'changes'), tone: 'ok' });
             else if (lastNoticeKind === 'offline' || lastNoticeKind === 'error') say({ icon: '☁️', text: 'Back online', badge: 'SYNCED', tone: 'ok' });

@@ -4,8 +4,8 @@ export const PLANS = {
     trialDays: 30,
     // Renewals are activated by hand for now (see docs/MULTI_RIG_ROLES_DESIGN.md → Subscription).
     supportWhatsApp: '918300030123',
-    // Option A (owner, 13 Dec 2026): owners pay this UPI, send the 12-digit UTR, the admin confirms.
-    upiId: '8300030123@ybl',
+    // Owners pay this UPI ID (Canara Bank, whose mail tells the server; owner, 26 Dec 2026, SQL 0070).
+    upiId: 'manirajacanara@ybl',
     upiName: 'DrillRig',
     // How long, and what paying ahead saves (percent). 6 months: worked out with it, the server has the same (drillrig.step_price).
     // A year has its own prices there; its 30 is only said while there is no price to work it out from.

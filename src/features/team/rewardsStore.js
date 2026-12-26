@@ -1,6 +1,7 @@
 // The server's numbers for "Refer and earn", "My balance", "My plan", the Pay page and the refer line on Home
 // (drillrig_my_rewards, SQL 0058: rupees; before that it was days). Kept on the phone, so Menu and Home show the last known numbers at once
 // and without internet. Owners only. Nothing here touches bills.
+import { inPlayApp } from '../../platform/playApp.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess } from '../../cloud/access.js';
 import { storage } from '../../data/storage.js';
@@ -51,7 +52,7 @@ export async function loadRewards({ force = false } = {}) {
 }
 
 /** Rupees for the first rig, the second one ... : { month: [299, …], year: [2499, …] }, or null while the fee is off (only the server knows them, SQL 0067). */
-export const planPrices = () => { const p = cachedRewards()?.plan; return p?.month?.length && p.year?.length ? { month: p.month, year: p.year } : null; };
+export const planPrices = () => { if (inPlayApp()) return null; const p = cachedRewards()?.plan; return p?.month?.length && p.year?.length ? { month: p.month, year: p.year } : null; };
 /** The rigs in use in the order of their price: the oldest one is the first; one that was just added is the last. */
 export function rigsInOrder(rigs) {
     const order = cachedRewards()?.plan?.order || [];

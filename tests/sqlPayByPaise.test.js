@@ -1,0 +1,163 @@
+// A payment to the own UPI ID is found by itself (supabase/drillrig/0070) on real Postgres (PGlite).
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { alertMessage } from '../supabase/functions/drillrig-push/messages.js';
+
+const dir = new URL('../supabase/drillrig/', import.meta.url);
+const id = (n) => `00000000-0000-4000-8000-0000000d${String(n).padStart(4, '0')}`;
+const [ADM, A, B, OTHER] = [1, 2, 3, 4].map(id);
+let db; let KEY; const co = {}; const rig = {};
+const rows = async (s, p) => (await db.query(s, p)).rows;
+const as = (u) => db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [u || '']);
+const rpc = async (u, n, a = '', p = []) => { await as(u); return Object.values((await rows(`select public.${n}(${a}) r`, p))[0])[0]; };
+const order = (u, months = 12, rigs = [rig[u]]) => rpc(u, 'drillrig_pay_order', '$1,$2::uuid[],$3', [co[u], rigs, months]);
+const state = (u, o) => rpc(u, 'drillrig_pay_state', '$1', [o]);
+let n = 100; const utr = () => String(600000000000 + (n += 1));
+const mail = (m, key = KEY) => rpc(null, 'drillrig_bank_mail', '$1,$2::jsonb', [key, JSON.stringify([].concat(m).map((x) => ({ utr: utr(), payer: 'SELVAM K', at: new Date().toISOString(), sure: true, ...x })))]);
+const submit = (u, amount, no, months = 12) => rpc(u, 'drillrig_submit_payment', '$1,$2::uuid[],$3,$4,$5', [co[u], [rig[u]], months, amount, no]);
+const news = async () => (await rows(`select data from drillrig.admin_news where kind = 'adm_pay' order by id`)).map((r) => r.data);
+const pays = (u) => rows(`select amount, paise, utr, status, auto from drillrig.payment where company_id = $1 order by id`, [co[u]]);
+const till = async (u) => new Date((await rows(`select drillrig.rig_end(g) t from drillrig.rig g where g.id = $1`, [rig[u]]))[0].t).getTime();
+const bank = () => rpc(ADM, 'drillrig_admin_bank');
+
+beforeAll(async () => {
+    db = new PGlite();
+    await db.exec(`
+        create role anon; create role authenticated; create role service_role; create schema auth;
+        create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now(), raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz default now());
+        create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
+    for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+    await db.exec(readFileSync(new URL('0070_pay_by_paise.sql', dir), 'utf8')); // safe to run again
+    for (const u of [ADM, A, B, OTHER]) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `${u.slice(-3)}@y.com`]);
+    await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
+    for (const [u, name] of [[A, 'Murugan Borewells'], [B, 'Sri Borewells'], [OTHER, 'Third']]) {
+        await as(u); co[u] = (await rows(`select * from public.drillrig_my_company($1, 'RB')`, [name]))[0].company_id;
+        rig[u] = (await rows(`select id from drillrig.rig where company_id = $1`, [co[u]]))[0].id;
+    }
+    KEY = await rpc(ADM, 'drillrig_admin_bank_key');
+}, 120000);
+beforeEach(async () => { await db.exec(`delete from drillrig.pay_order; delete from drillrig.bank_mail; delete from drillrig.balance_entry; delete from drillrig.payment; delete from drillrig.admin_news; update drillrig.plan_settings set fee_on = true`); });
+
+describe('0070 pay by an own amount', () => {
+    it('the fee is off: no order', async () => {
+        await db.exec('update drillrig.plan_settings set fee_on = false');
+        expect(await order(A)).toMatchObject({ ok: false }); expect(await rows('select 1 from drillrig.pay_order')).toHaveLength(0);
+    });
+    it('each person an own amount, never round, the same choice keeps it', async () => {
+        const a = await order(A); const b = await order(B);
+        expect(a).toMatchObject({ ok: true, total: 1249 });
+        for (const x of [a, b]) { expect(x.paise).toBeGreaterThanOrEqual(124801); expect(x.paise).toBeLessThanOrEqual(124899); }
+        expect(a.paise).not.toBe(b.paise);
+        expect((await order(A)).id).toBe(a.id);
+        const m = await order(A, 1); expect(m.id).not.toBe(a.id); expect(m.total).toBe(149);
+    });
+    it('99 people with the same sum: the hundredth pays up to ₹2 less, still an own amount', async () => {
+        await db.query(`insert into drillrig.pay_order (company_id, rig_ids, months, total, paise, created_by) select $1, array[$2::uuid], 12, 1249, 124900 - k, $3 from generate_series(1, 99) k`, [co[OTHER], rig[OTHER], OTHER]);
+        const a = await order(A); expect(a.paise).toBeGreaterThanOrEqual(124701); expect(a.paise).toBeLessThanOrEqual(124799);
+    });
+    it('the bank mail comes: the plan starts by itself, once', async () => {
+        const o = await order(A); const before = await till(A);
+        expect(await state(A, o.id)).toMatchObject({ status: 'open' });
+        const m = { utr: '434512345678', paise: o.paise };
+        expect(await mail(m)).toEqual({ ok: true, done: 1, ask: 0 });
+        expect(await mail(m)).toEqual({ ok: true, done: 0, ask: 0 }); // the script sends it again
+        expect(await pays(A)).toEqual([{ amount: 1249, paise: o.paise, utr: '434512345678', status: 'confirmed', auto: true }]);
+        const s = await state(A, o.id); expect(s).toMatchObject({ status: 'paid', utr: '434512345678', paise: o.paise });
+        expect(Math.round((await till(A) - before) / 864e5)).toBeGreaterThanOrEqual(365);
+        const [x, ...more] = await news(); expect(more).toEqual([]);
+        expect(alertMessage('adm_pay', x)).toMatchObject({ title: `₹1,248.${String(o.paise).slice(-2)} received`, body: expect.stringMatching(/^Murugan Borewells\. Their plan is on till \d+ \w{3} 20\d\d\.$/) });
+        expect((await order(A)).id).not.toBe(o.id); // the next payment is a new one
+    });
+    it('a mail without the signature of the bank, or a wrong secret, starts nothing', async () => {
+        const o = await order(A);
+        await expect(mail({ paise: o.paise }, 'wrong')).rejects.toThrow(/not allowed/);
+        expect(await mail({ paise: o.paise, sure: false })).toEqual({ ok: true, done: 0, ask: 1 });
+        expect(await state(A, o.id)).toMatchObject({ status: 'open' });
+        expect((await bank()).open[0]).toMatchObject({ sure: false, fits: [{ business: 'Murugan Borewells' }] });
+    });
+    it('a round amount: nobody is guessed, the super admin chooses', async () => {
+        const o = await order(A); await order(B);
+        expect(await mail({ utr: '434512345670', paise: 124900 })).toEqual({ ok: true, done: 0, ask: 1 });
+        expect(alertMessage('adm_pay', (await news())[0])).toMatchObject({ title: '₹1,249.00: whose is it?', body: 'From SELVAM K. Tap to choose the business.' });
+        const b = await bank(); expect(b.open[0].fits.map((f) => f.business).sort()).toEqual(['Murugan Borewells', 'Sri Borewells']);
+        expect(await rpc(ADM, 'drillrig_admin_bank_pick', '$1,$2', ['434512345670', o.id])).toEqual({ ok: true });
+        expect(await state(A, o.id)).toMatchObject({ status: 'paid' }); expect((await bank()).open).toEqual([]);
+        expect(await rpc(ADM, 'drillrig_admin_bank_pick', '$1,$2', ['434512345670', o.id])).toMatchObject({ ok: false });
+        expect((await pays(A))[0]).toMatchObject({ auto: false, paise: 124900 });
+    });
+    it('other money of the owner is not kept and not told', async () => {
+        await order(A);
+        expect(await mail([{ paise: 50000 }, { paise: 125600 }, { paise: 12 }, { utr: 'x', paise: 124900 }])).toEqual({ ok: true, done: 0, ask: 0 });
+        expect(await rows('select 1 from drillrig.bank_mail')).toHaveLength(0); expect(await news()).toEqual([]);
+    });
+    it('the UPI number first, then the mail: one payment only, also when the number was typed wrong', async () => {
+        for (const typed of ['434512345671', '999999999999']) {
+            const o = await order(A); const before = await till(A);
+            expect(await submit(A, 1249, typed)).toMatchObject({ ok: true, paid: false });
+            expect(await state(A, o.id)).toMatchObject({ status: 'check' });
+            expect((await mail({ utr: '434512345671', paise: o.paise })).done).toBe(1);
+            expect(await pays(A)).toEqual([{ amount: 1249, paise: o.paise, utr: '434512345671', status: 'confirmed', auto: true }]);
+            expect(Math.round((await till(A) - before) / 864e5)).toBeLessThanOrEqual(366);
+            await db.exec('delete from drillrig.pay_order; delete from drillrig.bank_mail; delete from drillrig.payment');
+        }
+    });
+    it('the mail first (round amount), then the UPI number: it starts at once', async () => {
+        await order(A); await mail({ utr: '434512345672', paise: 124900 });
+        expect(await submit(A, 1249, '434512345672')).toMatchObject({ ok: true, paid: true });
+        expect((await bank()).open).toEqual([]);
+        expect(await submit(B, 1249, '434512345672')).toMatchObject({ ok: false }); // nobody else can use the number
+    });
+    it('confirmed by hand before the mail: the mail adds nothing', async () => {
+        const o = await order(A); await submit(A, 1249, '434512345673');
+        const p = (await rows('select id from drillrig.payment'))[0].id;
+        await rpc(ADM, 'drillrig_admin_confirm_payment', '$1,$2,$3', [p, true, 'UTR checked']);
+        expect(await state(A, o.id)).toMatchObject({ status: 'paid' });
+        expect(await mail({ utr: '434512345673', paise: o.paise })).toEqual({ ok: true, done: 0, ask: 0 });
+        expect(await pays(A)).toHaveLength(1);
+    });
+    it('"Not found" by hand, then the money does come: the order still works', async () => {
+        const o = await order(A); await submit(A, 1249, '434512345674');
+        const p = (await rows('select id from drillrig.payment'))[0].id;
+        await rpc(ADM, 'drillrig_admin_confirm_payment', '$1,$2,$3', [p, false, 'no']);
+        expect(await state(A, o.id)).toMatchObject({ status: 'open' });
+        expect((await mail({ utr: '434512345674', paise: o.paise })).done).toBe(1);
+        expect((await pays(A)).map((x) => x.status)).toEqual(['rejected', 'confirmed']);
+    });
+    it('the price changed after the order was made: asked, not guessed, and nothing half done', async () => {
+        const o = await order(A);
+        await db.exec(`update drillrig.plan_settings set year_inr = '{2999,1499,999,799}'`);
+        expect(await mail({ utr: '434512345675', paise: o.paise })).toEqual({ ok: true, done: 0, ask: 1 });
+        expect(await pays(A)).toHaveLength(0);
+        expect(await rpc(ADM, 'drillrig_admin_bank_pick', '$1,$2', ['434512345675', o.id])).toEqual({ ok: true });
+        await db.exec(`update drillrig.plan_settings set year_inr = '{2499,1499,999,799}'`);
+    });
+    it('My balance comes off in the order and in the payment, once', async () => {
+        await db.query(`insert into drillrig.balance_entry (company_id, amount, kind) values ($1, 300, 'back')`, [co[A]]);
+        const o = await order(A); expect(o).toMatchObject({ total: 949, balance: 300 });
+        await mail({ paise: o.paise });
+        expect(await state(A, o.id)).toMatchObject({ status: 'paid' });
+        expect((await rows('select drillrig.balance_of($1) b', [co[A]]))[0].b).toBe(0);
+    });
+    it('an amount older than 7 days belongs to nobody', async () => {
+        const o = await order(A); await db.exec(`update drillrig.pay_order set created_at = now() - interval '7 days 1 hour'`);
+        expect(await mail({ paise: o.paise })).toEqual({ ok: true, done: 0, ask: 0 });
+        expect(await pays(A)).toHaveLength(0);
+    });
+    it('only the own business sees its order; the tables and the inside functions are closed', async () => {
+        const o = await order(A);
+        await expect(state(B, o.id)).rejects.toThrow(); await expect(rpc(B, 'drillrig_pay_order', '$1,$2::uuid[],$3', [co[A], [rig[A]], 12])).rejects.toThrow();
+        for (const q of ['drillrig_admin_bank()', 'drillrig_admin_bank_key()', `drillrig_admin_bank_pick('1', null)`]) { await as(A); await expect(rows(`select public.${q}`)).rejects.toThrow(/not an admin/); }
+        for (const role of ['anon', 'authenticated']) {
+            await db.exec(`set role ${role}`);
+            for (const q of ['select * from drillrig.pay_order', 'select * from drillrig.bank_mail', 'select * from drillrig.bank_key', `select drillrig.pay_settle(1, true, '', null)`]) await expect(rows(q)).rejects.toThrow(/permission/);
+            await db.exec('reset role');
+        }
+        await db.exec('set role anon'); await expect(rows(`select public.drillrig_pay_state(null)`)).rejects.toThrow(/permission/); await db.exec('reset role');
+    });
+    it('the script is heard, its secret is not readable, a new one stops the old one', async () => {
+        await mail([]); const b = await bank(); expect(b.seen_at).toBeTruthy(); expect(JSON.stringify(b)).not.toContain(KEY);
+        const old = KEY; KEY = await rpc(ADM, 'drillrig_admin_bank_key');
+        await expect(mail([], old)).rejects.toThrow(/not allowed/); expect((await mail([])).ok).toBe(true);
+    });
+});

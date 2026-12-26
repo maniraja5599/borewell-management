@@ -349,9 +349,28 @@ html .rw-head .icon-close-btn { width: 44px; height: 44px; }
 .py-upi small { font: 600 12px Inter, sans-serif; color: #64748b; }
 .py-amt { font: 800 28px Inter, sans-serif; color: #15803d; }
 .py-upiid { font: 800 15px Inter, sans-serif; color: #0f172a; letter-spacing: 0.02em; }
+.py-upi p { margin: 6px 0 2px; max-width: 32ch; font: 500 13.5px/1.45 Inter, sans-serif; color: #334155; }
+.py-amt.is-exact { font-size: 42px; line-height: 1.15; color: #0f172a; font-variant-numeric: tabular-nums; }
+.py-amt.is-exact i { font-style: normal; color: #15803d; }
+.py-qr { padding: 12px; text-align: center; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; margin-bottom: 8px; }
+.py-qr[hidden] { display: none; }
+.py-qr canvas { display: block; width: 200px !important; height: 200px !important; margin: 0 auto 4px; }
+.py-qr small, .py-say small { font: 500 13px/1.4 Inter, sans-serif; color: #475569; }
+.py-say { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.py-say + .py-say { border-top: 1px solid #f1f5f9; }
+.py-say > span:not(.rp-ic) { flex: 1; min-width: 0; }
+.py-say strong { display: block; font: 700 14.5px/1.35 Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; }
+.py-note { margin: 8px 6px; text-align: center; font: 500 13px/1.45 Inter, sans-serif; color: #475569; }
+.py-done.is-wait { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 14px 20px; }
+.py-done.is-wait b { font: 800 20px Inter, sans-serif; color: #0f172a; }
+.py-done.is-late strong { color: #92400e; }
+.py-spin { width: 46px; height: 46px; border: 5px solid #dcfce7; border-top-color: #15803d; border-radius: 50%; animation: py-spin 1s linear infinite; }
+@keyframes py-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .py-spin { animation-duration: 6s; } }
 .py-done { padding: 14px 12px; text-align: center; }
 .py-done strong { font: 800 17px Inter, sans-serif; color: #15803d; }
 .py-done p { font: 500 13px/1.5 Inter, sans-serif; color: #334155; }
+.tt-content .py-done .py-go { margin: 14px 0 0; }
 .py-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
 .py-hrow strong { display: block; font: 800 13px Inter, sans-serif; }
 .py-hrow small { font: 500 11px Inter, sans-serif; color: #64748b; overflow-wrap: anywhere; }

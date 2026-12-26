@@ -56,6 +56,7 @@ const nth = (v) => `${v}${v % 100 > 10 && v % 100 < 14 ? 'th' : ['th', 'st', 'nd
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2027-03-10" is "10 Mar" */
 const dayText = (ymd) => { const [, m, d] = String(ymd || '').split('-').map(Number); return MON[m - 1] ? `${d} ${MON[m - 1]}` : 'the day'; };
+const OS = { android: 'Android', ios: 'iPhone', windows: 'Windows', mac: 'Mac', linux: 'Linux' };
 const PAGE = { home: 'Home', bill: 'New Bill', history: 'Bills', customers: 'Customers', rates: 'Rates', expenses: 'Expenses', brand: 'Menu' };
 /** "2 hours", from minutes. */
 const howLong = (min) => { const m = Number(min) || 0; return m < 2 ? '' : m < 60 ? `${m} minutes` : m < 1440 ? n(Math.round(m / 60), 'hour') : n(Math.round(m / 1440), 'day'); };
@@ -63,10 +64,23 @@ const howLong = (min) => { const m = Number(min) || 0; return m < 2 ? '' : m < 6
 /** To the super admin's own phones (SQL 0062, canvas board 5). */
 function adminMessage(kind, d) {
     const who = cut(d.business || 'A business', 45);
+    // step (SQL 0070, money found by the bank mail): got = the plan is on, whose = nobody fits.
+    if (kind === 'adm_pay' && d.step) {
+        const sum = `₹${(Number(d.paise) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return { ...(d.step === 'got' ? { title: `${sum} received`, body: `${who}. Their plan is on${d.till ? ` till ${dayText(d.till)} ${String(d.till).slice(0, 4)}` : ''}.` }
+            : { title: `${sum}: whose is it?`, body: `${d.payer ? `From ${cut(d.payer, 40)}. ` : ''}Tap to choose the business.`, acts: open('Choose') }), url: './admin.html#tab=payments', tag: `adm-pay-${d.id}`, pic: 'wallet' };
+    }
     if (kind === 'adm_pay') return { title: `${Number(d.amount) > 0 ? rupee(d.amount) : '₹'} payment to check`, body: `${who} sent the UPI number.`, url: './admin.html#tab=payments', tag: `adm-pay-${d.id}`, pic: 'wallet', acts: open('Check') };
     if (kind === 'adm_user') return { title: `New: ${who}`, body: `${nth(Math.max(1, Number(d.n) || 1))} new user today.`, url: './admin.html#tab=overview', tag: `adm-user-${d.id}`, pic: 'users' };
     if (kind === 'adm_first') { const t = howLong(d.minutes); return { title: `First bill: ${who}`, body: t ? `They joined ${t} ago.` : 'They joined just now.', url: './admin.html#tab=overview', tag: `adm-first-${d.id}`, pic: 'sparkles' }; }
-    if (kind === 'adm_error') return { title: `App error on ${n(d.people, 'phone')}`, body: [`${PAGE[d.page] || 'Opening the app'}${PAGE[d.page] ? ' page' : ''}`, d.version ? `version ${d.version}` : ''].filter(Boolean).join(', '), url: './admin.html#tab=errors', tag: `adm-error-${d.id}`, pic: 'wrench', acts: open('See it') };
+    // why (SQL 0069): save = a save failed, often = the same person again and again, people = on more phones; back = it was marked Fixed.
+    if (kind === 'adm_error') {
+        const one = Number(d.people) === 1 && d.business; const page = PAGE[d.page] ? `${PAGE[d.page]} page` : 'Opening the app';
+        const what = d.back ? 'It came back' : d.why === 'save' ? 'Could not save' : 'App error';
+        return { title: cut(d.back || d.why === 'save' || d.why === 'often' ? `${what}: ${one ? who : n(d.people, 'phone')}` : `App error on ${n(d.people, 'phone')}`, 70),
+            body: [`${page}${Number(d.times) > 1 && d.why !== 'people' ? `, ${d.times} times` : ''}`, OS[d.os], d.version ? `version ${d.version}` : ''].filter(Boolean).join(', '),
+            url: './admin.html#tab=errors', tag: `adm-error-${d.id}`, pic: 'wrench', acts: open('See it') };
+    }
     if (kind === 'adm_tester') return { title: `Wants to test: ${who}`, body: 'Add the mail to the Play list.', url: './admin.html#tab=testers', tag: `adm-tester-${d.id}`, pic: 'play-store', acts: open('Open') };
     if (kind === 'adm_bill') return { title: `${d.docType === 'INVOICE' ? 'Bill' : 'Quotation'} ${rupee(d.total)}`, body: [who, Number(d.feet) > 0 ? `${Number(d.feet).toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(', '), url: './admin.html#tab=overview', tag: `adm-bill-${d.id}`, pic: 'receipt' };
     // A festival whose day moves (SQL 0063): no wish goes without a yes. id 'set' = days of the new year are still open.
@@ -111,7 +125,7 @@ export function alertMessage(kind, d = {}, a = null) {
     if (kind === 'day') {
         const by = n(d.makers, 'business', 'businesses');
         const body = [Number(d.bills) > 0 ? (Number(d.amount) > 0 ? `${shortRupee(d.amount)} billed by ${by}${Number(d.feet) > 0 ? `, ${Number(d.feet).toLocaleString('en-IN')} ft` : ''}` : `By ${by}`) : `${n(d.came, 'person', 'people')} opened the app`,
-            Number(d.first) > 0 ? `${d.first} made their first bill` : '', Number(d.payments) > 0 ? `${n(d.payments, 'payment')} to check` : '', Number(d.testers) > 0 ? `${n(d.testers, 'Play tester')} to add` : ''].filter(Boolean).join('. ');
+            Number(d.first) > 0 ? `${d.first} made their first bill` : '', Number(d.payments) > 0 ? `${n(d.payments, 'payment')} to check` : '', Number(d.testers) > 0 ? `${n(d.testers, 'Play tester')} to add` : '', Number(d.errors) > 0 ? n(d.errors, 'app error') : ''].filter(Boolean).join('. ');
         return { title: `Today: ${Number(d.new) || 0} new, ${n(d.bills, 'bill')}`, body: `${body}.`, url: './admin.html#tab=overview', tag: 'day-message', pic: 'bar-chart-3' };
     }
     // 8 PM to the owner (SQL 0044): the same numbers as the Today card on Home.

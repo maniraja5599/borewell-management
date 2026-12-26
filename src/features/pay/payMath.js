@@ -55,9 +55,12 @@ export function payRows(q) {
     ].filter(Boolean);
 }
 
+/** 124863 → "₹1,248.63". */
+export const paiseText = (p) => `₹${(p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 /** The UPI app link (GPay / PhonePe / Paytm open it). */
 export function upiLink(amount, note = 'DrillRig rigs') {
-    const q = new URLSearchParams({ pa: PLANS.upiId, pn: PLANS.upiName, am: String(amount), cu: 'INR', tn: note });
+    const q = new URLSearchParams({ pa: PLANS.upiId, pn: PLANS.upiName, am: Number.isInteger(amount) ? String(amount) : amount.toFixed(2), cu: 'INR', tn: note });
     return `upi://pay?${q.toString()}`;
 }
 

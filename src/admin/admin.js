@@ -7,6 +7,9 @@ import { isInstalledApp } from '../platform/appFeel.js';
 import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
+import { createBankUi } from './bankPage.js';
+import { PLANS } from '../config/plans.js';
+import { paiseText } from '../features/pay/payMath.js';
 import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
 import { createTicketsUi } from './ticketsPage.js';
 import { stepsPages } from './stepsPage.js';
@@ -209,13 +212,13 @@ function paintBadge(host, id) {
 }
 async function paintTabBadges() {
     const soft = (p) => p.catch(() => null);
-    const [rigs, pays, tests, errs, tks, fests, refs] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals')), soft(cachedRpc('drillrig_admin_referrals'))]);
+    const [rigs, pays, tests, errs, tks, fests, refs, bank] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals')), soft(cachedRpc('drillrig_admin_referrals')), soft(cachedRpc('drillrig_admin_bank'))]);
     waiting.referrals = toCheck(refs);
     waiting.festivals = festivalsToDo(fests);
     waiting.tickets = Number(tks?.new) || 0;
-    waiting.errors = (errs || []).filter((x) => isNewError(x)).length;
+    waiting.errors = (errs || []).filter((x) => isNewError(x) && !x.old).length;
     waiting.validity = Array.isArray(rigs) ? subGroups(rigs).filter((b) => b.status === 'expired' || b.status === 'soon7').length : 0;
-    waiting.payments = pays?.length || 0;
+    waiting.payments = (pays?.length || 0) + (bank?.open?.length || 0);
     waiting.testers = (tests?.rows || []).filter((x) => x.state === 'yes').length;
     Object.keys(waiting).forEach((id) => root.querySelectorAll(`[data-tab=${id}]`).forEach((b) => paintBadge(b, id)));
     waiting.menu = waiting.payments + waiting.tickets; // Payments is inside Menu on a phone: money that waits still shows in the bottom bar
@@ -1364,8 +1367,8 @@ async function testers() {
 /* ---------- payments (0033): owners paid by UPI and sent the UTR; check it in the UPI app, then Confirm ---------- */
 let payStatus = 'pending';
 async function payments() {
-    let rows;
-    try { rows = await cachedRpc('drillrig_admin_payments', { p_status: payStatus }); }
+    let rows; let bank;
+    try { [rows, bank] = await Promise.all([cachedRpc('drillrig_admin_payments', { p_status: payStatus }), cachedRpc('drillrig_admin_bank').catch(() => null)]); }
     catch (e) {
         if (!isMissing(e) && !/drillrig_admin_payments/.test(e?.message || '')) throw e;
         body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Payments not installed on the server yet' }),
@@ -1383,7 +1386,7 @@ async function payments() {
     const chips = h('div', { class: 'fchips', role: 'group', 'aria-label': 'Filter' }, [['pending', 'To check'], ['confirmed', 'Confirmed'], ['rejected', 'Not found']].map(([k, label]) =>
         h('button', { type: 'button', class: `fchip${k === payStatus ? ' on' : ''}`, text: label, onclick: () => { payStatus = k; go('payments'); } })));
     const item = (p) => h('div', { class: 'pay-row' }, [
-        h('div', { class: 'pay-top' }, [h('strong', { text: inr(p.amount) }), h('span', { class: `chip ${p.status === 'confirmed' ? 'ok' : p.status === 'rejected' ? 'bad' : 'warn'}`, text: p.status === 'pending' ? 'To check' : p.status === 'confirmed' ? 'Confirmed' : 'Not found' })]),
+        h('div', { class: 'pay-top' }, [h('strong', { text: p.paise ? paiseText(p.paise) : inr(p.amount) }), h('span', { class: `chip ${p.status === 'confirmed' ? 'ok' : p.status === 'rejected' ? 'bad' : 'warn'}`, text: p.status === 'pending' ? 'To check' : p.status === 'confirmed' ? (p.auto ? 'Found by itself' : 'Confirmed') : 'Not found' })]),
         kv([['Business', h('button', { type: 'button', class: 'link', text: p.company_name, onclick: () => openBusiness(p.company_id) })],
             ['UTR', p.utr ? h('span', { class: 'pay-utr' }, [h('strong', { text: p.utr }), copyBtn(p.utr)]) : 'None: coupon and balance paid it'],
             ['To pay was', p.due == null || p.due === p.amount ? null : h('strong', { class: 'pay-diff', text: `${inr(p.due)}, they say ${inr(p.amount)}` })],
@@ -1394,11 +1397,11 @@ async function payments() {
             h('button', { type: 'button', class: 'btn primary', text: `Confirm · add ${p.months} month${p.months === 1 ? '' : 's'}`, onclick: () => decide(p, true) }),
             sureButton('Not found', () => decide(p, false))]) : null
     ]);
-    body.replaceChildren(h('div', { class: 'card' }, [
-        h('p', { class: 'note', text: `Owners pay ${'8300030123@ybl'} and send the 12-digit UTR. Find the UTR in your UPI app, check the amount, then Confirm: each rig gets the months after its free / paid time.` }),
+    body.replaceChildren(...[bank ? bankUi.card(bank) : null, h('div', { class: 'card' }, [
+        h('p', { class: 'note', text: `Owners pay ${PLANS.upiId}. When it was not found by itself, they send the 12-digit UTR: find it in your UPI app, check the amount, then Confirm. Each rig gets the months after its free / paid time.` }),
         chips,
         rows.length ? h('div', { class: 'pay-list' }, rows.map(item)) : h('div', { class: 'empty', text: payStatus === 'pending' ? 'Nothing to check' : 'None yet' })
-    ]));
+    ])].filter(Boolean));
 }
 
 /* ---------- admin log ---------- */
@@ -1446,7 +1449,8 @@ const festivalsUi = createFestivalsUi({ ...pageUi, sureButton, closeSheet, isMis
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });
-const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet });
+const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet, openBusiness: (id) => openBusiness(id) });
+const bankUi = createBankUi({ ...pageUi, rpc, sureButton, closeSheet, refresh: () => { paintTabBadges(); go('payments'); } });
 const ticketsUi = createTicketsUi({ ...pageUi, rpc, isMissing, onChange: () => paintTabBadges() });
 const referralsUi = createReferralsUi({ ...pageUi, inr, full, ymd, field, chip, closeSheet, sureButton, statTile, listView, byTime, byNum, byText, timeTag, busted: paintTabBadges });
 // Something new: the counts, and the Today page if it is the one in front (not under a popup, not while the charts are open).

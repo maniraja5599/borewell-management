@@ -184,7 +184,7 @@ async function boot() {
         let toldAt = 0;
         setStorageErrorHandler((e, what) => {
             console.error('Save failed:', e);
-            noteError(e, 'save');
+            noteError(e, what === 'sync marks' ? 'sync marks' : 'save'); // "save": the super admin hears it at once (SQL 0069)
             const full = e?.name === 'QuotaExceededError';
             if (!full && what === 'sync marks') return; // no bill is lost: the next sync writes them again
             // One message a minute, not one for every save; "full" only when the phone says so.

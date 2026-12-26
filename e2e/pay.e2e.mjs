@@ -67,6 +67,8 @@ const plan = { rules: { on: true, you: 300, friend: 150, min_bills: 6, min_days:
 let answer = plan; let quote = null; const sent = [];
 rpcStub('drillrig_my_rewards', () => answer);
 rpcStub('drillrig_pay_quote', () => quote);
+let own = null; let state = { status: 'open' }; const asked = [];
+rpcStub('drillrig_pay_order', () => own || { ok: false }); rpcStub('drillrig_pay_state', (b) => { asked.push(b.p_order); return state; });
 rpcStub('drillrig_submit_payment', (b) => { sent.push(b); return b.p_amount === 0 ? { ok: true, id: 9, paid: true, left: 151 } : { ok: true, id: 8, paid: false, left: 0 }; });
 const sheet = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText.replace(/\s+/g, ' ') || '');
 const press = (re) => app((x) => { const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((y) => new RegExp(x).test(y.innerText)); b?.click(); return !!b; }, re.source);
@@ -92,6 +94,45 @@ await step('P7 a price: two rigs together, coupon and balance come off, the serv
     await press(/I have paid/); await wait(500);
     check('P7c sent once, with the server amount', sent.length === 1 && sent[0].p_amount === 1499 && sent[0].p_utr === '434512345678' && sent[0].p_rigs.length === 2 && /Sent\. Thank you!/.test(await sheet()), sent);
     await press(/^Done/); await wait(300);
+});
+await step('P7d the own amount: pay, wait, the plan starts by itself', async () => {
+    own = { ...quote, id: 'o1', paise: 149863 }; asked.length = 0;
+    await app(() => { window.__noUpi = (e) => { if (e.target.closest?.('a[href^="upi:"]')) e.preventDefault(); }; document.addEventListener('click', window.__noUpi); window.boreBillApp.openPay(); }); await wait(700);
+    check('P7d the price can go up: told', /The price can go up later\. We tell you 30 days before\./.test(await sheet()));
+    await press(/^Pay ₹/); await wait(600);
+    const t = await sheet();
+    check('P7e the amount with paise, no UPI number to type', /Pay exactly ₹1,498\.63 2 rigs, 1 year The \.63 is only for you/.test(t) && /manirajacanara@ybl/.test(t) && !(await app(() => !!document.getElementById('payUtr'))) && await app(() => /am=1498\.63&/.test(document.querySelector('.tt-sheet a.py-go').href)), t);
+    await sizes('pay-exact');
+    await press(/Show a QR code/); await wait(400);
+    check('P7f the QR code', await app(() => { const c = document.querySelector('.py-qr canvas'); return !!c && c.getBoundingClientRect().width === 200; }));
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('a.py-go').click()); await wait(1900);
+    check('P7g waiting for the bank', /Waiting for the bank ₹1,498\.63 Usually 1 to 3 minutes/.test(await sheet()) && asked.includes('o1'), await sheet());
+    await sizes('pay-wait');
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
+    const n = asked.length; await wait(5600); check('P7h closed: the phone stops asking', asked.length <= n + 1, [n, asked.length]);
+    await app(() => window.boreBillApp.openPay()); await wait(500);
+    check('P7i opened again: goes on waiting', /Waiting for the bank ₹1,498\.63/.test(await sheet()), await sheet());
+    state = { status: 'paid', paise: 149863, utr: '434512345678', till: '2028-04-01T18:29:59Z' }; await wait(5600);
+    check('P7j the plan is on', /Your plan is on Paid till 1 Apr 2028\. ₹1,498\.63 received, UPI number 434512345678\./.test(await sheet()), await sheet());
+    await press(/^Done/); await wait(300);
+});
+await step('P7k the bank does not tell: after 10 minutes the UPI number', async () => {
+    state = { status: 'open' }; sent.length = 0;
+    await app(() => { const o = { id: 'o2', company: 'c1', paise: 149811, total: 1499, line: '2 rigs, 1 year', at: Date.now() - 11 * 60e3, paid: Date.now() - 11 * 60e3, rigs: JSON.parse(localStorage.getItem('drillrig_access_v1')).rigs.map((r) => r.id), months: 12 }; localStorage.setItem('drillrig_pay_order', JSON.stringify(o)); window.boreBillApp.openPay(); }); await wait(500);
+    check('P7l says the money is safe', /The bank has not told us yet If you paid, your money is safe/.test(await sheet()), await sheet());
+    await sizes('pay-late');
+    await press(/Send the UPI number/); await wait(300);
+    const t = await sheet(); check('P7m only the number, no second payment', /12-digit UTR/.test(t) && !/Open GPay|Copy UPI ID/.test(t), t);
+    await app(() => { const i = document.getElementById('payUtr'); i.value = '434512345679'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await press(/I have paid/); await wait(500);
+    check('P7n sent with the full sum', sent.length === 1 && sent[0].p_amount === 1499 && sent[0].p_months === 12 && /Sent\. Thank you!/.test(await sheet()) && await app(() => !localStorage.getItem('drillrig_pay_order')), sent);
+    await press(/^Done/); await wait(300);
+});
+await step('P7o the Play Store app: no Pay page and no price', async () => {
+    await app(() => sessionStorage.setItem('drillrig_opened_from_play', '1')); await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    check('P7o the Play Store app: no Pay page, no card', await app(() => !window.boreBillApp.openPay && !document.getElementById('payCard')));
+    await app(() => sessionStorage.removeItem('drillrig_opened_from_play')); await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    own = null; state = { status: 'open' };
 });
 await step('P8 the price or the balance changed on another phone: nothing is paid with the old amount', async () => {
     quote = { ...quote, total: 1799, balance: 0 }; answer = plan;

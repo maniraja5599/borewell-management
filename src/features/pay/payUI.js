@@ -1,6 +1,6 @@
 // 2 Charging, option A (owner, 13 Dec 2026): Menu → Your plan → Pay. Choose rigs and months, pay the
-// DrillRig UPI (8300030123@ybl), send the 12-digit UTR; the admin checks it and the rigs show
-// "Paid till …" (SQL 0033). A saved coupon and My balance come off by themselves (SQL 0058); when they cover
+// DrillRig UPI an own amount, and the plan starts by itself (payExact.js, SQL 0070). When that does not work: the 12-digit UTR,
+// the admin checks it and the rigs show "Paid till …" (SQL 0033). A saved coupon and My balance come off by themselves (SQL 0058); when they cover
 // everything there is no UPI and no UTR. Owner only. Nothing locks before Free Early Access ends (31 March 2027);
 // paid months always start after the free / paid time already given.
 import { getSupabase } from '../../cloud/auth.js';
@@ -13,7 +13,9 @@ import { rigPlanStatus, rigTill } from '../team/rigPlan.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { cachedRewards, inr as rupees, loadRewards, placeWord, planPrices, rigsInOrder } from '../team/rewardsStore.js';
-import { payQuote, payRows, periodText, stepPrice, upiLink, cleanUtr, rigsToRenew } from './payMath.js';
+import { inPlayApp } from '../../platform/playApp.js';
+import { forget, payExact, waiting } from './payExact.js';
+import { paiseText, payQuote, payRows, periodText, stepPrice, upiLink, cleanUtr, rigsToRenew } from './payMath.js';
 
 const inr = (n) => `${n < 0 ? '− ' : ''}${rupees(Math.abs(n))}`;
 const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -50,7 +52,7 @@ export function openPay(app, { rigId = null } = {}) {
         history.replaceChildren(el('h3', { text: 'Your payments' }), ...list.slice(0, 5).map((p) => {
             const [label, cls] = STATUS[p.status] || [p.status, ''];
             return el('div', { class: 'py-hrow' }, [
-                el('span', {}, [el('strong', { text: inr(p.amount) }), el('small', { text: [dayLabel(p.created_at), s(p.months, 'month'), p.balance ? `${inr(p.balance)} from My balance` : '', p.utr ? `UTR ${p.utr}` : ''].filter(Boolean).join(' · ') })]),
+                el('span', {}, [el('strong', { text: p.paise ? paiseText(p.paise) : inr(p.amount) }), el('small', { text: [dayLabel(p.created_at), s(p.months, 'month'), p.balance ? `${inr(p.balance)} from My balance` : '', p.utr ? `UTR ${p.utr}` : ''].filter(Boolean).join(' · ') })]),
                 el('span', { class: `tt-pill is-${cls}`, text: label })
             ]);
         }));
@@ -99,6 +101,7 @@ export function openPay(app, { rigId = null } = {}) {
             q.ok && q.balance && q.left ? el('div', { class: 'py-card py-left' }, [slot3d('rp-ic', 'wallet', 30), el('span', {}, [el('strong', { text: `${inr(q.left)} left in My balance` }), el('small', { text: 'It stays for your next payment' })])]) : null, later,
             q.ok && !q.total ? btn(q.balance ? 'Use my balance' : 'Use my coupon', { kind: 'pri', cls: 'py-go', onclick: (e) => useBalance(e.currentTarget, q) })
                 : btn(q.ok ? `Pay ${inr(q.total)} by UPI` : 'Pay by UPI', { kind: 'pri', cls: 'py-go', disabled: !q.ok, onclick: (e) => check(e.currentTarget) }),
+            q.ok && q.total ? el('p', { class: 'py-note', text: 'The price can go up later. We tell you 30 days before.' }) : null,
             history].filter(Boolean));
     }
 
@@ -110,8 +113,18 @@ export function openPay(app, { rigId = null } = {}) {
             const q = await ask('drillrig_pay_quote', {});
             if (!q?.ok) { sh.say(q?.error || 'Could not check the amount. Try again.'); b.disabled = false; return; }
             if (q.total !== quote().total) { await again('The amount changed. Check it once more.'); return; }
-            st.step = 'upi'; upi(q);
+            // The own amount; a server or a sum without one (too small): the way with the UPI number.
+            const o = await ask('drillrig_pay_order', {}).catch(() => null);
+            if (o?.ok && o.total !== q.total) { await again('The amount changed. Check it once more.'); return; }
+            st.step = 'upi';
+            if (o?.paise) exact({ id: o.id, company: a.companyId, paise: o.paise, total: q.total, at: Date.now(), rigs: [...st.picked], months: st.months, line: `${s(st.picked.size, 'rig')}, ${periodText(st.months)}` });
+            else upi(q);
         } catch (e) { sh.say(e.message); b.disabled = false; }
+    }
+    function exact(o) {
+        st.step = 'upi'; st.picked = new Set(o.rigs); st.months = o.months;
+        payExact({ sh, app, o, ask: () => rpc('drillrig_pay_state', { p_order: o.id }), back: () => { st.step = 'choose'; choose(); }, byHand: () => upi({ total: o.total }, () => exact(o)),
+            onPaid: (x) => { syncNow(); loadRewards({ force: true }).catch(() => {}); paid('Your plan is on', `${x.till ? `Paid till ${dayLabel(x.till)}. ` : ''}${paiseText(x.paise)} received${x.utr ? `, UPI number ${x.utr}` : ''}.`); } });
     }
     async function again(text) { await loadRewards({ force: true }).catch(() => {}); fresh(); choose(); sh.say(text); }
     async function useBalance(b, q) {
@@ -126,7 +139,7 @@ export function openPay(app, { rigId = null } = {}) {
         } catch (e) { sh.say(e.message); b.disabled = false; }
     }
 
-    function upi(q) {
+    function upi(q, before = null) {
         const utrIn = el('input', { class: 'tt-input', id: 'payUtr', inputmode: 'numeric', maxlength: 16, placeholder: 'e.g. 434512345678', value: st.utr });
         utrIn.addEventListener('input', () => { st.utr = utrIn.value; });
         const send = btn('I have paid — send', {
@@ -137,23 +150,24 @@ export function openPay(app, { rigId = null } = {}) {
                 try {
                     const r = await ask('drillrig_submit_payment', { p_amount: q.total, p_utr: utr });
                     if (!r?.ok) { sh.say(r?.error || 'Could not send. Try again.'); send.disabled = false; return; }
-                    loadRewards({ force: true }).catch(() => {});
+                    forget(); loadRewards({ force: true }).catch(() => {});
+                    if (r.paid) { syncNow(); paid('Your plan is on', `${s(st.picked.size, 'rig')} · ${s(st.months, 'month')} added.`); return; }
                     paid('Sent. Thank you!', `DrillRig will check your ${inr(q.total)} payment, usually within a few hours. The rigs then show "Paid till …" here and in Rigs & vehicles.`);
                 } catch (e) { sh.say(e.message); send.disabled = false; }
             }
         });
-        sh.body.replaceChildren(
-            el('div', { class: 'py-card py-upi' }, [
+        sh.body.replaceChildren(...[
+            before ? null : el('div', { class: 'py-card py-upi' }, [
                 el('small', { text: 'Pay to DrillRig' }), el('strong', { class: 'py-amt', text: inr(q.total) }),
                 el('span', { class: 'py-upiid', text: PLANS.upiId }),
                 el('small', { text: `${s(st.picked.size, 'rig')} · ${s(st.months, 'month')}` })
             ]),
-            el('a', { class: 'tt-btn is-pri py-go', href: upiLink(q.total), text: 'Open GPay / PhonePe / Paytm' }),
-            el('button', { type: 'button', class: 'tt-btn py-go', text: 'Copy UPI ID', onclick: () => navigator.clipboard?.writeText(PLANS.upiId).then(() => app?.showToast?.('UPI ID copied')).catch(() => {}) }),
-            el('div', { class: 'py-card' }, [el('h3', { text: 'After paying' }), el('div', { class: 'tt-field' }, [el('label', { for: 'payUtr', text: 'The 12-digit UTR from the payment' }), utrIn])]),
+            before ? null : el('a', { class: 'tt-btn is-pri py-go', href: upiLink(q.total), text: 'Open GPay / PhonePe / Paytm' }),
+            before ? null : el('button', { type: 'button', class: 'tt-btn py-go', text: 'Copy UPI ID', onclick: () => navigator.clipboard?.writeText(PLANS.upiId).then(() => app?.showToast?.('UPI ID copied')).catch(() => {}) }),
+            el('div', { class: 'py-card' }, [el('h3', { text: before ? 'UPI number' : 'After paying' }), el('div', { class: 'tt-field' }, [el('label', { for: 'payUtr', text: 'The 12-digit UTR from the payment' }), utrIn])]),
             send,
-            el('button', { type: 'button', class: 'tt-btn py-back', text: '‹ Change rigs or months', onclick: () => { st.step = 'choose'; choose(); } })
-        );
+            el('button', { type: 'button', class: 'tt-btn py-back', text: before ? '‹ Back' : '‹ Change rigs or months', onclick: () => { if (before) { before(); return; } st.step = 'choose'; choose(); } })
+        ].filter(Boolean));
     }
 
     function paid(title, text) {
@@ -161,18 +175,19 @@ export function openPay(app, { rigId = null } = {}) {
         sh.body.replaceChildren(el('div', { class: 'py-card py-done' }, [
             el('strong', { text: title }),
             el('p', { text }),
-            btn('Done', { kind: 'pri', onclick: () => sh.close() })
+            btn('Done', { kind: 'pri', cls: 'py-go', onclick: () => sh.close() })
         ]));
     }
 
-    choose();
+    const o = waiting(a.companyId); // they paid and closed the page: go on waiting
+    if (o) exact(o); else choose();
     loadRewards({ force: true }).then(() => { fresh(); if (st.step === 'choose' && sh.body.isConnected) choose(); }).catch(() => { /* no signal: the last known numbers */ });
     return sh;
 }
 
 /** Bills card for the owner: a rig's free / paid time ends within 15 days (only once it means something). */
 export function initPayReminder(app) {
-    if (typeof document === 'undefined' || !app) return;
+    if (typeof document === 'undefined' || !app || inPlayApp()) return; // no Pay page in the Play Store app
     app.openPay = (opts) => openPay(app, opts);
     const anchor = document.getElementById('emiCard') || document.getElementById('readingsCard');
     if (!anchor) return;

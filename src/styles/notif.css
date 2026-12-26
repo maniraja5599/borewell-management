@@ -47,3 +47,8 @@ button.nr-row:focus-visible, .nr-more:focus-visible { outline: 3px solid #15803d
 
 .or-more { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 0; border: 0; background: none; color: #15803d; font: 700 14px Inter, sans-serif; cursor: pointer; }
 .or-note { margin: 12px 0 2px; text-align: center; font: 500 13px/1.4 Inter, sans-serif; color: #475569; }
+
+/* "The problem you had is fixed" (help/fixedNote.js) */
+.fx-note { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 6px 14px; text-align: center; }
+.fx-note p { margin: 0; max-width: 34ch; font: 500 16px/1.5 Inter, sans-serif; color: #334155; }
+.fx-ok, .fx-tell { width: 100%; min-height: 48px; justify-content: center; margin-top: 8px; }

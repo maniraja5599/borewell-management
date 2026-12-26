@@ -189,7 +189,7 @@ describe('0062 the Today page', () => {
         const now = (await today()).now;
         expect(q[0].data).toMatchObject(now);
         const m = joinAlerts(q).map((r) => alertMessage(r.kind, r.data));
-        expect(m[0]).toMatchObject({ title: `Today: ${now.new} new, 5 bills`, body: '₹3 L billed by 3 businesses, 2,000 ft. 4 made their first bill. 2 payments to check. 1 Play tester to add.', url: './admin.html#tab=overview' });
+        expect(m[0]).toMatchObject({ title: `Today: ${now.new} new, 5 bills`, body: '₹3 L billed by 3 businesses, 2,000 ft. 4 made their first bill. 2 payments to check. 1 Play tester to add. 1 app error.', url: './admin.html#tab=overview' });
         expect(m[1]).toMatchObject({ title: '1 stopped using DrillRig', body: 'No bill for 10 days. Tap to call them.', url: './admin.html#tab=overview&to=stopped', pic: 'clock' });
         expect(JSON.stringify(q)).not.toMatch(/Quiet|Sample/);
     });

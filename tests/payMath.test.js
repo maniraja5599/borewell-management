@@ -46,7 +46,7 @@ describe('payMath', () => {
     it('UPI link and UTR', () => {
         const u = upiLink(2694);
         expect(u.startsWith('upi://pay?')).toBe(true);
-        expect(u).toContain('pa=8300030123%40ybl');
+        expect(u).toContain('pa=manirajacanara%40ybl');
         expect(u).toContain('am=2694');
         expect(cleanUtr('4345 1234 5678')).toBe('434512345678');
         expect(cleanUtr('12345')).toBe(null);

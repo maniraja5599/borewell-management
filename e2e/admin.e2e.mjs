@@ -56,7 +56,7 @@ const MOCK = {
         { sig: 'a'.repeat(32), message: 'start Money Cannot read properties of undefined (reading payments)', place: 'main-p9ux88Y2.js:1:23456', page: 'history', version: '2.111.0', os: ['android', 'ios'], people: 3, times: 12, first_at: iso(-2), last_at: iso(0),
             who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0' }, { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0' }] },
         { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), who: [] }],
-    drillrig_admin_error_fixed: 1,
+    drillrig_admin_fixed_in: 1,
     drillrig_admin_expense_names: { pics: { zumba: 'x-rope' }, names: [{ name: 'Qwerty <b>x</b>', n: 4, ic: null, last: '2026-12-24' }, { name: 'zumba', n: 1, ic: null, last: '2026-12-24' }, { name: 'Food', n: 9, ic: null, last: '2026-12-24' }] },
     drillrig_admin_set_expense_pic: null,
     drillrig_admin_festivals: FESTS,
@@ -83,6 +83,9 @@ const MOCK = {
                      { id: 'v2', type: 'compressor', name: 'Elgi', hrs: { now: 3100 } }] },
         { rig_id: 'r2', rig_name: 'Rig 2', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(-3), paid_until: null, created_at: iso(-5), vehicle_count: 0, vehicles: [] }
     ],
+    drillrig_admin_bank: { made_at: iso(-3), seen_at: new Date().toISOString(), fee: true, open: [{ utr: '434512345670', paise: 124900, payer: 'SELVAM K', at: iso(0), sure: true, fits: [
+        { id: 'o1', company_id: COMPANY.id, business: 'Raju Borewells', paise: 124863, months: 12, rigs: 1, at: iso(0) }, { id: 'o2', company_id: COMPANY.id, business: 'Vel Borewells', paise: 124811, months: 12, rigs: 1, at: iso(0) }] }] },
+    drillrig_admin_bank_pick: { ok: true }, drillrig_admin_bank_key: 'SECRETKEY',
     drillrig_admin_payments: [
         { id: 7, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }, { id: 'r2', name: 'Rig 2', paid_until: null }],
           months: 6, amount: 2694, utr: '434512345678', status: 'pending', by_email: 'anand@example.com', created_at: iso(-0.1),
@@ -306,11 +309,27 @@ MOCK.drillrig_admin_testers.live_at = null;
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=payments`, { waitUntil: 'networkidle0' }); await wait(600);
 const pt = await app(() => ({ t: document.body.innerText, badge: document.querySelector('.tabs button[data-tab=payments] .tab-badge')?.textContent }));
-check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '1', pt);
+check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '2', pt);
 await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm ·/.test(b.textContent))?.click()); await wait(500);
 check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
 check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10 ₹242, Their balance ₹300/.test(pt.t), pt.t.slice(0, 900));
 await shot('phone-tab-payments');
+// Money by itself (0070): the card, "whose is it?", and the script.
+check('bank: working, one payment nobody was found for', /Money by itself\s*Working/.test(pt.t) && /₹1,249\.00: whose is it\?\s*SELVAM K/.test(pt.t) && /manirajacanara@ybl/.test(pt.t), pt.t.slice(0, 900));
+await app(() => document.querySelector('.bk-whose').click()); await wait(300);
+const wt = await app(() => document.querySelector('dialog[open]').innerText);
+check('bank: who asked for this amount', /From\s*SELVAM K/.test(wt) && /Raju Borewells\s*₹1,248\.63[\s\S]*Vel Borewells\s*₹1,248\.11/.test(wt) && !/signature/.test(wt), wt);
+await p.screenshot({ path: `${OUT}/bank-whose.png` });
+const theirs = () => app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /theirs|Sure\?/.test(b.textContent)).click());
+await theirs(); await wait(150); check('bank: asks once more', /Sure\?/.test(await app(() => document.querySelector('dialog[open]').innerText)));
+await theirs(); await wait(500); check('bank: then closes', !(await app(() => !!document.querySelector('dialog[open]'))));
+await app(() => [...document.querySelectorAll('.bk-bank .btn')].pop().click()); await wait(300);
+const mk = () => app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /Make a new script|Sure\?/.test(b.textContent)).click());
+await mk(); await wait(120); await mk(); await wait(400);
+const sc = await app(() => ({ v: document.querySelector('.bk-code')?.value || '', t: document.querySelector('dialog[open]').innerText, wide: document.documentElement.scrollWidth - innerWidth }));
+check('bank: the script with its secret, and what to do', /SECRETKEY/.test(sc.v) && /drillrig_bank_mail/.test(sc.v) && !/%[A-Z]+%/.test(sc.v) && /script\.google\.com/.test(sc.t) && sc.wide <= 1, sc);
+await p.screenshot({ path: `${OUT}/bank-script.png` });
+await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=referrals`, { waitUntil: 'networkidle0' }); await wait(600);
 const refText = () => app(() => document.getElementById('root').innerText);
 let rt = await refText();
@@ -349,10 +368,10 @@ check('home: Send now says so', /Sent\. It shows on your phone/.test(await app((
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
 const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=menu] .tab-badge')?.textContent, wide: b.filter((x) => x.querySelector('.tab-t').scrollWidth > x.clientWidth).length }; });
-check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '3', bar);
+check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '4', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: fifteen pages, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 15 && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments1') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
+check('menu: fifteen pages, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 15 && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments2') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
