@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.135.0",
+        "date": "2026-12-26",
+        "headline": "Know when staff spend money",
+        "items": [
+            {
+                "icon": "wallet",
+                "title": "A message for big expenses",
+                "text": "Menu, Phone alerts, Money spent: choose from which amount. Diesel and advances too."
+            },
+            {
+                "icon": "star",
+                "title": "My plan is clearer",
+                "text": "See till when it is free and what comes after. Bills on your phone stay free."
+            }
+        ]
+    },
+    {
         "version": "2.134.0",
         "date": "2026-12-26",
         "headline": "Customers can ask you for a bore",

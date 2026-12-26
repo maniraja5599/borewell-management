@@ -123,6 +123,16 @@ export function alertMessage(kind, d = {}, a = null) {
         const when = { week: 'this week', month: 'this month' }[d.when] || 'only asking';
         return { title: cut(`New request: ${[d.name, d.village].filter(Boolean).join(', ')}`, 70), body: `${d.job === 'rebore' ? 'Re-bore' : 'New bore'}, ${when}. From your link.`, url: './?reminders=1&card=bookings', tag: `request-${d.name}-${d.village}`, pic: 'booking', acts: open('Open') };
     }
+    // Staff spent money (SQL 0074). was = the entry was smaller before.
+    if (kind === 'spent') {
+        const what = d.type === 'diesel' ? 'Diesel' : d.type === 'advance' ? `Advance${d.worker ? ` to ${d.worker}` : ''}` : d.type === 'wage' ? `Wages${d.worker ? ` to ${d.worker}` : ''}` : d.label || 'Expense';
+        const how = { cash: 'paid by cash', upi: 'paid by UPI', bank: 'paid by bank', later: 'pay later' }[d.how] || '';
+        const more = [d.type === 'diesel' && Number(d.litres) > 0 ? `${Number(d.litres).toLocaleString('en-IN')} litres` : '', how].filter(Boolean).join(', ');
+        return { title: cut(`${Number(d.was) > 0 ? 'Changed to' : 'Spent'} ${rupee(d.amount)}: ${what}`, 70),
+            body: cut([Number(d.was) > 0 ? `It was ${rupee(d.was)}` : '', [d.by || 'Staff', d.rig].filter(Boolean).join(', '), more.charAt(0).toUpperCase() + more.slice(1), d.note].filter(Boolean).join('. '), 180),
+            url: `./?reminders=1&card=expenses${/^\d{4}-\d\d-\d\d$/.test(d.date || '') ? `-${d.date}` : ''}`, tag: `spent-${d.id}`,
+            pic: { diesel: 'fuel', advance: 'users', wage: 'users' }[d.type] || { bits_hammers: 'drill', casing_pipes: 'cylinder', service: 'wrench', vehicle_papers: 'file-text' }[d.cat] || 'wallet', acts: open('Open') };
+    }
     if (kind.startsWith('adm_')) return adminMessage(kind, d);
     if (kind === 'tester') return { title: 'Your Play Store app is ready', body: 'Tap here to install it. It takes 1 minute.', url: './?playapp=1', tag: 'play-app', pic: 'play-store', acts: open('Install') };
     if (kind === 'store') return { title: 'DrillRig is on Play Store', body: 'Tap here to install it. All your bills are already there.', url: './?playapp=1', tag: 'play-app', pic: 'play-store', acts: open('Install') };
@@ -168,11 +178,11 @@ export function alertMessage(kind, d = {}, a = null) {
     return null;
 }
 
-const MANY_PIC = { bill: 'receipt', paid: 'coins', joined: 'users' };
+const MANY_PIC = { bill: 'receipt', paid: 'coins', spent: 'wallet', joined: 'users' };
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'staff', 'request', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped', 'adm_fest']) {
+    for (const kind of ['ask', 'answer', 'staff', 'request', 'bill', 'paid', 'spent', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped', 'adm_fest']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
         if (kind.startsWith('adm_')) {
@@ -183,9 +193,9 @@ export function joinAlerts(rows, max = 3) {
         }
         if (kind === 'ask' || kind === 'answer' || kind === 'staff' || kind === 'refer' || kind === 'notice' || kind.startsWith('ticket') || list.length <= max) { out.push(...list); continue; }
         if (kind === 'request') { out.push({ kind, many: { title: `${list.length} new requests`, body: cut([...new Set(list.map((r) => r.data.name).filter(Boolean))].join(', '), 180), url: './?reminders=1&card=bookings', tag: 'many-request', pic: 'booking', acts: open('Open') } }); continue; }
-        const sum = list.reduce((t, r) => t + (Number(kind === 'paid' ? r.data.amount : r.data.total) || 0), 0);
+        const sum = list.reduce((t, r) => t + (Number(kind === 'paid' || kind === 'spent' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');
-        out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills, ${rupee(sum)}` : kind === 'paid' ? `Got ${rupee(sum)}, ${list.length} payments` : `${list.length} people joined`, body: cut(people, 180), url: './', tag: `many-${kind}`, pic: MANY_PIC[kind] || 'bell' } });
+        out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills, ${rupee(sum)}` : kind === 'paid' ? `Got ${rupee(sum)}, ${list.length} payments` : kind === 'spent' ? `Spent ${rupee(sum)}, ${list.length} entries` : `${list.length} people joined`, body: cut(people, 180), url: kind === 'spent' ? './?reminders=1&card=expenses' : './', tag: `many-${kind}`, pic: MANY_PIC[kind] || 'bell' } });
     }
     return out;
 }

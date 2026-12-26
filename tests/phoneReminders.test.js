@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { collectItems, hourText, CARD_KIND, plainRpcError } from '../src/features/reminders/phoneReminders.js';
+import { collectItems, hourText, CARD_KIND, kindsOf, okSpent, plainRpcError } from '../src/features/reminders/phoneReminders.js';
 
 // A tiny stand-in for document: cards with <strong> title and <small> lines.
 const card = (hidden, title, lines) => ({
@@ -38,6 +38,18 @@ describe('1d-2 phone reminders', () => {
     it('hour text and every card has a kind', () => {
         expect([7, 8, 9, 18, 0, 12].map(hourText)).toEqual(['7 AM', '8 AM', '9 AM', '6 PM', '12 AM', '12 PM']);
         expect(Object.values(CARD_KIND)).toEqual(['storage', 'papers', 'service', 'emi', 'payments', 'stock', 'bits', 'hammers', 'hammers', 'stock', 'readings', 'attendance']);
+    });
+});
+
+describe('Money spent (26 Dec 2026)', () => {
+    it('an owner with New bill gets it once; switched off later it stays off', () => {
+        const s = (v, ...kinds) => ({ v, apart: true, kinds });
+        expect(kindsOf(s(3, 'bill', 'today'), 'owner')).toEqual(['bill', 'today', 'spent']);
+        expect(kindsOf(s(2, 'bill'), 'owner')).toEqual(['bill', 'today', 'spent']);
+        expect(kindsOf(s(4, 'bill'), 'owner')).toEqual(['bill']);
+        expect(kindsOf(s(3, 'papers'), 'owner')).toEqual(['papers']);
+        expect(kindsOf(s(4, 'papers', 'spent'), 'manager')).toEqual(['papers']);
+        expect([undefined, 0, 3000, -1, 2.5].map(okSpent)).toEqual([5000, 0, 3000, 5000, 5000]);
     });
 });
 

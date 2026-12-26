@@ -38,11 +38,11 @@ describe('ask the owner: rules', () => {
         expect(grantCovers(t, { kind: 'bill_change', bill: '7', info: { toTotal: 80000 } })).toBe(true);
         expect(grantCovers(t, { kind: 'bill_change', bill: '7', info: { toTotal: 70000 } })).toBe(false);
     });
-    it('phone alerts: owners have the five instant kinds, also when alerts were on before; managers never', () => {
-        expect(defaultKinds('owner')).toHaveLength(12);
-        expect(kindsOf({ kinds: ['papers'] }, 'owner')).toEqual(['papers', 'bill', 'paid', 'ask', 'joined', 'today']);
-        expect(kindsOf({ kinds: ['bill'], v: 2 }, 'owner')).toEqual(['bill', 'today']);
-        expect(kindsOf({ kinds: ['bill'], v: 3 }, 'owner')).toEqual(['bill']);
+    it('phone alerts: owners have the six instant kinds, also when alerts were on before; managers never', () => {
+        expect(defaultKinds('owner')).toHaveLength(13);
+        expect(kindsOf({ kinds: ['papers'] }, 'owner')).toEqual(['papers', 'bill', 'paid', 'spent', 'ask', 'joined', 'today']);
+        expect(kindsOf({ kinds: ['bill'], v: 2 }, 'owner')).toEqual(['bill', 'today', 'spent']);
+        expect(kindsOf({ kinds: ['bill'], v: 4 }, 'owner')).toEqual(['bill']);
         expect(kindsOf({ kinds: ['papers', 'ask'], v: 2 }, 'owner')).toEqual(['papers', 'ask']);
         expect(kindsOf({ kinds: ['papers', 'ask'], v: 2 }, 'manager')).toEqual(['papers']);
     });

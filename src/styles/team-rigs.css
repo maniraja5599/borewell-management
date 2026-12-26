@@ -49,6 +49,9 @@ span.wrk-av.wrk-av { background: var(--wrk-bg); color: var(--wrk-ink); box-shado
 .pr-other select { width: 130px; height: 44px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; padding: 0 10px; font: 700 16px/1 Inter, sans-serif; color: #0f172a; }
 .pr-other select.is-on { border: 2px solid #15803d; }
 #prBores .pr-other { margin-bottom: 10px; }
+.pr-from { padding: 0 2px 12px 48px; }
+.pr-from .pr-chip { min-height: 40px; }
+.pr-from .pr-other input { width: 130px; }
 
 /* Save is off while the form shows "This is a new rig" */
 .tt-sheet .tt-head-save:disabled { background: #e2e8f0; color: #94a3b8; box-shadow: none; }

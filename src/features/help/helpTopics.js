@@ -823,12 +823,13 @@ export const HELP_TOPICS = [
         more: [
             '🔔 Notifications has three parts. Needs your OK: questions from staff. To do: papers, service, EMI, stock. Today: new bills and payments (owner only).',
             'After Later it shows again the same day only when a new reminder comes.',
-            'Phone alerts, owner: New bill, Payment taken, Needs your OK and Person joined come at once. Reminders come once a day at the time you pick.',
+            'Phone alerts, owner: New bill, Payment taken, Money spent, Needs your OK and Person joined come at once. Reminders come once a day at the time you pick.',
+            'Money spent: choose from which amount you want the message. Smaller ones are only in Expenses.',
             'A phone message can have buttons under it: Open bill, New date, or Tomorrow to close it.'
         ],
         example: 'Morning, you open DrillRig: Today\'s reminders shows "Insurance, Rig 1" and "2 days late". Tap it, then Renewed. Open the app again at noon: no popup.',
-        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications', 'To do', 'Phone alerts', 'New bill', 'Payment taken', 'Needs your OK', 'Person joined'],
-        go: 'notif', words: 'reminder reminders notification notifications bell alert alerts due popup open papers insurance service emi instant message phone'
+        ui: ["Today's reminders", 'Open all', 'Later', 'Notifications', 'To do', 'Phone alerts', 'New bill', 'Payment taken', 'Money spent', 'Tell me from', 'Needs your OK', 'Person joined'],
+        go: 'notif', words: 'expense spent diesel advance above amount limit reminder reminders notification notifications bell alert alerts due popup open papers insurance service emi instant message phone'
     },
     {
         id: 'askowner', group: 'setup', icon: 'key', title: "Ask the owner, and the owner's OK",

@@ -36,9 +36,9 @@ await step('R1 owner sees the Menu tile; sheet starts Off', async () => {
 });
 await step('R3 turn on', async () => {
     await app(() => document.querySelector('.tt-sheet .pr-row').click()); await wait(1200);
-    const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].filter((c) => !c.closest('#prBores')).map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
+    const s = await app(() => ({ t: document.querySelector('.tt-sheet')?.innerText || '', chips: [...document.querySelectorAll('.pr-chip')].filter((c) => !c.closest('#prBores, #prSpent')).map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')) }));
     const save = calls.find((c) => c[0] === 'save')?.[1];
-    check('R3 on: push address saved (8 AM, 5 daily + 5 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 10 && calls.some((c) => c[0] === 'items'), calls);
+    check('R3 on: push address saved (8 AM, 5 daily + 6 instant kinds) and the list sent', save?.p_endpoint === 'https://fcm.googleapis.com/fcm/send/test-endpoint-123' && save.p_hour === 8 && save.p_kinds.length === 11 && save.p_spent_from === 5000 && calls.some((c) => c[0] === 'items'), calls);
     check('R4 sheet shows On · 8 AM, time chips, what to send, test button', /On · 8 AM/.test(s.t) && s.chips.join() === '6 AM,7 AM,8 AM*,9 AM,6 PM' && /Other time/.test(s.t) && /Pipes and diesel/.test(s.t) && /Bits\s+Size getting small/.test(s.t) && /Hammers\s+Service, or feet over/.test(s.t) && /Send a test message/.test(s.t) && /comes at once/i.test(s.t) && /New bill/.test(s.t) && /Needs your OK/.test(s.t) && /Person joined/.test(s.t), s);
     const probs = await popupProblems('Phone alerts');
     check('R5 nothing overlapping in the sheet', probs.length === 0, probs);
@@ -49,7 +49,7 @@ await step('R6 change time and a kind', async () => {
     await app(() => [...document.querySelectorAll('.pr-chip')].find((c) => !c.closest('#prBores') && /7 AM/.test(c.textContent)).click()); await wait(900);
     await app(() => [...document.querySelectorAll('.tt-sheet .pr-row')].find((r) => /Meter readings/.test(r.textContent)).click()); await wait(900);
     const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
-    check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 11, calls);
+    check('R6 7 AM + Meter readings saved', last?.p_hour === 7 && last.p_kinds.includes('readings') && last.p_kinds.length === 12, calls);
 });
 await step('R6b any other time', async () => {
     calls.length = 0;
@@ -57,6 +57,27 @@ await step('R6b any other time', async () => {
     const last = calls.filter((c) => c[0] === 'save').pop()?.[1];
     check('R6b 8 PM from Other time is saved and shown', last?.p_hour === 20 && /On · 8 PM/.test(await app(() => document.querySelector('.tt-sheet')?.innerText || '')), calls);
     await p.screenshot({ path: `${OUT}/other-time.png` });
+});
+await step('R6c money spent: from which amount', async () => {
+    const chips = () => app(() => [...document.querySelectorAll('#prSpent .pr-chip')].map((c) => c.textContent + (c.classList.contains('is-on') ? '*' : '')).join());
+    const tap = (t) => app((t) => [...document.querySelectorAll('#prSpent .pr-chip')].find((c) => c.textContent === t).click(), t);
+    const last = () => calls.filter((c) => c[0] === 'save').pop()?.[1];
+    calls.length = 0;
+    check('R6c five choices, 5,000 first', await chips() === 'Any amount,₹1,000,₹5,000*,₹10,000,Other', await chips());
+    await tap('Any amount'); await wait(900);
+    check('R6d any amount = 0', last()?.p_spent_from === 0 && /^Any amount\*/.test(await chips()), calls);
+    calls.length = 0;
+    await tap('Other'); await wait(300);
+    check('R6e Other opens a box, nothing saved yet', !calls.length && await app(() => !!document.getElementById('prSpentOther')), calls);
+    await app(() => { const b = document.getElementById('prSpentOther'); b.value = '3000'; b.dispatchEvent(new Event('change', { bubbles: true })); }); await wait(900);
+    check('R6f an own amount is saved and shown', last()?.p_spent_from === 3000 && /Other\*$/.test(await chips()) && await app(() => document.getElementById('prSpentOther').value) === '3000', calls);
+    await p.evaluate(() => document.getElementById('prSpent').scrollIntoView({ block: 'center' })); await wait(200); await p.screenshot({ path: `${OUT}/spent.png` });
+    const bad = await popupProblems('Phone alerts'); check('R6g nothing overlaps', !bad.length, bad);
+    const row = () => app(() => [...document.querySelectorAll('.tt-sheet .pr-row')].find((r) => /Money spent/.test(r.textContent)).click());
+    await row(); await wait(900);
+    check('R6h off: no amounts, the kind is gone', !last().p_kinds.includes('spent') && !await app(() => document.getElementById('prSpent')), calls);
+    await row(); await wait(900);
+    check('R6i on again: 3,000 is still there', last().p_kinds.includes('spent') && last().p_spent_from === 3000, calls);
 });
 await step('R7 turn off', async () => {
     calls.length = 0;
@@ -89,7 +110,7 @@ await step('R9 Notifications page (🔔): Phone alerts row Off → Turn on → O
     check('R9d office: Notifications page, no Phone alerts row', o.title === 'Notifications' && !o.row, o);
 });
 await step('R10 alerts on from before v2.107: an owner gets the instant kinds by itself, a manager does not', async () => {
-    for (const [role, n] of [['owner', 7], ['manager', 0]]) {
+    for (const [role, n] of [['owner', 8], ['manager', 0]]) {
         await app(() => localStorage.setItem('drillrig_phone_reminders', JSON.stringify({ on: true, endpoint: 'https://fcm.googleapis.com/fcm/send/test-endpoint-123', hour: 7, kinds: ['papers', 'stock'] })));
         await as(role); calls.length = 0;
         await app(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })); await wait(6500);

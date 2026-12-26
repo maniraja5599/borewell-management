@@ -31,7 +31,7 @@ beforeAll(async () => {
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     for (const u of [OWN, MGR, OFF, PAR, STR]) await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)', [u, `${u.slice(-2)}@x.com`, { full_name: `Name ${u.slice(-2)}` }]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0038_alerts_approvals.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0038_alerts_approvals.sql', '0074_spend_alert.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again; 0074 takes the place of the old drillrig_push_save
     await db.exec(`insert into drillrig.push_config (vapid_public, vapid_private, cron_key) values ('p','s','ck')`);
     await as(OWN);
     const c = (await rows(`select * from public.drillrig_my_company('Co A','A')`))[0]; co = c.company_id; rig = c.rigs[0].id;

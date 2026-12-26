@@ -110,3 +110,20 @@ describe('a customer asked for a bore on the own link (SQL 0073)', () => {
         expect(rest).toEqual([]); expect(one.many).toMatchObject({ title: '5 new requests', body: 'P0, P1, P2, P3, P4' });
     });
 });
+
+describe('staff spent money (SQL 0074)', () => {
+    const d = { id: 'c1', by: 'Kumar', rig: 'Rig 1', amount: 18500, type: 'diesel', litres: 200, how: 'cash', date: '2026-12-26' };
+    it('how much, for what, who, which rig; opens Expenses of that day', () => {
+        expect(alertMessage('spent', d)).toMatchObject({ title: 'Spent ₹18,500: Diesel', body: 'Kumar, Rig 1. 200 litres, paid by cash', pic: 'fuel', url: './?reminders=1&card=expenses-2026-12-26' });
+        expect(alertMessage('spent', { ...d, how: 'later' }).body).toBe('Kumar, Rig 1. 200 litres, pay later');
+        expect(alertMessage('spent', { by: 'Kumar', amount: 6200, type: 'expense', cat: 'spares', label: 'Spares', how: 'upi', note: 'Hose pipe' })).toMatchObject({ title: 'Spent ₹6,200: Spares', body: 'Kumar. Paid by UPI. Hose pipe', pic: 'wallet' });
+        expect(alertMessage('spent', { ...d, type: 'advance', worker: 'Mani', litres: undefined }).title).toBe('Spent ₹18,500: Advance to Mani');
+        expect(alertMessage('spent', { ...d, was: 100 })).toMatchObject({ title: 'Changed to ₹18,500: Diesel', body: 'It was ₹100. Kumar, Rig 1. 200 litres, paid by cash' });
+        expect(alertMessage('spent', { date: '"><x' }).url).toBe('./?reminders=1&card=expenses');
+    });
+    it('many at once become one, and every picture is there', () => {
+        const out = joinAlerts(Array.from({ length: 4 }, (_, i) => ({ kind: 'spent', data: { ...d, id: i } })));
+        expect(out).toHaveLength(1); expect(out[0].many).toMatchObject({ title: 'Spent ₹74,000, 4 entries', body: 'Kumar', pic: 'wallet' });
+        for (const x of [{ type: 'wage' }, { type: 'expense', cat: 'bits_hammers' }, { cat: 'casing_pipes' }, { cat: 'service' }, { cat: 'vehicle_papers' }, {}]) expect(MESSAGE_PICS).toContain(alertMessage('spent', x).pic);
+    });
+});

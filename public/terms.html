@@ -19,6 +19,9 @@
         .meta { color: var(--muted); margin: 0 0 24px; }
         ul { padding-left: 1.2em; }
         li { margin: 4px 0; }
+        .prices { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+        .prices th, .prices td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+        .prices th { color: var(--muted); font-size: .9rem; }
         footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
     </style>
 </head>
@@ -26,7 +29,7 @@
 <main>
     <p><a href="./index.html">← Back to DrillRig</a></p>
     <h1>Terms of Use</h1>
-    <p class="meta">DrillRig — Borewell Billing &amp; Accounts · Last updated: 15 November 2026</p>
+    <p class="meta">DrillRig — Borewell Billing &amp; Accounts · Last updated: 26 December 2026</p>
 
     <p>By using DrillRig you agree to these terms. If you do not agree, please do not use the app.</p>
 
@@ -39,14 +42,25 @@
         <li><strong>Until 31 March 2027, every feature is free</strong> for everyone: billing, quotations, customers,
             payments, reports, cloud sync, staff and multiple rigs.</li>
         <li><strong>After that, billing on your phone stays free.</strong> Cloud sync across phones, staff accounts and
-            extra rigs will be a monthly fee per rig.</li>
-        <li>Prices will be shown in the app and on this page <strong>at least 30 days before</strong> 31 March 2027.
-            Nothing is charged automatically: you choose whether to subscribe.</li>
+            extra rigs have a fee per rig, for a month or for a year. The prices are in the table below.</li>
+        <li>Nothing is charged automatically: you choose whether to subscribe, and for how long.</li>
         <li><strong>Founding members:</strong> businesses that start using DrillRig before 31 March 2027 get
             <strong>50% off the per-rig price for as long as they stay subscribed</strong>.</li>
         <li>If you do not subscribe, your bills, customers and payments stay on your phone and you can always
             download a full backup (Settings → Backup).</li>
+        <li>Prices may go up later. A new price is shown in the app and on this page <strong>at least 30 days before</strong>
+            it starts, and it never changes a period you have already paid for.</li>
     </ul>
+    <table class="prices">
+        <thead><tr><th>From 1 April 2027</th><th>1 year</th><th>1 month</th></tr></thead>
+        <tbody>
+            <tr><td>1st rig</td><td>₹2,999</td><td>₹359</td></tr>
+            <tr><td>2nd rig</td><td>₹1,499</td><td>₹179</td></tr>
+            <tr><td>3rd rig</td><td>₹999</td><td>₹119</td></tr>
+            <tr><td>4th rig and more, each</td><td>₹799</td><td>₹99</td></tr>
+        </tbody>
+    </table>
+    <p>Founding members pay half of these prices.</p>
 
     <h2>2. Your account and data</h2>
     <ul>

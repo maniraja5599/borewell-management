@@ -7,7 +7,8 @@ import { isEarlyAccess, renewLink } from '../../config/plans.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { cachedRewards, inr, loadRewards } from './rewardsStore.js';
+import { cachedRewards, inr, loadRewards, planPrices, rigsInOrder } from './rewardsStore.js';
+import { payQuote } from '../pay/payMath.js';
 import { couponBox } from './rewards.js';
 import { EARLY_END as EARLY, dayLabel, planDays, planSummary, rigTill } from './rigPlan.js';
 import { rigSlot } from '../../ui/rigArt.js';
@@ -28,6 +29,14 @@ export function planTileSub(rigs, now) {
     const p = planNow(rigs, now);
     if (!p) return 'Your rigs and validity';
     return p.key === 'ended' ? `${p.first.name} ended · renew` : p.key === 'soon' ? `${p.first.name}: ${s(p.days, 'day')} left` : `${p.key === 'free' ? 'Free till' : 'Till'} ${dayLabel(p.till)}`;
+}
+
+/** What this owner pays for all rigs once the free time is over: { year, month, was, half, n }; null while there is no price, in the Play app (planPrices), or when all is paid. */
+export function priceAfter(rigs, prices, founding) {
+    if (!prices || !rigs.length || rigs.every((r) => Date.parse(r.paid_until || '') > EARLY)) return null;
+    const q = (months) => payQuote({ rigs: rigs.map((r) => ({ id: r.id, picked: true })), months, prices, founding });
+    const y = q(12);
+    return { year: y.after, was: y.founding ? y.sum : 0, month: q(1).after, half: Boolean(y.founding), n: rigs.length };
 }
 
 function eventRow(e) {
@@ -74,9 +83,18 @@ export function openPlan(app, vehicles = () => []) {
             extra > 0 ? el('span', { class: 'rp-bar', role: 'img', 'aria-label': `Free time till ${dayLabel(EARLY)}, then ${s(extra, 'more day')}` }, [el('i', { style: `flex:${Math.max(1, p.days - extra)}` }), el('i', { class: 'is-x', style: `flex:${extra}` })]) : null,
             extra > 0 ? el('span', { class: 'rp-bar-l' }, [el('small', { text: 'Today' }), el('small', { text: dayLabel(EARLY, false) }), el('small', { text: dayLabel(p.till, false) })]) : null
         ]);
+        // The price, while everything is still free (owner's pick A, 26 Dec 2026). Never in the Play app: no openPay and no prices there.
+        const cost = p.key === 'free' && app?.openPay ? priceAfter(rigsInOrder(visibleRigs()), planPrices(), r?.plan?.founding) : null;
+        const price = cost ? el('div', { class: 'rp-card', id: 'planPrice' }, [
+            el('strong', { class: 'rp-t', text: cost.n > 1 ? `Your price after that, ${s(cost.n, 'rig')}` : 'Your price after that' }),
+            el('div', { class: 'rp-price' }, [el('strong', { text: inr(cost.year) }), el('span', { text: 'a year' }), cost.was ? el('s', { 'aria-label': `Full price ${inr(cost.was)}`, text: inr(cost.was) }) : null]),
+            el('p', { text: `${cost.half ? 'Early user, half price for as long as you stay. ' : ''}Or ${inr(cost.month)} a month.` }),
+            el('p', { text: 'Bills on your phone stay free without a plan. The plan is for cloud, staff, bookings and reports.' }),
+            btn('Pay now, keep the free days', { kind: 'pri', cls: 'tt-wide plan-pay', onclick: go(() => app.openPay()) })
+        ]) : null;
         const events = [...(r?.events || []), ...(r?.moves || [])].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
         sheet.body.replaceChildren(...[
-            hero,
+            hero, price,
             el('div', { class: 'rp-card' }, [el('h3', { text: agent ? 'Your account' : 'Your rigs' }), ...plan.rows.map((x) => {
                 const d = planDays(x.rig);
                 return el('div', { class: 'rp-ev rp-rig' }, [rigSlot('rp-ic', x.rig, 30),

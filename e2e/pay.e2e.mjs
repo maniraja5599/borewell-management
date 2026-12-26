@@ -95,6 +95,20 @@ await step('P7 a price: two rigs together, coupon and balance come off, the serv
     check('P7c sent once, with the server amount', sent.length === 1 && sent[0].p_amount === 1499 && sent[0].p_utr === '434512345678' && sent[0].p_rigs.length === 2 && /Sent\. Thank you!/.test(await sheet()), sent);
     await press(/^Done/); await wait(300);
 });
+await step('P7x My plan while all is free: the price for every rig, and Pay (owner, 26 Dec 2026)', async () => {
+    await as('owner', 90); await app(() => window.boreBillApp.openPlan()); await wait(900);
+    const t = await sheet();
+    check('P7x half price for two rigs, the full one crossed out, a month too', /Free till .*Nothing to pay now.*Your price after that, 2 rigs ₹1,999 a year ₹3,998 Early user, half price for as long as you stay\. Or ₹239 a month\./.test(t), t.slice(0, 500));
+    await sizes('plan-price');
+    await press(/^Pay now, keep the free days/); await wait(600);
+    check('P7y opens the Pay page with both rigs', /Pay for your rigs/.test(await sheet()) && /2 rigs, 1 year ₹3,998/.test(await sheet()), await sheet());
+    await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);
+    await app(() => sessionStorage.setItem('drillrig_opened_from_play', '1')); await as('owner', 90);
+    await app(() => window.boreBillApp.openPlan()); await wait(900);
+    const play = await sheet();
+    check('P7z in the Play app: no price, no Pay', /Free till/.test(play) && !/Your price|a year|Pay now/.test(play), play.slice(0, 400));
+    await app(() => { sessionStorage.removeItem('drillrig_opened_from_play'); document.querySelector('.tt-sheet .is-close')?.click(); }); await as('owner', 6);
+});
 await step('P7d the own amount: pay, wait, the plan starts by itself', async () => {
     own = { ...quote, id: 'o1', paise: 149863 }; asked.length = 0;
     await app(() => { window.__noUpi = (e) => { if (e.target.closest?.('a[href^="upi:"]')) e.preventDefault(); }; document.addEventListener('click', window.__noUpi); window.boreBillApp.openPay(); }); await wait(700);
