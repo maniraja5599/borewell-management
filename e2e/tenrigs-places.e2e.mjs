@@ -96,7 +96,7 @@ await step('T11 letters: two rigs never get the same bill numbers', async () => 
 
 await step('T12 Hide the first rig: what is still on it, and what stays', async () => {
     await openTile('Rigs & vehicles');
-    await top((s) => s.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(400);
+    await top((s) => s.querySelector('.un-rigrow .un-edit').click()); await wait(400);
     await tap(/^Hide this rig/); await wait(500);
     const t = await top((s) => s.innerText.replace(/\s+/g, ' '));
     check('T12a it says what is still on the rig', /Still on it: 2 bits, 1 hammer, 4 staff/.test(t), t);
@@ -122,8 +122,9 @@ await step('T12 Hide the first rig: what is still on it, and what stays', async 
     const curRig = RIGS.find((r) => r.id === no.cur);
     check('T12f a new bill gets the letters of the rig in use, not SM', !!curRig && no.no.startsWith(`${curRig.bill_prefix}-`), no);
     await openTile('Rigs & vehicles');
-    await tap(/^Hidden rigs/); await wait(200);
-    check('T12g "Hidden rigs" → Show again', /Rig 1/.test(await top((s) => s.innerText)) && await tap(/^Show again$/), await top((s) => s.innerText.slice(0, 200)));
+    check('T12g hidden Rig 1 is below on the same page with its bills', /11 in use, 1 hidden/.test(await top((s) => s.innerText)) && /Rig 1\s+\d+ bills/.test(await top((s) => s.querySelector('.is-hid').innerText)), await top((s) => s.innerText.slice(-400)));
+    await shot('t12-hidden'); await fits('Rigs, one hidden');
+    await tap(/^Show again$/); await wait(300); await tap(/^Show again$/);
     await wait(500);
     check('T12h back again with 12 cards', await app(() => document.querySelectorAll('.un-rigcard').length) === 12);
     await closeSheets();

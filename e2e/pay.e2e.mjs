@@ -99,6 +99,9 @@ await step('P7x My plan while all is free: the price for every rig, and Pay (own
     await as('owner', 90); await app(() => window.boreBillApp.openPlan()); await wait(900);
     const t = await sheet();
     check('P7x half price for two rigs, the full one crossed out, a month too', /Free till .*Nothing to pay now.*Your price after that, 2 rigs ₹1,999 a year ₹3,998 Early user, half price for as long as you stay\. Or ₹239 a month\./.test(t), t.slice(0, 500));
+    const rates = await app(() => [...document.querySelectorAll('#planRates tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+    check('P7r every rate is open: each place, half and full, a year and a month', rates.length > 1 && /^1st rig ₹[\d,]+ ?₹[\d,]+ ₹\d+$/.test(rates[0]) && /rig and more, each/.test(rates.at(-1)) && /Vehicles and staff are free/.test(await app(() => document.getElementById('planRates').innerText)), rates);
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 1500, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(200); check(`P7s rates fit at ${w}`, await app(() => { const c = document.getElementById('planRates').getBoundingClientRect(); return [...document.querySelectorAll('#planRates *')].every((e) => e.getBoundingClientRect().right <= c.right - 10); })); await p.screenshot({ path: `${OUT}/P7-rates-${w}.png` }); }
     await sizes('plan-price');
     await press(/^Pay now, keep the free days/); await wait(600);
     check('P7y opens the Pay page with both rigs', /Pay for your rigs/.test(await sheet()) && /2 rigs, 1 year ₹3,998/.test(await sheet()), await sheet());

@@ -142,3 +142,11 @@
 .rp-price { display: flex; align-items: baseline; gap: 7px; font: 600 15px/1.3 Inter, sans-serif; color: #334155; }
 .rp-price strong { font: 800 30px/1.1 Inter, sans-serif; color: #14532d; }
 .rp-price s { margin-left: auto; font-size: 16px; color: #64748b; }
+/* Rates for each rig (My plan, owner's pick A, 26 Dec 2026) */
+.rp-rates { width: 100%; border-collapse: collapse; font: 500 14px/1.35 Inter, sans-serif; color: #0f172a; }
+.rp-rates th, .rp-rates td { padding: 10px 0; text-align: right; vertical-align: top; border-top: 1px solid #e2e8f0; white-space: nowrap; font-weight: 500; background: none; }
+.rp-rates thead th, .rp-rates thead td { padding: 0 0 6px; border-top: 0; font-size: 12.5px; font-weight: 600; color: #475569; }
+.rp-rates tbody th { text-align: left; white-space: normal; }
+.rp-rates td:last-child, .rp-rates thead th:last-child { width: 72px; }
+.rp-rates b { font-weight: 800; color: #064e3b; }
+.rp-rates s { margin-left: 6px; font-size: 12.5px; color: #64748b; }

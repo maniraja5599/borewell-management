@@ -34,7 +34,7 @@ beforeAll(async () => {
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     for (const u of [OWN, MGR, ADM, OTHER]) await db.query('insert into auth.users(id,email) values($1,$2)', [u, `${u.slice(-2)}@x.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0067_price_steps.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0067_price_steps.sql', '0070_pay_by_paise.sql', '0075_hide_never_adds_days.sql', '0075_hide_never_adds_days.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     await db.query('insert into drillrig.admin(user_id) values($1)', [ADM]);
     await as(OWN);
     co = (await rows(`select * from public.drillrig_my_company('Co A','SM')`))[0].company_id;
@@ -187,7 +187,7 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
     /** Paid days by hand, at the price the rig has now. */
     const give = async (id, days) => { await db.query('select drillrig.reprice($1)', [co]); await db.query('select drillrig.add_paid($1, $2)', [id, days * 86400]); };
     /** What all paid days are worth, in seconds of a first rig. */
-    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_left(g), g.fee_step, 1)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
+    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_worth(g), g.fee_step, 1)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
     const row = (c, id) => c.rigs.find((r) => r.id === id);
     const days = (t) => (Date.parse(t) - Date.now()) / DAY;
     beforeEach(async () => { await db.exec(`update drillrig.plan_settings set month_inr = '{299,199}', year_inr = '{2499,1499}'`); });
@@ -220,13 +220,13 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
         await show(R[0]); await hide(R[1], R[0]);
         expect(Math.abs(await end(R[0]) - a)).toBeLessThan(5000);
     });
-    it('the days of the first rig go to a third one: they are more there, and the second becomes the first', async () => {
+    it('the days of the first rig go to a third one: the same days, never more (0075), and the second becomes the first', async () => {
         await give(R[0], 64); await give(R[1], 96); await give(R[2], 10);
         const all = await worth(); const c = await check(R[0]);
         expect(row(c, R[1])).toMatchObject({ own: 96, owns: 64, step: 1 });
-        expect(row(c, R[2])).toMatchObject({ own: 10, owns: 10, gets: 97, step: 2 });
+        expect(row(c, R[2])).toMatchObject({ own: 10, owns: 10, gets: 64, step: 2 });
         const r = await hide(R[0], R[2]);
-        expect(r).toMatchObject({ days: 64, got: 97 });
+        expect(r).toMatchObject({ days: 64, got: 64 });
         expect(r.others.map((x) => x.id)).toEqual([R[1], R[2]]);
         expect(Math.abs(Date.parse(row(c, R[1]).after) - await end(R[1]))).toBeLessThan(5000);
         expect(Math.abs(await worth() - all)).toBeLessThan(5);
@@ -252,7 +252,7 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
         await hide(R[0], R[1]);
         expect((await end(R[1]) - Date.now()) / DAY).toBeCloseTo(120, 2);
         await give(R[1], 64); await show(R[0]);
-        expect((await end(R[1]) - Date.now()) / DAY).toBeCloseTo(120 + 96.2, 1);
+        expect((await end(R[1]) - Date.now()) / DAY).toBeCloseTo(120 + 64, 1);
     });
     it('a payment counts at the price it was paid at, also when the rigs changed before it was checked', async () => {
         const id = await pay([R[0], R[1]], 1, false);
@@ -280,7 +280,7 @@ describe('0064 a further rig costs less: the money moves, not the count of days'
 
 // Owner, 25 Dec 2026: "a little less for the next rig, and a little less again": 299, 179, 119, then 99 for every rig after it.
 describe('0067 a price for each place', () => {
-    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_left(g), g.fee_step, 1)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
+    const worth = async () => Number((await rows('select sum(drillrig.at_price(drillrig.paid_worth(g), g.fee_step, 1)) s from drillrig.rig g where company_id=$1', [co]))[0].s);
     const quote = (rigs, m = 12) => rpc('drillrig_pay_quote', '$1,$2::uuid[],$3', [co, rigs, m]);
     let S;
     beforeAll(async () => {
@@ -354,6 +354,73 @@ describe('0067 a price for each place', () => {
     it('phones cannot call the inside functions', async () => {
         await db.exec('set role authenticated');
         for (const f of ['drillrig.step_price(1, 1)', `drillrig.pay_extend('${co}', array['${S[0]}']::uuid[], 12, array[1])`, `(select count(*) from drillrig.rig_steps('${co}'))`]) await expect(db.query(`select ${f}`)).rejects.toThrow(/permission denied/);
+        await db.exec('reset role');
+    });
+});
+
+// Owner, 26 Dec 2026: "if somebody makes 2 rigs and hides one, the date must not increase; only paying may increase it".
+describe('0075 hiding and showing never adds a day', () => {
+    const DAYS = async () => { const m = {}; for (const r of await rows('select g.id, drillrig.days_of(drillrig.paid_left(g)) d, drillrig.paid_count(g) c from drillrig.rig g where company_id=$1', [co])) m[r.id] = r; return m; };
+    const sum = (m, k) => Object.values(m).reduce((t, r) => t + Number(r[k]), 0);
+    let S;
+    beforeAll(async () => { await as(OWN); S = (await rows('select id from drillrig.rig where company_id=$1 order by created_at, id', [co])).map((x) => x.id); });
+    beforeEach(async () => { await db.exec(`update drillrig.plan_settings set month_inr = '{359,179,119,99}', year_inr = '{2999,1499,999,799}'`); });
+
+    it('hide two, pay a year for the third as the first, show the two: 365 days stay 365 (they became 1,101)', async () => {
+        await db.query('update drillrig.rig set archived_at = now() where company_id = $1 and not (id = any($2::uuid[]))', [co, S.slice(0, 3)]);
+        await hide(S[0], S[2]); await hide(S[1], S[2]);
+        await pay([S[2]], 12);
+        const d = await paid(S[2]); const e = await end(S[2]);
+        await show(S[0]); expect(await paid(S[2])).toBe(d);
+        await show(S[1]); expect(await paid(S[2])).toBe(d);
+        expect(Math.abs(await end(S[2]) - e)).toBeLessThan(2000);
+        expect([await paid(S[0]), await paid(S[1])]).toEqual([0, 0]);
+    });
+    it('hide a paid first rig, its days to the third: 365 there, not 732, and 365 again when it is shown', async () => {
+        await pay(S.slice(0, 1), 12); const d = await paid(S[0]);
+        expect(await hide(S[0], S[2])).toMatchObject({ days: d, got: d });
+        expect(await show(S[0])).toMatchObject({ days: d, got: d });
+        expect(await paid(S[2])).toBe(0);
+    });
+    it('any order of hiding, showing and paying: never more days than were paid, and all come back', async () => {
+        await pay(S.slice(0, 4), 12);
+        let bought = sum(await DAYS(), 'c'); let seed = 23; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+        for (let i = 0; i < 80; i++) {
+            const g = await rows('select id, archived_at from drillrig.rig where company_id=$1 order by created_at, id', [co]);
+            const x = g[rnd(g.length)]; const on = g.filter((y) => !y.archived_at && y.id !== x.id);
+            if (i % 20 === 10) { const p = await DAYS(); await db.query('select drillrig.pay_extend($1, $2::uuid[], 1, null)', [co, [x.id]]); const n = await DAYS(); bought = sum(n, 'c'); expect(bought - sum(p, 'c')).toBeLessThanOrEqual(31 * 86400); }
+            else if (x.archived_at) await show(x.id); else if (on.length) await hide(x.id, on[rnd(on.length)].id);
+            await db.exec(`update drillrig.rig_move set at = at - interval '31 days'`);
+            const m = await DAYS();
+            expect(sum(m, 'd') * 86400, `step ${i}`).toBeLessThanOrEqual(bought + 86400 * g.length);
+            expect(Math.abs(sum(m, 'c') - bought), `days kept, step ${i}`).toBeLessThan(600);
+        }
+        for (const id of S) await show(id);
+        expect(sum(await DAYS(), 'd')).toBeGreaterThan(bought / 86400 - 12);
+    });
+    it('the days a rig got from a coupon or the free time do not move and do not grow', async () => {
+        await db.exec(`update drillrig.rig set trial_ends_at = now() + interval '90 days'`);
+        await db.query('select drillrig.extend_rigs($1, 60)', [co]);
+        const was = await Promise.all(S.map(end));
+        await hide(S[1], S[0]); await show(S[1]); await hide(S[0], S[1]); await show(S[0]);
+        expect((await Promise.all(S.map(end))).map((e, i) => Math.abs(e - was[i]) < 2000)).toEqual(S.map(() => true));
+    });
+    it('30 free days only for the first rig of a business: a further one is free till 31 March 2027, then it starts when it is paid', async () => {
+        const r = await rpc('drillrig_save_rig', '$1,null,$2,$3', [co, 'Late rig', 'LATE']);
+        const free = Date.parse('2027-03-31T18:29:59Z');
+        expect(Math.abs(Date.parse(r.trial_ends_at) - Math.max(free, Date.now()))).toBeLessThan(120000);
+        await db.query('delete from drillrig.rig where id = $1', [r.id]);
+        const NEW = '00000000-0000-4000-8000-0000000000b9';
+        await db.query('insert into auth.users(id,email) values($1,$2)', [NEW, 'b9@x.com']); await as(NEW);
+        const c2 = (await rows(`select * from public.drillrig_my_company('Co B','ZZ')`))[0].company_id;
+        const t = (await rows('select trial_ends_at t from drillrig.rig where company_id = $1', [c2]))[0].t;
+        expect(Date.parse(t)).toBeGreaterThan(Date.now() + 29 * DAY);
+        await as(OWN);
+    });
+    it('the phone hears when a rig was hidden, and cannot call the inside functions', async () => {
+        expect((await hide(S[1])).archived_at).toBeTruthy(); expect((await show(S[1])).archived_at).toBe(null);
+        await db.exec('set role authenticated');
+        for (const f of [`drillrig.set_paid('${S[0]}', 1, 9, 9)`, `drillrig.add_paid('${S[0]}', 9)`, `drillrig.reprice('${co}')`]) await expect(db.query(`select ${f}`)).rejects.toThrow(/permission denied/);
         await db.exec('reset role');
     });
 });

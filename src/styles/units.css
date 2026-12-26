@@ -130,7 +130,6 @@ html.kb-fit .tt-sheet.is-setup { height: calc(var(--kb-vh) + var(--kb-h) - 12px 
 .un-rc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .un-rc-txt strong{font:800 16px/1.2 Inter,sans-serif;color:#0f172a}
 .un-rc-txt small{font:600 12px/1.3 Inter,sans-serif;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.un-rc-kinds{font:500 11.5px/1.3 Inter,sans-serif;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .un-badge{flex:none;font:800 11px/1 Inter,sans-serif;padding:5px 8px;border-radius:999px;background:#fef3c7;color:#b45309;white-space:nowrap}
 .un-badge.is-setup{background:#dbeafe;color:#1d4ed8}
 .un-rc-chev{flex:none;color:#94a3b8;display:inline-flex}
@@ -211,7 +210,6 @@ html.kb-fit .tt-sheet.is-setup { height: calc(var(--kb-vh) + var(--kb-h) - 12px 
 .hd-why .hd-t strong{font-size:15px}
 .hd-why .hd-row>b{flex:none;font-size:15.5px;font-variant-numeric:tabular-nums}
 .hd-why p{margin:0;padding-top:10px;border-top:1px solid #f3e3b0;font-size:14px;line-height:1.45}
-.hd-pick .hd-ic{flex:none}
 .hd-foot{margin:0;text-align:center;font-size:13.5px;color:var(--pp-mut)}
 .un-whichrig{margin-bottom:2px}
 
@@ -247,3 +245,19 @@ html.kb-fit .tt-sheet.is-setup { height: calc(var(--kb-vh) + var(--kb-h) - 12px 
 .cp-chips .is-on { background: #f0fdf4; border: 2px solid #15803d; color: #14532d; }
 .cp-big { display: flex; justify-content: center; }
 .cp-big img { max-width: 220px; max-height: 160px; object-fit: contain; }
+/* Rigs in use and hidden on one page, each with its last day (owner's pick A, 26 Dec 2026) */
+.un-badge.is-ok{background:#d1fae5;color:#065f46}.un-badge.is-bad{background:#fee2e2;color:#991b1b}
+.un-rc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.un-rc-tags .un-badge{font-size:12px}
+.un-lh{display:flex;align-items:center;gap:8px;margin:4px 4px 0;font:700 14.5px/1.3 Inter,sans-serif;color:#334155}
+.un-lh b{padding:2px 9px;border-radius:9px;background:#dde7e2;font:700 13px/1.4 Inter,sans-serif}
+.un-rigrow .un-edit,.un-rigrow .un-show{flex:none;width:auto;min-height:44px;margin:0 4px 0 0;padding:0 14px;white-space:nowrap}
+.un-rigrow .un-show{border-color:#15803d;color:#15803d;background:#fff}
+.un-rigrow.is-hid{background:#eef1f0;box-shadow:none}
+.un-hidrig{display:flex;flex:1;min-width:0;align-items:center;gap:12px;padding:12px}
+.is-hid .un-rc-ic{background:transparent;filter:grayscale(1);opacity:.6}
+.is-hid .un-rc-txt strong{color:#475569}.is-hid .un-rc-txt small{color:#526071}
+.tt-card.hd-row{padding:14px}
+.un-showt{display:flex;flex-direction:column;gap:6px;padding:14px}
+.un-showt strong{font:700 15px/1.35 Inter,sans-serif;color:#0f172a}
+.un-showt p{margin:0;font:500 13.5px/1.5 Inter,sans-serif;color:#334155}

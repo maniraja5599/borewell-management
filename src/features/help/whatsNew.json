@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.136.0",
+        "date": "2026-12-26",
+        "headline": "Your rigs and rates, clearer",
+        "items": [
+            {
+                "icon": "rig",
+                "title": "Rigs & vehicles on one page",
+                "text": "Each rig shows its last day. Hidden rigs are below, with Show again."
+            },
+            {
+                "icon": "eye",
+                "title": "Hide a rig, show it again",
+                "text": "Before it comes back you see till when its plan is."
+            }
+        ]
+    },
+    {
         "version": "2.135.0",
         "date": "2026-12-26",
         "headline": "Know when staff spend money",

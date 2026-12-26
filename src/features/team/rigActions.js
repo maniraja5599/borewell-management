@@ -1,28 +1,18 @@
 // What the owner does with a rig (owner, 22 Dec 2026; one place: Menu → Rigs & vehicles):
 //   openEditRig   name, bill prefix, its plan, Hide
 //   hideRig       (hideRig.js) a rig not wanted now: no new bills on it, not counted in the plan; bills stay
-//   openHiddenRigs  the hidden ones, "Show again"
+//   openShowRig   "Show again" on a hidden one (they are on the same page, below)
 // "Hide" = drillrig_archive_rig on the server (archived_at); nothing is ever deleted.
-import { getAccess, prefixTaken, rigBillsText, rigLetters, visibleRigs, rigById } from '../../cloud/access.js';
+import { getAccess, prefixTaken, rigLetters, visibleRigs, rigById } from '../../cloud/access.js';
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { dayLabel, rigPlanStatus, rigTill } from './rigPlan.js';
+import { isEarlyAccess } from '../../config/plans.js';
+import { EARLY_END, dayLabel, rigPlanStatus, rigTill } from './rigPlan.js';
+import { cachedRewards } from './rewardsStore.js';
 import { canAddRig } from './addRig.js';
 import { hideRig, rigRpc, shownText } from './hideRig.js';
-import { COLOR_LIST, rigColor } from '../../ui/rigArt.js';
-
-/** "Both free till 31 Mar 2027" (the rig that ends first): the plan of all rigs in one line (empty when not signed in). */
-export function plansLine(rigs = visibleRigs(), now = Date.now()) {
-    const n = rigs.length;
-    if (!n) return '';
-    const states = rigs.map((r) => rigPlanStatus(r, now));
-    const ended = states.filter((s) => s.key === 'ended').length;
-    const free = states.every((s) => s.key === 'free');
-    const what = ended ? `${ended} ended, renew to keep billing`
-        : free ? `${n === 1 ? 'Free' : n === 2 ? 'Both free' : 'All free'} till ${dayLabel(Math.min(...rigs.map((r) => rigTill(r, now))))}` : states.length === 1 ? states[0].line : '';
-    return `${n} rig${n === 1 ? '' : 's'} = ${n} plan${n === 1 ? '' : 's'}${what ? ` · ${what}` : ''}.`;
-}
+import { COLOR_LIST, rigColor, rigSlot } from '../../ui/rigArt.js';
 
 export function openEditRig(app, rigId) {
     const rig = rigById(rigId);
@@ -81,28 +71,40 @@ export function openEditRig(app, rigId) {
     return sheet;
 }
 
-export const hiddenRigs = () => (getAccess()?.rigs || []).filter((r) => r.archived);
+/** The last one hidden first. */
+export const hiddenRigs = () => (getAccess()?.rigs || []).filter((r) => r.archived).sort((a, b) => (Date.parse(b.archived_at || '') || 0) - (Date.parse(a.archived_at || '') || 0));
 
-export function openHiddenRigs(app) {
-    const sheet = openSheet({ title: 'Hidden rigs', sub: 'Their bills stay in the bill book', ic: 'rig' });
-    const render = () => {
-        const list = hiddenRigs();
-        if (!list.length) { sheet.close(); return; }
-        sheet.body.replaceChildren(el('div', { class: 'tt-card' }, list.map((r) => el('div', { class: 'tt-arch' }, [
-            el('div', { class: 'tt-rig-txt' }, [el('strong', { text: r.name }), el('small', { text: rigBillsText(r, app?.brand?.billPrefix) })]),
-            btn('Show again', {
-                ic: 'eye',
-                onclick: async (e) => {
-                    const b = e.currentTarget;
-                    b.disabled = true;
-                    try {
-                        app?.showToast?.(shownText(r.name, await rigRpc('drillrig_archive_rig', { p_rig: r.id, p_archived: false })));
-                        render();
-                    } catch (err) { b.disabled = false; sheet.say(err.message); }
-                }
-            })
-        ]))));
-        paintIcons();
-    };
-    render();
+/**
+ * What happens to the days when a rig comes back. r = cachedRewards() (null = not known): only without any paid day the dates of the others are sure to stay. Pure.
+ */
+export function showWords(rig, others, r) {
+    const paid = (r?.events || []).some((e) => !['friend', 'gift', 'coupon', 'team'].includes(e.kind));
+    const moved = (r?.moves || []).some((m) => m.kind === 'moved' && m.from === rig.name && m.days > 0);
+    const stay = !r || paid || moved ? '' : others.length === 1 ? `${others[0].name} stays till ${dayLabel(rigTill(others[0]))}. ` : 'The dates of your other rigs do not change. ';
+    return `${moved ? `Paid days of ${rig.name} that are not used yet come back to it. ` : stay}Hiding or showing a rig never adds days. Only a payment, a coupon or a friend does.`;
+}
+
+/** "Show again" on a hidden rig (Rigs & vehicles, owner's pick A of 26 Dec 2026): first what it does, then it comes back. */
+export function openShowRig(app, rig) {
+    if (!canAddRig()) return null;
+    let busy = false;
+    const till = rigTill(rig); const days = Math.max(0, Math.ceil((till - Date.now()) / 864e5));
+    const sheet = openSheet({ title: `Show ${rig.name} again`, sub: 'Its bills and vehicles come back', ic: 'rig' });
+    const go = btn('Show again', { kind: 'pri', cls: 'tt-wide', onclick: async () => {
+        if (busy) return;
+        busy = true; go.disabled = true;
+        try {
+            const done = await rigRpc('drillrig_archive_rig', { p_rig: rig.id, p_archived: false });
+            sheet.close();
+            app?.showToast?.(shownText(rig.name, done));
+        } catch (err) { busy = false; go.disabled = false; sheet.say(err.message); }
+    } });
+    sheet.body.replaceChildren(
+        el('div', { class: 'tt-card hd-row' }, [rigSlot('hd-ic', rig, 48),
+            el('span', { class: 'hd-t' }, [el('strong', { text: rig.name }), el('small', { text: days ? `${isEarlyAccess() && till <= EARLY_END ? 'Free' : 'Plan'} till ${dayLabel(till)}` : 'Its plan has ended. Pay for it to make bills on it.' })]),
+            el('span', { class: `un-badge ${days ? 'is-ok' : 'is-bad'}`, text: days ? `${days} day${days === 1 ? '' : 's'}` : 'Ended' })]),
+        el('div', { class: 'tt-card un-showt' }, [el('strong', { text: 'Your days stay the same' }), el('p', { text: showWords(rig, visibleRigs(), cachedRewards()) })]),
+        go);
+    paintIcons();
+    return sheet;
 }

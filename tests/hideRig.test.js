@@ -1,6 +1,6 @@
 // The words of "Hide a rig" (src/features/team/hideRig.js). The days themselves: tests/sqlHideRig.test.js.
 import { describe, it, expect } from 'vitest';
-import { hideWords, lastBill, shownText, whyWords } from '../src/features/team/hideRig.js';
+import { hideWords, shownText, whyWords } from '../src/features/team/hideRig.js';
 
 const to = { id: 'r1', name: 'Rig 1' };
 describe('Hide a rig: what is said about its plan', () => {
@@ -67,13 +67,5 @@ describe('Hide a rig: why the days are not the same', () => {
         const u = rig(5, 5, 4, 5, 5, 96);
         expect(whyWords({ id: 'r6', name: 'Rig 6' }, { days: 96, step: 6, price, rigs: [u] }, u)).toBe(null);
         for (const q of [null, {}]) expect(whyWords(r2, q, null)).toBe(null);
-    });
-});
-describe('Which rig to hide: the last bill of a rig', () => {
-    const now = Date.parse('2026-12-25T00:30:00+05:30');
-    const t = (...dates) => lastBill({ history: dates.map((billDate) => ({ rigId: 'x', billDate })) }, 'x', now).text;
-    it('counts India days; deleted, future and other rigs do not count', () => {
-        expect([t('2026-12-25'), t('2026-12-24', '2026-10-01'), t('2026-12-22'), t('2026-11-13'), t(), t('2027-01-05')]).toEqual(['Last bill today', 'Last bill yesterday', 'Last bill 3 days ago', 'No bill for 42 days', 'No bill yet', 'No bill yet']);
-        expect(lastBill({ history: [{ rigId: 'y', billDate: '2026-12-25' }, { rigId: 'x', billDate: '2026-12-25', deleted: true }] }, 'x', now).days).toBe(null);
     });
 });

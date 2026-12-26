@@ -31,7 +31,7 @@ rpcStub('drillrig_hide_check', (b) => {
         return { id: r.id, name: r.name, till: r.paid_until || r.trial_ends_at, was, step, own, owns: at(own, was, step), gets: plan.from ? 0 : at(plan.days, mine, step), after: '2027-08-31T18:29:59Z', then: NEW_END }; }) };
 });
 rpcStub('drillrig_archive_rig', (b) => {
-    calls.push(['hide', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived;
+    calls.push(['hide', b]); const r = RIGS.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived; r.archived_at = b.p_archived ? new Date().toISOString() : null;
     const o = plan.days && !plan.from ? RIGS.find((x) => x.id === (b.p_to || R1)) : null;
     if (o) o.paid_until = b.p_archived ? NEW_END : null;
     return { ...bare(r), days: o ? plan.days : 0, got: o ? plan.days : 0, others: RIGS.filter((x) => !x.archived && x !== r).map(bare) };
@@ -44,6 +44,7 @@ const clickBtn = async (re) => { const ok = await app((ts, src) => { const b = [
 const headSave = async () => { await app((ts) => eval(ts).querySelector('.tt-head-save').click(), top); await wait(500); };
 const setVal = (id, v) => app((i, x) => { const e = document.getElementById(i); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, id, v);
 const confirm = async () => { const t = await app(() => document.getElementById('deleteConfirmModalOverlay').textContent.replace(/\s+/g, ' ')); await app(() => document.getElementById('confirmDelActionBtn').click()); await wait(500); return t; };
+const showAgain = async () => { await clickBtn(/^Show again$/); const t = await sheetText(); await clickBtn(/^Show again$/); return t; }; // on its row, then in the sheet
 const cards = () => app(() => [...document.querySelectorAll('.un-rigcard')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
 const wide = () => app((ts) => { const s = eval(ts).querySelector('.tt-sheet'); return [...s.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > s.getBoundingClientRect().right + 1).length; }, top);
 
@@ -62,10 +63,10 @@ await step('A list and + Add', async () => {
     check('A1 Menu: "Rigs & vehicles · 2 rigs · 3 vehicles", no UPI QR tile (it is in Company profile), no "Team & rigs"', tiles.some((x) => /^Rigs & vehicles\s*2 rigs · 3 vehicles/.test(x)) && !tiles.some((x) => /^UPI QR/.test(x)) && !tiles.some((x) => /Team & rigs/i.test(x)), tiles);
     await app(() => [...document.querySelectorAll('#menuTiles .menu-tile')].find((b) => /Rigs & vehicles/.test(b.textContent)).click()); await wait(400);
     const t = await sheetText();
-    check('A2 plan line: 2 rigs = 2 plans, both free, vehicles need no plan', /2 rigs = 2 plans · Both free till 31 Mar 2027\. Vehicles need no plan\./.test(t), t.slice(0, 300));
+    check('A2 each rig says its last day', (t.match(/Till 31 Mar 2027/g) || []).length === 2 && /2 rigs · 3 vehicles & machines/.test(t) && !/In use/.test(t), t.slice(0, 300));
     const c = await cards();
-    check('A3 cards: name, number, bills (first rig = Company profile letters); a pencil on each', c.length === 2 && /^Rig 1TN45AB1234 · Bills SM-1/.test(c[0]) && /^TN 33 K 4410/.test(c[1]) && await app(() => document.querySelectorAll('.un-rigrow .tt-ra-edit').length === 2), c);
-    check('A4 one Add button; no Hidden rigs yet', await app(() => document.querySelectorAll('.un-addrig').length === 1) && !/Hidden rigs/.test(t));
+    check('A3 cards: name, number, bills (first rig = Company profile letters); how many vehicles, an Edit button on each', c.length === 2 && /^Rig 1TN45AB1234 · Bills SM-1.*2 vehicles/.test(c[0]) && /^TN 33 K 4410/.test(c[1]) && await app(() => document.querySelectorAll('.un-rigrow .un-edit').length === 2), c);
+    check('A4 one Add button; nothing about hidden rigs yet, but how to hide one', await app(() => document.querySelectorAll('.un-addrig').length === 1) && !/Hidden/.test(t) && /To hide one: Edit, then Hide this rig/.test(t));
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`A5 nothing sticks out at ${w}`, (await wide()) === 0); }
     await p.screenshot({ path: `${OUT}/A-list.png` });
     check('A6 only a rig is added here, no vehicle choice (owner, 23 Dec 2026)', !/A vehicle for a rig/.test(t) && !/Add vehicle/.test(t), t);
@@ -81,7 +82,7 @@ await step('A list and + Add', async () => {
 });
 
 await step('B rename, hide, show again', async () => {
-    await app(() => document.querySelectorAll('.un-rigrow .tt-ra-edit')[0].click()); await wait(400);
+    await app(() => document.querySelectorAll('.un-rigrow .un-edit')[0].click()); await wait(400);
     const t = await sheetText();
     check('B1 Edit rig: name, prefix (first rig: from Company profile), plan, Hide', /Edit rig/.test(t) && /Company profile/.test(t) && /Free till 31 Mar 2027/.test(t) && /Hide this rig/.test(t) && await app(() => document.getElementById('erPrefix').disabled), t);
     await p.screenshot({ path: `${OUT}/B-edit.png` });
@@ -97,13 +98,14 @@ await step('B rename, hide, show again', async () => {
     check('B4 asks first: bills stay, not counted in the plan; nothing about days when none are paid', /Hide TN 45 AB 1234\?/.test(c) && /bills and work stay safe/.test(c) && /not counted in your plan/.test(c) && !/paid day/.test(c), c.slice(0, 400));
     await clickBtn(/^Hide TN 45 AB 1234$/);
     const l = await sheetText();
-    check('B5 back on the list: 2 rigs = 2 plans, Hidden rigs (1)', /2 rigs = 2 plans/.test(l) && /Hidden rigs \(1\)/.test(l) && (await cards()).length === 2, l.slice(0, 400));
+    check('B5 back on the list: 2 in use on top, 1 hidden below on the same page', /2 in use, 1 hidden/.test(l) && /In use2 ?/.test(l) && /Hidden1 ?TN 45 AB 1234/.test(l) && /Hidden on \d+ \w+/.test(l) && /Hidden rigs need no plan/.test(l) && (await cards()).length === 2, l);
     check('B6 new bills go on the next rig', await app(() => JSON.parse(localStorage.getItem('drillrig_access_v1')).currentRigId) === R2);
-    await clickBtn(/^Hidden rigs/);
-    check('B7 Hidden rigs list', /TN 45 AB 1234/.test(await sheetText()) && /Show again/.test(await sheetText()));
-    await p.screenshot({ path: `${OUT}/B-hidden.png` });
+    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 900, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`B7 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/B-hidden-${w}.png` }); }
+    await clickBtn(/^Show again$/); const sh = await sheetText();
+    check('B7b first a sheet: its last day, and that hiding or showing never adds days', (await n()) === 2 && /Show TN 45 AB 1234 again/.test(sh) && /Free till 31 Mar 2027/.test(sh) && /Your days stay the same/.test(sh) && /Hiding or showing a rig never adds days\. Only a payment, a coupon or a friend does/.test(sh) && !calls.some((x) => x[0] === 'hide' && !x[1].p_archived), sh);
+    await p.screenshot({ path: `${OUT}/B-show.png` });
     await clickBtn(/^Show again$/);
-    check('B8 shown again, the empty page closes', (await n()) === 1 && (await cards()).length === 3, await cards());
+    check('B8 shown again, the hidden part is gone', (await n()) === 1 && (await cards()).length === 3 && !/In use|Hidden/.test(await sheetText()), await cards());
 });
 
 await step('H hide a rig with paid days (canvas board 11, owner 25 Dec 2026)', async () => {
@@ -127,7 +129,7 @@ await step('H hide a rig with paid days (canvas board 11, owner 25 Dec 2026)', a
     const sent = calls.filter((x) => x[0] === 'hide').at(-1)[1];
     check('H5 sent with the rig that gets them; its new end is on the phone at once', sent.p_rig === R3 && sent.p_archived === true && sent.p_to === R1 && (await till()) === NEW_END, { sent, till: await till() });
     check('H6 said in words, back on the list', /Rig 3 is hidden\. TN 45 AB 1234 got 96 paid days/.test(await app(() => window.__said.join(' '))) && (await cards()).length === 2, await cards());
-    await clickBtn(/^Hidden rigs/); await clickBtn(/^Show again$/);
+    await showAgain();
     check('H7 Show again: the days come back', /Rig 3 is back with its 96 paid days/.test(await app(() => window.__said.join(' '))) && (await till()) === null);
     // the other answers of the server
     const i = (await cards()).findIndex((x) => /^Rig 3/.test(x));
@@ -143,37 +145,28 @@ await step('H hide a rig with paid days (canvas board 11, owner 25 Dec 2026)', a
     await app(() => document.querySelector('.un-back').click()); await wait(300);
 });
 
-await step('W "Hide a rig" under the list: which one, and why the days are fewer (boards 11 to 11C)', async () => {
-    const day = (n) => new Date(Date.now() + 198e5 - n * 864e5).toISOString().slice(0, 10);
-    await app((list) => { const a = window.boreBillApp; window.__was = a.history; a.history = list; }, [[R1, day(0)], [R2, day(42)], [R2, day(90)], [R3, day(3)]].map(([rigId, billDate], i) => ({ id: `w${i}`, rigId, billDate })));
-    let t = await sheetText();
-    check('W1 the row is under the list, no need to open a rig first', /Hide a rig\s*Sold it or not using it\? Its bills stay/.test(t) && !/Hidden rigs/.test(t), t.slice(-400));
-    await p.screenshot({ path: `${OUT}/W-list.png` });
-    await clickBtn(/^Hide a rig/); t = await sheetText();
-    check('W2 each rig with its last bill; nothing is hidden yet', /Which rig to hide\?/.test(t) && /Last bill today/.test(t) && /No bill for 42 days/.test(t) && /Last bill 3 days ago/.test(t) && /days left/.test(t) && /Nothing is hidden yet/.test(t), t);
-    check('W3 the one without a bill for a month is ticked, the button names it', await app((ts) => { const s = eval(ts); return [...s.querySelectorAll('.hd-pick.is-on')].map((x) => x.dataset.key).join() + s.querySelector('.hd-next').textContent; }, top) === `${R2}Next: TN 33 K 4410`);
-    for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`W4 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/W-pick-${w}.png` }); }
+await step('W Edit, then Hide this rig: why the days are fewer (boards 11 to 11C)', async () => {
+    let t;
+    const hideOf = async (name) => { await app((x) => [...document.querySelectorAll('.un-rigrow:not(.is-hid)')].find((r) => r.querySelector('strong').textContent === x).querySelector('.un-edit').click(), name); await wait(400); await clickBtn(/^Hide this rig$/); await wait(300); };
     plan = { days: 96, own: 96, free: 0, from: null, pending: 0 }; price = { steps: [299, 179, 119, 99], half: false };
-    await app((ts, id) => eval(ts).querySelector(`.hd-pick[data-key="${id}"]`).click(), top, R3); await clickBtn(/^Next: Rig 3$/); t = await sheetText();
+    await hideOf('Rig 3'); t = await sheetText();
     check('W5 the money moves: 96 days of the third rig are 39 on the first, and it says why', /Then till 4 Oct 2027, 39 days more/.test(t) && /Why 39 days and not 96\?/.test(t) && /Rig 3, your third rig\s*96 days at ₹119 a month\s*₹381/.test(t) && /₹299 a month, so ₹381 is\s*39 days/.test(t) && /You lose no money/.test(t) && /Hide Rig 3 and move 39 days/.test(t), t);
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(150); check(`W6 nothing sticks out at ${w}`, (await wide()) === 0); await p.screenshot({ path: `${OUT}/W-why-${w}.png` }); }
     await clickBtn(/^Change$/); await clickBtn(/^TN 33 K 4410/); t = await sheetText();
     check('W7 to the second rig: its price is nearer, so more days stay', /They go to TN 33 K 4410/.test(t) && /64 days more/.test(t) && /TN 33 K 4410, your second rig\s*₹179 a month, so ₹381 is\s*64 days/.test(t), t);
     await clickBtn(/^Keep Rig 3$/);
-    check('W8 Keep goes back to the list of rigs', /Which rig to hide\?/.test(await sheetText()));
-    await app((ts, id) => eval(ts).querySelector(`.hd-pick[data-key="${id}"]`).click(), top, R1); await clickBtn(/^Next: TN 45/); t = await sheetText();
+    check('W8 Keep goes back to Edit rig', /Edit rig/.test(await sheetText()));
+    await app((ts) => eval(ts).querySelector('.tt-icon-btn.is-close').click(), top); await wait(300);
+    await hideOf('TN 45 AB 1234'); t = await sheetText();
     check('W9 the first rig: the others move up one place, their own days are counted at that price', /Hide TN 45 AB 1234\?/.test(t) && /TN 33 K 4410 had its own days\s*96 days at ₹179 are, at ₹299\s*58 days/.test(t) && /TN 33 K 4410 then has\s*154 days/.test(t) && /Rig 3 has its own days\s*96 days at ₹119 are, at ₹179\s*64 days/.test(t) && /TN 33 K 4410, Rig 3 move up one place/.test(t) && await app((ts) => eval(ts).querySelectorAll('.hd-other').length === 1, top) && /Hide TN 45 AB 1234 and move its days/.test(t), t);
     await p.screenshot({ path: `${OUT}/W-first.png` });
     await clickBtn(/^Change$/); await clickBtn(/^Rig 3/); t = await sheetText();
     check('W10 its days to the third rig: the change of the second is shown too', /They go to Rig 3/.test(t) && /Then till 31 Aug 2027, 38 days less/.test(t), t);
     await clickBtn(/^Hide TN 45 AB 1234 and move its days$/); await wait(300);
-    check('W11 hidden: both pages close, back on the list', /2 rigs = 2 plans/.test(await sheetText()) && calls.filter((x) => x[0] === 'hide').at(-1)[1].p_to === R3, await sheetText());
-    await clickBtn(/^Hide a rig/); await clickBtn(/^Next|^Choose/);
-    check('W12 with a sheet for one rig left it still asks', /Hide TN 33 K 4410\?/.test(await sheetText()));
-    await clickBtn(/^Keep/); await clickBtn(/^Close$/); await clickBtn(/^Hidden rigs/); await clickBtn(/^Show again$/);
+    check('W11 hidden: both pages close, back on the list', /2 in use, 1 hidden/.test(await sheetText()) && (await n()) === 1 && calls.filter((x) => x[0] === 'hide').at(-1)[1].p_to === R3, await sheetText());
+    await showAgain();
     plan = { days: 0, free: 0, from: null, pending: 0 }; price = null;
-    await app(() => { window.boreBillApp.history = window.__was; });
-    check('W13 three rigs again', (await cards()).length === 3, await cards());
+    check('W12 three rigs again', (await cards()).length === 3, await cards());
 });
 
 await step('C vehicle: move and remove', async () => {
@@ -227,17 +220,17 @@ await step('C lorry colour of a rig (owner, 23 Dec 2026)', async () => {
     for (const w of [360, 411, 430]) {
         await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(250);
         await p.screenshot({ path: `${OUT}/c_list_${w}.png` });
-        await app(() => document.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(500);
+        await app(() => document.querySelector('.un-rigrow .un-edit').click()); await wait(500);
         const f = await app(() => { const c = [...document.querySelectorAll('.er-color')]; const b = document.querySelector('.er-colors').getBoundingClientRect();
             return { n: c.length, on: document.querySelector('.er-color input:checked')?.value, inside: c.every((x) => { const r = x.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.height >= 44; }) }; });
         check(`C1 ${w}px: six colours, the rig's own one chosen, all inside`, f.n === 6 && f.on === before[0] && f.inside, f);
         await p.screenshot({ path: `${OUT}/c_edit_${w}.png` });
         await app(() => [...document.querySelectorAll('.tt-overlay')].pop().querySelector('.is-close').click()); await wait(400);
     }
-    await app(() => document.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(500);
+    await app(() => document.querySelector('.un-rigrow .un-edit').click()); await wait(500);
     await headSave(); await wait(300);
     check('C2 Save without a new colour: the server is not asked for a colour', calls.filter((c) => c[0] === 'color').length === plain, calls.slice(-2));
-    await app(() => document.querySelector('.un-rigrow .tt-ra-edit').click()); await wait(500);
+    await app(() => document.querySelector('.un-rigrow .un-edit').click()); await wait(500);
     await app(() => document.querySelector('.er-color input[value="violet"]').click()); await wait(200);
     await headSave(); await wait(400);
     const last = calls.filter((c) => c[0] === 'color').pop();

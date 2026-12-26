@@ -11,10 +11,11 @@ import { isOwnerOrLocal, getRole, can, visibleRigs, onAccessChange, hasRigs, rig
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d, slot3d } from '../../ui/icons3d.js';
 import { canAddRig, openAddRig } from '../team/addRig.js';
-import { openEditRig, hiddenRigs, openHiddenRigs, plansLine } from '../team/rigActions.js';
-import { hideRig, pickRigToHide } from '../team/hideRig.js';
-import { rigPlanStatus } from '../team/rigPlan.js';
-import { el, btn, field, input, openSheet, item, label, rowIcons } from '../../ui/sheet.js';
+import { openEditRig, hiddenRigs, openShowRig } from '../team/rigActions.js';
+import { hideRig } from '../team/hideRig.js';
+import { dayLabel, planDays, rigTill } from '../team/rigPlan.js';
+import { billRigId } from '../team/rigFilter.js';
+import { el, btn, field, input, openSheet, item, label } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import {
@@ -71,6 +72,9 @@ const fmtIn = (n) => (n === null || n === undefined ? '' : String(n));
 const meterLabel = (m) => (m === 'km' ? 'Odometer (km)' : 'Hour meter (hrs)');
 const meterHint = (m) => (m === 'km' ? 'km it has run till today' : 'hours on the meter today');
 
+/** The same word on every row: a screen reader hears which rig. */
+const named = (b, text) => { b.setAttribute('aria-label', text); return b; };
+
 /** Radio / tick chips (tt-chip). options: [{ key, label }]. */
 function chips(name, options, { type = 'radio', value = null, values = [], onChange } = {}) {
     return el('div', { class: 'tt-chips un-chips', role: type === 'radio' ? 'radiogroup' : 'group' }, options.map((o) => {
@@ -85,9 +89,9 @@ const numInput = (id, value, placeholder) => input(id, { type: 'text', inputmode
 const plateInput = (id, value, placeholder = 'e.g. TN 45 AB 1234') => input(id, { type: 'text', value: value || '', placeholder, maxlength: '20', autocapitalize: 'characters' });
 
 // ---------------------------------------------------------------------------------------------
-// Menu → Rigs & vehicles (owner, 22 Dec 2026: rigs are here, Team is only people). The list: what the
-// plan counts, one card per rig (✏️ = name, prefix, hide), "+ Add rig" (its vehicles are added inside the rig), then
-// Offers and Hidden rigs. Tap a rig = everything of it.
+// Menu → Rigs & vehicles (owner, 22 Dec 2026: rigs are here, Team is only people). The list, one page (pick A of
+// 26 Dec 2026): one card per rig in use with its last day (Edit = name, prefix, hide), "+ Add rig" (its vehicles are
+// added inside the rig), then the hidden ones in grey with Show again. Tap a rig = everything of it.
 export function openVehicles(app, { rigId = null } = {}) {
     if (!canSeeVehicles()) { app?.showToast?.('Ask the owner for access to vehicles.'); return; }
     let rigs = unitRigs();
@@ -144,14 +148,13 @@ export function openVehicles(app, { rigId = null } = {}) {
 
     function rigCard(r, list) {
         const mine = vehiclesOf(list, r.id).sort((a, b) => order(a) - order(b));
-        const kinds = [...new Set(mine.map((v) => typeOf(v, list).label.replace(' vehicle', '')))];
         const plate = mine.find((v) => v.type === 'rig' && v.number)?.number || '';
         const same = (a, b) => String(a).replace(/\s/g, '').toUpperCase() === String(b).replace(/\s/g, '').toUpperCase();
-        const plan = hasRigs() ? rigPlanStatus(r) : null;
-        const dueN = papersDue(list, [r.id], todayYmd()).filter((x) => x.state !== 'ok').length;
+        const left = planDays(r);
+        const dated = papersDue(list, [r.id], todayYmd()); const dueN = dated.filter((x) => x.state !== 'ok').length;
         const svcN = servicesDue(list, [r.id]).filter((x) => x.state === 'over' || x.state === 'soon').length;
-        const badge = plan && plan.cls !== 'ok' ? el('span', { class: 'un-badge', text: plan.pill })
-            : !mine.length ? el('span', { class: 'un-badge is-setup', text: 'Set up' })
+        const till = hasRigs() ? el('span', { class: `un-badge ${left > 7 ? 'is-ok' : left ? '' : 'is-bad'}`, text: left ? `Till ${dayLabel(rigTill(r))}` : 'Ended' }) : null;
+        const badge = !mine.length ? el('span', { class: 'un-badge is-setup', text: 'Set up' })
             : dueN ? el('span', { class: 'un-badge', text: `Papers due ${dueN}` })
             : svcN ? el('span', { class: 'un-badge', text: `Service ${svcN}` }) : null;
         const card = el('button', { type: 'button', class: 'un-rigcard', 'data-rig': r.id, onclick: () => { sel = r.id; render(); sheet.scroller.scrollTo({ top: 0 }); } }, [
@@ -159,13 +162,24 @@ export function openVehicles(app, { rigId = null } = {}) {
             el('span', { class: 'un-rc-txt' }, [
                 el('strong', { text: r.name }),
                 el('small', { text: [plate && !same(plate, r.name) ? plate : '', r.bill_prefix ? rigBillsText(r, app.brand?.billPrefix) : ''].filter(Boolean).join(' · ') || (plate ? '' : 'No number yet') }),
-                el('span', { class: 'un-rc-kinds', text: kinds.length ? kinds.join(' · ') : 'Nothing added yet' })
+                el('small', { text: mine.length ? `${mine.length} vehicle${mine.length === 1 ? '' : 's'}${dated.length && !dueN ? ', papers fine' : ''}` : 'No vehicle yet' }),
+                till || badge ? el('span', { class: 'un-rc-tags' }, [till, badge]) : null
             ]),
-            badge,
-            el('span', { class: 'un-rc-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
+            canAddRig() ? null : el('span', { class: 'un-rc-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
         ]);
-        return el('div', { class: 'un-rigrow' }, [card, canAddRig() ? rowIcons({ what: 'rig', onEdit: () => openEditRig(app, r.id) }) : null]);
+        return el('div', { class: 'un-rigrow' }, [card, canAddRig() ? named(btn('Edit', { cls: 'un-edit', onclick: () => openEditRig(app, r.id) }), `Edit ${r.name}`) : null]);
     }
+
+    /** A hidden rig, on the same page: grey, how many bills it has, since when, Show again. */
+    function hiddenCard(r) {
+        const n = (app.history || []).filter((b) => b && !b.deleted && billRigId(b) === r.id).length;
+        return el('div', { class: 'un-rigrow is-hid', 'data-hidden': r.id }, [
+            el('div', { class: 'un-hidrig' }, [el('span', { class: 'un-rc-ic', 'data-art': 'rig', 'data-color': rigColor(r) }),
+                el('span', { class: 'un-rc-txt' }, [el('strong', { text: r.name }), el('small', { text: n ? `${n} bill${n === 1 ? '' : 's'}` : 'No bills' }), r.archived_at ? el('small', { text: `Hidden on ${dayLabel(r.archived_at, dayLabel(r.archived_at).slice(-4) !== dayLabel(Date.now()).slice(-4))}` }) : null])]),
+            named(btn('Show again', { cls: 'un-show', onclick: () => openShowRig(app, r) }), `Show again, ${r.name}`)
+        ]);
+    }
+    const listHead = (text, n) => el('h3', { class: 'un-lh' }, [el('span', { text }), el('b', { text: String(n) })]);
 
     const moreRow = (art, name, text, onclick, cls = '') => el('button', { type: 'button', class: `tr-row ${cls}`, onclick }, [
         has3d(art) ? slot3d('tr-ic', art, 34) : el('span', { class: 'un-row-ic' }, [icon(art)]), el('span', { class: 'tr-t' }, [el('strong', { text: name }), text ? el('small', { text }) : null]),
@@ -179,16 +193,14 @@ export function openVehicles(app, { rigId = null } = {}) {
 
     function renderList(list) {
         const count = rigs.reduce((n, r) => n + vehiclesOf(list, r.id).length, 0);
-        sheet.setSub(`${rigs.length} rig${rigs.length === 1 ? '' : 's'} · ${count === 1 ? '1 vehicle / machine' : `${count} vehicles & machines`}`);
+        const gone = canAddRig() ? hiddenRigs() : [];
+        sheet.setSub(gone.length ? `${rigs.length} in use, ${gone.length} hidden` : `${rigs.length} rig${rigs.length === 1 ? '' : 's'} · ${count === 1 ? '1 vehicle / machine' : `${count} vehicles & machines`}`);
         sheet.body.replaceChildren(...[
-            canAddRig() ? el('div', { class: 'un-planline' }, [slot3d('tr-ic', 'indian-rupee', 30), el('span', { text: `${plansLine()} Vehicles need no plan.` })]) : null,
+            gone.length ? listHead('In use', rigs.length) : null,
             ...rigs.map((r) => rigCard(r, list)),
             canAddRig() ? el('button', { type: 'button', class: 'un-addrig', onclick: openAdd }, [el('span', { class: 'un-add-ic', 'data-art': 'plus' }), el('span', { text: 'Add rig' })]) : null,
-            canAddRig() && (rigs.length > 1 || hiddenRigs().length) ? el('div', { class: 'tt-card tr-rows' }, [
-                rigs.length > 1 ? moreRow('rig', 'Hide a rig', 'Sold it or not using it? Its bills stay', () => pickRigToHide(app), 'un-hidepick') : null,
-                hiddenRigs().length ? moreRow('clipboard-list', `Hidden rigs (${hiddenRigs().length})`, 'Show one again', () => openHiddenRigs(app), 'un-hidden') : null
-            ]) : null,
-            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: 'Tap a rig to add or see its vehicles, papers and service.' })])
+            ...(gone.length ? [listHead('Hidden', gone.length), ...gone.map(hiddenCard)] : []),
+            el('p', { class: 'tt-note' }, [icon('info'), el('span', { text: ['Tap a rig to add or see its vehicles, papers and service.', gone.length ? 'Hidden rigs need no plan. Their bills stay in the bill book.' : '', canAddRig() && rigs.length > 1 ? 'To hide one: Edit, then Hide this rig.' : ''].filter(Boolean).join(' ') })])
         ].filter(Boolean));
         paint3d(sheet.body);
         paintIcons();

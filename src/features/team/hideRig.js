@@ -5,15 +5,14 @@ import { getSupabase } from '../../cloud/auth.js';
 import { applyRig, getAccess, visibleRigs } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
-import { el, btn, input, openSheet } from '../../ui/sheet.js';
+import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { pickRig } from '../../ui/rigPick.js';
 import { isEarlyAccess } from '../../config/plans.js';
-import { EARLY_END, dayLabel, planDays } from './rigPlan.js';
+import { EARLY_END, dayLabel } from './rigPlan.js';
 import { canAddRig } from './addRig.js';
 import { placeWord } from './rewardsStore.js';
-import { billRigId } from './rigFilter.js';
 
 const OFFLINE = 'No internet. Try again when the phone has signal.';
 const daysText = (n, word = '') => `${n} ${word}day${n === 1 ? '' : 's'}`;
@@ -166,58 +165,5 @@ export function hideRig(app, rig, { onDone = null } = {}) {
         if (!closed) paint();
     }
     load();
-    return sheet;
-}
-
-/** "Last bill 3 days ago" for a rig, from the bills on this phone. days = null: no bill at all. */
-export function lastBill(app, rigId, now = Date.now()) {
-    let last = 0;
-    for (const b of app?.history || []) {
-        if (!b || b.deleted || billRigId(b) !== rigId) continue;
-        const t = Date.parse(`${b.billDate || ''}T00:00:00+05:30`) || Date.parse(b.createdAt || '') || 0;
-        if (t > last && t <= now) last = t;
-    }
-    const days = last ? Math.floor((now + 198e5) / 864e5) - Math.floor((last + 198e5) / 864e5) : null; // India's days
-    return { days, text: days === null ? 'No bill yet' : days === 0 ? 'Last bill today' : days === 1 ? 'Last bill yesterday' : days < 30 ? `Last bill ${days} days ago` : `No bill for ${days} days` };
-}
-
-/** "Hide a rig" in Rigs & vehicles (board 11A): first which one, then hideRig() says where its paid days go. */
-export function pickRigToHide(app) {
-    const rigs = visibleRigs();
-    if (!canAddRig()) return;
-    if (rigs.length < 2) { app?.showToast?.('This is your only rig. Add another rig before hiding it.'); return; }
-    const info = new Map(rigs.map((r) => [r.id, lastBill(app, r.id)]));
-    // A rig without a bill for a month is most likely the one; else nothing is chosen for them.
-    const idle = rigs.filter((r) => info.get(r.id).days >= 30).sort((a, b) => info.get(b.id).days - info.get(a.id).days)[0];
-    let pick = idle?.id || null;
-    const plain = (x) => String(x || '').replace(/\s/g, '').toLowerCase();
-    const lorry = (r) => { const n = (storage.getList(STORAGE_KEYS.vehicles) || []).find((v) => v && !v.deleted && v.rigId === r.id && v.type === 'rig')?.number || ''; return plain(n) !== plain(r.name) ? n : ''; };
-    const sheet = openSheet({ title: 'Which rig to hide?', sub: 'You can show it again any time', ic: 'rig' });
-    const next = btn('Next', { kind: 'pri', cls: 'tt-wide hd-next', onclick: () => { const r = rigs.find((x) => x.id === pick); if (r) hideRig(app, r, { onDone: () => sheet.close() }); } });
-    const rows = rigs.map((r) => {
-        const left = planDays(r);
-        const n = lorry(r);
-        return { id: r.id, text: plain(`${r.name} ${n}`), row: el('button', { type: 'button', class: 'tt-pick hd-pick', role: 'radio', 'data-key': r.id, onclick: () => { pick = r.id; mark(); } }, [
-            rigSlot('hd-ic', r, 44),
-            el('span', { class: 'tt-row-main' }, [el('strong', { text: r.name }), n ? el('small', { text: n }) : null, el('small', { text: `${info.get(r.id).text} · ${left ? `${daysText(left)} left` : 'plan ended'}` })]),
-            el('span', { class: 'tt-pick-mark', 'aria-hidden': 'true' }, [icon('check')])
-        ]) };
-    });
-    function mark() {
-        rows.forEach((x) => { const on = x.id === pick; x.row.classList.toggle('is-on', on); x.row.setAttribute('aria-checked', String(on)); });
-        const r = rigs.find((x) => x.id === pick);
-        next.disabled = !r;
-        next.textContent = r ? `Next: ${r.name}` : 'Choose a rig';
-    }
-    let search = null;
-    if (rigs.length >= 7) {
-        search = input('hdFind', { type: 'search', placeholder: 'Search name or lorry number', 'aria-label': 'Search rigs' });
-        search.addEventListener('input', () => { const w = plain(search.value); rows.forEach((x) => { x.row.hidden = !x.text.includes(w); }); });
-    }
-    sheet.body.replaceChildren(...[search, el('div', { class: 'tt-card tt-picks', role: 'radiogroup', 'aria-label': 'Which rig to hide?' }, rows.map((x) => x.row)), next,
-        btn('Close', { cls: 'tt-wide', onclick: () => sheet.close() }),
-        el('p', { class: 'hd-foot', text: 'Nothing is hidden yet. The next page shows where its paid days go.' })].filter(Boolean));
-    mark();
-    paintIcons();
     return sheet;
 }

@@ -8,7 +8,7 @@ import { el, btn, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { cachedRewards, inr, loadRewards, planPrices, rigsInOrder } from './rewardsStore.js';
-import { payQuote } from '../pay/payMath.js';
+import { payQuote, stepPrice } from '../pay/payMath.js';
 import { couponBox } from './rewards.js';
 import { EARLY_END as EARLY, dayLabel, planDays, planSummary, rigTill } from './rigPlan.js';
 import { rigSlot } from '../../ui/rigArt.js';
@@ -31,12 +31,33 @@ export function planTileSub(rigs, now) {
     return p.key === 'ended' ? `${p.first.name} ended · renew` : p.key === 'soon' ? `${p.first.name}: ${s(p.days, 'day')} left` : `${p.key === 'free' ? 'Free till' : 'Till'} ${dayLabel(p.till)}`;
 }
 
-/** What this owner pays for all rigs once the free time is over: { year, month, was, half, n }; null while there is no price, in the Play app (planPrices), or when all is paid. */
+/** What this owner pays for all rigs: { year, month, was, half, n }; null while there is no price or in the Play app (planPrices). Days of a coupon or a payment never take it away. */
 export function priceAfter(rigs, prices, founding) {
-    if (!prices || !rigs.length || rigs.every((r) => Date.parse(r.paid_until || '') > EARLY)) return null;
+    if (!prices || !rigs.length) return null;
     const q = (months) => payQuote({ rigs: rigs.map((r) => ({ id: r.id, picked: true })), months, prices, founding });
     const y = q(12);
     return { year: y.after, was: y.founding ? y.sum : 0, month: q(1).after, half: Boolean(y.founding), n: rigs.length };
+}
+
+/** Every rate, what this owner really pays: [{ name, year, wasYear, month }] (was = 0 without the early user's half). The last one is for every rig after it too. */
+export function rateRows(prices, founding) {
+    if (!prices) return [];
+    const n = Math.max(prices.year.length, prices.month.length);
+    const one = (step, months) => { const full = stepPrice(prices, step, months); return [founding ? payQuote({ rigs: Array.from({ length: step }, (_, i) => ({ id: i, picked: i === step - 1 })), months, prices, founding }).after : full, founding ? full : 0]; };
+    return Array.from({ length: n }, (_, i) => {
+        const [year, wasYear] = one(i + 1, 12); const place = ['1st', '2nd', '3rd'][i] || `${i + 1}th`;
+        return { name: n === 1 ? 'Each rig' : `${place} rig${i === n - 1 ? ' and more, each' : ''}`, year, wasYear, month: one(i + 1, 1)[0] };
+    });
+}
+
+function rateCard(prices, founding) {
+    const rows = rateRows(prices, founding);
+    return el('div', { class: 'rp-card', id: 'planRates' }, [el('strong', { class: 'rp-t', id: 'planRatesT', text: 'Rates for each rig' }),
+        el('table', { class: 'rp-rates', 'aria-labelledby': 'planRatesT' }, [
+            el('thead', {}, [el('tr', {}, [el('td'), el('th', { scope: 'col', text: '1 year' }), el('th', { scope: 'col', text: '1 month' })])]),
+            el('tbody', {}, rows.map((x) => el('tr', {}, [el('th', { scope: 'row', text: x.name }),
+                el('td', {}, [el('b', { text: inr(x.year) }), x.wasYear ? el('s', { 'aria-label': `full price ${inr(x.wasYear)}`, text: inr(x.wasYear) }) : null]), el('td', {}, [el('b', { text: inr(x.month) })])])))]),
+        el('p', { text: `${founding ? 'Half price for early users. ' : ''}Vehicles and staff are free.` })]);
 }
 
 function eventRow(e) {
@@ -83,18 +104,18 @@ export function openPlan(app, vehicles = () => []) {
             extra > 0 ? el('span', { class: 'rp-bar', role: 'img', 'aria-label': `Free time till ${dayLabel(EARLY)}, then ${s(extra, 'more day')}` }, [el('i', { style: `flex:${Math.max(1, p.days - extra)}` }), el('i', { class: 'is-x', style: `flex:${extra}` })]) : null,
             extra > 0 ? el('span', { class: 'rp-bar-l' }, [el('small', { text: 'Today' }), el('small', { text: dayLabel(EARLY, false) }), el('small', { text: dayLabel(p.till, false) })]) : null
         ]);
-        // The price, while everything is still free (owner's pick A, 26 Dec 2026). Never in the Play app: no openPay and no prices there.
-        const cost = p.key === 'free' && app?.openPay ? priceAfter(rigsInOrder(visibleRigs()), planPrices(), r?.plan?.founding) : null;
+        // The price and all rates, always (owner's picks A, 26 Dec 2026). Never in the Play app: no openPay and no prices there.
+        const cost = app?.openPay ? priceAfter(rigsInOrder(visibleRigs()), planPrices(), r?.plan?.founding) : null;
         const price = cost ? el('div', { class: 'rp-card', id: 'planPrice' }, [
-            el('strong', { class: 'rp-t', text: cost.n > 1 ? `Your price after that, ${s(cost.n, 'rig')}` : 'Your price after that' }),
+            el('strong', { class: 'rp-t', text: `${p.key === 'free' ? 'Your price after that' : 'Your price'}${agent ? '' : `, ${s(cost.n, 'rig')}`}` }),
             el('div', { class: 'rp-price' }, [el('strong', { text: inr(cost.year) }), el('span', { text: 'a year' }), cost.was ? el('s', { 'aria-label': `Full price ${inr(cost.was)}`, text: inr(cost.was) }) : null]),
             el('p', { text: `${cost.half ? 'Early user, half price for as long as you stay. ' : ''}Or ${inr(cost.month)} a month.` }),
             el('p', { text: 'Bills on your phone stay free without a plan. The plan is for cloud, staff, bookings and reports.' }),
-            btn('Pay now, keep the free days', { kind: 'pri', cls: 'tt-wide plan-pay', onclick: go(() => app.openPay()) })
+            p.key === 'free' ? btn('Pay now, keep the free days', { kind: 'pri', cls: 'tt-wide plan-pay', onclick: go(() => app.openPay()) }) : null
         ]) : null;
         const events = [...(r?.events || []), ...(r?.moves || [])].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
         sheet.body.replaceChildren(...[
-            hero, price,
+            hero, price, cost && !agent ? rateCard(planPrices(), r?.plan?.founding) : null,
             el('div', { class: 'rp-card' }, [el('h3', { text: agent ? 'Your account' : 'Your rigs' }), ...plan.rows.map((x) => {
                 const d = planDays(x.rig);
                 return el('div', { class: 'rp-ev rp-rig' }, [rigSlot('rp-ic', x.rig, 30),

@@ -707,19 +707,19 @@ export const HELP_TOPICS = [
         short: 'Add a rig, change its name, hide it. Add, edit, move or remove a vehicle.',
         steps: [
             'Tap Menu, then Rigs & vehicles.',
-            'Tap ✏️ on a rig to change its name, lorry colour or bill prefix.',
+            'Tap Edit on a rig to change its name, lorry colour or bill prefix, or to hide it.',
             'Tap Add rig for a new rig.',
             'Tap a rig, then Add vehicle / machine.'
         ],
         more: [
             'A new rig gets its own bill numbers and its own plan: an extra charge later, free now. Vehicles need no plan.',
-            'Not using a rig? Tap Hide a rig under the list and choose it. Its bills stay. Hidden rigs → Show again brings it back.',
-            'Days you paid for on that rig go to another rig of yours. Show again brings back what is left.',
+            'Not using a rig? Tap Edit on it, then Hide this rig. Its bills stay. Hidden rigs are below on the same page, Show again brings one back.',
+            'Days you paid for on that rig go to another rig of yours. Show again brings back what is left. Hiding or showing a rig never adds days.',
             'On a vehicle, ✏️ changes it. Which rig is it with? moves it. Remove this vehicle takes it out.',
             'A support lorry gets the colour of its rig. A compressor has six colours.'
         ],
-        example: 'Rig 2 is sold: open Rigs & vehicles, Hide a rig, Rig 2. Its old bills are still in Bills, and no new bill goes on it.',
-        ui: ['Rigs & vehicles', 'Add rig', 'Add vehicle / machine', 'Lorry colour', 'Compressor colour', 'Hide a rig', 'Hide this rig', 'Hidden rigs', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
+        example: 'Rig 2 is sold: open Rigs & vehicles, Edit on Rig 2, Hide this rig. Its old bills are still in Bills, and no new bill goes on it.',
+        ui: ['Rigs & vehicles', 'Add rig', 'Add vehicle / machine', 'Lorry colour', 'Compressor colour', 'Hide this rig', 'Show again', 'Which rig is it with?', 'Remove this vehicle'],
         go: 'vehicles', words: 'rig lorry vehicle add rename name change hide remove delete move second rig 2 plan charge colour color picture'
     },
     {
