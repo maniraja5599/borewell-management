@@ -94,7 +94,8 @@ export default defineConfig({
             input: {
                 main: resolve(import.meta.dirname, 'index.html'),
                 dashboard: resolve(import.meta.dirname, 'dashboard.html'),
-                admin: resolve(import.meta.dirname, 'admin.html')
+                admin: resolve(import.meta.dirname, 'admin.html'),
+                book: resolve(import.meta.dirname, 'b/index.html') // customers ask for a bore: drillrig.in/b/?name-of-the-business
             }
         }
     },

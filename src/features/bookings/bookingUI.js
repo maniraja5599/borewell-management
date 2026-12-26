@@ -13,6 +13,7 @@ import { art, bookRow, callBtn, card, chips, inr, liveSheet, rigName, rigPic, wi
 import { openAdvance, openBookingForm, openCancel, openDayChange, openRigChoice } from './bookingForms.js';
 import { calendarPart } from './bookingCalendar.js';
 import { billBooking } from './bookingBill.js';
+import { linkRow, mapUrl, refreshRequests, requestsLine, requestsPart } from './bookLink.js';
 
 const STEP = 60; // rows drawn at once
 
@@ -89,10 +90,12 @@ export function openBookings(app, { view = 'list', day = '' } = {}) {
         topBox.replaceChildren(...[
             viewOnlyLine(),
             canBook() ? wide('+ New booking', () => book(st.view === 'cal' && st.day >= today ? { date: st.day } : {}), { cls: 'is-pri', id: 'bkNew' }) : null,
+            ...(st.view === 'list' ? requestsPart(app) : []),
             seg('bkView', [{ key: 'list', label: 'List' }, { key: 'cal', label: 'Calendar' }], st.view, (k) => { st.view = k; draw(); }),
             rigs.length > 1 && (st.view === 'list' || st.mode === 'month') ? rigPick('bkRigFilter', [{ key: '', label: 'All rigs' }, ...rigs.map((r) => ({ key: r.id, label: r.name }))], st.rig, (k) => { st.rig = k; draw(); }, { list: true }) : null,
             st.view === 'list' && (d.billed.length || d.off.length) ? chips('Which bookings?', [{ key: 'coming', label: `Coming ${d.coming.length}` }, ...(d.billed.length ? [{ key: 'billed', label: `Bill made ${d.billed.length}` }] : []), ...(d.off.length ? [{ key: 'off', label: `Cancelled ${d.off.length}${kept ? `, ${kept} kept` : ''}` }] : [])], st.tab, (k) => { st.tab = k; st.max = STEP; draw(); }) : null,
-            st.view === 'list' && d.all.length >= 8 ? find : null
+            st.view === 'list' && d.all.length >= 8 ? find : null,
+            st.view === 'list' ? linkRow(app) : null
         ].filter(Boolean));
         sheet.setSub(bookingsSub(app));
         if (st.view === 'list') drawList();
@@ -100,6 +103,7 @@ export function openBookings(app, { view = 'list', day = '' } = {}) {
     }
     sheet.body.replaceChildren(topBox, listBox);
     draw();
+    refreshRequests(app, 20000, { always: true });
     return sheet;
 }
 
@@ -135,7 +139,8 @@ export function openBooking(app, id) {
                 bookRigs().length > 1 || b.rigId ? row(rigPic(b.rigId || ''), rigName(b.rigId) || (b.rigId ? 'Another rig' : 'Rig'), b.rigId ? (bookRigs().length > 1 ? 'Goes to this bore' : '') : 'Not chosen yet', open && may && bookRigs().length > 1 ? act(b.rigId ? 'Change' : 'Choose rig', () => openRigChoice(app, id), 'bkChooseRig') : null) : null,
                 row(art('hand-coins', 38), pays.length ? `Advance ${inr(got)}` : 'Advance', payLine, open && may ? act('+ Advance', () => openAdvance(app, id), 'bkAddAdvance') : null),
                 b.agent ? row(art('handshake', 38), b.agent.name, ['Agent', showMobile(b.agent.phone)].filter(Boolean).join(', '), b.phone ? callBtn({ agent: b.agent }) : null) : null,
-                b.phone || b.place || b.agent?.phone ? row(art('phone-user', 38), b.phone ? showMobile(b.phone) : b.place || 'No mobile', b.phone ? b.place : '', callBtn(b)) : null
+                b.phone || b.place || b.agent?.phone ? row(art('phone-user', 38), b.phone ? showMobile(b.phone) : b.place || 'No mobile', b.phone ? b.place : '', callBtn(b)) : null,
+                b.loc ? row(art('map-pin', 38), 'Place on the map', 'The customer sent it', el('a', { class: 'bk-act is-a', id: 'bkMap', href: mapUrl(b.loc), target: '_blank', rel: 'noopener', text: 'Open' })) : null
             ].filter(Boolean), 'is-list'),
             ...(may && open ? [
                 wide('Make the bill', () => billBooking(app, id, () => sheet.close()), { cls: 'is-pri', id: 'bkBill' }),
@@ -173,15 +178,17 @@ export function nextBoresCard(app) {
     if (!seesBookings()) return null;
     const today = todayYmd();
     const { groups, total } = nextBores(readBookings(), today, hasBillFor(app), 5);
-    if (!total && isViewer()) return null;
+    const asked = requestsLine(app, (a) => openBookings(a));
+    if (!total && !asked && isViewer()) return null;
     const plus = canBook() ? el('button', { type: 'button', class: 'bk-act', id: 'homeBook', text: '+ Booking', onclick: () => openBookingForm(app) }) : null;
     const multi = bookRigs().length > 1;
     paintIcons(); // Home itself has no line icons, so nobody else draws the call picture
     const next = total && !groups.length ? comingGroups(readBookings(), today, hasBillFor(app)).find((g) => g.day) : null;
     return {
-        busy: total > 0,
+        busy: total > 0 || Boolean(asked),
         el: el('div', { class: 'hm-card bk bk-home' }, [
             el('div', { class: 'bk-home-top' }, [el('strong', { text: 'Next bores' }), plus]),
+            asked,
             ...groups.flatMap((g) => [el('div', { class: `bk-home-day${g.late ? ' is-late' : ''}`, text: `${dayHead(g.day, today)}${g.late ? ', not billed yet' : ''}` }), ...g.list.map((b) => bookRow(app, b, { onOpen: (x) => openBooking(app, x.id), multi }))]),
             groups.length ? null : el('p', { class: 'bk-home-none', text: next ? `Nothing today or tomorrow. Next: ${next.list.map(titleOf)[0]}, ${dayText(next.day, today)}.` : total ? `${total} without a day.` : 'Write a booking when a customer calls. The bill takes everything from it.' }),
             total ? el('button', { type: 'button', class: 'bk-home-all', id: 'homeBookAll', text: `See all ${total}`, onclick: () => openBookings(app) }) : null

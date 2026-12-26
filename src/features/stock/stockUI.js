@@ -20,6 +20,7 @@ import { ourPipe } from '../../core/hired.js';
 import { stockSummary, pipesUsed, lowStock, makeStockEntry, buyMarks, stockSettings, stockUsage, STOCK_TYPES } from './stockMath.js';
 import { initCasingMode } from './casingMode.js';
 import { initBillStockLines } from './billStockLine.js';
+import { initBillStockHint } from './billStockHint.js';
 import { fiveStock, fiveIsLow, lowFive, showsFive, NAME5 } from './pipe5.js';
 
 export const readStock = () => storage.getList(STORAGE_KEYS.stock) || [];
@@ -40,6 +41,7 @@ const summaryFor = (app, rigId) => stockSummary({ entries: readStock(), bills: a
 export function initStockUI(app) {
     initCasingMode(app);
     initBillStockLines(app, { readStock, names }); // "Stock 340 → 280 ft" under the casing cards
+    initBillStockHint(app, { names }); // "How many pipes are left?" for people who never counted
     // After a final bill is saved: warn when that rig's casing stock is low or negative.
     const origSaveBill = app.saveCurrentBillToHistory?.bind(app);
     if (!origSaveBill) return;

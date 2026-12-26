@@ -8,6 +8,8 @@ export const readBookings = () => (storage.getList(STORAGE_KEYS.bookings) || [])
 export const findBooking = (id) => readBookings().find((b) => b.id === id) || null;
 /** Make and change bookings: whoever makes bills. The server says the same (SQL 0068). */
 export const canBook = () => !isViewer() && (isOwnerOrLocal() || can('bills'));
+/** Requests from the own booking link: the owner, and office staff who make bills (SQL 0073 says the same). */
+export const seesRequests = () => getRole() === 'owner' || (getRole() === 'office' && can('bills'));
 export const seesBookings = () => canBook() || canSeeBills();
 export const meNow = () => currentUser() || { id: 'local', name: 'Me' };
 

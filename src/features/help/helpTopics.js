@@ -231,6 +231,7 @@ export const HELP_TOPICS = [
             'Final bills take the pipes out by themselves.'
         ],
         more: [
+            'Never counted? New Bill asks once under the casing pipes: How many pipes are left? Type it there. Not now hides it for 10 bills.',
             'No pipes yet? Tap No pipes on the rig now. Count again later saves the difference.',
             '5" pipes have their own row when you drill 4.75" bores. Quotations and Drilling only do not take pipes out.',
             'Other items (End cap, MS pipe …): Add purchase › Other items. Collar and welding are work: never counted.',
@@ -478,6 +479,29 @@ export const HELP_TOPICS = [
         example: 'Gopal, Tiruppur, Thursday, Rig 2, advance ₹10,000. On Thursday: Make the bill, 520 ft, Save.',
         ui: ['Bookings', '+ New booking', '+ Booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'What to show', 'See the full day', 'Cancel booking', 'Send the day on WhatsApp'],
         go: 'page:Bookings', words: 'booking book calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami nalla neram gowri panchangam star nakshatra tithi keel nokku amavasai pournami festival'
+    },
+    {
+        id: 'booking-link', group: 'bill', icon: 'booking', title: 'Your booking link',
+        short: 'Customers send you their name, number and place. You call them.',
+        steps: [
+            'Menu › Bookings › Your booking link.',
+            'Tap Make my link. Only the owner can make it, once.',
+            'Tap Send on WhatsApp, or Save the QR for the lorry and print it.',
+            'When a customer asks, you get a phone message. Bookings shows it on top under Requests.',
+            'Call them. Then tap Accept, choose the day and the rig, and save. Or tap No.'
+        ],
+        more: [
+            'The customer needs no app and no sign-in, and sees no price.',
+            'Customers never see your bills, your calendar or another customer.',
+            'All rigs full? Switch off Take requests. The page then asks customers to call you.',
+            'Print the QR on every bill puts it at the bottom of your bills. It is off until you switch it on.',
+            'Somebody sends junk? Tap No, then No, and block this number.',
+            'The phone message comes when Needs your OK is on in Menu › Phone alerts.',
+            'The link never changes, also when you change the company name.'
+        ],
+        example: 'Kumar scans the QR on your lorry in Perundurai and sends: new bore, this month. You call, and tap Accept.',
+        ui: ['Bookings', 'Your booking link', 'Make my link', 'Send on WhatsApp', 'Save the QR for the lorry', 'Print the QR on every bill', 'Take requests', 'Accept'],
+        go: 'page:Bookings', words: 'booking link qr code customer online request enquiry lead website lorry scan share block spam'
     },
     {
         id: 'price', group: 'bill', icon: 'price', title: 'A customer calls: total for each depth',

@@ -94,3 +94,19 @@ describe('the once-a-day message', () => {
         expect(dailyMessage(null, null, today)).toBeNull();
     });
 });
+
+describe('a customer asked for a bore on the own link (SQL 0073)', () => {
+    const d = { name: 'Kumar', village: 'Perundurai', job: 'new', when: 'month', phone: '9876543210' };
+    it('who, where, what, when; never the mobile number; opens Bookings', () => {
+        const m = alertMessage('request', d);
+        expect(m).toMatchObject({ title: 'New request: Kumar, Perundurai', body: 'New bore, this month. From your link.', url: './?reminders=1&card=bookings', pic: 'booking' });
+        expect(JSON.stringify(m)).not.toMatch(/98765/);
+        expect(alertMessage('request', { ...d, job: 'rebore', when: 'x' }).body).toBe('Re-bore, only asking. From your link.');
+    });
+    it('three come one by one, more as one', () => {
+        const rows = (n) => Array.from({ length: n }, (_, i) => ({ kind: 'request', data: { ...d, name: `P${i}` } }));
+        expect(joinAlerts(rows(3))).toHaveLength(3);
+        const [one, ...rest] = joinAlerts(rows(5));
+        expect(rest).toEqual([]); expect(one.many).toMatchObject({ title: '5 new requests', body: 'P0, P1, P2, P3, P4' });
+    });
+});

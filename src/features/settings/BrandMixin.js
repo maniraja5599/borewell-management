@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { drawUpiQr } from './upiQr.js';
+import { paintBillQr } from '../bookings/bookLink.js';
 import { paintLook } from '../bill/billLook.js';
 import { openLogoCropper } from './logoCropper.js';
 
@@ -232,6 +233,8 @@ export class BrandMixin {
         } else {
             upiBox.style.display = 'none';
         }
+
+        paintBillQr(b); // the QR of the own booking link, when the owner wants it on the bill
 
         const hasLogo = Boolean(b.logoDataUrl);
         // Bill paper: the letterhead keeps the logo's own shape, and is centred when there is none.

@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.134.0",
+        "date": "2026-12-26",
+        "headline": "Customers can ask you for a bore",
+        "items": [
+            {
+                "icon": "qr-code",
+                "title": "Your booking link",
+                "text": "Menu, Bookings: send your link or QR. The customer sends name, number and village. You call."
+            },
+            {
+                "icon": "package",
+                "title": "Stock from the bill",
+                "text": "New Bill reminds you once to count the pipes. After that each bill takes them off the stock."
+            }
+        ]
+    },
+    {
         "version": "2.133.0",
         "date": "2026-12-26",
         "headline": "The full Tamil calendar",

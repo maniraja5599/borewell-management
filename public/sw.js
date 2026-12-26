@@ -159,6 +159,7 @@ self.addEventListener('fetch', (event) => {
   if (!isSameOrigin && !CDN_HOSTS.includes(url.hostname)) return;
   // Vite dev server files: never cache. The version check asks the server itself (a copy of each check piled up).
   if (isSameOrigin && /\/@vite|\/src\/|\/node_modules\/|\/version\.json$/.test(url.pathname)) return;
+  if (isSameOrigin && /\/b\/(index\.html)?$/.test(url.pathname)) return; // the customers' page (b/index.html) needs the internet anyway: never kept
   if (isSameOrigin && (event.request.mode === 'navigate' || isPageUrl(url))) { openPage(event, url); return; }
   if (isFixedFile(url)) { event.respondWith(fixedFile(url.href)); return; }
   // Pictures and the list of fonts: the copy on the phone at once, a newer one for next time. Asking the server

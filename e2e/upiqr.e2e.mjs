@@ -37,9 +37,9 @@ for (const [name, width, height, touch] of SIZES.filter((x) => !only || String(x
         await app(() => { const s = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }; s('crmCustName', 'Krishna'); s('crmCustPhone', '9876543210'); s('crmCustVillage', 'Rasipuram'); document.getElementById('saveCrmCustomerBtn').click(); }); await wait(600);
         await app(() => { const s = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }; s('totalDepth', '400'); }); await wait(600);
         if (width >= 1200) {
-            const live = await read('#deskBillPanel canvas');
+            const live = await read('#deskBillPanel .rcpt-qr-canvas');
             check(`${name}: Live bill on the right has the QR`, ok(live), why(live));
-            await app(() => document.querySelector('#deskBillPanel canvas').scrollIntoView({ block: 'center' })); await wait(200);
+            await app(() => document.querySelector('#deskBillPanel .rcpt-qr-canvas').scrollIntoView({ block: 'center' })); await wait(200);
             await p.screenshot({ path: `${OUT}/live-${width}.png` });
         }
         await app(() => document.getElementById('openBillPreviewBtn').click()); await wait(900);

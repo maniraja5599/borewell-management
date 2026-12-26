@@ -58,6 +58,7 @@ export function makeBooking(input, { existing = null, by = null, now = new Date(
         feet: whole(input.feet, 5000), job: input.job === 'rebore' ? 'rebore' : 'new', dia: DIAS.includes(input.dia) ? input.dia : '6.5"',
         date, updatedAt: at
     };
+    if (Number.isFinite(input.loc?.lat) && Number.isFinite(input.loc?.lng)) b.loc = { lat: input.loc.lat, lng: input.loc.lng }; // the customer sent it with the request
     if (input.customerId) b.customerId = String(input.customerId); else delete b.customerId;
     if (agent) b.agent = agent; else delete b.agent;
     if (input.rigId) b.rigId = String(input.rigId); else delete b.rigId;

@@ -170,7 +170,8 @@ export function openBookingForm(app, { booking = null, date = '', rigId = '', fe
         const exact = st.customerId ? null : (app.customers || []).find((c) => clean ? cleanMobile(c.phone) === clean && same(c) : false);
         const made = makeBooking({
             name: nameIn.value, phone: clean, village: villageIn.value, place: placeIn.value, feet: feetIn.value, job: st.job, dia: st.dia, date: st.date, rigId: st.rigId,
-            customerId: st.customerId || exact?.id || '', agent: st.agent
+            customerId: st.customerId || exact?.id || '', agent: st.agent,
+            loc: customer?.loc || null
         }, { existing: booking ? findBooking(booking.id) || booking : null, by: currentUser() });
         if (made.error) { sheet.say(made.error); nameIn.focus(); return; }
         let b = made.booking;

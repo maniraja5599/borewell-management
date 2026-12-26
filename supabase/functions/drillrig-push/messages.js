@@ -118,6 +118,11 @@ export function alertMessage(kind, d = {}, a = null) {
         const details = d.what === 'details';
         return { title: cut(details ? `${d.by || 'Staff'} sent the details` : `${d.by || 'Staff'}: something is wrong`, 70), body: details ? 'Check once, then it is saved.' : cut(d.text || 'Open DrillRig to see it.', 180), url: './?reminders=1', tag: `staff-${d.what}-${d.by}`, pic: details ? 'file-text' : 'headphones', acts: open(details ? 'Check' : 'Read') };
     }
+    // A customer asked for a bore on the business's own link (SQL 0073). Never the mobile number.
+    if (kind === 'request') {
+        const when = { week: 'this week', month: 'this month' }[d.when] || 'only asking';
+        return { title: cut(`New request: ${[d.name, d.village].filter(Boolean).join(', ')}`, 70), body: `${d.job === 'rebore' ? 'Re-bore' : 'New bore'}, ${when}. From your link.`, url: './?reminders=1&card=bookings', tag: `request-${d.name}-${d.village}`, pic: 'booking', acts: open('Open') };
+    }
     if (kind.startsWith('adm_')) return adminMessage(kind, d);
     if (kind === 'tester') return { title: 'Your Play Store app is ready', body: 'Tap here to install it. It takes 1 minute.', url: './?playapp=1', tag: 'play-app', pic: 'play-store', acts: open('Install') };
     if (kind === 'store') return { title: 'DrillRig is on Play Store', body: 'Tap here to install it. All your bills are already there.', url: './?playapp=1', tag: 'play-app', pic: 'play-store', acts: open('Install') };
@@ -167,7 +172,7 @@ const MANY_PIC = { bill: 'receipt', paid: 'coins', joined: 'users' };
 /** Many of one kind at once (a phone that was offline all day): one message, not ten. Asks and answers never join. */
 export function joinAlerts(rows, max = 3) {
     const out = [];
-    for (const kind of ['ask', 'answer', 'staff', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped', 'adm_fest']) {
+    for (const kind of ['ask', 'answer', 'staff', 'request', 'bill', 'paid', 'joined', 'tester', 'store', 'day', 'today', 'refer', 'notice', 'ticket', 'ticket_answer', 'adm_pay', 'adm_user', 'adm_first', 'adm_error', 'adm_tester', 'adm_bill', 'adm_stopped', 'adm_fest']) {
         const list = rows.filter((r) => r.kind === kind);
         if (!list.length) continue;
         if (kind.startsWith('adm_')) {
@@ -177,6 +182,7 @@ export function joinAlerts(rows, max = 3) {
             continue;
         }
         if (kind === 'ask' || kind === 'answer' || kind === 'staff' || kind === 'refer' || kind === 'notice' || kind.startsWith('ticket') || list.length <= max) { out.push(...list); continue; }
+        if (kind === 'request') { out.push({ kind, many: { title: `${list.length} new requests`, body: cut([...new Set(list.map((r) => r.data.name).filter(Boolean))].join(', '), 180), url: './?reminders=1&card=bookings', tag: 'many-request', pic: 'booking', acts: open('Open') } }); continue; }
         const sum = list.reduce((t, r) => t + (Number(kind === 'paid' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');
         out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills, ${rupee(sum)}` : kind === 'paid' ? `Got ${rupee(sum)}, ${list.length} payments` : `${list.length} people joined`, body: cut(people, 180), url: './', tag: `many-${kind}`, pic: MANY_PIC[kind] || 'bell' } });
