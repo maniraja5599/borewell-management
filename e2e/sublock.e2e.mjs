@@ -2,8 +2,8 @@
 // with two rigs. Access comes from the phone's saved copy (cloud traffic is blocked).
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/sublock.e2e.mjs                             (in another)
-// A: every rig ended → no new bills, premium features locked, old bills and payments still work.
-// B: only one rig ended → only that rig stops new bills; premium features stay.
+// A: every rig ended → the owner still makes bills of the first rig (phone only), all else locked; the second rig and staff make none.
+// B: only one rig ended → premium features stay; the first rig bills on the phone only, another rig stops.
 // C: renewed → everything opens again.
 // P: Menu → plan card only while a rig needs renewal (red, Renew); else profile chip "Plan: N rigs" → sheet; archived rigs not counted.
 import { startHarness, wait, BASE } from './harness.mjs';
@@ -104,8 +104,8 @@ await step('A1 locks paid features (reports, P&L, workers, stock, expenses, agen
 await step('A2 bill screen banner says what is locked, with a Renew button (owner)', async () => {
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await wait(300);
     const s = await state();
-    check('A2 banner: "Subscription ended", old bills work, entries/reports locked, Renew via WhatsApp',
-        /Subscription ended/.test(s.banner) && /Old bills, dues and payments still work/.test(s.banner) && /reports/.test(s.banner) && s.renew, s.banner);
+    check('A2 banner: bills free, only on this phone; the rest locked; Renew via WhatsApp',
+        /plan has ended.*Bills are still free.*only on this phone until you renew.*Reports.*bookings are locked/i.test(s.banner) && s.renew, s.banner);
     await p.screenshot({ path: `${OUT}/a2_banner.png` });
 });
 
@@ -115,9 +115,22 @@ await step('A3 the quick menu has no locked page', async () => {
     check('A3b no Expenses in the bottom bar', await app(() => !document.querySelector('.b-nav-item[data-tab="tab-expenses"]').getClientRects().length));
 });
 
-await step('A4 a new bill is refused with a clear message; nothing saved', async () => {
+await step('A4 the owner still makes a bill on the first rig', async () => {
     const r = await tryNewBill();
-    check('A4 save refused: 0 bills added, toast "subscription ended — renew"', r.added === 0 && r.toasts.some((t) => /subscription ended/i.test(t) && /renew/i.test(t)), r);
+    check('A4 saved on the phone, no refusal', r.added === 1 && !r.toasts.some((t) => /ended|is locked/i.test(t)), r);
+    await app(() => { const a = window.boreBillApp; a.history = a.history.filter((x) => x.id === 'old1'); a.saveToStorage('borebill_history', a.history); });
+});
+await step('A4b not on the second rig, and not by staff', async () => {
+    await setAccess(false, false, R2);
+    const two = await tryNewBill();
+    check('A4b the second rig: refused', two.added === 0 && two.toasts.some((t) => /subscription ended/i.test(t)), two);
+    await setAccess(false, false, R1);
+    await app(() => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.role = 'manager'; localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); });
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    await app(() => { const a = window.boreBillApp; window.__toasts = []; const o = a.showToast.bind(a); a.showToast = (m) => { window.__toasts.push(String(m)); return o(m); }; });
+    const staff = await tryNewBill(); const b = (await state()).banner;
+    check('A4c a manager: refused, "Ask the owner to renew"', staff.added === 0 && /Ask the owner to renew/.test(b) && !/still free/.test(b), { staff, b });
+    await setAccess(false, false, R1);
 });
 
 await step('A5 old bills still open and take a payment', async () => {
@@ -146,7 +159,7 @@ await step('A7 reports page shows "Reports are locked"', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
 });
 
-await step('A8 a new customer is refused; nothing saved', async () => {
+await step('A8 a new customer for the free bill saves', async () => {
     await setAccess(false, false);
     await app(() => window.boreBillApp.openCustomerPopupModal({ fromBill: false })); await wait(400);
     const before = await app(() => (window.boreBillApp.customers || []).length);
@@ -156,7 +169,13 @@ await step('A8 a new customer is refused; nothing saved', async () => {
     await clickId('saveCrmCustomerBtn'); await wait(500);
     const r = await app((n) => ({ added: (window.boreBillApp.customers || []).length - n, toasts: window.__toasts.slice() }), before);
     await app(() => window.boreBillApp.closeCustomerPopupModal?.());
-    check('A8 Add customer refused: 0 added, toast "locked — renew"', r.added === 0 && r.toasts.some((t) => /locked/.test(t) && /Renew/.test(t)), r);
+    check('A8 Add customer: saved, no lock', r.added === 1 && !r.toasts.some((t) => /locked/.test(t)), r);
+});
+
+await step('A9 a new booking is refused', async () => {
+    await app(() => { window.__toasts = []; window.boreBillApp.openBookingForm(); }); await wait(300);
+    const r = await app(() => ({ open: !!document.getElementById('bkName'), t: window.__toasts.slice() }));
+    check('A9 no booking form, "New booking is locked"', !r.open && r.t.some((t) => /New booking is locked/.test(t)), r);
 });
 
 // ---------------------------------------------------------------- B: only Rig 1 ended
@@ -175,10 +194,13 @@ await step('P1 Menu plan card: 2 rigs, Rig 1 ended with Renew, Rig 2 free', asyn
     await p.screenshot({ path: `${OUT}/p1_plan_ended.png` });
 });
 
-await step('B2 on the ended rig: banner for that rig, new bill refused', async () => {
+await step('B2 the first rig ended, the second active: bills of the first stay on this phone', async () => {
     const s = await state();
     const r = await tryNewBill();
-    check('B2 banner names Rig 1; new bill refused', /Rig 1: subscription ended/.test(s.banner) && r.added === 0 && r.toasts.some((t) => /Rig 1: subscription ended/.test(t)), { banner: s.banner, ...r });
+    check('B2 banner names Rig 1 and says phone only; the bill is saved', /Rig 1: the plan has ended.*only on this phone/.test(s.banner) && r.added === 1, { banner: s.banner, ...r });
+    await setAccess(true, false, R2);
+    const two = await tryNewBill(); const b2 = (await state()).banner;
+    check('B2b Rig 2 ended: refused there', /Rig 2: subscription ended/.test(b2) && two.added === 0, { b2, ...two });
 });
 
 await step('B3 on the active rig: no banner, the save is not refused for subscription', async () => {
@@ -194,8 +216,8 @@ await step('C1 renewed: everything opens again', async () => {
     await setAccess(true, true, R1);
     await app(() => { window.boreBillApp.openCustomerPopupModal({ fromBill: false }); }); await wait(400);
     const before = await app(() => (window.boreBillApp.customers || []).length);
-    await typeInto('crmCustName', 'Palani');
-    await typeInto('crmCustPhone', '9876501234');
+    await typeInto('crmCustName', 'Kannan');
+    await typeInto('crmCustPhone', '9876501299');
     await typeInto('crmCustVillage', 'Namakkal');
     await clickId('saveCrmCustomerBtn'); await wait(500);
     const added = await app((n) => (window.boreBillApp.customers || []).length - n, before);

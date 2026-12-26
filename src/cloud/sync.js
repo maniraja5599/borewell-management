@@ -589,7 +589,7 @@ async function claimNumberBeforeSave() {
     if (!input) return;
     const docType = app.state?.docType === 'QUOTATION' ? 'QUOTATION' : 'INVOICE';
     const rig = getCurrentRig();
-    if (rig && !canCreateBill()) return; // the save is refused by the subscription guard
+    if (rig && (!canCreateBill() || !rig.active)) return; // refused, or the plan has ended: the phone counts by itself
     const prefix = rigPrefix(app.brand?.billPrefix);
     const re = docNoRegex(prefix, docType === 'INVOICE');
     const current = input.value.trim();

@@ -24,6 +24,7 @@ const saved = [];
 const decided = [];
 const addedCalls = [];
 const liveCalls = [];
+const collCalls = [];
 const DAYS14 = [...Array(14)].map((_, i) => new Date(now + 5.5 * 36e5 - (13 - i) * 864e5).toISOString().slice(0, 10));
 const person = (id, business, name, o) => ({ user_id: id, business, name, email: `${id}@example.com`, phone: '98765000' + id.slice(1).padStart(2, '0'), company_id: COMPANY.id, role: 'owner', created_at: iso(-60), last_at: iso(-0.01), today: false, days7: 0, days30: 0, min1: 0, min7: 0, min30: 0, opens1: 0, bills1: 0, bills7: 0, bills30: 0, bills: 0, opened_as: 'play', os: 'android', version: '2.109.0', ...o });
 const MOCK = {
@@ -85,6 +86,12 @@ const MOCK = {
     ],
     drillrig_admin_bank: { made_at: iso(-3), seen_at: new Date().toISOString(), fee: true, open: [{ utr: '434512345670', paise: 124900, payer: 'SELVAM K', at: iso(0), sure: true, fits: [
         { id: 'o1', company_id: COMPANY.id, business: 'Raju Borewells', paise: 124863, months: 12, rigs: 1, at: iso(0) }, { id: 'o2', company_id: COMPANY.id, business: 'Vel Borewells', paise: 124811, months: 12, rigs: 1, at: iso(0) }] }] },
+    drillrig_admin_collection: { today: '2026-12-26', month: '2026-12-01', first: '2025-12-01', paise: 773763, n: 5, days: [
+        { day: '2026-12-26', paise: 249763, n: 2, open: 124900, check: null, rows: [
+            { id: 11, company_id: COMPANY.id, business: 'Raju Borewells', paise: 124863, at: '2026-12-26T12:02:00Z', utr: '434512345671', payer: 'RAJU K', how: 'auto', months: 12 },
+            { id: 12, company_id: COMPANY.id, business: 'Kaveri Amman Borewells and Company', paise: 124900, at: '2026-12-26T04:10:00Z', utr: '434512345672', payer: null, how: 'hand', months: 12 }] },
+        { day: '2026-12-25', paise: 399100, n: 2, open: 0, check: { paise: 249900, n: 1, at: '2026-12-25T15:00:00Z' }, rows: [] },
+        { day: '2026-12-24', paise: 124900, n: 1, open: 0, check: { paise: 124900, n: 1, at: '2026-12-24T15:00:00Z' }, rows: [] }] },
     drillrig_admin_bank_pick: { ok: true }, drillrig_admin_bank_key: 'SECRETKEY',
     drillrig_admin_payments: [
         { id: 7, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }, { id: 'r2', name: 'Rig 2', paid_until: null }],
@@ -126,6 +133,8 @@ p.on('request', (r) => {
         if (slowRpc && m[1] === slowRpc) { slowRpc = ''; setTimeout(() => r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(MOCK[m[1]]) }), 1000); return; }
         if (m[1] === 'drillrig_admin_save_coupon') { const body = JSON.parse(r.postData() || '{}'); saved.push(body.p); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...body.p, code: String(body.p.code).toUpperCase() }) }); }
         if (m[1] === 'drillrig_admin_confirm_payment') { decided.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, rigs: 2 }) }); }
+        if (/^drillrig_admin_collection/.test(m[1])) collCalls.push([m[1].slice(25), JSON.parse(r.postData() || '{}')]);
+        if (m[1] === 'drillrig_admin_collection_check') return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
         if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
         if (m[1] === 'drillrig_admin_ticket_answer' || m[1] === 'drillrig_admin_ticket_state') tickCalls.push([m[1], JSON.parse(r.postData() || '{}')]);
         if (m[1] === 'drillrig_admin_notice_send' || m[1] === 'drillrig_admin_notice_stop') { noticeCalls.push([m[1].slice(-4), JSON.parse(r.postData() || '{}')]); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 3, told: 2 }) }); }
@@ -314,6 +323,22 @@ await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm �
 check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
 check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10 ₹242, Their balance ₹300/.test(pt.t), pt.t.slice(0, 900));
 await shot('phone-tab-payments');
+// The money of each day (0072): the month, the days, one day, Checked, the month before.
+const cl = () => app(() => ({ t: document.querySelector('.cl-card').innerText, wide: document.documentElement.scrollWidth - innerWidth, next: document.querySelector('[aria-label="Next month"]').disabled }));
+const c1 = await cl();
+check('collection: month, days, what is left to check', /Collection\s*2 days to check/.test(c1.t) && /December 2026\s*₹7,737\.63\s*5 payments/.test(c1.t) && /Today\s*2 payments, and ₹1,249\.00 not known whose\s*₹2,497\.63\s*To check/.test(c1.t) && /25 Dec\s*2 payments\s*₹3,991\.00\s*Changed/.test(c1.t) && /24 Dec\s*1 payment\s*₹1,249\.00\s*Checked/.test(c1.t) && c1.next && c1.wide <= 1, c1);
+await app(() => document.querySelector('.cl-card').scrollIntoView()); await wait(200); await p.screenshot({ path: `${OUT}/collection.png` });
+await app(() => document.querySelectorAll('.cl-day')[1].click()); await wait(300);
+check('collection: a changed day says what was checked', /You checked ₹2,499\.00 \(1 payment\)\. It is ₹3,991\.00 now/.test(await app(() => document.querySelector('dialog[open]').innerText)));
+await app(() => document.querySelector('dialog.sheet[open]').close()); await wait(250);
+await app(() => document.querySelector('.cl-day').click()); await wait(300);
+const cd = await app(() => ({ t: document.querySelector('dialog[open]').innerText, over: [...document.querySelectorAll('dialog[open] .pay-row')].some((x) => x.scrollWidth > x.clientWidth + 1) }));
+check('collection: who, how, when', /Raju Borewells\s*₹1,248\.63/.test(cd.t) && /5:32 pm/i.test(cd.t) && /Found by itself/.test(cd.t) && /You confirmed the UTR/.test(cd.t) && /434512345672/.test(cd.t) && !cd.over, cd);
+await p.screenshot({ path: `${OUT}/collection-day.png` });
+await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /^Checked:/.test(b.textContent)).click()); await wait(500);
+check('collection: Checked sends the day and its sum, then closes', JSON.stringify(collCalls.filter((x) => x[0] === '_check')) === '[["_check",{"p_day":"2026-12-26","p_paise":249763,"p_ok":true}]]' && !(await app(() => !!document.querySelector('dialog[open]'))), collCalls);
+await app(() => document.querySelector('[aria-label="Month before"]').click()); await wait(500);
+check('collection: the month before is asked', collCalls.at(-1)[1].p_month === '2026-11-01', collCalls.at(-1));
 // Money by itself (0070): the card, "whose is it?", and the script.
 check('bank: working, one payment nobody was found for', /Money by itself\s*Working/.test(pt.t) && /₹1,249\.00: whose is it\?\s*SELVAM K/.test(pt.t) && /manirajacanara@ybl/.test(pt.t), pt.t.slice(0, 900));
 await app(() => document.querySelector('.bk-whose').click()); await wait(300);

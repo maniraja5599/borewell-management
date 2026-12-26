@@ -138,6 +138,14 @@ await step('three rigs: rig, calendar, Tamil date', async () => {
     await tap('#bkTamil'); await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].at(-1).querySelector('[data-key="tamil"]'); if (s.getAttribute('aria-checked') !== 'true') s.click(); }); await wait(200); await tap('Done');
     const tm = await top();
     check('R5 the Tamil date, Rahu Kalam', /Chithirai|Vaikasi|Aani|Aadi|Aavani|Purattasi|Aippasi|Karthigai|Margazhi|Thai|Maasi|Panguni/.test(tm) && /Rahu Kalam/.test(tm), tm);
+    check('R5a good times and the times to leave out', /Nalla Neram.*Gowri Nalla Neram.*Rahu Kalam.*Yamagandam/.test(tm), tm);
+    await tap('See the full day'); const leaf = await top(); const d1 = await app(() => [...document.querySelectorAll('.bk-big')].at(-1).innerText);
+    check('R5b the full day', /year.*Leave out.*Kuligai.*Tithi.*Star.*Chandrashtamam.*Soolam.*Sunrise/.test(leaf), leaf);
+    for (const w of [360, 430]) { await size(w); const x = await popupProblems(`leaf ${w}`); check(`R5c the full day fits ${w}`, !x.length && !(await wide()).length, [x, await wide()]); await shot(`leaf-${w}`); }
+    await app(() => [...document.querySelectorAll('.bk-leaf .bk-arrow')].at(-1).click()); await wait(100);
+    const d2 = await app(() => [...document.querySelectorAll('.bk-big')].at(-1).innerText);
+    check('R5d the arrow goes to the next day', d1 !== d2, [d1, d2]);
+    await tap('#bkLeafBook'); check('R5e book from the full day', Number(await app(() => document.getElementById('bkDate').value.slice(8))) === Number(d2), d2); await tap('.is-close');
     for (const w of [360, 411, 430]) { await size(w); const x = await popupProblems(`month ${w}`); check(`R6 fits ${w}`, !x.length && !(await wide()).length, [x, await wide()]); await shot(`month-${w}`); }
     const y = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].at(-1); const f = [...s.querySelectorAll('.bk-cell')].at(-1); f.click(); return f.dataset.day; }); await wait(200);
     await app((d) => [...document.querySelectorAll('.bk-cell')].find((x) => x.dataset.day === d).click(), y); await wait(300);

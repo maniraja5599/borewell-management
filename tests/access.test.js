@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
     setAccessFromServer, clearAccess, getAccess, getCurrentRig, setCurrentRig, canCreateBill,
-    rigPrefix, billOnCurrentRig, isOwnerOrLocal, hasRigs, rigDaysLeft, can, subscriptionEnded, lockedText
+    rigPrefix, billOnCurrentRig, isOwnerOrLocal, hasRigs, rigDaysLeft, can, subscriptionEnded, lockedText, closeEnded, freeBillsOnly
 } from '../src/cloud/access.js';
 import { filterPushable } from '../src/cloud/sync.js';
 import { planPull, indexLocal } from '../src/cloud/syncPlan.js';
@@ -51,11 +51,23 @@ describe('access: subscription ended (0023)', () => {
     it('every rig ended: paid features lock even for the owner; bills (old bills, payments) stay', () => {
         setAccessFromServer(server({ rigs: [{ ...RIG1, active: false }, { ...RIG2, active: false }, { id: 'r3', archived: true, active: true }] }), 'u1');
         expect(subscriptionEnded()).toBe(true);
-        expect(canCreateBill()).toBe(false);
+        expect(canCreateBill()).toBe(true); // free bills of the first rig, on this phone (terms.html)
+        setCurrentRig('r2'); expect(canCreateBill()).toBe(false); setCurrentRig('r1');
         for (const p of ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents']) expect(can(p)).toBe(false);
         expect(can('bills')).toBe(true);
         expect(can('team')).toBe(true);
         expect(lockedText('Workers')).toMatch(/subscription has ended.*Renew/);
+    });
+
+    it('a phone without signal closes 3 days after the last day; the next answer of the server opens it', () => {
+        setAccessFromServer(server({ rigs: [RIG1] }), 'u1'); // valid 10 more days
+        const end = Date.parse(future);
+        closeEnded(end + 2 * 864e5); expect(getAccess().rigs[0].active).toBe(true);
+        closeEnded(end + 4 * 864e5); expect(subscriptionEnded()).toBe(true); expect(can('stock')).toBe(false); expect(freeBillsOnly()).toBe(true);
+        setAccessFromServer(server({ rigs: [RIG1] }), 'u1'); expect(subscriptionEnded()).toBe(false);
+        // heard after the last day by this phone's clock and still active: the clock is wrong, not the plan
+        setAccessFromServer(server({ rigs: [{ ...RIG1, trial_ends_at: past }] }), 'u1');
+        closeEnded(Date.now() + 9 * 864e5); expect(subscriptionEnded()).toBe(false);
     });
 
     it('single-user phones (no cloud) are never locked', () => {
@@ -96,9 +108,14 @@ describe('access: rigs from the server', () => {
         expect(billOnCurrentRig({ rigId: 'r2' })).toBe(true);
     });
 
-    it('an ended subscription blocks new bills on that rig', () => {
-        setAccessFromServer(server({ rigs: [{ ...RIG1, active: false }] }), 'u1');
-        expect(canCreateBill()).toBe(false);
+    it('an ended subscription: the owner still bills on the first rig; staff, a second rig and a hidden rig do not', () => {
+        const ended = [{ ...RIG1, active: false }, { ...RIG2, active: false }];
+        setAccessFromServer(server({ rigs: ended }), 'u1'); expect([canCreateBill(), freeBillsOnly()]).toEqual([true, true]);
+        setCurrentRig('r2'); expect([canCreateBill(), freeBillsOnly()]).toEqual([false, false]);
+        for (const role of ['manager', 'office', 'viewer']) { clearAccess(); setAccessFromServer(server({ role, rigs: ended }), 'u1'); expect([role, canCreateBill()]).toEqual([role, false]); }
+        clearAccess(); setAccessFromServer(server({ rigs: [{ ...RIG1, active: false, archived: true }, { ...RIG2, active: false }] }), 'u1');
+        expect([getCurrentRig().id, canCreateBill()]).toEqual(['r2', true]); // the first rig in use
+        clearAccess(); setAccessFromServer(server(), 'u1'); expect([canCreateBill(), freeBillsOnly()]).toEqual([true, false]);
     });
 
     it('a server before migration 0003 (no rigs) keeps the old behaviour', () => {

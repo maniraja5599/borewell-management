@@ -1,6 +1,6 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { STORAGE_KEYS } from '../../data/storage.js';
-import { subscriptionEnded, lockedText } from '../../cloud/access.js';
+import { subscriptionEnded, canCreateBill, lockedText } from '../../cloud/access.js';
 import { mountQuickAmounts, mountModeChips } from '../payments/payEntry.js';
 
 export class CustomerListeners {
@@ -308,7 +308,7 @@ export class CustomerListeners {
             const editId = document.getElementById('crmEditCustomerId').value;
             const fromBill = document.getElementById('crmPopupFromBill')?.value === 'true';
             // Subscription ended on every rig: no NEW customers (the server refuses them too, 0023). Editing still works.
-            if (!editId && subscriptionEnded()) { this.showToast(lockedText('Adding new customers')); return; }
+            if (!editId && subscriptionEnded() && !canCreateBill()) { this.showToast(lockedText('Adding new customers')); return; }
             const name = (document.getElementById('crmCustName').value || '').trim();
             const selectedCode = document.getElementById('crmCustCountryCode')?.value || this.defaultCountryCode || '+91';
             const rawPhone = (document.getElementById('crmCustPhone').value || '').trim();

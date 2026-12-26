@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.133.0",
+        "date": "2026-12-26",
+        "headline": "The full Tamil calendar",
+        "items": [
+            {
+                "icon": "calendar-days",
+                "title": "Good times under each day",
+                "text": "Bookings, Calendar: tap a day to see Nalla Neram, Gowri, Rahu Kalam and Keel Nokku."
+            },
+            {
+                "icon": "calendar-check",
+                "title": "The full day",
+                "text": "Tap See the full day: star, tithi, Chandrashtamam, Soolam and sunrise. Book from there."
+            }
+        ]
+    },
+    {
         "version": "2.132.0",
         "date": "2026-12-25",
         "headline": "Today's bores on your phone",

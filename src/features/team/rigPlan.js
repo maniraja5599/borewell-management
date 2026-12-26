@@ -17,7 +17,7 @@ export const dayLabel = (t, year = true) => { const d = new Date(t); return isNa
 /** Status of one rig: { key: archived|ended|free|trial|paid, pill, line, cls } (cls = tt-pill is-*). */
 export function rigPlanStatus(rig, now = Date.now()) {
     if (rig?.archived) return { key: 'archived', pill: 'Hidden', line: 'Hidden', cls: 'muted' };
-    if (!rig?.active) return { key: 'ended', pill: 'Ended', line: 'Ended · renew to keep billing', cls: 'bad' };
+    if (!rig?.active) return { key: 'ended', pill: 'Ended', line: 'Ended · renew to use everything again', cls: 'bad' };
     // Days from a friend or a coupon are kept in paid_until too: "Plan", not "Paid" (22 Dec 2026).
     const paid = Date.parse(rig.paid_until || '') > Date.parse(rig.trial_ends_at || '');
     const days = planDays(rig, now);

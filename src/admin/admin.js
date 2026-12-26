@@ -8,6 +8,7 @@ import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
 import { createBankUi } from './bankPage.js';
+import { createCollectionUi } from './collectionPage.js';
 import { PLANS } from '../config/plans.js';
 import { paiseText } from '../features/pay/payMath.js';
 import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
@@ -935,7 +936,7 @@ const SUB_LABEL = { expired: 'Expired', soon7: 'Ends in 7 days', soon30: 'Ends i
 const subChip = (b) => h('span', { class: `chip ${b.status === 'expired' ? 'ended' : b.status === 'active' ? 'free' : 'soon'}`, text: SUB_LABEL[b.status] });
 function bizReminder(b) {
     return `Hi ${b.owner_name || ''}, your DrillRig plan for ${b.company} ${b.until <= Date.now() ? 'ended on' : 'is valid till'} ${day(new Date(b.until).toISOString())}.`
-        + `${b.until <= Date.now() ? ' Old bills are safe; new bills and reports are locked until renewal.' : ''} Reply here to renew. – DrillRig`;
+        + `${b.until <= Date.now() ? ' Bills are still free on your phone; cloud backup of new bills, staff, stock and reports are locked until renewal.' : ''} Reply here to renew. – DrillRig`;
 }
 
 /** Add days / set a date / end now, for one rig (rig) or every rig of a business (rig = null). */
@@ -1000,7 +1001,7 @@ async function validity() {
             tile('Active', count('active'), 'more than 30 days left', 'shield', 'green', 'active'),
             tile('Ending in 7 days', count('soon7'), 'remind them now', 'bell', count('soon7') ? 'red' : 'slate', 'soon7'),
             tile('Ending in 30 days', count('soon7') + count('soon30'), 'including the 7-day ones', 'clock', count('soon30') ? 'amber' : 'slate', 'soon30'),
-            tile('Expired', count('expired'), 'new entries and paid features locked', 'key', count('expired') ? 'red' : 'slate', 'expired'),
+            tile('Expired', count('expired'), 'only free bills on the phone', 'key', count('expired') ? 'red' : 'slate', 'expired'),
             tile('Paused', groups.filter((b) => b.paused).length, 'blocked by you', 'bell', 'slate', 'paused')
         );
         if (subMode === 'biz') { bizView = bizView || bizList(load); bizView.set(groups); listBox.replaceChildren(bizView.el); }
@@ -1018,7 +1019,7 @@ async function validity() {
         h('div', { class: 'card' }, [
             h('div', { class: 'card-head' }, [modeSeg]),
             listBox,
-            h('p', { class: 'note', text: 'Valid till = the later of free-until and paid-until. + days count from today or the current end, whichever is later; a minus number takes days off. “Set date” makes it valid till that exact day; “End now” stops it at once. When every rig of a business has ended, the app takes no new bills or entries and locks reports, P&L, workers, stock, expenses and agents — old bills and payments still work. Every change is in the admin log; the owner’s phone updates on its next sync.' })
+            h('p', { class: 'note', text: 'Valid till = the later of free-until and paid-until. + days count from today or the current end, whichever is later; a minus number takes days off. “Set date” makes it valid till that exact day; “End now” stops it at once. When every rig of a business has ended, the owner still makes bills of one rig, free, on the phone only; everything else is locked. Old bills and payments still work. Every change is in the admin log; the owner’s phone updates on its next sync.' })
         ]));
     await load();
 }
@@ -1034,7 +1035,7 @@ function subSheet(b, refresh) {
                 ['Rigs', `${b.rigs.length}${b.ended_rigs ? ` · ${b.ended_rigs} ended` : ''}`], ['Joined', day(b.created_at)],
                 ['Owner', b.owner_name || '—'], ['Mobile', b.owner_phone ? phoneLinks(b.owner_phone) : 'Not given'], ['Email', b.owner_email, true]]),
             sheetSection('Whole business (every rig)', validityActions({ company: b.id, rig: null, name: b.company, until: b.until, phone: b.owner_phone, reminder: bizReminder(b), reload: again }),
-                b.status === 'expired' ? 'Expired: the app takes no new bills or entries and locks reports, P&L, workers, stock, expenses and agents. Add days to open it again.' : null),
+                b.status === 'expired' ? 'Expired: the owner can still make bills of one rig on the phone (not in the cloud). Everything else is locked: cloud, more rigs, staff, reports, P&L, stock, expenses, agents, bookings. Add days to open it again.' : null),
             sheetSection('Each rig', b.rigs.map((g) => h('div', { class: 'rig-card' }, [
                 h('div', { class: 'rig-card-head' }, [h('strong', { text: `${g.name} · ${g.bill_prefix}` }), chip(g.state), validBadge(validOf(g), true)]),
                 h('small', { class: 'muted', text: `Free until ${day(g.trial_ends_at)}${g.paid_until ? ` · paid until ${day(g.paid_until)}` : ''}` }),
@@ -1367,8 +1368,8 @@ async function testers() {
 /* ---------- payments (0033): owners paid by UPI and sent the UTR; check it in the UPI app, then Confirm ---------- */
 let payStatus = 'pending';
 async function payments() {
-    let rows; let bank;
-    try { [rows, bank] = await Promise.all([cachedRpc('drillrig_admin_payments', { p_status: payStatus }), cachedRpc('drillrig_admin_bank').catch(() => null)]); }
+    let rows; let bank; let coll;
+    try { [rows, bank, coll] = await Promise.all([cachedRpc('drillrig_admin_payments', { p_status: payStatus }), cachedRpc('drillrig_admin_bank').catch(() => null), collectionUi.load()]); }
     catch (e) {
         if (!isMissing(e) && !/drillrig_admin_payments/.test(e?.message || '')) throw e;
         body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Payments not installed on the server yet' }),
@@ -1397,7 +1398,7 @@ async function payments() {
             h('button', { type: 'button', class: 'btn primary', text: `Confirm · add ${p.months} month${p.months === 1 ? '' : 's'}`, onclick: () => decide(p, true) }),
             sureButton('Not found', () => decide(p, false))]) : null
     ]);
-    body.replaceChildren(...[bank ? bankUi.card(bank) : null, h('div', { class: 'card' }, [
+    body.replaceChildren(...[bank ? bankUi.card(bank) : null, coll ? collectionUi.card(coll) : null, h('div', { class: 'card' }, [
         h('p', { class: 'note', text: `Owners pay ${PLANS.upiId}. When it was not found by itself, they send the 12-digit UTR: find it in your UPI app, check the amount, then Confirm. Each rig gets the months after its free / paid time.` }),
         chips,
         rows.length ? h('div', { class: 'pay-list' }, rows.map(item)) : h('div', { class: 'empty', text: payStatus === 'pending' ? 'Nothing to check' : 'None yet' })
@@ -1407,7 +1408,7 @@ async function payments() {
 /* ---------- admin log ---------- */
 async function log() {
     const rows = await cachedRpc('drillrig_admin_log', { p_limit: 200 }, 15e3);
-    const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', delete_business: 'Deleted',
+    const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', payment_ok: 'Confirmed a payment', payment_rejected: 'Payment not found', collection_ok: 'Checked the money of a day', collection_undo: 'Took a day check back', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
         extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', alerts_set: 'Changed My messages', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
         reward_settings: 'Changed referral rules', referral_same_ok: 'Same phone is OK, referral', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
@@ -1451,6 +1452,7 @@ const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chi
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });
 const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet, openBusiness: (id) => openBusiness(id) });
 const bankUi = createBankUi({ ...pageUi, rpc, sureButton, closeSheet, refresh: () => { paintTabBadges(); go('payments'); } });
+const collectionUi = createCollectionUi({ ...pageUi, copyBtn, closeSheet, isMissing, refresh: () => go('payments') });
 const ticketsUi = createTicketsUi({ ...pageUi, rpc, isMissing, onChange: () => paintTabBadges() });
 const referralsUi = createReferralsUi({ ...pageUi, inr, full, ymd, field, chip, closeSheet, sureButton, statTile, listView, byTime, byNum, byText, timeTag, busted: paintTabBadges });
 // Something new: the counts, and the Today page if it is the one in front (not under a popup, not while the charts are open).

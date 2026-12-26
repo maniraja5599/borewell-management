@@ -2,7 +2,7 @@
 // Which rig the bill is for is chosen in ONE place: the "Which rig?" box (rigPickBox.js).
 import {
     hasRigs, getCurrentRig, canCreateBill, onAccessChange,
-    rigDaysLeft, getRole, getAccess, rigLetters, subscriptionEnded
+    rigDaysLeft, getRole, getAccess, rigLetters, subscriptionEnded, freeBillsOnly
 } from '../../cloud/access.js';
 import { renewLink, isEarlyAccess } from '../../config/plans.js';
 import { initRigPickBox } from './rigPickBox.js';
@@ -41,11 +41,11 @@ export function initRigBar(app) {
         let msg = '';
         if (rig && subscriptionEnded()) {
             banner.classList.add('is-ended');
-            msg = '⛔ Subscription ended. Old bills, dues and payments still work. New bills and entries, reports, workers, stock, expenses and agents are locked until renewal.';
-            if (!owner) msg += ' Ask the owner to renew.';
+            msg = freeBillsOnly(rig) ? 'Your plan has ended. Bills are still free, but new bills stay only on this phone until you renew. Reports, staff, stock, expenses, agents and bookings are locked.'
+                : `⛔ The plan has ended. Old bills, dues and payments still work.${owner ? ' New bills: choose your first rig, or renew.' : ' Ask the owner to renew.'}`;
         } else if (rig && !rig.active) {
             banner.classList.add('is-ended');
-            msg = `⛔ ${rig.name}: subscription ended. Old bills, dues and payments still work — new bills and entries on this rig are paused.`;
+            msg = freeBillsOnly(rig) ? `${rig.name}: the plan has ended. Bills are still free, but new bills of this rig stay only on this phone until you renew.` : `⛔ ${rig.name}: subscription ended. Old bills, dues and payments still work — new bills and entries on this rig are paused.`;
             if (!owner) msg += ' Ask the owner to renew.';
         } else if (rig && owner && days <= 7) {
             banner.classList.add('is-warning');
@@ -63,7 +63,7 @@ export function initRigBar(app) {
     };
 
     initRigPickBox(app, {
-        statusOf: (r) => (r && !r.active ? 'Subscription ended · old bills only' : ''),
+        statusOf: (r) => (!r || r.active ? '' : freeBillsOnly(r) ? 'Plan ended · bills on this phone only' : 'Subscription ended · old bills only'),
         sub: (r) => {
             const letters = rigLetters(r, app.brand?.billPrefix);
             return [letters ? `Bills ${letters}` : '', app.rigStockText?.(r.id) || ''].filter(Boolean).join(' · ');
@@ -75,7 +75,7 @@ export function initRigBar(app) {
     });
     render();
 
-    // A rig whose subscription has ended takes no NEW bills (the server refuses them too).
+    // A rig whose subscription has ended takes no NEW bills, but for the free one of the owner (freeBillsOnly).
     const origSave = app.saveCurrentBillToHistory.bind(app);
     app.saveCurrentBillToHistory = async (...args) => {
         if (!app.loadedHistoryBillId && !canCreateBill()) {

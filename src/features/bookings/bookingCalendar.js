@@ -1,14 +1,15 @@
 // The booking calendar (canvas boards 18H, 18I, 19, 19A): a month with a dot in each rig's colour, or a week with one line
-// for each rig. The Tamil date, Rahu Kalam and Ashtami / Navami can be shown or hidden, on this phone only.
-// Nalla Neram is not here: it has no fixed rule, it is copied from one printed calendar (owner's pick is open).
+// for each rig. The Tamil date and the times of the day can be shown or hidden, on this phone only. The full day: dayLeaf.js.
 import { el, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { rigColor } from '../../ui/rigArt.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { addDays, dayText, isOpen, monthGrid, moveMonth, nameOf, onDay, weekOf, weekday } from './bookingMath.js';
 import { bookRigs, canBook, hasBillFor, readBookings, shownRig } from './bookingStore.js';
-import { bookRow, card, rigName, rigPic, wide } from './bookingKit.js';
-import { moonOf, rahuKalam, tamilDate, tamilMonthLine, tamilText } from './tamilDate.js';
+import { art, bookRow, card, rigName, rigPic, wide } from './bookingKit.js';
+import { moonOf, tamilDate, tamilMonthLine, tamilText } from './tamilDate.js';
+import { dayTimes, festivalOf, keelOf, moonSign } from './panchang.js';
+import { openDayLeaf } from './dayLeaf.js';
 
 const KEY = 'drillrig_calendar';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -21,7 +22,7 @@ function tamilHome(app) {
 export function readShow(app) {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* damaged: the usual ones */ }
-    return { tamil: typeof s?.tamil === 'boolean' ? s.tamil : tamilHome(app), rahu: s?.rahu !== false, moon: s?.moon !== false };
+    return { tamil: typeof s?.tamil === 'boolean' ? s.tamil : tamilHome(app), nalla: s?.nalla !== false, rahu: s?.rahu !== false, moon: s?.moon !== false, keel: s?.keel !== false, fest: s?.fest !== false };
 }
 const writeShow = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* phone full: only not remembered */ } };
 
@@ -35,7 +36,8 @@ export function openShow(app, onChange) {
             el('span', { class: 'bk-row-tx' }, [el('strong', { text: title }), el('small', { text })]), el('i')]);
         const t = todayYmd();
         sheet.body.replaceChildren(
-            card([row('tamil', 'Tamil date', `${tamilText(t)} beside ${dayText(t).slice(4)}`), row('rahu', 'Rahu Kalam', 'The time to leave out', !s.tamil), row('moon', 'Ashtami, Navami', 'Written on the day', !s.tamil)], 'is-list'),
+            card([row('tamil', 'Tamil date', `${tamilText(t)} beside ${dayText(t).slice(4)}`), row('nalla', 'Nalla Neram', 'With Gowri Nalla Neram', !s.tamil), row('rahu', 'Rahu Kalam, Yamagandam', 'The times to leave out', !s.tamil),
+                row('moon', 'Ashtami, Navami', 'Written on the day', !s.tamil), row('keel', 'Keel Nokku day', 'Good for a new bore', !s.tamil), row('fest', 'Festivals, new and full moon', 'A small picture on the day')], 'is-list'),
             wide('Done', () => sheet.close(), { cls: 'is-pri is-stay' })
         );
     };
@@ -46,22 +48,46 @@ const dot = (rigId) => el('i', { class: `bk-dot${rigId ? ` c-${rigColor(rigId)}`
 const arrow = (dir, label, onclick) => el('button', { type: 'button', class: 'bk-arrow', 'aria-label': label, onclick }, [icon(dir > 0 ? 'chevron-right' : 'chevron-left')]);
 const words = (list) => (list.length ? `${list.length} booking${list.length === 1 ? '' : 's'}` : 'No booking');
 
+/** A dark circle for the new moon, an open one for the full moon. */
+const moonDot = (sign) => (sign ? el('i', { class: `bk-moon is-${sign}`, 'aria-hidden': 'true' }) : null);
+const MOON_NAME = { new: 'Amavasai', full: 'Pournami' };
+
 /** Under the month: the chosen day, its good and bad times, and its bores. */
 function dayPart(app, st, list, show, { open, book, multi }) {
     const day = st.day;
-    const m = show.tamil && show.moon ? moonOf(day) : null;
     const can = canBook() && day >= todayYmd();
+    const t = show.tamil ? dayTimes(day) : null;
+    const m = show.tamil && show.moon ? moonOf(day) : null;
+    const keel = show.tamil && show.keel ? keelOf(day) : null;
+    const fest = show.fest ? festivalOf(day) : null;
+    const sign = show.fest ? moonSign(day) : '';
+    const good = (name, times) => el('p', {}, [el('small', { text: name }), ...times.map((x) => el('b', { text: x }))]);
+    const bad = (name, time) => el('span', { class: 'is-bad' }, [el('small', { text: name }), el('strong', { text: time })]);
+    const line = (pic, name, text) => el('div', { class: 'bk-fact' }, [pic, el('span', {}, [el('strong', { text: name }), text ? el('small', { text }) : null])]);
+    const facts = [
+        fest ? line(art(fest[0], 26), fest[1]) : null,
+        sign ? line(moonDot(sign), MOON_NAME[sign]) : null,
+        m?.text ? line(el('i', { class: 'bk-moon is-half', 'aria-hidden': 'true' }), m.text) : null,
+        keel ? line(art('drill', 26), 'Keel Nokku day', keel.text) : null
+    ].filter(Boolean);
+    const head = el('div', { class: 'bk-day-top' }, [el('strong', {}, [dayText(day, todayYmd()), ...(t ? [thinArrow(), tamilText(day)] : [])]), el('span', { text: words(list) })]);
     return [
-        show.tamil ? card([
-            el('div', { class: 'bk-day-top' }, [el('strong', { text: `${dayText(day, todayYmd())}, ${tamilText(day)}` }), el('span', { text: words(list) })]),
-            show.rahu || m?.text ? el('div', { class: 'bk-times' }, [
-                show.rahu ? el('span', { class: 'is-bad' }, [el('small', { text: 'Rahu Kalam' }), el('strong', { text: rahuKalam(day) })]) : null,
-                m?.text ? el('span', { class: 'is-moon' }, [el('small', { text: 'Moon' }), el('strong', { text: m.text })]) : null
-            ]) : null
+        t || facts.length ? card([
+            head,
+            t && show.nalla ? el('div', { class: 'bk-good' }, [good('Nalla Neram', t.nalla), good('Gowri Nalla Neram', t.gowri)]) : null,
+            t && show.rahu ? el('div', { class: 'bk-times' }, [bad('Rahu Kalam', t.rahu), bad('Yamagandam', t.yama)]) : null,
+            ...facts,
+            t ? wide('See the full day', () => openDayLeaf(app, day, { book: canBook() ? book : null }), { id: 'bkFullDay', cls: 'is-line' }) : null
         ].filter(Boolean), 'is-day') : el('div', { class: 'bk-dayhead' }, [el('h3', { text: dayText(day, todayYmd()) }), el('span', { text: can ? 'Tap a day twice to book' : words(list) })]),
         list.length ? card(list.map((b) => bookRow(app, b, { onOpen: open, multi })), 'is-list') : null,
         can ? wide(`Book on ${dayText(day)}`, () => book({ date: day }), { cls: 'is-soft', id: 'bkBookDay' }) : list.length ? null : el('p', { class: 'bk-say', text: 'No bore on this day.' })
     ];
+}
+/** The very thin arrow between the English and the Tamil date. */
+function thinArrow() {
+    const s = el('i', { class: 'bk-thin', 'aria-hidden': 'true' });
+    s.innerHTML = '<svg viewBox="0 0 22 8"><path d="M1 4h19M17 1l3 3-3 3"/></svg>';
+    return s;
 }
 
 function monthPart(app, st, redraw, acts) {
@@ -77,15 +103,17 @@ function monthPart(app, st, redraw, acts) {
         const list = by.get(d) || [];
         const t = show.tamil ? tamilDate(d) : null;
         const moon = show.tamil && show.moon ? moonOf(d).name : '';
+        const fest = show.fest ? festivalOf(d) : null;
+        const sign = show.fest ? moonSign(d) : '';
         return el('button', {
             type: 'button', 'data-day': d, 'aria-pressed': String(d === st.day),
             class: `bk-cell${d === st.day ? ' is-on' : ''}${d === today ? ' is-today' : ''}${weekday(d) === 0 ? ' is-sun' : ''}`,
-            'aria-label': [dayText(d), t ? `${t.month} ${t.day}` : '', moon, words(list)].filter(Boolean).join(', '),
+            'aria-label': [dayText(d), t ? `${t.month} ${t.day}` : '', moon, fest?.[1], MOON_NAME[sign], words(list)].filter(Boolean).join(', '),
             onclick: () => { if (st.day === d && d >= today && canBook()) { acts.book({ date: d }); return; } st.day = d; redraw(); }
         }, [
             el('span', { class: 'bk-num' }, [el('b', { text: String(Number(d.slice(8))) }), t ? el('small', { text: String(t.day) }) : null]),
             el('span', { class: 'bk-dots' }, list.slice(0, 4).map((b) => dot(shownRig(b)))),
-            moon ? el('em', { text: moon }) : null
+            fest ? el('span', { class: 'bk-sign' }, [art(fest[0], 16)]) : sign ? el('span', { class: 'bk-sign' }, [moonDot(sign)]) : moon ? el('em', { text: moon }) : null
         ]);
     };
     const [y, m] = st.month.split('-').map(Number);
@@ -148,7 +176,7 @@ export function calendarPart(app, st, redraw, acts) {
         el('div', { class: 'bk-chips' }, [
             many ? chip('Month', st.mode === 'month', () => { st.mode = 'month'; redraw(); }) : null,
             many ? chip('By rig', st.mode === 'rig', () => { st.mode = 'rig'; redraw(); }) : null,
-            st.mode === 'month' ? chip('Tamil date', show.tamil, () => openShow(app, redraw), 'bkTamil') : null
+            st.mode === 'month' ? chip('What to show', false, () => openShow(app, redraw), 'bkTamil') : null
         ].filter(Boolean)),
         ...(st.mode === 'rig' ? weekPart(app, st, redraw, acts) : monthPart(app, st, redraw, acts))
     ].filter(Boolean);

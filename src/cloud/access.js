@@ -46,8 +46,8 @@ export const PERMS = ['bills', 'reports', 'pnl', 'team', 'workers', 'stock', 'ex
 export const VIEW_PERMS = ['bills', 'reports', 'expenses', 'workers', 'stock'];
 // What each role may do without ticks. Office staff get only what the owner ticked.
 /**
- * Paid features that stop when the subscription has ended on EVERY rig (bills stay viewable,
- * payments on old bills still work; the server refuses new entries, migration 0023).
+ * Paid features that stop when the subscription has ended on EVERY rig (the owner still makes bills on
+ * the phone, see freeBillsOnly; the server refuses new entries, migration 0023, so they wait here for the renewal).
  */
 export const PREMIUM = ['reports', 'pnl', 'workers', 'stock', 'expenses', 'agents'];
 const ROLE_PERMS = {
@@ -121,8 +121,22 @@ export const canSeeBills = () => can('bills') || can('reports') || (isViewer() &
 /** The money spent is complete on this phone: a viewer without the staff tick has no salary in it. */
 export const seesAllSpending = () => isOwnerOrLocal() || (isViewer() && can('expenses') && can('workers'));
 
+/**
+ * A phone that gets no signal still knows the last day: OFFLINE_DAYS after it, the rig is closed here too. The server's
+ * next answer decides again. A phone whose clock is wrong but has signal is not touched (it heard the server after that day).
+ */
+const OFFLINE_DAYS = 3;
+export function closeEnded(now = Date.now()) {
+    const over = (r) => {
+        const end = Math.max(Date.parse(r.trial_ends_at || '') || 0, Date.parse(r.paid_until || '') || 0);
+        return r.active && end && access.updatedAt < end && now > end + OFFLINE_DAYS * 864e5;
+    };
+    if (access?.rigs?.some(over)) access.rigs = access.rigs.map((r) => (over(r) ? { ...r, active: false } : r));
+}
+
 /** Has the subscription ended on every (not archived) rig? Then new entries and premium features stop. */
 export function subscriptionEnded() {
+    closeEnded();
     const live = (access?.rigs || []).filter((r) => r && !r.archived);
     return live.length > 0 && !live.some((r) => r.active);
 }
@@ -176,10 +190,20 @@ export function setCurrentRig(id) {
     emit();
 }
 
-/** May a NEW bill be made on the current rig? (false when its subscription has ended) */
+/**
+ * The plan has ended, and this rig still makes bills: free, on this phone only (owner's pick A, 26 Dec 2026; terms.html).
+ * One rig (the first one that is not hidden), for the owner. More rigs, staff and the cloud are what the plan is for.
+ */
+export function freeBillsOnly(rig = getCurrentRig()) {
+    closeEnded();
+    const now = rig && (access?.rigs || []).find((r) => r.id === rig.id);
+    return Boolean(now) && !now.active && !now.archived && isOwnerOrLocal() && visibleRigs()[0]?.id === now.id;
+}
+/** May a NEW bill be made on the current rig? */
 export function canCreateBill() {
+    closeEnded();
     const rig = getCurrentRig();
-    return !rig || (rig.active && !rig.archived);
+    return !rig || (!rig.archived && (rig.active || freeBillsOnly(rig)));
 }
 
 /** Bill number prefix for the current rig. The company's first rig keeps the Settings prefix. */

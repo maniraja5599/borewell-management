@@ -7,7 +7,7 @@ import { phoneBox } from '../../ui/phoneBox.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { pickFrom } from '../../ui/ledger.js';
 import { cleanMobile, mobileHelp, showMobile } from '../../core/phone.js';
-import { currentUser, isOwnerOrLocal, can } from '../../cloud/access.js';
+import { currentUser, isOwnerOrLocal, can, lockedText, subscriptionEnded } from '../../cloud/access.js';
 import { matchByName, matchByPhone, placeSuggestions } from '../customers/custSuggest.js';
 import { openAgentPicker } from '../agents/agentBill.js';
 import { agentsAllowed, getAgents } from '../agents/agentStore.js';
@@ -51,6 +51,7 @@ const takerOf = (st, rigId) => {
 // ------------------------------------------------------------------ new booking / change it
 export function openBookingForm(app, { booking = null, date = '', rigId = '', feet = '', job = 'new', dia = '', customer = null, onSaved = null } = {}) {
     if (!canBook()) { app.showToast?.('Ask the owner for "Make bills & take payments".'); return null; }
+    if (!booking && subscriptionEnded()) { app.showToast?.(lockedText('New booking')); return null; } // the server refuses it too
     const rigs = bookRigs();
     const today = todayYmd();
     const st = {

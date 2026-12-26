@@ -468,14 +468,16 @@ export const HELP_TOPICS = [
             'Home shows the bores of today and tomorrow. A day that is over stays on top until the bill is made.',
             'Each advance keeps its own day. Tap + Advance when more money comes.',
             'Calendar: tap a day twice to book on it. By rig shows which rig is free.',
-            'Tap Tamil date in the calendar to show the Tamil date, Rahu Kalam, Ashtami and Navami, or hide them.',
+            'Calendar: tap a day and its good times come under the month: Nalla Neram, Gowri Nalla Neram, Rahu Kalam, Yamagandam and Keel Nokku.',
+            'See the full day opens it like a page of the daily calendar: tithi, star, Chandrashtamam, Soolam, sunrise. The arrows go to the next day.',
+            'Tap What to show in the calendar to show or hide each one, on this phone only.',
             'Cancel booking asks what happened to the advance: given back, or kept for their next bore.',
             'Send the day on WhatsApp sends the customer the day, the place and the advance.',
             'With Phone alerts on, the bores of the day come as a phone message at 6 AM. Change the time, or add a message the evening before, in Menu › Phone alerts.'
         ],
         example: 'Gopal, Tiruppur, Thursday, Rig 2, advance ₹10,000. On Thursday: Make the bill, 520 ft, Save.',
-        ui: ['Bookings', '+ New booking', '+ Booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'Tamil date', 'Cancel booking', 'Send the day on WhatsApp'],
-        go: 'page:Bookings', words: 'booking book calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami'
+        ui: ['Bookings', '+ New booking', '+ Booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'What to show', 'See the full day', 'Cancel booking', 'Send the day on WhatsApp'],
+        go: 'page:Bookings', words: 'booking book calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami nalla neram gowri panchangam star nakshatra tithi keel nokku amavasai pournami festival'
     },
     {
         id: 'price', group: 'bill', icon: 'price', title: 'A customer calls: total for each depth',

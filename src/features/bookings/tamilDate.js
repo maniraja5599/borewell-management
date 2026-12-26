@@ -5,13 +5,15 @@
 //   month, set so that every printed sheet looked at (30 sheets, 2007 to 2027) comes out right; tests/tamilDate.test.js.
 //   Ashtami, Navami: the moon's 8th and 9th day. The name sits on the day it holds at sunrise; the time says the rest.
 //   Rahu Kalam: a fixed time for each weekday.
-// Nalla Neram and Gowri Nalla Neram have no rule: every printed calendar has its own list, so they are not here.
+// The rest of the day (Nalla Neram, Gowri, star, tithi, Keel Nokku): panchang.js.
 const RAD = Math.PI / 180;
 const mod = (x, m = 360) => ((x % m) + m) % m;
 const DAY = 864e5;
 const HOUR = 36e5;
 const IST = 19800e3;
 
+/** One star of the moon's way, in degrees. */
+export const STAR_ARC = 360 / 27;
 export const TAMIL_MONTHS = ['Chithirai', 'Vaikasi', 'Aani', 'Aadi', 'Aavani', 'Purattasi', 'Aippasi', 'Karthigai', 'Margazhi', 'Thai', 'Maasi', 'Panguni'];
 const EVENING = [21.3, 22.2, 22.7, 22.9, 22.8, 22.4, 21.4, 20.8, 20.4, 20.5, 20.5, 20.7];
 
@@ -70,12 +72,12 @@ export function tamilMonthLine(month) {
 
 // ---- the moon's day: today's astronomy (Meeus, a few terms: right to a minute or two)
 const centuries = (ms) => (ms / DAY + 2440587.5 - 2451545 + 0.0008) / 36525;
-function sunLon(ms) {
+export function sunLon(ms) {
     const T = centuries(ms);
     const M = (357.52911 + 35999.05029 * T) * RAD;
     return mod(280.46646 + 36000.76983 * T + 0.0003032 * T * T + (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M) - 0.00569);
 }
-function moonLon(ms) {
+export function moonLon(ms) {
     const T = centuries(ms);
     const D = (297.8501921 + 445267.1114034 * T) * RAD;
     const M = (357.5291092 + 35999.0502909 * T) * RAD;
@@ -91,7 +93,7 @@ function moonLon(ms) {
 /** 0 to 14 in each half of the moon's month; 7 = Ashtami, 8 = Navami. */
 const moonDay = (ms) => Math.floor(mod(moonLon(ms) - sunLon(ms)) / 12) % 15;
 const NAMES = { 7: 'Ashtami', 8: 'Navami' };
-const clock = (ms) => { const d = new Date(ms + IST); const h = d.getUTCHours(); return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+export const clock = (ms) => { const d = new Date(ms + IST); const h = d.getUTCHours(); return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const moonMemo = new Map();
 /**
  * Ashtami / Navami on a day: { name, text }.
