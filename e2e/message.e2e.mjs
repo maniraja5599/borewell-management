@@ -6,7 +6,9 @@ import { startHarness, wait } from './harness.mjs';
 
 const { p, OUT, check, app, step, freshCompany, finish, messageProblems, closeSheets } = await startHarness('message');
 const shot = (n) => p.screenshot({ path: `${OUT}/${n}.png` });
-const size = async (w, h) => { await p.setViewport({ width: w, height: h, deviceScaleFactor: 1.5, isMobile: w < 700, hasTouch: w < 700 }); await wait(250); };
+const size = async (w, h) => { await p.setViewport({ width: w, height: h, deviceScaleFactor: 1.5, isMobile: w < 700, hasTouch: w < 700 }); await wait(250); await splashGone(); };
+// Phone <-> computer size: the browser loads the page again, so wait until the start screen has gone (26 Dec 2026).
+const splashGone = () => p.waitForFunction(() => { const s = document.getElementById('appSplashScreen'); return window.boreBillApp && (!s || s.classList.contains('fade-out')); }, { timeout: 15000 }).then(() => wait(500));
 const say = (t) => app((t) => window.boreBillApp.showToast(t), t);
 const quiet = async () => { await app(async () => { const a = window.boreBillApp; for (let i = 0; i < 80 && (a._toastShowing || document.querySelector('.toast-msg')); i++) { a._toastQueue = []; a._toastTiming?.finish(); document.querySelector('.toast-undo-bar')?.remove(); await new Promise((r) => setTimeout(r, 50)); } }); await wait(60); };
 const closeAll = async () => {
@@ -18,7 +20,7 @@ const closeAll = async () => {
 const where = () => app(() => {
     const t = [...document.querySelectorAll('.toast-msg:not(.is-leaving)')].pop(); if (!t) return null;
     const b = t.getBoundingClientRect(), pop = t.closest('.tm-overlay, .cust-popup-backdrop, .bpp-overlay, .sw-overlay, .unsaved-overlay');
-    return { text: t.innerText.replace(/\s+/g, ' ').trim(), seen: t.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)), top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, in: pop ? pop.querySelector('h2, h3, h4, .bpp-titles strong')?.textContent.trim() || 'popup' : 'page' };
+    return { text: t.innerText.replace(/\s+/g, ' ').trim(), seen: t.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)), over: ((o) => (!o || t.contains(o) ? '' : `${o.tagName}#${o.id}.${o.className?.baseVal ?? o.className} op ${getComputedStyle(t).opacity} pe ${getComputedStyle(t).pointerEvents}`))(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)), top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, in: pop ? pop.querySelector('h2, h3, h4, .bpp-titles strong')?.textContent.trim() || 'popup' : 'page' };
 });
 
 // The computer may have animations off: test what a phone does, the row that slides open.

@@ -72,7 +72,7 @@ function writeDoc(key) {
         const v = docCache.get(key);
         if (v === undefined || v === null) await docBackend.deleteMeta(`doc:${key}`);
         else await docBackend.putMeta(`doc:${key}`, v);
-    }).catch((e) => errorHandler(e));
+    }).catch((e) => errorHandler(e, 'sync marks'));
 }
 
 function safeLocalStorage() {
@@ -137,6 +137,11 @@ async function openBigStore({ backend = idbBackend() } = {}) {
     }
     docBackend = backend;
     big = store;
+    backend.keepWhole?.(() => {
+        const all = store.everything();
+        for (const [key, v] of docCache) all.meta.push([`doc:${key}`, v]); // the upload marks belong to the records: both or none
+        return all;
+    });
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         // Last chance to catch in-place edits before the page goes away.
         window.addEventListener('pagehide', () => { try { store.verifyNow(); } catch { /* ignore */ } });

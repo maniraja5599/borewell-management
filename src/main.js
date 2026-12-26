@@ -181,11 +181,19 @@ async function boot() {
         applyRoleClass(); // staff role from the last sync, so the app looks right offline too
         window.boreBillApp = new BoreBillSaaSApp();
         iconsWhenReady();
-        setStorageErrorHandler((e) => {
+        let toldAt = 0;
+        setStorageErrorHandler((e, what) => {
             console.error('Save failed:', e);
             noteError(e, 'save');
-            window.boreBillApp?.showToast('⚠️ Could not save to this phone — storage may be full. Download a backup now.');
-            try { window.dispatchEvent(new CustomEvent('drillrig:storage-failed')); } catch { /* ignore */ } // Bills card (storageCard.js)
+            const full = e?.name === 'QuotaExceededError';
+            if (!full && what === 'sync marks') return; // no bill is lost: the next sync writes them again
+            // One message a minute, not one for every save; "full" only when the phone says so.
+            if (full || Date.now() - toldAt > 60000) {
+                toldAt = Date.now();
+                window.boreBillApp?.showToast(full ? '⚠️ Could not save to this phone — storage may be full. Download a backup now.'
+                    : '⚠️ Not saved on this phone yet. Trying again. If this message comes back, close DrillRig and open it again.');
+            }
+            try { window.dispatchEvent(new CustomEvent('drillrig:storage-failed', { detail: { full } })); } catch { /* ignore */ } // Bills card (storageCard.js)
         });
         // "Made with DrillRig" line on the bill: opens WhatsApp to the DrillRig team.
         const footerLink = document.getElementById('rcptDrillrigLink');

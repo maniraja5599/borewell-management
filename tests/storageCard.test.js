@@ -14,6 +14,7 @@ describe('phone storage card', () => {
         expect(w.text).toMatch(/Free space on the phone/);
     });
     it('full (a save failed): red title; changes not sent yet → keep the app open with the internet', () => {
+        expect(storageWarn({ failed: true, full: false, signedIn: true }).title).toBe('⚠ Not saved on this phone yet');
         const w = storageWarn({ failed: true, pct: 10, signedIn: true, unsent: 3 });
         expect(w.level).toBe('full');
         expect(w.title).toMatch(/not saved on this phone/);

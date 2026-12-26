@@ -37,7 +37,7 @@ function fakeIndexedDB() {
                 r.result = conn;
                 if (isNew) {
                     let aborted = false;
-                    r.transaction = { abort: () => { aborted = true; } };
+                    r.transaction = { abort: () => { aborted = true; }, objectStore: (n) => ({ put: (v, k) => stores.get(n).set(k, v) }) };
                     r.onupgradeneeded({ oldVersion: 0 });
                     if (aborted) { r.error = new Error('AbortError'); r.onerror(); return; }
                     disk.set(name, stores);
@@ -94,6 +94,30 @@ describe('the phone drops the storage connection while the app is open', () => {
         idb.disk.delete('t');
         await expect(b.write('history', one('2'))).rejects.toThrow('lost');
         expect(idb.disk.has('t')).toBe(false);
+    });
+
+    it('the phone removed the database: a new one gets everything the app holds, then the save', async () => {
+        b.keepWhole(() => ({ lists: [{ name: 'history', order: ['1'], puts: [{ k: '1', v: { id: '1' }, h: 'h' }] }], meta: [['doc:x', 'marks']] }));
+        idb.conns[0].onversionchange({ newVersion: null });
+        idb.disk.delete('t');
+        await b.write('history', one('2'));
+        expect(saved()).toEqual(['1', '2']);
+        expect(idb.disk.get('t').get('meta').get('doc:x')).toBe('marks');
+    });
+
+    it('not filled = no database at all, and the error says so', async () => {
+        b.keepWhole(() => { throw new Error('x'); });
+        idb.dropAll();
+        idb.disk.delete('t');
+        await expect(b.write('history', one('2'))).rejects.toThrow('open again: gone, not filled');
+        expect(idb.disk.has('t')).toBe(false);
+    });
+
+    it('two saves at once share one new connection', async () => {
+        idb.dropAll();
+        await Promise.all([b.write('history', one('2')), b.putMeta('a', 1)]);
+        expect(idb.opens).toBe(2);
+        expect(saved()).toEqual(['1', '2']);
     });
 
     it('gives the first error when the phone does not answer', async () => {

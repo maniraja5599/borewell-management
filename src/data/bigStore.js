@@ -67,12 +67,13 @@ const validId = (id) => (typeof id === 'string' && id !== '') || (typeof id === 
  * @param {object} backend  { open(): Promise<boolean>, load(name): Promise<{order, entries:[{k,v,h}]}>,
  *                            write(name, {puts:[{k,v,h}], dels:[k], order}): Promise<void> }
  */
-export function createBigStore(backend, { onError = () => {}, schedule = defaultSchedule } = {}) {
+export function createBigStore(backend, { onError = () => {}, schedule = defaultSchedule, retryMs = [3000, 10000, 30000, 60000] } = {}) {
     const colls = new Map();
     let seq = 0;
     let verifyTimer = null;
     let writing = null;          // promise of the running writer loop
     let failures = 0;
+    let retryTimer = null;       // a failed save is tried again by itself, not only at the next save
     const idleWaiters = [];
     const shared = new Map();        // ref → rate card (one object shared by bills)
     const storedShared = new Set();  // refs already on disk
@@ -142,6 +143,9 @@ export function createBigStore(backend, { onError = () => {}, schedule = default
                     for (const k of change.dels) if (!st.objOf.has(k)) st.dels.add(k);
                     if (change.order) st.orderDirty = true;
                     failures++;
+                    clearTimeout(retryTimer);
+                    retryTimer = setTimeout(() => { if (hasWork()) startWriter(); }, retryMs[Math.min(failures, retryMs.length) - 1]);
+                    retryTimer.unref?.();
                     onError(e);
                     break;
                 }
@@ -230,6 +234,16 @@ export function createBigStore(backend, { onError = () => {}, schedule = default
             if (!hinted && skippedSame) { st.unverified = true; this.scheduleVerify(); }
             if (puts.length || dels.length || orderChanged) startWriter();
             return { puts: puts.length, dels: dels.length, orderChanged };
+        },
+
+        /** Everything in memory, as it is written to disk: a phone that lost the database gets it back whole. */
+        everything() {
+            const meta = new Map();
+            const lists = [...colls.values()].map((st) => ({
+                name: st.name, order: [...st.order],
+                puts: st.order.map((k) => ({ k, v: encode(st.name, st.objOf.get(k), new Set(), meta), h: st.hashOf.get(k) }))
+            }));
+            return { lists, meta: [...meta] };
         },
 
         /** Saved hash of a record (the same one cloud sync uses), computing it if needed. */
@@ -331,6 +345,8 @@ export function memoryBackend() {
 /** IndexedDB backend: one object store per list (key → { v, h }) and a 'meta' store for the order. */
 export function idbBackend(dbName = 'drillrig-data', { openMs = 8000 } = {}) {
     let db = null;
+    let connecting = null; // one new connection for every save that waits for it
+    let everything = null; // () => { lists, meta }: what the app holds, for a database that is gone
     let gaveWay = false; // another tab upgraded the database: this one must not open the old version again
     const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     return {
@@ -361,6 +377,8 @@ export function idbBackend(dbName = 'drillrig-data', { openMs = 8000 } = {}) {
             watch();
             return true;
         },
+        /** After loading: where to take everything from when the phone removed the database. */
+        keepWhole(fn) { everything = fn; },
         async load(name) {
             if (!db.objectStoreNames.contains(name)) return { order: null, entries: [] };
             const tx = db.transaction([name, 'meta'], 'readonly');
@@ -393,7 +411,9 @@ export function idbBackend(dbName = 'drillrig-data', { openMs = 8000 } = {}) {
         deleteMeta(key) { return metaTx((st) => st.delete(key)); }
     };
     function watch() {
-        db.onversionchange = () => { gaveWay = true; try { db.close(); } catch { /* ignore */ } };
+        const mine = db;
+        // newVersion null = the database is being removed (the phone cleared it), not upgraded by another tab.
+        mine.onversionchange = (e) => { if (e?.newVersion !== null) gaveWay = true; try { mine.close(); } catch { /* ignore */ } };
     }
     /**
      * An iPhone can drop the connection while the app stays open (its storage process restarts). Every
@@ -401,24 +421,48 @@ export function idbBackend(dbName = 'drillrig-data', { openMs = 8000 } = {}) {
      * A full phone is not that: it is told to the user as before.
      */
     async function again(work) {
+        const used = db;
         try { return await work(); } catch (e) {
             if (gaveWay || e?.name === 'QuotaExceededError') throw e;
-            const old = db;
-            try { db = await reconnect(); } catch { throw e; }
-            watch();
-            try { old.close(); } catch { /* already gone */ }
+            if (db === used) {
+                try { await (connecting ??= reconnect().then((d) => { db = d; watch(); }).finally(() => { connecting = null; })); } catch (why) { throw withWhy(e, why); }
+                try { used.close(); } catch { /* already gone */ }
+            }
             return work();
         }
     }
-    /** Only the database that was open before. A new, empty one would hold a few records and look complete. */
+    /** The first error, with why connecting again did not work (for App errors). */
+    function withWhy(e, why) {
+        return Object.assign(new Error(`${e?.message || e} [open again: ${why?.word || why?.name || 'failed'}]`), { name: e?.name || 'Error', stack: e?.stack });
+    }
+    /**
+     * The database that was open before. When the phone removed it (a private tab, storage cleared), a new one
+     * is made with everything the app holds, in the same step that creates it: whole, or not there at all.
+     * A new one with only a few records would look complete at the next start.
+     */
     function reconnect() {
         return new Promise((res, rej) => {
             const r = indexedDB.open(dbName, IDB_VERSION);
             let late = false;
-            const t = setTimeout(() => { late = true; rej(new Error('IndexedDB did not open again')); }, openMs);
-            r.onupgradeneeded = () => r.transaction.abort();
+            let word = '';
+            const t = setTimeout(() => { late = true; rej(Object.assign(new Error('IndexedDB did not open again'), { word: 'no answer' })); }, openMs);
+            r.onupgradeneeded = (e) => {
+                const tx = r.transaction;
+                if (e.oldVersion > 0 || !everything) { word = 'gone'; tx.abort(); return; }
+                try {
+                    const { lists, meta } = everything();
+                    for (const n of BIG_LISTS) r.result.createObjectStore(n);
+                    r.result.createObjectStore('meta');
+                    for (const l of lists) {
+                        const st = tx.objectStore(l.name);
+                        for (const p of l.puts) st.put({ v: p.v, h: p.h }, p.k);
+                        tx.objectStore('meta').put(l.order, `order:${l.name}`);
+                    }
+                    for (const [k, v] of meta) tx.objectStore('meta').put(v, k);
+                } catch { word = 'gone, not filled'; tx.abort(); }
+            };
             r.onsuccess = () => { clearTimeout(t); if (late) r.result.close(); else res(r.result); };
-            r.onerror = () => { clearTimeout(t); rej(r.error); };
+            r.onerror = () => { clearTimeout(t); rej(Object.assign(new Error(r.error?.message || 'open failed'), { name: r.error?.name, word })); };
         });
     }
     function metaTx(fn) {

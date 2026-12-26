@@ -85,4 +85,18 @@ await step('ST8 the phone drops the storage connection while the app is open: th
     await p.reload({ waitUntil: 'load' }); await wait(2500);
     check('ST8b still there after the app is opened again', await app(() => window.boreBillApp.customers.some((c) => c.id === 'st8')));
 });
+await step('ST9 the phone removes the whole database while the app is open: everything is written again', async () => {
+    const before = await app(async () => {
+        const a = window.boreBillApp;
+        await new Promise((res, rej) => { const r = indexedDB.deleteDatabase('drillrig-data'); r.onsuccess = res; r.onerror = rej; });
+        a.saveToStorage('borebill_customers', [{ id: 'st9', name: 'After the removal', phone: '9000000009' }, ...(a.customers || [])]);
+        return a.customers.length;
+    });
+    await wait(1500);
+    const s = await app(() => window.drillrigStorageStatus());
+    check('ST9a nothing waits', s.pending === 0 && s.mode === 'indexeddb', s);
+    await p.reload({ waitUntil: 'load' }); await wait(2500);
+    const ids = await app(() => window.boreBillApp.customers.map((c) => c.id));
+    check('ST9b the old and the new customer are there', ids.includes('st8') && ids.includes('st9') && ids.length >= before, { ids, before });
+});
 await finish();

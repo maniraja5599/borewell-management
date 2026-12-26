@@ -17,13 +17,14 @@ export const SMALL_LIMIT = 5_000_000; // characters a browser keeps for one site
 const FREE = 'Free space on the phone (old photos, videos, apps you do not use).';
 
 /** The card text: null (all fine) | { level: 'full' | 'near', title, text }. */
-export function storageWarn({ failed = false, pct = 0, signedIn = false, unsent = 0 } = {}) {
+export function storageWarn({ failed = false, full = true, pct = 0, signedIn = false, unsent = 0 } = {}) {
     if (!failed && !(pct >= NEAR * 100)) return null;
     const cloud = !signedIn
         ? (failed ? 'Not in the cloud: download a backup now.' : 'Not in the cloud: download a backup soon.')
         : unsent > 0
             ? `${unsent} change${unsent === 1 ? ' is' : 's are'} not in the cloud yet: keep DrillRig open with the internet on until ${unsent === 1 ? 'it goes' : 'they go'}.`
             : 'Your bills and data are safe in the cloud.';
+    if (failed && !full) return { level: 'full', title: '⚠ Not saved on this phone yet', text: `${cloud} DrillRig tries again by itself.` };
     if (failed) return { level: 'full', title: '⚠ Phone storage full: not saved on this phone', text: `${cloud} ${FREE}` };
     return { level: 'near', title: `Phone storage ${Math.min(99, Math.round(pct))}% full`, text: `${cloud} ${FREE}` };
 }
@@ -36,9 +37,10 @@ export function smallUsed(ls) {
 }
 
 let failed = false;
+let isFull = true; // false: the phone closed its storage for a moment, it is not full
 let paint = null;
 /** A save on this phone failed (storage error handler / saveToStorage). */
-export function markStorageFailed() { failed = true; setTimeout(() => paint?.(true), 0); }
+export function markStorageFailed(full = true) { isFull = full; failed = true; setTimeout(() => paint?.(true), 0); }
 
 /** Does writing still fail? A 20 kB check write in localStorage, and changes still waiting for IndexedDB. */
 function stillFailing() {
@@ -85,7 +87,7 @@ export function initStorageCard(app) {
             // a phone that never synced are not).
             const signedIn = Boolean(getAccess() && getSyncInfo()?.lastSyncAt);
             const unsent = (failed || pct >= NEAR * 100) && signedIn ? unsentNow(fresh) : 0;
-            const w = storageWarn({ failed, pct, signedIn, unsent });
+            const w = storageWarn({ failed, full: isFull, pct, signedIn, unsent });
             if (!w) { cardEl.hidden = true; return; }
             cardEl.ntRow = storageRow(w);
             cardEl.classList.toggle('is-full', w.level === 'full');
@@ -105,7 +107,7 @@ export function initStorageCard(app) {
     };
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const res = orig(tabId, ...rest); if (tabId === 'tab-history') paint(); return res; };
-    window.addEventListener('drillrig:storage-failed', () => markStorageFailed());
+    window.addEventListener('drillrig:storage-failed', (e) => markStorageFailed(e.detail?.full !== false));
     window.addEventListener('drillrig:sync-status', () => { if (!cardEl.hidden) paint(); });
     window.addEventListener('online', () => paint());
     setTimeout(() => paint(), 2500);
