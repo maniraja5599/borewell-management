@@ -124,7 +124,7 @@ const tick = (cx, cy, r, id) => `<circle cx="${cx}" cy="${cy + 1.5}" r="${r}" fi
 const okGrad = (id) => `<radialGradient id="${id}ok" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#86efac"/><stop offset=".55" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></radialGradient>`;
 const WA_PATH = 'M12 2a10 10 0 0 0-8.66 15l-1.3 4.76 4.88-1.28A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-2.9.76.78-2.83-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.16.25-.63.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.42l-.75-1.8c-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.86 2.04 4.76 4.76 0 0 0 1 2.53 10.9 10.9 0 0 0 4.18 3.69c1.55.67 2.16.73 2.94.61.47-.07 1.46-.6 1.66-1.17.2-.58.2-1.07.15-1.17-.06-.1-.22-.16-.46-.28z';
 
-/** Slide 1: the rig lorry (public/signin-rig.webp, picture supplied by the owner) + "450 ft" + a phone where the feet are typed and the whole bill fills in. */
+/** Slide 1: the rig lorry (public/signin-lorry.webp, picture supplied by the owner) + "450 ft" + a phone where the feet are typed and the whole bill fills in. */
 function slideBill(id) {
     const lines = [['Drilling · 450 ft', '₹43,000'], ['Casing 7" · 60 ft', '₹24,000'], ['Casing 10" · 20 ft', '₹14,000'], ['Bata &amp; extras', '₹2,500']];
     const lineSvg = lines.map(([l, v], i) => `<g class="sgx-s" data-step="${5 + i}">${txt(184, 98 + i * 15, 7.4, 600, '#334155', l)}${txt(292, 98 + i * 15, 7.6, 800, '#0f1a14', v, 'text-anchor="end"')}</g>`).join('');
@@ -135,7 +135,7 @@ function slideBill(id) {
 </defs>
 <ellipse cx="160" cy="104" rx="150" ry="100" fill="url(#${id}glow)"/>
 <ellipse cx="82" cy="178" rx="76" ry="7" fill="#000" opacity=".35"/>
-<image href="signin-rig.webp" x="0" y="72" width="164" height="105.7" preserveAspectRatio="xMidYMax meet"/>
+<image href="signin-lorry.webp" x="0" y="72" width="164" height="105.7" preserveAspectRatio="xMidYMax meet"/>
 <rect x="14" y="40" width="58" height="21" rx="10.5" fill="#b45309"/>
 <rect x="14" y="38.5" width="58" height="21" rx="10.5" fill="#facc15"/>
 <path d="M25 45.5v7.5M21.6 49.8 25 53.2l3.4-3.4" fill="none" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -325,7 +325,7 @@ ${txt(41, 19, 10.5, 800, '#0f1a14', title)}${txt(41, 33, 8.4, 700, warn ? '#c241
 <ellipse cx="160" cy="108" rx="150" ry="100" fill="url(#${id}glow)"/>
 ${dash('M96 42C112 58 118 70 122 84')}${dash('M224 42C212 58 200 72 186 86')}${dash('M96 170C108 160 114 154 118 150')}${dash('M224 170C232 162 236 158 238 152')}
 <ellipse cx="138" cy="156" rx="76" ry="7" fill="#000" opacity=".35"/>
-<image href="signin-rig.webp" x="56" y="62" width="150" height="96" preserveAspectRatio="xMidYMax meet"/>
+<image href="signin-lorry.webp" x="56" y="62" width="150" height="96" preserveAspectRatio="xMidYMax meet"/>
 ${compressorAt(`${id}cp`, 192, 86, 76)}
 ${chip(0, 6, menuIcon('stock', 5, 6, 32), 'Stock', '120 pipes left')}
 ${chip(198, 6, menuIcon('fuel', 5, 6, 32), 'Diesel', 'Tank · 1200 L')}

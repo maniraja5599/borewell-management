@@ -16,7 +16,7 @@ const PRECACHE = [
   './drillrig_logo_light.webp',
   './drillrig_mark.webp',
   './drillrig_mark_light.webp',
-  './signin-rig.webp',
+  './signin-lorry.webp',
   './privacy.html',
   './terms.html'
 ];

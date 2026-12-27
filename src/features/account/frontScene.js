@@ -1,5 +1,5 @@
 // The picture of the front page: a block of earth cut open, the owner's lorry on it with the mast up, and the rod that goes as deep
-// as the feet on the slider. The lorry is public/signin-rig.webp in two layers (rig-body without the number
+// as the feet on the slider. The lorry is public/signin-lorry.webp in two layers (rig-body without the number
 // plate, rig-mast), so the mast can stand up (owner, 27 Dec 2026).
 // Ground = y 420, one foot = 0.29.
 const band = [['#a8672f', 420], ['#8d4f22', 456], ['#c07a3a', 500], ['#8b8378', 552], ['#6d6c70', 600], ['#4f535b', 642]];

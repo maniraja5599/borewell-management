@@ -49,7 +49,7 @@ await step('S1 new phone', async () => {
     const rig = await app(() => {
         const s = document.querySelector('#signInGate .sg-slide-rig');
         const t = s ? [...s.querySelectorAll('text')].map((x) => x.textContent).join('|') : '';
-        return { cap: s?.querySelector('.sg-cap')?.textContent, shown: s?.getAttribute('aria-hidden') === 'false', t, img: !!s?.querySelector('image[href="signin-rig.webp"]'), icons: s ? s.querySelectorAll('svg svg').length : 0 };
+        return { cap: s?.querySelector('.sg-cap')?.textContent, shown: s?.getAttribute('aria-hidden') === 'false', t, img: !!s?.querySelector('image[href="signin-lorry.webp"]'), icons: s ? s.querySelectorAll('svg svg').length : 0 };
     });
     check('S1 5th slide: rig + compressor with Stock, Diesel 1200 L, Staff and Compressor chips (no Papers)',
         rig.cap === 'Your whole rig, on one phone' && rig.shown && rig.img && rig.icons === 5 && /Stock/.test(rig.t) && /1200 L/.test(rig.t) && /Staff/.test(rig.t) && /Compressor/.test(rig.t) && !/Papers/.test(rig.t), rig);
