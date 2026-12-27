@@ -1,6 +1,6 @@
 // The full day of the Tamil calendar: star and tithi from the maths, the weekday tables, festivals of past years.
 import { describe, it, expect } from 'vitest';
-import { STARS, dayFacts, dayTimes, festivalOf, keelOf, moonSign, sunTimes, tamilYear } from '../src/features/bookings/panchang.js';
+import { STARS, dayFacts, dayTimes, festivalOf, keelOf, melOf, moonSign, sunTimes, tamilYear } from '../src/features/bookings/panchang.js';
 
 const all = (from, to, f) => { const out = []; for (let t = Date.parse(from); t < Date.parse(to); t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); const x = f(d); if (x) out.push([d, x]); } return out; };
 
@@ -43,6 +43,12 @@ describe('moon, year and festivals', () => {
     });
     it('the year changes on Chithirai 1', () => {
         expect([tamilYear('2025-04-13'), tamilYear('2025-04-14'), tamilYear('2027-04-13'), tamilYear('2027-04-14')]).toEqual(['Krodhi', 'Visvavasu', 'Parabhava', 'Plavanga']);
+    });
+    it('Mel Nokku: the star that looks up, never at the same time as Keel Nokku', () => {
+        expect(melOf('2027-01-18')).toBeNull(); // Karthigai till the night
+        expect(melOf('2027-01-19').text).toMatch(/^Good for building work/); // Rohini
+        expect(keelOf('2027-01-19')).toBeNull();
+        const mel = all('2026-01-01', '2029-01-01', melOf).length; expect(mel / 1096).toBeGreaterThan(0.25); expect(mel / 1096).toBeLessThan(0.55);
     });
     it('every day of 3 years: a tithi, a star, a sensible sunrise; Keel Nokku on about a third of the days', () => {
         const keel = all('2026-01-01', '2029-01-01', keelOf).length; expect(keel / 1096).toBeGreaterThan(0.25); expect(keel / 1096).toBeLessThan(0.55);

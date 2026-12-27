@@ -134,13 +134,15 @@ await step('three rigs: rig, calendar, Tamil date', async () => {
     await tap('.is-close');
     await tap('Calendar');
     const c = await top();
+    check('R4b the dates are plain numbers, never a coloured badge (owner, 27 Dec 2026)', await app(() => { const n = [...document.querySelectorAll('.bk-cell .bk-num')]; return n.length >= 28 && n.every((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'); }));
     check('R4 a month with every day', await app(() => document.querySelectorAll('.bk-cell').length) >= 28 && /Sun Mon Tue/.test(c), c);
     await tap('#bkTamil'); await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].at(-1).querySelector('[data-key="tamil"]'); if (s.getAttribute('aria-checked') !== 'true') s.click(); }); await wait(200); await tap('Done');
     const tm = await top();
     check('R5 the Tamil date, Rahu Kalam', /Chithirai|Vaikasi|Aani|Aadi|Aavani|Purattasi|Aippasi|Karthigai|Margazhi|Thai|Maasi|Panguni/.test(tm) && /Rahu Kalam/.test(tm), tm);
     check('R5a good times and the times to leave out', /Nalla Neram.*Gowri Nalla Neram.*Rahu Kalam.*Yamagandam/.test(tm), tm);
     await tap('See the full day'); const leaf = await top(); const d1 = await app(() => [...document.querySelectorAll('.bk-big')].at(-1).innerText);
-    check('R5b the full day', /year.*Leave out.*Kuligai.*Tithi.*Star.*Chandrashtamam.*Soolam.*Sunrise/.test(leaf), leaf);
+    check('R5c every time has its icon, Keel / Mel Nokku only as an arrow', await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].at(-1); return s.querySelectorAll('.bk-time .bk-tile').length === 4 && s.querySelectorAll('.bk-kv .bk-tile').length === 6 && !s.querySelector('.bk-fact .bk-art'); }));
+    check('R5b the full day', /year.*Nalla Neram.*Gowri Nalla Neram.*Rahu Kalam.*Yamagandam.*Kuligai.*Tithi.*Star.*Chandrashtamam.*Soolam.*Sunrise/.test(leaf), leaf);
     for (const w of [360, 430]) { await size(w); const x = await popupProblems(`leaf ${w}`); check(`R5c the full day fits ${w}`, !x.length && !(await wide()).length, [x, await wide()]); await shot(`leaf-${w}`); }
     await app(() => [...document.querySelectorAll('.bk-leaf .bk-arrow')].at(-1).click()); await wait(100);
     const d2 = await app(() => [...document.querySelectorAll('.bk-big')].at(-1).innerText);

@@ -101,7 +101,7 @@ export function requestsPart(app) {
             el('div', { class: 'bk-two' }, [wide('Accept', () => accept(app, r), { cls: 'is-soft' }), wide('No', () => openNo(app, r))])
         ].filter(Boolean));
     };
-    return [el('div', { class: 'bk-dayhead' }, [el('h3', {}, ['Requests ', el('b', { class: 'bk-num', text: String(list.length) })]), el('span', { text: 'From your link' })]), ...list.slice(0, 30).map(one)];
+    return [el('div', { class: 'bk-dayhead' }, [el('h3', {}, ['Requests ', el('b', { class: 'bk-count', text: String(list.length) })]), el('span', { text: 'From your link' })]), ...list.slice(0, 30).map(one)];
 }
 const dayOf = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? todayYmd() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /** The booking form with their words in it: only the day and the rig are left to choose. */
@@ -124,7 +124,7 @@ function openNo(app, r) {
 /** Home: "2 new requests". Null when nothing waits. */
 export function requestsLine(app, open) {
     const n = requests().length;
-    return n ? el('button', { type: 'button', class: 'bk-reqline', id: 'homeRequests', onclick: () => open(app) }, [el('b', { class: 'bk-num', text: String(n) }), el('span', { text: n === 1 ? `New request: ${requests()[0].name}` : 'New requests' }), icon('chevron-right')]) : null;
+    return n ? el('button', { type: 'button', class: 'bk-reqline', id: 'homeRequests', onclick: () => open(app) }, [el('b', { class: 'bk-count', text: String(n) }), el('span', { text: n === 1 ? `New request: ${requests()[0].name}` : 'New requests' }), icon('chevron-right')]) : null;
 }
 
 // ------------------------------------------------------------------ the owner's link and QR

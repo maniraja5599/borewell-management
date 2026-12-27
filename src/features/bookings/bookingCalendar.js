@@ -6,9 +6,9 @@ import { rigColor } from '../../ui/rigArt.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { addDays, dayText, isOpen, monthGrid, moveMonth, nameOf, onDay, weekOf, weekday } from './bookingMath.js';
 import { bookRigs, canBook, hasBillFor, readBookings, shownRig } from './bookingStore.js';
-import { art, bookRow, card, rigName, rigPic, wide } from './bookingKit.js';
+import { art, bookRow, card, nokkuLines, rigName, rigPic, timeLines, wide } from './bookingKit.js';
 import { moonOf, tamilDate, tamilMonthLine, tamilText } from './tamilDate.js';
-import { dayTimes, festivalOf, keelOf, moonSign } from './panchang.js';
+import { dayTimes, festivalOf, keelOf, melOf, moonSign } from './panchang.js';
 import { openDayLeaf } from './dayLeaf.js';
 
 const KEY = 'drillrig_calendar';
@@ -37,7 +37,7 @@ export function openShow(app, onChange) {
         const t = todayYmd();
         sheet.body.replaceChildren(
             card([row('tamil', 'Tamil date', `${tamilText(t)} beside ${dayText(t).slice(4)}`), row('nalla', 'Nalla Neram', 'With Gowri Nalla Neram', !s.tamil), row('rahu', 'Rahu Kalam, Yamagandam', 'The times to leave out', !s.tamil),
-                row('moon', 'Ashtami, Navami', 'Written on the day', !s.tamil), row('keel', 'Keel Nokku day', 'Good for a new bore', !s.tamil), row('fest', 'Festivals, new and full moon', 'A small picture on the day')], 'is-list'),
+                row('moon', 'Ashtami, Navami', 'Written on the day', !s.tamil), row('keel', 'Keel Nokku, Mel Nokku', 'Arrow down is good for a new bore', !s.tamil), row('fest', 'Festivals, new and full moon', 'A small picture on the day')], 'is-list'),
             wide('Done', () => sheet.close(), { cls: 'is-pri is-stay' })
         );
     };
@@ -58,24 +58,21 @@ function dayPart(app, st, list, show, { open, book, multi }) {
     const can = canBook() && day >= todayYmd();
     const t = show.tamil ? dayTimes(day) : null;
     const m = show.tamil && show.moon ? moonOf(day) : null;
-    const keel = show.tamil && show.keel ? keelOf(day) : null;
+    const nokku = show.tamil && show.keel ? nokkuLines(keelOf(day), melOf(day)) : [];
     const fest = show.fest ? festivalOf(day) : null;
     const sign = show.fest ? moonSign(day) : '';
-    const good = (name, times) => el('p', {}, [el('small', { text: name }), ...times.map((x) => el('b', { text: x }))]);
-    const bad = (name, time) => el('span', { class: 'is-bad' }, [el('small', { text: name }), el('strong', { text: time })]);
     const line = (pic, name, text) => el('div', { class: 'bk-fact' }, [pic, el('span', {}, [el('strong', { text: name }), text ? el('small', { text }) : null])]);
     const facts = [
         fest ? line(art(fest[0], 26), fest[1]) : null,
         sign ? line(moonDot(sign), MOON_NAME[sign]) : null,
         m?.text ? line(el('i', { class: 'bk-moon is-half', 'aria-hidden': 'true' }), m.text) : null,
-        keel ? line(art('drill', 26), 'Keel Nokku day', keel.text) : null
+        ...nokku
     ].filter(Boolean);
     const head = el('div', { class: 'bk-day-top' }, [el('strong', {}, [dayText(day, todayYmd()), ...(t ? [thinArrow(), tamilText(day)] : [])]), el('span', { text: words(list) })]);
     return [
         t || facts.length ? card([
             head,
-            t && show.nalla ? el('div', { class: 'bk-good' }, [good('Nalla Neram', t.nalla), good('Gowri Nalla Neram', t.gowri)]) : null,
-            t && show.rahu ? el('div', { class: 'bk-times' }, [bad('Rahu Kalam', t.rahu), bad('Yamagandam', t.yama)]) : null,
+            t && (show.nalla || show.rahu) ? timeLines(t, show) : null,
             ...facts,
             t ? wide('See the full day', () => openDayLeaf(app, day, { book: canBook() ? book : null }), { id: 'bkFullDay', cls: 'is-line' }) : null
         ].filter(Boolean), 'is-day') : el('div', { class: 'bk-dayhead' }, [el('h3', { text: dayText(day, todayYmd()) }), el('span', { text: can ? 'Tap a day twice to book' : words(list) })]),

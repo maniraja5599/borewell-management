@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.139.0",
+        "date": "2026-12-27",
+        "headline": "Good times, easy to see",
+        "items": [
+            {
+                "icon": "sun",
+                "title": "The day in Bookings, Calendar",
+                "text": "Nalla Neram, Gowri and Rahu Kalam, each with its own picture. Arrow down is Keel Nokku, arrow up is Mel Nokku."
+            }
+        ]
+    },
+    {
         "version": "2.138.0",
         "date": "2026-12-27",
         "headline": "Send the app to your team",

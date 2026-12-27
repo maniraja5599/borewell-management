@@ -49,6 +49,7 @@ export const STARS = ['Aswini', 'Bharani', 'Karthigai', 'Rohini', 'Mirugaseerida
     'Moolam', 'Pooradam', 'Uthiradam', 'Thiruvonam', 'Avittam', 'Sadhayam', 'Poorattathi', 'Uthirattathi', 'Revathi'];
 const TITHI = ['Prathamai', 'Dwitiyai', 'Tritiyai', 'Chaturthi', 'Panchami', 'Sashti', 'Saptami', 'Ashtami', 'Navami', 'Dasami', 'Ekadasi', 'Dwadasi', 'Trayodasi', 'Chaturdasi'];
 const KEEL = [1, 2, 8, 9, 10, 15, 18, 19, 24]; // the stars that look down: for wells and bores
+const MEL = [3, 5, 7, 11, 20, 21, 22, 23, 25]; // the stars that look up: for buildings
 /** 0 to 29: 14 = Pournami, 29 = Amavasai. */
 export const tithiAt = (ms) => Math.floor(mod(moonLon(ms) - sunLon(ms)) / 12);
 /** Against the stars (Lahiri), as every Tamil calendar counts. */
@@ -101,18 +102,21 @@ export function moonSign(day) {
     return '';
 }
 
-/** Keel Nokku: { text } on a day it holds before 6 in the evening, else null. */
-export function keelOf(day) {
+/** { text } on a day these stars hold before 6 in the evening, else null. */
+function lookOf(day, stars, good) {
     const rise = riseOf(day); const end = zero(day) + DAY;
     let from = 0; let till = 0;
     for (const p of partsOf(starAt, rise, end)) {
-        if (!KEEL.includes(p.k)) continue;
+        if (!stars.includes(p.k)) continue;
         if (!from) { from = p.from; till = p.till; } else if (p.from === till) till = p.till;
     }
     if (!from || from > zero(day) + 18 * HOUR) return null;
     const t = [from > rise ? `from ${clock(from)}` : '', till < end ? `till ${clock(till)}` : ''].filter(Boolean).join(' ');
-    return { text: t ? `Good for a new bore, ${t}` : 'Good for a new bore, all day' };
+    return { text: `${good}, ${t || 'all day'}` };
 }
+/** Keel Nokku (looks down) and Mel Nokku (looks up). A day can have both, one after the other. */
+export const keelOf = (day) => lookOf(day, KEEL, 'Good for a new bore');
+export const melOf = (day) => lookOf(day, MEL, 'Good for building work');
 
 const YEARS = ['Prabhava', 'Vibhava', 'Sukla', 'Pramodhootha', 'Prajorpathi', 'Aangirasa', 'Srimukha', 'Bhava', 'Yuva', 'Thaathu', 'Eesvara', 'Vehudhanya', 'Pramathi', 'Vikrama', 'Vishu', 'Chitrabhanu', 'Subhanu', 'Dharana', 'Parthiba', 'Viya',
     'Sarvajith', 'Sarvadhari', 'Virodhi', 'Vikruthi', 'Kara', 'Nandhana', 'Vijaya', 'Jaya', 'Manmatha', 'Dhunmuki', 'Hevilambi', 'Vilambi', 'Vikari', 'Sarvari', 'Plava', 'Subhakrith', 'Sobhakrith', 'Krodhi', 'Visvavasu', 'Parabhava',
@@ -128,7 +132,7 @@ export function dayFacts(day) {
     const rise = riseOf(day);
     const star = partsOf(starAt, rise, rise + DAY);
     const sun = sunTimes(day);
-    return { ...dayTimes(day), tithi: line(partsOf(tithiAt, rise, rise + DAY), tithiName, day), star: line(star, (k) => STARS[k], day), chandra: STARS[mod(star[0].k - 16, 27)], keel: keelOf(day),
+    return { ...dayTimes(day), tithi: line(partsOf(tithiAt, rise, rise + DAY), tithiName, day), star: line(star, (k) => STARS[k], day), chandra: STARS[mod(star[0].k - 16, 27)], keel: keelOf(day), mel: melOf(day),
         rise: clock(sun.rise), set: clock(sun.set), year: tamilYear(day) };
 }
 

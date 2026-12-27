@@ -36,6 +36,20 @@ export const wide = (text, onclick, { cls = '', id = null, href = null } = {}) =
     : el('button', { type: 'button', class: `bk-btn ${cls}`, id, text, onclick }));
 export const warnLine = (text) => el('p', { class: 'bk-warn' }, [icon('triangle-alert'), el('span', { text })]);
 
+/** A line icon on a small coloured tile: is-good, is-bad, is-up or is-plain. */
+export const tile = (name, tone) => el('i', { class: `bk-tile is-${tone}`, 'aria-hidden': 'true' }, [icon(name)]);
+/** The times of a day, one line each with its icon (owner's pick A, 27 Dec 2026): under the month and on the full day. */
+export const timeLines = (t, { nalla = true, rahu = true } = {}) => {
+    const line = (pic, tone, name, list) => el('div', { class: 'bk-time' }, [tile(pic, tone), el('div', {}, [el('strong', { text: name }), el('p', {}, list.map((x) => el('b', { class: `is-${tone}`, text: x })))])]);
+    return el('div', { class: 'bk-timelist' }, [
+        ...(nalla ? [line('sun', 'good', 'Nalla Neram', t.nalla), line('sparkles', 'good', 'Gowri Nalla Neram', t.gowri)] : []),
+        ...(rahu ? [line('ban', 'bad', 'Rahu Kalam', [t.rahu]), line('hourglass', 'bad', 'Yamagandam', [t.yama])] : [])
+    ]);
+};
+/** Keel Nokku = arrow down, Mel Nokku = arrow up (owner, 27 Dec 2026). */
+export const nokkuLines = (keel, mel) => [[keel, 'arrow-down', 'good', 'Keel Nokku day'], [mel, 'arrow-up', 'up', 'Mel Nokku day']].filter(([x]) => x)
+    .map(([x, pic, tone, name]) => el('div', { class: 'bk-fact' }, [tile(pic, tone), el('span', {}, [el('strong', { text: name }), el('small', { text: x.text })])]));
+
 export const callBtn = (b) => {
     const tel = dialMobile(b?.phone || b?.agent?.phone);
     return tel ? el('a', { class: 'bk-call', href: `tel:${tel}`, 'aria-label': `Call ${b.phone ? nameOf(b) : b.agent.name}`, onclick: (e) => e.stopPropagation() }, [icon('phone')]) : null;

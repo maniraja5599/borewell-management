@@ -99,7 +99,7 @@ export const ASKS = {
     'pipe-stock': 'pipe stock|casing stock|stock count|opening stock|stock move rig|stock transfer|pipe balance stock',
     quotation: 'quotation|estimate|price on the phone|tell the price on call|how much for 500 feet',
     'booking-link': 'booking link|customer book online|online booking|booking qr|qr on lorry|request from customer|block a number|customer enquiry',
-    bookings: 'booking|bore booking|calendar|book a day|next bore|tamil date|rahu kalam|nalla neram|panchangam|keel nokku|which day which rig',
+    bookings: 'booking|bore booking|calendar|book a day|next bore|tamil date|rahu kalam|nalla neram|panchangam|keel nokku|mel nokku|which day which rig',
     rebore: 'rebore|flushing|old bore deepen',
     'gst-bill': 'gst bill|tax invoice|gst number|gst filing|gst add',
     reports: 'report download|excel report|auditor report|month report|report pdf|all bills excel',
