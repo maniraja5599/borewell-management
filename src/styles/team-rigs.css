@@ -31,6 +31,20 @@ span.wrk-av.wrk-av { background: var(--wrk-bg); color: var(--wrk-ink); box-shado
 .tr-hint { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 0; background: #eff6ff; color: #1e3a8a; text-align: left; font: 500 13px/1.45 Inter, sans-serif; cursor: pointer; }
 .tr-hint b { font-weight: 800; }
 
+/* App users: a colour for each role, the link under each name, how they start (owner, 27 Dec 2026) */
+.tt-avatar.is-r-owner { background: #fef3c7; color: #92400e; }
+.tt-avatar.is-r-manager, .tt-avatar.is-r-driver { background: #dbeafe; color: #1d4ed8; }
+.tt-avatar.is-r-office { background: #ede9fe; color: #6d28d9; }
+.tt-avatar.is-r-viewer { background: #e0f2fe; color: #1d4f86; }
+.tt-share { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; padding: 2px 0 12px 50px; }
+.tt-item:last-child > .tt-share { padding-bottom: 2px; }
+.tt-item.is-open > .tt-share { padding-bottom: 12px; }
+.tt-start strong { font: 700 14px/1.3 Inter, sans-serif; color: var(--pp-ink); }
+.tt-start ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tt-start li { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font: 500 13px/1.35 Inter, sans-serif; color: #334155; }
+.tt-start b { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--pp-pri-soft); color: var(--pp-pri-d); font: 800 13px/1 Inter, sans-serif; }
+@media (max-width: 379px) { .tt-share { padding-left: 0; } }
+
 /* Rules: picture, words, switch */
 .tr-rule { display: flex; align-items: center; gap: 12px; cursor: pointer; position: relative; }
 .tr-rule .tr-t strong { font-size: 15.5px; }

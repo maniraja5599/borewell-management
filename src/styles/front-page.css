@@ -145,7 +145,7 @@
     .fp header img { height: 38px; }
     .fp nav a { display: block; }
     .fp .fp-hero { padding-bottom: 46px; }
-    .fp .fp-sc { max-width: none; width: clamp(430px, calc((100vh - 290px)*.93), min(100%, 640px)); margin: 0 auto; }
+    .fp .fp-sc { max-width: none; width: clamp(430px, calc((100vh - 290px)*.895), min(100%, 640px)); margin: 0 auto; }
 }
 @media (max-width: 359px) {
     .fp .fp-w { padding-inline: 14px; }

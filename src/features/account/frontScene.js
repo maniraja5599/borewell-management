@@ -4,7 +4,7 @@
 // Ground = y 420, one foot = 0.29.
 const band = [['#a8672f', 420], ['#8d4f22', 456], ['#c07a3a', 500], ['#8b8378', 552], ['#6d6c70', 600], ['#4f535b', 642]];
 const wave = (y, k) => `M30 ${y}C120 ${y - 9 * k} 200 ${y + 10 * k} 300 ${y} S480 ${y - 9 * k} 560 ${y}`;
-export const sceneSvg = () => `<svg class="fp-sc" viewBox="0 48 640 648" role="img" aria-label="A borewell lorry on a block of earth, the drill goes down to the feet you choose"><defs>
+export const sceneSvg = () => `<svg class="fp-sc" viewBox="0 22 640 674" role="img" aria-label="A borewell lorry on a block of earth, the drill goes down to the feet you choose"><defs>
 <clipPath id="fp-cf"><path d="M30 420H560V676Q560 686 550 686H40Q30 686 30 676z"/></clipPath><clipPath id="fp-cs"><path d="M560 420L628 352V608Q628 614 622 620L560 684z"/></clipPath>
 <linearGradient id="fp-gt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a6dc5c"/><stop offset="1" stop-color="#5fb038"/></linearGradient><linearGradient id="fp-gh" x1="0" x2="1"><stop stop-color="#0c0a09"/><stop offset=".5" stop-color="#33271f"/><stop offset="1" stop-color="#0c0a09"/></linearGradient>
 <linearGradient id="fp-gr" x1="0" x2="1"><stop stop-color="#8d979f"/><stop offset=".4" stop-color="#f4f8fa"/><stop offset="1" stop-color="#6d767e"/></linearGradient><linearGradient id="fp-gw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7fdcff"/><stop offset="1" stop-color="#1583d1"/></linearGradient><linearGradient id="fp-gl" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>
@@ -19,7 +19,7 @@ export const sceneSvg = () => `<svg class="fp-sc" viewBox="0 48 640 648" role="i
 <rect x="70" y="420" width="28" height="0" data-p="hole" fill="url(#fp-gh)"/><ellipse cx="84" cy="420" rx="17" ry="5" fill="#17100b"/>
 <path fill="#2c6fd6" d="M66 418h5v26h-5zM97 418h5v26h-5z"/><path fill="#9cc3ff" d="M66 418h2v26h-2zM97 418h2v26h-2z"/>
 <image href="./front/rig-body.webp" x="92" y="106" width="470" height="303"/>
-<g class="fp-mast"><image href="./front/rig-mast.webp" x="60" y="46" width="170" height="310"/></g>
+<g class="fp-mast"><image href="./front/rig-mast.webp" x="60" y="10" width="170" height="346"/></g>
 <g class="fp-rod"><path fill="#a86f00" d="M74 196h36v30H74z"/><path fill="#ffd21f" d="M74 196h28v30H74z"/><path fill="#fff6c2" d="M74 196h28v4H74z"/><rect x="80" y="226" width="8" height="202" fill="url(#fp-gr)"/><path fill="#3a4148" d="M77 226h14v10H77z"/></g>
 <g class="fp-in"><rect x="80" y="418" width="8" height="0" data-p="rin" fill="url(#fp-gr)"/><g data-p="bit"><path fill="#3a4148" d="M75 -22h18v18H75z"/><path fill="#aeb8c0" d="M78 -22h5v18h-5z"/><path fill="#ffd21f" d="M73 -5h22l-3 9H76z"/></g>
 <g data-p="flag"><path fill="#00000040" d="M108 -19h124a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H108L98 3z"/><path fill="#fff" d="M108 -23h122a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H108L98 -1z"/><text data-p="ftx" x="172" y="8" text-anchor="middle" font-size="27" font-weight="800" fill="#10231a">500 ft</text></g></g>

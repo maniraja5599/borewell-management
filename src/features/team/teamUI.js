@@ -438,7 +438,8 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
                 el('strong', { text: 'Add your manager' }),
                 el('span', { text: 'Their bills come under your rig, on your phone too. 1 minute: mobile number → WhatsApp → they tap Accept.' })
             ]) : null,
-            addPersonBlock(isOwner ? ['manager', 'office', 'viewer', 'owner'] : ['manager'])
+            addPersonBlock(isOwner ? ['manager', 'office', 'viewer', 'owner'] : ['manager']),
+            howTheyStart()
         ];
     }
 
@@ -447,19 +448,19 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
     }
 
     /** A row that opens (people, invites). */
-    function item({ avatar, title, subText, pill, bodyKids, cls = '' }) {
+    function item({ avatar, title, subText, pill, bodyKids, foot = null, cls = '' }) {
         const main = el('span', { class: 'tt-row-main' }, [
             el('strong', { text: title }),
             subText ? el('small', { text: subText }) : null
         ]);
         if (!bodyKids) {
-            return el('div', { class: `tt-item ${cls}` }, [el('div', { class: 'tt-row is-static' }, [avatar, main, pill])]);
+            return el('div', { class: `tt-item ${cls}` }, [el('div', { class: 'tt-row is-static' }, [avatar, main, pill]), foot]);
         }
         const bodyEl = el('div', { class: 'tt-item-body', hidden: true }, bodyKids);
         const row = el('button', { type: 'button', class: 'tt-row', 'aria-expanded': 'false' }, [
             avatar, main, pill, el('span', { class: 'tt-chev', 'aria-hidden': 'true' }, [icon('chevron-right')])
         ]);
-        const wrap = el('div', { class: `tt-item ${cls}` }, [row, bodyEl]);
+        const wrap = el('div', { class: `tt-item ${cls}` }, [row, foot, bodyEl]);
         row.addEventListener('click', () => {
             const open = bodyEl.hidden;
             bodyEl.hidden = !open;
@@ -468,6 +469,32 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         });
         return wrap;
     }
+
+    /** Under a name: the link on WhatsApp to their number, or by any other app (a computer copies it) (owner, 27 Dec 2026). */
+    function shareRow(phone, text, mainLabel) {
+        const canShare = typeof navigator.share === 'function';
+        const other = btn(canShare ? 'Share' : 'Copy', {
+            ic: canShare ? 'share-2' : 'copy', cls: 'tt-share-any',
+            onclick: async () => {
+                try {
+                    if (canShare) await navigator.share({ text });
+                    else { await navigator.clipboard.writeText(text); say('Copied. Paste it in a message to them.', true); }
+                } catch (err) {
+                    if (err?.name !== 'AbortError') say('This phone did not allow it. Use WhatsApp.');
+                }
+            }
+        });
+        return el('div', { class: 'tt-share' }, [
+            btn(mainLabel, { kind: 'soft', ic: 'message-circle', cls: 'tt-share-wa', href: `https://wa.me/${String(phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(text)}` }),
+            other
+        ]);
+    }
+
+    /** How the added person starts: always on the page, the owner tells them the same. */
+    const howTheyStart = () => el('div', { class: 'tt-card tt-start' }, [
+        el('strong', { text: 'How they start' }),
+        el('ol', {}, ['They tap your link', 'Sign in with Google', 'Tap Accept'].map((t, n) => el('li', {}, [el('b', { text: String(n + 1), 'aria-hidden': 'true' }), el('span', { text: t })])))
+    ]);
 
     const avatarOf = (name, cls = '') => el('span', { class: `tt-avatar ${cls}`, 'aria-hidden': 'true', text: initial(name) });
     const pillOf = (text, cls) => el('span', { class: `tt-pill ${cls}`, text });
@@ -499,7 +526,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         const subText = [m.is_creator ? 'Started the company' : '', onRigs, contact].filter(Boolean).join(' · ');
         const pill = pillOf(ROLE_LABEL[m.role] || m.role, `is-${m.role}`);
         // You cannot change yourself here, and nobody else can change the person who started the company.
-        if (m.is_me || m.is_creator) return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email), title: name, subText, pill });
+        if (m.is_me || m.is_creator) return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email, `is-r-${m.role}`), title: name, subText, pill });
 
         const i = m.user_id;
         const isOwner = (team.my_role || 'owner') === 'owner';
@@ -569,7 +596,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
                     view ? btn('Cancel', { onclick: () => { formEl.hidden = true; start.hidden = false; } }) : btn('Remove', { kind: 'danger', ic: 'user-minus', onclick: remove })
                 ])
         ]);
-        return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email), title: name, subText, pill, bodyKids: [start, formEl].filter(Boolean) });
+        return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email, `is-r-${m.role}`), foot: shareRow(m.phone, memberText(m), 'Send app link'), title: name, subText, pill, bodyKids: [start, formEl].filter(Boolean) });
     }
 
     // ----- an invitation: waiting / rejected / expired -----
@@ -583,7 +610,6 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
                 : { pill: 'Waiting', cls: 'is-warn', ic: 'clock', text: iv.code ? `Waiting for them to tap Accept · link works ${days} more day${days === 1 ? '' : 's'}.` : 'Waiting for them to sign in with this Gmail and tap Accept.' };
         const contact = iv.name ? (iv.phone ? showPhone(iv.phone) : iv.email) : '';
         const link = iv.code ? `${appUrl()}?join=${iv.code}` : appUrl();
-        const waTo = iv.phone ? iv.phone.replace(/\D/g, '') : '';
         const text = iv.code ? inviteText(iv.name, link) : inviteMessage(iv.email);
         return item({
             cls: `is-invite is-wrap2 ${state.cls}`,
@@ -591,10 +617,11 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
             title: who,
             subText: [ROLE_LABEL[iv.role] || iv.role, iv.role === 'manager' || (iv.role === 'viewer' && iv.rig_ids?.length) ? rigNamesOf(iv.rig_ids) : '', contact].filter(Boolean).join(' · '),
             pill: pillOf(state.pill, state.cls),
+            // Office staff do not get the code of some invitations (0037): then there is no link to send.
+            foot: open && (iv.code || iv.email) ? shareRow(iv.phone, text, 'Send link again') : null,
             bodyKids: [
                 el('p', { class: 'tt-hint', text: state.text }),
                 el('div', { class: 'tt-acts' }, [
-                    open ? btn(waTo ? 'Send again' : 'Share link', { kind: 'soft', ic: 'message-circle', href: `https://wa.me/${waTo}?text=${encodeURIComponent(text)}` }) : null,
                     btn(open ? 'Cancel invite' : 'Remove', {
                         kind: 'danger', ic: open ? 'x' : 'trash-2',
                         onclick: () => run(() => rpc('drillrig_revoke_invite', { p_company: company, p_invite: iv.id }), open ? 'Invite cancelled' : null)
@@ -753,6 +780,12 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
 function inviteText(name, link) {
     const hi = String(name || '').trim() ? `Hi ${String(name).trim()}, ` : '';
     return `${hi}you are invited to my DrillRig team (borewell billing app).\n\n1. Tap this link: ${link}\n2. Sign in with your Google account.\n3. Tap Accept.\n\nThe link works once, for 7 days.`;
+}
+
+/** For a person who is in the team already: where the app is and how to get in (new phone, or they forgot). */
+function memberText(m) {
+    const hi = String(m.name || '').trim() ? `Hi ${String(m.name).trim()}, ` : '';
+    return `${hi}this is our DrillRig app (borewell billing).\n\n1. Open: ${appUrl()}\n2. Sign in with your Google account${m.email ? `: ${m.email}` : ' (the same one as before)'}.\n\nYou are already in our team, nothing more to do.`;
 }
 
 function inviteMessage(email) {

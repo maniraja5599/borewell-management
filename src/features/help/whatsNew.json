@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.138.0",
+        "date": "2026-12-27",
+        "headline": "Send the app to your team",
+        "items": [
+            {
+                "icon": "message-circle",
+                "title": "App link under every name",
+                "text": "Menu, Team, App users: send the link on WhatsApp again, or share it another way."
+            }
+        ]
+    },
+    {
         "version": "2.137.0",
         "date": "2026-12-27",
         "headline": "A page to show your friends",

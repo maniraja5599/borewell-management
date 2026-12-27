@@ -659,14 +659,15 @@ export const HELP_TOPICS = [
             'Tap Menu, then Team.',
             'Tap App users, then Add person.',
             'Type their mobile number and send the link on WhatsApp.',
-            'Choose what they do: manager, office staff, view only or owner.'
+            'Choose what they do: manager, office staff, view only or owner.',
+            'They tap the link, sign in with Google and tap Accept. Link lost? Tap Send link again under their name.'
         ],
         more: [
             'A manager works with one rig. Tap Rules to choose what managers and office staff can do.',
             'View only is for a partner or auditor: tick what they can see. They can download, but cannot add, change or delete.'
         ],
         example: 'Your office staff Murugan joins as "office": makes bills but cannot delete them.',
-        ui: ['Team', 'App users', 'Add person', 'View only', 'Rules'],
+        ui: ['Team', 'App users', 'Add person', 'Send link again', 'View only', 'Rules'],
         go: 'team', words: 'staff team manager office driver rig invite worker view only partner auditor accountant see permission'
     },
     {
