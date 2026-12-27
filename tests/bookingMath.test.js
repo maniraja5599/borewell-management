@@ -4,7 +4,6 @@ import {
     addDays, advanceOf, bookingsOf, cancelled, comingGroups, dayHead, dayText, isBilled, isKept, isOpen, lineOf, makeBooking, monthGrid, moveMonth,
     nameOf, nextBores, onDay, onThatDay, openMoney, payText, reopened, stepOf, weekOf, withAdvance, withoutAdvance
 } from '../src/features/bookings/bookingMath.js';
-import { priceOf } from '../src/features/bookings/pricePage.js';
 import { waitingCustomer } from '../src/features/onboarding/finishBill.js';
 import { paymentModes, trend } from '../src/features/report/reportMath.js';
 import { mergeBillPayments } from '../src/cloud/syncPlan.js';
@@ -145,16 +144,6 @@ describe('days', () => {
         expect(monthGrid('2026-12')[0]).toEqual([null, null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']);
     });
 });
-describe('price on the phone', () => {
-    const rates = { baseDrillingRate: 90, pvc7Rate: 400, boreBataRate: 2000 };
-    it('more feet and more pipe cost more; a re-bore pays the new feet', () => {
-        expect(priceOf(rates, { depth: 400, casing: 40 })).toBeGreaterThan(priceOf(rates, { depth: 300, casing: 40 }));
-        expect(priceOf(rates, { depth: 300, casing: 40 }) - priceOf(rates, { depth: 300, casing: 0 })).toBe(16000);
-        expect(priceOf(rates, { job: 'rebore', depth: 400, old: 300 })).toBeLessThan(priceOf(rates, { depth: 400 }));
-        expect(Number.isFinite(priceOf({}, { depth: 300 }))).toBe(true);
-    });
-});
-
 describe('Full report', () => {
     it('received has the advances of bookings, never a bore or a billed rupee', () => {
         const r = { start: '2026-12-01', end: '2026-12-31' };

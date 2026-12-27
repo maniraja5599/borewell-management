@@ -34,7 +34,7 @@ beforeAll(async () => {
     for (const u of [ADM, A]) { await as(u); co[u] = (await rows(`select * from public.drillrig_my_company($1, 'RB')`, [u === A ? 'Murugan Borewells' : 'My test']))[0].company_id; }
     await db.query(`insert into drillrig.push_sub (company_id, user_id, endpoint, p256dh, auth) values ($1, $2, 'https://push.example.com/adm', 'pppppppppppppppppppppppp', 'aaaaaaaaaaaa')`, [co[ADM], ADM]);
 }, 120000);
-beforeEach(async () => { await db.exec(`delete from drillrig.app_error; delete from drillrig.app_error_told; delete from drillrig.app_error_fixed; delete from drillrig.app_error_had; delete from drillrig.alert_queue; delete from drillrig.admin_news`); });
+beforeEach(async () => { await db.exec(`delete from drillrig.app_error; delete from drillrig.app_error_told; delete from drillrig.app_error_fixed; delete from drillrig.app_error_had; delete from drillrig.app_error_closed; delete from drillrig.alert_queue; delete from drillrig.admin_news`); });
 
 describe('0069 error alerts', () => {
     it('a save that failed: at once, for one person, once, also at night', async () => {
@@ -88,6 +88,35 @@ describe('0069 error alerts', () => {
         await err(A, SAVE, { version: '2.133.0' }); await fixed(SAVE);
         await err(B, SAVE); await fixed('');
         expect([await rpc(A, 'drillrig_my_fixed', '$1', ['2.133.0']), await rpc(B, 'drillrig_my_fixed', '$1', ['2.133.0'])]).toEqual([false, false]);
+    });
+    it('0076: Fixed keeps the line 30 days; Undo puts it back as it was, quietly, and nobody hears "fixed"', async () => {
+        await db.exec(readFileSync(new URL('0076_closed_errors.sql', dir), 'utf8')); // safe to run again
+        await err(A, SAVE, { times: 3 }); await err(B, SAVE);
+        const before = (await rpc(ADM, 'drillrig_admin_errors'))[0];
+        await fixed(SAVE); await db.exec('delete from drillrig.alert_queue');
+        const closed = () => rpc(ADM, 'drillrig_admin_errors_closed');
+        expect((await closed())[0]).toMatchObject({ message: before.message, people: 2, times: 4, fixed_in: '2.133.0', back: false });
+        expect(await rpc(ADM, 'drillrig_admin_errors')).toEqual([]);
+        expect(await rpc(ADM, 'drillrig_admin_error_undo', '$1', [before.sig])).toBe(2);
+        expect((await rpc(ADM, 'drillrig_admin_errors'))[0]).toEqual(before);
+        expect([await closed(), await why(), await rpc(A, 'drillrig_my_fixed', '$1', ['2.133.0'])]).toEqual([[], [], false]);
+        expect(await rpc(ADM, 'drillrig_admin_error_undo', '$1', [before.sig])).toBe(0); // tapped twice
+    });
+    it('0076: it came again after Fixed: Undo joins the two; after 30 days it is gone', async () => {
+        await err(A, 'pdf broke', { times: 2 }); await fixed('pdf broke');
+        await err(A, 'pdf broke', { version: '2.140.0' });
+        const [c] = await rpc(ADM, 'drillrig_admin_errors_closed'); expect(c.back).toBe(true);
+        await rpc(ADM, 'drillrig_admin_error_undo', '$1', [c.sig]);
+        expect((await rpc(ADM, 'drillrig_admin_errors'))[0]).toMatchObject({ people: 1, times: 3, version: '2.140.0' });
+        await fixed('');
+        await db.exec(`update drillrig.app_error_closed set closed_at = now() - interval '31 days'`);
+        expect(await rpc(ADM, 'drillrig_admin_errors_closed')).toEqual([]);
+        expect(await rpc(ADM, 'drillrig_admin_error_undo', '$1', [c.sig])).toBe(0);
+        await err(A, 'other'); await fixed('other');
+        expect(Number((await rows('select count(*) n from drillrig.app_error_closed'))[0].n)).toBe(1);
+    });
+    it('0076: only the super admin', async () => {
+        for (const [n, a, p] of [['drillrig_admin_errors_closed'], ['drillrig_admin_error_undo', '$1', ['x']]]) await expect(rpc(A, n, a, p)).rejects.toThrow();
     });
     it('9 PM counts the open errors of the day', async () => {
         await err(A, 'one'); await err(B, 'one'); await err(B, 'two');

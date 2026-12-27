@@ -11,7 +11,7 @@ const asked = []; let answer = { ok: true, mails: [{ mail: 'sel•••••�
 rpcStub('drillrig_find_mail', (b) => { asked.push(b); return answer; });
 const start = async (extra = {}) => {
     await p.goto(`${BASE}/index.html`);
-    await app((x) => { localStorage.clear(); sessionStorage.clear(); for (const [k, v] of Object.entries({ drillrig_setup_skipped: '1', drillrig_welcome_tour_done: '1', drillrig_whats_new_seen: '99.0.0', drillrig_pwa_prompt_dismissed_at: String(Date.now()), ...x })) localStorage.setItem(k, v); }, extra);
+    await app((x) => { localStorage.clear(); sessionStorage.clear(); for (const [k, v] of Object.entries({ drillrig_signed_in_here: '1', drillrig_setup_skipped: '1', drillrig_welcome_tour_done: '1', drillrig_whats_new_seen: '99.0.0', drillrig_pwa_prompt_dismissed_at: String(Date.now()), ...x })) localStorage.setItem(k, v); }, extra);
     await p.reload({ waitUntil: 'networkidle0' }); await wait(1300);
 };
 const sheet = () => app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return s ? s.innerText.replace(/\s+/g, ' ').trim() : ''; });

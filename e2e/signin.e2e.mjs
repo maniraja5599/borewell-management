@@ -29,6 +29,7 @@ const gate = () => app(() => {
 });
 const reset = (extra) => app((extra) => {
     localStorage.clear();
+    localStorage.setItem('drillrig_signed_in_here', '1'); // the sign-in page, not the front page (front.e2e.mjs)
     localStorage.setItem('drillrig_setup_skipped', '1'); localStorage.setItem('drillrig_welcome_tour_done', '1'); localStorage.setItem('drillrig_whats_new_seen', '99.0.0');
     localStorage.setItem('drillrig_pwa_prompt_dismissed_at', String(Date.now()));
     for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, v);
@@ -61,6 +62,11 @@ await step('S1 new phone', async () => {
         g && g.soon.map((t) => t.name).join('|') === 'Profit & Loss' && g.soon.every((t) => t.wa && t.art) && g.soonLoop === 0 && g.still && g.buttonOnScreen,
         g && { soon: g.soon, loop: g.soonLoop, still: g.still, onScreen: g.buttonOnScreen });
     await p.screenshot({ path: `${OUT}/s1_gate.png` });
+});
+
+await step('S1b app errors name the page the person sees', async () => {
+    const page = await app(() => { dispatchEvent(new ErrorEvent('error', { message: 'Test problem', filename: `${location.origin}/a.js` })); return JSON.parse(localStorage.getItem('drillrig_errors_wait') || '[]').find((e) => /Test problem/.test(e.message))?.page; });
+    check('S1b an error on the sign-in page says "signin", not the tab under it', page === 'signin', page);
 });
 
 await step('S2 phone with bills from before', async () => {

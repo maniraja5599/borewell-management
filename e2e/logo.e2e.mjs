@@ -55,7 +55,7 @@ await step('L3 a toast with DrillRig shows the logo; typing boxes stay words', a
 });
 
 await step('L4 sign-in page: "Drill" is dark on the white part, light on the green part', async () => {
-    await app(() => { localStorage.clear(); }); await p.reload({ waitUntil: 'networkidle0' }); await wait(1500);
+    await app(() => { localStorage.clear(); localStorage.setItem('drillrig_signed_in_here', '1'); }); await p.reload({ waitUntil: 'networkidle0' }); await wait(1500);
     const l = await app(() => [...document.querySelectorAll('.signin-gate .dr-logo')].map((e) => [e.parentElement.className || e.parentElement.parentElement.className, e.querySelector('img').getAttribute('src')]));
     const v = l.find(([c]) => c === 'sg-version');
     check('L4 the version line has the dark logo', v?.[1] === 'drillrig_mark.webp' && l.every(([, s]) => s === 'drillrig_mark.webp'), l);

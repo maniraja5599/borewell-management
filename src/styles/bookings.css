@@ -175,12 +175,6 @@
 .bk-sw.is-on > i { background: var(--bk-g); }
 .bk-sw.is-on > i::after { left: 23px; }
 
-/* price */
-.bk-price { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-top: 1px solid var(--bk-in); background: #fff; color: inherit; font: 600 17px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
-.bk-price:first-child { border-top: 0; }
-.bk-price strong { font: 800 19px/1.2 Inter, sans-serif; }
-.bk-price.is-on { background: #ecfdf3; }
-.bk-price.is-on strong { font-size: 22px; color: var(--bk-d); }
 .bk-step { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--bk-in); }
 .bk-step:first-child { border-top: 0; }
 .bk-step .sh-step { flex: none; margin: 0; }

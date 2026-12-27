@@ -13,11 +13,22 @@ check('the time of leaving is kept where Chrome does not lose it', await app(() 
 await wait(14000);
 check('closed by the person: no alarm', !(await list()).some((x) => /closed by itself/.test(x)), await list());
 await p.removeScriptToEvaluateOnNewDocument(lost.identifier);
+// Recents on Android: the focus goes at once, "hidden" comes a second later. Swiped away in between = closed by the person (27 Dec 2026).
+const rec = await app(() => {
+    const mark = () => !!localStorage.getItem('drillrig_open_beat'); const real = document.hasFocus; const was = mark();
+    document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); const gone = !mark();
+    document.hasFocus = () => true; window.dispatchEvent(new Event('blur')); window.dispatchEvent(new Event('focus')); const back = mark();
+    window.dispatchEvent(new Event('blur')); const still = mark(); // a tap into the Google button: the page keeps the focus
+    document.hasFocus = real; return { was, gone, back, still };
+});
+check('Recents: the mark goes with the focus, comes back with it, and stays when only a box inside takes it', rec.was && rec.gone && rec.back && rec.still, rec);
 await app(() => localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now(), page: 'brand' })));
 await p.evaluateOnNewDocument(() => { if (!localStorage.getItem('drillrig_open_beat')) localStorage.setItem('drillrig_open_beat', JSON.stringify({ t: Date.now(), page: 'brand' })); });
 await p.reload({ waitUntil: 'networkidle0' }); await wait(800);
 await app(() => { const i = new Image(); i.src = '/no-such-picture-12345678.png'; document.body.append(i); }); // 404 or the app page itself (preview)
 await app(() => new Promise((r) => { setTimeout(() => { const t = performance.now(); while (performance.now() - t < 3300); setTimeout(r, 50); }, 10); }));
+await wait(700);
+check('a stuck screen is noted once the page moves again', (await list()).some((x) => /stuck for 3 to 8/.test(x)), await list());
 await app(() => window.boreBillApp.openHelp()); await wait(500);
 await app(() => { const o = document.querySelector('.tm-overlay'); o.style.setProperty('bottom', '300px', 'important'); });
 await wait(14500);

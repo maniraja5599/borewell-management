@@ -57,7 +57,8 @@ const MOCK = {
         { sig: 'a'.repeat(32), message: 'start Money Cannot read properties of undefined (reading payments)', place: 'main-p9ux88Y2.js:1:23456', page: 'history', version: '2.111.0', os: ['android', 'ios'], people: 3, times: 12, first_at: iso(-2), last_at: iso(0),
             who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0' }, { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0' }] },
         { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), who: [] }],
-    drillrig_admin_fixed_in: 1,
+    drillrig_admin_fixed_in: 1, drillrig_admin_error_undo: 1,
+    drillrig_admin_errors_closed: [{ sig: 'c'.repeat(32), message: 'App closed by itself', place: '', page: 'signin', version: '2.136.0', os: ['android'], people: 1, times: 2, first_at: iso(-2), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.136.0', back: false }],
     drillrig_admin_expense_names: { pics: { zumba: 'x-rope' }, names: [{ name: 'Qwerty <b>x</b>', n: 4, ic: null, last: '2026-12-24' }, { name: 'zumba', n: 1, ic: null, last: '2026-12-24' }, { name: 'Food', n: 9, ic: null, last: '2026-12-24' }] },
     drillrig_admin_set_expense_pic: null,
     drillrig_admin_festivals: FESTS,
@@ -492,6 +493,12 @@ await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
     check('App errors: Fixed asks once more', /Sure\?/.test(await app(() => document.querySelector('dialog[open]').innerText)));
     await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /Sure/.test(b.textContent)).click()); await wait(400);
     check('App errors: then closes', !(await app(() => !!document.querySelector('dialog[open]'))));
+    const c = await app(() => document.getElementById('erClosed')?.innerText || '');
+    check('App errors: closed ones stay below for 30 days', /Closed, last 30 days[\s\S]*App closed by itself[\s\S]*Sign-in page · v2\.136\.0/.test(c), c);
+    await app(() => document.querySelector('#erClosed .rw').click()); await wait(300);
+    await p.screenshot({ path: `${OUT}/errors-closed.png` });
+    const undo = await app(() => { const b = [...document.querySelectorAll('dialog[open] button')].find((x) => /^Undo/.test(x.textContent)); const r = b?.getBoundingClientRect(); b?.click(); return { there: !!b, high: r?.height }; }); await wait(400);
+    check('App errors: Undo puts it back and closes the popup', undo.there && undo.high >= 44 && !(await app(() => !!document.querySelector('dialog[open]'))), undo);
 }
 await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('notices');
 const setIn = (id, v) => app((id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, id, v);

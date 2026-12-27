@@ -20,7 +20,7 @@ await freshCompany();
 await step('a new user: nothing extra, then the first booking', async () => {
     await go('tab-home');
     check('N1 Home of a new user has no booking card', !/Next bores/.test(await page('tab-home')), await page('tab-home'));
-    check('N2 Menu has Bookings and Price', /Bores promised/.test(await openTile('Bookings') || ''), await top());
+    check('N2 Menu has Bookings, and no Price page (a price is a Quotation on New Bill; owner, 27 Dec 2026)', /Bores promised/.test(await openTile('Bookings') || '') && await app(() => ![...document.querySelectorAll('#menuTiles .menu-tile strong')].some((x) => x.textContent.trim() === 'Price')), await top());
     check('N3 the empty page tells what it is for', /No bookings yet/.test(await top()), await top());
     await tap('#bkNew');
     check('N4 the form', /New booking.*Direct.*Through agent.*Customer.*Village.*Mobile.*Which day\?.*Advance/.test(await top()), await top());
@@ -189,26 +189,6 @@ await step('who sees and changes what', async () => {
     await app(() => window.boreBillApp.openBooking('b1')); await wait(300);
     check('W5 a manager makes the bill', /Make the bill/.test(await top()), await top());
     await closeSheets();
-});
-
-await step('price on the phone', async () => {
-    await as('owner', 1);
-    await app(() => window.boreBillApp.openPrice()); await wait(300);
-    const t = await top();
-    check('P1 six depths with their totals', await app(() => document.querySelectorAll('.bk-price').length) === 6 && /500 ft ₹/.test(t) && /GST not added/.test(t), t);
-    const at = (ft) => app((ft) => Number(document.querySelector(`.bk-price[data-ft="${ft}"] strong`).textContent.replace(/\D/g, '')), ft);
-    const a = await at(500);
-    await type('prCasing', '0'); await wait(200);
-    check('P2 without pipe it is less', (await at(500)) < a, [a, await at(500)]);
-    await tap('#prMore'); await type('prDepth', '550'); await tap('#prDepthOk');
-    check('P3 another depth, in its place', await app(() => [...document.querySelectorAll('.bk-price')].map((x) => x.dataset.ft).join()) === '300,400,500,550,600,700,800');
-    const wa = await app(() => decodeURIComponent(document.getElementById('prWa').href));
-    check('P4 the message is the same numbers, in English', wa.includes('550 ft: ₹') && /GST is not added/.test(wa) && !/NaN|undefined/.test(wa), wa);
-    for (const w of [360, 430]) { await size(w); const x = await popupProblems(`price ${w}`); check(`P5 fits ${w}`, !x.length && !(await wide()).length, [x, await wide()]); }
-    const total = await at(550);
-    await tap('#prQuote'); await wait(500);
-    const q = await app(() => ({ d: window.boreBillApp.state.docType, ft: window.boreBillApp.state.totalDepth, t: Math.round(window.boreBillApp.billCalculations?.grandTotal ?? window.boreBillApp.lastTotals?.grandTotal ?? 0) }));
-    check('P6 the quotation is ready with that depth', q.d === 'QUOTATION' && Number(q.ft) === 550 && (!q.t || q.t === total), [q, total]);
 });
 
 await finish();

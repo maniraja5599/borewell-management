@@ -12,6 +12,8 @@ import { pendingJoinCode } from '../team/joinLink.js';
 import { myPages } from '../mywork/myWork.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { dropMailHint, mailHint, openFindMail } from './findMail.js';
+import { buildFrontPage, markSignedInHere, signedInHere, wantsFrontPage } from './frontPage.js';
+import { isInstalledApp } from '../../platform/appFeel.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
@@ -447,16 +449,19 @@ export function initSignInGate(app) {
 
     let gate = null;
     let slot = null;
-    let msg = null;
+    let msgs = [];
+    let endSeen = null; // front page: watches its second Google button
+    let afterButton = null; // front page: told when the first button is there (true) or did not come (false)
     let finder = null; // "Which mail did I use?" is open
     let rendering = false;
     let rendered = false;
 
     const setMsg = (text, tone = '') => {
-        if (!msg) return;
-        msg.textContent = text || '';
-        msg.hidden = !text;
-        msg.dataset.tone = tone;
+        for (const msg of msgs) {
+            msg.textContent = text || '';
+            msg.hidden = !text;
+            msg.dataset.tone = tone;
+        }
     };
 
     // Our own "Continue with Google" button. Google's real button is laid over it, almost
@@ -497,32 +502,80 @@ export function initSignInGate(app) {
         }
         rendering = true;
         setMsg('');
-        const { real, sub } = buildGoogleSlot(slot);
+        const mine = slot; // "Sign in" on the front page can put another page here while Google is still loading
+        const { real, sub } = buildGoogleSlot(mine);
         try {
             await renderGoogleButton(real, ({ error }) => {
                 if (error) setMsg(`Sign-in did not work: ${error}. Please try again.`, 'error');
                 // Success: onAccountChange below hides the gate.
             }, { maxWidth: 400 });
-            rendered = true;
-            slot.dataset.state = 'ready';
-            sub.textContent = 'No new password to remember';
+            if (mine === slot) {
+                rendered = true;
+                mine.dataset.state = 'ready';
+                sub.textContent = 'No new password to remember';
+            }
         } catch (e) {
-            setMsg(e?.message || 'Could not load Google sign-in. Check your internet and try again.', 'error');
-            slot.dataset.state = 'error';
-            slot.replaceChildren(el('button', { type: 'button', class: 'sg-retry', text: 'Try again' }));
-            slot.firstChild.addEventListener('click', () => { rendered = false; renderButton(); });
+            if (mine === slot) {
+                setMsg(e?.message || 'Could not load Google sign-in. Check your internet and try again.', 'error');
+                tryAgain(mine);
+            }
         } finally {
             rendering = false;
         }
+        if (mine !== slot) renderButton();
+        else afterButton?.(rendered);
+    }
+    function tryAgain(host) {
+        host.dataset.state = 'error';
+        host.replaceChildren(el('button', { type: 'button', class: 'sg-retry', text: 'Try again' }));
+        host.firstChild.addEventListener('click', () => { rendered = false; renderButton(); });
+    }
+
+    const billsHere = () => { try { return storage.getList(STORAGE_KEYS.history).length; } catch { return 0; } };
+    const newMsg = () => { const m = el('p', { class: 'sg-msg', role: 'status', hidden: true }); msgs.push(m); return m; };
+    function newSlot() {
+        slot = el('div', { class: 'sg-gbtn', id: 'signInGateButton' });
+        buildGoogleSlot(slot);
+        rendered = false;
+        msgs = [];
+    }
+    /** The page is on the screen, over the whole app, and Google's button is asked for. */
+    function open(page, cls = '') {
+        gate = el('div', { class: `signin-gate${cls}`, id: 'signInGate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signInGateTitle' }, [page]);
+        document.body.append(gate);
+        document.documentElement.classList.add('signin-gate-open');
+        renderButton();
+    }
+
+    /** First time here: what DrillRig is, with the same Google button (frontPage.js). "Sign in" goes to the page below. */
+    function showFront() {
+        newSlot();
+        const end = el('div', { class: 'sg-gbtn' });
+        buildGoogleSlot(end);
+        // The second button only after the first one, and only when the person comes near it.
+        afterButton = (ok) => {
+            endSeen?.disconnect();
+            if (!ok) { tryAgain(end); return; }
+            buildGoogleSlot(end);
+            endSeen = new IntersectionObserver((seen) => {
+                if (!seen.some((e) => e.isIntersecting)) return;
+                endSeen.disconnect();
+                googleInto(end, setMsg, 'No new password to remember');
+            }, { root: gate, rootMargin: '600px' });
+            endSeen.observe(end);
+        };
+        open(buildFrontPage({ slot, msg: newMsg(), slot2: end, msg2: newMsg(), onSignIn: () => { shut(); showSignIn(); } }), ' fp-gate');
     }
 
     function show() {
         if (gate) return;
-        let bills = 0;
-        try { bills = storage.getList(STORAGE_KEYS.history).length; } catch { /* ignore */ }
-        slot = el('div', { class: 'sg-gbtn', id: 'signInGateButton' });
-        buildGoogleSlot(slot);
-        msg = el('p', { class: 'sg-msg', role: 'status', hidden: true });
+        if (wantsFrontPage({ bills: billsHere(), installed: isInstalledApp(), invited: !!pendingJoinCode(), mail: mailHint(), myWork: myPages().length > 0, before: signedInHere() })) showFront();
+        else showSignIn();
+    }
+
+    function showSignIn() {
+        const bills = billsHere();
+        newSlot();
         const findBtn = el('button', { type: 'button', class: 'sg-find', id: 'sgFindMail', text: 'New phone? Find which mail I used' });
         // Google keeps one answer place for all its buttons: after the popup, the button of this page is made again.
         findBtn.addEventListener('click', () => { finder = openFindMail(app, { googleInto, onClose: () => { finder = null; if (gate) { rendered = false; renderButton(); } } }); });
@@ -532,7 +585,7 @@ export function initSignInGate(app) {
             ['phones', 'On every phone you use', 'Open your bills on more phones and add your staff.'],
             isEarlyAccess() ? ['gift', `Free until ${earlyAccessEndLabel()}`, 'Free Early Access: every feature included.'] : null
         ].filter(Boolean);
-        gate = el('div', { class: 'signin-gate', id: 'signInGate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signInGateTitle' }, [
+        open(
             el('div', { class: 'sg-card' }, [
                 el('header', { class: 'sg-hero' }, [
                     el('div', { class: 'sg-brand' }, [
@@ -553,7 +606,7 @@ export function initSignInGate(app) {
                     bills > 0 ? el('p', { class: 'sg-local' }, [icon3('check'), el('span', { text: bills === 1 ? 'The 1 bill on this phone stays here and is backed up to your account after you sign in.' : `The ${bills} bills on this phone stay here and are backed up to your account after you sign in.` })]) : null,
                     mailHint() ? el('p', { class: 'sg-local sg-usemail' }, [icon3('check'), el('span', {}, ['Choose this mail: ', el('strong', { text: mailHint() })])]) : null,
                     slot,
-                    msg,
+                    newMsg(),
                     findBtn,
                     myPages().length ? el('button', { type: 'button', class: 'tt-btn tt-wide sg-mywork', text: `Open My work (${myPages()[0].name})`, onclick: () => { location.href = location.pathname; } }) : null,
                     el('p', { class: 'sg-offline-note' }, [icon3('wifi'), el('span', { text: 'After the first sign-in, DrillRig works without internet.' })]),
@@ -563,21 +616,24 @@ export function initSignInGate(app) {
                     el('p', { class: 'sg-version', text: `DrillRig ${versionLabel()}` })
                 ])
             ])
-        ]);
-        document.body.append(gate);
-        document.documentElement.classList.add('signin-gate-open');
+        );
         startHeroSlider(hero);
-        renderButton();
     }
 
-    function hide() {
-        if (!gate) return;
+    function shut() {
+        endSeen?.disconnect();
+        endSeen = null;
+        afterButton = null;
         gate.remove();
         gate = null;
-        finder?.close();
-        dropMailHint();
         rendered = false;
         document.documentElement.classList.remove('signin-gate-open');
+    }
+    function hide() {
+        if (!gate) return;
+        shut();
+        finder?.close();
+        dropMailHint();
     }
 
     window.addEventListener('online', () => { if (gate) renderButton(); });
@@ -588,6 +644,7 @@ export function initSignInGate(app) {
     onAccountChange((acc) => {
         if (acc) {
             const wasOpen = !!gate;
+            markSignedInHere();
             hide();
             if (wasOpen) app?.showToast?.(`✅ Signed in as ${acc.email}`);
         } else if (!hasStoredSession()) {

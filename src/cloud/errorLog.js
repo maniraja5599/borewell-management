@@ -47,6 +47,9 @@ export function afterSent(wait, sent) {
 const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 const save = (l) => { try { if (l.length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY); } catch { /* full: skip */ } };
 
+/** The page the person sees: the sign-in page lies over the tab that is open under it (a report said "New Bill", 26 Dec 2026). */
+export const pageNow = () => (document.getElementById('signInGate') ? (document.querySelector('#signInGate .fp') ? 'front' : 'signin') : document.querySelector('.tab-panel.active')?.id?.replace('tab-', '') || '');
+
 /** Note an error the app caught itself. where = a short word for the part ("start: Money"). Never throws. */
 export function noteError(err, where = '', at = {}) {
     try {
@@ -54,7 +57,7 @@ export function noteError(err, where = '', at = {}) {
         if (!raw || NOISE.test(raw)) return;
         const message = cleanMessage(raw);
         if (!message) return;
-        const page = at.page || document.querySelector('.tab-panel.active')?.id?.replace('tab-', '') || '';
+        const page = at.page || pageNow();
         save(addError(read(), { message, place: placeOf(err?.stack, location.origin), page, version: String(APP_VERSION).slice(0, 20), os: osOf(navigator.userAgent) || '' }));
         if (ready) later();
     } catch { /* noting an error must never make another */ }

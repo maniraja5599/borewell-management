@@ -253,7 +253,7 @@ export const HELP_TOPICS = [
         ],
         example: 'Bills are SM-101, SM-102 …; quotations are SM-Q101, SM-Q102 …, so the two never mix.',
         ui: ['Quotation', 'Final Bill'],
-        go: 'bill', words: 'estimate quote rate quotation'
+        go: 'bill', words: 'estimate quote rate quotation price phone call how much evlo tell customer calls'
     },
     {
         id: 'rebore', group: 'bill', icon: 'rotate-ccw', title: 'Re-bore (old bore)',
@@ -502,19 +502,6 @@ export const HELP_TOPICS = [
         example: 'Kumar scans the QR on your lorry in Perundurai and sends: new bore, this month. You call, and tap Accept.',
         ui: ['Bookings', 'Your booking link', 'Make my link', 'Send on WhatsApp', 'Save the QR for the lorry', 'Print the QR on every bill', 'Take requests', 'Accept'],
         go: 'page:Bookings', words: 'booking link qr code customer online request enquiry lead website lorry scan share block spam'
-    },
-    {
-        id: 'price', group: 'bill', icon: 'price', title: 'A customer calls: total for each depth',
-        short: 'Tell the price on the phone, from your own rate card.',
-        steps: [
-            'Menu › Price.',
-            'Choose New bore or Re-bore, the bore size and the casing pipe feet.',
-            'Read the total for each depth. Another depth? Tap Another depth.',
-            'Tap Send these prices on WhatsApp, or make a quotation, or Book a day.'
-        ],
-        example: '6.5" bore with 40 ft pipe: 400 ft, 500 ft and 600 ft with the total of each.',
-        ui: ['Price', 'New bore', 'Re-bore', 'Another depth', 'Send these prices on WhatsApp', 'Book a day'],
-        go: 'page:Price', words: 'how much phone call evlo'
     },
     {
         id: 'advance', group: 'money', icon: 'badge-indian-rupee', title: 'Advance and discount',

@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.137.0",
+        "date": "2026-12-27",
+        "headline": "A page to show your friends",
+        "items": [
+            {
+                "icon": "rig",
+                "title": "drillrig.in tells what DrillRig does",
+                "text": "Send the link to a friend with a rig. They slide the feet, and the drill and the bill move with it."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "A price for a customer: Quotation",
+                "text": "The separate Price page is gone. On New Bill tap Quotation, type the feet, send it on WhatsApp."
+            }
+        ]
+    },
+    {
         "version": "2.136.0",
         "date": "2026-12-26",
         "headline": "Your rigs and rates, clearer",
@@ -98,11 +115,6 @@
                 "icon": "hand-coins",
                 "title": "No advance is missed",
                 "text": "Tap Make the bill: name, village, rig and every advance are filled. You type only the feet."
-            },
-            {
-                "icon": "tag",
-                "title": "Price on the phone",
-                "text": "Menu, Price: the total for each depth from your own rates. Send it on WhatsApp."
             }
         ]
     },
