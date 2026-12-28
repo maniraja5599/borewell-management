@@ -13859,7 +13859,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     background: rgba(255, 255, 255, 0.18);
     border: 1px solid rgba(255, 255, 255, 0.25);
 }
-/* Google's own button, stretched over ours and nearly transparent: it receives the tap. */
+/* Google's own button, stretched over ours and invisible: it receives the tap. At 0.011 phones showed a faint second "Google" (28 Dec 2026). */
 :is(.signin-gate, .fm-google) .sg-greal {
     position: absolute;
     left: 0;
@@ -13867,7 +13867,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
     top: 50%;
     height: 44px;
     transform: translateY(-50%) scaleY(1.45);
-    opacity: 0.011;
+    opacity: 0.001;
     overflow: hidden;
     z-index: 2;
     display: flex;

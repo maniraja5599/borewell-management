@@ -24,6 +24,10 @@ describe('never again', () => {
         expect(layers.length).toBeGreaterThan(0);
         for (const r of layers) { expect(r).not.toMatch(/height:\s*var\(--kb-vh\)/); expect(r).not.toMatch(/bottom:\s*auto/); }
     });
+    it('Google\'s own sign-in button cannot be seen through ours: 0.011 showed a faint second "Google" on both phones (28 Dec 2026)', () => {
+        const r = css('styles/app.css').match(/\.sg-greal\s*\{([^}]*)\}/)[1];
+        expect(+r.match(/opacity:\s*([\d.]+)/)[1]).toBeLessThanOrEqual(0.001);
+    });
     it('icons are drawn only by drawIcons(): lucide draws every icon again, which made taps slow', () => {
         const bad = walk('.').filter((f) => f.endsWith('.js') && !/ui\/icon\.js$|admin\//.test(f)).filter((f) => /lucide\??\.createIcons\(/.test(js(f).replace(/\/\/.*$/gm, '')));
         expect(bad).toEqual([]);
