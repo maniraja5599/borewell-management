@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     categories, saveName, nameKey, makeEntry, markReceived, undoReceived, cashEffect,
-    collections, cashBook, holders, adoptLocalEntries, pendingHandovers, spendSummary, daySpend, dayBook, bunkNames, entryTitle, entryLine, DEFAULT_CATEGORIES
+    collections, cashBook, holders, adoptLocalEntries, cashMonth, pendingHandovers, spendSummary, daySpend, dayBook, bunkNames, entryTitle, entryLine, DEFAULT_CATEGORIES
 } from '../src/features/cash/cashMath.js';
 
 const NOW = new Date('2026-11-22T10:00:00');
@@ -208,5 +208,23 @@ describe('one day (Expenses day page and Day book, owner 20 Dec 2026)', () => {
         expect(d.lines).toHaveLength(5);
         expect(d.lines.some((l) => l.amount === 0 && l.entry?.paidBy === 'upi')).toBe(true);
         expect(dayBook(list, bills, 'u-m', '2026-11-21')).toMatchObject({ start: 8900, got: 0, spent: 300, end: 8600 });
+    });
+});
+
+describe('cashMonth: the manager\'s card on Home', () => {
+    it('before + from customers + given − spent − given back = the balance; UPI is not cash', () => {
+        const list = [
+            mk({ type: 'in', amount: 5000, holderId: 'u-m', holderName: 'Ravi', from: 'owner', date: '2026-10-30' }),
+            mk({ type: 'in', amount: 10000, holderId: 'u-m', holderName: 'Ravi', from: 'owner', date: '2026-11-02' }),
+            mk({ type: 'expense', category: 'food', amount: 700, date: '2026-11-05' }),
+            mk({ type: 'expense', category: 'food', amount: 900, date: '2026-11-05', paidBy: 'upi' }),
+            mk({ type: 'handover', amount: 4000, date: '2026-11-20' })
+        ];
+        const by = { id: 'u-m', name: 'Ravi' };
+        const bills = [bill('b1', [{ id: 'p1', mode: 'Cash', amount: 2500, date: '2026-11-20', by }, { id: 'p2', mode: 'UPI', amount: 9000, date: '2026-11-20', by }])];
+        const t = cashMonth(list, bills, 'u-m', '2026-11');
+        expect(t).toMatchObject({ before: 5000, customers: 2500, given: 10000, spent: 700, fromOwner: true });
+        expect(t.before + t.customers + t.given - t.spent - t.back).toBe(t.balance);
+        expect(cashMonth(list, bills, 'u-x', '2026-11')).toMatchObject({ balance: 0, lines: 0 });
     });
 });

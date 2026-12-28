@@ -7,8 +7,8 @@ import { showMobile, waMobile } from '../../core/phone.js';
 import { currentUser, isViewer } from '../../cloud/access.js';
 import { viewOnlyLine } from '../../ui/viewOnly.js';
 import { todayYmd } from '../workers/workersMath.js';
-import { advanceOf, cancelled, comingGroups, dayHead, dayText, isBilled, isKept, isOpen, jobText, nameOf, nextBores, payText, paysOf, reopened, stepOf, titleOf } from './bookingMath.js';
-import { bookRigs, bookingsSub, canBook, findBooking, hasBillFor, meNow, putBooking, readBookings, seesBookings } from './bookingStore.js';
+import { advanceOf, cancelled, comingGroups, dayHead, dayText, isBilled, isKept, isOpen, jobText, nameOf, nextBores, payText, paysOf, reopened, shortDay, stepOf, titleOf } from './bookingMath.js';
+import { bookRigs, bookingsSub, canBook, findBooking, hasBillFor, meNow, putBooking, readBookings, seesBookings, shownRig } from './bookingStore.js';
 import { art, bookRow, callBtn, card, chips, inr, liveSheet, rigName, rigPic, wide } from './bookingKit.js';
 import { openAdvance, openBookingForm, openCancel, openDayChange, openRigChoice } from './bookingForms.js';
 import { calendarPart } from './bookingCalendar.js';
@@ -172,26 +172,29 @@ export function openBooking(app, id) {
     return sheet;
 }
 
-// ------------------------------------------------------------------ Home card (18)
-/** { el, busy }: busy = something is booked, so the card goes to the top of Home. Null for a person who has no part in it. */
+// ------------------------------------------------------------------ Home card (18; today and tomorrow only: owner, 28 Dec 2026)
+/** Bores of days gone by not billed yet, today's and tomorrow's, and new requests. Null when there is none of them: Home stays short. */
 export function nextBoresCard(app) {
     if (!seesBookings()) return null;
     const today = todayYmd();
     const { groups, total } = nextBores(readBookings(), today, hasBillFor(app), 5);
     const asked = requestsLine(app, (a) => openBookings(a));
-    if (!total && !asked && isViewer()) return null;
-    const plus = canBook() ? el('button', { type: 'button', class: 'bk-act', id: 'homeBook', text: '+ Booking', onclick: () => openBookingForm(app) }) : null;
+    if (!groups.length && !asked) return null;
     const multi = bookRigs().length > 1;
-    paintIcons(); // Home itself has no line icons, so nobody else draws the call picture
-    const next = total && !groups.length ? comingGroups(readBookings(), today, hasBillFor(app)).find((g) => g.day) : null;
-    return {
-        busy: total > 0 || Boolean(asked),
-        el: el('div', { class: 'hm-card bk bk-home' }, [
-            el('div', { class: 'bk-home-top' }, [el('strong', { text: 'Next bores' }), plus]),
-            asked,
-            ...groups.flatMap((g) => [el('div', { class: `bk-home-day${g.late ? ' is-late' : ''}`, text: `${dayHead(g.day, today)}${g.late ? ', not billed yet' : ''}` }), ...g.list.map((b) => bookRow(app, b, { onOpen: (x) => openBooking(app, x.id), multi }))]),
-            groups.length ? null : el('p', { class: 'bk-home-none', text: next ? `Nothing today or tomorrow. Next: ${next.list.map(titleOf)[0]}, ${dayText(next.day, today)}.` : total ? `${total} without a day.` : 'Write a booking when a customer calls. The bill takes everything from it.' }),
-            total ? el('button', { type: 'button', class: 'bk-home-all', id: 'homeBookAll', text: `See all ${total}`, onclick: () => openBookings(app) }) : null
-        ].filter(Boolean))
+    const row = (b, g) => {
+        const adv = advanceOf(b);
+        const job = jobText(b);
+        const sub = [multi || b.rigId ? rigName(b.rigId) || 'No rig yet' : '', `${multi || b.rigId ? job : job[0].toUpperCase() + job.slice(1)}${b.feet ? ` ${b.feet.toLocaleString('en-IN')} ft` : ''}`, adv > 0 ? `advance ${inr(adv)}` : ''].filter(Boolean).join(', ');
+        // A leaf of the calendar in front: Today, the weekday, or Late.
+        const word = g.late ? 'Late' : g.day === today ? 'Today' : new Date(`${g.day}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'short' });
+        return el('button', { type: 'button', class: `bk-hrow${g.late ? ' is-late' : g.day === today ? ' is-today' : ''}`, 'data-id': b.id, onclick: () => openBooking(app, b.id) }, [
+            el('span', { class: 'hm-leaf', role: 'img', 'aria-label': g.late ? `Late, ${shortDay(g.day)}` : g.day === today ? 'Today' : 'Tomorrow' }, [el('i', { text: word }), el('b', { text: String(Number(g.day.slice(8))) })]),
+            el('span', { class: 'bk-row-tx' }, [el('strong', { text: titleOf(b) }), el('small', { text: sub })]), rigPic(shownRig(b), 34)]);
     };
+    if (asked) paintIcons(); // Home itself has no line icons, so nobody else draws the arrow
+    const shown = groups.reduce((t, g) => t + g.list.length, 0);
+    return el('section', { class: 'hm-card bk bk-home', 'aria-label': 'Next bores' }, [
+        el('div', { class: 'hm-hd' }, [el('h3', { text: 'Next bores' }), total > shown ? el('button', { type: 'button', class: 'hm-hd-go', id: 'homeBookAll', text: `See all ${total} ›`, onclick: () => openBookings(app) }) : null]),
+        asked, ...groups.flatMap((g) => g.list.map((b) => row(b, g)))
+    ].filter(Boolean));
 }

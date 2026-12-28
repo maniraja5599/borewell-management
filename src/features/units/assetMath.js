@@ -111,8 +111,11 @@ export function payEmi(asset, rigId, { month, on, amount }, now = new Date()) {
     const n = money(amount);
     if (!n) return { error: 'Enter the amount paid.' };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(on || ''))) return { error: 'Pick the date.' };
-    const paid = [{ month, on, amount: n }, ...(loan.paid || []).filter((p) => p.month !== month)].slice(0, 36);
-    return { asset: makeAsset(rigId, { loan: { ...loan, paid } }, asset, now) };
+    const all = [{ month, on, amount: n }, ...(loan.paid || []).filter((p) => p.month !== month)];
+    const paid = all.slice(0, 36);
+    // Only the last 36 are kept: the loan then counts from the month after the ones left out, else those would be asked again.
+    const startMonth = all.slice(36).reduce((m, p) => (addMonth(p.month) > m ? addMonth(p.month) : m), loan.startMonth);
+    return { asset: makeAsset(rigId, { loan: { ...loan, startMonth, paid } }, asset, now) };
 }
 
 /** Take back the last "EMI paid" (owner pressed it by mistake). The month is due again. */

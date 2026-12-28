@@ -368,6 +368,22 @@ export function dayBook(entries, bills, holderId, day) {
     return { start, got, spent, end: start + got - spent, lines };
 }
 
+/**
+ * One person's cash for a month, for the card on a manager's Home (28 Dec 2026):
+ * before (left from the months before) + customers + given − spent − back = balance (with them now).
+ */
+export function cashMonth(entries, bills, holderId, month) {
+    const book = cashBook(entries, bills, holderId);
+    const t = { before: 0, customers: 0, given: 0, spent: 0, back: 0, fromOwner: true };
+    for (const l of book.lines) {
+        if (l.date < `${month}-01`) t.before += l.amount;
+        else if (l.kind === 'collection') t.customers += l.amount;
+        else if (l.entry.type === 'in') { t.given += l.amount; if (l.entry.from !== 'owner') t.fromOwner = false; } else if (l.entry.type === 'handover') t.back -= l.amount;
+        else t.spent -= l.amount;
+    }
+    return { ...t, balance: book.balance, pending: book.pending, pendingCount: book.pendingCount, lines: book.lines.length };
+}
+
 /** Bunk names typed before, most used first (type 1–2 letters to pick an old one). */
 export function bunkNames(entries) {
     const n = new Map();

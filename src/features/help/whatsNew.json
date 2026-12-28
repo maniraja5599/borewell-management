@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.142.0",
+        "date": "2026-12-28",
+        "headline": "Home shows your money first",
+        "items": [
+            {
+                "icon": "coins",
+                "title": "Who has the cash",
+                "text": "The total cash on top of Home, then how much each manager has. When they give you cash, tap Received."
+            },
+            {
+                "icon": "calendar-check",
+                "title": "Next bores and To pay",
+                "text": "Bores of today and tomorrow. Salary, EMI and shops still to pay stand next to the money to collect."
+            }
+        ]
+    },
+    {
         "version": "2.141.0",
         "date": "2026-12-28",
         "headline": "One last date for all your rigs",

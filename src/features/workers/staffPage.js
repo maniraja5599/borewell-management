@@ -28,15 +28,15 @@ export const STAFF_KEYS = [STORAGE_KEYS.workers, STORAGE_KEYS.attendance, STORAG
 
 const SEARCH_FROM = 9; // a list this long gets a search box
 
-/** Numbers for the tile and the popup: { active, atWork, unmarked, toPay }. here(worker): only these people. */
+/** Numbers for the tile and the popup: { active, atWork, unmarked, toPay, toPayN (how many people) }. here(worker): only these people. */
 export function staffToday(here = () => true) {
     const active = readWorkers().filter((w) => isActive(w) && here(w));
     const att = readAttendance();
     const day = daySummary(active, att, todayYmd());
     const cash = readCash();
     const mine = byWorker(att, cash);
-    const toPay = active.reduce((s, w) => s + Math.max(0, ledger(w, ...mine(w.id)).balance), 0);
-    return { active: active.length, atWork: day.present + day.half, unmarked: day.unmarked, toPay };
+    const owed = active.map((w) => Math.max(0, ledger(w, ...mine(w.id)).balance)).filter(Boolean);
+    return { active: active.length, atWork: day.present + day.half, unmarked: day.unmarked, toPay: owed.reduce((s, x) => s + x, 0), toPayN: owed.length };
 }
 
 /** Menu tile line: "5/7 today · ₹14,200 to pay". */

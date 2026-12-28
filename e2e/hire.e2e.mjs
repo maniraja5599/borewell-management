@@ -127,7 +127,7 @@ await step('Home of an agent', async () => {
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(500);
     const h = await txt('#tab-home');
     check('M1 profit and how it is made', /Profit ₹15,000/.test(h) && /Billed, 1 bore ₹67,000/.test(h) && /Rig cost − ₹42,000/.test(h) && /My pipes used − ₹10,000/.test(h), h);
-    check('M2 to collect 47,000, to pay rigs 12,000', /₹47,000/.test(h) && /To pay rigs ₹12,000/i.test(h), h);
+    check('M2 to collect 47,000, to pay rigs 12,000', /₹47,000/.test(h) && /To pay ₹12,000 Rigs ›/i.test(h), h);
     check('M3 my pipes, no diesel or bits', /My pipes/i.test(h) && /46 pipes/.test(h) && !/Diesel|Bits|Hammer/.test(h), h);
     check('M3b no Bits or Hammers in the quick bar, Rigs I hire is there', !/Bits|Hammers/.test(await txt('#quickBar')) && /Rigs I hire/.test(await txt('#quickBar')), await txt('#quickBar'));
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 1300, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await wait(250); await shot(`home-${w}`); }
@@ -157,6 +157,6 @@ await step('both: my rig or a hired one', async () => {
     await tap('My rig', '#rigCostCard'); await save();
     check('T4 own bore has no hire', await app(() => !window.boreBillApp.history[0].hire));
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(400);
-    check('T5 Home keeps its look, with To pay rigs', /Today/i.test(await txt('#tab-home')) && /To pay rigs/i.test(await txt('#tab-home')), await txt('#tab-home'));
+    check('T5 Home keeps its look, with the rigs in To pay', /Today/i.test(await txt('#tab-home')) && /To pay ₹[1-9][\d,]* Rigs/i.test(await txt('#tab-home')), await txt('#tab-home'));
 });
 await finish();

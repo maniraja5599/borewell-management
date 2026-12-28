@@ -46,7 +46,7 @@ await step('A pages', async () => {
         check(`A4 ${t}: no "View only" message just for opening it`, !/View only/.test(toast), toast);
     }
     await go('tab-home');
-    await app(() => [...document.querySelectorAll('#tab-home button')].find((b) => /^Spent/.test(b.innerText.trim()))?.click()); await wait(400);
+    await app(() => [...document.querySelectorAll('#tab-home button')].find((b) => /Spent(, no salary)? ₹/.test(b.innerText) && b.matches('.hm-bal-r'))?.click()); await wait(400);
     const spent = await app(() => [...document.querySelectorAll('.tt-sheet')].at(-1)?.innerText || '');
     check('A4b Home > Spent: the spending, no profit, never the word "null"', /Spent/.test(spent) && !/null|Profit|Loss/.test(spent), spent.slice(0, 300));
     await closeSheets();

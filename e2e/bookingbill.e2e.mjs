@@ -131,7 +131,7 @@ await step('money is counted once', async () => {
     check('M1 Home, Got today: the bill and the advance', /8,000/.test(a), a);
     await app(() => window.boreBillApp.openBooking('b2')); await wait(250); await tap('#bkBill'); await wait(500); await typeInto('oldBoreDepth', 100); await typeInto('totalDepth', 400); await wait(150); await save(); await done();
     const b = await got();
-    check('M2 the bill is made: still the same money, not twice', /8,000/.test(b) && !/15,000/.test(b.replace(/Advance ₹15,000/g, '')), b);
+    check('M2 the bill is made: still the same money, not twice', /8,000/.test(b) && !/15,000/.test(b.replace(/Advance ₹15,000/gi, '')), b);
 });
 
 await finish();

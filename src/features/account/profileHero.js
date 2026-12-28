@@ -16,7 +16,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const ROLE = { owner: 'Owner', manager: 'Manager', office: 'Office staff', viewer: 'View only', driver: 'Manager' };
 
-/** Initials for a business with no logo: "ANJANEYA BOREWELLS" → "AB". */
+/** Initials for a business with no logo: "Arun Borewells" → "AB". */
 export function initials(name) {
     const words = String(name || '').trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
     if (!words.length) return '?';

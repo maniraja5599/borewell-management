@@ -91,7 +91,7 @@ let ui = null;
 function paint() {
     const t = pad.text;
     const [whole, rest] = t.replace('-', '').split('.');
-    const shown = pad.money && whole.length > 3 ? Number(whole).toLocaleString('en-IN') : whole;
+    const shown = pad.money && /^\d{4,}$/.test(whole) ? Number(whole).toLocaleString('en-IN') : whole;
     ui.num.textContent = t ? `${t.startsWith('-') ? '−' : ''}${shown}${rest === undefined ? '' : `.${rest}`}` : '0';
     ui.num.className = `${t ? '' : 'is-empty'}${pad.fresh && t ? ' is-fresh' : ''}`.trim();
 }

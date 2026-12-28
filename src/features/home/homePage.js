@@ -1,49 +1,35 @@
 // Home = the Dashboard tab (owner 19 Dec 2026, canvas "Dashboard options").
 // v3 (owner 19 Dec 2026: "no question sentences, numbers only; B list with A's bars; compact"):
+// v4 (owner's pick A "Money first", 28 Dec 2026, canvas "Home page"), from the top:
 //   • N2 bar: the most important reminder; "+N more" opens Notifications.
-//   • Today: feet, got, spent (owner, 22 Dec 2026, Home A: "something new to see every time").
-//     Spent = Diesel, Staff, Other; under it today's wages from the attendance, which are earned and not
-//     money out yet, so they are never added to Spent (owner, 22 Dec 2026).
-//   • Chart card, ◀ Month ▶, 6 months, tap a bar = that month: Money (Got / Spent, Balance next to the
-//     month before, Billed · Got · Spent) · Feet · Depth (average by place, from own bills).
-//     Others with Reports see Got only.
-//   • To collect (all bills) with the two oldest dues and Call; tap = who owes and how old.
-//   • Cash in hand (owner, 20 Dec 2026): company cash now, with whom (me, each manager); tap a name =
-//     Expenses with only their lines; hand-overs waiting for "Received ✓".
-//   • Stock & tools (with "stock"): Diesel tank bar, casing pipes left, bits (size), hammer (feet left).
-//   • Refer line: the friend closest to the money.  • Big + New Bill.  • Full report (dashboard.html).
+//   • Cash in hand: the owner sees it with each person, a manager sees their own (homeCards.js).
+//   • Next bores: today and tomorrow only, hidden when there is none (bookings/bookingUI.js).
+//   • Today: feet, got, spent, at work. Wages not paid yet are never in Spent (owner, 22 Dec 2026).
+//   • To collect | To pay, the two oldest dues with Call.
+//   • The month, ‹ ›: Money (Got, Spent, Balance) · Feet · Depth (average by place, from own bills); bars only
+//     for months with something in them. Others with Reports see Billed and Got.
+//   • Stock and tools, three in a row.  • Refer line.  • Full report (dashboard.html). New Bill is in the bottom bar.
 // A brand-new user never lands here: the app opens on Home only after the first bill is saved, and
 // only when no bill is being typed (owner: a first user must not be confused).
-import { el, btn, openSheet } from '../../ui/sheet.js';
+import { el, openSheet } from '../../ui/sheet.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readAttendance } from '../workers/attendanceUI.js';
 import { daySummary, isActive } from '../workers/attendanceMath.js';
-import { can, isOwnerOrLocal, onAccessChange, visibleRigs, currentUser, rigById, isViewer, seesAllSpending } from '../../cloud/access.js';
+import { can, isOwnerOrLocal, onAccessChange, visibleRigs, isViewer, seesAllSpending } from '../../cloud/access.js';
 import { readCash, openCash } from '../cash/cashUI.js';
 import { openExpenseAdd } from '../cash/expenseAdd.js';
-import { holders, pendingHandovers, LOCAL_HOLDER } from '../cash/cashMath.js';
+import { openStaff } from '../workers/staffPage.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
 import { moneyFor, profitSum, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
-import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf, pctOf, bitPct, barTone } from './homeMath.js';
-import { isAgent, showsHire } from '../hire/hireStore.js';
-import { payRigsCard, profitCard } from '../hire/agentHome.js';
+import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf } from './homeMath.js';
+import { isAgent } from '../hire/hireStore.js';
+import { profitCard } from '../hire/agentHome.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { billOf, subOf } from '../onboarding/finishBill.js';
 import { viewOnlyLine } from '../../ui/viewOnly.js';
-import { multiRig } from '../team/rigFilter.js';
-import { stockFor, rigList } from '../stock/stockHub.js';
-import { openPipeStock } from '../stock/stockUI.js';
-import { NAME5 } from '../stock/pipe5.js';
-import { openFivePipes } from '../stock/pipe5Page.js';
-import { openDieselPage } from '../stock/dieselPage.js';
-import { rigVehicles } from '../stock/dieselForm.js';
-import { levelOf } from '../stock/dieselUI.js';
-import { tankOf } from '../stock/dieselMath.js';
-import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
-import { toolLimits } from '../tools/toolsMath.js';
-import { toolFeet, lifeInfo } from '../tools/toolLife.js';
-import { toolUsage, lastMm } from '../work/workMath.js';
+import { cardHead, cashCard, collectCards, ic3, myCashCard, stockCard } from './homeCards.js';
+import { readTools } from '../tools/toolsUI.js';
 import { cachedRewards, inr as rupees, loadRewards, needOf, nextFriend, waitDays } from '../team/rewardsStore.js';
 import { canRefer, remindText } from '../team/referPage.js';
 import { nextBoresCard } from '../bookings/bookingUI.js';
@@ -51,8 +37,6 @@ import { advanceMoney } from '../bookings/bookingStore.js';
 
 export const HOME_OFF_KEY = 'drillrig_home_start_off'; // tests only: keep New Bill as the start screen
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-const CASH_ROWS = 4; // people shown under "Cash in hand" before "Show N more people"
 
 export const canSeeHome = () => can('reports') || isOwnerOrLocal();
 
@@ -94,206 +78,90 @@ export function initHome(app) {
         ]);
     }
 
-    const ic3 = (art) => { const x = el('span', { class: 'hm-ic', 'aria-hidden': 'true' }); x.innerHTML = svg3d(art, 28); return x; };
-    const bar = (pct, tone) => (pct === null ? null : el('i', { class: `hm-bar ${tone || ''}` }, [el('b', { style: `width:${Math.max(3, pct)}%` })]));
-    // One list row: 3D picture · name + small line + bar · value on the right.
-    const row = ({ art, name, sub, value, valueCls = '', pct = null, tone = '', onclick, cls = '' }) => el(onclick ? 'button' : 'div', { type: onclick ? 'button' : undefined, class: `hm-li ${cls}`, onclick }, [
-        art ? ic3(art) : null,
-        el('span', { class: 'hm-li-tx' }, [
-            el('span', { class: 'hm-li-top' }, [el('strong', { text: name }), el('b', { class: valueCls, text: value })]),
-            sub ? el('small', { text: sub }) : null,
-            bar(pct, tone)
-        ]),
-        el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: onclick ? '›' : '' })
-    ]);
-
-    // Stock & tools of every rig this person can see, the most worn thing first.
-    function stockRows() {
-        const n = { pvc5: NAME5, casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' };
-        const rigs = rigList();
-        const per = rigs.map((r) => ({ r, x: stockFor(app, r.id) }));
-        const rn = (id) => (rigs.length > 1 && rigById(id)?.name) || ''; // which rig a number is about
-        const out = [];
-        // Diesel: lowest known tank, money of this month
-        let litres = 0; let amount = 0; let worst = null;
-        const memo = {};
-        for (const { r, x } of per) {
-            litres += x.d.litres || 0; amount += x.d.amount || 0;
-            for (const v of rigVehicles(r.id)) {
-                if (!tankOf(v)) continue;
-                let lv = null;
-                try { lv = levelOf(app, v, memo); } catch { lv = null; }
-                if (lv && lv.pct !== null && (!worst || lv.pct < worst.pct)) worst = { pct: lv.pct, rigId: r.id, low: lv.state === 'low' };
-            }
-        }
-        out.push(row({
-            art: 'fuel', name: 'Diesel', value: worst ? `Tank ${worst.pct}%` : `${Math.round(litres).toLocaleString('en-IN')} L`, valueCls: worst?.low ? 'is-red' : '',
-            sub: `${worst && rn(worst.rigId) ? `${rn(worst.rigId)} is the lowest · ` : ''}${monthShort(thisMonth())}: ${Math.round(litres).toLocaleString('en-IN')} L · ${inr(amount)}`,
-            pct: worst ? worst.pct : null, tone: worst ? (worst.low ? 'is-red' : barTone(worst.pct)) : '',
-            onclick: () => openDieselPage(app, { rigId: worst?.rigId ?? rigs[0]?.id ?? null })
-        }));
-        // Casing pipes: pipes left of what came in
-        for (const key of [...(per.some(({ x }) => x.s.pvc5) ? ['pvc5'] : []), 'casing1', 'casing2']) {
-            const tracking = per.some(({ x }) => (key === 'pvc5' ? x.s.pvc5.tracking : x.s.tracking));
-            const bal = per.reduce((t, { x }) => t + (x.s[key].balance || 0), 0);
-            const inn = per.reduce((t, { x }) => t + (x.s[key].in || 0), 0);
-            const pipeFt = per[0]?.x.st.pipeFt || 20;
-            const lows = per.filter(({ x }) => x.low.some((w) => w.key === key)).sort((p, q) => p.x.s[key].balance - q.x.s[key].balance);
-            const lowAt = lows[0];
-            const pipes = Math.floor(Math.max(0, bal) / pipeFt);
-            const pct = tracking ? pctOf(Math.max(0, bal), inn) : null;
-            out.push(row({
-                art: 'cylinder', name: `Pipes ${n[key]}`, value: tracking ? `${pipes} pipe${pipes === 1 ? '' : 's'}` : '—', valueCls: lowAt ? 'is-red' : '',
-                sub: !tracking ? 'Tap to count the pipes' : `${bal < 0 ? `short by ${(-bal).toLocaleString('en-IN')} ft` : `${bal.toLocaleString('en-IN')} ft left`}${lowAt ? ` · low${rn(lowAt.r.id) ? ` on ${lows.length > 1 ? `${lows.length} rigs` : rn(lowAt.r.id)}` : ''}` : ''}`,
-                pct, tone: lowAt ? 'is-red' : barTone(pct),
-                onclick: () => (key === 'pvc5' ? openFivePipes : openPipeStock)(app, { rigId: lowAt?.r.id ?? rigs[0]?.id })
-            }));
-        }
-        if (isAgent(app)) return out.slice(1); // no diesel, bits or hammers of his own
-        // Bits (size) and hammers (feet)
-        const ids = new Set(visibleRigs().map((r) => r.id));
-        const tools = readTools();
-        const mine = tools.filter((t) => t && !t.deleted && (t.status || 'active') === 'active' && (!multiRig() || t.rigId === 'local' || ids.has(t.rigId)));
-        const lim = toolLimits(app.brand);
-        const bits = mine.filter((t) => t.tool === 'bit');
-        const usage = toolUsage(app.history || []);
-        const withMm = bits.map((t) => ({ t, mm: lastMm(t, usage) })).filter((x) => x.mm !== null).sort((p, q) => p.mm - q.mm);
-        const wb = withMm[0];
-        const bp = wb ? bitPct(wb.mm, lim.newBitMm, lim.bitWarnMm) : null;
-        const bitWarn = wb && wb.mm <= lim.bitWarnMm;
-        out.push(row({
-            art: 'drill', name: 'Bits', value: `${bits.length} in use`, valueCls: bitWarn ? 'is-red' : '',
-            sub: !bits.length ? 'No bit in use · tap to add' : wb ? `${rn(wb.t.rigId) ? `${rn(wb.t.rigId)}: smallest` : 'Smallest'} ${wb.mm} mm · warn at ${lim.bitWarnMm} mm` : 'Size not written yet',
-            pct: bp, tone: bitWarn ? 'is-red' : barTone(bp),
-            onclick: () => openTools(app, { rigId: wb?.t.rigId ?? bits[0]?.rigId, kind: 'bit' })
-        }));
-        const hams = mine.filter((t) => t.tool === 'hammer');
-        const feet = toolFeet(tools, app.history || [], { sameRig: billOfTool });
-        const wh = hams.map((t) => ({ t, i: lifeInfo(t, tools, feet, lim) })).sort((p, q) => q.i.pct - p.i.pct)[0];
-        const hp = wh ? Math.max(0, 100 - wh.i.pct) : null;
-        out.push(row({
-            art: 'hammer', name: 'Hammer', value: wh ? `${wh.i.left.toLocaleString('en-IN')} ft left` : `${hams.length} in use`, valueCls: wh?.i.warn ? 'is-red' : '',
-            sub: wh ? `${rn(wh.t.rigId) ? `${rn(wh.t.rigId)}: ran` : 'Ran'} ${wh.i.used.toLocaleString('en-IN')} of ${wh.i.life.toLocaleString('en-IN')} ft${hams.length > 1 ? ` · ${hams.length} in use` : ''}` : 'No hammer in use · tap to add',
-            pct: hp, tone: wh?.i.warn ? 'is-red' : barTone(hp),
-            onclick: () => openTools(app, { rigId: wh?.t.rigId ?? hams[0]?.rigId, kind: 'hammer' })
-        }));
-        return out;
-    }
-
-    /** Cash in hand now: everyone holding company cash (owner only). Null when there is no cash yet. */
-    function cashCard(d) {
-        if (!isOwnerOrLocal() || !can('expenses')) return null;
-        const meNow = currentUser() || LOCAL_HOLDER;
-        const hs = holders(d.cash, d.bills, null).filter((h) => h.balance !== 0 || h.pendingCount || h.id === meNow.id);
-        if (!hs.length) return null;
-        const total = hs.reduce((s, h) => s + h.balance, 0);
-        const waiting = pendingHandovers(d.cash);
-        // A manager on each of 12 rigs: me and the most cash first, the others behind one line.
-        const some = hs.length > CASH_ROWS + 1 && !st.allCash ? [...hs.filter((h) => h.id === meNow.id), ...hs.filter((h) => h.id !== meNow.id)].slice(0, CASH_ROWS) : hs;
-        const rest = hs.filter((h) => !some.includes(h));
-        return el('div', { class: 'hm-card hm-cash' }, [
-            el('div', { class: 'hm-cash-top' }, [el('small', { class: 'hm-lbl', text: 'Cash in hand · now' }), el('strong', { class: total < 0 ? 'is-red' : '', text: inr(total) })]),
-            ...some.map((h) => el('button', { type: 'button', class: 'hm-cash-r', onclick: () => openCash(app, { who: h.id }) }, [
-                el('span', { class: 'hm-cash-av', 'aria-hidden': 'true', text: (h.id === meNow.id ? 'Me' : h.name).slice(0, 2).toUpperCase() }),
-                el('span', { class: 'hm-cash-n', text: h.id === meNow.id ? 'Me (owner)' : h.name }),
-                el('strong', { class: h.balance < 0 ? 'is-red' : '', text: inr(h.balance) }),
-                el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
-            ])),
-            rest.length ? el('button', { type: 'button', class: 'hm-cash-r is-more', onclick: () => { st.allCash = true; render(); } }, [
-                el('span', { class: 'hm-cash-n', text: `Show ${rest.length} more people` }), el('strong', { text: inr(rest.reduce((s, h) => s + h.balance, 0)) }), el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
-            ]) : null,
-            waiting.length ? el('button', { type: 'button', class: 'hm-cash-wait', onclick: () => openCash(app) }, [
-                el('span', { text: waiting.length === 1 ? `${waiting[0].holderName || 'Someone'} gave back ${inr(waiting[0].amount)}` : `${waiting.length} cash hand-overs waiting` }),
-                el('strong', { text: 'Tick Received ✓ ›' })
-            ]) : null
-        ]);
-    }
-
-    function todayCard(d, owner) {
+    /** Feet, got, spent, at work. The manager's "+ Expense" is on the cash card. */
+    function todayCard(d, owner, plus) {
         const t = todayFor({ ...d, day: ymd() });
-        const box = (v, l) => el('span', {}, [el('strong', { text: v }), el('small', { text: l })]);
-        const staff = owner ? readWorkers().filter(isActive) : [];
+        const box = (art, v, l, cls = '', onclick = null) => el(onclick ? 'button' : 'span', { type: onclick ? 'button' : undefined, onclick }, [ic3(art), el('strong', { class: cls, text: v }), el('small', { text: l })]);
+        const staff = can('workers') && !isAgent(app) ? readWorkers().filter(isActive) : [];
         const day = staff.length ? daySummary(staff, readAttendance(), ymd()) : null;
-        const atWork = day ? day.present + day.half : 0;
-        const wages = atWork && day.wages > 0 ? day.wages : 0;
-        const none = !t.bores && !t.got && !(owner && t.spent) && !wages;
-        const line = (text, amount, note) => el('div', {}, [el('span', {}, [text, note ? el('small', { text: note }) : null]), el('strong', { text: inr(amount) })]);
-        const rows = !owner ? [] : [
-            ...(t.spent ? [['Diesel', t.split.diesel], ['Staff', t.split.staff, 'Wages and advances given'], ['Other', t.split.other]].filter((x) => x[1]).map((x) => line(...x)) : []),
-            wages ? line('Staff wages for today', wages, `${atWork} at work · not in Spent until you pay`) : null
-        ].filter(Boolean);
-        return el('div', { class: 'hm-card hm-today' }, [
-            el('small', { class: 'hm-lbl', text: 'Today' }),
-            none ? el('p', { class: 'hm-empty', text: 'Nothing entered yet today.' }) : el('div', { class: 'hm-t3' }, [
-                box(`${t.feet.toLocaleString('en-IN')} ft`, `${t.bores} bore${t.bores === 1 ? '' : 's'}`), box(inr(t.got), 'Got'), owner ? box(inr(t.spent), 'Spent') : null]),
-            rows.length ? el('div', { class: 'hm-split' }, rows) : null,
-            can('expenses') && !isViewer() ? btn('Add expense', { kind: 'soft', ic: 'plus', cls: 'tt-wide', onclick: () => openExpenseAdd(app) }) : null
+        const rigs = visibleRigs();
+        return el('section', { class: 'hm-card hm-today', 'aria-label': 'Today' }, [
+            cardHead(!isOwnerOrLocal() && rigs.length === 1 ? `Today, ${rigs[0].name}` : 'Today', plus && can('expenses') && !isViewer() ? el('button', { type: 'button', class: 'hm-pill', text: '+ Expense', onclick: () => openExpenseAdd(app) }) : null),
+            el('div', { class: 'hm-t3' }, [
+                box('drill', `${t.feet.toLocaleString('en-IN')} ft`, `${t.bores} bore${t.bores === 1 ? '' : 's'}`), box('coins', inr(t.got), 'Got', t.got ? 'is-green' : ''),
+                owner ? box('receipt', inr(t.spent), 'Spent', '', can('expenses') ? () => openCash(app) : null) : null,
+                day ? box('users', `${day.present + day.half} of ${staff.length}`, day.unmarked === staff.length ? 'Not marked' : 'At work', '', () => openStaff(app)) : null])
         ]);
     }
 
     const setMonth = (m) => { st.month = m; render(); };
-    /** 6 months of bars; every month is a button (its numbers are read out), the chosen one is bold. */
-    function bars(months, series, label, valueOf) {
+    /** Up to 6 months of bars, from the first one with something in it; one month alone needs no picture.
+     *  Every month is a button (its numbers are read out), the chosen one is bold. */
+    function bars(all, series, label) {
+        const first = all.findIndex((m) => m === st.month || series.some((x) => x.of(m) > 0));
+        const months = all.slice(Math.max(0, first));
+        if (months.length < 2) return null;
         const max = Math.max(1, ...months.flatMap((m) => series.map((x) => x.of(m))));
         return el('div', { class: 'hm-ch' }, months.map((m) => {
             const on = m === st.month;
             return el('button', { type: 'button', class: `hm-ch-m${on ? ' is-on' : ''}`, 'aria-pressed': String(on), 'aria-label': `${monthLong(m)}: ${label(m)}`, onclick: () => setMonth(m) }, [
-                el('span', { class: 'hm-ch-b', 'aria-hidden': 'true' }, [
-                    on ? el('em', { text: valueOf(m) }) : null,
-                    ...series.map((x) => { const v = Math.max(0, x.of(m)); return el('i', { class: x.cls, style: `height:${v ? Math.max(2, (v / max) * 84).toFixed(1) : 0}%` }); })
-                ]),
+                el('span', { class: 'hm-ch-b', 'aria-hidden': 'true' }, series.filter((x) => x.of(m) > 0).map((x) => el('i', { class: x.cls, style: `height:${Math.max(3, (x.of(m) / max) * 100).toFixed(1)}%` }))),
                 el('small', { 'aria-hidden': 'true', text: monthShort(m) })
             ]);
         }));
     }
-    const diff = (now, was, prev, show) => el('span', { class: `hm-diff${now > was ? ' is-green' : ''}`, text: now === was ? `Same as ${monthShort(prev)}` : `${show(Math.abs(now - was))} ${now > was ? 'more' : 'less'} than ${monthShort(prev)}` });
 
     function chartCard(d, owner) {
         const now = thisMonth();
         const atNow = st.month >= now;
-        const prev = addMonths(st.month, -1);
         const months = chartMonths(st.month, now);
         const memo = new Map();
         const of = (m) => { if (!memo.has(m)) memo.set(m, { ...moneyFor({ ...d, month: m }), work: workFor({ ...d, month: m }) }); return memo.get(m); };
         const m = of(st.month);
         const w = m.work;
+        const ft = (x) => `${x.toLocaleString('en-IN')} ft`;
+        const bores = `${w.bores} bore${w.bores === 1 ? '' : 's'}`;
         const tab = (k, text) => el('button', { type: 'button', 'aria-pressed': String(st.view === k), class: st.view === k ? 'is-on' : '', text, onclick: () => { st.view = k; render(); } });
-        const monthBar = el('div', { class: 'hm-month' }, [
-            el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Month before', text: '◀', onclick: () => setMonth(prev) }),
-            el('strong', { text: monthLong(st.month) }),
-            el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Next month', text: '▶', disabled: atNow, onclick: () => { if (!atNow) setMonth(addMonths(st.month, 1)); } })
+        // One big number on the left, two lines on the right; the dot is the colour of the bars. A tap there opens "Spent".
+        const nums = (label, v, cls, lines, open = null) => el('div', { class: 'hm-bal' }, [
+            el('span', { class: 'hm-bal-big' }, [el('small', { text: label }), el('strong', { class: cls, text: v })]),
+            el(open ? 'button' : 'span', { type: open ? 'button' : undefined, class: 'hm-bal-r', onclick: open }, [
+                el('span', {}, lines.map(([text, dot]) => el('span', { class: 'hm-bal-l' }, [dot ? el('i', { class: dot, 'aria-hidden': 'true' }) : null, el('span', { text })]))), open ? el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' }) : null])
         ]);
-        const key = (cls, text) => el('span', {}, [el('i', { class: cls, 'aria-hidden': 'true' }), text]);
-        const big = (label, value, cls, sub) => el('div', { class: 'hm-num' }, [el('small', { class: 'hm-lbl', text: label }), el('strong', { class: cls, text: value }), sub]);
+        const more = (text, open) => el('button', { type: 'button', class: 'hm-more', onclick: open }, [el('span', { text }), el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })]);
+        const depth = st.view === 'depth';
         let body;
-        if (st.view === 'depth') {
+        if (depth) {
             const list = depthByPlace(d.bills);
             const max = Math.max(1, ...list.map((x) => x.avg));
-            body = [big('Average depth by place', '', 'is-off', el('span', { class: 'hm-diff', text: 'From your own bills. See it before you tell a price.' })),
-                ...(list.length ? list.map((x) => el('div', { class: 'hm-pl' }, [
-                    el('span', {}, [el('strong', { text: x.place }), el('small', { text: `${x.n} bore${x.n === 1 ? '' : 's'}` })]),
-                    el('i', { 'aria-hidden': 'true' }, [el('b', { style: `width:${Math.max(3, Math.round((x.avg / max) * 100))}%` })]),
-                    el('strong', { text: `${x.avg.toLocaleString('en-IN')} ft` })
-                ])) : [el('p', { class: 'hm-empty', text: 'Write the place in your bills. The average depth shows here.' })])];
+            body = list.length ? list.map((x) => el('div', { class: 'hm-pl' }, [
+                el('span', {}, [el('strong', { text: x.place }), el('small', { text: `${x.n} bore${x.n === 1 ? '' : 's'}` })]),
+                el('i', { 'aria-hidden': 'true' }, [el('b', { style: `width:${Math.max(3, Math.round((x.avg / max) * 100))}%` })]),
+                el('strong', { text: ft(x.avg) })
+            ])) : [el('p', { class: 'hm-empty', text: 'Write the place in your bills. The average depth shows here.' })];
         } else if (st.view === 'feet') {
-            const ft = (x) => `${x.toLocaleString('en-IN')} ft`;
-            body = [monthBar, big('Drilled', ft(w.feet), '', diff(w.feet, of(prev).work.feet, prev, ft)),
-                bars(months, [{ cls: 'is-got', of: (x) => of(x).work.feet }], (x) => `${ft(of(x).work.feet)}, ${of(x).work.bores} bores`, (x) => of(x).work.feet.toLocaleString('en-IN')),
-                row({ name: 'Bores', value: String(w.bores), sub: w.bores ? `${ft(w.avgDepth)} deep on average · ${inr(w.perFt)} per ft` : '', onclick: () => openWork(w) })];
+            body = [nums('Drilled', ft(w.feet), '', [[bores], [`Average ${ft(w.avgDepth)}`]]),
+                bars(months, [{ cls: 'is-got', of: (x) => of(x).work.feet }], (x) => `${ft(of(x).work.feet)}, ${of(x).work.bores} bores`),
+                w.bores ? more(`${inr(w.perFt)} for each foot`, () => openWork(w)) : null];
         } else {
-            const v = owner ? balanceOf(m) : m.got;
-            const was = owner ? balanceOf(of(prev)) : of(prev).got;
-            body = [monthBar,
-                big(owner ? 'Balance (Got − Spent)' : 'Got', inr(v), v < 0 ? 'is-red' : '', diff(v, was, prev, inr)),
-                bars(months, [{ cls: 'is-got', of: (x) => of(x).got }, ...(owner ? [{ cls: 'is-spent', of: (x) => of(x).spent }] : [])],
-                    (x) => `Got ${inr(of(x).got)}${owner ? `, Spent ${inr(of(x).spent)}` : ''}`, (x) => shortInr(of(x).got)),
-                owner ? el('div', { class: 'hm-key' }, [key('is-got', 'Got'), key('is-spent', 'Spent')]) : null,
-                row({ name: 'Billed', value: inr(m.billed), sub: `${w.bores} bore${w.bores === 1 ? '' : 's'} · ${w.feet.toLocaleString('en-IN')} ft`, onclick: () => openWork(w) }),
-                owner ? row({ name: 'Got', value: inr(m.got) }) : null,
-                owner ? row({ name: 'Spent', value: inr(m.spent), sub: m.groups[0] ? `Most: ${m.groups[0].label} ${inr(m.groups[0].amount)}` : '', onclick: () => openSpent(m) }) : isViewer() && can('expenses') ? row({ name: 'Spent', value: inr(m.spent), sub: 'Without staff salary', onclick: () => openSpent(m) }) : null];
+            const v = balanceOf(m);
+            const spent = () => openSpent(m);
+            const got = [`Got ${inr(m.got)}`, 'is-got'];
+            const seesSpent = !owner && isViewer() && can('expenses');
+            body = [owner ? nums('Balance', inr(v), v < 0 ? 'is-red' : '', [got, [`Spent ${inr(m.spent)}`, 'is-spent']], spent)
+                : nums('Billed', inr(m.billed), '', [got, [seesSpent ? `Spent, no salary ${inr(m.spent)}` : `${bores}, ${ft(w.feet)}`]], seesSpent ? spent : null),
+                bars(months, [{ cls: 'is-got', of: (x) => of(x).got }, ...(owner ? [{ cls: 'is-spent', of: (x) => of(x).spent }] : [])], (x) => `Got ${inr(of(x).got)}${owner ? `, Spent ${inr(of(x).spent)}` : ''}`),
+                w.bores ? more(owner ? `Billed ${inr(m.billed)}, ${bores}` : `${bores}, ${ft(w.feet)}`, () => openWork(w)) : null];
         }
-        return el('div', { class: 'hm-card hm-mcard' }, [
-            el('div', { class: 'hm-tabs', role: 'group', 'aria-label': 'Charts' }, [tab('money', 'Money'), tab('feet', 'Feet'), tab('depth', 'Depth')]), ...body.filter(Boolean)]);
+        return el('section', { class: 'hm-card hm-mcard', 'aria-label': 'The month' }, [
+            el('div', { class: 'hm-mtop' }, [
+                depth ? el('strong', { text: 'Average depth' }) : el('div', { class: 'hm-month' }, [
+                    el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Month before', text: '‹', onclick: () => setMonth(addMonths(st.month, -1)) }),
+                    el('strong', { text: monthLong(st.month) }),
+                    el('button', { type: 'button', class: 'hm-arrow', 'aria-label': 'Next month', text: '›', disabled: atNow, onclick: () => { if (!atNow) setMonth(addMonths(st.month, 1)); } })
+                ]),
+                el('div', { class: 'hm-tabs', role: 'group', 'aria-label': 'Charts' }, [tab('money', 'Money'), tab('feet', 'Feet'), tab('depth', 'Depth')])
+            ]), ...body.filter(Boolean)]);
     }
 
     /** A customer who owes: the customer page, or their unpaid bills when they are not in the customer book. */
@@ -315,7 +183,7 @@ export function initHome(app) {
         return el('div', { class: 'hm-row' }, [
             el('button', { type: 'button', class: 'hm-row-tx', onclick: () => { before(); openDue(c); } }, [
                 el('strong', { text: c.name }),
-                el('small', { class: c.days > 90 ? 'is-red' : c.days > 30 ? 'is-amber' : '', text: `${inr(c.due)} · ${c.days} day${c.days === 1 ? '' : 's'} old${c.bills > 1 ? ` · ${c.bills} bills` : ''}` })
+                el('small', { class: c.days > 90 ? 'is-red' : c.days > 30 ? 'is-amber' : '', text: `${inr(c.due)}, ${c.days} day${c.days === 1 ? '' : 's'}${c.bills > 1 ? `, ${c.bills} bills` : ''}` })
             ]),
             c.phone ? el('a', { class: 'hm-call', href: `tel:${c.phone.replace(/\s+/g, '')}`, 'aria-label': `Call ${c.name}`, text: 'Call' }) : null
         ]);
@@ -346,7 +214,7 @@ export function initHome(app) {
         if (!hasFirstBill(d.bills)) {
             if (isViewer()) { panel.replaceChildren(el('div', { class: 'hm-wrap' }, [viewOnlyLine(), el('p', { class: 'hm-empty', text: 'No bills yet. They show here after the first one.' })])); return; }
             const booked = nextBoresCard(app); // a booking can come before the first bill
-            const top = booked?.busy ? [booked.el] : [];
+            const top = booked ? [booked] : [];
             const c = app.waitingBill?.();
             if (c) {
                 const pic = el('span', { 'aria-hidden': 'true' });
@@ -371,31 +239,20 @@ export function initHome(app) {
         }
         const agent = isAgent(app) && isOwnerOrLocal(); // hires rigs: his month is the profit card (canvas 23 Dec 2026)
         const dues = duesSummary(d.bills, ymd());
+        const myCash = agent ? null : myCashCard(app, d);
         const bores = nextBoresCard(app);
         panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
             noticeBar(),
             viewOnlyLine(),
-            bores?.busy ? bores.el : null, // Next bores (25 Dec 2026): first when something is booked
-            agent ? profitCard(app, d, st.month, setMonth) : todayCard(d, owner),
-            bores && !bores.busy ? bores.el : null,
+            cashCard(app, d, st, render),
+            isOwnerOrLocal() ? null : bores, // a manager's next bore comes before their cash
+            myCash,
+            isOwnerOrLocal() ? bores : null,
+            agent ? profitCard(app, d, st.month, setMonth) : todayCard(d, owner, !myCash),
+            ...collectCards(app, dues, { dueRow, openDues }),
             agent ? null : chartCard(d, owner),
-            el('div', { class: 'hm-card hm-collect' }, [
-                el('button', { type: 'button', class: 'hm-due', onclick: () => openDues(dues) }, [
-                    ic3('hand-coins'),
-                    el('span', { class: 'hm-due-tx' }, [
-                        el('small', { text: 'To collect · all bills' }),
-                        el('strong', { class: dues.total ? '' : 'is-none', text: inr(dues.total) }),
-                        el('span', { text: dues.count ? `${dues.count} customer${dues.count === 1 ? '' : 's'}${dues.over90 ? ` · ${dues.over90} over 90 days` : ''}` : 'Nobody owes you. All paid.' })
-                    ]),
-                    el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
-                ]),
-                ...dues.customers.slice(0, 2).map((x) => dueRow(x))
-            ]),
-            showsHire(app) ? payRigsCard(app) : null,
-            cashCard(d),
-            can('stock') ? el('div', { class: 'hm-card hm-stock' }, [el('small', { class: 'hm-lbl', text: isAgent(app) ? 'My pipes' : 'Stock & tools' }), ...stockRows()]) : null,
+            stockCard(app),
             owner ? referRow(d) : null,
-            isViewer() ? null : el('button', { type: 'button', class: 'hm-newbill', text: '+ New Bill', onclick: () => app.switchTab('tab-bill') }),
             el('a', { class: 'hm-full', href: 'dashboard.html', text: 'Full report ›' })
         ]));
     }

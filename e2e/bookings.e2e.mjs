@@ -38,7 +38,7 @@ await step('a new user: nothing extra, then the first booking', async () => {
     check('N9 saved with everything', b?.name === 'Murugan' && b.job === 'rebore' && b.feet === 600 && /9842711111/.test(b.phone) && b.payments.length === 1 && b.payments[0].amount === 5000 && b.payments[0].mode === 'UPI', b);
     check('N10 the list shows it, with the rig and not "?"', /Tomorrow.*Murugan, Avinashi.*re-bore, 600 ft.*Advance ₹5,000/.test(await top()) && !/\?|No rig yet/.test(await top()), await top());
     await closeSheets(); await go('tab-home');
-    check('N11 Home shows it before the first bill too', /Next bores.*Tomorrow.*Murugan/.test(await page('tab-home')), await page('tab-home'));
+    check('N11 Home shows it before the first bill too', /Next bores \w{3} \d+ Murugan, Avinashi.*re-bore 600 ft, advance ₹5,000/i.test(await page('tab-home')), await page('tab-home'));
     check('N12 the customer book is not filled by a booking', await app(() => window.boreBillApp.customers.length) === 0);
 });
 
@@ -46,9 +46,9 @@ await step('list, one booking, day, cancel', async () => {
     await putList(app); await wait(200);
     await go('tab-home');
     const t = await page('tab-home');
-    check('L1 Home: late, today, tomorrow; not the ones later', /not billed yet Late one, Erode.*Today.*Gopal, Tiruppur.*Advance ₹15,000.*Tomorrow.*Selvam/.test(t) && !/Palladam/.test(t) && /See all 5/.test(t), t);
+    check('L1 Home: late, today, tomorrow; not the ones later', /Late \d+ Late one, Erode.*Today \d+ Gopal, Tiruppur.*advance ₹15,000 \w{3} \d+ Selvam/.test(t) && !/Palladam/.test(t) && /See all 5/.test(t), t);
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await go('tab-home'); // drawn again: nothing else on Home asks for icons
-    check('L1b every call button has its picture', await app(() => { const c = [...document.querySelectorAll('#tab-home .bk-call')]; return c.length === 2 && (!window.lucide || c.every((x) => x.querySelector('svg'))); }));
+    await app(() => document.querySelector('#tab-home .bk-hrow.is-today').click()); await wait(400); check('L1b a tap opens the booking', /Gopal/.test(await top()), await top()); await closeSheets();
     await tap('#homeBookAll');
     const l = await top();
     check('L2 the list in groups', /This day is over.*Late one.*Today.*Gopal.*Tomorrow.*Selvam.*Muthu's customer, Palladam.*No date yet.*Rajendran/.test(l), l);
@@ -172,7 +172,7 @@ await step('12 rigs and 1,200 bookings', async () => {
     await tap('Calendar'); await tap('By rig');
     check('B4 12 rigs in the week, two on one day are "+1"', await app(() => document.querySelectorAll('.bk-wk').length) === 14 && !(await wide()).length, await wide());
     await closeSheets(); await go('tab-home');
-    check('B5 Home shows five, not all', await app(() => document.querySelectorAll('#tab-home .bk-row').length) === 5);
+    check('B5 Home shows five, not all', await app(() => document.querySelectorAll('#tab-home .bk-hrow').length) === 5);
 });
 
 await step('who sees and changes what', async () => {

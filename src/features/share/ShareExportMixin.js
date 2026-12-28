@@ -90,12 +90,12 @@ export class ShareExportMixin {
             let totalPipeCost = 0;
             let pipeCount = 0;
             if (res.pvc7Length > 0) {
-                otherLines.push(`• ${this.casing7LineName ? this.casing7LineName(res, c1Name) : c1Name} (${res.pvc7Length} ft × ₹${res.pvc7Rate}/ft) : *${this.formatINR(res.pvc7Cost)}*`);
+                otherLines.push(`• ${this.casing7LineName ? this.casing7LineName(res, c1Name) : c1Name} (${res.pvc7Length} ft${res.pvc7Rate > 0 ? ` × ₹${res.pvc7Rate}/ft` : ''}) : *${this.formatINR(res.pvc7Cost)}*`);
                 totalPipeCost += (res.pvc7Cost || 0);
                 pipeCount++;
             }
             if (res.pvc10Length > 0) {
-                otherLines.push(`• ${c2Name} (${res.pvc10Length} ft × ₹${res.pvc10Rate}/ft) : *${this.formatINR(res.pvc10Cost)}*`);
+                otherLines.push(`• ${c2Name} (${res.pvc10Length} ft${res.pvc10Rate > 0 ? ` × ₹${res.pvc10Rate}/ft` : ''}) : *${this.formatINR(res.pvc10Cost)}*`);
                 totalPipeCost += (res.pvc10Cost || 0);
                 pipeCount++;
             }

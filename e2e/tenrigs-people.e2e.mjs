@@ -103,7 +103,7 @@ await step('T5 Home: 13 people with cash fold, pipes low on 6 of the 12 rigs', a
     await app(() => document.querySelector('.hm-cash-r.is-more').click()); await wait(250);
     const b = await app(() => ({ rows: document.querySelectorAll('.hm-cash-r').length, more: !!document.querySelector('.hm-cash-r.is-more'), total: document.querySelector('.hm-cash-top strong').textContent }));
     check('T5b tap: everyone, same total', b.rows > 10 && !b.more && b.total === a.total, b);
-    const pipes = await app(() => [...document.querySelectorAll('.hm-card button, .hm-li')].map((x) => x.innerText.replace(/\s+/g, ' ')).find((t) => /pipe/i.test(t) && /rigs/.test(t)) || '');
+    const pipes = await app(() => [...document.querySelectorAll('.hm-st-b')].map((x) => x.innerText.replace(/\s+/g, ' ')).find((t) => /pipe/i.test(t) && /rigs/.test(t)) || '');
     check('T5c pipes row says on how many rigs', /low on 6 rigs/.test(pipes), pipes || await app(() => document.querySelector('.tab-panel.active').innerText.match(/.*pipe.*/gi)));
     const out = await app(() => [...document.querySelectorAll('.tab-panel.active *')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.hm-scroll, [class*=scroll], .hm-bars, svg')).length);
     check('T5d Home: nothing wider than the screen', out === 0, out);

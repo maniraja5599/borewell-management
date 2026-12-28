@@ -498,6 +498,6 @@ export class BillFlowMixin {
     }
 
     /* ==========================================================================
-       EXACT ANJANEYA BOREWELLS SLAB CALCULATION ENGINE
+       EXACT SLAB CALCULATION ENGINE
        ========================================================================== */
 }

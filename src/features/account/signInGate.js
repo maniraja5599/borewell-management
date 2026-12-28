@@ -551,7 +551,7 @@ export function initSignInGate(app) {
     /** First time here: what DrillRig is, with the same Google button (frontPage.js). "Sign in" goes to the page below. */
     function showFront() {
         newSlot();
-        const more = [1, 2].map(() => { const b = el('div', { class: 'sg-gbtn' }); buildGoogleSlot(b); return b; });
+        const more = [1].map(() => { const b = el('div', { class: 'sg-gbtn' }); buildGoogleSlot(b); return b; });
         // The further buttons only after the first one, and each only when the person comes near it.
         afterButton = (ok) => {
             endSeen?.disconnect();

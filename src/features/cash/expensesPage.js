@@ -11,7 +11,6 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, seg, openSheet, item, label, pill } from '../../ui/sheet.js';
 import { needsList, rigPick } from '../../ui/rigPick.js';
 import { pickLine } from '../../ui/ledger.js';
-import { openAmountPad } from '../../ui/amountPad.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { viewOnlyLine } from '../../ui/viewOnly.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -30,7 +29,7 @@ import {
 import { billsAndAdvances } from '../bookings/bookingStore.js';
 import { artOf } from './expenseArt.js';
 import { cashChanged, expensePlaces, isReceiver, learned, loadLearned, LOCAL, me, namePic, OFFICE, readCash, readNames, rigIdOf, saveCash, upsertCash } from './expenseStore.js';
-import { askDeleteEntry } from './cashUI.js';
+import { askDeleteEntry, openGiveBack } from './cashUI.js';
 import { openExpenseAdd } from './expenseAdd.js';
 import { openNamePick, openNames } from './expenseNamePick.js';
 
@@ -119,16 +118,7 @@ export function initExpenses(app) {
 
     // ------------------------------------------------------------------ add
     const add = (start = null) => openExpenseAdd(app, { place: st.place, day: st.day, start, onSaved: (e, place) => { st.day = e.date; st.place = place; render(); } });
-    function giveBack() {
-        openAmountPad({
-            title: 'Give cash back', sub: 'to the owner', ic: 'arrow-up-right', saveText: 'Give',
-            onSave: (v) => {
-                const res = makeEntry({ type: 'handover', to: 'owner', amount: v.amount, date: v.date, note: v.note, rigId: rigIdOf(st.place) }, { me: me() });
-                if (res.error) return res.error;
-                return put(res.entry, `✅ ${inr(res.entry.amount)} given back. It leaves your cash when the owner ticks "Received ✓".`) ? null : 'Could not save. Try again.';
-            }
-        });
-    }
+    const giveBack = () => openGiveBack(app, { rigId: rigIdOf(st.place), onSaved: render });
 
     // ------------------------------------------------------------------ parts
     function dateBar(id, again) {
@@ -311,7 +301,8 @@ export function initExpenses(app) {
     /** A sync while someone types in an open line must not take the words away. */
     const again = () => { if (page.contains(document.activeElement) && document.activeElement.matches('.tt-form input, .tt-form select, .df input')) return; render(); book?.(); };
 
-    app.openExpenses = ({ start = null, who = null, day = '' } = {}) => {
+    /** rigId: the place to open at (null = office); left out = the rig in use. A person is only in the list of a rig they have lines in. */
+    app.openExpenses = ({ start = null, who = null, day = '', rigId } = {}) => {
         if (!can('expenses')) { app.showToast?.(lockedText('Expenses')); return; }
         // The owner's entries made before this phone knew who is signed in become theirs. Not for staff:
         // "Me" entries on a staff phone may be from whoever used the phone before.
@@ -320,7 +311,7 @@ export function initExpenses(app) {
         st.seen = todayYmd();
         st.day = day && day <= st.seen ? day : st.seen;
         st.who = who && isReceiver() ? who : null;
-        st.place = null;
+        st.place = rigId === undefined ? null : rigId || OFFICE; // where() goes back to the rig in use when there is no such place
         st.rows = FIRST_ROWS;
         app.switchTab(TAB);
         if (start && !isViewer()) add(start);

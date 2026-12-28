@@ -71,6 +71,22 @@ export function openGiveCash(app, person, { onDone } = {}) {
     });
 }
 
+/** A manager gives cash back to the owner (Expenses and Home). It leaves their cash when the owner ticks "Received". */
+export function openGiveBack(app, { rigId = null, onSaved } = {}) {
+    openAmountPad({
+        title: 'Give cash back', sub: 'to the owner', ic: 'arrow-up-right', saveText: 'Give',
+        onSave: (v) => {
+            const res = makeEntry({ type: 'handover', to: 'owner', amount: v.amount, date: v.date, note: v.note, rigId }, { me: me() });
+            if (res.error) return res.error;
+            if (!saveCash(app, [res.entry, ...readCash()])) return 'Could not save. Try again.';
+            app?.showToast?.(`✅ ${inr(res.entry.amount)} given back. It leaves your cash when the owner ticks "Received ✓".`);
+            cashChanged();
+            onSaved?.();
+            return null;
+        }
+    });
+}
+
 /** The "Company cash with staff" part of the Staff page, or null when it does not apply. rigId: only the people of that rig. */
 export function staffCashPart(app, { rigId = null } = {}) {
     if (!can('expenses') || !isReceiver() || !visibleRigs().length) return null;

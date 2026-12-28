@@ -5,11 +5,14 @@ import { getAccess } from './access.js';
 import { getSupabase } from './auth.js';
 
 const KEY = 'drillrig_team_names';
+/** A Google profile picture, small; '' for any other address (a person can write any link into their own account). */
+export const facePhoto = (url) => (/^https:\/\/lh\d\.googleusercontent\.com\/[\w\-./=]+$/.test(String(url || '')) ? `${String(url).replace(/=s\d+(-c)?$/, '')}=s96-c` : '');
+
 let asked = null;
 let askedFor = '';
 const idNow = () => { const a = getAccess(); return a?.companyId && a?.userId ? `${a.companyId}|${a.userId}` : ''; };
 
-/** [{ id, name, role, rigIds, expenses, me }] as last known; [] when never asked. */
+/** [{ id, name, role, rigIds, expenses, me, photo }] as last known; [] when never asked. */
 export function teamNow() {
     try {
         const v = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -29,7 +32,7 @@ export function loadTeam({ fresh = false } = {}) {
             const { data, error } = await sb.rpc('drillrig_team', { p_company: getAccess().companyId });
             if (error || !data) { asked = null; return teamNow(); }
             const people = (data.members || []).filter((m) => m && m.user_id).map((m) => ({
-                id: m.user_id, name: String(m.name || m.email || 'Staff').slice(0, 80), role: m.role, rigIds: Array.isArray(m.rig_ids) ? m.rig_ids : [], expenses: m.perms?.expenses === true, me: m.is_me === true
+                id: m.user_id, name: String(m.name || m.email || 'Staff').slice(0, 80), role: m.role, rigIds: Array.isArray(m.rig_ids) ? m.rig_ids : [], expenses: m.perms?.expenses === true, me: m.is_me === true, photo: facePhoto(m.photo)
             }));
             if (idNow() === me) { try { localStorage.setItem(KEY, JSON.stringify({ for: me, people })); } catch { /* full */ } }
             return people;

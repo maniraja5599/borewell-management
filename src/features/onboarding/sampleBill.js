@@ -50,7 +50,7 @@ export function sampleBill(rates = {}) {
 }
 
 // No company name yet (or the app's placeholder): the sample shows a real-looking name (owner, 7 Dec 2026).
-export const SAMPLE_COMPANY = 'ANJANEYA BOREWELLS';
+export const SAMPLE_COMPANY = 'DrillRig Borewells';
 const PLACEHOLDERS = ['', 'your borewell company', 'my borewell company', 'my borewells'];
 const companyOf = (app) => {
     const n = String(app?.brand?.companyName || '').trim();

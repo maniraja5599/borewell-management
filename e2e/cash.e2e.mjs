@@ -367,16 +367,16 @@ await step('D3 Staff advance: pick Kumar → the one money form → in Expenses 
     await closeSheets();
 });
 
-await step('D4 Home: Cash in hand · now with Me and Ravi; tap Ravi opens his Expenses', async () => {
+await step('D4 Home: Cash in hand now with Me and Ravi; tap Ravi opens his Expenses', async () => {
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(400);
     const rows = await app(() => [...document.querySelectorAll('#tab-home .hm-cash-r')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
     const top = await app(() => document.querySelector('#tab-home .hm-cash-top')?.innerText.replace(/\s+/g, ' ') || '');
     await p.screenshot({ path: `${OUT}/cash-home.png` });
     await app(() => [...document.querySelectorAll('#tab-home .hm-cash-r')].find((x) => /Ravi/.test(x.innerText))?.click()); await wait(500);
     const on = await app(() => document.querySelector('input[name="caWho"]:checked')?.closest('label')?.textContent.trim());
-    check('D4 home card rows Me (owner) + Ravi ₹28,800; tap opens Expenses on Ravi', /Cash in hand · now/i.test(top) && rows.some((r) => /Me \(owner\)/.test(r)) && rows.some((r) => /Ravi ₹28,800/.test(r)) && on === 'Ravi', { top, rows, on });
+    check('D4 home card rows Me + Ravi ₹28,800; tap opens Expenses on Ravi', /Cash in hand now/i.test(top) && rows.some((r) => /^Me Me /.test(r)) && rows.some((r) => /Ravi .*₹28,800/.test(r)) && on === 'Ravi', { top, rows, on });
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(400);
-    await app(() => [...document.querySelectorAll('#tab-home .hm-today .tt-btn')].find((b) => /Add expense/.test(b.textContent)).click()); await wait(350);
+    await app(() => document.querySelector('#tab-home .hm-today .hm-pill').click()); await wait(350);
     await keys('60'); await pic('Water'); const l = await line(); await clickText('Done'); await wait(300);
     check('D5 Home → Add expense: saved without leaving Home', /^Water ₹60 saved/.test(l) && await app(() => document.querySelector('.tab-panel.active').id === 'tab-home' && !document.querySelector('.tt-sheet')), l);
 });

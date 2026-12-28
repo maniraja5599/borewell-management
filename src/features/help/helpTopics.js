@@ -64,7 +64,7 @@ export const HELP_TOPICS = [
             'In "Make your first bill", tap See a sample bill.',
             'It uses your own name and rates. Nothing is saved or sent.'
         ],
-        example: 'With no business name set yet, the sample shows ANJANEYA BOREWELLS on top, so you can see the layout first.',
+        example: 'With no business name set yet, the sample shows DrillRig Borewells on top, so you can see the layout first.',
         ui: ['Make your first bill', 'See a sample bill'],
         go: 'sample', words: 'demo example try test model'
     },
@@ -218,7 +218,7 @@ export const HELP_TOPICS = [
             'Manager: Cash with you is on top. Tap Give cash back to owner; the owner ticks Received ✓.'
         ],
         example: 'Morning ₹12,000 + bill cash ₹25,000 − diesel ₹19,000 − advance to Kumar ₹2,000 − service ₹1,000 = Cash in hand tonight ₹15,000.',
-        ui: ['Expenses', 'Add expense', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand · now'],
+        ui: ['Expenses', 'Add expense', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand now'],
         go: 'page:Expenses', words: 'expense expenses daily day book cash in hand spent kharcha food tea water puncture toll icon picture category own name repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
     },
     {
@@ -426,22 +426,26 @@ export const HELP_TOPICS = [
         go: 'home', words: 'quick menu shortcut bar icon edit most used message wish'
     },
     {
-        id: 'home', group: 'money', icon: 'house', title: 'Home: money and profit of the month',
-        short: 'Money to collect, this month, balance, diesel, pipes, bits and hammer.',
+        id: 'home', group: 'money', icon: 'house', title: 'Home: your money and your day',
+        short: 'Who has the cash, next bores, today, to collect, to pay, the month and stock.',
         steps: [
             'Tap Home at the bottom.',
-            'To collect: money still due on all bills. Tap it to see who owes.',
+            'Cash in hand now: the total, then each person who has cash. Tap a name for the lines.',
+            'Next bores: today and tomorrow. Today: feet, money got, money spent.',
+            'To collect: money still due on all bills. To pay: salary, EMI and shops. Tap one to see the names.',
             '◀ ▶ changes the month: Billed, Got, Spent, Balance.',
-            'Stock & tools: diesel, pipes, bit, hammer. Tap a row to open it.'
+            'Stock and tools: diesel, pipes, bit, hammer. Tap one to open it.'
         ],
         more: [
+            'A manager sees only their own cash, with Give to owner.',
+            'When someone gives you cash, tap Received. Then it is counted with you.',
             'Balance = Got − Spent, with last month next to it.',
             'The bar on top shows the most important reminder. +more opens 🔔 Notifications.',
             'Who owes is listed oldest first, with Call.'
         ],
         example: 'December: Got ₹6,20,000 − Spent ₹4,10,000 = Balance ₹2,10,000 · Last month ₹1,80,000 ▲ ₹30K. Hammer: 3,800 ft left.',
-        ui: ['Home', 'To collect', 'Billed', 'Got', 'Spent', 'Balance', 'Last month', 'Stock & tools'],
-        go: 'home', words: 'home dashboard profit loss labam nastam pending due to collect month analytics report summary diesel per ft spent expenses'
+        ui: ['Home', 'Cash in hand now', 'Next bores', 'Give to owner', 'Received', 'To collect', 'To pay', 'Billed', 'Got', 'Spent', 'Balance', 'Last month', 'Stock and tools'],
+        go: 'home', words: 'home dashboard cash manager salary emi shops profit loss labam nastam pending due to collect month analytics report summary diesel per ft spent expenses'
     },
     {
         id: 'due', group: 'money', icon: 'wallet', title: 'Who still owes money',
@@ -459,7 +463,7 @@ export const HELP_TOPICS = [
         id: 'bookings', group: 'bill', icon: 'booking', title: 'Bookings and calendar',
         short: 'Write the bores you promised: who, where, which day, which rig, advance.',
         steps: [
-            'Menu › Bookings › + New booking (or + Booking on Home).',
+            'Menu › Bookings › + New booking.',
             'Choose Direct or Through agent, then the customer. Only the name is a must.',
             'Tap the day and the rig, and type the advance.',
             'After drilling, open the booking and tap Make the bill. Name, village, rig, size and advance are filled.',
@@ -477,7 +481,7 @@ export const HELP_TOPICS = [
             'With Phone alerts on, the bores of the day come as a phone message at 6 AM. Change the time, or add a message the evening before, in Menu › Phone alerts.'
         ],
         example: 'Gopal, Tiruppur, Thursday, Rig 2, advance ₹10,000. On Thursday: Make the bill, 520 ft, Save.',
-        ui: ['Bookings', '+ New booking', '+ Booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'What to show', 'See the full day', 'Cancel booking', 'Send the day on WhatsApp'],
+        ui: ['Bookings', '+ New booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'What to show', 'See the full day', 'Cancel booking', 'Send the day on WhatsApp'],
         go: 'page:Bookings', words: 'booking book calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami nalla neram gowri panchangam star nakshatra tithi keel nokku mel nokku amavasai pournami festival'
     },
     {

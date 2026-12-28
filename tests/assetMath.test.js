@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
     assetId, assetOf, makeAsset, setValues, valueTotal, setLoan, emiDate, nextEmiMonth, emiDue, payEmi, unpayLastEmi, closeLoan, bankNames
 } from '../src/features/units/assetMath.js';
+import { emiToPay } from '../src/features/home/homePay.js';
 
 const R = 'rig-1';
 const NOW = new Date('2026-12-13T10:00:00+05:30');
@@ -55,6 +56,15 @@ describe('loan reminder', () => {
         expect(back.removed).toMatchObject({ month: '2027-01', amount: 85000 });
         expect(back.asset.loan.paid).toEqual([]);
         expect(emiDue(back.asset, '2027-01-09')).toMatchObject({ month: '2027-01', over: true });
+    });
+    it('a loan of 40 months: only the last 36 paid ones are kept, the old ones are never asked again', () => {
+        let a = loan().asset; const months = []; // 2027-01 on
+        for (let i = 0; i < 40; i++) { const m = nextEmiMonth(a.loan); months.push(m); a = payEmi(a, R, { month: m, on: `${m}-05`, amount: 85000 }, NOW).asset; }
+        expect(months.at(-1)).toBe('2030-04'); expect(new Set(months).size).toBe(40);
+        expect(a.loan.paid).toHaveLength(36);
+        expect(nextEmiMonth(a.loan)).toBe('2030-05');
+        expect(emiToPay([a], [R], '2030-04-20')).toEqual([]);
+        expect(emiToPay([a], [R], '2030-06-01')).toEqual([{ rigId: R, amount: 170000, months: 2, bank: 'SBI' }]);
     });
     it('bank chips: usual ones + own names, no repeats', () => {
         const a = makeAsset(R, { loan: { on: true, bank: 'Cholamandalam' } });

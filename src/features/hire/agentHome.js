@@ -4,9 +4,7 @@ import { el, openSheet } from '../../ui/sheet.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { inr } from '../../ui/ledger.js';
 import { addMonths, monthLong, thisMonth } from '../money/moneyMath.js';
-import { agentMonth, toPay } from './hireMath.js';
-import { hireNow } from './hireStore.js';
-import { openHires } from './hireUI.js';
+import { agentMonth } from './hireMath.js';
 
 /** "Profit in December": billed − GST − rig cost − pipes used − other expenses. */
 export function profitCard(app, d, month, setMonth) {
@@ -29,16 +27,4 @@ function openNoRig(app, bills) {
     sheet.body.append(el('div', { class: 'lg-list' }, bills.map((b) => el('button', { type: 'button', class: 'lg-drow', onclick: () => { sheet.close(); app.openBillHire(b.id); } }, [
         el('span', { class: 'lg-dtx' }, [el('strong', { text: b.custName || 'Party' }), el('small', { text: [`#${b.billNo}`, b.custLocation].filter(Boolean).join(' · ') })]), el('span', { class: 'lg-end' }, [el('strong', { text: inr(b.snapshot?.grandTotal) })])
     ]))));
-}
-
-/** "Rigs I hire: ₹31,000 to pay, 2 rigs". Also on the Home of a business with its own rig. */
-export function payRigsCard(app) {
-    const books = hireNow(app);
-    const t = toPay(books);
-    return el('div', { class: 'hm-card hm-collect' }, [el('button', { type: 'button', class: 'hm-due', id: 'hmPayRigs', onclick: () => openHires(app) }, [
-        slot3d('hm-ic', 'rig', 28),
-        el('span', { class: 'hm-due-tx' }, [el('small', { text: 'To pay rigs' }), el('strong', { class: t.total ? '' : 'is-none', text: inr(t.total) }),
-            el('span', { text: t.rigs ? `${t.rigs} rig${t.rigs === 1 ? '' : 's'}` : books.length ? 'All rigs paid.' : 'Add the rigs you call.' })]),
-        el('span', { class: 'hm-li-go', 'aria-hidden': 'true', text: '›' })
-    ])]);
 }

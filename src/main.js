@@ -39,6 +39,7 @@ import './styles/hire.css'; // rigs I hire, rig cost, what do you do (23 Dec 202
 import './styles/ledger.css'; // staff account, dealers, who gave, purchase payment (22 Dec 2026)
 import './styles/notif.css'; // Notifications page, Today's reminders (24 Dec 2026)
 import './styles/support.css'; // Support, Write to us, My tickets (24 Dec 2026)
+import './styles/home.css'; // Home page, Money first (28 Dec 2026)
 import './styles/staff-app.css'; // staff: Give the app, Aadhaar, My work (25 Dec 2026)
 import './styles/find.css'; // Find: one search for everything (25 Dec 2026)
 import './styles/bookings.css'; // Bookings, calendar, Price (25 Dec 2026)

@@ -37,7 +37,7 @@ export async function startHarness(label, { android = false } = {}) {
             try { body = JSON.parse(r.postData() || '{}'); } catch { /* ignore */ }
             return r.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(stubs.get(m[1])(body)) });
         }
-        return /supabase\.co|accounts\.google\.com|wa\.me|api\.whatsapp/.test(r.url()) ? r.abort() : r.continue();
+        return /supabase\.co|accounts\.google\.com|googleusercontent\.com|wa\.me|api\.whatsapp/.test(r.url()) ? r.abort() : r.continue();
     });
     const cdp = await p.target().createCDPSession();
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL.replace(/\//g, '\\') });
