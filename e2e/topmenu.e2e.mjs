@@ -114,9 +114,12 @@ await step('M6 sync words never move the other chips; Terms stays inside the app
     const plan = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('M6b "days free" opens My plan', /My plan/.test(plan), plan.slice(0, 80));
     const url = p.url();
+    // The server has other prices than terms.html: the popup shows those of the server.
+    await app(() => { const real = window.fetch; window.fetch = (u, o) => (String(u).includes('drillrig_list_prices') ? Promise.resolve(new Response('{"month":[401,301,201,101],"year":[4001,3001,2001,1001]}')) : real(u, o)); });
     await app(() => { const s = [...document.querySelectorAll('.tt-body')].pop(); s.scrollTop = 200; document.querySelector('.plan-details').click(); }); await wait(900);
     const t = await app(() => ({ n: document.querySelectorAll('.tt-sheet').length, title: [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent)[1] || '', txt: document.querySelector('.legal-page')?.innerText || '', back: !!document.querySelector('.legal-page a[href*="index.html"]'), pages: 0 }));
-    check('M6c Terms opens as a popup on top, with its text', p.url() === url && t.n === 2 && /Founding members/.test(t.txt) && !t.back, { ...t, txt: t.txt.slice(0, 60) });
+    check('M6c Terms opens as a popup on top, with its text', p.url() === url && t.n === 2 && /Half price in the first year/.test(t.txt) && !t.back, { ...t, txt: t.txt.slice(0, 60) });
+    check('M6c2 the popup has the prices of today, not those of the file', /4,001[\s\S]*401[\s\S]*1,001[\s\S]*101/.test(t.txt) && !/2,999/.test(t.txt), t.txt.match(/1st rig.*|.*you pay half.*/g));
     await p.screenshot({ path: `${OUT}/m6c_terms.png` });
     await p.goBack().catch(() => {}); await wait(500);
     const b1 = await app(() => ({ sheets: document.querySelectorAll('.tt-sheet').length, legal: !!document.querySelector('.legal-page'), top: [...document.querySelectorAll('.tt-body')].pop()?.scrollTop }));

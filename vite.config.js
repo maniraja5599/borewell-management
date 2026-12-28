@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
 import { createHash } from 'crypto';
+import { guideHtml } from './tools/guidePage.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
 // The newest "What's new" headline goes into version.json, so the "Update ready" pill can say what is new.
@@ -76,6 +77,16 @@ const laterFiles = () => ({
     }
 });
 
+// drillrig.in/guide.html: the Help guide of the app, made new at every build.
+const guidePage = () => ({
+    name: 'drillrig-guide',
+    apply: 'build',
+    generateBundle() {
+        const html = guideHtml();
+        this.emitFile({ type: 'asset', fileName: 'guide.html', source: html.replace('<meta charset="utf-8">', `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${cspFor(html)}">`) });
+    }
+});
+
 export default defineConfig({
     // Relative paths so the build works on GitHub Pages under /borewell-management/
     base: './',
@@ -85,7 +96,7 @@ export default defineConfig({
         __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
         __APP_BUILD_ID__: JSON.stringify(BUILD_ID)
     },
-    plugins: [versionJson(), laterFiles(), cspMeta()],
+    plugins: [versionJson(), laterFiles(), cspMeta(), guidePage()],
     build: {
         outDir: 'dist',
         // No public source maps: they would publish the full readable source on drillrig.in

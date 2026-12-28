@@ -14,6 +14,7 @@ import { svg3d } from '../../ui/icons3d.js';
 import { dropMailHint, mailHint, openFindMail } from './findMail.js';
 import { buildFrontPage, markSignedInHere, signedInHere, wantsFrontPage } from './frontPage.js';
 import { isInstalledApp } from '../../platform/appFeel.js';
+import { inPlayApp } from '../../platform/playApp.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
@@ -450,7 +451,7 @@ export function initSignInGate(app) {
     let gate = null;
     let slot = null;
     let msgs = [];
-    let endSeen = null; // front page: watches its second Google button
+    let endSeen = null; // front page: watches its further Google buttons
     let afterButton = null; // front page: told when the first button is there (true) or did not come (false)
     let finder = null; // "Which mail did I use?" is open
     let rendering = false;
@@ -550,26 +551,27 @@ export function initSignInGate(app) {
     /** First time here: what DrillRig is, with the same Google button (frontPage.js). "Sign in" goes to the page below. */
     function showFront() {
         newSlot();
-        const end = el('div', { class: 'sg-gbtn' });
-        buildGoogleSlot(end);
-        // The second button only after the first one, and only when the person comes near it.
+        const more = [1, 2].map(() => { const b = el('div', { class: 'sg-gbtn' }); buildGoogleSlot(b); return b; });
+        // The further buttons only after the first one, and each only when the person comes near it.
         afterButton = (ok) => {
             endSeen?.disconnect();
-            if (!ok) { tryAgain(end); return; }
-            buildGoogleSlot(end);
+            if (!ok) { more.forEach(tryAgain); return; }
+            more.forEach((b) => buildGoogleSlot(b));
             endSeen = new IntersectionObserver((seen) => {
-                if (!seen.some((e) => e.isIntersecting)) return;
-                endSeen.disconnect();
-                googleInto(end, setMsg, 'No new password to remember');
+                for (const e of seen) {
+                    if (!e.isIntersecting) continue;
+                    endSeen.unobserve(e.target);
+                    googleInto(e.target, setMsg, 'No new password to remember');
+                }
             }, { root: gate, rootMargin: '600px' });
-            endSeen.observe(end);
+            more.forEach((b) => endSeen.observe(b));
         };
-        open(buildFrontPage({ slot, msg: newMsg(), slot2: end, msg2: newMsg(), onSignIn: () => { shut(); showSignIn(); } }), ' fp-gate');
+        open(buildFrontPage({ slots: [slot, ...more].map((b) => [b, newMsg()]), onSignIn: () => { shut(); showSignIn(); } }), ' fp-gate');
     }
 
     function show() {
         if (gate) return;
-        if (wantsFrontPage({ bills: billsHere(), installed: isInstalledApp(), invited: !!pendingJoinCode(), mail: mailHint(), myWork: myPages().length > 0, before: signedInHere() })) showFront();
+        if (wantsFrontPage({ bills: billsHere(), installed: isInstalledApp() || inPlayApp(), invited: !!pendingJoinCode(), mail: mailHint(), myWork: myPages().length > 0, before: signedInHere() })) showFront();
         else showSignIn();
     }
 

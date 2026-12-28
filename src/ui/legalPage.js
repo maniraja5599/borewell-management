@@ -28,6 +28,8 @@ export async function openLegal(file, hash = '') {
         main.querySelectorAll('script, style, h1, a[href*="index.html"]').forEach((n) => n.remove());
         main.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
         box.replaceChildren(...main.childNodes);
+        // A script inside fetched text never runs: start the one that puts today's prices in the table.
+        if (file === 'terms.html') box.append(el('script', { src: './terms-prices.js' }));
         if (hash) document.getElementById(hash)?.scrollIntoView({ block: 'start' });
     } catch {
         box.replaceChildren(el('p', { text: 'This page needs internet. Please try again when the phone is online.' }));

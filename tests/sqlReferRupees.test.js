@@ -90,7 +90,7 @@ describe('0058 a friend gives rupees', () => {
         const r = await rewards(big);
         expect(r.settings).toMatchObject({ on: false, referrer_days: 0, referee_days: 0 });
         expect(r.rules).toMatchObject({ on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, max: 12 });
-        expect(r.plan).toEqual({ month: null, year: null, order: R, founding: true });
+        expect(r.plan).toEqual({ month: null, year: null, order: R, founding: true, half: Object.fromEntries(R.map((x) => [x, 12])) });
     });
     it('friend 3 gives the same ₹300 (no double since 0065); the yearly limit stops the referrer only; 0 = no limit', async () => {
         for (const n of ['Second', 'Third']) await finish(await friend(n));
@@ -164,6 +164,20 @@ describe('0058 what to pay', () => {
             }
         }
         expect(n).toBe(360);
+        // Months already paid: only what is left of the first year is half price (SQL 0077).
+        await setBalance(0);
+        await db.query('update drillrig.company set created_at = $2 where id = $1', [big, '2026-12-01']);
+        await db.query(`update drillrig.plan_settings set month_inr = '{359,179,119,99}', year_inr = '{2999,1499,999,799}'`);
+        const old = (await db.query('select coalesce(max(id), 0) as id from drillrig.payment')).rows[0].id;
+        for (const [k, months, status] of [[0, 9, 'confirmed'], [1, 12, 'pending'], [2, 12, 'rejected']]) await db.query('insert into drillrig.payment (company_id, rig_ids, months, amount, utr, status, created_by) values ($1, $2, $3, 1, $4, $5, $6)', [big, [R[k]], months, `90000000000${k}`, status, BIG]);
+        const half = (await rewards(big)).plan.half;
+        expect(half).toEqual({ [R[0]]: 3, [R[1]]: 0, [R[2]]: 12 });
+        for (const rigs of [[R[0]], [R[1]], [R[2]], [R[0], R[1]], R]) for (const months of [1, 6, 12]) {
+            const q = await quote(rigs, months);
+            const j = payQuote({ rigs: R.map((x) => ({ id: x, picked: rigs.includes(x), ended: false, half: half[x] })), months, prices: { month: [359, 179, 119, 99], year: [2999, 1499, 999, 799] }, founding: true, offers: all });
+            expect([j.sum, j.founding, j.part, j.total], JSON.stringify({ rigs, months })).toEqual([q.sum, q.founding, q.part, q.total]);
+        }
+        await db.query('delete from drillrig.payment where id > $1', [old]);
         await db.query(`update drillrig.company set created_at = now() where id = $1`, [big]);
         await db.query(`update drillrig.plan_settings set month_inr = '{299}', year_inr = '{2499}'`);
         await db.query('update drillrig.coupon_use set settled_at = now() where company_id = $1', [big]);

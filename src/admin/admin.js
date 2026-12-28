@@ -8,6 +8,7 @@ import { BASE_TYPES, PAPER_TYPES } from '../features/units/unitMath.js';
 import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
 import { createBankUi } from './bankPage.js';
+import { createPricesUi } from './pricesCard.js';
 import { createCollectionUi } from './collectionPage.js';
 import { PLANS } from '../config/plans.js';
 import { paiseText } from '../features/pay/payMath.js';
@@ -1368,8 +1369,8 @@ async function testers() {
 /* ---------- payments (0033): owners paid by UPI and sent the UTR; check it in the UPI app, then Confirm ---------- */
 let payStatus = 'pending';
 async function payments() {
-    let rows; let bank; let coll;
-    try { [rows, bank, coll] = await Promise.all([cachedRpc('drillrig_admin_payments', { p_status: payStatus }), cachedRpc('drillrig_admin_bank').catch(() => null), collectionUi.load()]); }
+    let rows; let bank; let coll; let prices;
+    try { [rows, bank, coll, prices] = await Promise.all([cachedRpc('drillrig_admin_payments', { p_status: payStatus }), cachedRpc('drillrig_admin_bank').catch(() => null), collectionUi.load(), cachedRpc('drillrig_admin_prices').catch(() => null)]); }
     catch (e) {
         if (!isMissing(e) && !/drillrig_admin_payments/.test(e?.message || '')) throw e;
         body.replaceChildren(h('div', { class: 'card empty' }, [h('strong', { text: 'Payments not installed on the server yet' }),
@@ -1402,7 +1403,7 @@ async function payments() {
         h('p', { class: 'note', text: `Owners pay ${PLANS.upiId}. When it was not found by itself, they send the 12-digit UTR: find it in your UPI app, check the amount, then Confirm. Each rig gets the months after its free / paid time.` }),
         chips,
         rows.length ? h('div', { class: 'pay-list' }, rows.map(item)) : h('div', { class: 'empty', text: payStatus === 'pending' ? 'Nothing to check' : 'None yet' })
-    ])].filter(Boolean));
+    ]), prices ? pricesUi.card(prices) : null].filter(Boolean));
 }
 
 /* ---------- admin log ---------- */
@@ -1411,7 +1412,7 @@ async function log() {
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', payment_ok: 'Confirmed a payment', payment_rejected: 'Payment not found', collection_ok: 'Checked the money of a day', collection_undo: 'Took a day check back', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
         extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', alerts_set: 'Changed My messages', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
-        reward_settings: 'Changed referral rules', referral_same_ok: 'Same phone is OK, referral', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
+        reward_settings: 'Changed referral rules', prices: 'Changed the prices', referral_same_ok: 'Same phone is OK, referral', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');
     const note = h('p', { class: 'note' });
@@ -1452,6 +1453,7 @@ const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chi
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });
 const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet, openBusiness: (id) => openBusiness(id) });
 const bankUi = createBankUi({ ...pageUi, rpc, sureButton, closeSheet, refresh: () => { paintTabBadges(); go('payments'); } });
+const pricesUi = createPricesUi({ ...pageUi, sureButton, closeSheet, refresh: () => { bust(); go('payments'); } });
 const collectionUi = createCollectionUi({ ...pageUi, copyBtn, closeSheet, isMissing, refresh: () => go('payments') });
 const ticketsUi = createTicketsUi({ ...pageUi, rpc, isMissing, onChange: () => paintTabBadges() });
 const referralsUi = createReferralsUi({ ...pageUi, inr, full, ymd, field, chip, closeSheet, sureButton, statTile, listView, byTime, byNum, byText, timeTag, busted: paintTabBadges });

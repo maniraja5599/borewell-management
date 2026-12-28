@@ -15,13 +15,17 @@ export const PLANS = {
 /**
  * Free Early Access: every feature is free for everyone until `freeUntil` (end of that day, IST).
  * After it, billing on one phone stays free; Cloud sync, staff and more rigs become paid per rig.
- * People who join before the end keep `foundingDiscountPct` off for as long as they subscribe.
+ * People who join before the end pay `foundingDiscountPct` less for the first 12 paid months of each rig, then the full price (owner, 28 Dec 2026, SQL 0077).
  * The server gives every rig a trial that lasts at least until the same date (0003).
  */
 export const EARLY_ACCESS = {
     freeUntil: '2027-03-31',
     foundingDiscountPct: 50
 };
+
+/** Only what the front page and public/terms.html show until the server has answered (or without internet): the first rig, the second … (the last one =
+ *  every rig after it). The prices are in ONE place: the server (plan_settings; super admin, Payments, Prices). features/pay/listPrices.js asks for them. */
+export const LIST_PRICES = { year: [2999, 1499, 999, 799], month: [359, 179, 119, 99] };
 
 const earlyAccessEnd = () => Date.parse(`${EARLY_ACCESS.freeUntil}T23:59:59+05:30`);
 
@@ -50,7 +54,7 @@ export function earlyAccessLine() {
 
 /** What happens after Early Access, in one sentence. */
 export function earlyAccessAfterLine() {
-    return `After that, billing on your phone stays free. Cloud sync, staff and extra rigs will be a small monthly fee per rig — people who join now get ${EARLY_ACCESS.foundingDiscountPct}% off for life.`;
+    return `After that, billing on your phone stays free. Cloud sync, staff and extra rigs will be a small fee per rig. Join now and the first year is ${EARLY_ACCESS.foundingDiscountPct === 50 ? 'half price' : `${EARLY_ACCESS.foundingDiscountPct}% off`}.`;
 }
 
 /** WhatsApp link the owner taps to renew a rig. */

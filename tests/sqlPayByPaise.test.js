@@ -206,3 +206,32 @@ describe('0070 pay by an own amount', () => {
         await expect(mail([], old)).rejects.toThrow(/not allowed/); expect((await mail([])).ok).toBe(true);
     });
 });
+
+describe('0077 one place for the prices (owner, 28 Dec 2026)', () => {
+    const now = { month: [359, 179, 119, 99], year: [2999, 1499, 999, 799] };
+    it('the super admin changes them: the public list, My plan and the sum to pay change together', async () => {
+        expect(await rpc(ADM, 'drillrig_admin_prices', '$1', [now])).toEqual({ ...now, on: true });
+        await db.exec(`select set_config('request.jwt.claim.sub', '', false)`); // nobody signed in
+        expect((await rows('select public.drillrig_list_prices() r'))[0].r).toEqual(now);
+        expect((await rpc(A, 'drillrig_my_rewards', '$1', [co[A]])).plan).toMatchObject(now);
+        expect(await order(A)).toMatchObject({ ok: true, total: 1499 });
+        const up = { month: [400, 200, 150, 100], year: [4000, 2000, 1500, 1000] };
+        await rpc(ADM, 'drillrig_admin_prices', '$1', [up]);
+        expect((await rpc(A, 'drillrig_my_rewards', '$1', [co[A]])).plan).toMatchObject(up);
+        expect(await order(A)).toMatchObject({ total: 2000 });
+        expect(await rpc(ADM, 'drillrig_admin_prices')).toEqual({ ...up, on: true }); // only looking changes nothing
+    });
+    it('wrong numbers, and people who are not the super admin', async () => {
+        for (const [p, why] of [[{ ...now, year: [2999, 3999, 999, 799] }, /further rig/], [{ ...now, year: [2999, 1499] }, /every box/], [{ month: now.month }, /every box/], [{ ...now, month: ['x', 1, 1, 1] }, /every box/], [{ ...now, year: [5000, 1499, 999, 799] }, /12 months/], [{ ...now, month: [0, 0, 0, 0] }, /./]]) await expect(rpc(ADM, 'drillrig_admin_prices', '$1', [p])).rejects.toThrow(why);
+        await expect(rpc(A, 'drillrig_admin_prices', '$1', [now])).rejects.toThrow();
+        const may = (await rows(`select has_function_privilege('anon', 'public.drillrig_list_prices()', 'execute') list, has_function_privilege('anon', 'public.drillrig_admin_prices(jsonb)', 'execute') change, has_function_privilege('authenticated', 'drillrig.half_left(uuid)', 'execute') inside`))[0];
+        expect(may).toEqual({ list: true, change: false, inside: false });
+    });
+    it('the first year is over after 12 paid months: the second payment is the full price', async () => {
+        await rpc(ADM, 'drillrig_admin_prices', '$1', [now]);
+        const a = await order(A); expect(a.total).toBe(1499); await mail({ utr: '434512349901', paise: a.paise });
+        expect(await order(A)).toMatchObject({ total: 2999 });
+        expect((await rpc(A, 'drillrig_my_rewards', '$1', [co[A]])).plan).toMatchObject({ founding: false, half: { [rig[A]]: 0 } });
+        await db.exec(`update drillrig.plan_settings set month_inr = '{299,179,119,99}', year_inr = '{2499,1499,999,799}'`);
+    });
+});

@@ -24,12 +24,22 @@ describe('payMath', () => {
     it('the lines: rigs and time, early user, one coupon (the best one), then My balance, never below zero', () => {
         const offers = [{ code: 'FLAT75', kind: 'flat', value: 75 }, { code: 'RIG10', kind: 'percent', value: 10 }];
         const q = payQuote({ rigs: R(3), months: 12, prices: PRICES, founding: true, offers, balance: 300 });
-        expect(payRows(q)).toEqual([['3 rigs, 1 year', 4997], ['Early user, half price', -2499], ['Coupon RIG10, 10% off', -250], ['From my balance', -300]]);
+        expect(payRows(q)).toEqual([['3 rigs, 1 year', 4997], ['Half price, first year', -2499], ['Coupon RIG10, 10% off', -250], ['From my balance', -300]]);
         expect(q).toMatchObject({ full: 7164, ahead: 2167, after: 2498, left: 0, total: 1948 });
         const one = payQuote({ rigs: R(1), months: 1, prices: PRICES, founding: true, offers, balance: 300 });
         expect(payRows(one)[0]).toEqual(['1 rig, 1 month', 299]);
         expect(one).toMatchObject({ coupon: { code: 'FLAT75', off: 75 }, balance: 74, left: 226, total: 0 });
         expect(payQuote({ rigs: R(1), months: 1, prices: flat(50), offers }).total).toBe(0); // ₹75 off a ₹50 fee
+    });
+    it('half price only for the first 12 paid months of a rig, then the full price (owner, 28 Dec 2026)', () => {
+        const pay = (left, months) => payQuote({ rigs: R(1).map((r) => ({ ...r, half: left })), months, prices: PRICES, founding: true });
+        expect([[12, 12], [0, 12], [12, 1], [1, 1], [0, 1]].map(([l, m]) => pay(l, m).total)).toEqual([1249, 2499, 149, 149, 299]);
+        const late = pay(3, 12); // nine months were paid one by one: only three of these twelve are half
+        expect(late.total).toBe(2499 - Math.round((2499 * 3) / 24));
+        expect(payRows(late)[1]).toEqual(['Half price, the rest of the first year', -312]);
+        const two = payQuote({ rigs: R(2).map((r, i) => ({ ...r, half: i ? 12 : 0 })), months: 12, prices: PRICES, founding: true }); // a new second rig has its own first year
+        expect(two.total).toBe(2499 + 1499 - 750);
+        expect(payRows(pay(0, 12))).toEqual([['1 rig, 1 year', 2499]]);
     });
     it('only some rigs: each at the price of its own place', () => {
         const q = payQuote({ rigs: R(5, [2, 5]), months: 1, prices: PRICES });

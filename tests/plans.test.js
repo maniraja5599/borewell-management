@@ -12,6 +12,6 @@ describe('Free Early Access', () => {
         expect(earlyAccessEndLabel()).toBe('31 March 2027');
         expect(earlyAccessLine()).toContain('free until 31 March 2027');
         expect(earlyAccessAfterLine()).toMatch(/billing on your phone stays free/);
-        expect(earlyAccessAfterLine()).toContain('50% off for life');
+        expect(earlyAccessAfterLine()).toContain('the first year is half price');
     });
 });

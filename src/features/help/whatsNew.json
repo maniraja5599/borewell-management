@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.140.0",
+        "date": "2026-12-28",
+        "headline": "A new page to show your friends",
+        "items": [
+            {
+                "icon": "rig",
+                "title": "drillrig.in shows the app",
+                "text": "Real pages, a bill that adds itself, and a guide to read before signing in. Send the link to a friend with a rig."
+            },
+            {
+                "icon": "coins",
+                "title": "Price after 31 March 2027",
+                "text": "Half price in the first year of each rig, then the full price. See Menu, My plan. Bills on your phone stay free."
+            }
+        ]
+    },
+    {
         "version": "2.139.0",
         "date": "2026-12-27",
         "headline": "Good times, easy to see",

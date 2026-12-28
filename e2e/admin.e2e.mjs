@@ -93,6 +93,7 @@ const MOCK = {
             { id: 12, company_id: COMPANY.id, business: 'Kaveri Amman Borewells and Company', paise: 124900, at: '2026-12-26T04:10:00Z', utr: '434512345672', payer: null, how: 'hand', months: 12 }] },
         { day: '2026-12-25', paise: 399100, n: 2, open: 0, check: { paise: 249900, n: 1, at: '2026-12-25T15:00:00Z' }, rows: [] },
         { day: '2026-12-24', paise: 124900, n: 1, open: 0, check: { paise: 124900, n: 1, at: '2026-12-24T15:00:00Z' }, rows: [] }] },
+    drillrig_admin_prices: { month: [359, 179, 119, 99], year: [2999, 1499, 999, 799], on: true },
     drillrig_admin_bank_pick: { ok: true }, drillrig_admin_bank_key: 'SECRETKEY',
     drillrig_admin_payments: [
         { id: 7, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }, { id: 'r2', name: 'Rig 2', paid_until: null }],
@@ -120,7 +121,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 const p = await browser.newPage();
 const errors = [];
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-const tickCalls = [];
+const tickCalls = []; const priceCalls = [];
 const noticeCalls = [];
 let slowRpc = ''; // this one answers a second late
 await p.setRequestInterception(true);
@@ -137,6 +138,7 @@ p.on('request', (r) => {
         if (/^drillrig_admin_collection/.test(m[1])) collCalls.push([m[1].slice(25), JSON.parse(r.postData() || '{}')]);
         if (m[1] === 'drillrig_admin_collection_check') return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
         if (m[1] === 'drillrig_admin_testers_added') { addedCalls.push(JSON.parse(r.postData() || '{}')); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, added: 1, told: 1 }) }); }
+        if (m[1] === 'drillrig_admin_prices') priceCalls.push(JSON.parse(r.postData() || '{}'));
         if (m[1] === 'drillrig_admin_ticket_answer' || m[1] === 'drillrig_admin_ticket_state') tickCalls.push([m[1], JSON.parse(r.postData() || '{}')]);
         if (m[1] === 'drillrig_admin_notice_send' || m[1] === 'drillrig_admin_notice_stop') { noticeCalls.push([m[1].slice(-4), JSON.parse(r.postData() || '{}')]); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 3, told: 2 }) }); }
         if (m[1] === 'drillrig_admin_play_live') { liveCalls.push(JSON.parse(r.postData() || '{}')); MOCK.drillrig_admin_testers.live_at = iso(0); return r.respond({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ ok: true, told: 3 }) }); }
@@ -355,6 +357,18 @@ await mk(); await wait(120); await mk(); await wait(400);
 const sc = await app(() => ({ v: document.querySelector('.bk-code')?.value || '', t: document.querySelector('dialog[open]').innerText, wide: document.documentElement.scrollWidth - innerWidth }));
 check('bank: the script with its secret, and what to do', /SECRETKEY/.test(sc.v) && /drillrig_bank_mail/.test(sc.v) && !/%[A-Z]+%/.test(sc.v) && /script\.google\.com/.test(sc.t) && sc.wide <= 1, sc);
 await p.screenshot({ path: `${OUT}/bank-script.png` });
+// The prices, in one place (0077).
+await app(() => { const x = document.querySelector('dialog[open]'); x?.close(); }); await wait(300);
+const prT = await app(() => document.querySelector('.pr-card').innerText.replace(/\s+/g, ' '));
+check('prices: the card', /^Prices Shown to users (1 year 1 month )?1st rig ₹2,999 ₹359 2nd rig ₹1,499 ₹179 3rd rig ₹999 ₹119 4th rig and more, each ₹799 ₹99/i.test(prT), prT);
+await app(() => document.querySelector('.pr-card .btn').click()); await wait(400);
+const setPrice = (i, v) => app((i, v) => { document.querySelectorAll('dialog[open] .pr-in')[i].value = v; }, i, v);
+const savePrice = async () => { for (let i = 0; i < 2; i++) { await app(() => [...document.querySelectorAll('dialog[open] .btn')].at(-1).click()); await wait(200); } await wait(400); };
+priceCalls.length = 0; await setPrice(0, '12a'); await savePrice();
+check('prices: a wrong number is not sent', !priceCalls.length && await app(() => !!document.querySelector('dialog[open] .pr-in')));
+await p.screenshot({ path: `${OUT}/prices.png` });
+await wait(3000); await setPrice(0, '3,499'); await savePrice();
+check('prices: asked twice, then sent and closed', JSON.stringify(priceCalls.filter((x) => x.p)) === '[{"p":{"year":[3499,1499,999,799],"month":[359,179,119,99]}}]' && await app(() => !document.querySelector('dialog[open]')), priceCalls);
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=referrals`, { waitUntil: 'networkidle0' }); await wait(600);
 const refText = () => app(() => document.getElementById('root').innerText);

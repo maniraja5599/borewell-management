@@ -44,7 +44,7 @@ describe('Hide a rig: why the days are not the same', () => {
         const t = rig(1, 1, 1, 0, 0, 58);
         const w = whyWords(r2, { days: 96, step: 2, price: { ...price, half: true }, rigs: [t] }, t);
         expect(w.rows).toEqual([['Rig 2, your second rig', '96 days at ₹89.50 a month', '₹286'], ['Rig 1, your first rig', '₹149.50 a month, so ₹286 is', '58 days']]);
-        expect(w.end).toMatch(/early user prices/);
+        expect(w.end).toMatch(/first year prices/);
     });
     it('five rigs, the first one is hidden: every rig that moves up is said, the last ones stay as they are', () => {
         const rigs = [rig(2, 2, 1, 96, 58), rig(3, 3, 2, 96, 64), rig(4, 4, 3, 96, 80), rig(5, 5, 4, 96, 96, 290)];

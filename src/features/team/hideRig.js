@@ -74,7 +74,7 @@ export function whyWords(rig, q, to) {
     const moved = rigs.filter(turns); // rigs on another place after this
     const move = q.from ? 0 : Number(q.days) || 0;
     const only = rigs.length === 1;
-    const half = p.half ? ' These are your early user prices, half of the full price.' : '';
+    const half = p.half ? ' These are your first year prices, half of the full price.' : '';
     const costs = moved.length > 1 ? `${moved.map((r) => r.name).join(', ')} move up one place, and a higher place costs more.`
         : moved.length ? `${moved[0].name} is your ${only ? 'only' : placeWord(moved[0].step)} rig then, so it costs ${money(month(moved[0].step))} a month${only ? ' like a first rig' : ''}.` : '';
     const own = (r) => [`${r.name} ${r === to && move ? 'had its own days' : 'has its own days'}`, `${daysText(r.own)} at ${money(month(r.was))} are, at ${money(month(r.step))}`, daysText(r.owns)];

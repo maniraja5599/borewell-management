@@ -32,9 +32,9 @@ export function planTileSub(rigs, now) {
 }
 
 /** What this owner pays for all rigs: { year, month, was, half, n }; null while there is no price or in the Play app (planPrices). Days of a coupon or a payment never take it away. */
-export function priceAfter(rigs, prices, founding) {
+export function priceAfter(rigs, prices, founding, half = null) {
     if (!prices || !rigs.length) return null;
-    const q = (months) => payQuote({ rigs: rigs.map((r) => ({ id: r.id, picked: true })), months, prices, founding });
+    const q = (months) => payQuote({ rigs: rigs.map((r) => ({ id: r.id, picked: true, half: half?.[r.id] })), months, prices, founding });
     const y = q(12);
     return { year: y.after, was: y.founding ? y.sum : 0, month: q(1).after, half: Boolean(y.founding), n: rigs.length };
 }
@@ -57,7 +57,7 @@ function rateCard(prices, founding) {
             el('thead', {}, [el('tr', {}, [el('td'), el('th', { scope: 'col', text: '1 year' }), el('th', { scope: 'col', text: '1 month' })])]),
             el('tbody', {}, rows.map((x) => el('tr', {}, [el('th', { scope: 'row', text: x.name }),
                 el('td', {}, [el('b', { text: inr(x.year) }), x.wasYear ? el('s', { 'aria-label': `full price ${inr(x.wasYear)}`, text: inr(x.wasYear) }) : null]), el('td', {}, [el('b', { text: inr(x.month) })])])))]),
-        el('p', { text: `${founding ? 'Half price for early users. ' : ''}Vehicles and staff are free.` })]);
+        el('p', { text: `${founding ? 'Half price in the first year. ' : ''}Vehicles and staff are free.` })]);
 }
 
 function eventRow(e) {
@@ -105,11 +105,11 @@ export function openPlan(app, vehicles = () => []) {
             extra > 0 ? el('span', { class: 'rp-bar-l' }, [el('small', { text: 'Today' }), el('small', { text: dayLabel(EARLY, false) }), el('small', { text: dayLabel(p.till, false) })]) : null
         ]);
         // The price and all rates, always (owner's picks A, 26 Dec 2026). Never in the Play app: no openPay and no prices there.
-        const cost = app?.openPay ? priceAfter(rigsInOrder(visibleRigs()), planPrices(), r?.plan?.founding) : null;
+        const cost = app?.openPay ? priceAfter(rigsInOrder(visibleRigs()), planPrices(), r?.plan?.founding, r?.plan?.half) : null;
         const price = cost ? el('div', { class: 'rp-card', id: 'planPrice' }, [
             el('strong', { class: 'rp-t', text: `${p.key === 'free' ? 'Your price after that' : 'Your price'}${agent ? '' : `, ${s(cost.n, 'rig')}`}` }),
             el('div', { class: 'rp-price' }, [el('strong', { text: inr(cost.year) }), el('span', { text: 'a year' }), cost.was ? el('s', { 'aria-label': `Full price ${inr(cost.was)}`, text: inr(cost.was) }) : null]),
-            el('p', { text: `${cost.half ? 'Early user, half price for as long as you stay. ' : ''}Or ${inr(cost.month)} a month.` }),
+            el('p', { text: `${cost.half ? `Half price in your first year, then ${inr(cost.was)}. ` : ''}Or ${inr(cost.month)} a month.` }),
             el('p', { text: 'Bills on your phone stay free without a plan. The plan is for cloud, staff, bookings and reports.' }),
             p.key === 'free' ? btn('Pay now, keep the free days', { kind: 'pri', cls: 'tt-wide plan-pay', onclick: go(() => app.openPay()) }) : null
         ]) : null;

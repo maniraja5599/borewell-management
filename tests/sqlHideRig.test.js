@@ -34,7 +34,7 @@ beforeAll(async () => {
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     for (const u of [OWN, MGR, ADM, OTHER]) await db.query('insert into auth.users(id,email) values($1,$2)', [u, `${u.slice(-2)}@x.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    for (const f of ['0067_price_steps.sql', '0070_pay_by_paise.sql', '0075_hide_never_adds_days.sql', '0075_hide_never_adds_days.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
+    for (const f of ['0067_price_steps.sql', '0070_pay_by_paise.sql', '0075_hide_never_adds_days.sql', '0075_hide_never_adds_days.sql', '0077_half_first_year.sql', '0077_half_first_year.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     await db.query('insert into drillrig.admin(user_id) values($1)', [ADM]);
     await as(OWN);
     co = (await rows(`select * from public.drillrig_my_company('Co A','SM')`))[0].company_id;
@@ -296,7 +296,7 @@ describe('0067 a price for each place', () => {
         expect(sums).toEqual([2499, 3998, 4997, 5796, 6595, 7394]);
         expect((await quote(S)).rigs.map((r) => [r.step, r.amount])).toEqual([[1, 2499], [2, 1499], [3, 999], [4, 799], [5, 799], [6, 799]]);
         expect((await quote(S.slice(0, 3), 6)).rigs.map((r) => r.amount)).toEqual([1615, 967, 643]);
-        expect((await rpc('drillrig_my_rewards', '$1', [co])).plan).toEqual({ founding: true, month: [299, 179, 119, 99], year: [2499, 1499, 999, 799], order: S });
+        expect((await rpc('drillrig_my_rewards', '$1', [co])).plan).toEqual({ founding: true, month: [299, 179, 119, 99], year: [2499, 1499, 999, 799], order: S, half: Object.fromEntries(S.map((x) => [x, 12])) });
     });
     it('one payment for six rigs gives each of them the whole time', async () => {
         await pay(S, 12);
@@ -346,7 +346,7 @@ describe('0067 a price for each place', () => {
     it('switched off: no price is told, nothing can be asked to pay', async () => {
         await db.exec('update drillrig.plan_settings set fee_on = false');
         expect(await quote(S)).toEqual({ ok: false, error: 'There is no fee yet. Everything is free now.' });
-        expect((await rpc('drillrig_my_rewards', '$1', [co])).plan).toEqual({ founding: true, month: null, year: null, order: S });
+        expect((await rpc('drillrig_my_rewards', '$1', [co])).plan).toEqual({ founding: true, month: null, year: null, order: S, half: Object.fromEntries(S.map((x) => [x, 12])) });
     });
     it('prices that go up, are empty, or do not fit together are refused', async () => {
         for (const v of ["month_inr = '{299,300,119,99}'", "month_inr = '{}'", "month_inr = '{299,179}'", "year_inr = '{2499,null,999,799}'", "month_inr = '{299,179,119,0}'", 'year_inr = null']) await expect(db.exec(`update drillrig.plan_settings set ${v}`), v).rejects.toThrow(/plan_steps_ok|null value/);

@@ -22,7 +22,8 @@ export function stepPrice(prices, step, months) {
 /**
  * The bill for the ticked rigs x `months`: { ok, rigs: [{ id, step, amount }], full (at the price of a month), ahead (saved), sum, founding,
  * after (before coupon and balance), coupon, balance, left, total } or { ok: false, reason } when there is no price or nothing is chosen.
- * rigs: every rig in use, first one first: [{ id, name, picked, ended }]. The place says the price: each further rig costs less (owner, 25 Dec 2026).
+ * founding: the half price of the first year is there; a rig can say how many of its 12 months are left (half). part: only some months of this payment are half.
+ * rigs: every rig in use, first one first: [{ id, name, picked, ended, half }]. The place says the price: each further rig costs less (owner, 25 Dec 2026).
  * An earlier rig that has ended and is not ticked: the lower price is only next to rigs that run (reason 'first', name).
  * offers: [{ code, kind: 'percent' | 'flat', value }], oldest first. One coupon for one payment: the one that takes off the most.
  */
@@ -37,11 +38,12 @@ export function payQuote({ rigs = [], months, prices = null, founding = false, o
     const list = mine.map((r) => ({ id: r.id, step: r.step, amount: stepPrice(prices, r.step, months) }));
     const full = mine.reduce((n, r) => n + r.month * months, 0);
     const sum = list.reduce((n, r) => n + r.amount, 0);
-    const found = founding ? Math.round((sum * EARLY_ACCESS.foundingDiscountPct) / 100) : 0;
+    const inYear = founding ? mine.reduce((n, r, i) => n + list[i].amount * Math.min(months, r.half ?? 12), 0) : 0; // rupees x months still in the first year
+    const found = Math.round((inYear * EARLY_ACCESS.foundingDiscountPct) / (100 * months));
     const after = sum - found;
     const best = offers.map((o) => ({ ...o, off: couponOff(o, after) })).reduce((a, b) => (b.off > (a?.off || 0) ? b : a), null);
     const use = Math.min(Math.max(balance, 0), after - (best?.off || 0));
-    return { ok: true, rigs: list, count: mine.length, months, full, ahead: full - sum, sum, founding: found, after, coupon: best, balance: use, left: balance - use, total: after - (best?.off || 0) - use };
+    return { ok: true, rigs: list, count: mine.length, months, full, ahead: full - sum, sum, founding: found, part: inYear > 0 && inYear < sum * months, after, coupon: best, balance: use, left: balance - use, total: after - (best?.off || 0) - use };
 }
 
 /** The lines of the sum, for a quote of payQuote() or of the server. */
@@ -49,7 +51,7 @@ export function payRows(q) {
     const c = q.coupon;
     return [
         [`${s(q.count, 'rig')}, ${periodText(q.months)}`, q.sum],
-        q.founding ? [EARLY_ACCESS.foundingDiscountPct === 50 ? 'Early user, half price' : `Early user, ${EARLY_ACCESS.foundingDiscountPct}% off`, -q.founding] : null,
+        q.founding ? [`${EARLY_ACCESS.foundingDiscountPct === 50 ? 'Half price' : `${EARLY_ACCESS.foundingDiscountPct}% off`}, ${q.part ? 'the rest of the first year' : 'first year'}`, -q.founding] : null,
         c ? [`Coupon ${c.code}, ${c.kind === 'percent' ? `${Number(c.value)}%` : inr(Number(c.value))} off`, -c.off] : null,
         q.balance ? ['From my balance', -q.balance] : null
     ].filter(Boolean);

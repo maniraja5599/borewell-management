@@ -44,7 +44,7 @@ export function openPay(app, { rigId = null } = {}) {
     fresh();
     const sh = openSheet({ title: 'Pay for your rigs', sub: rigs.length > 1 ? 'One payment for all of them' : 'Vehicles and staff are free', ic: 'wallet' });
 
-    const sum = (months, more = {}) => payQuote({ rigs: rigsInOrder(rigs).map((g) => ({ id: g.id, name: g.name || 'Rig', picked: st.picked.has(g.id), ended: rigTill(g) <= Date.now() })), prices: planPrices(), founding, months, ...more });
+    const sum = (months, more = {}) => payQuote({ rigs: rigsInOrder(rigs).map((g) => ({ id: g.id, name: g.name || 'Rig', picked: st.picked.has(g.id), ended: rigTill(g) <= Date.now(), half: r?.plan?.half?.[g.id] })), prices: planPrices(), founding, months, ...more });
     const quote = () => sum(st.months, { offers: r?.offers, balance: r?.balance?.now });
     const history = el('div', { class: 'py-hist' });
     rpc('drillrig_my_payments', { p_company: a.companyId }).then((list) => {
@@ -61,7 +61,7 @@ export function openPay(app, { rigId = null } = {}) {
     function choose() {
         const q = quote();
         const head = isEarlyAccess()
-            ? el('div', { class: 'py-free' }, [`🎁 Free until ${earlyAccessEndLabel()}. ${founding ? 'You joined early: 50% off for life. ' : ''}Nothing stops before then — paid months start after it.`])
+            ? el('div', { class: 'py-free' }, [`🎁 Free until ${earlyAccessEndLabel()}. ${founding ? 'Your first year is half price. ' : ''}Nothing stops before then — paid months start after it.`])
             : null;
         const all = st.picked.size === rigs.length;
         const prices = planPrices();
@@ -81,7 +81,7 @@ export function openPay(app, { rigId = null } = {}) {
         const add = prices && cost(next) < cost(1) ? el('div', { class: 'py-card py-left' }, [slot3d('rp-ic', 'rig', 34), el('span', {}, [el('strong', { text: `Add one more rig: ${inr(cost(next))} ${per(st.months)}` }),
             el('small', { text: next < prices.month.length ? `The ${placeWord(next)} rig costs less than the ${placeWord(next - 1)}.` : next === prices.month.length ? `The ${placeWord(next)} rig and every rig after it.` : 'The same for every further rig.' })])]) : null;
         const periods = el('div', { class: 'py-periods' }, PLANS.periods.map((p) => {
-            const x = sum(p.months, { rigs: rigsInOrder(rigs).map((g) => ({ picked: !st.picked.size || st.picked.has(g.id) })) }); // for the rigs that are ticked
+            const x = sum(p.months, { rigs: rigsInOrder(rigs).map((g) => ({ picked: !st.picked.size || st.picked.has(g.id), half: r?.plan?.half?.[g.id] })) }); // for the rigs that are ticked
             const off = x.ok ? Math.floor((x.ahead * 100) / x.full + 0.05) : p.offPct;
             return el('button', { type: 'button', class: `py-period${p.months === st.months ? ' is-on' : ''}`, 'aria-pressed': String(p.months === st.months), onclick: () => { st.months = p.months; choose(); } }, [
                 el('strong', { text: periodText(p.months) }),

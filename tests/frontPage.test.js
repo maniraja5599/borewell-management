@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { exampleBill, wantsFrontPage } from '../src/features/account/frontPage.js';
+import { readFileSync } from 'node:fs';
+import { exampleBill, rigPrice, wantsFrontPage } from '../src/features/account/frontPage.js';
+import { asPrices } from '../src/features/pay/listPrices.js';
+import { priceProblem } from '../src/admin/pricesCard.js';
+import { CLOUD } from '../src/config/cloud.js';
+import { LIST_PRICES } from '../src/config/plans.js';
+import { HELP_TOPICS } from '../src/features/help/helpTopics.js';
+import { guideHtml } from '../tools/guidePage.mjs';
 
 describe('drillrig.in front page: only for a person who does not know DrillRig yet', () => {
     it('a first visit in a browser sees it', () => {
@@ -11,7 +18,54 @@ describe('drillrig.in front page: only for a person who does not know DrillRig y
     });
 });
 
-describe('the example bill of the slider', () => {
-    it.each([[100, 27000], [300, 45000], [310, 46000], [500, 67000], [800, 125000]])('%i ft = %i', (feet, total) => { expect(exampleBill(feet).total).toBe(total); });
-    it('each step on its own line, then pipe and bata', () => { expect(exampleBill(450).rows.map((r) => [r.name, r.amount])).toEqual([['1 to 300 ft', 27000], ['301 to 400 ft', 10000], ['401 to 450 ft', 6000], ['Casing pipe, 40 ft', 16000], ['Bore bata', 2000]]); });
+describe('the example bill', () => {
+    it.each([[100, 43000], [300, 61000], [310, 62000], [620, 101800], [1000, 208000]])('%i ft = %i', (feet, total) => { expect(exampleBill(feet).total).toBe(total); });
+    it('each step on its own line, then pipe and bata', () => { expect(exampleBill(450).rows.map((r) => [r.name, r.amount])).toEqual([['1 to 300', 27000], ['301 to 400', 10000], ['401 to 450', 6000], ['Casing 7"', 32000], ['Bata', 2000]]); });
+});
+
+describe('the price for their rigs', () => {
+    it('half in the first year, the full price next to it, for a year and a month', () => {
+        expect([1, 2, 3, 5].map((n) => { const p = rigPrice(n, 12, true); return [p.now, p.full]; })).toEqual([[1499, 2999], [2249, 4498], [2748, 5497], [3547, 7095]]);
+        expect(rigPrice(1, 1, true)).toEqual({ now: 179, full: 359, rows: [['1st rig', 179]] });
+        expect(rigPrice(5, 12, false).now).toBe(7095); // who joins after the free time pays the full price
+    });
+    it('the lines always add up to the total', () => {
+        for (const prices of [LIST_PRICES, { month: [333, 211, 101, 99], year: [2777, 1999, 1001, 777] }]) for (const early of [true, false]) for (const m of [1, 12]) for (let n = 1; n <= 20; n++) {
+            const p = rigPrice(n, m, early, prices); expect(p.rows.reduce((t, r) => t + r[1], 0)).toBe(p.now);
+        }
+        expect(rigPrice(7, 12, true).rows.map((r) => r[0])).toEqual(['1st rig', '2nd rig', '3rd rig', '4th to 7th rig']);
+    });
+});
+
+describe('one place for the prices (owner, 28 Dec 2026)', () => {
+    const terms = readFileSync(new URL('../public/terms.html', import.meta.url), 'utf8');
+    const script = readFileSync(new URL('../public/terms-prices.js', import.meta.url), 'utf8');
+    const rs = (n) => `₹${n.toLocaleString('en-IN')}`;
+    it('without internet the Terms page and the front page show the same prices', () => {
+        const cells = [...terms.matchAll(/<tr><td>[^<]*rig[^<]*<\/td><td>(₹[\d,]+)<\/td><td>(₹[\d,]+)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
+        expect(cells).toEqual(LIST_PRICES.year.map((y, i) => [rs(y), rs(LIST_PRICES.month[i])]));
+        const half = LIST_PRICES.year.map((y) => rs(y - Math.round(y / 2)));
+        expect(terms).toContain(`<span id="half">${half.slice(0, 3).join(', ')} and ${half[3]}</span>`);
+    });
+    it('the script of the Terms page asks the same server', () => { expect(script).toContain(`${CLOUD.supabaseUrl}/rest/v1/rpc/drillrig_list_prices`); expect(script).toContain(CLOUD.supabasePublishableKey); });
+    it('no other file of the app has a price written in it', () => {
+        for (const f of ['features/account/frontPage.js', 'features/team/planPage.js', 'features/pay/payUI.js', 'features/pay/payMath.js', 'features/team/addRig.js', 'features/help/helpTopics.js']) expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).not.toMatch(/2,?999|1,?499|₹359|₹179/);
+        expect(guideHtml()).not.toMatch(/2,999|1,499|₹359|₹179/);
+    });
+    it('an answer that is not a price list is not used', () => {
+        expect(asPrices({ month: [1, 1], year: [9, 9], on: true })).toEqual({ month: [1, 1], year: [9, 9] });
+        for (const bad of [null, {}, { month: [1], year: [] }, { month: [1], year: ['9'] }, { month: [0], year: [9] }]) expect(asPrices(bad)).toBe(null);
+    });
+    it('super admin: wrong numbers are not saved', () => {
+        expect(priceProblem(LIST_PRICES)).toBe('');
+        expect(priceProblem({ ...LIST_PRICES, year: [2999, 3999, 999, 799] })).toMatch(/further rig/);
+        expect(priceProblem({ ...LIST_PRICES, year: [2999, 1499, 999, NaN] })).toMatch(/whole number/);
+        expect(priceProblem({ year: [5000, 1499, 999, 799], month: LIST_PRICES.month })).toMatch(/12 months/);
+    });
+});
+
+describe('the guide page', () => {
+    const html = guideHtml();
+    it('has every topic of the Help guide once', () => { for (const t of HELP_TOPICS) expect(html.split(`<article id="${t.id}">`)).toHaveLength(2); expect(html).not.toMatch(/undefined|\[object/); });
+    it('the front page opens topics that are there', () => { for (const id of ['new-bill', 'whatsapp', 'payment', 'rates']) expect(HELP_TOPICS.some((t) => t.id === id)).toBe(true); });
 });
