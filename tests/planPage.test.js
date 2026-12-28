@@ -1,9 +1,8 @@
 // My plan: the price and all rates (src/features/team/planPage.js), owner's picks A of 26 Dec 2026.
 import { describe, it, expect } from 'vitest';
-import { priceAfter, rateRows } from '../src/features/team/planPage.js';
+import { planTileSub, rateRows } from '../src/features/team/planPage.js';
 
 const prices = { month: [359, 179, 119, 99], year: [2999, 1499, 999, 799] };
-const rig = (id, paid_until = null) => ({ id, name: `Rig ${id}`, paid_until });
 
 describe('My plan: what it costs', () => {
     it('an early user: half of every rate, the full one next to it', () => {
@@ -14,9 +13,11 @@ describe('My plan: what it costs', () => {
         expect(rateRows({ month: [299], year: [2499] }, false)).toEqual([{ name: 'Each rig', year: 2499, wasYear: 0, month: 299 }]);
         expect(rateRows(null, true)).toEqual([]);
     });
-    it('the price stays also when a coupon or a payment gave more days (it was missing on the phone of the owner)', () => {
-        expect(priceAfter([rig('1', '2027-06-30T12:00:00Z')], prices, true)).toEqual({ year: 1499, was: 2999, month: 179, half: true, n: 1 });
-        expect(priceAfter([rig('1'), rig('2')], prices, true)).toMatchObject({ year: 2249, was: 4498, n: 2 });
-        expect(priceAfter([rig('1')], null, true)).toBe(null);
+    it('the Menu tile: one date is one line, a rig that ends earlier is named', () => {
+        const now = Date.parse('2028-03-28T06:00:00Z'); const on = (id, paid_until) => ({ id, name: `Rig ${id}`, active: Date.parse(paid_until) > now, trial_ends_at: '2027-03-31T18:29:59Z', paid_until });
+        const END = '2028-03-31T18:29:59Z';
+        expect(planTileSub([on('1', END), on('2', END)], now)).toBe('4 days left');
+        expect(planTileSub([on('1', '2029-03-31T18:29:59Z'), on('2', END)], now)).toBe('Rig 2: 4 days left');
+        expect(planTileSub([on('1', '2028-03-01T00:00:00Z')], now)).toBe('Plan ended · renew');
     });
 });

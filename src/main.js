@@ -6,6 +6,7 @@ import './styles/team-v2.css'; // Team, invitation cards, Your businesses
 import './styles/team-rigs.css'; // worker colours, Team tiles
 import './styles/expenses.css'; // Expenses page, Add expense
 import './styles/refer-plan.css'; // Refer and earn, My plan, Home charts
+import './styles/plan-bill.css'; // My plan as a bill, Add rig, Hide rig, My payments (28 Dec 2026)
 import './styles/find-mail.css'; // Which mail did I use?
 import './styles/front-page.css'; // drillrig.in for a first-time visitor (25 Dec 2026)
 import './styles/rates-v2.css'; // Rates page, rate popup, rate editor // new look; only applies with FEATURES.uiV3 (html.ui-v3)
@@ -112,6 +113,7 @@ import { initOpenReminders } from './features/reminders/openReminders.js';
 import { initPlayInvite } from './features/onboarding/playInvite.js';
 import { initRefer } from './features/team/referPage.js';
 import { openPlan } from './features/team/planPage.js';
+import { openAddRig } from './features/team/addRig.js';
 import { initFinishBill } from './features/onboarding/finishBill.js';
 import { initHome } from './features/home/homePage.js';
 import { initQuickMenu } from './features/quick/quickMenu.js';
@@ -251,6 +253,7 @@ async function boot() {
         step('initTeamUI', () => { initTeamUI(window.boreBillApp); });
         step('initRefer', () => { initRefer(window.boreBillApp); });
         window.boreBillApp.openPlan = () => openPlan(window.boreBillApp, readVehicles);
+        window.boreBillApp.openAddRig = (opts) => openAddRig(window.boreBillApp, opts);
         step('initReferralAutoApply', () => { initReferralAutoApply(window.boreBillApp); }); // owner of a new business that came through ?ref=: save the code once
         step('initMoneyLine', () => { initMoneyLine(window.boreBillApp); }); // 1f: owner's Money view + one line on Bills (sets app.openMoney)
         step('initStockCard', () => { if (FEATURES.pipeStock) initStockCard(window.boreBillApp); }); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)

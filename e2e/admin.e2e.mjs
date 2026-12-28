@@ -86,7 +86,7 @@ const MOCK = {
         { rig_id: 'r2', rig_name: 'Rig 2', company_id: COMPANY.id, company_name: COMPANY.name, trial_ends_at: iso(-3), paid_until: null, created_at: iso(-5), vehicle_count: 0, vehicles: [] }
     ],
     drillrig_admin_bank: { made_at: iso(-3), seen_at: new Date().toISOString(), fee: true, open: [{ utr: '434512345670', paise: 124900, payer: 'SELVAM K', at: iso(0), sure: true, fits: [
-        { id: 'o1', company_id: COMPANY.id, business: 'Raju Borewells', paise: 124863, months: 12, rigs: 1, at: iso(0) }, { id: 'o2', company_id: COMPANY.id, business: 'Vel Borewells', paise: 124811, months: 12, rigs: 1, at: iso(0) }] }] },
+        { id: 'o1', company_id: COMPANY.id, business: 'Raju Borewells', paise: 124863, months: 12, rigs: 1, at: iso(0) }, { id: 'o2', company_id: COMPANY.id, business: 'Vel Borewells', paise: 124811, months: 12, rigs: 1, at: iso(0) }, { id: 'o3', company_id: COMPANY.id, business: 'Mani Borewells', paise: 124900, months: 12, rigs: 1, at: iso(-9), paid: true }] }] },
     drillrig_admin_collection: { today: '2026-12-26', month: '2026-12-01', first: '2025-12-01', paise: 773763, n: 5, days: [
         { day: '2026-12-26', paise: 249763, n: 2, open: 124900, check: null, rows: [
             { id: 11, company_id: COMPANY.id, business: 'Raju Borewells', paise: 124863, at: '2026-12-26T12:02:00Z', utr: '434512345671', payer: 'RAJU K', how: 'auto', months: 12 },
@@ -98,7 +98,8 @@ const MOCK = {
     drillrig_admin_payments: [
         { id: 7, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }, { id: 'r2', name: 'Rig 2', paid_until: null }],
           months: 6, amount: 2694, utr: '434512345678', status: 'pending', by_email: 'anand@example.com', created_at: iso(-0.1),
-          due: 2700, balance_used: 300, parts: { coupon: { code: 'RIG10', off: 242 }, balance: 300 } }
+          bank: { paise: 269400, payer: 'ANAND R', sure: true }, due: 2700, balance_used: 300, parts: { coupon: { code: 'RIG10', off: 242 }, balance: 300 } },
+        { id: 8, company_id: COMPANY.id, company_name: COMPANY.name, rigs: [{ id: 'r1', name: 'Rig 1', paid_until: null }], months: 12, amount: 1499, due: 1499, utr: '434512349999', status: 'pending', bank: null, by_email: 'anand@example.com', created_at: iso(-0.2) }
     ],
     drillrig_admin_referrals: { settings: { referrals_on: true, referrer_rupees: 300, referee_rupees: 150, min_bills: 6, min_days: 10, min_paid: 300, new_business_days: 30, max_rewards: 0 },
         rows: [{ id: 1, status: 'rewarded', at: iso(-12), decided_at: iso(-1), referrer_rupees: 300, referee_rupees: 150, referrer_days: 0, referee_days: 0, need_bills: 6, referrer_id: COMPANY.id, referrer: COMPANY.name, referred_id: COMPANY.id, referred: 'Ravi Borewells', referred_bills: 9 },
@@ -321,11 +322,16 @@ MOCK.drillrig_admin_testers.live_at = null;
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=payments`, { waitUntil: 'networkidle0' }); await wait(600);
 const pt = await app(() => ({ t: document.body.innerText, badge: document.querySelector('.tabs button[data-tab=payments] .tab-badge')?.textContent }));
-check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '2', pt);
+check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '3', pt);
 await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm ·/.test(b.textContent))?.click()); await wait(500);
 check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
 check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10 ₹242, Their balance ₹300/.test(pt.t), pt.t.slice(0, 900));
 await shot('phone-tab-payments');
+// What the bank said about the number; no mail = Confirm asks once more (28 Dec 2026).
+check('payments: the bank mail is shown, a number without one says so', /The bank says\s*₹2,694\.00 from ANAND R/.test(pt.t) && /The bank says\s*No mail with this UTR yet/.test(pt.t), pt.t.slice(0, 1500));
+const yes = () => app(() => [...document.querySelectorAll('.pay-row')].find((x) => /434512349999/.test(x.innerText)).querySelector('.act-row .primary').click());
+await yes(); await wait(300); check('payments: without a bank mail Confirm asks once more', decided.length === 1 && /Sure\?/.test(await app(() => document.body.innerText)), decided);
+await yes(); await wait(500); check('payments: then it is sent', decided.length === 2 && decided[1].p_id === 8 && decided[1].p_ok === true, decided);
 // The money of each day (0072): the month, the days, one day, Checked, the month before.
 const cl = () => app(() => ({ t: document.querySelector('.cl-card').innerText, wide: document.documentElement.scrollWidth - innerWidth, next: document.querySelector('[aria-label="Next month"]').disabled }));
 const c1 = await cl();
@@ -347,6 +353,7 @@ check('bank: working, one payment nobody was found for', /Money by itself\s*Work
 await app(() => document.querySelector('.bk-whose').click()); await wait(300);
 const wt = await app(() => document.querySelector('dialog[open]').innerText);
 check('bank: who asked for this amount', /From\s*SELVAM K/.test(wt) && /Raju Borewells\s*₹1,248\.63[\s\S]*Vel Borewells\s*₹1,248\.11/.test(wt) && !/signature/.test(wt), wt);
+check('bank: the one who paid already has no start button', /Mani Borewells[\s\S]*came a second time/.test(wt) && await app(() => [...document.querySelectorAll('dialog[open] .pay-row .primary')].length === 2), wt);
 await p.screenshot({ path: `${OUT}/bank-whose.png` });
 const theirs = () => app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /theirs|Sure\?/.test(b.textContent)).click());
 await theirs(); await wait(150); check('bank: asks once more', /Sure\?/.test(await app(() => document.querySelector('dialog[open]').innerText)));
@@ -408,10 +415,10 @@ check('home: Send now says so', /Sent\. It shows on your phone/.test(await app((
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
 const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=menu] .tab-badge')?.textContent, wide: b.filter((x) => x.querySelector('.tab-t').scrollWidth > x.clientWidth).length }; });
-check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '4', bar);
+check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '5', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: fifteen pages, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 15 && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments2') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
+check('menu: fifteen pages, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 15 && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments3') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));

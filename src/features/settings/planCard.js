@@ -34,7 +34,7 @@ export function buildPlanCard(app, vehicles = []) {
     const first = plan.ended[0]?.rig;
     return el('div', { class: `plan-card${plan.ended.length ? ' is-bad' : ''}`, id: 'planCard' }, [
         el('div', { class: 'plan-head' }, [
-            slot3d('plan-ic', 'star', 32),
+            slot3d('plan-ic', 'plan', 32),
             el('span', { class: 'plan-head-tx' }, [el('strong', { text: `Plan: ${plural(plan.count, 'rig')}` }), el('small', { text: sub })]),
             headPill
         ]),

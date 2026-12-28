@@ -700,9 +700,9 @@ export const HELP_TOPICS = [
             'Tap a rig, then Add vehicle / machine.'
         ],
         more: [
-            'A new rig gets its own bill numbers and its own plan: an extra charge later, free now. Vehicles need no plan.',
-            'Not using a rig? Tap Edit on it, then Hide this rig. Its bills stay. Hidden rigs are below on the same page, Show again brings one back.',
-            'Days you paid for on that rig go to another rig of yours. Show again brings back what is left. Hiding or showing a rig never adds days.',
+            'A new rig gets its own bill numbers. All rigs have the same last date: a new one pays only for its days till then. Add rig shows the amount first. Now it is free. Vehicles need no plan.',
+            'Not using a rig? Tap Edit on it, then Hide this rig. Its bills stay. Its paid time waits: Show again, or add a new lorry in its place, with nothing to pay till that date. A paid place moves to another lorry once in 30 days.',
+            'Your other rigs get no more days when a rig is hidden, and no money comes back. Hiding or showing a rig never adds days.',
             'On a vehicle, ✏️ changes it. Which rig is it with? moves it. Remove this vehicle takes it out.',
             'A support lorry gets the colour of its rig. A compressor has six colours.'
         ],
@@ -767,10 +767,10 @@ export const HELP_TOPICS = [
             'Bring as many friends as you like, there is no limit. Every friend gives the same, for 1 rig or 10 rigs.',
             'Payment pending: everything else is done. Your ₹300 comes when they have paid ₹300 or more in all. DrillRig is free till 31 March 2027, so it can come only after that.',
             'You cannot withdraw this money. You can use it to buy your DrillRig plan. It has no end date.',
-            'Menu, then My plan shows the date for each rig. A coupon code goes there too: it is taken off your next payment.'
+            'Menu, then My plan shows one last date for all rigs and what each rig costs. My payments there has every payment with its receipt. A coupon code goes there too.'
         ],
         example: 'A friend joins on 1 January and makes 6 bills by 8 January: on 11 January they get ₹150. They pay for their plan on 2 April: you get ₹300.',
-        ui: ['Refer and earn', 'My plan'],
+        ui: ['Refer and earn', 'My plan', 'My payments'],
         go: 'refer', words: 'offer coupon referral money rupees balance wallet share friend plan validity till date subscription rig fee cash withdraw bank'
     },
     {

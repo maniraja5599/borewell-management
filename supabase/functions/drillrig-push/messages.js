@@ -65,6 +65,7 @@ const howLong = (min) => { const m = Number(min) || 0; return m < 2 ? '' : m < 6
 function adminMessage(kind, d) {
     const who = cut(d.business || 'A business', 45);
     // step (SQL 0070, money found by the bank mail): got = the plan is on, whose = nobody fits.
+    if (kind === 'adm_pay' && d.step === 'silent') return { title: 'The bank mail script is silent', body: `${who} is paying now. Their plan does not start by itself: check the payment by hand, and run the script again.`, url: './admin.html#tab=payments', tag: 'adm-pay-silent', pic: 'wallet', acts: open('Open') };
     if (kind === 'adm_pay' && d.step) {
         const sum = `₹${(Number(d.paise) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         return { ...(d.step === 'got' ? { title: `${sum} received`, body: `${who}. Their plan is on${d.till ? ` till ${dayText(d.till)} ${String(d.till).slice(0, 4)}` : ''}.` }

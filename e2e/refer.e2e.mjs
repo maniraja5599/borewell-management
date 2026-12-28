@@ -104,8 +104,9 @@ await step('R2 My plan while free', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400);
     const t0 = await tile('My plan'); await wait(700);
     check('R2a Menu tile: Free till 20 Apr 2027', /Free till 20 Apr 2027/.test(t0), t0);
+    await app(() => ['planGives', 'planEvents'].forEach((x) => document.querySelector(`#${x} summary`).click())); await wait(200);
     const t = await text();
-    check('R2b till, days left, each rig, how you got it', /Free till 20 Apr 2027 \d+ days left\. Nothing to pay now\./.test(t) && /TN 45 AB 1234 Till 20 Apr 2027/.test(t) && /TN 33 K 4410 Till 20 Apr 2027/.test(t) && /Money off your next payment My balance Used by itself when you pay ₹300/.test(t) && /Free time for early users Till 31 Mar 2027/.test(t), t);
+    check('R2b till, days left, each rig, how you got it', /Free for all rigs till 20 Apr 2027 Nothing to pay now/.test(t) && /TN 45 AB 1234 /.test(t) && /TN 33 K 4410 /.test(t) && /Money off your next payment My balance Used by itself when you pay ₹300/.test(t) && /Free time for early users Till 31 Mar 2027/.test(t), t);
     check('R2c when it ends, in plain words; no Pay', /Money is never taken by itself\. Your old bills and payments stay open always/.test(t) && !/Pay for/.test(t));
     await sizes('plan');
     await app(() => { document.querySelector('#rpCoupon').value = 'OLD'; }); await clickIn(/^Apply$/); await wait(500);
@@ -144,10 +145,11 @@ await step('R4 the friend side, a code typed later, a rig that ended', async () 
     await app(() => { document.querySelector('#rpRef').value = 'good1'; }); await clickIn(/^Save$/); await wait(600);
     check('R4c code from a friend is sent', sent?.p_code === 'GOOD1', { sent, t: (await text()).slice(-300) });
     await close(); await wait(300);
+    answer = { ...answer, plan: { month: [359, 179], year: [2999, 1499], founding: true } };
     await as('owner', { active: false });
     await app(() => window.boreBillApp.openPlan()); await wait(700);
     t = await text();
-    check('R4d ended rig: Renew, Pay, WhatsApp', /TN 45 AB 1234 ended on 1 Dec 2026/.test(t) && /Renew to keep billing/.test(t) && /Pay for TN 45 AB 1234/.test(t) && /Renew on WhatsApp/.test(t), t.slice(0, 300));
+    check('R4d ended rig: Renew, Pay, WhatsApp', /TN 45 AB 1234 Ended 1 Dec 2026/.test(t) && !/Free for all/.test(t) && /Renew on WhatsApp/.test(t), t.slice(0, 300));
     await sizes('ended');
     await clickIn(/Pay for TN 45/); await wait(600);
     check('R4e Pay opens', /Pay for your rigs/.test(await text()), (await text()).slice(0, 100));

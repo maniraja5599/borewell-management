@@ -1,5 +1,6 @@
 // "Money by itself" on the Payments page (owner, 26 Dec 2026; server: SQL 0070): is the script in the owner's Gmail running, and the
 // payments nobody could be found for ("whose is it?"). The script and its secret are made here; the owner pastes it into Google.
+import { monthsText } from './monthsText.js';
 import { bankScript } from './bankScript.js';
 import { CLOUD } from '../config/cloud.js';
 import { PLANS } from '../config/plans.js';
@@ -36,8 +37,8 @@ export function createBankUi({ h, rpc, write, toast, kv, when, num, openSheet, c
             m.sure ? null : h('p', { class: 'note bk-warn', text: 'This mail does not carry the signature of the bank. Look in your bank app that the money is really there.' }),
             h('h3', { text: 'Who asked to pay this amount' }),
             ...(m.fits.length ? m.fits.map((f) => h('div', { class: 'pay-row' }, [h('div', { class: 'pay-top' }, [h('button', { type: 'button', class: 'link', text: f.business, onclick: () => openBusiness(f.company_id) }), h('strong', { text: paiseText(f.paise) })]),
-                h('p', { class: 'note', text: `${num(f.rigs)} rig${Number(f.rigs) === 1 ? '' : 's'}, ${num(f.months)} month${Number(f.months) === 1 ? '' : 's'}. Asked ${when(f.at)}` }), sureButton('It is theirs, start the plan', () => pick(f.id), 'btn primary')]))
-                : [h('p', { class: 'note', text: 'Nobody. They paid already, or asked more than 7 days ago.' })]),
+                h('p', { class: 'note', text: `${num(f.rigs)} rig${Number(f.rigs) === 1 ? '' : 's'}, ${monthsText(f.months)}. Asked ${when(f.at)}` }), f.paid ? h('p', { class: 'note bk-warn', text: 'They paid this already: the money came a second time. Send it back, or open the business and add the days.' }) : sureButton('It is theirs, start the plan', () => pick(f.id), 'btn primary')]))
+                : [h('p', { class: 'note', text: 'Nobody. They asked more than 30 days ago, or for another amount.' })]),
             sureButton('Not for DrillRig', () => pick(null), 'btn')].filter(Boolean));
     }
     /** The card on top of the Payments page. */

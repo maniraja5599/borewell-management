@@ -76,7 +76,7 @@ await step('P2b the bill, expenses and stock', async () => {
 await step('P2c the price', async () => {
     const see = async () => `${await $t('p1')} ${await $t('p2')} ${await $t('pt')} ${await $t('pd')} ${await app(() => [...document.querySelectorAll('#fp-pb b')].map((b) => b.textContent).join('+'))}`;
     const a = [await see()]; await tap('#fp-rq button:nth-child(2)'); a.push(await see()); await tap('#fp-mo'); a.push(await see()); await tap('#fp-yr'); await tap('#fp-rq button:last-child'); a.push(await see());
-    check('P2c rigs and year / month', a[0] === '₹1,499 ₹2,999 ₹1,499 1 rig, about ₹4 a day ₹1,499' && a[1] === '₹2,249 ₹4,498 ₹2,249 2 rigs, about ₹6 a day ₹1,499+₹750' && a[2] === '₹269 ₹538 ₹269 2 rigs, about ₹9 a day ₹179+₹90' && /^₹3,947 ₹7,894/.test(a[3]), a);
+    check('P2c rigs and year / month', a[0] === '₹1,499 ₹2,999 ₹1,499 1 rig, about ₹4 a day ₹1,499' && a[1] === '₹2,248 ₹4,498 ₹2,248 2 rigs, about ₹6 a day ₹1,499+₹749' && a[2] === '₹268 ₹538 ₹268 2 rigs, about ₹9 a day ₹179+₹89' && /^₹3,944 ₹7,894/.test(a[3]), a);
     prices = { month: [400, 200, 150, 100], year: [4000, 2000, 1500, 1000] }; await start();
     const b = [await see(), await $t('sv')];
     check('P2c a price changed in super admin is on the front page', b.join('|') === '₹2,000 ₹4,000 ₹2,000 1 rig, about ₹5 a day ₹2,000|saves 16%', b);

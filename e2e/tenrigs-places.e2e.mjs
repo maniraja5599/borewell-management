@@ -11,7 +11,7 @@ const live = RIGS.map((r) => ({ ...r }));
 const calls = [];
 rpcStub('drillrig_team', () => team(live));
 rpcStub('drillrig_save_rig', (b) => { calls.push(['save', b]); const r = live.find((x) => x.id === b.p_rig); if (r) { r.name = b.p_name; r.bill_prefix = b.p_prefix; } return r || {}; });
-rpcStub('drillrig_hide_check', (b) => { const l = live.filter((r) => !r.archived && r.id !== b.p_rig); return { days: 210, free: 0, from: null, pending: 0, to: l[0].id, rigs: l.map((r) => ({ id: r.id, name: r.name, till: r.trial_ends_at, own: 0, owns: 0, gets: 210, then: '2027-10-28T18:29:59Z' })) }; });
+rpcStub('drillrig_hide_check', () => ({ days: 0, rigs: [], pending: 0, till: '2028-03-31T18:29:59Z', paid: 12, waits: 0 }));
 rpcStub('drillrig_archive_rig', (b) => { calls.push(['hide', b]); const r = live.find((x) => x.id === b.p_rig); r.archived = b.p_archived; r.active = !b.p_archived; const { is_default: _d, ...rest } = r; return rest; });
 
 await freshCompany();
@@ -87,7 +87,7 @@ await step('T11 letters: two rigs never get the same bill numbers', async () => 
     await top((s) => s.querySelector('.un-addrig').click()); await wait(350);
     check('T11b a new rig gets free letters', await app(() => document.getElementById('arPrefix').value) === 'R13');
     await typeIn('#arName', 'Rig 13'); await typeIn('#arPrefix', 'r5');
-    await top((s) => s.querySelector('.tt-head-save').click()); await wait(300);
+    await top((s) => s.querySelector('#arGo').click()); await wait(300);
     const say = await top((s) => s.innerText);
     check('T11c letters of Rig 5: said in words, nothing sent', /R5 is already used by Rig 5/.test(say) && !calls.some((c) => c[0] === 'save'), say.slice(0, 200));
     await shot('t11-letters');
@@ -101,11 +101,8 @@ await step('T12 Hide the first rig: what is still on it, and what stays', async 
     const t = await top((s) => s.innerText.replace(/\s+/g, ' '));
     check('T12a it says what is still on the rig', /Still on it: 2 bits, 1 hammer, 4 staff/.test(t), t);
     await shot('t12-hide'); await fits('Hide a rig');
-    await tap(/^Change$/); await wait(300);
-    check('T12a2 which of the 11 other rigs gets the days: the list with a search box', await top((s) => s.querySelectorAll('.tt-pick').length === 11 && !!s.querySelector('input[type=search]')));
-    await tap(/^Rig 6/); await wait(300);
-    check('T12a3 Rig 6 gets them', /They go to Rig 6/.test(await top((s) => s.innerText)));
-    await tap(/^Hide Rig 1 and move 210 days$/); await wait(700);
+    check('T12a2 the plan of the other 11 stays', /12 rigs are paid till 31 Mar 2028/.test(t) && /Your other rigs get no more days/.test(t), t);
+    await tap(/^Hide Rig 1$/); await wait(700);
     check('T12b sent as hidden, 11 cards left', calls.some((c) => c[0] === 'hide' && c[1].p_rig === rid(0) && c[1].p_archived === true) && await app(() => document.querySelectorAll('.un-rigcard').length) === 11, calls);
     await closeSheets();
     const a = await app(() => { const x = JSON.parse(localStorage.getItem('drillrig_access_v1')); return { cur: x.currentRigId, first: x.rigs.find((r) => r.is_default)?.id }; });

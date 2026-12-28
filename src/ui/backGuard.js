@@ -47,6 +47,7 @@ export function pushBack(handler) {
 const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
 function onPop() {
+    if (/^#noapp=/.test(location.hash)) return; // a UPI app that is not on the phone (pay/upiApps.js): the page stays open, nobody pressed back
     armed = false;
     if (document.querySelector('.unsaved-overlay') || shown('deleteConfirmModalOverlay')) escape(); // the question on top: back = Escape
     else if (stack.length) stack[stack.length - 1].handler();

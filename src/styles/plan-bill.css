@@ -1,0 +1,435 @@
+/* Styles for the redesigned "My plan" sheet (one date for all rigs). New pb-* classes only. */
+
+.pb-hero {
+    margin: 0;
+    padding: 16px 14px;
+    border-radius: 16px;
+    background: #064e3b;
+    color: #ffffff;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.pb-hero small {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: inherit;
+}
+
+.pb-hero .pb-dt {
+    display: block;
+    font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+    font-size: clamp(28px, 8.5vw, 38px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin: 4px 0;
+    color: inherit;
+    white-space: nowrap;
+}
+
+.pb-hero.is-warn {
+    background: #ffe08a;
+    color: #231a00;
+}
+
+.pb-card {
+    background: #ffffff;
+    border: 1px solid #dfe6e2;
+    border-radius: 16px;
+    margin: 0;
+    color: #0f1a14;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.pb-pd {
+    padding: 14px;
+}
+
+.pb-card h4 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #0f1a14;
+}
+
+.pb-bh,
+.pb-br,
+.pb-bf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    align-items: center;
+}
+
+.pb-bh {
+    padding: 12px 14px;
+    background: #15803d;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pb-bh span:last-child {
+    text-align: right;
+}
+
+.pb-br {
+    padding: 13px 14px;
+    border-bottom: 1px solid #e2e8e4;
+    background: #ffffff;
+    color: #0f1a14;
+    font-size: 15px;
+    line-height: 1.35;
+}
+
+.pb-br:last-child {
+    border-bottom: 0;
+}
+
+.pb-br > span {
+    min-width: 0;
+}
+
+.pb-br b,
+.pb-br small {
+    display: block;
+}
+
+.pb-br span > b {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f1a14;
+    overflow-wrap: anywhere;
+}
+
+.pb-br small {
+    font-size: 14px;
+    font-weight: 500;
+    color: #46554c;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+}
+
+.pb-br small.pb-d {
+    color: #9a3412;
+    font-weight: 700;
+}
+
+.pb-br > b {
+    text-align: right;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pb-br .pb-z {
+    color: #14532d;
+}
+
+.pb-br .pb-d {
+    color: #9a3412;
+}
+
+.pb-bf {
+    padding: 12px 14px;
+    background: #f0fdf4;
+    color: #0f1a14;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pb-bf b {
+    font-size: clamp(22px, 6vw, 26px);
+    font-weight: 800;
+    color: #14532d;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pb-tk2 {
+    min-height: 54px;
+    cursor: pointer;
+}
+
+.pb-tk2:focus-within {
+    outline: 2px solid #15803d;
+    outline-offset: -2px;
+}
+
+.pb-tk-l {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+}
+
+.pb-tk-l > span {
+    min-width: 0;
+}
+
+.pb-tk2 input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    accent-color: #15803d;
+    margin: 0;
+    cursor: pointer;
+    flex: none;
+}
+
+.pb-tk2.is-out {
+    background: #f1f3f2;
+}
+
+.pb-tk2.is-out .pb-tk-l b,
+.pb-tk2.is-out .pb-pr2 {
+    color: #475569;
+}
+
+.pb-tk2.is-out .pb-pr2 {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.pb-pr2 {
+    color: #14532d;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.pb-t3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px 14px;
+    font-size: 16px;
+    line-height: 1.35;
+    align-items: baseline;
+}
+
+.pb-t3 > :not(:nth-child(3n + 1)) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pb-t3 > :nth-child(3n + 1) {
+    overflow-wrap: anywhere;
+}
+
+.pb-t2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    font-size: 16px;
+    line-height: 1.35;
+    align-items: baseline;
+}
+
+.pb-t2 > :nth-child(2n) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pb-t2 > :nth-child(2n + 1) {
+    overflow-wrap: anywhere;
+}
+
+.pb-t3 small,
+.pb-t2 small {
+    font-size: 14px;
+    font-weight: 600;
+    color: #46554c;
+}
+
+.pb-t3 b,
+.pb-t2 b {
+    color: #14532d;
+    font-weight: 700;
+}
+
+.pb-h5 {
+    margin: 4px 0 -4px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #0f1a14;
+}
+
+.pb-tb {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    background: #e2e8e4;
+    border-radius: 12px;
+    padding: 4px;
+    box-sizing: border-box;
+}
+
+.pb-tab {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 4px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #334155;
+    font: 600 15px/1.2 Inter, system-ui, sans-serif;
+    cursor: pointer;
+    text-align: center;
+}
+
+.pb-tab.is-on {
+    background: #ffffff;
+    color: #14532d;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(15, 26, 20, 0.08);
+}
+
+.pb-tab:focus-visible {
+    outline: 2px solid #15803d;
+    outline-offset: 2px;
+}
+
+.pb-nt {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #334155;
+}
+
+.pb-af {
+    text-align: center;
+}
+
+.pb-link {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+    align-items: center;
+    text-align: left;
+    font: inherit;
+    background: #ffffff;
+    cursor: pointer;
+    min-height: 56px;
+}
+
+.pb-link:hover {
+    border-color: #15803d;
+    background: #f8fbf9;
+}
+
+.pb-link:focus-visible {
+    outline: 2px solid #15803d;
+    outline-offset: 2px;
+}
+
+.pb-link-txt {
+    flex: 1;
+    min-width: 0;
+}
+
+.pb-link-txt b,
+.pb-link-txt small {
+    display: block;
+}
+
+.pb-link-txt b {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f1a14;
+}
+
+.pb-link-txt small {
+    font-size: 14px;
+    font-weight: 500;
+    color: #46554c;
+    margin-top: 2px;
+}
+
+.pb-ar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #475569;
+    flex: none;
+}
+
+.pb-pay {
+    margin: 0;
+    min-height: 48px;
+    font-size: 16px;
+}
+
+.pb-pay.pb-pay:disabled {
+    background: #e2e8e4;
+    color: #475569;
+    border-color: transparent;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+/* a row that opens in its place, the rows under the bill */
+.pb-link { padding: 12px 14px; }
+.pb-fold > summary { list-style: none; }
+.pb-fold > summary::-webkit-details-marker { display: none; }
+.pb-fold > summary.pb-link { box-sizing: border-box; }
+.pb-ar { transition: transform .15s; }
+.pb-fold[open] .pb-ar { transform: rotate(90deg); }
+.pb-fold-in { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+.pb-fold-in p { margin: 0; font: 500 14px/1.45 Inter, sans-serif; color: #334155; }
+.pb-card .plan-pay { margin: 14px 0 0; }
+
+/* the big amount on Add rig; how it is counted; a receipt */
+.pb-hero.is-amt .pb-dt { font-size: clamp(38px, 12vw, 50px); }
+.pb-card h4 + p, .pb-card p { margin: 0 0 6px; font: 500 15px/1.45 Inter, sans-serif; color: #334155; }
+.pb-card p:last-child { margin-bottom: 0; }
+.pb-card p b { color: #0f1a14; }
+.pb-kv { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid #e2e8e4; font: 500 15px/1.4 Inter, sans-serif; color: #334155; }
+.pb-kv:first-child, h4 + .pb-kv { border-top: 0; }
+.pb-kv b { color: #0f1a14; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.pb-say { display: flex; gap: 12px; align-items: center; background: #f0fdf4; border-color: #bbe5c8; }
+.pb-say b, .pb-say small { display: block; }
+.pb-say b { font: 700 15.5px/1.35 Inter, sans-serif; color: #14532d; }
+.pb-say small { font: 500 14px/1.4 Inter, sans-serif; color: #334155; }
+.pb-ok { display: flex; gap: 9px; padding: 5px 0; font: 500 15px/1.4 Inter, sans-serif; color: #0f1a14; }
+.pb-ok i { flex: none; font: 800 15px/1.4 Inter, sans-serif; color: #15803d; }
+.pb-ch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 13px 14px; text-align: left; cursor: pointer; }
+.pb-ch.is-on { border: 2px solid #15803d; padding: 12px 13px; background: #f0fdf4; }
+.pb-ch > i { flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid #64748b; border-radius: 50%; }
+.pb-ch.is-on > i { border: 6px solid #15803d; }
+.pb-ch > span { flex: 1; min-width: 0; }
+.pb-ch b, .pb-ch small { display: block; }
+.pb-ch b { font: 700 15.5px/1.35 Inter, sans-serif; color: #0f1a14; }
+.pb-ch small { font: 500 14px/1.4 Inter, sans-serif; color: #46554c; }
+.pb-ch > b { font-size: 17px; white-space: nowrap; }
+button.pb-br { width: 100%; border: 0; border-bottom: 1px solid #e2e8e4; text-align: left; cursor: pointer; font: inherit; }
+.pb-rc { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1 Inter, sans-serif; color: #15803d; }
+.pb-rc svg { width: 18px; height: 18px; }
+.pb-paper-by { display: block; font: 800 26px/1.2 Inter, sans-serif; color: #15803d; }
+.pb-paper .pb-kv { padding: 13px 0; font-size: 18px; }
+.pb-paper .pb-kv.is-sum { border-top: 2px solid #15803d; font-size: 22px; font-weight: 700; color: #0f172a; }
+.pb-paper p { margin: 22px 0 0; font-size: 15px; }
+
+/* the UPI apps */
+.py-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.py-app { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; color: #0f1a14; font: 700 15px/1.2 Inter, sans-serif; text-decoration: none; }
+.py-app:active { background: #f0fdf4; }
+.py-app:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+.py-app-ic { flex: none; width: 34px; height: 34px; border-radius: 9px; background: #f1f5f9 center / contain no-repeat; }
+.py-app-ic.is-art { display: grid; place-items: center; background: none; }
+.py-app.is-phonepe .py-app-ic { background-image: url('/upi/phonepe.png'); }
+.py-app.is-gpay .py-app-ic { background: #fff url('/upi/gpay.png') center / contain no-repeat; box-shadow: inset 0 0 0 1px #e2e8f0; }
+.py-app.is-paytm .py-app-ic { background: #fff url('/upi/paytm.png') center / contain no-repeat; box-shadow: inset 0 0 0 1px #e2e8f0; }
+.py-noapp { margin: 0 0 8px; padding: 11px 13px; border-radius: 12px; border: 1px solid #fcd34d; background: #fffbeb; font: 600 14.5px/1.45 Inter, sans-serif; color: #78350f; }
+.py-till { margin: 8px 0 4px; font: 700 14px/1.4 Inter, sans-serif; color: #14532d; }
+
+.py-periods.is-4 { grid-template-columns: 1fr 1fr; }
+.ar-info { display: flex; flex-direction: column; gap: 14px; }

@@ -25,7 +25,7 @@ describe('the example bill', () => {
 
 describe('the price for their rigs', () => {
     it('half in the first year, the full price next to it, for a year and a month', () => {
-        expect([1, 2, 3, 5].map((n) => { const p = rigPrice(n, 12, true); return [p.now, p.full]; })).toEqual([[1499, 2999], [2249, 4498], [2748, 5497], [3547, 7095]]);
+        expect([1, 2, 3, 5].map((n) => { const p = rigPrice(n, 12, true); return [p.now, p.full]; })).toEqual([[1499, 2999], [2248, 4498], [2747, 5497], [3545, 7095]]);
         expect(rigPrice(1, 1, true)).toEqual({ now: 179, full: 359, rows: [['1st rig', 179]] });
         expect(rigPrice(5, 12, false).now).toBe(7095); // who joins after the free time pays the full price
     });

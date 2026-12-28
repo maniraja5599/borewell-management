@@ -39,7 +39,7 @@ export function exampleBill(feet) {
 
 /** What `rigs` rigs cost: { now (half in the first year for who joins early), full, rows: [[name, rupees]] }; the rows add up to `now`. */
 export function rigPrice(rigs, months, early, prices = LIST_PRICES) {
-    const pay = (n) => (n ? payQuote({ rigs: Array.from({ length: n }, (_, i) => ({ id: i, picked: true })), months, prices, founding: early }) : { after: 0, sum: 0 });
+    const pay = (n) => (n ? payQuote({ rigs: Array.from({ length: n }, (_, i) => ({ id: i, picked: true })), months, prices, plan: { early } }) : { after: 0, sum: 0 });
     const all = pay(rigs);
     const rows = Array.from({ length: Math.min(rigs, 4) }, (_, i) => [i === 3 && rigs > 4 ? `4th to ${rigs}th rig` : `${['1st', '2nd', '3rd', '4th'][i]} rig`, pay(i === 3 ? rigs : i + 1).after - pay(i).after]);
     return { now: all.after, full: all.sum, rows };

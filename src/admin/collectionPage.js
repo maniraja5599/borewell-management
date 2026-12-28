@@ -1,5 +1,6 @@
 // "Collection" on the Payments page (owner, 26 Dec 2026; server: SQL 0072): the money of each day, who it is from, and "Checked" once
 // it was compared with the bank. Money that comes into a checked day later shows as "Changed".
+import { monthsText } from './monthsText.js';
 import { paiseText } from '../features/pay/payMath.js';
 
 /* ---------- pure: used by the tests ---------- */
@@ -41,7 +42,7 @@ export function createCollectionUi({ h, cachedRpc, write, toast, kv, openSheet, 
             s === 'ok' ? null : h('p', { class: 'note', text: 'Open your bank app and compare this day. All there? Then tap Checked.' }),
             ...d.rows.map((r) => h('div', { class: 'pay-row' }, [
                 h('div', { class: 'pay-top' }, [h('button', { type: 'button', class: 'link', text: r.business, onclick: () => openBusiness(r.company_id) }), h('strong', { text: paiseText(r.paise) })]),
-                kv([['Time', clock(r.at)], ['From', r.payer || null], ['UPI number', h('span', { class: 'pay-utr' }, [h('strong', { text: r.utr }), copyBtn(r.utr)])], ['Months', String(r.months)], ['How', HOW[r.how] || r.how]])])),
+                kv([['Time', clock(r.at)], ['From', r.payer || null], ['UPI number', h('span', { class: 'pay-utr' }, [h('strong', { text: r.utr }), copyBtn(r.utr)])], ['Months', monthsText(r.months)], ['How', HOW[r.how] || r.how]])])),
             s === 'ok' ? button('Take "Checked" back', false, 'btn') : button('Checked: it is the same in my bank', true, 'btn primary')].filter(Boolean));
     }
     /** The card on the Payments page. */

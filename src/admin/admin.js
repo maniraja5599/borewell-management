@@ -10,6 +10,7 @@ import { usagePages } from './usagePage.js';
 import { createBankUi } from './bankPage.js';
 import { createPricesUi } from './pricesCard.js';
 import { createCollectionUi } from './collectionPage.js';
+import { monthsText } from './monthsText.js';
 import { PLANS } from '../config/plans.js';
 import { paiseText } from '../features/pay/payMath.js';
 import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
@@ -1381,26 +1382,28 @@ async function payments() {
     const decide = async (p, ok) => {
         try {
             const r = await write('drillrig_admin_confirm_payment', { p_id: p.id, p_ok: ok, p_note: ok ? 'UTR checked' : 'UTR not found' });
-            toast(ok ? `Confirmed · ${r.rigs} rig${r.rigs === 1 ? '' : 's'} paid ${p.months} month${p.months === 1 ? '' : 's'}` : Number(p.balance_used) || p.parts?.coupon ? 'Marked not found. Their coupon and balance went back' : 'Marked not found');
+            toast(ok ? `Confirmed · ${r.rigs} rig${r.rigs === 1 ? '' : 's'} paid ${monthsText(p.months)}` : Number(p.balance_used) || p.parts?.coupon ? 'Marked not found. Their coupon and balance went back' : 'Marked not found');
             paintTabBadges(); go('payments');
         } catch (e) { toast(e.message); }
     };
     const chips = h('div', { class: 'fchips', role: 'group', 'aria-label': 'Filter' }, [['pending', 'To check'], ['confirmed', 'Confirmed'], ['rejected', 'Not found']].map(([k, label]) =>
         h('button', { type: 'button', class: `fchip${k === payStatus ? ' on' : ''}`, text: label, onclick: () => { payStatus = k; go('payments'); } })));
+    const yesText = (p) => (p.months ? `Confirm · add ${monthsText(p.months)}` : 'Confirm · till the last date');
     const item = (p) => h('div', { class: 'pay-row' }, [
         h('div', { class: 'pay-top' }, [h('strong', { text: p.paise ? paiseText(p.paise) : inr(p.amount) }), h('span', { class: `chip ${p.status === 'confirmed' ? 'ok' : p.status === 'rejected' ? 'bad' : 'warn'}`, text: p.status === 'pending' ? 'To check' : p.status === 'confirmed' ? (p.auto ? 'Found by itself' : 'Confirmed') : 'Not found' })]),
         kv([['Business', h('button', { type: 'button', class: 'link', text: p.company_name, onclick: () => openBusiness(p.company_id) })],
             ['UTR', p.utr ? h('span', { class: 'pay-utr' }, [h('strong', { text: p.utr }), copyBtn(p.utr)]) : 'None: coupon and balance paid it'],
+            ['The bank says', p.bank ? h('strong', { class: p.bank.paise === p.amount * 100 || p.paise ? null : 'pay-diff', text: `${paiseText(p.bank.paise)}${p.bank.payer ? ` from ${p.bank.payer}` : ''}` }) : p.status === 'pending' && p.utr && 'bank' in p ? h('strong', { class: 'pay-diff', text: 'No mail with this UTR yet. Look in your bank app first.' }) : null],
             ['To pay was', p.due == null || p.due === p.amount ? null : h('strong', { class: 'pay-diff', text: `${inr(p.due)}, they say ${inr(p.amount)}` })],
             ['Taken off', [p.parts?.coupon ? `Coupon ${p.parts.coupon.code} ${inr(p.parts.coupon.off)}` : '', Number(p.balance_used) ? `Their balance ${inr(p.balance_used)}` : ''].filter(Boolean).join(', ') || null],
             ['Rigs', (p.rigs || []).map((g) => `${g.name}${g.paid_until ? ` (paid till ${day(g.paid_until)})` : ''}`).join(', ')],
-            ['Months', num(p.months)], ['Sent by', p.by_email], ['Sent', when(p.created_at)], ['Decided', p.decided_at ? when(p.decided_at) : null], ['Note', p.note]]),
+            ['Months', monthsText(p.months)], ['Sent by', p.by_email], ['Sent', when(p.created_at)], ['Decided', p.decided_at ? when(p.decided_at) : null], ['Note', p.note]]),
         p.status === 'pending' ? h('div', { class: 'act-row' }, [
-            h('button', { type: 'button', class: 'btn primary', text: `Confirm · add ${p.months} month${p.months === 1 ? '' : 's'}`, onclick: () => decide(p, true) }),
+            p.bank || !('bank' in p) ? h('button', { type: 'button', class: 'btn primary', text: yesText(p), onclick: () => decide(p, true) }) : sureButton(yesText(p), () => decide(p, true), 'btn primary'), // no mail: asked once more
             sureButton('Not found', () => decide(p, false))]) : null
     ]);
     body.replaceChildren(...[bank ? bankUi.card(bank) : null, coll ? collectionUi.card(coll) : null, h('div', { class: 'card' }, [
-        h('p', { class: 'note', text: `Owners pay ${PLANS.upiId}. When it was not found by itself, they send the 12-digit UTR: find it in your UPI app, check the amount, then Confirm. Each rig gets the months after its free / paid time.` }),
+        h('p', { class: 'note', text: `Owners pay ${PLANS.upiId}. When it was not found by itself, they send the 12-digit UTR: find it in your UPI app, check the amount, then Confirm. All rigs of a payment then end on the same day.` }),
         chips,
         rows.length ? h('div', { class: 'pay-list' }, rows.map(item)) : h('div', { class: 'empty', text: payStatus === 'pending' ? 'Nothing to check' : 'None yet' })
     ]), prices ? pricesUi.card(prices) : null].filter(Boolean));

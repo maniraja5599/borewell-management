@@ -15,7 +15,7 @@ export const PLANS = {
 /**
  * Free Early Access: every feature is free for everyone until `freeUntil` (end of that day, IST).
  * After it, billing on one phone stays free; Cloud sync, staff and more rigs become paid per rig.
- * People who join before the end pay `foundingDiscountPct` less for the first 12 paid months of each rig, then the full price (owner, 28 Dec 2026, SQL 0077).
+ * People who join before the end pay `foundingDiscountPct` less in the first year of the business, one year for all its rigs, then the full price (owner, 28 Dec 2026, SQL 0078).
  * The server gives every rig a trial that lasts at least until the same date (0003).
  */
 export const EARLY_ACCESS = {

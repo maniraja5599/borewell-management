@@ -7,10 +7,9 @@ import { getAccess, prefixTaken, rigLetters, visibleRigs, rigById } from '../../
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { isEarlyAccess } from '../../config/plans.js';
-import { EARLY_END, dayLabel, rigPlanStatus, rigTill } from './rigPlan.js';
-import { cachedRewards } from './rewardsStore.js';
-import { canAddRig } from './addRig.js';
+import { dayLabel, rigPlanStatus, rigTill } from './rigPlan.js';
+import { cachedRewards, inr, planPrices, rigsInOrder } from './rewardsStore.js';
+import { addRigPlan, canAddRig, waitText } from './addRig.js';
 import { hideRig, rigRpc, shownText } from './hideRig.js';
 import { COLOR_LIST, rigColor, rigSlot } from '../../ui/rigArt.js';
 
@@ -75,35 +74,38 @@ export function openEditRig(app, rigId) {
 export const hiddenRigs = () => (getAccess()?.rigs || []).filter((r) => r.archived).sort((a, b) => (Date.parse(b.archived_at || '') || 0) - (Date.parse(a.archived_at || '') || 0));
 
 /**
- * What happens to the days when a rig comes back. r = cachedRewards() (null = not known): only without any paid day the dates of the others are sure to stay. Pure.
+ * What a hidden rig needs when it comes back: { days, line, pay (rupees, 0 = nothing) }. q = addRigPlan() for it, till = its own last day. Pure.
  */
-export function showWords(rig, others, r) {
-    const paid = (r?.events || []).some((e) => !['friend', 'gift', 'coupon', 'team'].includes(e.kind));
-    const moved = (r?.moves || []).some((m) => m.kind === 'moved' && m.from === rig.name && m.days > 0);
-    const stay = !r || paid || moved ? '' : others.length === 1 ? `${others[0].name} stays till ${dayLabel(rigTill(others[0]))}. ` : 'The dates of your other rigs do not change. ';
-    return `${moved ? `Paid days of ${rig.name} that are not used yet come back to it. ` : stay}Hiding or showing a rig never adds days. Only a payment, a coupon or a friend does.`;
+export function showWords(rig, q, till, now = Date.now()) {
+    const own = Math.max(0, Math.ceil((till - now) / 864e5));
+    if (q.kind === 'place') return { days: Math.ceil((q.till - now) / 864e5), line: `Till ${dayLabel(q.till)}, the paid place that waits. Nothing to pay.`, pay: 0 };
+    if (q.kind === 'free') return { days: own, line: `Free till ${dayLabel(q.till)}. Nothing to pay.`, pay: 0 };
+    if (q.kind === 'gap' || q.kind === 'soon') return { days: own, line: `${inr(q.total)} for ${q.days} day${q.days === 1 ? '' : 's'}, till ${dayLabel(q.till)}, the date of your other rigs.`, pay: q.total };
+    return own ? { days: own, line: `Till ${dayLabel(till)}.`, pay: 0 } : { days: 0, line: 'Its plan has ended. Pay for it to make bills on it.', pay: 0 };
 }
 
 /** "Show again" on a hidden rig (Rigs & vehicles, owner's pick A of 26 Dec 2026): first what it does, then it comes back. */
 export function openShowRig(app, rig) {
     if (!canAddRig()) return null;
     let busy = false;
-    const till = rigTill(rig); const days = Math.max(0, Math.ceil((till - Date.now()) / 864e5));
+    const plan = cachedRewards()?.plan;
+    const q = addRigPlan({ rigs: [...rigsInOrder(visibleRigs()), ...hiddenRigs()], prices: app?.openPay ? planPrices() : null, plan: { ...plan, early: plan?.early ?? plan?.founding }, own: rig });
+    const w = showWords(rig, q, rigTill(rig));
     const sheet = openSheet({ title: `Show ${rig.name} again`, sub: 'Its bills and vehicles come back', ic: 'rig' });
-    const go = btn('Show again', { kind: 'pri', cls: 'tt-wide', onclick: async () => {
+    const go = btn(w.pay ? `Show again and pay ${inr(w.pay)}` : 'Show again', { kind: 'pri', cls: 'tt-wide', onclick: async () => {
         if (busy) return;
         busy = true; go.disabled = true;
         try {
             const done = await rigRpc('drillrig_archive_rig', { p_rig: rig.id, p_archived: false });
             sheet.close();
             app?.showToast?.(shownText(rig.name, done));
+            if (w.pay && app?.openPay) app.openPay({ rigs: [rig.id], months: 0 });
         } catch (err) { busy = false; go.disabled = false; sheet.say(err.message); }
     } });
     sheet.body.replaceChildren(
-        el('div', { class: 'tt-card hd-row' }, [rigSlot('hd-ic', rig, 48),
-            el('span', { class: 'hd-t' }, [el('strong', { text: rig.name }), el('small', { text: days ? `${isEarlyAccess() && till <= EARLY_END ? 'Free' : 'Plan'} till ${dayLabel(till)}` : 'Its plan has ended. Pay for it to make bills on it.' })]),
-            el('span', { class: `un-badge ${days ? 'is-ok' : 'is-bad'}`, text: days ? `${days} day${days === 1 ? '' : 's'}` : 'Ended' })]),
-        el('div', { class: 'tt-card un-showt' }, [el('strong', { text: 'Your days stay the same' }), el('p', { text: showWords(rig, visibleRigs(), cachedRewards()) })]),
+        el('div', { class: 'tt-card hd-row' }, [rigSlot('hd-ic', rig, 48), el('span', { class: 'hd-t' }, [el('strong', { text: rig.name }), el('small', { text: w.line })]),
+            el('span', { class: `un-badge ${w.days ? 'is-ok' : 'is-bad'}`, text: w.days ? `${w.days} day${w.days === 1 ? '' : 's'}` : 'Ended' })]),
+        el('div', { class: 'tt-card un-showt' }, [el('strong', { text: 'Your other rigs stay the same' }), el('p', { text: 'Hiding or showing a rig never adds days. Only a payment, a coupon or a friend does.' }), q.wait && w.pay ? el('p', { text: waitText(q.wait) }) : null]),
         go);
     paintIcons();
     return sheet;

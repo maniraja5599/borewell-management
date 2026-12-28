@@ -1,8 +1,6 @@
 // Rigs & vehicles + UPI QR (owner, 22 Dec 2026).
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setAccessFromServer, applyRig, getAccess, getCurrentRig, visibleRigs, clearAccess } from '../src/cloud/access.js';
-import { showWords } from '../src/features/team/rigActions.js';
-import { newRigPlanLine } from '../src/features/team/addRig.js';
 import { upiKind, upiQrText } from '../src/features/settings/upiQr.js';
 import { moveValue, readAssets } from '../src/features/units/assetUI.js';
 import { storage, STORAGE_KEYS } from '../src/data/storage.js';
@@ -40,19 +38,6 @@ describe('rigs: rename, hide, show again', () => {
         server([rig('1')]);
         server([rig('1', { archived: true, active: false })]);
         expect(getCurrentRig().id).toBe('1');
-    });
-    it('a rig comes back: what happens to the days', () => {
-        const [a, b, c] = ['Rig 1', 'Rig 2', 'Rig 3'].map((name, i) => ({ id: String(i), name, active: true, trial_ends_at: '2027-06-30T12:00:00Z' }));
-        const never = 'Hiding or showing a rig never adds days. Only a payment, a coupon or a friend does.';
-        const free = { events: [{ kind: 'coupon' }, { kind: 'friend' }], moves: [] };
-        expect(showWords(b, [a], free)).toBe(`Rig 1 stays till 30 Jun 2027. ${never}`);
-        expect(showWords(b, [a, c], free)).toBe(`The dates of your other rigs do not change. ${never}`);
-        expect(showWords(b, [a], { events: [{ kind: 'payment' }], moves: [{ kind: 'moved', from: 'Rig 2', to: 'Rig 1', days: 40 }] })).toBe(`Paid days of Rig 2 that are not used yet come back to it. ${never}`);
-        for (const r of [null, { events: [{ kind: 'payment' }], moves: [] }]) expect(showWords(b, [a], r)).toBe(never); // not sure: nothing is promised
-    });
-    it('a new rig says: extra charge later, free now', () => {
-        expect(newRigPlanLine(NOW_EA)).toMatch(/own plan\. Each rig will have an extra charge later\. Now it is free, till 31 March 2027/);
-        expect(newRigPlanLine(NOW_AFTER)).toBe('It gets its own bill numbers and its own plan, which starts when you pay for it.');
     });
 });
 

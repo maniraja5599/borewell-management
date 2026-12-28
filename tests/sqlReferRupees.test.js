@@ -1,7 +1,7 @@
 // Refer and earn in rupees, My balance, and coupon + balance on a payment (supabase/drillrig/0058_refer_rupees_and_pay.sql)
 // on real Postgres (PGlite), and the app's own sum (payMath.js) next to the server's.
 // Here friends need no payment (min_paid 0, as before 0065) and the yearly limit is 12; the friend who pays first is in sqlReferPaid.test.js.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { payQuote } from '../src/features/pay/payMath.js';
@@ -90,7 +90,7 @@ describe('0058 a friend gives rupees', () => {
         const r = await rewards(big);
         expect(r.settings).toMatchObject({ on: false, referrer_days: 0, referee_days: 0 });
         expect(r.rules).toMatchObject({ on: true, you: 300, friend: 150, min_bills: 6, min_days: 10, max: 12 });
-        expect(r.plan).toEqual({ month: null, year: null, order: R, founding: true, half: Object.fromEntries(R.map((x) => [x, 12])) });
+        expect(r.plan).toEqual({ month: null, year: null, order: R, founding: true, early: true, free_used: false, half_until: null, period: 12, half: Object.fromEntries(R.map((x) => [x, 12])) });
     });
     it('friend 3 gives the same ₹300 (no double since 0065); the yearly limit stops the referrer only; 0 = no limit', async () => {
         for (const n of ['Second', 'Third']) await finish(await friend(n));
@@ -136,12 +136,12 @@ describe('0058 what to pay', () => {
         expect(await quote(R, 6)).toMatchObject({ ok: false, error: expect.stringMatching(/no fee yet/) });
         expect((await submit([R[0]], 1, 0)).error).toMatch(/no fee yet/); // free months are not given either
     });
-    it('3 rigs, 6 months, one price of ₹299, early user, coupon 10%, balance ₹300 = ₹1,880', async () => {
+    it('3 rigs, 6 months, one price of ₹299, early user, coupon 10%, balance ₹300 = ₹1,879', async () => {
         await db.exec(`update drillrig.plan_settings set fee_on = true, month_inr = '{299}', year_inr = '{2499}' where id`);
         await setBalance(300);
         expect((await coupon('RIG10', 'percent', 10)).message).toBe('10% off is saved for your next payment.');
         expect((await rewards(big)).offers).toEqual([{ code: 'RIG10', kind: 'percent', value: 10 }]);
-        expect(await quote(R, 6)).toMatchObject({ full: 5382, ahead: 537, sum: 4845, founding: 2423, after: 2422, coupon: { code: 'RIG10', off: 242 }, balance: 300, left: 0, total: 1880 });
+        expect(await quote(R, 6)).toMatchObject({ full: 5382, ahead: 537, sum: 4845, founding: 2424, after: 2421, coupon: { code: 'RIG10', off: 242 }, balance: 300, left: 0, total: 1879 });
         expect((await quote(R, 3)).error).toMatch(/months/);
         expect((await quote([id(99)], 6)).error).toMatch(/not in your business/);
     });
@@ -149,6 +149,7 @@ describe('0058 what to pay', () => {
         await coupon('FLAT75', 'flat', 75); await coupon('HALF', 'percent', 12.5);
         const all = (await rewards(big)).offers; expect(all).toHaveLength(3);
         let n = 0;
+        const own = (await db.query('select id, trial_ends_at, paid_until from drillrig.rig where company_id = $1 order by created_at, id', [big])).rows;
         for (const [month, year] of [[[1], [9]], [[299, 179, 119, 99], [2499, 1499, 999, 799]], [[333, 211], [2777, 1999]], [[299, 299, 1], [3000, 3000, 7]]]) for (const founding of [true, false]) {
             await db.query('update drillrig.plan_settings set month_inr = $1, year_inr = $2', [month, year]);
             await db.query(`update drillrig.company set created_at = $2 where id = $1`, [big, founding ? '2026-12-01' : '2027-04-02']);
@@ -156,28 +157,15 @@ describe('0058 what to pay', () => {
                 await setBalance(bal);
                 for (const rigs of [[R[0]], [R[1]], [R[0], R[1]], [R[2], R[1]], R]) for (const months of [1, 6, 12]) {
                     const q = await quote(rigs, months);
-                    const j = payQuote({ rigs: R.map((x) => ({ id: x, picked: rigs.includes(x), ended: false })), months, prices: { month, year }, founding, offers: all, balance: bal });
-                    const pick = (x) => [x.rigs, x.count, x.full, x.ahead, x.sum, x.founding, x.after, x.coupon?.code, x.coupon?.off, x.balance, x.left, x.total];
+                    const j = payQuote({ rigs: own.map((g) => ({ ...g, picked: rigs.includes(g.id) })), months, prices: { month, year }, plan: { early: founding }, offers: all, balance: bal });
+                    const pick = (x) => [x.rigs.map((l) => [l.id, l.step, l.amount, l.days, l.gap, l.off, l.pay]), x.count, x.full, x.ahead, x.sum, x.founding, x.after, x.coupon?.code, x.coupon?.off, x.balance, x.left, x.total];
                     expect(pick(j), JSON.stringify({ month, founding, bal, months })).toEqual(pick(q));
                     n++;
                 }
             }
         }
         expect(n).toBe(360);
-        // Months already paid: only what is left of the first year is half price (SQL 0077).
-        await setBalance(0);
-        await db.query('update drillrig.company set created_at = $2 where id = $1', [big, '2026-12-01']);
-        await db.query(`update drillrig.plan_settings set month_inr = '{359,179,119,99}', year_inr = '{2999,1499,999,799}'`);
-        const old = (await db.query('select coalesce(max(id), 0) as id from drillrig.payment')).rows[0].id;
-        for (const [k, months, status] of [[0, 9, 'confirmed'], [1, 12, 'pending'], [2, 12, 'rejected']]) await db.query('insert into drillrig.payment (company_id, rig_ids, months, amount, utr, status, created_by) values ($1, $2, $3, 1, $4, $5, $6)', [big, [R[k]], months, `90000000000${k}`, status, BIG]);
-        const half = (await rewards(big)).plan.half;
-        expect(half).toEqual({ [R[0]]: 3, [R[1]]: 0, [R[2]]: 12 });
-        for (const rigs of [[R[0]], [R[1]], [R[2]], [R[0], R[1]], R]) for (const months of [1, 6, 12]) {
-            const q = await quote(rigs, months);
-            const j = payQuote({ rigs: R.map((x) => ({ id: x, picked: rigs.includes(x), ended: false, half: half[x] })), months, prices: { month: [359, 179, 119, 99], year: [2999, 1499, 999, 799] }, founding: true, offers: all });
-            expect([j.sum, j.founding, j.part, j.total], JSON.stringify({ rigs, months })).toEqual([q.sum, q.founding, q.part, q.total]);
-        }
-        await db.query('delete from drillrig.payment where id > $1', [old]);
+        // What is left of the first year, missing days and hidden rigs: tests/sqlOneDate.test.js (SQL 0078).
         await db.query(`update drillrig.company set created_at = now() where id = $1`, [big]);
         await db.query(`update drillrig.plan_settings set month_inr = '{299}', year_inr = '{2499}'`);
         await db.query('update drillrig.coupon_use set settled_at = now() where company_id = $1', [big]);
@@ -186,6 +174,7 @@ describe('0058 what to pay', () => {
 });
 
 describe('0058 paying', () => {
+    beforeEach(async () => { await db.query('update drillrig.rig set paid_until = null where company_id = $1', [big]); });
     const list = async (status = 'pending') => { await as(ADMIN); const r = await rpc('drillrig_admin_payments', '$1', [status]); await as(BIG); return r; };
     const decide = async (p, ok) => { await as(ADMIN); await rpc('drillrig_admin_confirm_payment', '$1, $2', [p, ok]); await as(BIG); };
     it('UPI for the rest: coupon and balance are used at once; not found gives both back; then it works again', async () => {
@@ -238,7 +227,7 @@ describe('0058 paying', () => {
         expect((await submit([R[2]], 1, 149, '333333333333')).error).toMatch(/already sent/);
     });
     it('two people paying at the same time cannot use one balance twice; it never goes below zero', async () => {
-        await setBalance(149);
+        await setBalance(149); await db.query(`update drillrig.payment set status='rejected' where company_id=$1 and status='pending'`, [big]);
         await submit([R[0]], 1, 0); expect((await submit([R[2]], 1, 0)).changed).toBe(true);
         expect((await one('select drillrig.balance_of($1) as b', [big])).b).toBe(0);
     });

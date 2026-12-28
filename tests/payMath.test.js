@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { payQuote, payRows, stepPrice, upiLink, cleanUtr, rigsToRenew, daysToEnd } from '../src/features/pay/payMath.js';
+import { addMonths, oneDate, payQuote, payRows, stepPrice, upiLink, cleanUtr, rigsToRenew, daysToEnd } from '../src/features/pay/payMath.js';
 
 const PRICES = { month: [299, 179, 119, 99], year: [2499, 1499, 999, 799] }; // the owner's four steps, 25 Dec 2026
 /** n rigs in use; pick = the ticked places. */
@@ -23,35 +23,46 @@ describe('payMath', () => {
     });
     it('the lines: rigs and time, early user, one coupon (the best one), then My balance, never below zero', () => {
         const offers = [{ code: 'FLAT75', kind: 'flat', value: 75 }, { code: 'RIG10', kind: 'percent', value: 10 }];
-        const q = payQuote({ rigs: R(3), months: 12, prices: PRICES, founding: true, offers, balance: 300 });
-        expect(payRows(q)).toEqual([['3 rigs, 1 year', 4997], ['Half price, first year', -2499], ['Coupon RIG10, 10% off', -250], ['From my balance', -300]]);
-        expect(q).toMatchObject({ full: 7164, ahead: 2167, after: 2498, left: 0, total: 1948 });
-        const one = payQuote({ rigs: R(1), months: 1, prices: PRICES, founding: true, offers, balance: 300 });
+        const q = payQuote({ rigs: R(3), months: 12, prices: PRICES, plan: { early: true }, offers, balance: 300 });
+        expect(payRows(q)).toEqual([['3 rigs, 1 year', 4997], ['Half price, first year', -2500], ['Coupon RIG10, 10% off', -250], ['From my balance', -300]]);
+        expect(q).toMatchObject({ full: 7164, ahead: 2167, after: 2497, left: 0, total: 1947 });
+        const one = payQuote({ rigs: R(1), months: 1, prices: PRICES, plan: { early: true }, offers, balance: 300 });
         expect(payRows(one)[0]).toEqual(['1 rig, 1 month', 299]);
         expect(one).toMatchObject({ coupon: { code: 'FLAT75', off: 75 }, balance: 74, left: 226, total: 0 });
         expect(payQuote({ rigs: R(1), months: 1, prices: flat(50), offers }).total).toBe(0); // ₹75 off a ₹50 fee
     });
-    it('half price only for the first 12 paid months of a rig, then the full price (owner, 28 Dec 2026)', () => {
-        const pay = (left, months) => payQuote({ rigs: R(1).map((r) => ({ ...r, half: left })), months, prices: PRICES, founding: true });
-        expect([[12, 12], [0, 12], [12, 1], [1, 1], [0, 1]].map(([l, m]) => pay(l, m).total)).toEqual([1249, 2499, 149, 149, 299]);
-        const late = pay(3, 12); // nine months were paid one by one: only three of these twelve are half
-        expect(late.total).toBe(2499 - Math.round((2499 * 3) / 24));
-        expect(payRows(late)[1]).toEqual(['Half price, the rest of the first year', -312]);
-        const two = payQuote({ rigs: R(2).map((r, i) => ({ ...r, half: i ? 12 : 0 })), months: 12, prices: PRICES, founding: true }); // a new second rig has its own first year
-        expect(two.total).toBe(2499 + 1499 - 750);
-        expect(payRows(pay(0, 12))).toEqual([['1 rig, 1 year', 2499]]);
+    const now = Date.parse('2027-06-05T06:00:00Z'); const END = '2028-03-31T18:29:59Z';
+    const on = (id, paid_until = END, picked = true) => ({ id, picked, trial_ends_at: '2027-03-31T18:29:59Z', paid_until });
+    it('half price only in the first year of the business, one date for all rigs (owner, 28 Dec 2026)', () => {
+        const pay = (half_until, months, rigs = R(1)) => payQuote({ rigs, months, prices: PRICES, plan: { early: true, half_until }, now });
+        expect(pay(null, 12).total).toBe(1249); expect(pay('2027-01-01T00:00:00Z', 12).total).toBe(2499); // nothing paid yet: the year starts now; long over: the full price
+        const late = pay(addMonths(now, 3), 12); // three of these twelve months are in the first year
+        expect(late.total).toBe(2499 - Math.round((2499 * 3) / 24)); expect(payRows(late)[1]).toEqual(['Half price, the rest of the first year', -312]);
+        expect(pay(now, 12, R(2)).total).toBe(3998); // a new second rig has no first year of its own
+        expect(payRows(pay('2027-01-01T00:00:00Z', 12))).toEqual([['1 rig, 1 year', 2499]]);
     });
-    it('only some rigs: each at the price of its own place', () => {
-        const q = payQuote({ rigs: R(5, [2, 5]), months: 1, prices: PRICES });
-        expect(q.rigs).toEqual([{ id: 'r2', step: 2, amount: 179 }, { id: 'r5', step: 5, amount: 99 }]);
-        expect(q.total).toBe(278);
+    it('the price goes by the count, not by the lorry: two ticked rigs of five pay the first and the second price', () => {
+        const q = payQuote({ rigs: R(5, [2, 5]), months: 1, prices: PRICES, now });
+        expect(q.rigs.map((x) => [x.id, x.step, x.pay])).toEqual([['r2', 1, 299], ['r5', 2, 179]]); expect(q.total).toBe(478);
     });
-    it('an earlier rig has ended and is not ticked: no lower price next to it', () => {
-        expect(payQuote({ rigs: R(3, [3], [2]), months: 6, prices: PRICES })).toEqual({ ok: false, reason: 'first', name: 'Rig 2' });
-        expect(payQuote({ rigs: R(3, [2, 3], [2]), months: 6, prices: PRICES }).ok).toBe(true);
-        expect(payQuote({ rigs: R(3, [1], [2, 3]), months: 6, prices: PRICES }).ok).toBe(true); // later ones may wait
-        expect(payQuote({ rigs: R(6, [6], [4, 5]), months: 6, prices: PRICES }).total).toBe(535); // the same price: nothing to gain
-        expect(payQuote({ rigs: R(3, [3], [1]), months: 1, prices: flat(299) }).total).toBe(299);
+    it('a new rig pays only its days till the date of the others', () => {
+        const q = payQuote({ rigs: [on('a', END, false), on('n', null)], months: 0, prices: PRICES, plan: { period: 12 }, now });
+        expect(q).toMatchObject({ ok: true, count: 1, till: Date.parse(END) }); expect(q.rigs[0]).toMatchObject({ step: 2, days: 301, gap: Math.round((1499 * 301) / 365) });
+        expect(payQuote({ rigs: [on('a'), on('b')], months: 0, prices: PRICES, now }).reason).toBe('none'); // nobody is behind
+        expect(payQuote({ rigs: R(2), months: 0, prices: PRICES, now }).reason).toBe('none'); // no date to pay up to
+        const last = payQuote({ rigs: [on('a', END, false), on('n', null)], months: 0, prices: PRICES, plan: { period: 12 }, now: Date.parse('2028-03-26T06:00:00Z') });
+        expect(last.total).toBe(179); // a yearly plan: never less than a month
+    });
+    it('renewing: every ticked rig ends on the same day, and a rig that is behind pays its days too', () => {
+        const q = payQuote({ rigs: [on('a'), on('n', null)], months: 12, prices: PRICES, now });
+        expect(new Date(q.till).toISOString().slice(0, 10)).toBe('2029-03-31'); expect(q.rigs.map((x) => x.days)).toEqual([0, 301]);
+        expect(q.total).toBe(2499 + 1499 + Math.round((1499 * 301) / 365));
+    });
+    it('one date: who runs till then, who is behind, whose paid place waits', () => {
+        const d = oneDate([on('a'), on('b', '2027-09-30T18:29:59Z'), on('n', null), { ...on('h'), archived: true }, { ...on('x', null), archived: true }], now);
+        expect([d.till, d.on.map((r) => r.id), d.short.map((r) => r.id), d.idle.map((r) => r.id)]).toEqual([Date.parse(END), ['a'], ['b', 'n'], ['h']]);
+        expect(oneDate([on('a', null)], now)).toMatchObject({ till: 0, short: [] }); // only free time: nobody is behind
+        expect(new Date(addMonths(Date.parse('2027-01-31T12:00:00Z'), 1)).toISOString()).toBe('2027-02-28T12:00:00.000Z');
     });
     it('UPI link and UTR', () => {
         const u = upiLink(2694);

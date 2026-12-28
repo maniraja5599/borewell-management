@@ -247,7 +247,7 @@ await step('P2 plan card after renewal; archived rig not counted; not for a mana
     await p.goto(`${BASE}/index.html`, { waitUntil: 'networkidle0' }); await wait(800);
     check('P2a all free: no plan card in the Menu', (await planText()) === '');
     const { chip, t } = await chipPlanText();
-    check('P2 all free: chip "2 rigs" → My plan: Free till, no Renew', /2 rigs$/.test(chip) && /My plan/.test(t) && /Free till/.test(t) && /Rig 1/.test(t) && /Rig 2/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), { chip, t });
+    check('P2 all free: chip "2 rigs" → My plan: Free till, no Renew', /2 rigs$/.test(chip) && /My plan/.test(t) && /Free for all rigs till/.test(t) && /Rig 1/.test(t) && /Rig 2/.test(t) && !/Renew/.test(t) && !/needs renewal/.test(t), { chip, t });
     await p.screenshot({ path: `${OUT}/p2_plan_free.png` });
     await app((r3) => {
         const a = JSON.parse(localStorage.getItem('drillrig_access_v1'));
@@ -256,7 +256,7 @@ await step('P2 plan card after renewal; archived rig not counted; not for a mana
     }, '00000000-0000-4000-8000-00000000bb03');
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
     const { t: t3 } = await chipPlanText();
-    check('P3 hidden Rig 3: still "2 rigs", listed as not counted', /2 rigs · one charge per rig/.test(t3) && /Hidden rigs are not counted: Rig 3/.test(t3), t3);
+    check('P3 hidden Rig 3: still "2 rigs", listed as not counted', /2 rigs in use/.test(t3) && /Hidden rigs are not counted: Rig 3/.test(t3), t3);
     await app(() => { const a = JSON.parse(localStorage.getItem('drillrig_access_v1')); a.role = 'manager'; localStorage.setItem('drillrig_access_v1', JSON.stringify(a)); });
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
     const m = await chipPlanText();

@@ -93,7 +93,7 @@ await step('M1 banner: initials, name, town; chips; no plan card', async () => {
 await step('M4 Plan chip → sheet', async () => {
     await app(() => document.getElementById('accPlanChip').click()); await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
-    check('M4 My plan: Free till a date, days left, Rig 1, how you got it, when it ends', /My plan/.test(t) && /Free till\s+\d+ \w{3} 20\d\d/.test(t) && /\d+ days left/.test(t) && /Rig 1/.test(t) && /How you got it/i.test(t) && /Money is never taken by itself/.test(t), t.slice(0, 200));
+    check('M4 My plan: Free till a date, days left, Rig 1, how you got it, when it ends', /My plan/.test(t) && /Free for all rigs till\s+\d+ \w{3} 20\d\d/.test(t) && /Nothing to pay now/.test(t) && /Rig 1/.test(t) && /How you got your days/i.test(t) && /What the plan gives/.test(t), t.slice(0, 200));
     const probs = await popupProblems('plan sheet');
     check('M4b Plan sheet: nothing on top of anything', !probs.length, probs);
     await p.screenshot({ path: `${OUT}/m4_sheet.png` });
@@ -116,7 +116,7 @@ await step('M6 sync words never move the other chips; Terms stays inside the app
     const url = p.url();
     // The server has other prices than terms.html: the popup shows those of the server.
     await app(() => { const real = window.fetch; window.fetch = (u, o) => (String(u).includes('drillrig_list_prices') ? Promise.resolve(new Response('{"month":[401,301,201,101],"year":[4001,3001,2001,1001]}')) : real(u, o)); });
-    await app(() => { const s = [...document.querySelectorAll('.tt-body')].pop(); s.scrollTop = 200; document.querySelector('.plan-details').click(); }); await wait(900);
+    await app(() => { document.querySelector('#planGives summary').click(); const s = [...document.querySelectorAll('.tt-body')].pop(); s.scrollTop = 200; document.querySelector('.plan-details').click(); }); await wait(900);
     const t = await app(() => ({ n: document.querySelectorAll('.tt-sheet').length, title: [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent)[1] || '', txt: document.querySelector('.legal-page')?.innerText || '', back: !!document.querySelector('.legal-page a[href*="index.html"]'), pages: 0 }));
     check('M6c Terms opens as a popup on top, with its text', p.url() === url && t.n === 2 && /Half price in the first year/.test(t.txt) && !t.back, { ...t, txt: t.txt.slice(0, 60) });
     check('M6c2 the popup has the prices of today, not those of the file', /4,001[\s\S]*401[\s\S]*1,001[\s\S]*101/.test(t.txt) && !/2,999/.test(t.txt), t.txt.match(/1st rig.*|.*you pay half.*/g));

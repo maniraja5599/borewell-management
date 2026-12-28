@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.141.0",
+        "date": "2026-12-28",
+        "headline": "One last date for all your rigs",
+        "items": [
+            {
+                "icon": "calendar-check",
+                "title": "My plan is like a bill",
+                "text": "One date on top, then a line for each rig. Adding a rig changes the amount, never the date. Nothing to pay till 31 March 2027."
+            },
+            {
+                "icon": "rig",
+                "title": "Hide a rig, its paid time waits",
+                "text": "Show it again or add a new lorry in its place till that date, with nothing to pay."
+            },
+            {
+                "icon": "receipt",
+                "title": "My payments",
+                "text": "How much and when you paid for DrillRig, with a receipt to download. PhonePe, Google Pay and Paytm open with one tap."
+            }
+        ]
+    },
+    {
         "version": "2.140.0",
         "date": "2026-12-28",
         "headline": "A new page to show your friends",

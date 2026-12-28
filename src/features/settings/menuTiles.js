@@ -151,7 +151,7 @@ export function initMenuTiles(app) {
         // Reports (owner, 23 Dec 2026): every list as Excel or PDF. After the first bill, so a new user's Menu stays short.
         if (app.openReports && canReports() && (app.history || []).length) tiles.push(tile('file-text', 'is-blue', 'Reports', 'Bills, expenses, dealers · Excel, PDF', () => app.openReports()));
         // My plan, Refer and earn (owner, 22 Dec 2026): how long it is valid, and money off for friends (rupees since 24 Dec 2026).
-        if (getRole() === 'owner' && hasRigs() && app.openPlan) tiles.push(tile('star', 'is-amber', 'My plan', planTileSub(), () => app.openPlan()));
+        if (getRole() === 'owner' && hasRigs() && app.openPlan) tiles.push(tile('plan', 'is-amber', 'My plan', planTileSub(), () => app.openPlan()));
         if (canRefer() && app.openRefer) {
             loadRewards().catch(() => { /* no signal: the words without a number */ });
             const b = cachedRewards();
