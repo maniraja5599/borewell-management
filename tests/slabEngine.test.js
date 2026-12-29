@@ -33,13 +33,24 @@ describe('slab engine matches original app (golden)', () => {
             if (kind === 'normalize') got = normalizeSlabArray(rates.slabRates, rates.baseDrillingRate);
             else if (kind === 'new') got = calculateNewBoreSlabs(rates, Number(args[1]), Number(args[0]));
             else got = calculateRepairBoreSlabs(rates, Number(args[1]), Number(args[2]), Number(args[0]));
-            expect(got).toEqual(v);
+            // The original app charged nothing when the old bore was only cleaned (no new depth). Put right on 28 Dec 2026.
+            const only = kind === 'repair' && Number(args[1]) > 0 && Number(args[2]) === 0;
+            if (only) expect(got).toMatchObject({ totalCost: Number(args[1]) * rates.oldBoreRate, slabDetails: [{ slabIndex: -1, depth: Number(args[1]) }] });
+            else expect(got).toEqual(v);
         });
     }
 });
 
 describe('bill totals match original app (golden)', () => {
     for (const [i, { state, rates, result }] of load('totals-golden.json').entries()) {
+        // Only the old bore cleaned: its charge was shown but not in the total (put right on 28 Dec 2026).
+        const only = state.drillingType === 'repair' && state.oldBoreDepth > 0 && !state.totalDepth;
+        if (only) {
+            it(`case ${i}: the flushing is in the total`, () => expect(computeBillTotals(rates, state)).toMatchObject({
+                drillingCost: result.oldBoreCost, grandTotal: result.grandTotal + result.oldBoreCost, balancePayable: result.balancePayable + result.oldBoreCost
+            }));
+            continue;
+        }
         // Older bills: every original field unchanged; the newer fields (other items, payment
         // discount) are empty and the total before payment discount equals the grand total.
         it(`case ${i}`, () => expect(computeBillTotals(rates, state)).toEqual({

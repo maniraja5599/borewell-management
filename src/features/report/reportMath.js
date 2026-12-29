@@ -171,7 +171,7 @@ export function trend(invoices, r) {
 /** Payments of a bill with a usable date (old bills without dated payments fall back to the bill day). */
 export function paymentsOf(bill) {
     if (Array.isArray(bill.payments)) {
-        return bill.payments.map((p) => ({
+        return bill.payments.filter((p) => !p?.agentCommission).map((p) => ({ // commission the agent kept: never came to us
             amount: Number(p.amount) || 0,
             date: /^\d{4}-\d{2}-\d{2}/.test(p.date || '') ? p.date.slice(0, 10) : billDay(bill),
             mode: p.isAdvance || p.mode === 'Advance' ? 'Advance' : (p.mode || 'Other')

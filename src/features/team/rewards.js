@@ -35,7 +35,8 @@ export function clearRefCode() { try { storage.remove(REF_KEY); } catch { /* ign
 
 /**
  * After sign-in: an owner of a business that came through a ?ref= link gets the code saved once.
- * Quiet: a toast only when it worked. Kept for later if the server is not ready (0021 missing).
+ * Quiet: a toast only when it worked. The code goes only when the server has answered: with no signal it stays
+ * and is tried again when the internet is back or the app opens again (30 days at the most).
  */
 export function initReferralAutoApply(app) {
     let busy = false;
@@ -48,11 +49,10 @@ export function initReferralAutoApply(app) {
             const r = await rpc('drillrig_use_referral', { p_company: a.companyId, p_code: code });
             clearRefCode();
             if (r?.ok) { app?.showToast?.(`🎁 ${r.message}`); syncNow(); loadRewards({ force: true }).catch(() => {}); }
-        } catch (err) {
-            if (!err.missing) clearRefCode();
-        } finally { busy = false; }
+        } catch { /* no answer: the code stays for the next try */ } finally { busy = false; }
     };
     onAccessChange(() => { tryIt(); });
+    window.addEventListener('online', () => { tryIt(); });
     tryIt();
 }
 

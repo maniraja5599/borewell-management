@@ -91,8 +91,9 @@ export function paymentsReport({ bills = [], onRig = () => true, rigName = null 
 
 /** Customers who still have to pay, the oldest first. Always as of today. */
 export function collectReport({ bills = [], onRig = () => true, rigName = null, today }) {
-    const mine = bills.filter((b) => live(b) && isInvoice(b) && onRig(b) && dueOf(b) > 0);
-    const d = duesSummary(mine, today);
+    const all = bills.filter((b) => live(b) && isInvoice(b) && onRig(b));
+    const mine = all.filter((b) => dueOf(b) > 0);
+    const d = duesSummary(all, today); // the paid ones too: two customers with the same name stay two (as on Home)
     const open = [...mine].sort(byDay(billDay, (b) => b.billNo));
     return {
         count: d.count,

@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.143.0",
+        "date": "2026-12-28",
+        "headline": "Safer when many phones work together",
+        "items": [
+            {
+                "icon": "users",
+                "title": "Two phones, one bill",
+                "text": "One phone changes the bill, another takes a payment without internet: both are kept."
+            },
+            {
+                "icon": "indian-rupee",
+                "title": "Money put right",
+                "text": "A re-bore where only the old bore is cleaned now has the flushing in its total. Cash from booking advances shows in Cash in hand on Home."
+            }
+        ]
+    },
+    {
         "version": "2.142.0",
         "date": "2026-12-28",
         "headline": "Home shows your money first",

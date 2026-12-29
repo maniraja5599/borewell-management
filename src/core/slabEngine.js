@@ -136,15 +136,17 @@ export function calculateRepairBoreSlabs(rates, oldBoreDepth, totalDepth, baseRa
     const slabDetails = [];
     let totalCost = 0;
 
-    const validOldDepth = Math.min(oldBoreDepth, totalDepth);
+    // Only the old bore cleaned, nothing drilled deeper: the whole old depth is charged (as computeBillTotals says it).
+    const validOldDepth = totalDepth > 0 ? Math.min(oldBoreDepth, totalDepth) : oldBoreDepth;
     if (validOldDepth > 0) {
-        const flushCost = validOldDepth * rates.oldBoreRate;
+        const flushRate = rates.oldBoreRate || 40;
+        const flushCost = validOldDepth * flushRate;
         totalCost += flushCost;
         slabDetails.push({
             slabIndex: -1,
             range: `001–${validOldDepth} ft (Flush)`,
             depth: validOldDepth,
-            rate: rates.oldBoreRate,
+            rate: flushRate,
             cost: flushCost
         });
     }

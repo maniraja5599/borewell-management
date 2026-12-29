@@ -58,11 +58,12 @@ function face(name, tone, photo) {
 export function cashCard(app, d, st, redraw) {
     if (!isOwnerOrLocal() || !can('expenses')) return null;
     const meNow = currentUser() || LOCAL_HOLDER;
-    const hs = holders(d.cash, d.bills, null).filter((h) => h.balance !== 0 || h.pendingCount || h.id === meNow.id);
+    const bills = d.pre?.length ? [...d.bills, ...d.pre] : d.bills; // advances of bookings are cash in hand too
+    const hs = holders(d.cash, bills, null).filter((h) => h.balance !== 0 || h.pendingCount || h.id === meNow.id);
     if (!hs.length) return null;
     const total = hs.reduce((s, h) => s + h.balance, 0);
     const waiting = pendingHandovers(d.cash);
-    const facts = holderFacts(d.cash, d.bills);
+    const facts = holderFacts(d.cash, bills);
     const today = todayYmd();
     // A manager on each of 12 rigs: me and the most cash first, the others behind one line.
     const sorted = [...hs.filter((h) => h.id === meNow.id), ...hs.filter((h) => h.id !== meNow.id)];
@@ -106,7 +107,7 @@ export function cashCard(app, d, st, redraw) {
 /** A manager (or office person without the company's cash): the cash in their own hand. */
 export function myCashCard(app, d) {
     if (isReceiver() || isViewer() || !can('expenses')) return null;
-    const c = cashMonth(d.cash, d.bills, me().id, thisMonth());
+    const c = cashMonth(d.cash, d.pre?.length ? [...d.bills, ...d.pre] : d.bills, me().id, thisMonth());
     const line = (text, v, sign) => (v ? el('div', { class: 'hm-cash-l' }, [el('span', { text }), el('b', { text: `${(v < 0) === (sign === '+') ? '−' : '+'} ${inr(Math.abs(v))}` })]) : null);
     return el('section', { class: 'hm-card hm-cash', 'aria-label': 'Cash with me' }, [
         el('button', { type: 'button', class: 'hm-cash-top', onclick: () => openCash(app) }, [el('small', { text: 'Cash with me' }), el('strong', { class: c.balance < 0 ? 'is-red' : '', text: inr(c.balance) })]), wallet(),

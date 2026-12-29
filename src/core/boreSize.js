@@ -1,6 +1,8 @@
 // 4.75" bores (owner, 23 Dec 2026): a small rig drilling inside / beside a well has its own rates.
 // Choosing 4.75" on New Bill brings its rate card: ₹130 till 200 ft, then +10, +20, +50, +100 for
 // each 100 ft till 600 ft; bata ₹1,000; 5" casing ₹300, 7" casing ₹400.
+import { savedBores } from './bores.js';
+
 export const SMALL_DIA = '4.75"';
 export const SMALL_CARD_ID = 'rp_475';
 export const PVC5_NAME = '5" Casing Pipe';
@@ -86,7 +88,7 @@ export function firstSmallCard({ rates, bills = [], sample }) {
     if (last && !isSampleLadder(rates?.slabRates, sample)) return null;
     const card = smallCard(rates, SMALL_BASE);
     const base = Number(last?.snapshot.baseDrillingRate) || 0;
-    const bata = Number(last?.snapshot.boreBataCost) || 0;
+    const bata = Number(savedBores(last?.snapshot).find((b) => Number(b.bata) > 0)?.bata ?? last?.snapshot.boreBataCost) || 0; // several bores: the bill's bata is all of them together
     // 90 and 2,000 are the app's own first numbers, not a price the company chose.
     if (base > 0 && base !== sample[0].defaultRate) return { ...card, rates: { ...card.rates, baseDrillingRate: base, slabRates: smallSlabs(base), boreBataRate: bata > 0 && bata !== 2000 ? bata : SMALL_BATA } };
     return card;

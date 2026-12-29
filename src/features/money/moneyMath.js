@@ -60,6 +60,7 @@ const cashIn = (e, rig) => rig === null || ((e.rigId || null) === rig && e.categ
 
 /**
  * Payments received on the days `on(day)` accepts, on the bills of this rig (date of the payment; old bills: bill day).
+ * The commission an agent kept settles the bill, but no money came to us: not in here (server: drillrig.company_today).
  * `pre` in the sums below = advances of bookings that have no bill yet (bookings/bookingMath.js openMoney): money got, nothing else.
  */
 export function gotIn(bills, on, rig = null, defaultRig = null) {
@@ -68,6 +69,7 @@ export function gotIn(bills, on, rig = null, defaultRig = null) {
         if (!billIn(b, rig, defaultRig)) continue;
         if (Array.isArray(b.payments)) {
             for (const p of b.payments) {
+                if (p?.agentCommission) continue;
                 const day = String(p?.date || '').slice(0, 10) || billDay(b);
                 if (on(day)) got += Number(p?.amount) || 0;
             }

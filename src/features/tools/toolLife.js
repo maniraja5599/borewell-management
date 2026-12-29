@@ -66,8 +66,11 @@ export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig, f
         if (from && day < from) continue;
         const segs = b.work && !isHired(b) ? boreSegments(b) : [];
         const picked = { bit: pickedFeet(segs, 'bit', b.snapshot), hammer: pickedFeet(segs, 'hammer', b.snapshot) };
+        // The casing hammer has its own box: when only that one was picked, the others count as before.
+        const ob = b.work?.obHammerId;
+        const ob9 = ob && list.some((t) => t.id === ob && t.size === '9');
         for (const t of list) {
-            const p = t.tool === 'hammer' && t.size === '9' ? null : picked[t.tool];
+            const p = t.tool !== 'hammer' ? picked[t.tool] : t.size === '9' ? (ob9 ? picked.hammer : null) : b.work?.hammerId || t.id === ob ? picked.hammer : null;
             if (p) { // also when the bore was before the day it was entered in the app
                 if (p[t.id]?.feet > 0 && day <= endOf(t) && !awayThen(t, day) && sameRig(b, t)) { out[t.id].feet += p[t.id].feet; out[t.id].bores += p[t.id].bores; }
                 continue;

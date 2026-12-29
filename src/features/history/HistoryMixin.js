@@ -170,9 +170,16 @@ export class HistoryMixin {
                 // The "Advance Paid" box only sets the bill's single advance. With other payments it
                 // is locked (updateAdvanceFieldLock) and the payments stay exactly as they are.
                 const advTyped = Math.round(snapCopy.advancePaidAmount || 0);
-                if (existingPayments.length === 0 && advTyped > 0) {
+                // The payments may have changed on another phone while the bill was open here: a box nobody touched
+                // changes nothing, and an advance typed here stands beside the one that arrived (28 Dec 2026).
+                const open = this.openPays?.id === existingItem.id ? this.openPays : null;
+                const untouched = open && advTyped === open.adv && (snapCopy.advancePaidBy || 'cash') === open.by;
+                const arrived = open && existingPayments.length === 1 && !open.ids.includes(existingPayments[0].id) && !untouched && advTyped > 0;
+                if (untouched && (existingPayments.length || open.ids.length)) {
+                    // nothing to do
+                } else if ((existingPayments.length === 0 && advTyped > 0) || arrived) {
                     // A removed advance keeps its id on the "removed" list (sync): a new one needs a new id.
-                    const advId = removedPaymentIds.includes('adv_' + existingItem.id)
+                    const advId = arrived || removedPaymentIds.includes('adv_' + existingItem.id)
                         ? `adv_${existingItem.id}_${Date.now()}` : 'adv_' + existingItem.id;
                     const me = currentUser();
                     existingPayments.push({
@@ -229,6 +236,7 @@ export class HistoryMixin {
                 const overpaid = this.getBillOverpaidAmount(this.history[idx]);
                 this.saveToStorage(STORAGE_KEYS.history, this.history, []); // replaced, not edited in place
                 billed();
+                this.rememberOpenPays(this.history[idx]);
                 this.isBillPreviewOpen = true;
                 this.isBillSavedAndReadyToShare = true;
                 if (postSaveBannerTitle) {
@@ -308,6 +316,7 @@ export class HistoryMixin {
         this.saveToStorage(STORAGE_KEYS.brand, this.brand);
 
         this.loadedHistoryBillId = record.id;
+        this.rememberOpenPays(record);
         this.isSavedBillReadOnly = false;
         this.isBillPreviewOpen = true;
         this.isBillSavedAndReadyToShare = true;
@@ -805,6 +814,14 @@ export class HistoryMixin {
         });
     }
 
+    /** What the Advance box of the bill on screen started with (saveCurrentBillToHistory). */
+    rememberOpenPays(item) {
+        this.openPays = {
+            id: item.id, ids: (Array.isArray(item.payments) ? item.payments : []).map((p) => p?.id),
+            adv: Math.round(item.snapshot?.advancePaidAmount || 0), by: advancePaidByOf(item) || 'cash'
+        };
+    }
+
     loadBillFromHistory(id, viewOnly = true, switchAndScroll = true) {
         const item = this.history.find(h => h.id === id);
         if (!item) return;
@@ -814,6 +831,7 @@ export class HistoryMixin {
         if (!this.loadedHistoryBillId) this.state.diaBeforeSaved = this.state.boreDia; // the next new bill keeps its own size
         this.useSavedBillRates(s);
         this.loadedHistoryBillId = item.id;
+        this.rememberOpenPays(item);
         this.isSavedBillReadOnly = Boolean(viewOnly);
         this.state = {
             ...this.state,

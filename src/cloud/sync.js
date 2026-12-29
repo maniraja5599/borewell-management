@@ -383,12 +383,13 @@ export function cleanPulledRows(rows) {
 }
 
 /** Say which bills/customers were edited on two phones at once (this phone's copy is kept). */
-export function describeConflicts(keys, index) {
+export function describeConflicts(keys, index, theirs = false) {
     const names = keys.slice(0, 3).map((key) => {
         const d = index.get(key)?.data || {};
         return key.startsWith('bill:') ? `#${d.billNo || key.slice(5)}` : (d.name || 'a customer');
     });
     const more = keys.length > 3 ? ` +${keys.length - 3} more` : '';
+    if (theirs) return `⚠️ ${names.join(', ')}${more} was changed later on another phone. That one was kept. Please check.`;
     return `⚠️ ${names.join(', ')}${more} also changed on another phone — this phone's version was kept. Please check.`;
 }
 
@@ -488,8 +489,10 @@ async function syncOnce() {
     const plan = planPull(rows, before, st.hashes, { firstSync, defaults, cloudWinsSettings: role !== 'owner' });
     if (plan.conflicts?.length) {
         const merged = new Set(plan.apply.filter((x) => x.merged).map((x) => x.key));
-        const plain = plan.conflicts.filter((k) => !merged.has(k));
+        const newer = plan.newer.filter((k) => !merged.has(k));
+        const plain = plan.conflicts.filter((k) => !merged.has(k) && !newer.includes(k));
         if (plain.length) notifyConflicts(app, plain, before);
+        else if (newer.length) try { app.showToast?.(describeConflicts(newer, before, true)); } catch { /* ignore */ }
         if (merged.size) {
             const names = [...merged].slice(0, 3).map((k) => `#${before.get(k)?.data?.billNo || k.slice(5)}`).join(', ');
             try { app.showToast?.(`💰 ${names} was also paid on another phone — both payments are kept. Please check the bill.`); } catch { /* ignore */ }
@@ -691,9 +694,10 @@ export function checkPhoneOwner(app, account) {
     const local = readLocal();
     const bills = Array.isArray(local.history) ? local.history.length : 0;
     const customers = Array.isArray(local.customers) ? local.customers.length : 0;
+    const other = LIST_NAMES.some((name) => Array.isArray(local[name]) && local[name].length); // staff, cash, stock … alone count too
     const defaults = { brand: app.defaultBrand, rates: app.defaultRates, waFormat: app.defaultWaFormat };
     const realBrand = !isDefaultSetting('brand', local.settings.brand, defaults);
-    if (!bills && !customers && !realBrand) return null;
+    if (!other && !realBrand) return null;
     let unsynced = 0;
     try {
         storage.verifyNow();

@@ -147,14 +147,16 @@ export function holdMassDeletes(rows, index, hashes, { min = 20, allowWipe = [] 
  * - otherwise                          → take the cloud version
  * With `firstSync` the cloud always wins for anything it has (a new phone must not
  * push its default settings over the company's real ones).
- * Returns { apply: [{ kind, id, data, deleted, key, hash }], keepLocal: n, synced: { key: hash }, conflicts: [key] }
+ * Returns { apply: [{ kind, id, data, deleted, key, hash }], keepLocal: n, synced: { key: hash }, conflicts: [key], newer: [key] }
  * `conflicts` = records changed on BOTH this phone and another phone since the last sync.
+ * `newer` = the ones of them where the other phone's later change was taken.
  */
 export function planPull(rows, index, hashes, { firstSync = false, defaults = null, cloudWinsSettings = false } = {}) {
     const apply = [];
     const synced = {};
     let keepLocal = 0;
     const conflicts = [];
+    const newer = [];
     for (const row of rows) {
         const key = recordKey(row.kind, row.id);
         const remoteHash = row.deleted ? null : hashData(row.data);
@@ -183,18 +185,38 @@ export function planPull(rows, index, hashes, { firstSync = false, defaults = nu
             // Both sides changed since the last sync: the phone's copy wins (it is uploaded next),
             // so tell the user instead of silently dropping the other phone's edit.
             if (remoteHash !== knownHash && row.kind !== 'setting') conflicts.push(key);
-            // A bill paid on two phones at once (owner + manager): money must never be lost, so the
-            // other phone's payments are added to this phone's copy (which is then uploaded).
+            // A bill paid on two phones at once (owner + manager): money must never be lost, so the payments of both
+            // are kept (and uploaded). An agent's money entries and a booking's advances the same way.
             const mine = index.get(key)?.data;
-            // An agent's money entries (commission paid, advances) are merged the same way.
-            const merged = ['bill', 'agent', 'booking'].includes(row.kind) && !row.deleted && mine ? mergeBillPayments(mine, row.data) : null;
-            if (merged) apply.push({ kind: row.kind, id: row.id, data: merged, deleted: false, key, hash: hashData(merged), merged: true });
+            const two = remoteHash !== knownHash && ['bill', 'agent', 'booking'].includes(row.kind) && !row.deleted && mine ? mergeTwoCopies(mine, row.data) : null;
+            if (two?.theirs) newer.push(key);
+            if (two?.add) apply.push({ kind: row.kind, id: row.id, data: two.data, deleted: false, key, hash: hashData(two.data), merged: true });
+            else if (two) { // nothing of this phone is left to send
+                apply.push({ kind: row.kind, id: row.id, data: row.data, deleted: false, key, hash: remoteHash });
+                synced[key] = remoteHash;
+                keepLocal--;
+            }
             continue;
         }
         apply.push({ kind: row.kind, id: row.id, data: row.data, deleted: !!row.deleted, key, hash: remoteHash });
         synced[key] = remoteHash;
     }
-    return { apply, keepLocal, synced, conflicts };
+    return { apply, keepLocal, synced, conflicts, newer };
+}
+
+/**
+ * A bill, booking or agent changed on two phones. Taking a payment does not touch `updatedAt`, so the copy whose
+ * details were changed last gives the details, and the payments of both are kept (28 Dec 2026: before, a payment taken
+ * without internet put the old bill back over a change made on another phone).
+ * Returns { data, add } (add = there is something to upload), or null = this phone's copy stays as it is.
+ */
+export function mergeTwoCopies(mine, theirs) {
+    if (String(theirs?.updatedAt || '') > String(mine?.updatedAt || '')) {
+        const both = mergeBillPayments(theirs, mine);
+        return { data: both || theirs, add: Boolean(both), theirs: true };
+    }
+    const both = mergeBillPayments(mine, theirs);
+    return both ? { data: both, add: true } : null;
 }
 
 /**

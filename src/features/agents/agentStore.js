@@ -80,7 +80,7 @@ export function addAgentPayment(agentId, entry) {
         ...(me ? { by: { id: me.id, name: me.name || '' } } : {})
     };
     if (!pay.amount) return null;
-    const a = { ...list[idx], payments: [...(Array.isArray(list[idx].payments) ? list[idx].payments : []), pay], updatedAt: pay.createdAt };
+    const a = { ...list[idx], payments: [...(Array.isArray(list[idx].payments) ? list[idx].payments : []), pay] }; // updatedAt = the details only (cloud/syncPlan.js mergeTwoCopies)
     list[idx] = a;
     saveAll(list, [a.id]);
     return pay;
@@ -93,6 +93,6 @@ export function removeAgentPayment(agentId, payId) {
     if (idx < 0) return;
     const a = list[idx];
     const removed = [...new Set([...(Array.isArray(a.removedPaymentIds) ? a.removedPaymentIds : []), payId])];
-    list[idx] = { ...a, payments: (a.payments || []).filter((p) => p.id !== payId), removedPaymentIds: removed, updatedAt: new Date().toISOString() };
+    list[idx] = { ...a, payments: (a.payments || []).filter((p) => p.id !== payId), removedPaymentIds: removed };
     saveAll(list, [a.id]);
 }

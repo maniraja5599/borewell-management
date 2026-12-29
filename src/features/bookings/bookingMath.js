@@ -86,10 +86,10 @@ export function withAdvance(b, input, { by = null, payId = '', today, now = new 
     const payments = payId ? list.map((p) => (p.id === payId ? { ...p, ...same, editedAt: at } : p))
         : [...list, { id: newId('adv', now.getTime()), ...same, note: 'Advance on booking', isAdvance: true, createdAt: at }];
     payments.sort((x, y) => String(x.date).localeCompare(String(y.date)) || String(x.createdAt || '').localeCompare(String(y.createdAt || '')));
-    return { booking: { ...b, payments, updatedAt: at } };
+    return { booking: { ...b, payments } }; // updatedAt = the details only (cloud/syncPlan.js mergeTwoCopies)
 }
-export function withoutAdvance(b, payId, now = new Date()) {
-    return { ...b, payments: paysOf(b).filter((p) => p.id !== payId), removedPaymentIds: [...new Set([...(b.removedPaymentIds || []), payId])], updatedAt: now.toISOString() };
+export function withoutAdvance(b, payId) {
+    return { ...b, payments: paysOf(b).filter((p) => p.id !== payId), removedPaymentIds: [...new Set([...(b.removedPaymentIds || []), payId])] };
 }
 
 /** Cancel. money: '' (no advance), 'back' (given back today) or 'keep' (for their next booking). */
