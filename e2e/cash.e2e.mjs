@@ -94,8 +94,9 @@ await step('A3 picture first, then amount, UPI, note, Save', async () => {
     await keys('⌫ ⌫');
 });
 
-await step('A4 Diesel picture opens the one diesel form; totals split Diesel / Other', async () => {
+await step('A4 Diesel, More opens the one diesel form; totals split Diesel / Other', async () => {
     await pic('Diesel');
+    await app(() => document.querySelector('.ex-dmore').click()); await wait(350);
     await typeInto('dfLitn', '50');
     await typeInto('dfRaten', '92.5');
     const total = await app(() => document.querySelector('.df-total .sh-total-m strong')?.textContent || '');
@@ -104,11 +105,71 @@ await step('A4 Diesel picture opens the one diesel form; totals split Diesel / O
     await app(() => document.querySelector('.df-save').click());
     await wait(500);
     const l = await line(); const m = await mini();
-    check('A4 50 L × ₹92.50 = ₹4,625; Spent ₹7,125; Diesel ₹4,625, Other ₹2,500', total === '₹4,625' && /₹4,625 saved$/.test(l) && (await big())[0] === '₹7,125' && m[0] === 'Diesel ₹4,625' && m[2] === 'Other ₹2,500', { total, l, m, big: await big() });
+    check('A4 50 L × ₹92.50 = ₹4,625; Spent ₹7,125; Diesel ₹4,625, Other ₹2,500', total === '₹4,625' && /₹4,625 saved Undo$/.test(l) && (await big())[0] === '₹7,125' && m[0] === 'Diesel ₹4,625' && m[2] === 'Other ₹2,500', { total, l, m, big: await big() });
     await pic('Diesel');
-    const opts = await app(() => [...document.querySelectorAll('.df .sh-chip')].map((o) => o.textContent.trim()));
-    await closeTop();
+    const opts = await app(() => [...document.querySelectorAll('.ex-bunks .ex-ch')].map((o) => o.textContent.trim()));
     check('A4b the next diesel suggests the old bunk name', opts.includes('IOC Mohanur'), opts);
+    await app(() => document.querySelector('.ex-other').click()); await wait(100);
+});
+
+const dz = () => app(() => ({ amt: document.querySelector('.ex-amt').textContent, lit: document.querySelector('[data-f=lit] b').textContent, rate: document.querySelector('[data-f=rate] b').textContent, tip: document.querySelector('.ex-tip').textContent, on: document.querySelector('.is-exadd').classList.contains('is-diesel'), save: document.querySelector('.ex-done').innerText.trim(), off: document.querySelector('.ex-done').disabled }));
+const tapF = (k) => app((k) => document.querySelector(`.ex-f[data-f=${k}]`).click(), k);
+await step('A4c diesel on the same page: the amount stays, litres and rate follow each other', async () => {
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    await keys('3000'); await pic('Diesel'); await wait(600);
+    const a = await dz();
+    check('A4c1 ₹3,000 is still there; the litres come from the rate of last time', a.on && a.amt === '₹3,000' && a.lit === '32.43' && a.rate === '₹92.50' && /Save diesel, ₹3,000/.test(a.save) && !a.off, a);
+    await p.screenshot({ path: `${OUT}/diesel-same-page.png` });
+    await keys('32'); await wait(150);
+    const mid = await dz(); await wait(400);
+    const lit = await app(() => document.querySelector('[data-f=rate]').classList.contains('is-hit')); await wait(700);
+    const b = await dz();
+    check('A4c2 type 32 litres: the rate changes by itself, lights up, amount stays', mid.rate === '₹92.50' && lit && b.rate === '₹93.75' && b.lit === '32' && b.amt === '₹3,000', { mid, lit, b });
+    await keys('⌫ ⌫'); await keys('20'); await wait(1000);
+    const c = await dz();
+    check('A4c3 20 litres for ₹3,000: asks if the litres are right', c.rate === '₹150.00' && /₹57.50 more for a litre than last time/.test(c.tip), c);
+    await tapF('rate'); await keys('92'); await keys('.'); await keys('5'); await wait(1000);
+    const d = await dz();
+    check('A4c4 type the rate (the 00 key is the point): the litres change', d.rate === '₹92.5' && d.lit === '32.43' && d.amt === '₹3,000', d);
+    await app(() => document.querySelector('.ex-other').click()); await wait(80);
+    const back = await app(() => ({ amt: document.querySelector('.ex-amt').textContent, grid: getComputedStyle(document.querySelector('.is-exadd .ex-grid')).display, key: document.querySelectorAll('.is-exadd .ap-key')[9].textContent }));
+    check('A4c5 Other picture: the pictures are back, ₹3,000 too', back.amt === '₹3,000' && back.grid === 'grid' && back.key === '00', back);
+    await clickText('UPI'); await pic('Diesel'); await wait(600);
+    await app(() => document.querySelector('.ex-dmore').click()); await wait(350);
+    const f = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { lit: s.querySelector('[id^=dfLit]').value, rate: s.querySelector('[id^=dfRate]').value, pay: s.querySelector('.sh-total-m strong').textContent, how: [...s.querySelectorAll('.sh-chip.is-dark')].map((x) => x.textContent.trim()) }; });
+    await typeInto('dfDiscn', '1.5');
+    const g = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { lit: s.querySelector('[id^=dfLit]').value, pay: s.querySelector('.sh-total-m strong').textContent }; });
+    check('A4c6 More: the full form has everything; a discount changes the litres, never the ₹3,000', f.lit === '32.43' && f.rate === '92.50' && f.pay === '₹3,000' && f.how.includes('UPI') && f.how.includes('IOC Mohanur') && g.lit === '32.97' && g.pay === '₹3,000', { f, g });
+    await closeTop();
+    await keys('32'); await wait(700);
+    const pr = await popupProblems('diesel'); check('A4c7 nothing lies on top of anything', !pr.length && await noSideScroll(), pr);
+    await app(() => { const b = document.querySelector('.ex-done'); b.click(); b.click(); }); await wait(500);
+    const all = await cash(); const e = all[0];
+    check('A4c8 saved once, exactly ₹3,000, 32 L, UPI; the panel is still open for the next one', all.filter((x) => x.type === 'diesel').length === 2 && e.amount === 3000 && e.litres === 32 && e.rate === 93.75 && e.paidBy === 'upi' && !(await dz()).on, { e, n: all.length });
+    await clickText('Undo'); await wait(200);
+    check('A4c9 Undo takes the diesel back', (await cash()).filter((x) => x.type === 'diesel').length === 1);
+    await pic('Diesel'); await tapF('lit'); await keys('10'); await wait(1100);
+    const n = await dz();
+    check('A4c10 no amount typed: litres × rate gives it', n.amt === '₹925' && n.lit === '10' && n.rate === '₹92.50', n);
+    await app(() => document.querySelector('.ex-sum').click()); await keys('500'); await wait(1100);
+    const h = await dz();
+    check('A4c11 then an amount by hand: it stays and the rate follows the litres typed', h.amt === '₹500' && h.lit === '10' && h.rate === '₹50.00', h);
+    await app(() => document.querySelector('.ex-other').click()); await keys('⌫ ⌫ ⌫');
+    await clickText('Cash');
+});
+
+await step('A5a money for staff: amount, UPI, date and note go along, and stay when Wages or another person is tapped', async () => {
+    await app(() => { const a = window.boreBillApp; a.saveToStorage('borebill_workers', ['Kumar', 'Selvam'].map((name, i) => ({ id: `w${i}`, code: `W0${i + 1}`, name, role: 'helper', status: 'active', rigId: null, wageType: 'day', rate: 700, createdAt: '2026-12-01T06:00:00Z' }))); });
+    await keys('1500'); await clickText('UPI'); await app(() => { document.getElementById('exNote').value = 'Bus fare'; });
+    await pic('Staff');
+    const who = (n) => app((n) => [...document.querySelectorAll('.smp-p')].find((b) => b.textContent.includes(n)).click(), n);
+    const now = () => app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return [s.querySelector('[id^=atAmt]')?.value, s.querySelector('[id^=atPaid], [name^=atPaid]:checked')?.value, s.querySelector('[id^=atNote]')?.value].join('|'); });
+    await who('Kumar'); await wait(100); const a = await now();
+    await app(() => { const i = document.querySelector('.tt-sheet [id^=atAmt]'); i.value = '1800'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await clickText('Wages'); await wait(100); await who('Selvam'); await wait(100); const b = await now();
+    check('A5a kept', a === '1500|upi|Bus fare' && b === '1800|upi|Bus fare', { a, b });
+    await closeTop(); await keys('⌫ ⌫ ⌫ ⌫'); await clickText('Cash');
+    await app(() => { document.getElementById('exNote').value = ''; window.boreBillApp.saveToStorage('borebill_workers', []); });
 });
 
 await step('A5 Staff asks Who? (no staff yet → Add staff), Advance or Wages', async () => {
@@ -151,7 +212,7 @@ await step('A7 More: search, a new name with its picture, a person', async () =>
     await app(() => [...document.querySelectorAll('.is-names .ex-wide')].find((b) => /^Save/.test(b.textContent.trim())).click()); await wait(520);
     const e = (await cash()).find((x) => /Zumba/.test(x.categoryLabel || ''));
     const list = await app(() => JSON.parse(JSON.stringify(window.boreBillApp.brand.expenseCategories || [])));
-    check('A7f new name: no picture yet → tap one → saved with the ₹700, and kept in the company list; typed text stays text', /No picture yet/.test(fresh) && e?.amount === 700 && e.ic === 'x-rope' && list.some((c) => /Zumba/.test(c.label) && c.ic === 'x-rope') && await app(() => !document.querySelector('.ex-t b, .is-exadd b')), { e, list });
+    check('A7f new name: no picture yet → tap one → saved with the ₹700, and kept in the company list; typed text stays text', /No picture yet/.test(fresh) && e?.amount === 700 && e.ic === 'x-rope' && list.some((c) => /Zumba/.test(c.label) && c.ic === 'x-rope') && await app(() => !document.querySelector('.ex-t b, .ex-line-top b, .ex-top b')), { e, list });
     await closeTop();
     const row = await app(() => { const r = [...document.querySelectorAll('#tab-expenses .tt-item')].find((x) => /Zumba/.test(x.innerText)); return { svg: !!r?.querySelector('.ex-pic svg'), t: r?.innerText }; });
     check('A7g its picture shows in the day list', row.svg, row);

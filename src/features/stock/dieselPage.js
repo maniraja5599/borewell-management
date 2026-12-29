@@ -16,12 +16,11 @@ import { shortDate } from '../tools/toolsMath.js';
 import { billRigId } from '../team/rigFilter.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { slot3d } from '../../ui/icons3d.js';
-import { typeOf } from '../units/unitMath.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { dieselMonth, dieselByRig, dieselByVehicle } from './stockHubMath.js';
 import { tankRows } from './dieselUI.js';
-import { vehLabel, vehArt, dieselEditor } from './dieselForm.js';
+import { vehKind, vehLabel, vehArt, dieselEditor } from './dieselForm.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -94,7 +93,7 @@ export function openDieselPage(app, { rigId: startRig = null } = {}) {
             const max = Math.max(0, ...rows.map((x) => x.litres));
             return rows.map((x) => {
                 const v = vehicles.find((k) => k.id === x.vehicleId);
-                return barRow('div', vehArt(v, 'dp-em'), v ? typeOf(v, vehicles).label.replace(' vehicle', ' lorry') : 'Not marked', v ? v.number || v.name || '' : 'No vehicle was chosen for it', x, max);
+                return barRow('div', vehArt(v, 'dp-em'), v ? vehKind(v, vehicles) : 'Not marked', v ? v.number || '' : 'No vehicle was chosen for it', x, max);
             });
         };
         const lab = (t) => el('div', { class: 'sh-lab', text: t });

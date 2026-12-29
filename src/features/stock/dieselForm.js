@@ -4,6 +4,8 @@
 //   Litres · Rate · Discount per litre (optional) → "You pay" (only that goes to Expenses, 3-A)
 //   More than the tank can take → red box: "Make it N L" / "Change tank size" / "Litres are right"
 //   Bunk · Paid by · Date · Note
+// start: what was typed already (Add expense, More): { total, litres, rate, disc, paidBy, date, note, bunk, vehicleId }.
+//   total = the amount typed by hand: it stays, litres and rate follow each other.
 // withSource: "From a bunk / From a vehicle" (Cash only: diesel taken from a vehicle, no cost).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { currentUser, visibleRigs } from '../../cloud/access.js';
@@ -19,7 +21,7 @@ import { bunksNow } from '../dealers/dealerStore.js';
 import { readVehicles, unitRigs, openVehicleEditor } from '../units/unitsUI.js';
 import { typeOf } from '../units/unitMath.js';
 import { tankRates } from './dieselRate.js';
-import { fillable, tankLevel, tankRoom, boresOf, dieselBill } from './dieselMath.js';
+import { fillable, tankLevel, tankRoom, boresOf, dieselBill, dieselFollow, sameBill } from './dieselMath.js';
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const rs2 = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -44,20 +46,41 @@ export function rigVehicles(rigId) {
 export const vehicleBores = (app, v) => boresOf(app?.history || [], {
     rigId: multiRig() ? vehicleRig(v.rigId) : null, rigOf: billRigId, on: v.rigLog?.length ? (rig, day) => wasOnRig(v, rig, day) : null
 });
-export const vehLabel = (v, list = readVehicles()) => `${typeOf(v, list).label.replace(' vehicle', ' lorry')}${v.number ? ` · ${v.number.replace(/\s+/g, '').slice(-4)}` : v.name ? ` · ${v.name}` : ''}`;
+// Short names (owner, 29 Dec 2026): the rig and what it is, "Rig 1" / "Compressor". The full name of a machine is only
+// in Rigs & vehicles. Two of the same kind on one rig: the last 4 of the number (or the name) tells them apart.
+const KIND = { rig: 'Lorry', support: 'Support lorry' };
+/** "Lorry", "Support lorry", "Compressor", "JCB"; low = in the middle of a sentence. */
+export function vehKind(v, list = readVehicles(), low = false) {
+    const own = String(v.type || '').startsWith('c_');
+    const kind = KIND[v.type] || typeOf(v, list).label;
+    const twin = list.some((x) => x && !x.unit && !x.deleted && x.id !== v.id && x.rigId === v.rigId && x.type === v.type);
+    const mark = !twin ? '' : v.number ? v.number.replace(/\s+/g, '').slice(-4) : String(v.name || '').slice(0, 14).trim();
+    return `${low && !own ? kind.toLowerCase() : kind}${mark ? ` ${mark}` : ''}`;
+}
+export const vehRig = (v) => unitRigs().find((r) => r.id === v.rigId)?.name || '';
+/** In a line of text: "Rig 1 compressor". */
+export const vehLabel = (v, list = readVehicles()) => (vehRig(v) ? `${vehRig(v)} ${vehKind(v, list, true)}` : vehKind(v, list));
+/** To choose one: picture, rig, what it is. */
+export const vehTile = (v, list, on, onclick) => el('button', { type: 'button', class: `sh-chip vh-tile${on ? ' is-dark' : ''}`, 'aria-pressed': String(on), 'data-veh': v.id, onclick }, [
+    vehArt(v, 'df-cem'), el('span', {}, [vehRig(v) ? el('b', { text: vehRig(v) }) : null, el('small', { text: vehKind(v, list) })].filter(Boolean))
+]);
 export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support' ? '🚛' : '⛽');
 /** The vehicle's mark: compressor, rig and support lorry have their own picture (rig colour, 23 Dec 2026), others an emoji. */
 export const vehArt = (v, cls) => ((v?.type === 'rig' || v?.type === 'support') && rigSlot(`${cls} is-art`, v.rigId, 26, v.type)) || (v?.type === 'compressor' && compSlot(`${cls} is-art`, v, 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
 
-export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, bunk: startBunk = '', onSaved, onCancel, say } = {}) {
-    const v = existing || {};
-    const vRig = existing ? existing.rigId : rigId;
+export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, bunk: startBunk = '', start = null, onSaved, onCancel, say } = {}) {
+    const old = existing?.type === 'diesel' ? existing : null; // a spare or tea changed into diesel: a new form, the same entry
+    const v = old || start || {};
+    const vRig = old ? old.rigId : rigId;
     // No rig in a company with rigs = an Office entry: it stays Office and goes into no tank.
     const office = !vRig && visibleRigs().length > 0;
     const vehiclesNow = () => (office ? [] : rigVehicles(vRig));
     let vehicles = vehiclesNow();
     const lastVeh = readCash().find((e) => e?.type === 'diesel' && e.vehicleId && vehicles.some((x) => x.id === e.vehicleId))?.vehicleId;
-    let vehicleId = existing ? (v.vehicleId || '') : (vehicles.some((x) => x.id === startVeh) ? startVeh : lastVeh || vehicles[0]?.id || '');
+    const wantVeh = start?.vehicleId || startVeh;
+    let vehicleId = old || start?.vehicleId === '' ? (v.vehicleId || '') : (vehicles.some((x) => x.id === wantVeh) ? wantVeh : lastVeh || vehicles[0]?.id || '');
+    const total = Number(start?.total) || 0; // typed by hand
+    let kept = 'rate'; // with a total: litres or rate, what was typed last
     let source = v.source || 'bunk';
     let paidBy = v.payLater ? 'later' : v.paidBy || 'cash';
     const bunksBefore = bunksNow(app); // last used first (Dealers who sell diesel)
@@ -67,7 +90,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     const lastRate = readCash().find((e) => e?.type === 'diesel' && Number(e.rate) > 0)?.rate || '';
     const uid = existing ? existing.id.slice(-6) : 'n';
     const litIn = input(`dfLit${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.5', placeholder: 'e.g. 100', value: v.litres ?? '' });
-    const rateIn = input(`dfRate${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: 'e.g. 94.50', value: existing ? (v.rate ?? '') : String(lastRate) });
+    const rateIn = input(`dfRate${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: 'e.g. 94.50', value: old ? (v.rate ?? '') : String(start?.rate || lastRate) });
     const discIn = input(`dfDisc${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: '0', value: v.disc ?? '' });
     const dateIn = input(`dfDate${uid}`, { type: 'date', value: v.date || todayYmd(), max: todayYmd() });
     const noteIn = input(`dfNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: v.note || '' });
@@ -96,6 +119,8 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         const r = source === 'vehicle' ? 0 : Number(rateIn.value) || 0;
         const d = source === 'vehicle' ? 0 : Math.max(0, Number(discIn.value) || 0);
         const b = dieselBill(l, r, d);
+        if (total && r > 0 && l > 0) b.pay = total;
+        else b.pay = sameBill(old, l, r, d) ?? b.pay;
         // tank line + warning
         const x = info();
         let blocked = false;
@@ -112,7 +137,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
                     el('strong', { text: '⚠ More than the tank can take' }),
                     el('small', { text: `${vehLabel(x.veh)} tank ${lit(tank.size)}${level !== null ? ` · about ${lit(level)} already in it` : ''} → room for ${lit(room.room)}. You typed ${lit(l)}.` }),
                     el('div', { class: 'df-warn-acts' }, [
-                        room.room > 0 ? btn(`Make it ${lit(room.room)}`, { kind: 'soft', cls: 'df-fix', onclick: () => { litIn.value = String(room.room); sure = false; update(); } }) : null,
+                        room.room > 0 ? btn(`Make it ${lit(room.room)}`, { kind: 'soft', cls: 'df-fix', onclick: () => { litIn.value = String(room.room); sure = false; kept = 'lit'; follow(); update(); } }) : null,
                         btn('Change tank size', { kind: 'soft', cls: 'df-size', onclick: () => openVehicleEditor(app, { rigId: x.veh.rigId, existing: x.veh, onDone: () => paint() }) })
                     ].filter(Boolean)),
                     el('button', { type: 'button', class: `sh-toggle df-sure${sure ? ' is-on' : ''}`, 'aria-pressed': String(sure), onclick: () => { sure = !sure; update(); } }, [
@@ -138,8 +163,14 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         saveBtn.disabled = blocked;
         saveBtn.querySelector('span:last-child')?.replaceChildren(document.createTextNode(r > 0 && l > 0 ? `${existing ? 'Save' : 'Save diesel'} · ${inr(b.pay)}` : (existing ? 'Save' : 'Save diesel')));
     }
-    litIn.oninput = () => { sure = false; update(); };
-    rateIn.oninput = discIn.oninput = update;
+    // The amount was typed in Add expense: it stays, the other box follows.
+    function follow() {
+        const x = total && source === 'bunk' ? dieselFollow({ amount: total, typed: true, litres: litIn.value, rate: rateIn.value, disc: discIn.value, kept }) : null;
+        if (x) (x.key === 'rate' ? rateIn : litIn).value = String(x.value);
+    }
+    litIn.oninput = () => { sure = false; kept = 'lit'; follow(); update(); };
+    rateIn.oninput = () => { sure = false; kept = 'rate'; follow(); update(); };
+    discIn.oninput = () => { follow(); update(); };
 
     function paint() {
         vehicles = vehiclesNow(); // a tank size changed from the warning shows at once
@@ -158,10 +189,11 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
             ]) : null,
             vehicles.length ? lab('INTO WHICH VEHICLE?') : null,
             vehicles.length ? el('div', { class: 'sh-chips is-wrap df-veh' }, [
-                ...vehicles.map((x) => { const c = chip('', vehicleId === x.id, () => { vehicleId = x.id; sure = false; paint(); }, { 'data-veh': x.id }); c.replaceChildren(vehArt(x, 'df-cem'), el('span', { text: vehLabel(x, list) })); return c; }),
+                ...vehicles.map((x) => vehTile(x, list, vehicleId === x.id, () => { vehicleId = x.id; sure = false; paint(); })),
                 chip('Other', !vehicleId, () => { vehicleId = ''; sure = false; paint(); })
             ]) : null,
             tankLine,
+            total && !isVeh ? el('p', { class: 'df-fixed', text: `The amount stays ${inr(total)}. Litres and rate follow each other.` }) : null,
             isVeh ? el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])])
                 : el('div', { class: 'df-two' }, [
                     el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])]),
@@ -190,8 +222,8 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     function doSave() {
         if (saveBtn.disabled) return;
         const res = makeEntry({
-            type: 'diesel', litres: litIn.value, rate: source === 'bunk' ? rateIn.value : '', disc: source === 'bunk' ? discIn.value : '', source, bunk: source === 'bunk' ? bunk : fromVeh,
-            paidBy, date: dateIn.value, note: noteIn.value, vehicleId: office ? '' : vehicleId, rigId: existing ? existing.rigId : rigId
+            type: 'diesel', litres: litIn.value, rate: source === 'bunk' ? rateIn.value : '', disc: source === 'bunk' ? discIn.value : '', total: total && source === 'bunk' ? total : null, source, bunk: source === 'bunk' ? bunk : fromVeh,
+            paidBy, date: dateIn.value, note: noteIn.value, vehicleId: office ? '' : vehicleId, rigId: old ? old.rigId : rigId
         }, { existing, me: currentUser() || LOCAL_HOLDER });
         if (res.error) { say?.(res.error); return; }
         const cur = readCash();
@@ -203,5 +235,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     }
 
     paint();
+    /** What is typed now: another rig or another tab builds the form again with it. */
+    root.typed = () => ({ ...(total ? { total } : {}), litres: litIn.value, rate: rateIn.value, disc: discIn.value, paidBy, payLater: paidBy === 'later', date: dateIn.value, note: noteIn.value, source, bunk: source === 'bunk' ? bunk : fromVeh, vehicleId });
     return root;
 }

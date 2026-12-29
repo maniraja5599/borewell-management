@@ -1,7 +1,7 @@
 // Stock → "Casing pipes 5"" (owner, 23 Dec 2026): the 5" pipe of 4.75" bores, in pipes like 7" and 10".
-// Never counted: one door, "Count pipes on the rig". Then Purchase, Count again, warn level, entries.
+// Never counted: one door, "Count pipes on the rig". Then Purchase, Adjust (adjustStock.js), warn level, entries.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, isOwnerOrLocal, visibleRigs, lockedText } from '../../cloud/access.js';
+import { can, currentUser, isOwnerOrLocal, visibleRigs, lockedText } from '../../cloud/access.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { el, btn, input, openSheet, countBox, rowIcons } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -9,6 +9,7 @@ import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { stockSettings, buyMarks } from './stockMath.js';
+import { adjustFive, byText, isUndone } from './adjustStock.js';
 import { ITEM_KINDS } from './otherStockMath.js';
 import { isMove } from './moveMath.js';
 import { moveName, askDeleteMove } from './moveStore.js';
@@ -37,27 +38,25 @@ export function openFivePipes(app, { rigId: startRig = null } = {}) {
         changed();
     };
 
-    function countForm(s) {
-        const first = !s.tracking;
-        const b = countBox('p5Count', { value: first ? 0 : Math.max(0, Math.floor(s.balance / pipeFt())), after, label: `${NAME5} pipes on the rig now` });
+    /** The first count. */
+    function countForm() {
+        const b = countBox('p5Count', { value: 0, after, label: `${NAME5} pipes on the rig now` });
         const go = (zero) => {
             const n = zero ? 0 : b.value();
-            if (first && !zero && !n) { sheet.say('Count the pipes on the rig (or tap "No pipes on the rig now").'); return; }
-            const res = first
-                ? makeFiveEntry({ kind: 'opening', pipes: n, pipeFt: pipeFt(), day: todayYmd(), rigId })
-                : makeFiveEntry({ kind: 'adjust', ft: Math.round((n * pipeFt() - s.balance) * 10) / 10, day: todayYmd(), rigId, note: 'Counted again' });
+            if (!zero && !n) { sheet.say('Count the pipes on the rig (or tap "No pipes on the rig now").'); return; }
+            const res = makeFiveEntry({ kind: 'opening', pipes: n, pipeFt: pipeFt(), day: todayYmd(), rigId });
             if (res.error) { sheet.say(res.error); return; }
-            put(res.entry, first ? `${n ? 'Pipes counted' : 'Pipes start at 0'}. Purchases add to it; final bills take out by themselves.` : `${pp(n)} now. The difference is saved.`);
+            put(res.entry, `${n ? 'Pipes counted' : 'Pipes start at 0'}. Purchases add to it; final bills take out by themselves.`);
         };
         return el('div', { class: 'tt-card oi-add' }, [
             el('div', { class: 'sh-lab', text: `${NAME5} PIPES ON THE RIG NOW` }), b.el,
-            el('small', { class: 'df-per', text: first ? 'Count them once. Purchases add to it and final bills take out by themselves.' : 'Type the real number. The difference is saved (cut, damaged, lost or found).' }),
+            el('small', { class: 'df-per', text: 'Count them once. Purchases add to it and final bills take out by themselves.' }),
             el('div', { class: 'df-acts' }, [
                 btn('Cancel', { onclick: () => { counting = false; sheet.say(''); render(); } }),
                 btn('Save the count', { kind: 'pri', ic: 'check', cls: 'p5-save', onclick: () => go(false) })
             ]),
-            first ? btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => go(true) }) : null
-        ].filter(Boolean));
+            btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => go(true) })
+        ]);
     }
 
     /** ✏️ an entry: saved over the same entry (same id). */
@@ -91,8 +90,8 @@ export function openFivePipes(app, { rigId: startRig = null } = {}) {
         const signed = isMove(e) || e.kind === 'adjust';
         const n = pipesOf(e, pipeFt());
         const plus = signed && e.qty > 0 ? '+' : '';
-        const kind = isMove(e) ? moveName(e) : e.kind === 'opening' ? 'Opening count' : e.kind === 'adjust' ? 'Count again' : ITEM_KINDS[e.kind] || e.kind;
-        const sub = [`${plus}${num(e.qty)} ft`, e.amount ? `${inr(e.amount)}${e.payLater ? ' · pay later' : ''}` : '', e.dealer || '', e.billNo ? `Bill no. ${e.billNo}` : '', e.note && e.note !== 'Counted again' ? e.note : ''].filter(Boolean).join(' · ');
+        const kind = isMove(e) ? moveName(e) : e.kind === 'opening' ? 'Opening count' : e.fix ? 'Adjusted' : e.kind === 'adjust' ? 'Count again' : ITEM_KINDS[e.kind] || e.kind;
+        const sub = [`${plus}${num(e.qty)} ft`, e.amount ? `${inr(e.amount)}${e.payLater ? ' · pay later' : ''}` : '', e.dealer || '', e.billNo ? `Bill no. ${e.billNo}` : '', e.note && e.note !== 'Counted again' ? e.note : '', byText(e, currentUser()?.id)].filter(Boolean).join(' · ');
         return [el('div', { class: 'dp-fill' }, [
             el('span', { class: 'dp-tx' }, [el('strong', { text: `${kind} · ${shortDate(e.day)}` }), el('small', { text: sub })]),
             el('span', { class: 'dp-amt' }, [el('b', { text: `${plus}${pp(n)}` })]),
@@ -122,6 +121,7 @@ export function openFivePipes(app, { rigId: startRig = null } = {}) {
 
     function render() {
         const s = fiveStock({ entries: read(), bills: app.history || [], rigId, rigOf: billRigId });
+        const rows = s.entries.filter((e) => !isUndone(e));
         const limit = lowFive(app.brand?.stockItemLow);
         const w = fiveIsLow(s, limit);
         const left = Math.floor(Math.max(0, s.balance) / pipeFt());
@@ -134,15 +134,15 @@ export function openFivePipes(app, { rigId: startRig = null } = {}) {
                 el('small', { text: s.tracking ? `${num(s.balance)} ft · came in ${num(s.in)} ft · used ${num(s.used)} ft (from ${shortDate(s.since)})` : 'For 4.75" bores. Count the pipes on the rig once.' })
             ])]),
             w ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: w.negative ? `Bills used ${num(-w.balance)} ft more than you have. Add the purchase or count again.` : `5" is low: ${num(w.balance)} ft left (alert at ${num(limit)} ft).` })]) : null,
-            counting ? countForm(s) : null,
+            counting && !s.tracking ? countForm() : null,
             !counting && !s.tracking ? btn('Count pipes on the rig', { kind: 'pri', ic: 'cylinder', cls: 'tt-wide ps-count', onclick: () => { counting = true; sheet.say(''); render(); } }) : null,
-            !counting && s.tracking ? el('div', { class: 'ps-acts is-change' }, [
+            s.tracking ? el('div', { class: 'ps-acts is-change' }, [
                 act('Purchase', 'shopping-cart', 'Bought new pipes', true, () => app.openPurchase?.({ rigId, tab: 'pipes', size: 'pvc5' })),
-                act('Count again', 'cylinder', 'You counted the pipes on the rig', false, () => { counting = true; sheet.say(''); render(); })
+                act('Adjust', 'pencil', 'The app is not right: cut, damaged, given, lost or found', false, () => adjustFive(app, { rigId, rigName: rigs.find((r) => r.id === rigId)?.name }))
             ]) : null,
             ...(isOwnerOrLocal() && s.tracking ? lowBox(limit) : []),
-            s.entries.length ? el('div', { class: 'sh-lab', text: 'ENTRIES' }) : null,
-            s.entries.length ? el('div', { class: 'dp-fills' }, s.entries.slice(0, 40).flatMap(entryRow)) : null
+            rows.length ? el('div', { class: 'sh-lab', text: 'ENTRIES' }) : null,
+            rows.length ? el('div', { class: 'dp-fills' }, rows.slice(0, 40).flatMap(entryRow)) : null
         ].filter(Boolean));
         paintIcons();
     }

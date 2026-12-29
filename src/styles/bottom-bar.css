@@ -1,0 +1,51 @@
+/* Bottom bar on a phone, look E (owner, 29 Dec 2026): a white bar that bends around New Bill. The icon you
+   tap rises a little and a green dot slides under it (the dot: ui/navIcons3d.js, initNavDot).
+   Tablets keep the full bar and computers the side menu (desktop.css). */
+.nav-dot { display: none; }
+@media (max-width: 699.98px) {
+    :root { --nav-h: 58px; }
+    body { padding-bottom: calc(var(--nav-h) + 12px + var(--safe-bottom, 0px)); }
+    html.ios-crios body { padding-bottom: calc(var(--nav-h) + 12px) !important; }
+
+    html body .bottom-nav.nav-v2 {
+        height: calc(var(--nav-h) + var(--safe-bottom, 0px)) !important;
+        min-height: calc(var(--nav-h) + var(--safe-bottom, 0px)) !important;
+        align-items: flex-start;
+        padding: 4px 6px 0 !important;
+        border: 0 !important; background: none !important; box-shadow: none !important;
+        filter: drop-shadow(0 -3px 9px rgba(12, 40, 25, .16));
+    }
+    /* The white shape with the round cut. It runs on below the screen, so a pulled page never shows a gap. */
+    .nav-v2::before {
+        content: ''; position: absolute; inset: 0 0 -40px; background: #fff; pointer-events: none;
+        -webkit-mask: radial-gradient(circle 37px at 50% -2px, transparent 36px, #000 37px);
+        mask: radial-gradient(circle 37px at 50% -2px, transparent 36px, #000 37px);
+    }
+    html body .bottom-nav.nav-v2::after { display: none !important; }
+    /* "Bill so far" sits right on the bar: no page may show through the cut. */
+    body.has-bill-so-far .nav-v2::before { -webkit-mask: none; mask: none; }
+
+    .nav-v2 .b-nav-item { z-index: 1; height: 46px; min-height: 46px; gap: 3px; color: #33463b; -webkit-tap-highlight-color: transparent; }
+    .nav-v2 .b-nav-item:not(.b-nav-fab) .b-nav-icon { height: 28px; background: none; }
+    .nav-v2 .b-nav-item.active:not(.b-nav-fab) .b-nav-icon { background: none; }
+    .nav-v2 .b-nav-item.active:not(.b-nav-fab) .b-nav-label { color: #0b5a30; }
+    .nav-v2 .b-nav-icon.is-3d svg { filter: none; }
+    .nav-v2 .b-nav-item.active .b-nav-icon.is-3d svg { transform: translateY(-3px) scale(1.18); filter: none; }
+
+    .nav-v2 .b-nav-fab { justify-content: flex-end; }
+    .nav-v2 .b-nav-fab .b-nav-label { color: #0b5a30; margin-bottom: 2px; }
+    .nav-v2 .b-nav-fab .b-nav-icon {
+        position: absolute; left: 50%; top: -32px; width: 58px; height: 58px; margin: 0 0 0 -29px; border: 0; border-radius: 50%;
+        background: linear-gradient(180deg, #2eb365, #14783a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 10px rgba(16, 90, 45, .34);
+    }
+    .nav-v2 .b-nav-fab .b-nav-icon svg { width: 28px; height: 28px; }
+    .nav-v2 .b-nav-fab.active .b-nav-icon { background: linear-gradient(180deg, #2eb365, #14783a); transform: none; }
+    .nav-v2 .b-nav-fab:active .b-nav-icon { transform: scale(.9); }
+
+    .nav-dot { display: block; position: absolute; z-index: 1; left: 0; top: 50px; width: 5px; height: 5px; border-radius: 50%; background: #15803d; pointer-events: none; transition: transform .42s cubic-bezier(.3, 1.3, .5, 1), opacity .2s; }
+
+    /* What sits on top of the bar: above the round New Bill button, and no page in the cut around it. */
+    html .toast-container { bottom: calc(var(--nav-h) + 36px + var(--safe-bottom, 0px)) !important; }
+    .ex-addbar { bottom: calc(var(--nav-h) - 36px + var(--safe-bottom, 0px)); padding-bottom: 70px; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-dot { transition: none; } }

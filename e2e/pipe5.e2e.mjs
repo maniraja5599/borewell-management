@@ -61,8 +61,9 @@ await step('stock row, count, purchase', async () => {
     const saved = await app(() => JSON.parse(JSON.stringify(window.boreBillApp.loadFromStorage('borebill_stock', []))).find((e) => e.kind === 'purchase'));
     check('S9 saved in feet with pipes, exact amount', saved?.qty === 200 && saved.pipes === 10 && saved.amount === 18500 && saved.key === '5" casing pipe', saved);
     check('S10 page follows: 70 pipes', /70 pipes left/.test(await top()), await top());
-    await tap('Count again'); await type('p5Count', 68); await tap('Save the count');
-    check('S11 count again keeps the difference', /68 pipes left/.test(await top()) && /-2 pipes|−2 pipes/.test(await top()), await top());
+    await tap('Adjust'); await type('adjPipeReal', 68); await tap('Lost'); await tap('Save 68 pipes');
+    await app(() => [...document.querySelectorAll('.tt-sheet')].at(-1).querySelector('.is-close').click()); await wait(300);
+    check('S11 Adjust keeps the difference and why', /68 pipes left/.test(await top()) && /-2 pipes|−2 pipes/.test(await top()), await top());
     await app(() => [...document.querySelectorAll('.tt-sheet')].at(-1).querySelectorAll('.dp-fill')[1].querySelector('button').click()); await wait(250);
     await shot('edit');
     await closeSheets();

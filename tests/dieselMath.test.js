@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     RIG_TANK, tankOf, feedsOf, warnLitres, cleanTank, dieselBill, fillsOf, boresOf, useRate,
-    tankLevel, tankRoom, dieselMonths, notMarked, addRead, readsOf, lastDieselRate
+    tankLevel, tankRoom, dieselMonths, notMarked, addRead, readsOf, lastDieselRate, dieselFollow, rateFar
 } from '../src/features/stock/dieselMath.js';
 import { makeEntry } from '../src/features/cash/cashMath.js';
 
@@ -193,4 +193,38 @@ describe('diesel per hour of the compressor (22 Dec 2026)', () => {
         expect(lastDieselRate([])).toBeNull();
         expect(lastDieselRate([{ type: 'diesel', date: '2026-12-01', litres: 100, amount: 9000 }, { type: 'diesel', date: '2026-12-05', litres: 100, amount: 9100 }, { type: 'diesel', date: '2026-12-09', litres: 100, amount: 9900, deleted: true }])).toBe(91);
     });
+});
+
+describe('amount, litres and rate follow each other', () => {
+    const go = (x) => dieselFollow({ amount: 3000, typed: true, litres: '', rate: 92.5, ...x });
+    it('a typed amount never changes', () => {
+        expect(go({})).toEqual({ key: 'lit', value: 32.43 });
+        expect(go({ litres: 32, kept: 'lit' })).toEqual({ key: 'rate', value: 93.75 });
+        expect(go({ litres: 32, rate: 95, kept: 'rate' })).toEqual({ key: 'lit', value: 31.58 });
+        expect(go({ litres: 32, disc: 1.5, kept: 'lit' })).toEqual({ key: 'rate', value: 95.25 });
+        expect(go({ rate: '' })).toBe(null);
+        expect(go({ rate: '', litres: 30 })).toEqual({ key: 'rate', value: 100 });
+    });
+    it('no amount typed: litres × rate', () => {
+        expect(go({ typed: false, amount: 0, litres: 50 })).toEqual({ key: 'amt', value: 4625 });
+        expect(go({ typed: false, amount: 0 })).toBe(null);
+    });
+    it('the saved amount is the typed one for any numbers', () => {
+        let bad = 0;
+        for (let a = 50; a < 60000; a += 137) for (const l of [1.5, 7, 32, 61.3, 250, 999]) {
+            const { value: rate } = dieselFollow({ amount: a, typed: true, litres: l, rate: '', kept: 'lit' });
+            if (rate > 0 && rate <= 500) { const r = makeEntry({ type: 'diesel', litres: l, rate, total: a, paidBy: 'cash' }); if (r.entry?.amount !== a) bad++; }
+            const { value: lit } = dieselFollow({ amount: a, typed: true, litres: '', rate: 92.5 });
+            if (makeEntry({ type: 'diesel', litres: lit, rate: 92.5, total: a, paidBy: 'later', bunk: 'HP' }).entry?.dueAmount !== a) bad++;
+        }
+        expect(bad).toBe(0);
+    });
+    it('changing only the note keeps what was paid; other litres count again; numbers that do not fit are refused', () => {
+        const { entry } = makeEntry({ type: 'diesel', litres: 32.43, rate: 92.5, total: 3000, paidBy: 'cash' });
+        const again = (x) => makeEntry({ type: 'diesel', litres: 32.43, rate: 92.5, paidBy: 'cash', note: 'x', ...x }, { existing: entry }).entry.amount;
+        expect(again({})).toBe(3000);
+        expect(again({ litres: 40 })).toBe(3700);
+        expect(makeEntry({ type: 'diesel', litres: 10, rate: 92.5, total: 3000 }).error).toMatch(/is not ₹3,000/);
+    });
+    it('far from last time', () => { expect([rateFar(75, 92.5), rateFar(93.75, 92.5), rateFar(150, 0)]).toEqual([-17.5, 0, 0]); });
 });

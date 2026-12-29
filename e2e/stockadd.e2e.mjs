@@ -1,6 +1,6 @@
 // Stock add made easy (owner, 19 Dec 2026), in a phone-sized browser:
 //   type the pipe count (no 40 taps), one count box everywhere, Casing pipes page shows only
-//   "Count pipes on the rig" on a new rig and "Count again" saves the difference,
+//   "Count pipes on the rig" on a new rig and "Adjust" saves the difference,
 //   Add purchase › Other items tab (with the cost per piece), one Save on the bit purchase.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/stockadd.e2e.mjs                           (in another)
@@ -72,20 +72,20 @@ await step('B1 Casing pipes page, new rig: only "Count pipes on the rig"', async
     await p.screenshot({ path: `${OUT}/page-count.png` });
     await clickIn(/^Save the count$/); await wait(400);
     const btns2 = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.innerText.trim().split('\n')[0]));
-    check('B1e after counting: Purchase, Count again, Adjustment', ['Purchase', 'Count again', 'Adjustment'].every((x) => btns2.includes(x)), btns2);
+    check('B1e after counting: Purchase and one Adjust', ['Purchase', 'Adjust'].every((x) => btns2.includes(x)) && !btns2.includes('Count again') && !btns2.includes('Adjustment'), btns2);
     check('B1f 600 ft on the page', /600 ft/.test(await top()), (await top()).slice(0, 200));
 });
 
-await step('B2 Count again saves the difference (not a second opening)', async () => {
-    await clickIn(/^Count again\b/); await wait(300);
-    check('B2a starts at what the app has: 30', await val('#psA1count') === '30', await val('#psA1count'));
-    await typeBox('#psA1count', 28);
-    await clickIn(/^Save the count$/); await wait(400);
+await step('B2 Adjust saves the difference (not a second opening)', async () => {
+    await clickIn(/^Adjust\b/); await wait(300);
+    check('B2a starts at what the app has: 30, nothing to change yet', await val('#adjPipeReal') === '30' && /Nothing to change/.test(await top()), await val('#adjPipeReal'));
+    await typeBox('#adjPipeReal', 28);
+    check('B2b "2 pipes less", why is needed', /2 pipes less than the app says/.test(await top()) && await app(() => document.querySelector('.adj-save').disabled && document.querySelector('.adj-save').textContent === 'Choose why'), (await top()).slice(0, 300));
+    await clickIn(/^Lost$/); await clickIn(/^Save 28 pipes$/); await wait(400);
+    check('B2c "Saved: 30 pipes → 28 pipes. Lost."', /Saved: 30 pipes → 28 pipes\. Lost\. Today, by you\./.test(await top()), (await top()).slice(0, 400));
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
     const t = await top();
-    check('B2b 28 pipes = 560 ft now; the row says Count again: -2 pipes · -40 ft', /560 ft/.test(t) && /Count again · /.test(t) && /-2 pipes · -40 ft/.test(t), t.slice(0, 500));
-    await clickIn(/^Count again\b/); await wait(300);
-    await clickIn(/^Save the count$/); await wait(200);
-    check('B2c same count → "nothing to change"', /nothing to change/.test(await top()), (await top()).slice(0, 200));
+    check('B2d 560 ft now; the row says Adjusted: -2 pipes · -40 ft · Lost', /560 ft/.test(t) && /Adjusted · /.test(t) && /-2 pipes · -40 ft/.test(t) && /Lost/.test(t), t.slice(0, 500));
 });
 
 await step('C1 Add purchase › Other items tab', async () => {
@@ -119,8 +119,8 @@ await step('C1 Add purchase › Other items tab', async () => {
     await app(() => document.querySelector('.tt-sheet:last-of-type .oi-row')?.click() || [...document.querySelectorAll('.oi-row')].pop()?.click()); await wait(400);
     const t4 = await top();
     check('C1g item page entry shows 5 × ₹300 = ₹1,500', /5 × ₹300 = ₹1,500/.test(t4), t4.slice(0, 500));
-    await clickIn(/^Count now$/); await wait(300);
-    check('C1h Count now: the same count box, starts at 15', await val('#oiCount') === '15', await val('#oiCount'));
+    await clickIn(/^Adjust$/); await wait(300);
+    check('C1h Adjust: starts at 15', await val('#adjItemReal') === '15', await val('#adjItemReal'));
 });
 
 await step('C2 ✏️ / 🗑 on an Other items entry', async () => {

@@ -1,16 +1,18 @@
 // Casing pipe stock (Menu → Stock → "Casing pipes"), per rig:
 //   stock of 7″ and 10″ in feet and pipes, low-stock warning, Purchase (pipe count × cost per pipe),
-//   Opening stock, Adjustment (feet, minus for cut / damaged pieces), entries, bills that used pipe;
+//   Opening stock, Adjust (what is really there, with why: adjustStock.js), entries, bills that used pipe;
 //   owner: pipe length, alert levels, cost per pipe, the drilling-only 7″ rate and its name.
 // After a final bill is saved, a toast warns when that rig's casing is low. Also sets up the
 // "With pipe / Drilling only" choice on the bill (casingMode.js). Maths: stockMath.js.
 // Who: owner everything; managers their rigs; office staff with "stock". Only the owner deletes.
 import { FEATURES } from '../../config/features.js';
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, lockedText, rigById } from '../../cloud/access.js';
+import { isOwnerOrLocal, visibleRigs, getCurrentRig, can, currentUser, lockedText, rigById } from '../../cloud/access.js';
+import { adjustPipes, byText, isUndone } from './adjustStock.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { el, btn, field, input, openSheet, item, label, countBox } from '../../ui/sheet.js';
+import { typedStash } from '../../ui/typedStash.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -79,9 +81,11 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
     const rigs = rigsToShow();
     // The rig picked in Stock opens here (15 Dec 2026 fix); else the bill's current rig.
     let rigId = rigs.some((r) => r.id === startRig) ? startRig : rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0].id;
-    let adding = null; // 'purchase' | 'opening' | 'adjust'
+    let adding = null; // 'opening': the first count
     const onChange = () => render();
     const sheet = openSheet({ title: 'Casing pipes', sub: '', ic: 'cylinder', onClose: () => window.removeEventListener('drillrig:stock-changed', onChange) });
+    const typed = typedStash(sheet.body); // drawn again by a change from another phone: what was typed stays
+    const put = (list) => { typed.clear(); return saveStock(app, list); };
 
     // first: pipes never counted on this rig — the only door is "Count pipes on the rig" (owner,
     // 19 Dec 2026: Purchase used to open an "Opening stock" form, confusing). Purchase shows after.
@@ -112,10 +116,8 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             // one count box everywhere (owner, 19 Dec 2026): type the number, − / + beside it
             const pipesText = (c) => `pipe${c === 1 ? '' : 's'} · ${(c * st.pipeFt).toLocaleString('en-IN')} ft`;
             const what = type === 'purchase' ? 'BOUGHT' : 'ON THE RIG NOW';
-            // Count again: starts at what the app has now; saving keeps the difference (an adjustment)
             const was = (key) => { const p = Number(existing?.[`${key}Pipes`]); return Number.isFinite(p) && existing[`${key}Pipes`] !== undefined ? p : Math.round((Number(existing?.[`${key}Ft`]) || 0) / (Number(existing?.pipeFt) || st.pipeFt)); };
-            const nowPipes = (key) => (existing ? was(key) : type === 'count' ? Math.max(0, Math.floor(summaryFor(app, rigId)[key].balance / st.pipeFt)) : 0);
-            if (type === 'count') kids.push(el('p', { class: 'ca-note', text: 'Count the pipes on the rig and type the real number. The difference is saved (cut, damaged, lost or found).' }));
+            const nowPipes = (key) => (existing ? was(key) : 0);
             const b1 = countBox(`psA1${uid}`, { value: nowPipes('casing1'), max: 5000, after: pipesText, label: `${n.casing1} pipes`, onChange: () => show() });
             const b2 = countBox(`psA2${uid}`, { value: nowPipes('casing2'), max: 5000, after: pipesText, label: `${n.casing2} pipes`, onChange: () => show() });
             a1 = b1.input;
@@ -145,19 +147,6 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         if (first) date.disabled = true; // the count is of today
         kids.push(el('div', { class: 'tt-fields is-half' }, [field(date.id, 'Date', date), field(note.id, 'Note', note)]), err);
         const saveIt = (zero = false) => {
-            if (type === 'count') {
-                const sum = summaryFor(app, rigId);
-                const d1 = Math.round((Math.max(0, Math.floor(Number(a1.value) || 0)) * st.pipeFt - sum.casing1.balance) * 10) / 10;
-                const d2 = Math.round((Math.max(0, Math.floor(Number(a2.value) || 0)) * st.pipeFt - sum.casing2.balance) * 10) / 10;
-                if (!d1 && !d2) { err.hidden = false; err.textContent = 'The count is the same: nothing to change.'; return; }
-                const r = makeStockEntry({ type: 'adjust', date: date.value, casing1Ft: d1, casing2Ft: d2, note: note.value || 'Counted again', rigId });
-                if (r.error) { err.hidden = false; err.textContent = r.error; return; }
-                if (!saveStock(app, [r.entry, ...readStock()])) return;
-                adding = null;
-                sheet.say('Count saved. The difference is in the entries as an adjustment.', true);
-                render();
-                return;
-            }
             const res = makeStockEntry(type === 'adjust'
                 ? { type, date: date.value, casing1Ft: a1.value, casing2Ft: a2.value, note: note.value, rigId: existing ? existing.rigId : rigId }
                 : { type, date: date.value, casing1Pipes: zero ? 0 : a1.value || 0, casing2Pipes: zero ? 0 : a2.value || 0, cost1: cost1?.value, cost2: cost2?.value, pipeFt: existing?.pipeFt || st.pipeFt, note: note.value, ...(existing ? buyMarks(existing) : {}), rigId: existing ? existing.rigId : rigId, zeroOk: zero || (existing && type === 'opening') });
@@ -166,19 +155,19 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                 // keep the entry's id, rig and first-saved time: it is the same entry, changed
                 const changed = { ...res.entry, id: existing.id, createdAt: existing.createdAt || res.entry.createdAt, editedAt: new Date().toISOString() };
                 if (existing.rigId && !changed.rigId) changed.rigId = existing.rigId;
-                if (!saveStock(app, readStock().map((x) => (x.id === existing.id ? changed : x)))) return;
+                if (!put(readStock().map((x) => (x.id === existing.id ? changed : x)))) return;
                 sheet.say(`${STOCK_TYPES[type]} changed.`, true);
                 render();
                 return;
             }
-            if (!saveStock(app, [res.entry, ...readStock()])) return;
+            if (!put([res.entry, ...readStock()])) return;
             adding = null;
             sheet.say(first ? `${zero ? 'Pipes start at 0' : 'Pipes counted'}. Purchases add to it; final bills take out by themselves.` : `${STOCK_TYPES[type]} saved${res.entry.amount ? ` · ${inr(res.entry.amount)}` : ''}.`, true);
             render();
         };
         return el('div', { class: 'tt-form' }, [...kids, el('div', { class: 'tt-acts is-two' }, [
-            btn('Cancel', { onclick: () => { if (onCancel) { onCancel(); return; } adding = null; render(); } }),
-            btn(existing ? 'Save changes' : first || type === 'count' || type === 'opening' ? 'Save the count' : type === 'purchase' ? 'Add purchase' : 'Save adjustment', {
+            btn('Cancel', { onclick: () => { typed.clear(); if (onCancel) { onCancel(); return; } adding = null; render(); } }),
+            btn(existing ? 'Save changes' : first || type === 'opening' ? 'Save the count' : type === 'purchase' ? 'Add purchase' : 'Save adjustment', {
                 kind: 'pri', ic: first ? null : 'check', onclick: () => saveIt(false)
             })
         ]), first ? btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => saveIt(true) }) : null].filter(Boolean));
@@ -197,12 +186,12 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             return `${n[key]}: ${p ? `${sign}${p} pipe${Math.abs(p) === 1 ? '' : 's'} · ` : ''}${sign}${f.toLocaleString('en-IN')} ft`;
         };
         const counted = e.type === 'adjust' && e.note === 'Counted again';
-        const kind = isMove(e) ? moveName(e) : e.type === 'opening' ? 'Opening count' : counted ? 'Count again' : (STOCK_TYPES[e.type] || e.type);
+        const kind = isMove(e) ? moveName(e) : e.type === 'opening' ? 'Opening count' : e.fix ? 'Adjusted' : counted ? 'Count again' : (STOCK_TYPES[e.type] || e.type);
         return item({
             cls: 'ps-entry',
             avatar: el('span', { class: `tt-avatar is-tool ca-av is-${e.type === 'adjust' ? 'handover' : e.type === 'purchase' ? 'in' : 'diesel'}`, 'aria-hidden': 'true' }, [icon(e.type === 'adjust' && !counted ? 'pencil' : e.type === 'purchase' ? 'shopping-cart' : 'cylinder')]),
             title: `${kind} · ${dayText(e.date)}`,
-            subText: [part('casing1', 'casing1Ft', 'casing1Pipes'), part('casing2', 'casing2Ft', 'casing2Pipes'), e.amount ? `${inr(e.amount)}${e.payLater ? ' · pay later' : ''}` : '', e.billNo ? `Bill no. ${e.billNo}` : '', e.note && e.note !== 'Counted again' ? e.note : ''].filter(Boolean).join('\n'),
+            subText: [part('casing1', 'casing1Ft', 'casing1Pipes'), part('casing2', 'casing2Ft', 'casing2Pipes'), e.amount ? `${inr(e.amount)}${e.payLater ? ' · pay later' : ''}` : '', e.billNo ? `Bill no. ${e.billNo}` : '', e.note && e.note !== 'Counted again' ? e.note : '', byText(e, currentUser()?.id)].filter(Boolean).join('\n'),
             icons: { what: 'stock entry', edit: Boolean(STOCK_TYPES[e.type]), del: isOwnerOrLocal() },
             bodyKids: () => [STOCK_TYPES[e.type] ? entryForm(e.type, { existing: e, onCancel: () => render() }) : null, isOwnerOrLocal() ? el('div', { class: 'tt-acts' }, [btn('Delete', {
                 kind: 'danger', ic: 'trash-2',
@@ -210,9 +199,9 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                     title: 'Delete this stock entry?',
                     subtitle: 'Only if it was added by mistake',
                     itemLabel: `${STOCK_TYPES[e.type] || e.type} · ${shortDate(e.date)}`,
-                    message: `The stock changes at once. To record damaged pipes, add an Adjustment instead.${e.type === 'purchase' && e.amount ? ' If this purchase is in Expenses, delete it there too.' : ''}`,
+                    message: `The stock changes at once. To record damaged pipes, tap Adjust instead.${e.type === 'purchase' && e.amount ? ' If this purchase is in Expenses, delete it there too.' : ''}`,
                     confirmBtnLabel: 'Delete',
-                    onConfirm: () => { saveStock(app, readStock().filter((x) => x.id !== e.id)); render(); }
+                    onConfirm: () => { put(readStock().filter((x) => x.id !== e.id)); render(); }
                 })
             })]) : null]
         });
@@ -248,6 +237,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                             pipeCost1: zero(c1.value), pipeCost2: zero(c2.value),
                             casing7DrillRate: pos(dr.value, 200), casing7DrillName: String(dn.value || '').trim().slice(0, 40) || 'Re-cutting charge'
                         });
+                        typed.clear();
                         app.saveToStorage(STORAGE_KEYS.brand, app.brand);
                         sheet.say('Pipe settings saved.', true);
                         render();
@@ -263,6 +253,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         const s = summaryFor(app, rigId);
         const warn = lowStock(s, st.low);
         const rigName = rigs.find((r) => r.id === rigId)?.name;
+        const rows = s.entries.filter((e) => !isUndone(e));
         sheet.setSub(`${rigName ? `${rigName} · ` : ''}${s.tracking ? `${n.casing1}: ${pipesText(s.casing1.balance, st.pipeFt)} · ${n.casing2}: ${pipesText(s.casing2.balance, st.pipeFt)}` : 'Not started yet'}`);
         const box = (key) => {
             const w = warn.find((x) => x.key === key);
@@ -275,12 +266,12 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             ]);
         };
         const usage = s.tracking ? stockUsage({ bills: app.history || [], since: s.since, rigId, rigOf: billRigId, limit: 15 }) : [];
-        // each button says when to use it (owner, 19 Dec 2026: Count again vs Adjustment)
-        const acts = (key, text, ic, hint) => el('button', { type: 'button', class: `tt-btn ps-act ${adding === key || key === 'purchase' ? 'is-pri' : 'is-soft'}`, 'aria-pressed': String(adding === key), onclick: () => { if (key === 'purchase') { app.openPurchase?.({ rigId, tab: 'pipes' }); return; } adding = adding === key ? null : key; render(); } }, [
+        // each button says when to use it (owner, 19 Dec 2026); one Adjust in place of Count again and Adjustment (29 Dec 2026)
+        const acts = (pri, text, ic, hint, onclick) => el('button', { type: 'button', class: `tt-btn ps-act ${pri ? 'is-pri' : 'is-soft'}`, onclick }, [
             icon(ic), el('span', { class: 'ps-act-txt' }, [el('span', { class: 'ps-act-t', text }), el('small', { text: hint })])
         ]);
         sheet.body.replaceChildren(...[
-            rigs.length > 1 ? rigPick('psRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; adding = null; render(); }) : null,
+            rigs.length > 1 ? rigPick('psRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (v) => { rigId = v; adding = null; typed.clear(); render(); }) : null,
             el('div', { class: 'tt-card ps-stock' }, [
                 el('div', { class: 'ps-boxes' }, [box('casing1'), box('casing2')]),
                 ...warn.map((w) => el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: w.negative ? `${n[w.key]}: bills used ${-w.balance} ft more than you have. Add the purchase or opening stock.` : `${n[w.key]} is low: ${w.balance} ft left (alert below ${w.limit} ft).` })])),
@@ -288,20 +279,19 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
                     ? `Goes down by itself when a final bill with pipe is saved (from ${shortDate(s.since)}). "Drilling only" bills and quotations do not use pipe.`
                     : 'Start with your opening stock: the pipes on the rig today. Final bills from that day on take pipe out by themselves.' })
             ]),
-            // never counted: one door, "Count pipes on the rig"; then Purchase, Count again, Adjustment
+            // never counted: one door, "Count pipes on the rig"; then Purchase and Adjust
             !s.tracking
                 ? (adding ? null : btn('Count pipes on the rig', { kind: 'pri', ic: 'cylinder', cls: 'tt-wide ps-count', onclick: () => { adding = 'opening'; render(); } }))
                 : el('div', { class: 'ps-acts is-change' }, [
-                    acts('purchase', 'Purchase', 'shopping-cart', 'Bought new pipes'),
-                    acts('count', 'Count again', 'cylinder', 'You counted the pipes on the rig'),
-                    acts('adjust', 'Adjustment', 'pencil', 'Pipe cut, damaged, given or returned')
+                    acts(true, 'Purchase', 'shopping-cart', 'Bought new pipes', () => app.openPurchase?.({ rigId, tab: 'pipes' })),
+                    acts(false, 'Adjust', 'pencil', 'The app is not right: cut, damaged, given, lost or found', () => adjustPipes(app, { rigId, rigName, names: n }))
                 ]),
-            adding ? el('div', { class: 'tt-card' }, [
-                el('div', { class: 'tt-form-head' }, [el('strong', { text: adding === 'count' ? 'Count again' : adding === 'opening' ? 'Count pipes on the rig' : STOCK_TYPES[adding] })]),
-                adding === 'opening' && !s.tracking ? entryForm('opening', { first: true }) : entryForm(adding)
+            adding && !s.tracking ? el('div', { class: 'tt-card' }, [
+                el('div', { class: 'tt-form-head' }, [el('strong', { text: 'Count pipes on the rig' })]),
+                entryForm('opening', { first: true })
             ]) : null,
-            s.entries.length ? label('Stock entries', s.entries.length) : null,
-            s.entries.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, s.entries.slice(0, 40).map(entryRow))]) : null,
+            rows.length ? label('Stock entries', rows.length) : null,
+            rows.length ? el('div', { class: 'tt-card' }, [el('div', { class: 'tt-list' }, rows.slice(0, 40).map(entryRow))]) : null,
             usage.length ? label('Used on bills', usage.length) : null,
             usage.length ? el('div', { class: 'tt-card' }, [el('ol', { class: 'tl-mm' }, usage.map((u) => el('li', {}, [
                 el('span', { text: `${shortDate(u.day)} · #${u.billNo} ${u.custName}`.trim() }),
@@ -309,6 +299,7 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             ])))]) : null,
             isOwnerOrLocal() ? settingsFold() : null
         ].filter(Boolean));
+        typed.back();
         paintIcons();
     }
 

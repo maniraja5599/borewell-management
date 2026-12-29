@@ -27,12 +27,16 @@ const MANY = 9; // from this many people: search, and only the picked one above 
 
 /**
  * type 'advance' | 'wage'. place: a rig id, 'office' (no rig) or null (everyone this phone sees).
- * both = Advance and Wages side by side on top (the Staff picture of Add expense); amount, worker: known already.
+ * both = Advance and Wages side by side on top (the Staff picture of Add expense); worker: known already.
+ * start = typed already: { amount, paidBy, date, note }; it stays when another person or Wages is tapped (29 Dec 2026).
+ * existing = the entry this one is written over (Change).
  * onSaved(entry, text) after the money is saved (the sheet closes itself).
  */
-export function openStaffMoneyPick(app, type, { place = null, both = false, amount = '', worker = null, onSaved } = {}) {
+export function openStaffMoneyPick(app, type, { place = null, both = false, start = {}, existing = null, worker = null, onSaved } = {}) {
     if (!can('workers')) { app?.showToast?.(lockedText('Staff')); return null; }
     let picked = worker;
+    let typed = start;
+    let form = null;
     const sheet = openSheet({ title: both ? 'Money to staff' : type === 'advance' ? 'Staff advance' : 'Wages', sub: 'Who?', ic: type === 'advance' ? 'hand-coins' : 'indian-rupee' });
     const here = (w) => !place || (place === 'office' ? !w.rigId : w.rigId === place);
     let query = '';
@@ -42,6 +46,7 @@ export function openStaffMoneyPick(app, type, { place = null, both = false, amou
     find.addEventListener('input', () => { query = find.value.trim().toLowerCase(); drawNames(); });
 
     function render() {
+        if (form) typed = form.typed();
         const mine = byWorker(readAttendance(), readCash());
         const people = mostPaidFirst(readWorkers().filter((w) => w && isActive(w) && here(w)), readCash());
         const w = people.find((x) => x.id === picked) || null;
@@ -68,6 +73,16 @@ export function openStaffMoneyPick(app, type, { place = null, both = false, amou
             el('small', { text: 'Change' }), icon('chevron-down')
         ]);
         if (people.length && !(many && w)) drawNames();
+        form = w ? moneyForm(app, w, type, {
+            start: typed, existing,
+            suggested: type === 'wage' && bal > 0 ? bal : '',
+            onCancel: () => { picked = null; render(); },
+            onSaved: (entry, text) => {
+                sheet.close();
+                window.dispatchEvent(new CustomEvent('drillrig:cash-changed'));
+                onSaved?.(entry, text);
+            }
+        }) : null;
         sheet.body.replaceChildren(...[
             both ? seg('smpType', [{ key: 'advance', label: 'Advance' }, { key: 'wage', label: 'Wages' }], type, (k) => { type = k; render(); }) : null,
             many && !w ? find : null,
@@ -75,15 +90,7 @@ export function openStaffMoneyPick(app, type, { place = null, both = false, amou
                 el('p', { class: 'tt-empty', text: 'No staff here yet.' }),
                 btn('Add staff', { kind: 'pri', ic: 'user-plus', cls: 'tt-wide', onclick: () => openAddStaff(app, { rigId: place && place !== 'office' ? place : null, onDone: (x) => { picked = x.id; render(); } }) })
             ]),
-            w ? moneyForm(app, w, type, {
-                suggested: amount || (type === 'wage' && bal > 0 ? bal : ''),
-                onCancel: () => { picked = null; render(); },
-                onSaved: (entry, text) => {
-                    sheet.close();
-                    window.dispatchEvent(new CustomEvent('drillrig:cash-changed'));
-                    onSaved?.(entry, text);
-                }
-            }) : null
+            form
         ].filter(Boolean));
         paintIcons();
         if (w) setTimeout(() => sheet.body.querySelector('input[id^="atAmt"]')?.focus(), 60);

@@ -29,9 +29,9 @@ export function givers(rigId, team = teamNow()) {
  * The cards. Returns { el, who() → { id, name } } — el stays empty while there is only one person.
  * rig() gives the rig now (it can change with the form); call refresh() after it changed.
  */
-export function whoGave({ rig = () => null, onChange } = {}) {
+export function whoGave({ rig = () => null, start = '', onChange } = {}) {
     const box = el('div', { class: 'lg-whobox' });
-    let picked = meNow().id;
+    let picked = start || meNow().id;
     const people = () => givers(rig() || null);
     const who = () => { const p = people().find((x) => x.id === picked) || people()[0]; return { id: p.id, name: p.me ? meNow().name : p.name, me: p.me === true }; };
     function paint() {

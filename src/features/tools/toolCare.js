@@ -64,7 +64,9 @@ export function feetSinceService(tool, bills, { sameRig = () => true, sees = see
     const last = lastService(tool);
     if (!last) return toolFeet([tool], bills, { sameRig, sees })[tool.id]?.feet || 0;
     const from = nextDay(last.date);
-    const t = { ...tool, away: null, firstUsedOn: from, purchasedOn: undefined };
+    // Feet put right by hand count when they ran after the service, not the ones from before the app.
+    const feetFix = (Array.isArray(tool.feetFix) ? tool.feetFix : []).filter((x) => x && String(x.day) > last.date && x.why !== 'Used before the app');
+    const t = { ...tool, away: null, firstUsedOn: from, purchasedOn: undefined, feetFix };
     // On a rig before that this phone cannot see: its feet after the service, unless it was serviced after it left there.
     const before = unseen(tool, sees).filter((a) => last.date < leftOn(tool, a.rig)).reduce((s, a) => s + (Number(a.since) || 0), 0);
     return (toolFeet([t], bills, { sameRig, sees, from })[tool.id]?.feet || 0) + before;

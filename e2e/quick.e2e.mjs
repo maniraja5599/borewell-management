@@ -56,6 +56,26 @@ await step('Q5 a wish above the bar, until closed', async () => {
     await go('tab-history'); await go('tab-home'); check('Q5e stays closed', !(await bar()).wish);
     await put({ id: 8, pic: 'zzz', title: 'Hello' }); await go('tab-home'); check('Q5f the next one shows, even with an unknown picture', /Hello/.test((await bar()).wish));
 });
+await step('Q5m more than one message: swipe, by itself, close one (owner, 29 Dec 2026)', async () => {
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    const putAll = (list) => app((list) => { localStorage.setItem('drillrig_notice', JSON.stringify({ user: '', at: Date.now(), notices: list })); }, list);
+    const now = () => app(() => { const w = document.getElementById('quickWish'); const c = [...w.querySelectorAll('.qm-card')]; const on = c.filter((x) => getComputedStyle(x).visibility === 'visible'); const r = w.getBoundingClientRect();
+        return { t: on.map((x) => x.querySelector('strong').textContent).join('|'), n: c.length, dots: w.querySelectorAll('.qm-dots i').length, h: Math.round(r.height), x: r.left + 90, y: r.top + r.height / 2, side: document.documentElement.scrollWidth - innerWidth, inert: c.filter((x) => x.inert).length }; });
+    const swipe = async (dy) => { const n = await now(); await p.touchscreen.touchStart(n.x, n.y); await p.touchscreen.touchMove(n.x, n.y + dy / 2); await p.touchscreen.touchMove(n.x, n.y + dy); await p.touchscreen.touchEnd(); await wait(650); };
+    await putAll([{ id: 21, pic: 'f-newyear', title: 'Happy New Year!', body: 'Good bores and a good year to you and your family. From DrillRig' }, { id: 22, pic: 'gift', title: 'Free till 31 March', body: 'Every feature is free.' }, { id: 23, pic: 'bell', title: 'Third' }]);
+    await go('tab-history'); await go('tab-home'); const a = await now(); check('Q5m1 the wish first, three dots, the others cannot be reached', a.t === 'Happy New Year!' && a.dots === 3 && a.n === 3 && a.inert === 2 && a.side <= 0, a);
+    const run = await app(() => document.getElementById('quickWish').getAnimations({ subtree: true }).length); check('Q5m2 crackers move', run > 20, run); await wait(900); await p.screenshot({ path: `${OUT}/wish-many.png` });
+    await swipe(-50); const b = await now(); check('Q5m3 swipe up: the next, same height', b.t === 'Free till 31 March' && b.h === a.h, b); await p.screenshot({ path: `${OUT}/wish-second.png` });
+    await swipe(50); check('Q5m4 swipe down: the one before', (await now()).t === 'Happy New Year!', await now());
+    await swipe(50); check('Q5m5 round and round', (await now()).t === 'Third', await now());
+    await app(() => document.querySelector('#quickWish .qm-dots').click()); await wait(650); check('Q5m6 a tap on the dots: the next', (await now()).t === 'Happy New Year!', await now());
+    await app(() => document.querySelector('#quickWish .is-on .qm-x').click()); await wait(650); const c = await now(); check('Q5m7 the cross closes only this one', c.t === 'Free till 31 March' && c.dots === 2, c);
+    await wait(6300); check('Q5m8 changes by itself', (await now()).t === 'Third', await now());
+    await app(() => document.querySelector('#quickWish .is-on .qm-x').click()); await wait(300); const d = await now(); check('Q5m9 one left: no dots, stands still', d.t === 'Free till 31 March' && d.dots === 0, d);
+    for (const f of ['f-pongal', 'f-christmas', 'f-deepavali']) { await putAll([{ id: f, pic: f, title: `Happy ${f.slice(2)}!`, body: 'Good bores and a good year to you and your family. From DrillRig' }]); await go('tab-history'); await go('tab-home'); const n = await app(() => document.getElementById('quickWish').getAnimations({ subtree: true }).length); check(`Q5m ${f} moves`, n > 5, n); await wait(1500); await p.screenshot({ path: `${OUT}/${f}.png` }); }
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await go('tab-history'); await go('tab-home'); check('Q5n less motion: a still picture', await app(() => document.getElementById('quickWish').getAnimations({ subtree: true }).length) === 0);
+    await app(() => localStorage.removeItem('drillrig_notice')); await go('tab-history'); await go('tab-home');
+});
 await step('Q6 widths', async () => {
     for (const w of [320, 411, 430, 800]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await go('tab-home'); const b = await bar(); check(`Q6 ${w} px fits`, b.on && b.side <= 0 && !b.cut.length, b); if (w !== 800) await p.screenshot({ path: `${OUT}/home-${w}.png` }); }
     await p.setViewport({ width: 1366, height: 800 }); await wait(2500); await go('tab-home'); const b = await bar(); check('Q6b computer: no bar, the side menu has every page; Find stays at the top right', !b.on && b.btn, b);

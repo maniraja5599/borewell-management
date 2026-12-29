@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow, MAX } from '../src/features/quick/quickMath.js';
+import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow, noticesNow, MAX } from '../src/features/quick/quickMath.js';
 import { stateOf, problem, addDays } from '../src/admin/noticesPage.js';
 
 const NOW = Date.parse('2026-12-23T06:00:00Z');
@@ -66,6 +66,14 @@ describe('message line', () => {
         expect(noticeNow(n, [], '2027-01-16')).toBe(n); expect(noticeNow(n, [], '2027-01-17')).toBe(null);
         expect(noticeNow(n, ['4'], '2027-01-15')).toBe(null); expect(noticeNow(n, 'x', '2027-01-15')).toBe(n);
         for (const bad of [null, 'x', {}, { id: 1 }, { id: 1, title: ' ' }, { id: 1, title: 5 }]) expect(noticeNow(bad, [], '2027-01-15')).toBe(null);
+    });
+    it('more than one: in the order of the server, without closed, old, double and broken ones, five at most', () => {
+        const m = (id, x) => ({ id, title: `M${id}`, from: '2027-01-14', till: '2027-01-16', ...x }); const ids = (box) => noticesNow(box, '2027-01-15').map((n) => n.id);
+        expect(ids({ notices: [m(9), m(4), m('4'), m(3, { till: '2027-01-14' }), null, m(2)], closed: ['2'] })).toEqual([9, 4]);
+        expect(ids({ notices: [1, 2, 3, 4, 5, 6, 7].map((n) => m(n)) })).toEqual([1, 2, 3, 4, 5]);
+        expect(ids({ notice: m(8) })).toEqual([8]); // kept by an app before 2.145
+        expect(ids({ notices: [], notice: m(8) })).toEqual([]);
+        for (const bad of [null, {}, { notices: 'x' }, { notices: null, closed: 5 }]) expect(noticesNow(bad, '2027-01-15')).toEqual([]);
     });
     it('admin form and list', () => {
         const f = { title: 'Hi all', body: '', from: '2027-01-14', till: '2027-01-16' };

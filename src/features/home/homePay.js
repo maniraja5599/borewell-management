@@ -30,7 +30,7 @@ export function holderFacts(entries, bills) {
         if (gave && day > x.gave) x.gave = day;
         by.set(id, x);
     };
-    for (const e of entries || []) if (e && !e.deleted && e.type !== 'move') see(e.holderId, String(e.date || '').slice(0, 10), e.rigId, e.type === 'handover');
+    for (const e of entries || []) if (e && !e.deleted && e.type !== 'move') see(e.holderId, String(e.date || '').slice(0, 10), e.rigId, e.type === 'handover' && !e.fix);
     for (const b of bills || []) if (b?.rigId && b.rigId !== 'none') for (const p of Array.isArray(b.payments) ? b.payments : []) if (p && isCashPayment(p)) see(p.by?.id, String(p.date || '').slice(0, 10), b.rigId, false);
     return by;
 }

@@ -43,6 +43,9 @@ import './styles/home.css'; // Home page, Money first (28 Dec 2026)
 import './styles/staff-app.css'; // staff: Give the app, Aadhaar, My work (25 Dec 2026)
 import './styles/find.css'; // Find: one search for everything (25 Dec 2026)
 import './styles/bookings.css'; // Bookings, calendar, Price (25 Dec 2026)
+import './styles/wish.css'; // the messages on top, one after the other (29 Dec 2026)
+import './styles/bottom-bar.css'; // phone: white bar with a curve around New Bill, look E (29 Dec 2026)
+import './styles/adjust.css'; // Adjust: the one popup to put a number right (29 Dec 2026)
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)
 import './styles/notch.css'; // camera notch, home line, phone on its side (23 Dec 2026, loaded last)
@@ -76,7 +79,7 @@ import { captureJoinCode } from './features/team/joinLink.js';
 import { captureRefCode, initReferralAutoApply } from './features/team/rewards.js';
 import { initAnalytics, trackScreen } from './analytics.js';
 import { initComingSoon } from './features/settings/comingSoon.js';
-import { applyNavIcons3d } from './ui/navIcons3d.js';
+import { applyNavIcons3d, initNavDot } from './ui/navIcons3d.js';
 import { svg3d, fill3dIcons } from './ui/icons3d.js';
 import { initSuperAdmin } from './features/account/superAdmin.js';
 import { initStockUI } from './features/stock/stockUI.js';
@@ -309,7 +312,7 @@ async function boot() {
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         step('initFirstBillGuide', () => { initFirstBillGuide(window.boreBillApp); }); // New Bill: "Make your first bill" checklist until the first bill
         step('initComingSoon', () => { initComingSoon(); }); // Settings: "Coming soon" tiles (Staff, Profit & Loss)
-        step('applyNavIcons3d', () => { applyNavIcons3d(); }); // bottom bar: 3D icons
+        step('applyNavIcons3d', () => { applyNavIcons3d(); initNavDot(); }); // bottom bar: 3D icons, the green dot
         { const m = document.querySelector('.bottom-nav .b-nav-item[data-tab="tab-brand"] .b-nav-icon'); if (m) { m.classList.add('is-3d'); m.innerHTML = svg3d('menu', 26); } }
         step('fill3dIcons', () => { fill3dIcons(); }); // Menu list + Rates list rows
         { const v = document.getElementById('appVersionChip'); if (v) { v.textContent = versionLabel(); if (APP_BUILD_DATE) v.title = `DrillRig ${versionLabel()} · built ${APP_BUILD_DATE}`; } }

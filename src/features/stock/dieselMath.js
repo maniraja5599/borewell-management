@@ -10,7 +10,8 @@
 // "Usual share" is learned fill-to-fill: litres put in between the first and the last fill of the
 // last 90 days ÷ compressor hours (or bores) between them. Needs 2 fills (or 2 "Tank now" readings: first + fills between − second); before that: "learning".
 // "Tank now" (owner 2-A, 16 Dec 2026): a reading typed by hand (vehicle.tankReads) sets the level
-// at that moment; the count goes on from there.
+// at that moment; the count goes on from there. Since 29 Dec 2026 it is "Adjust" (ui/adjust.js) and keeps what the
+// app said, why, and who: { day, at, litres, was, why, by, note }.
 // Pure functions only.
 import { isHired } from '../../core/hired.js';
 import { dieselCost } from '../dealers/dealerMath.js';
@@ -69,6 +70,32 @@ export function dieselBill(litres, rate, disc = 0) {
     return { gross: Math.round(l * r), off: Math.round(l * d), pay: Math.round(l * (r - d)), perL: Math.round((r - d) * 100) / 100 };
 }
 
+/**
+ * Amount, litres and rupees for one litre: change one and another one follows (owner, 29 Dec 2026).
+ *   typed = the amount was typed by hand: it never changes. kept = 'lit' | 'rate': what was typed last stays, the other follows.
+ *   Amount not typed: litres × rate gives it.
+ * Returns { key: 'lit' | 'rate' | 'amt', value } or null (nothing to work out yet). disc = discount per litre.
+ */
+export function dieselFollow({ amount, typed, litres, rate, disc = 0, kept = 'rate' }) {
+    const [a, l, r] = [num(amount), num(litres), num(rate)];
+    const net = r - Math.max(0, num(disc));
+    const r2 = (n) => Math.round(n * 100) / 100;
+    if (typed && a > 0) {
+        if (l > 0 && (kept === 'lit' || !(net > 0))) return { key: 'rate', value: r2(a / l + Math.max(0, num(disc))) };
+        return net > 0 ? { key: 'lit', value: r2(a / net) } : null;
+    }
+    return l > 0 && net > 0 ? { key: 'amt', value: Math.round(l * net) } : null;
+}
+/** Litres × rate is this amount, with litres and rate rounded to 2 places. */
+export const dieselFits = (total, litres, net) => Math.abs(num(litres) * num(net) - num(total)) <= 1 + 0.005 * (num(litres) + num(net));
+/** What a saved fill cost, when its litres, rate and discount were not changed (else null): the amount that was paid never moves by itself. */
+export function sameBill(e, litres, rate, disc = 0) {
+    const cost = e?.type === 'diesel' ? num(e.payLater ? e.dueAmount : e.amount) : 0;
+    return cost > 0 && num(e.litres) === num(litres) && num(e.rate) === num(rate) && num(e.disc) === num(disc) ? cost : null;
+}
+/** ₹ for one litre that differs much from last time: the difference, else 0. */
+export const rateFar = (rate, last) => (num(rate) > 0 && num(last) > 0 && Math.abs(rate - last) > last * 0.12 ? Math.round((rate - last) * 100) / 100 : 0);
+
 const key = (day, stamp) => `${day}|${String(stamp || '')}`;
 
 /** Diesel entries put into one vehicle, oldest first: [{ id, at, day, litres }]. */
@@ -95,6 +122,8 @@ export function boresOf(bills, { rigId = null, rigOf = (b) => b?.rigId || null, 
 
 /** Usual use, learned fill-to-fill: { perHr, perBore, avgHrs } (null when not known yet). */
 export function useRate(fills, bores, { feeds = 'self', today, reads = [] } = {}) {
+    // A leak, diesel taken out, a fill that was not entered: litres the bores did not use (or used more of).
+    const notBores = (a, b) => reads.filter((x) => NOT_BORES.includes(x.why) && Number.isFinite(x.was) && x.at > a && x.at <= b).reduce((s, x) => s + x.was - x.litres, 0);
     const from = today ? addDays(today, -WINDOW_DAYS) : '';
     let f = fills.filter((x) => x.day >= from);
     if (f.length < 2) f = fills;
@@ -103,7 +132,7 @@ export function useRate(fills, bores, { feeds = 'self', today, reads = [] } = {}
         // Fill to fill: what went in at every fill but the last was used by the bores in between.
         const first = f[0];
         const last = f[f.length - 1];
-        const used = f.slice(0, -1).reduce((s, x) => s + x.litres, 0);
+        const used = f.slice(0, -1).reduce((s, x) => s + x.litres, 0) - notBores(first.at, last.at);
         const got = rateOf(used, bores.filter((b) => b.at > first.at && b.at <= last.at), feeds);
         if (got) return got;
     }
@@ -113,7 +142,7 @@ export function useRate(fills, bores, { feeds = 'self', today, reads = [] } = {}
     if (r.length >= 2) {
         const a = r[0];
         const b = r[r.length - 1];
-        const used = a.litres + fills.filter((x) => x.at > a.at && x.at <= b.at).reduce((s, x) => s + x.litres, 0) - b.litres;
+        const used = a.litres + fills.filter((x) => x.at > a.at && x.at <= b.at).reduce((s, x) => s + x.litres, 0) - b.litres - notBores(a.at, b.at);
         const got = rateOf(used, bores.filter((x) => x.at > a.at && x.at <= b.at), feeds);
         if (got) return got;
     }
@@ -214,29 +243,35 @@ export function tankLevel(vehicle, { cash = [], bores = [], today, skipId = null
     return out;
 }
 
+/** Why the level was put right, when no bore used that diesel (ui/adjustMath.js, WHY.diesel). */
+const NOT_BORES = ['Leak or spill', 'Taken out', 'Fill not entered'];
+
 /** The ones typed by hand (not "about how full" when it went to another rig): only those teach how much it uses. */
 export const typedReads = (vehicle) => readsOf(vehicle).filter((r) => !r.moved);
 
-/** "Tank now" readings, oldest first: [{ at, day, litres, moved? }]. */
+/** "Tank now" / Adjust readings, oldest first: [{ at, day, litres, moved?, was?, why?, note?, by? }]. */
 export function readsOf(vehicle) {
     return (Array.isArray(vehicle?.tankReads) ? vehicle.tankReads : [])
         .filter((r) => r && ymd(r.day) && Number.isFinite(Number(r.litres)) && Number(r.litres) >= 0)
-        .map((r) => ({ at: key(ymd(r.day), r.at), day: ymd(r.day), litres: Number(r.litres), ...(r.moved ? { moved: true } : {}) }))
+        .map((r) => ({ at: key(ymd(r.day), r.at), day: ymd(r.day), litres: Number(r.litres), ...(r.moved ? { moved: true } : {}), ...(r.why ? { was: Number(r.was), why: r.why, note: r.note || '', by: r.by || null } : {}) }))
         .sort((a, b) => a.at.localeCompare(b.at));
 }
 
-/** Add a "Tank now" reading to a vehicle (keeps the last 10). Returns { vehicle } or { error }. */
-export function addRead(vehicle, litres, { now = new Date(), day } = {}) {
+/** Add a reading to a vehicle (keeps the last 10). fix = { was, why, note, by } of Adjust. Returns { vehicle } or { error }. */
+export function addRead(vehicle, litres, { now = new Date(), day, fix = {} } = {}) {
     const t = tankOf(vehicle);
     const raw = String(litres ?? '').replace(/,/g, '').trim();
     const l = Number(raw);
     if (!raw || !Number.isFinite(l) || l < 0) return { error: 'Type the litres in the tank now, for example 250.' };
     if (t && l > t.size) return { error: `The tank holds ${Math.round(t.size).toLocaleString('en-IN')} L. Type less, or change the tank size.` };
     const at = now.toISOString();
-    const read = { day: day || at.slice(0, 10), at, litres: Math.round(l) };
+    const read = { day: day || at.slice(0, 10), at, litres: Math.round(l), ...(fix.why ? { was: Math.round(num(fix.was)), why: fix.why, ...(fix.note ? { note: fix.note } : {}) } : {}), ...(fix.by ? { by: fix.by } : {}) };
     const list = [...(Array.isArray(vehicle?.tankReads) ? vehicle.tankReads : []), read].slice(-10);
     return { vehicle: { ...vehicle, tankReads: list, updatedAt: at } };
 }
+
+/** Undo of Adjust: the vehicle without that reading (at = its time). */
+export const dropRead = (vehicle, at, now = new Date()) => ({ ...vehicle, tankReads: (Array.isArray(vehicle?.tankReads) ? vehicle.tankReads : []).filter((r) => r?.at !== at), updatedAt: now.toISOString() });
 
 /** Room left for a new fill: { room, over } for the typed litres. room null = not known. */
 export function tankRoom(info, litres) {

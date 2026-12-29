@@ -150,12 +150,15 @@ export function openAttendance(app, { tab: startTab = 'day', place: startPlace =
     }
 
     // ------------------------------------------------------------------ Wages
+    let form = null; // { of, el }: the money form on the screen; what is typed stays when the list is drawn again
     function moneyFormFor(w, type, suggested) {
-        return moneyForm(app, w, type, {
-            suggested,
-            onCancel: () => { open = null; render(); },
-            onSaved: (entry, text) => { open = null; sheet.say(text, true); render(); }
-        });
+        const of = `${w.id}:${type}`;
+        form = { of, el: moneyForm(app, w, type, {
+            suggested, start: form?.of === of ? form.el.typed() : {},
+            onCancel: () => { open = null; form = null; render(); },
+            onSaved: (entry, text) => { open = null; form = null; sheet.say(text, true); render(); }
+        }) };
+        return form.el;
     }
 
     function wageRow(w, att, cash) {

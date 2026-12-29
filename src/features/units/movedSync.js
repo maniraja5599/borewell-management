@@ -35,7 +35,7 @@ export function movedStaff(was, w, { attendance = [], cash = [], now = new Date(
 /** [[rig, { ft, bores, since, mm, day }]] for the rigs a bit or hammer was on before, from the bills on this phone. */
 export function toolAway(tool, bills, sees = seesRig) {
     const rigs = [...new Set((tool?.rigLog || []).map((m) => m.rigId))].filter((r) => r && r !== tool.rigId && sees(r));
-    const bare = { ...tool, away: null };
+    const bare = { ...tool, away: null, feetFix: [] }; // feet put right by hand stay on the tool itself
     return rigs.map((rig) => {
         const there = (bills || []).filter((b) => b && billRigId(b) === rig);
         const sameRig = (b, t) => wasOnRig(t, rig, billDay(b));

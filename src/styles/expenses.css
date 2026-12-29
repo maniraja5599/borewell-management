@@ -42,8 +42,8 @@
 .ex-line-top svg { flex: none; width: 20px; height: 20px; color: #15803d; }
 .ex-line-top button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #065f46; font: 700 14.5px/1 Inter, sans-serif; text-decoration: underline; cursor: pointer; }
 .ex-top { margin: 10px 0; }
-.ex-top > span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.ex-top > span small { font: 600 14px/1.3 Inter, sans-serif; color: #475569; }
+.ex-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ex-sum small { font: 600 14px/1.3 Inter, sans-serif; color: #475569; }
 .ex-amt { font: 800 34px/1.1 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-amt.is-empty { color: #64748b; }
 .ex-top .ap-row { margin: 0 0 10px; }
@@ -78,6 +78,45 @@
 .tt-sheet.is-exadd .ap-keys { margin: 10px 0 0; }
 .ex-foot { flex: none; padding: 10px 16px calc(10px + var(--safe-bottom, 0px)); border-top: 1px solid #e2e8f0; background: #fff; }
 .tt-btn.ex-done { width: 100%; min-height: 48px; justify-content: center; font-size: 16px; }
+
+/* ---- diesel on the same page (expenseDiesel.js): in place of the pictures */
+.ex-dz, .is-diesel .ex-grid, .is-diesel .ex-line-top, .is-diesel:not(.has-note) .ex-swap { display: none; }
+.is-diesel .ex-dz { display: flex; flex-direction: column; gap: 8px; }
+.tt-sheet.is-diesel .ex-same { display: none; }
+.is-diesel .ex-sum, .ex-f { border: 1.5px solid #cbd5e1; border-radius: 14px; background: #fff; cursor: pointer; touch-action: manipulation; }
+.is-diesel .ex-sum { align-items: center; padding: 6px 12px; }
+.ex-f { position: relative; min-width: 0; min-height: 58px; padding: 6px 12px; color: #0f172a; text-align: left; }
+.ex-f small { display: block; font: 600 13px/1.3 Inter, sans-serif; color: #475569; }
+.ex-f b { font: 800 23px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ex-f.is-empty b { color: #64748b; }
+.is-diesel .ex-sum.is-act, .ex-f.is-act { border-color: #15803d; box-shadow: 0 0 0 1px #15803d; }
+.ex-up { position: absolute; right: 10px; top: 7px; font: 700 12.5px/1.3 Inter, sans-serif; color: #15803d; opacity: 0; }
+.ex-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ex-pick { display: flex; align-items: center; gap: 9px; min-height: 44px; padding-left: 10px; border-radius: 12px; background: #dcfce7; font: 700 15px/1.2 Inter, sans-serif; color: #14532d; }
+.ex-other { min-height: 44px; margin-left: auto; padding: 0 12px; border: 0; background: none; color: #065f46; font: 700 14.5px/1 Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.ex-veh { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 1px; }
+.ex-veh[hidden] { display: none; }
+.ex-tip { min-height: 18px; margin: 0; font: 600 13.5px/1.35 Inter, sans-serif; color: #475569; }
+.ex-tip.is-bad { color: #9a3412; font-weight: 700; }
+.ex-bunk { display: flex; gap: 7px; }
+.ex-bunks { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none; font: 600 14px/1.2 Inter, sans-serif; color: #475569; }
+.ex-bunks .tt-input { flex: 1 1 auto; min-width: 0; height: 44px; min-height: 44px; }
+.ex-ch { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; font: 700 14px/1 Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+.ex-ch.is-on { border-color: #15803d; background: #ecfdf5; }
+.sh-chip.vh-tile { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 3px 14px 3px 9px; border: 1.5px solid #cbd5e1; border-radius: 13px; text-align: left; }
+.vh-tile > span:last-child { display: grid; line-height: 1.2; }
+.vh-tile b { font: 700 14.5px/1.2 Inter, sans-serif; }
+.vh-tile small { font: 600 13px/1.25 Inter, sans-serif; color: #475569; }
+.vh-tile b + small { font-weight: 600; }
+.sh-chip.vh-tile.is-dark { border-color: #15803d; background: #ecfdf5; color: #0f172a; box-shadow: 0 0 0 1px #15803d; }
+.vh-tile .df-cem { margin: 0; }
+.df-fixed { margin: 8px 2px 0; font: 700 13.5px/1.35 Inter, sans-serif; color: #166534; }
+@media (prefers-reduced-motion: no-preference) {
+    .ex-f.is-hit, .is-diesel .ex-sum.is-hit { animation: ex-hit 0.9s ease-out; }
+    .ex-f.is-hit .ex-up { animation: ex-up 1.5s; }
+}
+@keyframes ex-hit { 0%, 100% { background: #fff; } 25% { background: #bbf7d0; transform: scale(1.03); } }
+@keyframes ex-up { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
 
 /* ---- all names, a new name, the owner's list */
 .ex-ask { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font: 700 14px/1.3 Inter, sans-serif; color: #0f172a; }
@@ -114,6 +153,9 @@
     .tt-sheet.is-exadd .ap-key { padding: 7px 0; }
     .tt-sheet.is-exadd .ex-top { margin: 6px 0; }
     .tt-sheet.is-exadd .ex-amt { font-size: 28px; }
+    .is-diesel .ex-dz { gap: 6px; }
+    .ex-f { min-height: 52px; padding: 4px 12px; }
+    .ex-f b { font-size: 21px; }
     .tt-sheet.is-exadd .ex-foot { padding-top: 7px; padding-bottom: calc(7px + var(--safe-bottom, 0px)); }
 }
 @media (max-height: 800px) and (max-width: 700px) {
@@ -126,6 +168,10 @@
     .tt-sheet.is-exadd .ap-key { padding: 5px 0; }
 }
 @media (max-height: 690px) and (max-width: 700px) {
+    .is-diesel .ex-sum { padding: 2px 12px; }
+    .ex-f { min-height: 46px; padding: 2px 12px; }
+    .ex-f b { font-size: 19px; }
+    .sh-chip.vh-tile { min-height: 44px; }
     .tt-sheet.is-exadd .ex-line-top:not(.is-saved) { display: none; }
     .tt-sheet.is-exadd .ex-pic svg { width: 20px; height: 20px; }
     .tt-sheet.is-exadd .ex-t { min-height: 44px; font-size: 11px; }

@@ -2,7 +2,7 @@
 // low-diesel card on Bills, tank lines in Stock, Add purchase → Diesel (vehicle, over-tank warning,
 // discount → only "You pay" in Expenses), card goes after the fill, tank settings (warn in litres),
 // compressor per hour from the hour meter, Cash → Diesel is the same form, old entries "Not marked",
-// Tank now typed by hand (owner 2-A).
+// Adjust: what is really in the tank (owner 2-A, with why and Undo since 29 Dec 2026).
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/diesel.e2e.mjs                              (in another)
 import { startHarness, wait } from './harness.mjs';
@@ -57,15 +57,15 @@ await step('D1 rig lorry ran dry (100 L per bore × 3 bores) → "diesel low" ca
     await seed();
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     const c = await app(() => { const e = document.getElementById('dieselLowCard'); return { hidden: !e || e.hidden, txt: e?.innerText || '', inBox: !!e?.closest('#remindersBox') }; });
-    check('D1 card "Rig lorry · 1234 diesel low: about 0 L … +1 more", inside the Reminders box', !c.hidden && /Rig lorry · 1234 diesel low: about 0 L/.test(c.txt) && /\+1 more/.test(c.txt) && c.inBox, c);
+    check('D1 card "Rig 1 lorry diesel low: about 0 L … +1 more", inside the Reminders box', !c.hidden && /^\W*Rig 1 lorry diesel low: about 0 L/.test(c.txt) && /\+1 more/.test(c.txt) && c.inBox, c);
 });
 await step('D2 Stock: one line per tank — rig lorry Low, support lorry per hour from the hour meter', async () => {
     await openDiesel();
     const rows = await app(() => [...document.querySelectorAll('.df-trow')].map((r) => r.innerText.replace(/\s+/g, ' ')));
     check('D2a 2 tank lines', rows.length === 2, rows);
-    check('D2b rig lorry: Low, "Tank 400 L · ~100 L per bore"', /Rig lorry · 1234/.test(rows[0]) && /Low/.test(rows[0]) && /Tank 400 L · ~100 L per bore/.test(rows[0]), rows[0]);
+    check('D2b rig lorry: Low, "Tank 400 L · ~100 L per bore"', /Rig 1 lorry/.test(rows[0]) && /Low/.test(rows[0]) && /Tank 400 L · ~100 L per bore/.test(rows[0]), rows[0]);
     // 2,000 L for 15 hrs → 133.3 L per hr
-    check('D2c support lorry: compressor "~133.3 L per hr", Tank 3,000 L', /Support lorry · 5678/.test(rows[1]) && /~133\.3 L per hr/.test(rows[1]) && /Tank 3,000 L/.test(rows[1]), rows[1]);
+    check('D2c support lorry: compressor "~133.3 L per hr", Tank 3,000 L', /Rig 1 support lorry/.test(rows[1]) && /~133\.3 L per hr/.test(rows[1]) && /Tank 3,000 L/.test(rows[1]), rows[1]);
     await p.screenshot({ path: `${OUT}/stock.png` });
 });
 await step('D3 tank sheet: per hour, last 3 months, Not marked note', async () => {
@@ -78,7 +78,7 @@ await step('D3 tank sheet: per hour, last 3 months, Not marked note', async () =
 await step('D4 Add purchase → Diesel: rig lorry, 500 L is more than the tank → warning, Save off', async () => {
     await app(() => window.boreBillApp.openPurchase({ tab: 'diesel' })); await wait(400);
     const chips = await app(() => [...document.querySelectorAll('.df-veh .sh-chip')].map((c) => c.innerText.trim()));
-    check('D4a chips: 🚚 Rig lorry · 1234 / 🚛 Support lorry · 5678 / Other; rig lorry picked (last used)', chips.length === 3 && /Rig lorry · 1234/.test(chips[0]) && /Support lorry · 5678/.test(chips[1]) && chips[2] === 'Other', chips);
+    check('D4a chips: Rig 1 Lorry / Rig 1 Support lorry / Other; rig lorry picked (last used)', chips.length === 3 && /^Rig 1\s+Lorry$/.test(chips[0]) && /^Rig 1\s+Support lorry$/.test(chips[1]) && chips[2] === 'Other', chips);
     await app(() => document.querySelectorAll('.df-veh .sh-chip')[0].click()); await wait(200);
     await type('[id^="dfLit"]', '500'); await type('[id^="dfRate"]', '94.50'); await wait(200);
     const w = await app(() => ({ warn: document.querySelector('.df-warn:not([hidden])')?.innerText || '', off: document.querySelector('.df-save').disabled }));
@@ -104,7 +104,7 @@ await step('D6 after the fill the low card goes away; Stock shows about 400 L', 
     await openDiesel();
     const row = await app(() => document.querySelector('.df-trow')?.innerText.replace(/\s+/g, ' ') || '');
     // the support lorry (compressor) is also empty in this seed: the card moves on to it
-    check('D6 card no longer about the rig lorry (now the support lorry), rig lorry "about 400 L · 4 bores"', !/Rig lorry/.test(card) && /Support lorry · 5678 diesel low/.test(card) && /about 400 L · 4 bores/.test(row), { card, row });
+    check('D6 card no longer about the rig lorry (now the support lorry), rig lorry "about 400 L · 4 bores"', !/Rig 1 lorry/.test(card) && /Rig 1 support lorry diesel low/.test(card) && /about 400 L · 4 bores/.test(row), { card, row });
 });
 await step('D7 Expenses: diesel shows the discount, amount is the net; same form (vehicle chips + From a bunk)', async () => {
     await closeAll();
@@ -114,8 +114,9 @@ await step('D7 Expenses: diesel shows the discount, amount is the net; same form
     check('D7a Expenses list: "₹94.50/L − ₹1.50 off", −₹37,200', /₹94\.50\/L − ₹1\.50 off/.test(t) && /37,200/.test(t), t.slice(0, 900));
     await app(() => document.querySelector('.ex-add').click()); await wait(350);
     await app(() => document.querySelector('.is-exadd .ex-t[data-name="diesel"]').click()); await wait(500);
-    const f = await app(() => ({ src: !!document.querySelector('.tt-sheet .df') && /From a bunk/.test(document.querySelector('.df').innerText), veh: document.querySelectorAll('.df-veh .sh-chip').length }));
-    check('D7b Cash → Diesel uses the same form: From a bunk / From a vehicle + vehicle chips', f.src && f.veh === 3, f);
+    await app(() => document.querySelector('.is-exadd .ex-dmore').click()); await wait(400);
+    const f = await app(() => ({ src: !!document.querySelector('.tt-sheet .df') && /From a bunk/.test(document.querySelector('.df').innerText), veh: document.querySelectorAll('.df .df-veh .sh-chip').length }));
+    check('D7b Add expense → Diesel → More is the same form: From a bunk / From a vehicle + vehicle chips', f.src && f.veh === 3, f);
     // From a vehicle: no rate, no discount, no paid by; saved with no cost (the rate of the last fill is not used)
     await clickIn(/^From a vehicle$/); await wait(300);
     const fv = await app(() => document.querySelector('.tt-sheet .df').innerText);
@@ -144,19 +145,21 @@ await step('D8 Tank settings: warn in litres (must be less than the tank), saved
     check('D8c tank sheet: "Low alert below 120 L"', /Low alert below 120 L/.test(t), t.slice(0, 600));
     await closeAll();
 });
-await step('D10 Tank now (owner 2-A): typed by hand sets the level', async () => {
+await step('D10 Adjust (owner 2-A): the real litres set the level', async () => {
     await openDiesel();
     await app(() => document.querySelectorAll('.df-trow')[0].click()); await wait(400);
-    await clickIn(/^Tank now$/); await wait(300);
-    await type('#dfNow', '500');
-    await app(() => document.querySelector('.df-now-save').click()); await wait(300);
+    await clickIn(/^Adjust$/); await wait(300);
+    await type('#adjTankReal', '500');
+    await clickIn(/^Not sure$/).catch(() => {});
+    await app(() => document.querySelector('.adj-save').click()); await wait(300);
     const bad = await top();
     check('D10a 500 L in a 400 L tank refused', /The tank holds 400 L/.test(bad), bad.slice(0, 200));
-    await type('#dfNow', '150');
-    await app(() => document.querySelector('.df-now-save').click()); await wait(500);
+    await type('#adjTankReal', '150');
+    await app(() => { [...document.querySelectorAll('.adj-why button')].find((b) => b.offsetParent && b.textContent === 'Leak or spill')?.click(); document.querySelector('.adj-save').click(); }); await wait(500);
+    const said = await top();
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(400);
     const t = await top();
-    const toast = await app(() => window.__toasts.pop() || '');
-    check('D10b "about 150 L", "You set 150 L … (Tank now)", toast', /about 150 L/.test(t) && /You set 150 L on .* \(Tank now\)/.test(t) && /150 L in the tank now/.test(toast), { t: t.slice(0, 400), toast });
+    check('D10b "Saved: … 150 L", then the tank page: about 150 L, to 150 L on', /Saved: .*150 L\./.test(said) && /about 150 L/.test(t) && /(Adjusted|Set) to 150 L on /.test(t), { said: said.slice(0, 400), t: t.slice(0, 400) });
     const probs = await popupProblems('Diesel');
     check('D10c nothing overlapping in the tank sheet', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/tanknow.png` });

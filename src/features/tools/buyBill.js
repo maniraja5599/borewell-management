@@ -4,6 +4,7 @@
 // that sold the other one too: "Bought a hammer there too?" opens the other form with the shop, bill no. and date.
 //   openBuyBill(app, { kind: 'bit' | 'hammer', rigId, dealer, feet, onSaved, askRig, prefill, onTab, date, billNo, other })
 // onTab = opened from Add purchase: the tabs on top (stock/buyTabs.js). prefill = typed already in Work details.
+// draft / onTab(tab, shop, typed): another tab and back, what was typed is still there (owner, 29 Dec 2026).
 // other: false = no "there too?" after saving. Logic: buyMath.js; how it is paid: cash/payPart.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { rigById, visibleRigs } from '../../cloud/access.js';
@@ -28,16 +29,16 @@ export { canExpense };
 /** Shop names for the lists under a text box. */
 export const dealersOf = (app) => dealerNamesNow(app);
 
-export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDealer = '', feet = {}, onSaved, askRig = false, prefill = null, onTab = null, date = '', billNo = '', other = true } = {}) {
+export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDealer = '', feet = {}, onSaved, askRig = false, prefill = null, onTab = null, date = '', billNo = '', other = true, draft: was = null } = {}) {
     const bit = kind === 'bit';
     let dealer = startDealer || '';
-    let items = [];
+    let items = was?.items || [];
     let done = false;
-    let hSize = !bit && prefill?.size ? prefill.size : '6.5';
+    let hSize = was?.size || (!bit && prefill?.size ? prefill.size : '6.5');
     let priceAuto = false; // the price in the box came from the last one, not from the person
 
-    const billIn = input('bbBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: billNo });
-    const dateIn = input('bbDate', { type: 'date', value: date || todayYmd(), max: todayYmd() });
+    const billIn = input('bbBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: was?.billNo || billNo });
+    const dateIn = input('bbDate', { type: 'date', value: was?.date || date || todayYmd(), max: todayYmd() });
     const from = dealerLine(app, { value: dealer, kind, onChange: (n) => { dealer = n; if (priceAuto) fillPrice(); paintNow(); } });
     const cashRigId = () => (rigId && rigId !== 'local' ? rigId : null);
     const brandIn = input('bbBrand', { type: 'text', maxlength: '60', placeholder: 'e.g. Mission' });
@@ -112,7 +113,7 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         chips.hidden = !brands.length;
         chips.replaceChildren(...brands.map((b) => el('button', { type: 'button', text: b, onclick: () => setBrand(b) })));
         sheet.body.replaceChildren(...[
-            onTab ? buyTabs(kind, (k) => { sheet.close(); onTab(k, dealer); }) : null,
+            onTab ? buyTabs(kind, (k) => { sheet.close(); onTab(k, dealer, { items, size: hSize, code: codeIn.value, brand: brandIn.value, mm: mmIn.value, price: priceAuto ? '' : priceIn.value, billNo: billIn.value, date: dateIn.value }); }) : null,
             el('div', { class: 'lg-stack' }, [
             askRig && rigs.length > 1 ? rigPick('bbRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; paintNow(); }, { title: 'For which rig?' }) : null,
             el('div', {}, [el('span', { class: 'lg-lab', text: 'Bought from' }), from.el]),
@@ -193,10 +194,12 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         paintIcons();
     }
 
-    codeIn.value = prefill?.code || '';
-    if (prefill?.mm) mmIn.value = prefill.mm;
-    brandIn.value = prefill?.brand?.trim() || knownBrands(readTools(), kind)[0] || '';
-    if (prefill?.price) priceIn.value = prefill.price; else fillPrice();
+    const typedNow = was || prefill;
+    codeIn.value = typedNow?.code || '';
+    if (typedNow?.mm) mmIn.value = typedNow.mm;
+    brandIn.value = typedNow?.brand?.trim() || knownBrands(readTools(), kind)[0] || '';
+    if (typedNow?.price) priceIn.value = typedNow.price; else fillPrice();
+    if (items.length) itemsMark.value = String(items.length);
     render();
     if (bit && !codeIn.value) setTimeout(() => codeIn.focus(), 60);
     return sheet;

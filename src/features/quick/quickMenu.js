@@ -2,7 +2,7 @@
 //   Home          the bar is always there under the top bar: pages this person uses most + Edit
 //   other pages   no bar: the button in the top bar is Find since 25 Dec 2026 (features/find)
 //   Edit          show / hide, order, "Most used first"; only on this phone, only for this person
-//   a wish or message from DrillRig: one line above the bar until it is closed (server: SQL 0046)
+//   a wish or message from DrillRig: above the bar until it is closed (server: SQL 0046); more than one: wishStrip.js
 // The pages come from the Menu tiles (menuTiles.js), so permissions and names are the same everywhere.
 import { getAccess, onAccessChange, can } from '../../cloud/access.js';
 import { getSupabase } from '../../cloud/auth.js';
@@ -17,11 +17,12 @@ import { isAgent } from '../hire/hireStore.js';
 import { canSeeHome } from '../home/homePage.js';
 import { canRefer } from '../team/referPage.js';
 import { cachedRewards, inr, loadRewards } from '../team/rewardsStore.js';
+import { createWishStrip } from './wishStrip.js';
 import { initQuickHint } from './quickHint.js';
-import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow } from './quickMath.js';
+import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticesNow } from './quickMath.js';
 
 export const QUICK_KEY = 'drillrig_quick_menu';
-export const NOTICE_KEY = 'drillrig_notice'; // { user, at, notice, closed: [ids] }
+export const NOTICE_KEY = 'drillrig_notice'; // { user, at, notices: [], closed: [ids] }; notice = one, from an app before 2.145
 const NOTICE_MS = 3600e3;
 
 const me = () => getAccess()?.userId || '';
@@ -95,22 +96,20 @@ export function initQuickMenu(app) {
 
     // ── A wish or message from DrillRig ──
     const mail = () => { const n = readJson(NOTICE_KEY); return n && typeof n === 'object' && n.user === me() ? n : { user: me() }; };
+    const strip = createWishStrip(wish, { pic: (ic, size) => pic(has3d(ic) ? ic : 'bell', size), onClose: (id) => { const b = mail(); writeJson(NOTICE_KEY, { ...b, closed: [...(Array.isArray(b.closed) ? b.closed : []), id].slice(-30) }); paintWish(); } });
     function paintWish() {
         const box = mail();
-        const n = tab() === (canSeeHome() ? 'tab-home' : 'tab-history') ? noticeNow(box.notice, box.closed, todayYmd()) : null;
-        wish.hidden = !n;
-        if (!n) { wish.replaceChildren(); wish.dataset.id = ''; return; }
+        const list = tab() === (canSeeHome() ? 'tab-home' : 'tab-history') ? noticesNow(box, todayYmd()) : [];
+        wish.hidden = !list.length;
+        if (!list.length) { strip.stop(); wish.replaceChildren(); wish.dataset.id = ''; return; }
         // Under a festival wish: Refer and earn, for the owner while referrals are on (SQL 0063).
-        const you = n.link === 'refer' && canRefer() && app.openRefer ? cachedRewards()?.rules?.you || 0 : null;
-        const key = `${n.id}|${n.title}|${n.body}|${you}`;
+        const you = list.some((n) => n.link === 'refer') && canRefer() && app.openRefer ? cachedRewards()?.rules?.you || 0 : null;
+        const key = JSON.stringify([you, list.map((n) => [n.id, n.title, n.body])]);
         if (wish.dataset.id === key) return;
         wish.dataset.id = key;
         if (you === 0) loadRewards().then(() => { if (cachedRewards()?.rules) paintWish(); }).catch(() => { /* no signal: the button without a number */ });
-        const refer = you === null ? null : el('button', { type: 'button', class: 'qm-refer', text: you ? `Refer and earn ${inr(you)}` : 'Refer and earn', onclick: () => app.openRefer() });
-        const x = el('button', { type: 'button', class: 'qm-x', 'aria-label': 'Close message', onclick: () => { const b = mail(); writeJson(NOTICE_KEY, { ...b, closed: [...(Array.isArray(b.closed) ? b.closed : []), n.id].slice(-30) }); paintWish(); } }, [icon('x')]);
-        const fest = String(n.pic).startsWith('f-');
-        wish.classList.toggle('is-fest', fest);
-        wish.replaceChildren(pic(has3d(n.pic) ? n.pic : 'bell', fest ? 46 : 34), el('span', { class: 'qm-tx' }, [el('strong', { text: n.title }), n.body ? el('small', { text: n.body }) : null, refer]), x);
+        const refer = () => el('button', { type: 'button', class: 'qm-refer', text: you ? `Refer and earn ${inr(you)}` : 'Refer and earn', onclick: () => app.openRefer() });
+        strip.show(list.map((n) => ({ ...n, fest: String(n.pic).startsWith('f-'), action: n.link === 'refer' && you !== null ? refer() : null })));
         paintIcons();
     }
     let asking = false;
@@ -120,8 +119,8 @@ export function initQuickMenu(app) {
         asking = true;
         try {
             const sb = await getSupabase();
-            const { data, error } = await sb.rpc('drillrig_notice');
-            if (!error && me() === user) { writeJson(NOTICE_KEY, { ...mail(), user, at: Date.now(), notice: data || null }); paintWish(); }
+            const { data, error } = await sb.rpc('drillrig_notices'); // SQL 0085
+            if (!error && me() === user) { const { notice, ...old } = mail(); writeJson(NOTICE_KEY, { ...old, user, at: Date.now(), notices: Array.isArray(data) ? data : [] }); paintWish(); }
         } catch { /* no signal: what is saved on the phone shows */ }
         asking = false;
     }

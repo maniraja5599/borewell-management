@@ -86,7 +86,7 @@ export function sanitizeList(list, idPrefix = 'item') {
  */
 const TEXT_FIELDS = ['billDate', 'date', 'name', 'custName', 'custPhone', 'custLocation', 'phone', 'billNo', 'status', 'type', 'dealer', 'from', 'purchasedOn', 'finishedOn', 'code', 'note', 'number'];
 const STAMP_FIELDS = ['createdAt', 'updatedAt']; // "2026-12-23T10:00:00.000Z"
-const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers', 'rigLog', 'pauses', 'own', 'tankReads']; // papers = [{ key, till }] (unitMath.js)
+const LIST_FIELDS = ['payments', 'dealerLog', 'wages', 'sharpens', 'services', 'papers', 'rigLog', 'pauses', 'own', 'tankReads', 'feetFix']; // papers = [{ key, till }] (unitMath.js)
 const OBJECT_FIELDS = ['opening', 'work', 'away', 'cancel'];
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 export function repairRecord(name, v) {

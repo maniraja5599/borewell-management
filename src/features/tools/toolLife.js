@@ -32,8 +32,10 @@ const inPause = (t, day) => (t.pauses || []).some((p) => p && day >= p.from && d
 // Named in a bore's work details on the very day it was put away: it did drill that bore.
 const awayThen = (t, day) => (t.pauses || []).some((p) => p && day > p.from && day < p.to);
 
-/** Feet it ran on the rigs before, when this phone cannot see their bills (a manager's phone; cloud/moved.js). */
-export const feetBefore = (t, sees = seesRig) => unseen(t, sees).reduce((s, a) => s + num(a.ft), 0);
+/** Feet put right by hand (toolAdjust.js): what it ran before the app or on another rig; minus takes off. */
+export const feetFixed = (t) => (Array.isArray(t?.feetFix) ? t.feetFix : []).reduce((s, x) => s + num(x?.ft), 0);
+/** Feet not on the bills here: on the rigs before, when this phone cannot see them (a manager's phone; cloud/moved.js), and put right by hand. */
+export const feetBefore = (t, sees = seesRig) => unseen(t, sees).reduce((s, a) => s + num(a.ft), 0) + feetFixed(t);
 
 /** { [toolId]: { feet, bores } } of the kind picked in this bore's work details, each from its own depth; null = nothing picked. */
 function pickedFeet(segs, kind, snap) {
@@ -82,6 +84,7 @@ export function toolFeet(tools, bills, { sameRig = () => true, sees = seesRig, f
             out[t.id].bores += boreCount(b.snapshot);
         }
     }
+    for (const t of list) if (out[t.id].feet < 0) out[t.id].feet = 0; // a bill deleted after the feet were taken off
     return out;
 }
 

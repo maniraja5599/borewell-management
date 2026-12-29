@@ -46,7 +46,7 @@ export function countBox(id, { value = 0, min = 0, max = 5000, decimal = false, 
         return Math.min(max, Math.max(min, decimal ? Math.round(n * 10) / 10 : Math.floor(n)));
     };
     const changed = () => { const n = read(); small.textContent = after(n); onChange?.(n); };
-    const set = (n) => { inp.value = String(Math.min(max, Math.max(min, n))); changed(); };
+    const set = (n) => { inp.value = String(Math.min(max, Math.max(min, n))); changed(); inp.dispatchEvent(new Event('change', { bubbles: true })); };
     inp.addEventListener('input', changed);
     inp.addEventListener('focus', () => inp.select?.());
     inp.addEventListener('blur', () => { if (String(read()) !== inp.value) { inp.value = String(read()); changed(); } });

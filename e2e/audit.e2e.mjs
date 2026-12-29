@@ -252,11 +252,11 @@ for (const [w, h] of VIEWS) {
     }
     for (const name of ['Bits', 'Hammers']) { await openPage(name); await topRows(1); await wait(200); await record(name, view); }
     await openPage('Casing pipes'); await record('Casing pipes', view);
-    for (const b of ['Count again', 'Adjustment']) {
-        if (!await tapTop('.ps-act', b)) all.push({ screen: 'Casing pipes', view, kind: 'not-found', el: b, detail: 'button' });
-        await wait(200);
-        await record(`Casing pipes - ${b} form`, view);
-    }
+    if (!await tapTop('.ps-act', 'Adjust')) all.push({ screen: 'Casing pipes', view, kind: 'not-found', el: 'Adjust', detail: 'button' });
+    await wait(250);
+    await app(() => [...document.querySelectorAll('.adj-pm button')].at(-1)?.click()); await wait(100);
+    await record('Casing pipes - Adjust', view);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(200);
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('details.tt-fold')?.setAttribute('open', ''));
     await topRows(1);
     await record('Casing pipes - entries + settings', view);
@@ -271,7 +271,7 @@ for (const [w, h] of VIEWS) {
     for (const b of ['diesel', 'staff', 'more']) {
         if (!await clickIn(`.is-exadd .ex-t[data-name="${b}"]`)) all.push({ screen: 'Add expense', view, kind: 'not-found', el: b, detail: 'picture' });
         await wait(300); await record(`Expenses - ${b} popup`, view);
-        await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click()); await wait(250);
+        await app((b) => (b === 'diesel' ? document.querySelector('.is-exadd .ex-other') : [...document.querySelectorAll('.tt-sheet .is-close')].pop())?.click(), b); await wait(250);
     }
     await openPage('Attendance & wages'); await record('Attendance - day', view);
     await app(() => { const r = document.querySelector('input[name="atTab"][value="wages"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });

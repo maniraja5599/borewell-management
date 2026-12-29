@@ -60,6 +60,40 @@ describe('0062 what comes to the super admin at once', () => {
         expect(alertMessage('adm_user', q[0].data)).toMatchObject({ title: 'New: Sample Rigs', body: '1st new user today.', url: './admin.html#tab=overview', pic: 'users' });
         await business(ADM, 'My test'); expect(await queue('adm_%')).toHaveLength(1);
     });
+    it('the name is typed after the sign-in: one message, with the name (0086)', async () => {
+        await user(id(50)); await business(id(50), 'Your Borewell Company');
+        let q = await queue('adm_user');
+        expect(q).toMatchObject([{ only_to: ADM, data: { business: 'name not typed yet', noname: true } }]);
+        expect(q[0].not_before.getTime()).toBeGreaterThan(Date.now() + 14 * 60e3);
+        expect(alertMessage('adm_user', q[0].data)).toMatchObject({ title: 'New: name not typed yet' });
+        expect(await rows(`select 1 from drillrig.admin_news where data->>'id' = $1`, [co[id(50)]])).toHaveLength(0);
+        await business(id(50), 'Your Borewell Company'); expect(await queue('adm_user')).toHaveLength(1); // asked again, still no name
+        await business(id(50), 'Sri Typed Rigs');
+        q = await queue('adm_user');
+        expect(q).toHaveLength(1);
+        expect(q[0]).toMatchObject({ only_to: ADM, data: { business: 'Sri Typed Rigs', id: co[id(50)] }, not_before: null });
+        expect(q[0].data.noname).toBeUndefined();
+        expect(await rows(`select data->>'business' b from drillrig.admin_news where data->>'id' = $1`, [co[id(50)]])).toEqual([{ b: 'Sri Typed Rigs' }]);
+        await business(id(50), 'Sri Other Rigs'); expect(await queue('adm_user')).toHaveLength(1); // a new name later is no news
+    });
+    it('no name typed: two of them come as one with the hour; switch off = nothing; an old one that gets its name is no news (0086)', async () => {
+        await user(id(51)); await business(id(51), ''); await user(id(52)); await business(id(52), 'Your Borewell Company');
+        const m = joinAlerts(await queue('adm_user'));
+        expect(m).toHaveLength(1); expect(m[0].many).toMatchObject({ title: '2 new users', body: 'name not typed yet' });
+        await db.query(`update drillrig.company set created_at = $2 where id = $1`, [co[id(51)], ago(3)]);
+        await business(id(51), 'Late Rigs'); expect((await queue('adm_user')).filter((r) => r.data.business === 'Late Rigs')).toHaveLength(0);
+        await alerts({ person: false }); await db.exec('delete from drillrig.alert_queue');
+        await user(id(53)); await business(id(53), 'Your Borewell Company'); await business(id(53), 'Quiet Rigs');
+        expect(await queue('adm_user')).toHaveLength(0);
+        await alerts({ person: true });
+        await db.exec(`alter table drillrig.admin_alert rename to away`); // a broken message never stops the name
+        await user(id(54)); await business(id(54), 'Your Borewell Company'); await business(id(54), 'Named Rigs');
+        await db.exec(`alter table drillrig.away rename to admin_alert`);
+        expect((await rows('select name from drillrig.company where id = $1', [co[id(54)]]))[0].name).toBe('Named Rigs');
+        for (const f of ['no_name_yet(text)', 'admin_tell_person(uuid)']) expect((await rows(`select has_function_privilege('authenticated', 'drillrig.${f}', 'execute') c`))[0].c).toBe(false);
+        for (const k of [50, 51, 52, 53, 54]) await db.query('delete from drillrig.company where id = $1', [co[id(k)]]);
+        await db.exec(`delete from auth.users where id in (${[50, 51, 52, 53, 54].map((k) => `'${id(k)}'`)})`);
+    });
     it('the first bill once; more bills only when that switch is on; old bills sent up are not news', async () => {
         await push(A, [bill('B1'), bill('B2')]);
         let q = await queue('adm_%');

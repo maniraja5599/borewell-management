@@ -1,5 +1,42 @@
 [
     {
+        "version": "2.145.0",
+        "date": "2026-12-29",
+        "headline": "New bottom bar, Adjust, diesel on the same page",
+        "items": [
+            {
+                "icon": "pencil",
+                "title": "Adjust",
+                "text": "The app says one number, the rig has another? Tap Adjust: type what is really there and tap why. For diesel tanks, casing pipes, other items, feet of a bit or hammer, and cash in hand. Undo is there after Save."
+            },
+            {
+                "icon": "smartphone",
+                "title": "New bottom bar",
+                "text": "The bar bends around New Bill. The picture you tap rises a little and gets a green dot."
+            },
+            {
+                "icon": "message-circle",
+                "title": "More than one message",
+                "text": "When we send two messages, both show on top of Home. Swipe up for the next one. The cross closes only the one you see."
+            },
+            {
+                "icon": "gift",
+                "title": "Festival wishes",
+                "text": "New Year, Pongal, Deepavali and Christmas wishes have moving pictures."
+            },
+            {
+                "icon": "fuel",
+                "title": "Diesel on the same page",
+                "text": "Type the amount and tap Diesel: the amount stays. Type the litres and the price of one litre changes by itself. You also see how many litres are in the tank after it."
+            },
+            {
+                "icon": "wallet",
+                "title": "What you typed stays",
+                "text": "Tap Staff, another person, or another tab in Add purchase: the amount, date and note are still there."
+            }
+        ]
+    },
+    {
         "version": "2.144.0",
         "date": "2026-12-29",
         "headline": "Full report month by month, 8 bill designs",

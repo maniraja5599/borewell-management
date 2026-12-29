@@ -3,7 +3,7 @@
 // pictures, and one big "Add expense" that is always on the screen (expenseAdd.js).
 //   Owner / office: the month so far, Everyone / Me / each person, hand-overs waiting for "Received ✓", expense names.
 //   Staff (manager): "Cash with you" and "Give cash back to owner". A manager's lines show "by Ravi" to the owner.
-//   Day book: cash at start + got − spent = cash tonight.
+//   Day book: cash at start + got − spent = cash tonight. Not the same as the cash counted? The owner taps Adjust cash (cashAdjust.js).
 // Diesel, advance and wages keep their one form each. Old entries are not changed. Rules: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses"; view only sees.
 import { can, isOwnerOrLocal, isViewer, getRole, visibleRigs, lockedText, onAccessChange } from '../../cloud/access.js';
@@ -31,6 +31,7 @@ import { artOf } from './expenseArt.js';
 import { cashChanged, expensePlaces, isReceiver, learned, loadLearned, LOCAL, me, namePic, OFFICE, readCash, readNames, rigIdOf, saveCash, upsertCash } from './expenseStore.js';
 import { askDeleteEntry, openGiveBack } from './cashUI.js';
 import { openExpenseAdd } from './expenseAdd.js';
+import { adjustCash } from './cashAdjust.js';
 import { openNamePick, openNames } from './expenseNamePick.js';
 
 const TAB = 'tab-expenses';
@@ -65,7 +66,7 @@ export function initExpenses(app) {
     const say = (t) => app.showToast?.(t);
     // Server rule (0016): managers change only their own entries; office staff (with "expenses") any.
     // A manager's hand-over is fixed once saved (the owner / office may tick it at any moment).
-    const mayEdit = (e) => !isViewer() && (isReceiver() || (!e.receivedAt && e.type !== 'handover' && e.holderId === me().id));
+    const mayEdit = (e) => !e.fix && !isViewer() && (isReceiver() || (!e.receivedAt && e.type !== 'handover' && e.holderId === me().id));
     const inPlace = (e) => (st.place === LOCAL ? true : st.place === OFFICE ? !e.rigId : e.rigId === st.place);
     const holderId = () => (st.who === ALL ? null : st.who);
     const put = (entry, text) => { if (!upsertCash(app, entry)) return false; if (text) say(text); cashChanged(); return true; };
@@ -171,7 +172,7 @@ export function initExpenses(app) {
             ds.total ? el('div', { class: 'ex-mini' }, [mini('Diesel', ds.diesel), mini('Staff', ds.staff), mini('Other', ds.other)]) : null,
             ds.moved ? el('p', { class: 'ex-month', text: `${ds.moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs'} ${inr(ds.moved)} is in it, not cash` }) : null,
             month.moved ? el('div', { class: 'ex-parts' }, [['Paid in cash or UPI', month.total - month.moved], [moveWords(all), month.moved]].map(([t, v]) => el('div', {}, [el('span', { text: t }), el('b', { text: inr(v) })]))) : null,
-            b && b.lines.length ? el('p', { class: 'ex-line', text: [`Got ${inr(b.received)} from owner`, b.collected ? `from customers ${inr(b.collected)}` : '', `spent ${inr(b.spent)}`, `gave back ${inr(b.handedOver)}`].filter(Boolean).join(' · ') }) : null,
+            b && b.lines.length ? el('p', { class: 'ex-line', text: [`Got ${inr(b.received)} from owner`, b.collected ? `from customers ${inr(b.collected)}` : '', `spent ${inr(b.spent)}`, `gave back ${inr(b.handedOver)}`, b.fixed ? `put right ${b.fixed > 0 ? '+' : ''}${inr(b.fixed)}` : ''].filter(Boolean).join(' · ') }) : null,
             b?.pendingCount ? el('p', { class: 'wk-warn' }, [icon('clock'), el('span', { text: `${inr(b.pending)} given back, waiting for the owner's "Received ✓". Still counted with you.` })]) : null,
             b && b.balance < 0 ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: 'Spent more than you had. Ask the owner to add the cash given to you.' })]) : null
         ];
@@ -199,8 +200,10 @@ export function initExpenses(app) {
                     line('Cash at start', 'Left from the days before', inr(d.start)),
                     line('+ Got', 'Bill payments in cash, cash given', `+ ${inr(d.got)}`, 'is-in'),
                     line('− Spent', 'Paid in cash, cash given back', `− ${inr(d.spent)}`, 'is-out'),
+                    d.fixed ? line('Adjusted', 'Counted and put right', `${d.fixed > 0 ? '+' : '−'} ${inr(Math.abs(d.fixed))}`, d.fixed > 0 ? 'is-in' : 'is-out') : null,
                     line(st.day === todayYmd() ? 'Cash in hand tonight' : 'Cash at the end of the day', `${name}: count the cash, does it match?`, inr(d.end), 'is-end')
                 ]),
+                isOwnerOrLocal() && st.day === todayYmd() ? btn('Adjust cash', { kind: 'soft', ic: 'pencil', cls: 'ex-bk-adj', onclick: () => adjustCash(app, { id: holder, name: name === 'You' ? me().name : name }, { rigId: rigIdOf(st.place) }) }) : null,
                 label('All of the day', d.lines.length || null),
                 d.lines.length ? el('div', { class: 'tt-card ex-bk' }, rows) : el('p', { class: 'tt-empty', text: 'No cash in or out on this day.' }),
                 st.who === ALL && isReceiver() ? el('p', { class: 'ca-note', text: 'This is your own cash. Tap a name above to see theirs.' }) : null
@@ -242,14 +245,14 @@ export function initExpenses(app) {
         const amt = e.type === 'diesel' && !e.amount ? `${e.litres} L` : `${e.type === 'in' ? '+' : '−'}${inr(e.amount)}`;
         return item({
             // Advance and wages: the person's own picture and colour (22 Dec 2026).
-            avatar: worker ? workerAvatar(worker, 'tt-avatar', 30) : namePic(e.type === 'expense' ? { label: e.categoryLabel, ic: art(e) } : { ic: PICS[e.type] }, 30),
+            avatar: e.fix ? namePic({ ic: 'wallet' }, 30) : worker ? workerAvatar(worker, 'tt-avatar', 30) : namePic(e.type === 'expense' ? { label: e.categoryLabel, ic: art(e) } : { ic: PICS[e.type] }, 30),
             title: entryTitle(e),
-            subText: [timeOf(e), e.holderId !== me().id && e.holderName ? `by ${e.holderName}` : '', toStaff && e.workerName ? `${e.workerName.split(' · ')[0]}'s account` : '',
+            subText: e.fix ? [e.holderId !== me().id && e.holderName ? `with ${e.holderName}` : '', entryLine(e)].filter(Boolean).join(' · ') : [timeOf(e), e.holderId !== me().id && e.holderName ? `by ${e.holderName}` : '', toStaff && e.workerName ? `${e.workerName.split(' · ')[0]}'s account` : '',
                 e.type === 'diesel' && e.vehicleId && e.litres ? `tank +${Number(e.litres).toLocaleString('en-IN')} L` : '', entryLine(e)].filter(Boolean).join(' · '),
             pill: pill(amt, e.type === 'in' ? 'is-ok' : e.type === 'handover' && !e.receivedAt ? 'is-warn' : 'is-muted'),
             icons: { what: 'entry', edit: !toStaff && mayEdit(e) && !e.receivedAt, del: isOwnerOrLocal() },
             bodyKids: () => [
-                toStaff ? el('div', {}, [
+                e.fix ? el('p', { class: 'ca-note', text: 'The owner counted the cash and put it right. It is not an expense. Wrong? The owner can delete it.' }) : toStaff ? el('div', {}, [
                     el('p', { class: 'ca-note', text: `It is in ${e.workerName ? e.workerName.split(' · ')[0] : 'their'}'s account too. The owner can delete it here if it was a mistake.` }),
                     e.workerId && can('workers') ? btn('Open account', { ic: 'hard-hat', onclick: () => openStaffPerson(app, e.workerId) }) : null
                 ])
@@ -258,7 +261,7 @@ export function initExpenses(app) {
                     : e.type === 'handover' && e.holderId === me().id ? 'A hand-over cannot be changed once saved. Ask the owner if it is wrong.'
                         : 'Only the person who added it (or the owner) can change it.' }),
                 el('div', { class: 'tt-acts' }, [
-                    e.type === 'handover' && isReceiver() ? btn(e.receivedAt ? 'Not received' : 'Received ✓', {
+                    e.type === 'handover' && !e.fix && isReceiver() ? btn(e.receivedAt ? 'Not received' : 'Received ✓', {
                         kind: e.receivedAt ? '' : 'pri', ic: e.receivedAt ? 'rotate-ccw' : null, onclick: () => put(e.receivedAt ? undoReceived(e) : markReceived(e, me()))
                     }) : null,
                     isOwnerOrLocal() ? btn('Delete', { kind: 'danger', ic: 'trash-2', onclick: () => askDeleteEntry(app, e, cashChanged) }) : null

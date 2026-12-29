@@ -26,6 +26,7 @@ import { lastPrices, bestValue, linkedExpense, takeOffExpense } from './buyMath.
 import { dealersSub, openDealers } from '../dealers/dealersUI.js';
 import { bookNamed, dealerMoney } from '../dealers/dealerStore.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories } from '../cash/cashMath.js';
+import { adjustToolFeet } from './toolAdjust.js';
 import { HAMMER_PARTS, addService, addSharpen, removeCare, feetSinceService, lastService } from './toolCare.js';
 
 // Hammer service / bit sharpening cost goes to Expenses · Service (owner 5-B, 16 Dec 2026).
@@ -468,6 +469,25 @@ export function openTools(app, { rigId: startRig, kind = 'bit', show = '' } = {}
         ]);
     }
 
+    /** Its feet, the last time they were put right, and Adjust (it ran before the app, or on another rig). */
+    function feetBlock(t) {
+        const ft = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} ft`;
+        const last = (t.feetFix || []).at(-1);
+        const by = last?.by?.name && last.by.id !== currentUser()?.id ? ` · by ${last.by.name}` : '';
+        return el('div', { class: 'tl-feet' }, [
+            el('span', {}, [
+                el('strong', { text: `${ft(info(t).used)} till now` }),
+                el('small', { text: last ? `Adjusted ${ft(last.was)} → ${ft(last.now)} on ${shortDate(last.day)} · ${last.note || last.why}${by}` : 'Feet come from your bills. Used before the app? Tap Adjust.' })
+            ]),
+            btn('Adjust', { ic: 'pencil', cls: 'tl-adjust', onclick: () => adjustToolFeet(app, {
+                find: () => readTools().find((x) => x.id === t.id) || null,
+                used: (x) => toolFeet(readTools(), app.history, { sameRig: billOfTool })[x.id]?.feet || 0,
+                save: (x) => { const ok = saveTools(app, readTools().map((y) => (y.id === x.id ? x : y))) !== false; render(); return ok; },
+                name: toolName(t), rigName: multiRig() ? rigById(t.rigId)?.name : ''
+            }) })
+        ]);
+    }
+
     // Life bar under the name (in use only).
     function lifeBar(t) {
         if (t.tool === 'bit') {
@@ -536,6 +556,7 @@ export function openTools(app, { rigId: startRig, kind = 'bit', show = '' } = {}
                 warn ? el('p', { class: 'wk-warn' }, [icon('triangle-alert'), el('span', { text: `${warn}.` })]) : null,
                 t.tool === 'bit' ? historyBlock(t) : null,
                 careBlock(t),
+                st !== 'sold' ? feetBlock(t) : null,
                 st === 'dealer' ? dealerForm(t) : null,
                 st === 'active' ? purchaseForm(t) : null,
                 st === 'active' || st === 'godown' || st === 'office' ? actionForm(t) : null,

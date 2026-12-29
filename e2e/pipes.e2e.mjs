@@ -139,9 +139,11 @@ await step('P8 saved bill: no "Pipe pulled out" box (removed 10 Dec 2026); "Dril
 
 await step('P9 low stock: 10″ at 40 ft is not low; after an adjustment of −20 ft it warns (below 25)', async () => {
     const before = await app(() => document.querySelectorAll('.ps-stock .wk-warn').length);
-    await clickText('Adjustment');
-    await typeInto('psA2adjust', '-20');
-    await clickText('Save adjustment');
+    await clickText('Adjust'); await wait(200);
+    await app(() => document.querySelector('.adj [data-size="casing2"]').click());
+    await typeInto('adjPipeReal', '1');
+    await app(() => { [...document.querySelectorAll('.adj-why button')].find((b) => b.textContent === 'Cut or damaged').click(); document.querySelector('.adj-save').click(); }); await wait(200);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click());
     await wait(200);
     const warn = await app(() => [...document.querySelectorAll('.ps-stock .wk-warn')].map((x) => x.textContent).join(' '));
     check('P9 low stock: 10″ at 40 ft is not low; after an adjustment of −20 ft it warns (below 25)', before === 0 && /10" is low: 20 ft left|10″ is low: 20 ft left/.test(warn), { before, warn });

@@ -151,20 +151,22 @@ export const HELP_TOPICS = [
             'Bit warning size: 160, 158, 155 or Other. At that size Work details shows a light warning. The bit stays in use till you end it.',
             'Send to dealer waits as Pending. Dealer answer: Repaired and given back, Refund money (goes to income) or Not accepted.',
             'A hammer warns after 10,000 ft. Change it in Hammer feet & service. The service cost goes to Expenses.',
-            'Want a reminder? Set Service a hammer every (ft).'
+            'Want a reminder? Set Service a hammer every (ft).',
+            'Bought used, or it drilled before DrillRig? Tap it, then Adjust beside its feet, and type all the feet it has run.'
         ],
         example: 'New bit 165 mm. Point 1: 164.5 mm, point 2: 163.5 mm (−1). Crack at 161 mm → Send to dealer → Pending. Dealer gives ₹3,000 back → Refund money → +₹3,000 in Money.',
-        ui: ['Bit warning size', 'Send to dealer', 'Refund money', 'Kept in godown', 'Serviced', 'Hammer serviced', 'Service a hammer every (ft)', 'Service due', 'Hammer feet & service'],
-        go: 'page:Stock', words: 'hammer service piston chuck o-ring foot valve repair bit sharpen sharpening size mm warning 160 158 155 dealer replacement refund crack damage bottom cut godown office scrap life over maintenance reminder due'
+        ui: ['Bit warning size', 'Send to dealer', 'Refund money', 'Kept in godown', 'Serviced', 'Hammer serviced', 'Service a hammer every (ft)', 'Service due', 'Hammer feet & service', 'Adjust'],
+        go: 'page:Stock', words: 'adjust feet old used second hand hammer service piston chuck o-ring foot valve repair bit sharpen sharpening size mm warning 160 158 155 dealer replacement refund crack damage bottom cut godown office scrap life over maintenance reminder due'
     },
     {
         id: 'diesel-tank', group: 'stock', icon: 'fuel', title: 'Diesel left in each vehicle',
         short: 'Pick the vehicle when you buy diesel. See about how much is left.',
         steps: [
             'Menu → Rigs & vehicles → a rig → a vehicle → Diesel tank: type the tank size.',
-            'Bought diesel? Menu → Stock → Add purchase → Diesel: tap the vehicle, type litres and rate.',
+            'Bought diesel? Expenses → Add expense → type the amount → Diesel → tap the vehicle, type the litres.',
+            'After Save the line on top says how many litres are in the tank now.',
             'Stock → Diesel shows about how much is left in each tank.',
-            'Not right? Tap the tank, then Tank now, and type what is in it.'
+            'Not right? Tap the tank, then Adjust: type what is really in it and tap why.'
         ],
         more: [
             'A rig lorry starts at 400 L. Choose when to warn: 10%, 20%, 30% or litres.',
@@ -174,8 +176,8 @@ export const HELP_TOPICS = [
             'Below the warn level a card shows in 🔔 Notifications, and on the phone if Phone alerts are on. It goes away after the next fill.'
         ],
         example: 'Support lorry tank 3,000 L. 2,000 L at ₹94.50 with ₹1.50 off → You pay ₹1,86,000 (₹93.00 per litre). Compressor uses about 35 L per hour.',
-        ui: ['Into which vehicle?', 'Discount', 'You pay', 'Litres are right, save anyway', 'Tank now', 'Tank settings', 'Diesel tank'],
-        go: 'page:Stock', words: 'diesel fuel tank litre litres bunk discount vehicle lorry compressor low alert hour meter per hour per bore'
+        ui: ['Into which vehicle?', 'More', 'Discount', 'You pay', 'Litres are right, save anyway', 'Adjust', 'Tank settings', 'Diesel tank'],
+        go: 'page:Stock', words: 'adjust adjustment wrong leak correct diesel fuel tank litre litres bunk discount vehicle lorry compressor low alert hour meter per hour per bore'
     },
     {
         id: 'staff-wages', group: 'money', icon: 'hard-hat', title: 'Staff: attendance and wages',
@@ -210,16 +212,18 @@ export const HELP_TOPICS = [
             'Not there? Tap More: all names with pictures. Or type your own name, a picture comes by itself.',
             'The names you use most come first by themselves. Same amount as before? One tap on top.',
             'Note: its box opens when you type the amount. Write one only if you want, before you tap the picture. More than one rig? Tap the rig on top of Expenses to see one or all.',
-            'Diesel opens its own page: litres, price, which vehicle.',
+            'Diesel: the amount you typed stays. Type the litres and the price of one litre changes by itself, or type the price and the litres change. Discount, pay later and From a vehicle are under More.',
+            'Staff: the amount, Cash or UPI, date and note go along, also when you tap another person or Wages.',
             '‹ › or a tap on the date opens another day.',
             'Staff advance and Wages also go into that person\'s account on the Staff page.',
             'Owner: Everyone / Me / a manager\'s name shows whose lines. A manager\'s lines say "by" and their name.',
             'Day book: Cash at start + Got − Spent = Cash in hand tonight.',
+            'The cash you counted is not the same? Owner: Day book, tap the name, then Adjust cash. It is one line, never an expense.',
             'Manager: Cash with you is on top. Tap Give cash back to owner; the owner ticks Received ✓.'
         ],
         example: 'Morning ₹12,000 + bill cash ₹25,000 − diesel ₹19,000 − advance to Kumar ₹2,000 − service ₹1,000 = Cash in hand tonight ₹15,000.',
-        ui: ['Expenses', 'Add expense', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand now'],
-        go: 'page:Expenses', words: 'expense expenses daily day book cash in hand spent kharcha food tea water puncture toll icon picture category own name repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
+        ui: ['Expenses', 'Add expense', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Adjust cash', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand now'],
+        go: 'page:Expenses', words: 'adjust adjustment short extra correct expense expenses daily day book cash in hand spent kharcha food tea water puncture toll icon picture category own name repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
     },
     {
         id: 'pipe-stock', group: 'stock', icon: 'cylinder', title: 'Pipe stock and other items',
@@ -232,15 +236,16 @@ export const HELP_TOPICS = [
         ],
         more: [
             'Never counted? New Bill asks once under the casing pipes: How many pipes are left? Type it there. Not now hides it for 10 bills.',
-            'No pipes yet? Tap No pipes on the rig now. Count again later saves the difference.',
+            'No pipes yet? Tap No pipes on the rig now.',
+            'The app is not right? Tap Adjust: type what is really there and tap why (cut, given, lost, found). Undo is there after Save. Pipes, 5" pipes, End cap and other items all have it.',
             '5" pipes have their own row when you drill 4.75" bores. Quotations and Drilling only do not take pipes out.',
             'Other items (End cap, MS pipe …): Add purchase › Other items. Collar and welding are work: never counted.',
             'Pipe report: bought, used, per bore and left, for this month or the last 3 months.',
             'Two or more rigs: Move to another rig takes pipes and items off one rig and adds them to the other, with their value. No cash moves.'
         ],
         example: '40 pipes on the rig + 5 bought = 45. A bill with 120 ft of 7" pipe (20 ft each) takes 6 → 39 left.',
-        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Count pipes on the rig', 'Count again', 'No pipes on the rig now', 'Move to another rig', 'Value that goes with it'],
-        go: 'page:Stock', words: 'stock pipe pipes 5 inch 5" 4.75 casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills move transfer shift rig to rig value all rigs'
+        ui: ['Stock', 'Casing pipes', 'Other items', 'Add stock', 'Pipe report', 'Add purchase', 'Count pipes on the rig', 'Adjust', 'No pipes on the rig now', 'Move to another rig', 'Value that goes with it'],
+        go: 'page:Stock', words: 'adjust adjustment count again wrong damaged lost stock pipe pipes 5 inch 5" 4.75 casing opening count purchase end cap ms pipe other items report monthly per bore left diesel tank fills move transfer shift rig to rig value all rigs'
     },
     {
         id: 'quotation', group: 'bill', icon: 'clipboard-list', title: 'Give a quotation (estimate)',

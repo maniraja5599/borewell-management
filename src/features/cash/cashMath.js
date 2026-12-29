@@ -1,12 +1,14 @@
 // Expenses, diesel and cash in hand. Each money entry is a record (kind 'cash', migration 0016):
 //
 //   type 'expense'   money spent: category (Spares, Food, Bike, Service, ...), paid from cash or UPI / bank
-//   type 'diesel'    litres × (rate − disc per litre) = amount; bunk name (or "from a vehicle"); vehicleId = whose tank
+//   type 'diesel'    litres × (rate − disc per litre) = amount (typed by hand: exactly that amount); bunk name (or "from a vehicle"); vehicleId = whose tank
 //   type 'in'        cash given to this person (by the owner, the office or someone else)
 //   type 'handover'  cash handed to the owner or the office; it leaves the person's cash only after
 //                    the receiver ticks "Received ✓"
 //   type 'move'      stock moved between two rigs (stock/moveMath.js): − on the rig that gave, + on the rig that got.
 //                    Counts in a rig's spending, adds up to 0 for the company, never touches anyone's cash.
+//
+// Cash put right by the owner (cashAdjust.js, 29 Dec 2026): an 'in' or a received 'handover' with fix = { was, now, why }.
 //
 // rigId: the rig (null = office). holderId / holderName: whose cash it is (the signed-in person;
 // 'me' on a phone that does not use the cloud).
@@ -15,6 +17,7 @@
 //                           − expenses and diesel paid in cash − hand-overs that were received.
 // Pure functions: no DOM, no storage.
 import { todayYmd } from '../workers/workersMath.js';
+import { dieselFits, sameBill } from '../stock/dieselMath.js';
 
 export const CASH_TYPES = [
     { key: 'expense', label: 'Expense' },
@@ -130,7 +133,11 @@ export function makeEntry(input, { existing = null, me = LOCAL_HOLDER, cats = DE
         out.litres = r2(litres);
         out.rate = rate ? r2(rate) : null;
         if (rate && disc > 0) out.disc = r2(disc);
-        out.amount = rate ? Math.round(litres * (rate - (out.disc || 0))) : 0;
+        // total = the amount typed by hand: it is saved as typed, never worked out again from rounded litres.
+        const total = rate ? numIn(input?.total) : null;
+        if (total !== null && !(total > 0 && total <= MAX_AMOUNT)) return { error: 'Enter the amount in rupees.' };
+        if (total && !dieselFits(total, out.litres, out.rate - (out.disc || 0))) return { error: `${out.litres} L × ₹${r2(out.rate - (out.disc || 0))} is not ${inr(total)}. Check the litres and the rate.` };
+        out.amount = !rate ? 0 : total ? Math.round(total) : sameBill(existing, out.litres, out.rate, out.disc) ?? Math.round(litres * (rate - (out.disc || 0)));
         out.source = source;
         out.bunk = text(input?.bunk, 60);
         // Which vehicle's tank it went into (diesel per vehicle, Dec 2026). None = "Not marked".
@@ -256,11 +263,12 @@ export function collections(bills, holderId) {
 export function cashBook(entries, bills, holderId) {
     const mine = (entries || []).filter((e) => e && !e.deleted && e.holderId === holderId && e.type !== 'move');
     const got = collections(bills, holderId);
-    const t = { received: 0, collected: 0, spent: 0, handedOver: 0, pending: 0, pendingCount: 0 };
+    const t = { received: 0, collected: 0, spent: 0, handedOver: 0, fixed: 0, pending: 0, pendingCount: 0 };
     const lines = [];
     for (const e of mine) {
         const fx = cashEffect(e);
-        if (e.type === 'in') t.received += fx;
+        if (e.fix) t.fixed += fx;
+        else if (e.type === 'in') t.received += fx;
         else if (e.type === 'handover') {
             if (e.receivedAt) t.handedOver += -fx;
             else { t.pending += Number(e.amount) || 0; t.pendingCount += 1; }
@@ -272,7 +280,7 @@ export function cashBook(entries, bills, holderId) {
         lines.push({ date: c.date, at: '', kind: 'collection', amount: c.amount, bill: c });
     }
     lines.sort((a, b) => b.date.localeCompare(a.date) || String(b.at).localeCompare(String(a.at)));
-    return { ...t, balance: t.received + t.collected - t.spent - t.handedOver, lines };
+    return { ...t, balance: t.received + t.collected + t.fixed - t.spent - t.handedOver, lines };
 }
 
 /** Everyone who holds cash (entries or cash collections), with their balance; biggest first. */
@@ -348,7 +356,7 @@ export function daySpend(entries, { day, rigId = null, holderId = null } = {}) {
 
 /**
  * One person's cash for one day, like a cash register (Day book, owner 20 Dec 2026):
- * start (cash left from the days before) + got − spent = end (cash tonight).
+ * start (cash left from the days before) + got − spent + fixed (put right by the owner) = end (cash tonight).
  * lines = that day's lines, oldest first; a line paid by UPI / bank has amount 0 (not cash).
  */
 export function dayBook(entries, bills, holderId, day) {
@@ -356,28 +364,31 @@ export function dayBook(entries, bills, holderId, day) {
     let start = 0;
     let got = 0;
     let spent = 0;
+    let fixed = 0;
     const lines = [];
     for (const l of book.lines) {
         if (l.date < day) start += l.amount;
         else if (l.date === day) {
-            if (l.amount > 0) got += l.amount; else spent += -l.amount;
+            if (l.entry?.fix) fixed += l.amount;
+            else if (l.amount > 0) got += l.amount; else spent += -l.amount;
             lines.push(l);
         }
     }
     lines.reverse();
-    return { start, got, spent, end: start + got - spent, lines };
+    return { start, got, spent, fixed, end: start + got - spent + fixed, lines };
 }
 
 /**
  * One person's cash for a month, for the card on a manager's Home (28 Dec 2026):
- * before (left from the months before) + customers + given − spent − back = balance (with them now).
+ * before (left from the months before) + customers + given + fixed (put right by the owner) − spent − back = balance (with them now).
  */
 export function cashMonth(entries, bills, holderId, month) {
     const book = cashBook(entries, bills, holderId);
-    const t = { before: 0, customers: 0, given: 0, spent: 0, back: 0, fromOwner: true };
+    const t = { before: 0, customers: 0, given: 0, fixed: 0, spent: 0, back: 0, fromOwner: true };
     for (const l of book.lines) {
         if (l.date < `${month}-01`) t.before += l.amount;
         else if (l.kind === 'collection') t.customers += l.amount;
+        else if (l.entry.fix) t.fixed += l.amount;
         else if (l.entry.type === 'in') { t.given += l.amount; if (l.entry.from !== 'owner') t.fromOwner = false; } else if (l.entry.type === 'handover') t.back -= l.amount;
         else t.spent -= l.amount;
     }
@@ -400,6 +411,7 @@ export function bunkNames(entries) {
 
 /** One line for an entry, e.g. "Diesel · 50 L × ₹92.50 · IOC Mohanur". */
 export function entryTitle(e) {
+    if (e?.fix) return `Cash adjusted · ${e.fix.why || 'counted'}`;
     switch (e?.type) {
         case 'diesel': return `Diesel · ${Number(e.litres || 0).toLocaleString('en-IN')} L`;
         case 'in': return `Cash received from ${e.from === 'other' ? (e.fromName || 'someone') : e.from === 'office' ? (e.fromName ? `office (${e.fromName})` : 'office') : 'owner'}`;
@@ -410,6 +422,7 @@ export function entryTitle(e) {
     }
 }
 export function entryLine(e) {
+    if (e?.fix) return [`${inr(e.fix.was)} → ${inr(e.fix.now)}`, e.note && e.note !== e.fix.why ? e.note.replace(`${e.fix.why}: `, '') : '', e.by?.name ? `by ${e.by.name}` : ''].filter(Boolean).join(' · ');
     const parts = [];
     if (e.type === 'diesel') {
         const r2s = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

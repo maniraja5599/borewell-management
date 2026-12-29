@@ -114,6 +114,7 @@ export function myCashCard(app, d) {
         line(`Left from before ${monthShort(thisMonth())}`, c.before, '+'),
         line('Got from customers', c.customers, '+'),
         line(c.fromOwner ? 'Got from the owner' : 'Cash given to me', c.given, '+'),
+        line('Put right by the owner', c.fixed, '+'),
         line('Spent', c.spent, '-'),
         line('Given to the owner', c.back, '-'),
         c.pendingCount ? el('div', { class: 'hm-cash-wait' }, [el('span', { text: `${inr(c.pending)} given to the owner, not marked received yet` })]) : null,

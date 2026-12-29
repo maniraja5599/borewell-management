@@ -1,5 +1,5 @@
 // Stock round 2 (owner, 18 Dec 2026) in a phone-sized browser: opening stock first, pipes as the big
-// number, cost per pipe needed (both doors), Other items stock (bills take it out, Count now, warn),
+// number, cost per pipe needed (both doors), Other items stock (bills take it out, Adjust, warn),
 // Pipe report, Diesel page.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/stockround2.e2e.mjs                         (in another)
@@ -85,13 +85,14 @@ await step('X4 Other items: pick from Rates › Other items (work is not offered
     await p.screenshot({ path: `${OUT}/other-items.png` });
 });
 
-await step('X5 item page: Count now and Warn when below', async () => {
+await step('X5 item page: Adjust and Warn when below', async () => {
     await app(() => document.querySelector('.oi-row').click()); await wait(400);
-    await clickIn(/^Count now$/); await wait(200);
-    await setVal('#oiCount', '7');
-    await app(() => document.querySelector('.oi-count-save').click()); await wait(400);
+    await clickIn(/^Adjust$/); await wait(200);
+    await setVal('#adjItemReal', '7');
+    await app(() => { [...document.querySelectorAll('.adj-why button')].find((b) => b.textContent === 'Damaged').click(); document.querySelector('.adj-save').click(); }); await wait(400);
+    await closeTop(); await wait(300);
     const t = await top();
-    check('X5a "7 left", a "Count changed −1" entry', /7 left/.test(t) && /Count changed/.test(t) && /−1|-1/.test(t), t.slice(0, 500));
+    check('X5a "7 left", an "Adjusted −1" entry with why', /7 left/.test(t) && /Adjusted/.test(t) && /Damaged/.test(t) && /−1|-1/.test(t), t.slice(0, 500));
     await setVal('#oiLow', '8');
     await app(() => document.querySelector('.oi-low-save').click()); await wait(400);
     const probs = await popupProblems('Other items');

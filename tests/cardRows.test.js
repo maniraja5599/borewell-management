@@ -38,7 +38,7 @@ describe('reminder cards as rows', () => {
         expect(R.bitRow({ name: 'B-1', mm: 158, others: 1 })).toMatchObject({ sub: 'B-1, +1 more', chip: '158 mm' });
         expect(R.hammerRow({ name: '6.5" Atlas · from 1 Dec', used: 10400, life: 10000 }).sub).toBe('6.5" Atlas from 1 Dec, 10,400 of 10,000 ft');
         expect(R.hammerServiceRow({ name: 'Atlas', since: 2000, rig: 'Rig 1' }).title).toBe('Hammer service, Rig 1');
-        expect(R.dieselRow({ vehicle: 'Rig lorry', litres: 40.4, fillNow: true })).toMatchObject({ title: 'Diesel low', sub: 'About 40 L in Rig lorry', chip: 'Fill now' });
+        expect(R.dieselRow({ vehicle: 'the lorry', litres: 40.4, fillNow: true })).toMatchObject({ title: 'Diesel low', sub: 'About 40 L in the lorry', chip: 'Fill now' });
         expect([R.workRow(1).title, R.workRow(6).title]).toEqual(['1 bill needs work details', '6 bills need work details']);
         expect(R.readingsRow({ rigs: ['Rig 1'], how: 'Weekly', last: '2026-12-01' })).toMatchObject({ title: 'Update readings, Rig 1', sub: 'Weekly km and hours, last 1 Dec' });
         expect(R.storageRow({ level: 'full', title: '⚠ Phone storage full: not saved on this phone', text: 'x' })).toMatchObject({ title: 'Phone storage full: not saved on this phone', tone: 'red' });

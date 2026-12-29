@@ -17,26 +17,29 @@ const WORD = { advance: 'advance', wage: 'wages' };
 
 /**
  * The form element. onSaved(entry) runs after it is saved; onCancel when Cancel is tapped.
- * suggested = amount filled in (e.g. what is owed on Pay wages).
+ * suggested = amount filled in (e.g. what is owed on Pay wages). start = typed already, on another person or in Add
+ * expense: { amount, paidBy, date, note, who }. existing = the entry this one is written over (Add expense, Change).
+ * The element's typed() gives what is in the form now.
  */
-export function moneyForm(app, w, type, { suggested = '', onCancel, onSaved } = {}) {
+export function moneyForm(app, w, type, { suggested = '', start = {}, existing = null, onCancel, onSaved } = {}) {
     const uid = `${String(w.id || '').slice(-6)}${type}`;
-    let paidBy = 'cash';
+    let paidBy = start.paidBy || 'cash';
+    let byHand = Boolean(start.amount);
     let saved = false;
-    const amount = input(`atAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '0', value: suggested || '', 'aria-label': 'Amount in rupees' });
-    const day = input(`atDay${uid}`, { type: 'date', value: todayYmd(), max: todayYmd() });
-    const note = input(`atNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional' });
+    const amount = input(`atAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '0', value: start.amount || suggested || '', 'aria-label': 'Amount in rupees' });
+    const day = input(`atDay${uid}`, { type: 'date', value: start.date || todayYmd(), max: todayYmd() });
+    const note = input(`atNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: start.note || '' });
     const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
     const hint = el('p', { class: 'lg-hint' });
     const memo = new Map();
-    const who = whoGave({ rig: () => w.rigId || null, onChange: () => paint() });
+    const who = whoGave({ start: start.who, rig: () => w.rigId || null, onChange: () => paint() });
     const go = btn('Save', {
         kind: 'pri', ic: 'check', cls: 'lg-wide at-save',
         onclick: () => {
             if (saved) return; // two quick taps = one entry
-            const res = makeEntry({ type, workerId: w.id, workerName: workerLabel(w), amount: amount.value, date: day.value, paidBy, note: note.value, rigId: w.rigId || null }, { me: who.who() });
+            const res = makeEntry({ type, workerId: w.id, workerName: workerLabel(w), amount: amount.value, date: day.value, paidBy, note: note.value, rigId: w.rigId || null }, { me: who.who(), existing });
             if (res.error) { err.hidden = false; err.textContent = res.error; return; }
-            if (!save(app, STORAGE_KEYS.cash, [res.entry, ...readCash()])) return; // storage full: the app says so
+            if (!save(app, STORAGE_KEYS.cash, [res.entry, ...readCash().filter((x) => x.id !== res.entry.id)])) return; // storage full: the app says so
             saved = true;
             onSaved?.(res.entry, `${type === 'advance' ? 'Advance' : 'Wages'} ${inr(res.entry.amount)} to ${w.name} saved.`);
         }
@@ -48,9 +51,9 @@ export function moneyForm(app, w, type, { suggested = '', onCancel, onSaved } = 
         hint.textContent = cashHint(app, { amount: n, paidBy, who: who.who(), memo });
         err.hidden = true;
     }
-    amount.addEventListener('input', paint);
+    amount.addEventListener('input', () => { byHand = Boolean(amount.value); paint(); });
     paint();
-    return el('div', { class: 'lg-stack at-money' }, [
+    const form = el('div', { class: 'lg-stack at-money' }, [
         el('div', {}, [el('label', { class: 'lg-lab', for: amount.id, text: 'Amount' }), el('div', { class: 'lg-amtbox' }, [el('span', { 'aria-hidden': 'true', text: '₹' }), amount])]),
         who.el,
         el('div', {}, [el('span', { class: 'lg-lab', text: 'How?' }), seg(`atPaid${uid}`, PAID_BY, paidBy, (k) => { paidBy = k; paint(); })]),
@@ -58,6 +61,8 @@ export function moneyForm(app, w, type, { suggested = '', onCancel, onSaved } = 
         hint, err, go,
         onCancel ? btn('Cancel', { cls: 'tt-wide', onclick: () => onCancel() }) : null
     ]);
+    form.typed = () => ({ amount: byHand ? amount.value : '', paidBy, date: day.value, note: note.value, who: who.who().id });
+    return form;
 }
 
 /** The same form as its own popup (staff page). */

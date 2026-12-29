@@ -204,14 +204,17 @@ export function openPipeReport(app, { rigId = null, rigName = '' } = {}) {
 }
 
 /** askRig: opened from Dealers, where no rig was chosen yet → "which rig?" on top (only with 2 or more). */
-export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehicleId = null, dealer = '', askRig = false, size: startSize = '' } = {}) {
+export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehicleId = null, dealer = '', askRig = false, size: startSize = '', drafts = {} } = {}) {
     if (!can('stock')) { app?.showToast?.(lockedText('Stock')); return; }
+    // drafts: what was typed in each tab, so going to another one and back loses nothing (owner, 29 Dec 2026)
+    let typedNow = () => drafts;
     const rigs = rigList();
     if (!rigs.some((r) => r.id === rigId)) rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0]?.id ?? null;
     const rigName = () => rigs.find((r) => r.id === rigId)?.name || '';
     const openTool = (kind) => {
         const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
-        openBuyBill(app, { kind, rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onTab: (k, shop) => openPurchase(app, { rigId, tab: k, dealer: shop, askRig }), onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
+        const all = typedNow();
+        openBuyBill(app, { draft: all[kind] || null, kind, rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onTab: (k, shop, typed) => openPurchase(app, { rigId, tab: k, dealer: shop, askRig, drafts: { ...all, [kind]: typed } }), onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
     };
     let from = null;
     if (startTab === 'bit' || startTab === 'hammer') { openTool(startTab); return; }
@@ -221,16 +224,18 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     let tab = startTab;
     // Pipes form state
     const has5 = showsFive(app, readStock());
-    let size = has5 && startSize === 'pvc5' ? 'pvc5' : 'casing1';
-    let count = 1;
+    const was = drafts.pipes || {};
+    let size = was.size || (has5 && startSize === 'pvc5' ? 'pvc5' : 'casing1');
+    let count = was.count ?? 1;
+    let costAuto = !was.cost; // the last cost filled in, not typed
     const costIn = input('shCost', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 1850' });
-    const countIn = input('shCount', { type: 'number', inputmode: 'numeric', min: '1', max: '5000', step: '1', value: '1' });
-    const billIn = input('shBill', { type: 'text', maxlength: '30', placeholder: 'Optional' });
-    const dateIn = input('shDate', { type: 'date', value: todayYmd(), max: todayYmd() });
+    const countIn = input('shCount', { type: 'number', inputmode: 'numeric', min: '1', max: '5000', step: '1', value: String(count || '') });
+    const billIn = input('shBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: was.billNo || '' });
+    const dateIn = input('shDate', { type: 'date', value: was.date || todayYmd(), max: todayYmd() });
     const lastCost = () => (size === 'pvc5' ? lastFiveCost(readStock(), st.pipeFt) : lastPipeCost(readStock(), size));
-    const setCost = () => { costIn.value = String(lastCost() || st.cost[size] || ''); };
+    const setCost = () => { if (costAuto) costIn.value = String(lastCost() || st.cost[size] || ''); };
     const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
-    setCost();
+    if (costAuto) setCost(); else costIn.value = was.cost;
     from = dealerLine(app, { value: dealer, kind: startTab === 'items' ? 'item' : 'pipe', onChange: () => pay.refresh() });
     const pay = payPart(app, { id: 'sh', total: () => cost() * count, dealer: () => from.value(), rig: () => cashRig(rigId) });
 
@@ -301,7 +306,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
             after.textContent = ft < 0 ? `Still short by ${(-ft).toLocaleString('en-IN')} ft after this` : `Stock after: ${ft.toLocaleString('en-IN')} ft (${Math.floor(ft / st.pipeFt).toLocaleString('en-IN')} pipes)`;
             pay.refresh();
         };
-        costIn.oninput = totals;
+        costIn.oninput = () => { costAuto = !costIn.value; totals(); };
         countIn.oninput = () => { count = Math.max(0, Math.floor(Number(countIn.value) || 0)); totals(); };
         countIn.onfocus = () => countIn.select?.();
         totals();
@@ -342,22 +347,36 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
         app?.showToast?.(`${count} × ${n[size]} pipe added${paid.text ? ` · ${paid.text}` : ''}`);
     }
 
+    // Another tab or another rig: what was typed stays (owner, 29 Dec 2026).
+    let diesel = null;
+    let dieselRig;
+    let items = null;
+    let itemsRig;
+    typedNow = () => ({ ...drafts, pipes: { size, count, cost: costAuto ? '' : costIn.value, billNo: billIn.value, date: dateIn.value }, diesel: diesel?.typed() || drafts.diesel, items: items?.typed() || drafts.items });
     function dieselForm() {
         if (!can('expenses')) return [el('p', { class: 'sh-note', text: 'Diesel is entered in Expenses. Ask the owner to give you the Expenses tick.' })];
-        return [dieselEditor(app, {
-            rigId: cashRig(rigId), vehicleId, bunk: dealer, // one rig: Stock is "the whole company", the money entry gets the rig
+        if (diesel && dieselRig === rigId) return [diesel];
+        const start = diesel?.typed() || drafts.diesel || null;
+        dieselRig = rigId;
+        diesel = dieselEditor(app, {
+            start, rigId: cashRig(rigId), vehicleId, bunk: dealer, // one rig: Stock is "the whole company", the money entry gets the rig
             say: (t) => sheet.say(t),
             onSaved: (e) => {
                 sheet.close();
                 app?.showToast?.(`${e.litres} L diesel saved · ${e.payLater ? `${inr(e.dueAmount)} to pay ${e.bunk}` : `${inr(e.amount)}${e.amount ? ' in Expenses' : ''}`}`);
             }
-        })];
+        });
+        return [diesel];
     }
 
     // Other items (End cap, MS pipe …) in Add purchase too (owner, 19 Dec 2026): the same form as
     // Stock › Other items › Add stock; after a save it stays open for the next item.
     function itemsForm() {
-        return [itemAddForm(app, { rigId, sheet, counted: itemsFor(app, rigId).list, withCancel: false, dealer: from.value(), onDealer: (x) => from.set(x), onDone: () => render() })];
+        if (items && itemsRig === rigId) return [items];
+        const start = items?.typed() || drafts.items || {};
+        itemsRig = rigId;
+        items = itemAddForm(app, { start, rigId, sheet, counted: itemsFor(app, rigId).list, withCancel: false, dealer: from.value(), onDealer: (x) => from.set(x), onDone: () => { items = null; drafts = { ...drafts, items: null }; render(); } });
+        return [items];
     }
 
     function render() {

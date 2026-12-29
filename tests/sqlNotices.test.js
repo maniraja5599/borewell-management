@@ -97,4 +97,19 @@ describe('0046 message to users', () => {
         expect(alertMessage('notice', {})).toBe(null);
         expect(joinAlerts([{ kind: 'notice', data: { id: 1 } }])).toHaveLength(1);
     });
+    it('0085: all messages of today, the festival wish first, five at most; an older app still gets one', async () => {
+        await clear(); await db.exec(readFileSync(new URL('0085_many_notices.sql', dir), 'utf8')); // safe to run again
+        const all = async (u) => { await as(u); return (await rpc('drillrig_notices')).map((n) => n.title); };
+        expect(await all(OWN)).toEqual([]);
+        await db.query(`insert into drillrig.notice (pic, title, body, from_day, till_day, who, fest, link) values ('f-newyear', 'Happy New Year', 'x', $1, $1, 'all', 'newyear', 'refer')`, [day(0)]);
+        await send({ title: 'First' }); await send({ title: 'Owners only', who: 'owners' }); await send({ title: 'Tomorrow', from: day(1) });
+        expect(await all(OWN)).toEqual(['Happy New Year', 'Owners only', 'First']); expect(await all(STAFF)).toEqual(['Happy New Year', 'First']);
+        expect((await rpc('drillrig_notices'))[0]).toMatchObject({ pic: 'f-newyear', link: 'refer', from: day(0) });
+        expect(await seen(OWN)).toBe('Owners only');
+        for (const t of ['A1', 'B1', 'C1', 'D1']) await send({ title: t });
+        expect(await all(OWN)).toEqual(['Happy New Year', 'D1', 'C1', 'B1', 'A1']);
+        expect(await all(null)).toEqual([]);
+        expect((await rows(`select has_function_privilege('anon', 'public.drillrig_notices()', 'execute') a, has_function_privilege('authenticated', 'public.drillrig_notices()', 'execute') b`))[0]).toEqual({ a: false, b: true });
+        await clear();
+    });
 });

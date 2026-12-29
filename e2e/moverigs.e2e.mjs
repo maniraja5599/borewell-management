@@ -81,7 +81,7 @@ await step('D diesel', async () => {
     await closeAll();
     await app(() => { window.boreBillApp.openStock({}); }); await wait(300); await tap('.sh-card', 'Diesel');
     let t = await top();
-    check('D2 one rig: each vehicle with litres and amount', /Litres 150 L Amount ₹14,100/.test(t) && /EACH VEHICLE Rig lorry TN 45 AB 1210 100 L ₹9,400/.test(t) && /Support lorry TN 28 X 9910 50 L ₹4,700/.test(t) && /TANKS NOW/.test(t) && /FILLS/.test(t), t);
+    check('D2 one rig: each vehicle with litres and amount', /Litres 150 L Amount ₹14,100/.test(t) && /EACH VEHICLE Lorry TN 45 AB 1210 100 L ₹9,400/.test(t) && /Support lorry TN 28 X 9910 50 L ₹4,700/.test(t) && /TANKS NOW/.test(t) && /FILLS/.test(t), t);
     await p.screenshot({ path: `${OUT}/diesel-rig.png` });
     await tap('label, button', 'All rigs');
     t = await top();

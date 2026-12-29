@@ -27,13 +27,13 @@ describe('1d-2 phone reminders', () => {
     it('small Bills cards: the message is the card text, not the icon or "Stock ›"', () => {
         const small = {
             hidden: false,
-            textContent: '⛽Rig 1 · Rig lorry · 1234 diesel low: about 40 L (0 bores)Stock ›',
-            querySelector: (sel) => (sel === '.sh-bc-tx' ? { textContent: 'Rig 1 · Rig lorry · 1234 diesel low: about 40 L (0 bores)' } : null),
+            textContent: '⛽Rig 1 lorry diesel low: about 40 L (0 bores)Stock ›',
+            querySelector: (sel) => (sel === '.sh-bc-tx' ? { textContent: 'Rig 1 lorry diesel low: about 40 L (0 bores)' } : null),
             querySelectorAll: () => []
         };
         const doc = { getElementById: (id) => (id === 'dieselLowCard' ? small : null) };
         const it0 = collectItems('2026-12-16', doc).find((x) => x.kind === 'stock');
-        expect(it0.title).toBe('Rig 1, Rig lorry, 1234 diesel low: about 40 L (0 bores)');
+        expect(it0.title).toBe('Rig 1 lorry diesel low: about 40 L (0 bores)');
     });
     it('hour text and every card has a kind', () => {
         expect([7, 8, 9, 18, 0, 12].map(hourText)).toEqual(['7 AM', '8 AM', '9 AM', '6 PM', '12 AM', '12 PM']);

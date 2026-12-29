@@ -76,3 +76,9 @@ export function noticeNow(n, closed, today) {
     if ((n.from && today < n.from) || (n.till && today > n.till)) return null;
     return (Array.isArray(closed) ? closed : []).map(String).includes(String(n.id)) ? null : n;
 }
+/** All messages to show today, five at most, each once. box = what the phone keeps; an app before 2.145 kept only one (`notice`). */
+export function noticesNow(box, today) {
+    const list = Array.isArray(box?.notices) ? box.notices : [box?.notice];
+    const ids = new Set();
+    return list.filter((n) => noticeNow(n, box?.closed, today) && !ids.has(String(n.id)) && ids.add(String(n.id))).slice(0, 5);
+}

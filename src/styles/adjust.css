@@ -1,0 +1,42 @@
+/* Adjust (ui/adjust.js): App says | Really there, how much apart, why, Save, Undo. */
+.adj { display: flex; flex-direction: column; gap: 10px; }
+.adj [hidden] { display: none !important; }
+.adj-ask { margin: 2px 2px 0; font: 700 15px/1.35 Inter, sans-serif; color: #0f172a; }
+.adj-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.adj-two > div { min-width: 0; padding: 10px 12px; border-radius: 16px; background: #f0f4f2; }
+.adj-two > .is-real { background: #fff; box-shadow: inset 0 0 0 2px #15803d; }
+.adj-two span, .adj-two label { display: block; font: 600 13.5px/1.3 Inter, sans-serif; color: #42564b; }
+.adj-two strong { display: block; font: 800 22px/1.35 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.adj-two small { font: 600 13px/1.3 Inter, sans-serif; color: #55675d; }
+.adj-inrow { display: flex; align-items: baseline; gap: 6px; }
+.adj-inrow .adj-unit { flex: none; }
+.adj-inrow input.adj-in { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 34px; margin: 0; padding: 0; border: 0; background: none; outline: 0; font: 800 24px/1.35 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.adj-in::-webkit-outer-spin-button, .adj-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.adj-two > .is-real:focus-within { box-shadow: inset 0 0 0 2px #15803d, 0 0 0 3px #dcfce7; }
+.adj-pm { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.adj-pm button, .adj-why button { min-height: 46px; border: 1px solid #cbd9d1; border-radius: 14px; background: #fff; color: #14532d; font: 800 22px/1 Inter, sans-serif; cursor: pointer; }
+.adj-pm button:active { background: #ecfdf5; }
+.adj-df { margin: 0; padding: 11px 13px; border-radius: 14px; background: #eef2f0; color: #334155; font: 800 16px/1.3 Inter, sans-serif; }
+.adj-df.is-less { background: #fdeceb; color: #a11d14; }
+.adj-df.is-more { background: #dcf7e6; color: #0b5a30; }
+.adj-look { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adj-look small, .adj-note { margin: 0; font: 500 13.5px/1.4 Inter, sans-serif; color: #42564b; }
+.adj-swap { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #0b5a30; font: 700 14px/1 Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.adj .sh-lab { margin: 2px 2px -4px; }
+.adj-why { display: flex; flex-wrap: wrap; gap: 8px; }
+.adj-why button { padding: 0 14px; color: #0f172a; font: 700 15px/1.2 Inter, sans-serif; }
+.adj-why button[aria-pressed="true"] { border-color: #0b4d2c; background: #0b4d2c; color: #fff; }
+.adj-save.tt-btn { min-height: 52px; justify-content: center; border-radius: 16px; font-size: 17px; }
+.adj-save:disabled { opacity: 1; border-color: #dfe7e2; background: #dfe7e2; color: #53665b; }
+.adj-ok { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 13px; border-radius: 14px; background: #dcf7e6; color: #14321f; font: 600 14.5px/1.35 Inter, sans-serif; }
+.adj-ok button { flex: none; min-height: 44px; margin-left: auto; padding: 0 10px; border: 0; background: none; color: #0b5a30; font: 800 15px/1 Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.adj button:focus-visible { outline: 3px solid #1d6fe0; outline-offset: 2px; }
+
+/* Feet of a bit or hammer, with its Adjust button (tools/toolsUI.js) */
+.tl-feet { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #f1f5f2; }
+.tl-feet > span { flex: 1 1 auto; min-width: 0; }
+.tl-feet strong { display: block; font: 800 15px/1.3 Inter, sans-serif; color: #0f172a; }
+.tl-feet small { font: 500 13px/1.35 Inter, sans-serif; color: #475569; }
+.tl-feet .tl-adjust { flex: none; min-height: 44px; }
+/* Day book: count the cash, put it right */
+.ex-bk-adj.tt-btn { width: 100%; min-height: 48px; justify-content: center; margin-top: 8px; }

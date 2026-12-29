@@ -1,0 +1,58 @@
+/* Messages from DrillRig on top of the app (features/quick/wishStrip.js). All cards lie in one grid cell: the strip is as high as the highest, so nothing jumps. */
+.qm-wish { position: relative; display: grid; overflow: hidden; border-bottom: 1px solid #fde68a; background: #fff7ed; color: #0f1a14; }
+.qm-wish.is-many { touch-action: pan-x; user-select: none; -webkit-user-select: none; }
+.qm-card { grid-area: 1 / 1; position: relative; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 7px 4px 7px 14px; background: linear-gradient(90deg, #fff7ed, #fef3c7); transform: translateY(100%); visibility: hidden; transition: transform .45s cubic-bezier(.3, .9, .3, 1), visibility 0s .45s; }
+.qm-card.is-up { transform: translateY(-100%); }
+.qm-card.is-on { transform: none; visibility: visible; transition: transform .45s cubic-bezier(.3, .9, .3, 1), visibility 0s; }
+.qm-card.no-move { transition: none; }
+.qm-card.is-fest { padding: 11px 4px 11px 14px; gap: 12px; }
+.qm-wish.is-many .qm-tx { padding-right: 26px; }
+.qm-card .qm-tx, .qm-card .qm-x { position: relative; z-index: 1; }
+.qm-card .qm-tx small { color: #6b4a12; }
+.qm-pic { position: relative; flex: none; display: flex; align-items: center; }
+.qm-pic .qm-ic svg { overflow: visible; }
+.qm-dots { position: absolute; z-index: 2; right: 44px; top: 50%; width: 28px; min-height: 48px; transform: translateY(-50%); border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+.qm-dots i { width: 6px; height: 6px; border-radius: 9px; background: rgba(0, 0, 0, .28); transition: height .3s; }
+.qm-dots i.is-on { height: 16px; background: #15803d; }
+.on-dark .qm-dots i { background: rgba(255, 255, 255, .45); }
+.on-dark .qm-dots i.is-on { background: #ffd34d; }
+/* grounds */
+.qm-card.on-newyear { background: linear-gradient(100deg, #141c46, #2c2a6e); }
+.qm-card.on-pongal { background: linear-gradient(100deg, #ffe9a8, #ffd06b); }
+.qm-card.on-christmas { background: linear-gradient(100deg, #0c4a33, #13714b); }
+.qm-card.on-deepavali { background: linear-gradient(100deg, #3b1248, #7a1f4d); }
+.qm-card.is-dark .qm-tx strong { color: #fff; }
+.qm-card.is-dark .qm-tx small { color: #e9eef6; }
+.qm-card.is-dark .qm-x { color: #fff; }
+/* moving parts: drawn always, they run only on the card that is seen, and end by themselves */
+.wf-back, .wf-lights, .wf-steam, .wf-froth, .wf-spark { position: absolute; inset: 0; pointer-events: none; }
+.wf-back { overflow: hidden; }
+.wf-burst { position: absolute; width: 0; height: 0; }
+.wf-back i, .qm-pic > span > i { position: absolute; opacity: 0; }
+.wf-burst i { left: -1.5px; top: -7px; width: 3px; height: 14px; border-radius: 3px; }
+.is-on .wf-burst i { animation: wf-burst 2.4s var(--d) 4 ease-out; }
+@keyframes wf-burst { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scaleY(.2); } 12% { opacity: .85; } 55% { opacity: .85; transform: rotate(var(--a)) translateY(-26px); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-34px) scaleY(.3); } }
+.wf-snow i { top: -8px; border-radius: 50%; background: #fff; }
+.is-on .wf-snow i { animation: wf-snow var(--t) var(--d) 3 linear; }
+@keyframes wf-snow { 0% { transform: none; opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(var(--x), 150px); opacity: .15; } }
+.wf-lights i { width: 7px; height: 7px; border-radius: 50%; }
+.is-on .wf-lights i { animation: wf-blink 1.1s var(--d) 9 alternate; }
+@keyframes wf-blink { from { opacity: .15; transform: scale(.7); } to { opacity: 1; transform: scale(1.25); } }
+.wf-steam i { top: 2px; width: 5px; height: 20px; border-radius: 9px; background: #fff; }
+.is-on .wf-steam i { animation: wf-steam 2.6s var(--d) 4 ease-out; }
+@keyframes wf-steam { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .85; } 100% { opacity: 0; transform: translate(5px, -26px) scaleX(2); } }
+.wf-froth i { left: 22px; top: 18px; width: 9px; height: 9px; border-radius: 50%; background: #fffdf5; border: 1px solid #e7dcc0; }
+.is-on .wf-froth i { animation: wf-froth 2.2s var(--d) 4 ease-out; }
+@keyframes wf-froth { 0% { opacity: 0; transform: translate(0, 4px) scale(.4); } 25% { opacity: 1; transform: translate(calc(var(--x) * .4), -9px); } 100% { opacity: 0; transform: translate(var(--x), 18px) scale(.9); } }
+.wf-sun { position: absolute; right: 70px; top: -34px; width: 86px; height: 86px; border-radius: 50%; background: rgba(255, 157, 46, .3); }
+.is-on .wf-sun { animation: wf-sun 2.5s 4 alternate ease-in-out; }
+@keyframes wf-sun { from { transform: scale(.8); } to { transform: scale(1.25); } }
+.wf-glow { position: absolute; left: 6px; top: -6px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 184, 71, .4); opacity: 0; pointer-events: none; }
+.is-on .wf-glow { animation: wf-blink .7s 14 alternate; }
+.wf-spark i { left: 25px; top: 12px; width: 4px; height: 4px; border-radius: 50%; }
+.is-on .wf-spark i { animation: wf-spark 1.6s var(--d) 6 ease-out; }
+@keyframes wf-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+.is-fest.is-on .qm-ic svg { animation: wf-sway .55s 18 alternate ease-in-out; transform-origin: 50% 90%; }
+@keyframes wf-sway { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+@media (prefers-reduced-motion: reduce) { .qm-card, .qm-card.is-on { transition: none; } .qm-card, .qm-card * { animation: none !important; } }
+@media print { .qm-wish { display: none !important; } }

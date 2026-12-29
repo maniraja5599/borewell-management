@@ -95,3 +95,22 @@ export function applyNavIcons3d() {
         slot.innerHTML = `<svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">${draw(id)}</svg>`;
     });
 }
+
+/** Phone (look E, owner 29 Dec 2026): a small green dot slides under the open icon. New Bill has its own round button, so no dot there. */
+export function initNavDot() {
+    const bar = document.querySelector('.bottom-nav.nav-v2');
+    if (!bar || bar.querySelector('.nav-dot')) return;
+    const dot = document.createElement('span');
+    dot.className = 'nav-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    bar.append(dot);
+    const place = () => {
+        const on = bar.querySelector('.b-nav-item.active');
+        if (on && !on.offsetWidth) return; // the bar is away while someone types
+        dot.style.opacity = !on || on.classList.contains('b-nav-fab') ? '0' : '1';
+        if (on) dot.style.transform = `translateX(${on.offsetLeft + on.offsetWidth / 2 - 2.5}px)`;
+    };
+    new MutationObserver(place).observe(bar, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(place).observe(bar);
+    place();
+}
