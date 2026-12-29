@@ -40,7 +40,7 @@ beforeAll(async () => {
       create schema test_now; create function test_now.now() returns timestamptz language sql stable as $$ select coalesce(nullif(current_setting('test.now', true), '')::timestamptz, pg_catalog.now()) $$;`);
     for (const u of [OWN, ADM, OTHER, MGR]) await db.query('insert into auth.users(id,email) values($1,$2)', [u, `${u.slice(-2)}@x.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0078_one_date.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0078_one_date.sql', '0082_bill_number_off.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     // The functions of the plan on a clock that a test can move.
     const fns = await rows(`select pg_get_functiondef(p.oid) d from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('drillrig','public') and p.prokind='f' and p.prosrc ~ '\\mnow\\(\\)'`);
     for (const f of fns) await db.exec(f.d.replace(/(?<![\w.])now\(\)/g, 'test_now.now()'));
@@ -75,6 +75,21 @@ describe('one last date', () => {
         const c = await add(); const q3 = await pay([c], 0);
         expect([q3.total, q3.rigs[0].step]).toEqual([410, 3]);
         expect(await ends()).toEqual(['2028-03-31', '2028-03-31', '2028-03-31']);
+    });
+    it('0082: our number leaves the bills only when a payment was checked and the plan runs', async () => {
+        const bought = async () => (await rows('select * from public.drillrig_my_company(null,null,$1)', [co]))[0].rigs.map((r) => r.bought);
+        await at('2027-06-05T04:00:00Z');
+        expect(await bought()).toEqual([false]); // free time only
+        await db.query(`update drillrig.rig set paid_until='2027-07-30' where company_id=$1`, [co]);
+        expect(await bought()).toEqual([false]); // days of a friend or a coupon
+        await db.query(`update drillrig.rig set paid_until=null where company_id=$1`, [co]);
+        await paidRig(); await add();
+        expect(await bought()).toEqual([true, true]); // the same for the whole business
+        await db.query(`update drillrig.payment set status='pending' where company_id=$1`, [co]);
+        expect(await bought()).toEqual([false, false]); // not checked yet
+        await db.query(`update drillrig.payment set status='confirmed' where company_id=$1`, [co]);
+        await at('2028-04-02T04:00:00Z');
+        expect(await bought()).toEqual([false, false]); // the plan is over
     });
     it('renew: 2,999 + 1,499 = 4,498 after the first year, one rig alone costs 2,999 whichever it is', async () => {
         const a = await paidRig(); const b = await add(); await pay([b], 0);

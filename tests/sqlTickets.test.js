@@ -133,6 +133,15 @@ describe('0056 help tickets', () => {
         for (const c of [rpc(ADM, 'drillrig_admin_ticket', '$1', [999999])]) await expect(c).rejects.toThrow(/not there/);
         await expect(answer(999999)).rejects.toThrow(/not there/);
     });
+    it('0081: the person closes their own ticket, answered or not; nobody else can; writing opens it again', async () => {
+        const shut = (u, id) => rpc(u, 'drillrig_ticket_close', '$1', [id]); const { id } = await send(STAFF); await db.exec('delete from drillrig.alert_queue');
+        for (const u of [OWN, OTHER]) await expect(shut(u, id)).rejects.toThrow(/not there/);
+        await expect(shut(null, id)).rejects.toThrow();
+        expect(await shut(STAFF, id)).toEqual({ ok: true }); expect((await shut(STAFF, id)).again).toBe(true);
+        const t = (await mine(STAFF))[0]; expect([t.state, t.says.length, t.says[1].text]).toEqual(['done', 2, 'I closed this ticket.']); expect(await queue('ticket')).toHaveLength(0);
+        await more(STAFF, id, 'It came back'); expect((await mine(STAFF))[0].state).toBe('new'); expect(await queue('ticket')).toHaveLength(1);
+        await answer(id); expect(await news(STAFF)).toBe(1); await shut(STAFF, id); expect(await news(STAFF)).toBe(0);
+    });
     it('a deleted person or business takes its tickets along; old alert kinds still work', async () => {
         await db.query(`insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000d9', 'gone@gmail.com')`);
         await send('00000000-0000-4000-8000-0000000000d9', 'I will leave'); await db.exec(`delete from auth.users where id = '00000000-0000-4000-8000-0000000000d9'`);

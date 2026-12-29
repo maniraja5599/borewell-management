@@ -1,7 +1,7 @@
 // "Collection" on the Payments page (owner, 26 Dec 2026; server: SQL 0072): the money of each day, who it is from, and "Checked" once
 // it was compared with the bank. Money that comes into a checked day later shows as "Changed".
 import { monthsText } from './monthsText.js';
-import { paiseText } from '../features/pay/payMath.js';
+import { couponText, paiseText } from '../features/pay/payMath.js';
 
 /* ---------- pure: used by the tests ---------- */
 /** ok = compared and still the same, changed = compared but the sum is another one now, open = to compare. */
@@ -12,6 +12,9 @@ const dateOf = (d) => new Date(`${d}T00:00:00Z`);
 export const dayName = (d) => dateOf(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const monthName = (d) => dateOf(d).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const monthStep = (d, by) => { const x = dateOf(d); x.setUTCMonth(x.getUTCMonth() + by, 1); return x.toISOString().slice(0, 10); };
+const rupees = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
+/** Why less came: "Coupon RIG10, 10% off: ₹242. Their balance: ₹300". Empty when nothing came off. */
+export const takenOff = (r) => [r.coupon?.off ? `${couponText(r.coupon)}: ${rupees(r.coupon.off)}` : '', Number(r.balance) ? `Their balance: ${rupees(r.balance)}` : ''].filter(Boolean).join('. ');
 const clock = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 const payments = (n) => `${Number(n).toLocaleString('en-IN')} payment${Number(n) === 1 ? '' : 's'}`;
 
@@ -42,7 +45,7 @@ export function createCollectionUi({ h, cachedRpc, write, toast, kv, openSheet, 
             s === 'ok' ? null : h('p', { class: 'note', text: 'Open your bank app and compare this day. All there? Then tap Checked.' }),
             ...d.rows.map((r) => h('div', { class: 'pay-row' }, [
                 h('div', { class: 'pay-top' }, [h('button', { type: 'button', class: 'link', text: r.business, onclick: () => openBusiness(r.company_id) }), h('strong', { text: paiseText(r.paise) })]),
-                kv([['Time', clock(r.at)], ['From', r.payer || null], ['UPI number', h('span', { class: 'pay-utr' }, [h('strong', { text: r.utr }), copyBtn(r.utr)])], ['Months', monthsText(r.months)], ['How', HOW[r.how] || r.how]])])),
+                kv([['Time', clock(r.at)], ['From', r.payer || null], ['UPI number', h('span', { class: 'pay-utr' }, [h('strong', { text: r.utr }), copyBtn(r.utr)])], ['Taken off', takenOff(r) || null], ['Months', monthsText(r.months)], ['How', HOW[r.how] || r.how]])])),
             s === 'ok' ? button('Take "Checked" back', false, 'btn') : button('Checked: it is the same in my bank', true, 'btn primary')].filter(Boolean));
     }
     /** The card on the Payments page. */
@@ -55,8 +58,8 @@ export function createCollectionUi({ h, cachedRpc, write, toast, kv, openSheet, 
             h('div', { class: 'card-head' }, [h('h2', { text: 'Collection' }), c.days.length ? h('span', { class: `chip ${left ? 'warn' : 'ok'}`, text: left ? `${left} day${left === 1 ? '' : 's'} to check` : 'All checked' }) : null]),
             h('div', { class: 'cl-month' }, [nav('‹', 'Month before', -1, c.month <= c.first), h('div', {}, [h('small', { text: monthName(c.month) }), h('strong', { text: paiseText(c.paise) }), h('small', { text: payments(c.n) })]), nav('›', 'Next month', 1, c.month.slice(0, 7) >= c.today.slice(0, 7))]),
             c.days.length ? h('div', {}, c.days.map((d) => dayRow(d, c.today))) : h('div', { class: 'empty', text: 'No money in this month' }),
-            c.n ? h('button', { type: 'button', class: 'btn', text: 'Download this month (CSV)', onclick: () => saveCsv(`collection-${c.month.slice(0, 7)}`, ['Day', 'Time', 'Business', 'Amount', 'From', 'UPI number', 'Months', 'How', 'Day checked'],
-                c.days.flatMap((d) => d.rows.map((r) => [d.day, clock(r.at), r.business, (r.paise / 100).toFixed(2), r.payer || '', `'${r.utr}`, r.months, HOW[r.how] || r.how, STATE[dayState(d)][0]]))) }) : null
+            c.n ? h('button', { type: 'button', class: 'btn', text: 'Download this month (CSV)', onclick: () => saveCsv(`collection-${c.month.slice(0, 7)}`, ['Day', 'Time', 'Business', 'Amount', 'From', 'UPI number', 'Months', 'How', 'Day checked', 'Coupon', 'Coupon off', 'Their balance'],
+                c.days.flatMap((d) => d.rows.map((r) => [d.day, clock(r.at), r.business, (r.paise / 100).toFixed(2), r.payer || '', `'${r.utr}`, r.months, HOW[r.how] || r.how, STATE[dayState(d)][0], r.coupon?.code || '', r.coupon?.off || '', Number(r.balance) || '']))) }) : null
         ].filter(Boolean));
     }
     return { load, card };

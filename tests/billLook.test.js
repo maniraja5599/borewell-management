@@ -1,4 +1,4 @@
-// Bill look (owner, 25 Dec 2026): 4 designs, 8 colours; nobody's bill changes by itself and no amount changes.
+// Bill look (owner, 25 Dec 2026): 8 designs, 8 colours; nobody's bill changes by itself and no amount changes.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { COLORS, LOOKS, lookOf, lookText, paintLook } from '../src/features/bill/billLook.js';
@@ -11,8 +11,8 @@ const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
 describe('bill look', () => {
-    it('4 designs and 8 colours, each once', () => {
-        expect(LOOKS.map((x) => x.key)).toEqual(['clean', 'band', 'book', 'soft']);
+    it('8 designs and 8 colours, each once', () => {
+        expect(LOOKS.map((x) => x.key)).toEqual(['clean', 'band', 'book', 'soft', 'grid', 'letter', 'modern', 'ink']);
         expect(new Set(COLORS.map((x) => x.key)).size).toBe(8);
     });
     it('nothing chosen = the bill as before: no class, the colour of the app stays', () => {
@@ -46,6 +46,6 @@ describe('bill look', () => {
     });
     it('the styles only colour the paper: they never hide a line of the bill', () => {
         const css = readFileSync('src/styles/bill-looks.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        for (const rule of css.match(/[^{}]+\{[^{}]*\}/g)) if (/display:\s*none|visibility:\s*hidden|font-size:\s*0/.test(rule)) expect(rule).toMatch(/is-hidden|\[hidden\]|:empty/);
+        for (const rule of css.match(/[^{}]+\{[^{}]*\}/g)) if (/display:\s*none|visibility:\s*hidden|font-size:\s*0/.test(rule.slice(rule.lastIndexOf('{')))) expect(rule).toMatch(/is-hidden|\[hidden\]|:empty/);
     });
 });

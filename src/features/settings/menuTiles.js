@@ -162,7 +162,7 @@ export function initMenuTiles(app) {
             tiles.push(tile('bell', 'is-amber', 'Phone alerts', pr.on ? `On · daily at ${prHour(pr.hour ?? 8)}` : getRole() === 'owner' ? 'New bills, payments, reminders' : 'One message a day when due', () => app.openPhoneReminders?.()));
         }
         { const t = inviteTile(); if (t) tiles.push(tile('play-store', 'is-green', t[0], t[1], () => app.openPlayInvite?.())); }
-        if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI QR, bill no.', () => app.switchSettingsView?.('set-view-company')), tile('palette', 'is-purple', 'Bill look', lookText(app.brand), () => openBillLook(app)));
+        if (isOwnerOrLocal()) tiles.push(tile('building-2', 'is-purple', 'Company profile', 'Name, logo, UPI QR, bill no.', () => app.switchSettingsView?.('set-view-company')), tile('bill-look', 'is-purple', 'Bill look', lookText(app.brand), () => openBillLook(app)));
         if (can('bills') || isOwnerOrLocal()) tiles.push(tile('database-backup', 'is-amber', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));
         tiles.push(tile('book-open', 'is-green', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
         box.hidden = !tiles.length;

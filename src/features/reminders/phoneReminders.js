@@ -309,8 +309,8 @@ export function initPhoneReminders(app) {
         if (!s.on || (s.v || 1) >= 4 || getRole() !== 'owner' || !supported() || Notification.permission !== 'granted') return;
         try { await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, 'owner') }); } catch { /* next time */ }
     }, 6000);
-    // Tap on the message: the Notifications page; on the day's bores: Bookings; on money spent: Expenses of that day ("expenses-2026-12-26").
-    const openPage = (card) => { try { if (card === 'bookings' && app.openBookings) app.openBookings(); else if (/^expenses/.test(card || '') && app.openExpenses) app.openExpenses({ day: String(card).slice(9) }); else app.openNotifications?.({ card: String(card || '') }); } catch { /* ignore */ } };
+    // Tap on the message: the Notifications page; on the day's bores: Bookings; on money spent: Expenses of that day ("expenses-2026-12-26"); several bills or payments: Bills; somebody joined: Team.
+    const openPage = (card) => { try { if (card === 'bookings' && app.openBookings) app.openBookings(); else if (/^expenses/.test(card || '') && app.openExpenses) app.openExpenses({ day: String(card).slice(9) }); else if (card === 'bills') app.switchTab('tab-history'); else if (card === 'team' && app.canOpenTeam?.()) app.openTeam(); else app.openNotifications?.({ card: String(card || '') }); } catch { /* ignore */ } };
     navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(e.data.card); });
     try {
         const u = new URL(location.href);

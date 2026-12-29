@@ -7,7 +7,7 @@ import { saveFile, shareOrSave } from '../../ui/saveFile.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { dayLabel } from '../team/rigPlan.js';
 import { inr, rewardsRpc } from '../team/rewardsStore.js';
-import { paiseText, periodText } from './payMath.js';
+import { couponText, paiseText, periodText } from './payMath.js';
 
 export const PAY_STATUS = { pending: ['Checking', 'warn'], confirmed: ['Paid', 'ok'], rejected: ['Not found', 'bad'] };
 /** What was paid by UPI, with its paise when there are some. */
@@ -16,12 +16,16 @@ export const paidText = (p) => (p.paise ? paiseText(p.paise) : inr(p.amount));
 export const forText = (p) => (p.months ? periodText(p.months) : 'Days till the date of the other rigs');
 export const receiptNo = (p) => `DR-${String(p.id).padStart(5, '0')}`;
 
+const couponOf = (p) => couponText({ code: p.coupon_code, kind: p.coupon_kind, value: p.coupon_value });
+/** What came off, for the list: "Coupon RIG10, 10% off: ₹200". */
+export const offText = (p) => [p.coupon ? `${couponOf(p)}: ${inr(p.coupon)}` : '', p.balance ? `From My balance: ${inr(p.balance)}` : ''].filter(Boolean);
+
 /** The lines of a receipt: [[name, value]]. Only what is known; a payment from before 28 Dec 2026 has no "paid till". Pure. */
 export function receiptRows(p, company) {
     return [
         ['Receipt number', receiptNo(p)], ['Date', dayLabel(p.decided_at || p.created_at)], ['Business', company || ''], ['Rigs', p.rigs || ''], ['For', forText(p)],
         ['Paid till', p.till ? dayLabel(p.till) : ''], ['Price', p.sum && p.sum !== p.amount ? inr(p.sum) : ''], ['First year half price', p.founding ? `− ${inr(p.founding)}` : ''],
-        ['Coupon', p.coupon ? `− ${inr(p.coupon)}` : ''], ['From My balance', p.balance ? `− ${inr(p.balance)}` : ''], ['UPI number', p.utr || '']
+        [couponOf(p), p.coupon ? `− ${inr(p.coupon)}` : ''], ['From My balance', p.balance ? `− ${inr(p.balance)}` : ''], ['UPI number', p.utr || '']
     ].filter((x) => x[1]);
 }
 
@@ -69,7 +73,7 @@ export function openPayments(app) {
                 const [label, cls] = PAY_STATUS[p.status] || [p.status, ''];
                 const ok = p.status === 'confirmed';
                 const kids = [el('span', {}, [el('b', { text: paidText(p) }), el('small', { text: dayLabel(p.created_at) }), el('small', { text: [p.rigs, forText(p)].filter(Boolean).join(', ') }),
-                    ok && p.till ? el('small', { text: `Paid till ${dayLabel(p.till)}` }) : null, p.status === 'rejected' && p.note ? el('small', { class: 'pb-d', text: p.note }) : null]),
+                    ok && p.till ? el('small', { text: `Paid till ${dayLabel(p.till)}` }) : null, ...(p.status === 'rejected' ? [] : offText(p)).map((t) => el('small', { text: t })), p.status === 'rejected' && p.note ? el('small', { class: 'pb-d', text: p.note }) : null]),
                 ok ? el('span', { class: 'pb-rc' }, [icon('download'), el('span', { text: 'Receipt' })]) : el('span', { class: `tt-pill is-${cls}`, text: label })];
                 return ok ? el('button', { type: 'button', class: 'pb-br', 'aria-label': `Receipt for ${paidText(p)}, ${dayLabel(p.created_at)}`, onclick: () => openReceipt(app, p, a.companyName) }, kids) : el('div', { class: 'pb-br' }, kids);
             })));

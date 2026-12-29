@@ -6,6 +6,7 @@
 //   Not: the New Bill boxes with their own keypad box (drillPad.js), your own mobile and the SMS code (the
 //   phone fills those), data-pad="off". data-pad="signed" adds the "− / +" key (a count change may be minus).
 import { el } from './sheet.js';
+import { digitLimit } from './typeLimit.js';
 import { fastBtn } from './fastBtn.js';
 import { pushBack } from './backGuard.js';
 import { POPUP_SEL } from './scrollLock.js';
@@ -191,7 +192,8 @@ function open(b) {
     const mode = b.dataset.np;
     navigator.virtualKeyboard?.hide?.(); // it was open for the name box before this one
     const text = clean(b);
-    const max = b.type === 'tel' ? Math.min(b.maxLength > 0 ? b.maxLength : 13, 15) : b.maxLength > 0 ? b.maxLength : 9; // no mobile number has more than 15 digits
+    // No mobile number has more than 15 digits. A number with parts: two more digits and the point.
+    const max = b.type === 'tel' ? Math.min(b.maxLength > 0 ? b.maxLength : 13, 15) : b.type === 'number' && mode === 'decimal' ? Math.min(digitLimit(b) + 3, 10) : digitLimit(b);
     const label = labelOf(b);
     pad = {
         box: b, text, max, zero: b.type === 'tel' || max > 10, decimal: mode === 'decimal', timer: 0, typed: false,

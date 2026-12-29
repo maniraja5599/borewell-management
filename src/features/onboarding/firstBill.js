@@ -80,7 +80,7 @@ export function openQuickBill(app) {
     const phone = phoneBox(app, 'fbPhone', { placeholder: '10-digit mobile', value: d.phone || '' });
     const village = input('fbVillage', { type: 'text', maxlength: '80', placeholder: 'e.g. Paramathi', value: d.village || '', autocomplete: 'off' });
     const depth = input('fbDepth', { type: 'number', inputmode: 'numeric', min: '1', max: '2500', placeholder: 'e.g. 450', value: d.depth || '' });
-    const casing = input('fbCasing', { type: 'number', inputmode: 'numeric', min: '0', placeholder: '0', value: d.casing || '' });
+    const casing = input('fbCasing', { type: 'number', maxlength: '4', inputmode: 'numeric', min: '0', placeholder: '0', value: d.casing || '' });
     const total = el('strong', { class: 'fb-total-v' });
     const cur = () => ({ name: name.value.trim(), phone: phone.value.trim(), village: village.value.trim(), depth: depth.value, casing: casing.value });
     const paint = () => { const t = quickTotal(app?.rates || {}, cur()); total.textContent = t ? inr(t) : '—'; saveDraft(cur()); };

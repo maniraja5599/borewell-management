@@ -112,7 +112,7 @@ export function alertMessage(kind, d = {}, a = null) {
     }
     if (kind === 'joined') {
         const role = { owner: 'an owner', manager: 'a manager', office: 'office staff' }[d.role] || 'staff';
-        return { title: cut(`${d.by} joined`, 70), body: `They can use DrillRig now as ${role}.`, url: './?reminders=1', tag: `joined-${d.by}`, pic: 'users' };
+        return { title: cut(`${d.by} joined`, 70), body: `They can use DrillRig now as ${role}.`, url: './?reminders=1&card=team', tag: `joined-${d.by}`, pic: 'users' };
     }
     // From a staff person's own page "My work" (SQL 0061): their details to check, or "something is wrong". Never a number.
     if (kind === 'staff') {
@@ -196,7 +196,7 @@ export function joinAlerts(rows, max = 3) {
         if (kind === 'request') { out.push({ kind, many: { title: `${list.length} new requests`, body: cut([...new Set(list.map((r) => r.data.name).filter(Boolean))].join(', '), 180), url: './?reminders=1&card=bookings', tag: 'many-request', pic: 'booking', acts: open('Open') } }); continue; }
         const sum = list.reduce((t, r) => t + (Number(kind === 'paid' || kind === 'spent' ? r.data.amount : r.data.total) || 0), 0);
         const people = [...new Set(list.map((r) => r.data.by).filter(Boolean))].join(', ');
-        out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills, ${rupee(sum)}` : kind === 'paid' ? `Got ${rupee(sum)}, ${list.length} payments` : kind === 'spent' ? `Spent ${rupee(sum)}, ${list.length} entries` : `${list.length} people joined`, body: cut(people, 180), url: kind === 'spent' ? './?reminders=1&card=expenses' : './', tag: `many-${kind}`, pic: MANY_PIC[kind] || 'bell' } });
+        out.push({ kind, many: { title: kind === 'bill' ? `${list.length} new bills, ${rupee(sum)}` : kind === 'paid' ? `Got ${rupee(sum)}, ${list.length} payments` : kind === 'spent' ? `Spent ${rupee(sum)}, ${list.length} entries` : `${list.length} people joined`, body: cut(people, 180), url: `./?reminders=1&card=${{ spent: 'expenses', joined: 'team' }[kind] || 'bills'}`, tag: `many-${kind}`, pic: MANY_PIC[kind] || 'bell' } });
     }
     return out;
 }

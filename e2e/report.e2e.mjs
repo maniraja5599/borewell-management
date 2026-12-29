@@ -45,7 +45,8 @@ const screen = () => app(() => {
         trendBars: document.querySelectorAll('#trendChart svg path').length, trendSub: t('trendSub'), trendNote: document.querySelector('#trendChart .rc-empty')?.textContent || '',
         tableRows: document.querySelectorAll('#trendChart .rc-table tr').length - 1,
         dues: rows('duesList'), modes: rows('modesList'), depth: rows('depthList'), modesSub: t('modesSub'),
-        billRows: document.querySelectorAll('#boresMobileList .bore-item').length,
+        billRows: document.querySelectorAll('#boresMobileList .bore-item').length, badge: parseInt(t('boresCountBadge'), 10),
+        got: t('frGot'), spent: t('frSpent'), left: t('frLeft'), months: [...document.querySelectorAll('#frMonthsCard:not([hidden]) .fr-m[data-month]')].map((m) => m.dataset.month), stepper: t('frMonthBox'),
         hScroll: document.documentElement.scrollWidth > window.innerWidth + 1
     };
 });
@@ -89,13 +90,13 @@ await step('P2 tooltip', async () => {
     await p.screenshot({ path: `${OUT}/report_tooltip.png` });
 });
 
-for (const [key, name] of [['7d', 'P3 7 days'], ['last_month', 'P4 last month'], ['all', 'P5 all time']]) {
+for (const [key, name] of [['7d', 'P3 7 days'], ['year', 'P4 this year'], ['all', 'P5 all time']]) {
     await step(name, async () => {
         await pick(key); await wait(400);
         const e = expectFor(key);
         const s = await screen();
         const size = trend(invoices, e.r).size;
-        check(`${name}: totals match and the trend steps by ${size}`, s.billed === inr(e.s.billed) && s.due === inr(e.s.due) && s.bores === String(e.s.bores) && s.billRows === e.inPeriod.length
+        check(`${name}: totals match and the trend steps by ${size}`, s.billed === inr(e.s.billed) && s.due === inr(e.s.due) && s.bores === String(e.s.bores) && s.badge === e.inPeriod.length
             && s.trendSub.toLowerCase().includes(size),
             { screen: [s.billed, s.due, s.bores, s.trendSub], expect: [inr(e.s.billed), inr(e.s.due), e.s.bores, size] });
         if (key === 'all') await p.screenshot({ path: `${OUT}/report_all.png`, fullPage: true });
@@ -120,6 +121,36 @@ await step('P7 custom', async () => {
     const s = await screen();
     const all = summarize(invoices);
     check('P7a custom range over every bill = all-time totals', s.billed === inr(all.billed) && s.due === inr(all.due), { billed: s.billed, expect: inr(all.billed) });
+});
+
+await step('P9 one month: ‹ › and a tap in the list, money in and out, search, Not paid', async () => {
+    await pick('all'); await wait(400);
+    const all = await screen();
+    const want = [...new Set(invoices.map((b) => billDay(b).slice(0, 7)))].sort().reverse();
+    check('P9 All: one line for each month, newest first; the newest month is open', want.every((m) => all.months.includes(m)) && all.months[0] >= all.months[all.months.length - 1] && all.billRows === invoices.filter((b) => billDay(b).startsWith(want[0])).length, { months: all.months, want, rows: all.billRows });
+    const m = want[1];
+    await app((m) => document.querySelector(`#frMonths [data-month="${m}"]`).click(), m); await wait(400);
+    const own = invoices.filter((b) => billDay(b).startsWith(m)); const sum = summarize(own);
+    const one = await screen();
+    check('P9a a tap opens that month: its own bills and total', one.billed === inr(sum.billed) && one.billRows === own.length && one.months.length === 0, { m, billed: one.billed, expect: inr(sum.billed), rows: one.billRows });
+    const got = paymentModes(invoices, rangeFor('month', today, { month: m }, invoices)).reduce((t, x) => t + x.amount, 0);
+    check('P9b Money in and out: received that month; nothing spent, so all of it is left', one.got === inr(got) && one.spent === '₹0' && one.left === inr(got), { got: one.got, expect: inr(got), spent: one.spent, left: one.left });
+    await app(() => document.querySelector('#frMonthBox button').click()); await wait(300);
+    const before = await screen();
+    await app(() => [...document.querySelectorAll('#frMonthBox button')].pop().click()); await wait(300);
+    const back = await screen();
+    check('P9c ‹ then › : another month and back to the same figures', before.stepper !== back.stepper && back.billed === one.billed, [before.stepper, back.stepper, back.billed]);
+    await pick('all'); await wait(300);
+    const b = invoices[invoices.length - 1];
+    await p.type('#frFind', b.billNo); await wait(400);
+    const f = await app(() => [...document.querySelectorAll('.bore-item')].map((x) => x.innerText));
+    check('P9d a search by bill no. finds an old bill without opening its month', f.length >= 1 && f.some((x) => x.includes(b.billNo)), f);
+    await app(() => { const i = document.getElementById('frFind'); i.value = ''; i.dispatchEvent(new Event('input')); }); await wait(300);
+    await app(() => document.querySelector('.fr-chips [data-state="due"]').click()); await wait(200);
+    const due = await app(() => ({ n: Number(document.querySelector('.fr-chips [data-state="due"] b').textContent), paid: document.querySelectorAll('.bore-item .is-paid').length }));
+    check('P9e Not paid: only bills with money to come', due.n === summarize(invoices).unpaidBills || due.paid === 0, due);
+    await app(() => document.querySelector('.fr-chips [data-state="all"]').click());
+    check('P9f no sideways scroll', !(await screen()).hScroll);
 });
 
 await step('P8 WhatsApp report', async () => {

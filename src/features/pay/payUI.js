@@ -15,6 +15,7 @@ import { rigSlot } from '../../ui/rigArt.js';
 import { cachedRewards, inr as rupees, loadRewards, placeWord, planPrices, rigsInOrder } from '../team/rewardsStore.js';
 import { inPlayApp } from '../../platform/playApp.js';
 import { forget, payExact, waiting } from './payExact.js';
+import { payHelp } from '../support/contact.js';
 import { phoneKind, upiAppButtons } from './upiApps.js';
 import { openPayments } from './payments.js';
 import { oneDate, paiseText, payQuote, payRows, periodText, upiLink, cleanUtr, rigsToRenew } from './payMath.js';
@@ -93,7 +94,7 @@ export function openPay(app, { rigId = null, rigs: ids = null, months = null } =
             q.ok && !q.total ? btn(q.balance ? 'Use my balance' : 'Use my coupon', { kind: 'pri', cls: 'py-go', onclick: (e) => useBalance(e.currentTarget, q) })
                 : btn(q.ok ? `Pay ${inr(q.total)} by UPI` : 'Pay by UPI', { kind: 'pri', cls: 'py-go', disabled: !q.ok, onclick: (e) => check(e.currentTarget) }),
             q.ok && q.total ? el('p', { class: 'py-note', text: 'The price can go up later. We tell you 30 days before.' }) : null,
-            history].filter(Boolean));
+            history, payHelp(app)].filter(Boolean));
     }
 
     const ask = (name, args) => rpc(name, { p_company: a.companyId, p_rigs: [...st.picked], p_months: st.months, ...args });
@@ -160,7 +161,8 @@ export function openPay(app, { rigId = null, rigs: ids = null, months = null } =
             before ? null : el('button', { type: 'button', class: 'tt-btn py-go', text: 'Copy UPI ID', onclick: () => navigator.clipboard?.writeText(PLANS.upiId).then(() => app?.showToast?.('UPI ID copied')).catch(() => {}) }),
             el('div', { class: 'py-card' }, [el('h3', { text: before ? 'UPI number' : 'After paying' }), el('div', { class: 'tt-field' }, [el('label', { for: 'payUtr', text: 'The 12-digit UTR from the payment' }), utrIn])]),
             send,
-            el('button', { type: 'button', class: 'tt-btn py-back', text: before ? '‹ Back' : '‹ Change rigs or months', onclick: () => { if (before) { before(); return; } st.step = 'choose'; choose(); } })
+            el('button', { type: 'button', class: 'tt-btn py-back', text: before ? '‹ Back' : '‹ Change rigs or months', onclick: () => { if (before) { before(); return; } st.step = 'choose'; choose(); } }),
+            payHelp(app, `${inr(q.total)}, ${s(st.picked.size, 'rig')}, ${span(q)}`)
         ].filter(Boolean));
     }
 

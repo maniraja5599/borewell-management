@@ -11,6 +11,7 @@ const setPlan = (x = {}) => { plan = { founding: true, early: true, half_until: 
 rpcStub('drillrig_my_rewards', () => ({ code: 'SRIM01', rules: { on: true, you: 300, friend: 150, min_bills: 6 }, me: { done: 0, left: 1000 }, balance: { now: 0, list: [] }, plan, offers: [], referrals: [], coupons: [], moves: [], events: pays.map((x) => ({ kind: 'paid', ...x })) }));
 rpcStub('drillrig_my_payments', () => [
     { id: 12, rig_ids: [R1, R2], rigs: 'TN 28 AB 1234, Rig 2', months: 12, amount: 2248, paise: 224863, balance: 0, utr: '111122223333', status: 'confirmed', created_at: '2027-03-20T10:00:00Z', decided_at: '2027-03-20T10:02:00Z', till: PAID, sum: 4498, founding: 2250 },
+    { id: 9, rig_ids: [R2], rigs: 'Rig 2', months: 12, amount: 1498, balance: 300, coupon: 200, coupon_code: 'RIG10', coupon_kind: 'percent', coupon_value: 10, sum: 3998, founding: 2000, utr: '111122224444', status: 'confirmed', created_at: '2027-02-20T10:00:00Z' },
     { id: 3, rig_ids: [R1], rigs: 'TN 28 AB 1234', months: 1, amount: 1, utr: '222233334444', status: 'confirmed', created_at: '2026-12-26T10:00:00Z' },
     { id: 2, rig_ids: [R1], rigs: 'TN 28 AB 1234', months: 1, amount: 179, utr: '222233334445', status: 'rejected', note: 'No such payment', created_at: '2026-12-20T10:00:00Z' }]);
 let sent = null;
@@ -107,6 +108,8 @@ await step('5 My payments', async () => {
     await tap('button.pb-br'); await wait(500); await app(() => { const all = [...document.querySelectorAll('.tt-sheet')]; return all.length; });
     const r = await sheet(); check('5 a receipt', /Receipt DR-/.test(r) && /Download PDF/.test(r), r); await shot('receipt');
     await tapText('Download PDF'); await wait(3500);
+    // a coupon is named in the list and on the receipt
+    check('5 the list names the coupon', /Coupon RIG10, 10% off: ₹200 From My balance: ₹300/.test(t), t);
     const pdf = fs.readdirSync(DL).find((f) => /^DrillRig-receipt-DR-\d+\.pdf$/.test(f)); check('5 the PDF is saved', pdf && fs.statSync(`${DL}/${pdf}`).size > 8000, fs.readdirSync(DL)); if (pdf) fs.copyFileSync(`${DL}/${pdf}`, `${OUT}/receipt.pdf`); await close();
 });
 await finish();

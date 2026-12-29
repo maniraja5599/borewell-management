@@ -11185,6 +11185,7 @@ input.is-select-all-ready,
     letter-spacing: 0.02em;
 }
 .receipt-saas-branding .rsb-cta { color: #64748b; }
+.plan-paid .receipt-saas-branding .rsb-cta { display: none; } /* a business that paid for its plan: our number is not on its bills (29 Dec 2026) */
 .receipt-saas-branding .rsb-wa {
     gap: 3px;
     font-weight: 700;

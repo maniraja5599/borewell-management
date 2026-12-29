@@ -60,6 +60,7 @@ import { initAccountUI } from './features/account/accountUI.js';
 import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
 import { initExpenses } from './features/cash/expensesPage.js';
+import { initMessageTap } from './pwa/messageTap.js';
 import { initSupport } from './features/support/support.js';
 import { initMyNumber } from './features/account/myNumber.js';
 import { initProfileHero } from './features/account/profileHero.js';
@@ -67,7 +68,7 @@ import { initWhatsNew } from './features/help/helpGuide.js';
 import { initWorkEntry } from './features/work/workEntry.js';
 import { initWorkGate } from './features/work/workGate.js';
 import { initBillPreviewPopup } from './features/bill/billPreviewPopup.js';
-import { applyRoleClass } from './cloud/access.js';
+import { applyRoleClass, hasPaidPlan, onAccessChange } from './cloud/access.js';
 import { initRigBar } from './features/team/rigBar.js';
 import { watchRigs } from './features/team/rigFilter.js';
 import { initTeamUI } from './features/team/teamUI.js';
@@ -138,6 +139,7 @@ import { initStorage, setStorageErrorHandler, storage, storageMode } from './dat
 import { FEATURES } from './config/features.js';
 import { initKbFit } from './ui/kbFit.js';
 import { initNumPad } from './ui/numPad.js';
+import { initTypeLimit } from './ui/typeLimit.js';
 import { initPhonePaste } from './ui/phonePaste.js';
 import { initDateGuard } from './ui/dateGuard.js';
 import { initSignInGate, hasStoredSession, signInSkipped } from './features/account/signInGate.js';
@@ -173,6 +175,7 @@ async function boot() {
             step('initBackGuard', () => { initBackGuard(); });
             step('initKbFit', () => { initKbFit(); });
             step('initDateGuard', () => { initDateGuard(); });
+            step('initTypeLimit', () => { initTypeLimit(); });
             step('initNumPad', () => { initNumPad(); });
             startMyWork();
             return;
@@ -199,11 +202,18 @@ async function boot() {
             }
             try { window.dispatchEvent(new CustomEvent('drillrig:storage-failed', { detail: { full } })); } catch { /* ignore */ } // Bills card (storageCard.js)
         });
-        // "Made with DrillRig" line on the bill: opens WhatsApp to the DrillRig team.
+        // "Made with DrillRig" line on the bill: opens WhatsApp to the DrillRig team. The plan is paid: no number, it opens our page (29 Dec 2026).
         const footerLink = document.getElementById('rcptDrillrigLink');
-        if (footerLink) footerLink.href = billFooterEnquiryLink();
+        const footerTo = () => {
+            if (!footerLink) return;
+            const paid = hasPaidPlan();
+            footerLink.href = paid ? 'https://drillrig.in/' : billFooterEnquiryLink();
+            footerLink.setAttribute('aria-label', paid ? 'Made with DrillRig.' : `Made with DrillRig. Want this billing app for your rig? Message DrillRig on WhatsApp, ${supportWhatsAppDisplay()}`);
+        };
+        footerTo(); onAccessChange(footerTo);
         const footerNum = document.getElementById('rcptDrillrigWaNum');
         if (footerNum) footerNum.textContent = supportWhatsAppDisplay();
+        step('initMessageTap', () => { initMessageTap(window.boreBillApp); }); // first: it clears the way before the pages open (29 Dec 2026)
         step('initRigBar', () => { initRigBar(window.boreBillApp); watchRigs(window.boreBillApp); });
         step('initStockUI', () => { if (FEATURES.pipeStock) initStockUI(window.boreBillApp); });
         step('initAgents', () => { if (FEATURES.agents) initAgents(window.boreBillApp); }); // agents / brokers: New Bill booking, Customers → Agents
@@ -270,6 +280,7 @@ async function boot() {
         step('initMoved', () => { initMoved(window.boreBillApp); }); // staff, bits and vehicles that went to another rig: their totals go along
         step('initKbFit', () => { initKbFit(); }); // phone keyboard: keep open sheets on screen
         step('initDateGuard', () => { initDateGuard((t) => window.boreBillApp?.showToast?.(`⚠️ ${t}`)); }); // no day after today where it cannot be (24 Dec 2026)
+        step('initTypeLimit', () => { initTypeLimit((t) => window.boreBillApp?.showToast(t)); }); // how much a box takes (29 Dec 2026)
         step('initNumPad', () => { initNumPad(); }); // our own number pad for every number box (23 Dec 2026)
         step('initPhonePaste', () => { initPhonePaste(window.boreBillApp); }); // a copied number: only the part after the country code (24 Dec 2026)
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card

@@ -110,7 +110,7 @@ await step('C popups', async () => {
         return pages;
     });
     const CHANGE = /^(\+|Add|Save|Edit|Delete|Remove|Purchase|Count|Adjust|Mark|Give|Pay |Move|Serviced|Sharpened|Renew|Update|Hide|Show again|Not buying|Fill|Sold|Received|All present|Holiday|New )/i;
-    const okBox = /^BOX (caDay|caBookDay|rxFrom|rxTo|gstDlFrom|gstDlTo|lgFind.*|)$/;
+    const okBox = /^BOX (caDay|caBookDay|rxFrom|rxTo|rxMonth|gstDlFrom|gstDlTo|lgFind.*|)$/;
     const bad = Object.entries(out).flatMap(([k, v]) => v.filter((l) => (l.startsWith('BOX ') ? !okBox.test(l) : CHANGE.test(l))).map((l) => `${k}: ${l}`));
     check('C1 25 pages or more opened', Object.keys(out).length >= 25, Object.keys(out).length);
     check('C2 no button and no box that changes something', bad.length === 0, bad.slice(0, 12));

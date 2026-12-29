@@ -9,6 +9,7 @@ import { callRow, pic, rowIn } from '../support/contact.js';
 import WHATS_NEW from './whatsNew.json';
 import { openSheet, el, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { has3d } from '../../ui/icons3d.js';
 import { storage } from '../../data/storage.js';
 import { APP_VERSION } from '../../config/version.js';
 import { openSampleBill } from '../onboarding/sampleBill.js';
@@ -109,11 +110,14 @@ function openGroup(app, g, under) {
     paintIcons();
 }
 
+/** 3D when there is a picture of it, else the line icon. */
+export const newsIcon = (name) => (has3d(name) ? pic(name, 30) : icon(name));
+
 function newsCard(entry) {
     return el('div', { class: 'hg-news' }, [
         el('div', { class: 'hg-news-head' }, [el('strong', { text: `New in v${entry.version}` }), el('small', { text: entry.date ? new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '' })]),
         ...entry.items.map((it) => el('div', { class: 'hg-news-item' }, [
-            el('span', { class: 'hg-ic is-new', 'aria-hidden': 'true' }, [icon(it.icon)]),
+            el('span', { class: 'hg-ic is-new', 'aria-hidden': 'true' }, [newsIcon(it.icon)]),
             el('span', { class: 'hg-tx' }, [el('strong', { text: it.title }), el('small', { text: it.text })])
         ]))
     ]);

@@ -3,6 +3,7 @@
 .qm-bar[hidden], .qm-wish[hidden] { display: none !important; }
 .qm-bar { display: flex; gap: 2px; padding: 7px 8px 6px; background: #fff; border-bottom: 1px solid #e1e8e4; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .qm-bar::-webkit-scrollbar { display: none; }
+.qm-bar.is-more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), rgba(0, 0, 0, .25)); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), rgba(0, 0, 0, .25)); }
 .qm-q { flex: 1 0 66px; max-width: 92px; min-height: 54px; padding: 3px 1px; border: 0; border-radius: 12px; background: none; color: var(--qm-ink, #26352c); font: 600 12px/1.25 Inter, -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .qm-q > span:last-child { max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qm-q:active { background: #eef4f0; transform: scale(.96); }

@@ -402,7 +402,7 @@
                         <div class="wiz-search-add-row">
                             <div class="wiz-search-input-wrap">
                                 <i data-lucide="search" class="icon-xs search-ico"></i>
-                                <input type="search" id="quickCustSearchInput" aria-label="Search saved customers" placeholder="Name, mobile or place" autocomplete="off">
+                                <input type="search" id="quickCustSearchInput" maxlength="60" aria-label="Search saved customers" placeholder="Name, mobile or place" autocomplete="off">
                             </div>
                             <button type="button" class="btn-chip-primary wiz-add-cust-btn" id="headerAddCustPopupBtn" title="Add New Customer">
                                 <i data-lucide="user-plus" class="icon-xs"></i>
@@ -485,7 +485,7 @@
 
                             <div class="site-input-wrap site-input-lg" id="serviceSiteInputWrap">
                                 <span class="site-input-left-ico">📍</span>
-                                <input type="text" id="custLocation" placeholder="Search old places or type new site..." autocomplete="off" enterkeyhint="next">
+                                <input type="text" id="custLocation" maxlength="80" placeholder="Search old places or type new site..." autocomplete="off" enterkeyhint="next">
                                 <button type="button" class="site-clear-inline-btn" id="clearSiteLocationBtn" title="Clear Site" style="display: none;">✕</button>
                             </div>
 
@@ -528,13 +528,13 @@
                             </div>
                             <div class="nb-stepper-control">
                                 <button type="button" class="nb-step-btn step-btn" data-target="oldBoreDepth" data-step="-50" aria-label="Old bore depth − 50">−</button>
-                                <input type="number" id="oldBoreDepth" value="" placeholder="0" min="1" max="2200" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <input type="number" id="oldBoreDepth" maxlength="5" value="" placeholder="0" min="1" max="2200" inputmode="numeric" enterkeyhint="next" autocomplete="off">
                                 <span class="nb-unit" aria-hidden="true">ft</span>
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="oldBoreDepth" data-step="50" aria-label="Old bore depth + 50">+</button>
                             </div>
                             <label class="rbx-rate-chip" for="oldBoreRateInput">
                                 <span>Flushing ₹</span>
-                                <input type="number" id="oldBoreRateInput" value="40" min="1" max="2000" step="5" inputmode="numeric" enterkeyhint="next" aria-label="Old bore flushing rate per foot">
+                                <input type="number" id="oldBoreRateInput" maxlength="5" value="40" min="1" max="2000" step="5" inputmode="numeric" enterkeyhint="next" aria-label="Old bore flushing rate per foot">
                                 <small>/ft</small>
                             </label>
                             <strong id="liveInlineOldBoreCost" hidden>₹0</strong>
@@ -548,7 +548,7 @@
                             </div>
                             <div class="nb-stepper-control">
                                 <button type="button" class="nb-step-btn step-btn" data-target="totalDepth" data-step="-50" aria-label="Decrease Total Depth">−</button>
-                                <input type="number" id="totalDepth" value="" placeholder="500" min="1" max="2500" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <input type="number" id="totalDepth" maxlength="5" value="" placeholder="500" min="1" max="2500" inputmode="numeric" enterkeyhint="next" autocomplete="off">
                                 <span class="nb-unit" aria-hidden="true">ft</span>
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="totalDepth" data-step="50" aria-label="Increase Total Depth">+</button>
                             </div>
@@ -572,7 +572,7 @@
                             <div class="nb-stepper-control">
                                 <button type="button" class="nb-step-btn step-btn" data-target="baseDrillingRate" data-step="-1" aria-label="Decrease Base Rate">−</button>
                                 <span class="nb-pre" aria-hidden="true">₹</span>
-                                <input type="number" id="baseDrillingRate" value="90" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <input type="number" id="baseDrillingRate" maxlength="5" value="90" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
                                 <span class="nb-unit" aria-hidden="true">/ft</span>
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="baseDrillingRate" data-step="1" aria-label="Increase Base Rate">+</button>
                             </div>
@@ -590,12 +590,12 @@
                             </div>
                             <div class="nb-stepper-control">
                                 <button type="button" class="nb-step-btn step-btn" data-target="pvc5Length" data-step="-10" aria-label="Decrease 5 inch casing length">−</button>
-                                <input type="number" id="pvc5Length" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <input type="number" id="pvc5Length" maxlength="5" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
                                 <span class="nb-unit" aria-hidden="true">ft</span>
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="pvc5Length" data-step="10" aria-label="Increase 5 inch casing length">+</button>
                             </div>
                             <div class="nb-inline-rate-pop" style="display: none;">
-                                <input type="number" id="pvc5RateInput" value="300" min="1" inputmode="numeric" aria-label="5 inch casing rate" autocomplete="off">
+                                <input type="number" id="pvc5RateInput" maxlength="5" value="300" min="1" inputmode="numeric" aria-label="5 inch casing rate" autocomplete="off">
                             </div>
                         </div>
 
@@ -612,13 +612,13 @@
                             </div>
                             <div class="nb-stepper-control">
                                 <button type="button" class="nb-step-btn step-btn" data-target="pvc7Length" data-step="-10" aria-label="Decrease 7 inch PVC Length">−</button>
-                                <input type="number" id="pvc7Length" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
+                                <input type="number" id="pvc7Length" maxlength="5" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="next" autocomplete="off">
                                 <span class="nb-unit" aria-hidden="true">ft</span>
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="pvc7Length" data-step="10" aria-label="Increase 7 inch PVC Length">+</button>
                             </div>
                             <div class="nb-inline-rate-pop" id="pvc7RatePop" style="display: none;">
                                 <span>Rate: ₹</span>
-                                <input type="number" id="pvc7RateInput" value="400" min="1" inputmode="numeric" aria-label="7 inch Casing Pipe Rate" autocomplete="off">
+                                <input type="number" id="pvc7RateInput" maxlength="5" value="400" min="1" inputmode="numeric" aria-label="7 inch Casing Pipe Rate" autocomplete="off">
                                 <small>/ft</small>
                             </div>
                         </div>
@@ -636,13 +636,13 @@
                             </div>
                             <div class="nb-stepper-control">
                                 <button type="button" class="nb-step-btn step-btn" data-target="pvc10Length" data-step="-10" aria-label="Decrease 10 inch PVC Length">−</button>
-                                <input type="number" id="pvc10Length" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="done" autocomplete="off">
+                                <input type="number" id="pvc10Length" maxlength="5" value="" placeholder="0" min="1" inputmode="numeric" enterkeyhint="done" autocomplete="off">
                                 <span class="nb-unit" aria-hidden="true">ft</span>
                                 <button type="button" class="nb-step-btn step-btn plus" data-target="pvc10Length" data-step="10" aria-label="Increase 10 inch PVC Length">+</button>
                             </div>
                             <div class="nb-inline-rate-pop" id="pvc10RatePop" style="display: none;">
                                 <span>Rate: ₹</span>
-                                <input type="number" id="pvc10RateInput" value="700" min="1" inputmode="numeric" aria-label="10 inch Casing Pipe Rate" autocomplete="off">
+                                <input type="number" id="pvc10RateInput" maxlength="5" value="700" min="1" inputmode="numeric" aria-label="10 inch Casing Pipe Rate" autocomplete="off">
                                 <small>/ft</small>
                             </div>
                         </div>
@@ -656,7 +656,7 @@
                                 <label for="billBoreBataInput">Bore bata</label>
                                 <div class="srbb-input-box">
                                     <span>₹</span>
-                                    <input type="number" id="billBoreBataInput" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
+                                    <input type="number" id="billBoreBataInput" maxlength="7" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
                                 </div>
                             </div>
                             <div class="srbb-divider"></div>
@@ -664,7 +664,7 @@
                                 <label for="drillingSlabBufferInput">Buffer</label>
                                 <div class="srbb-input-box">
                                     <span class="dbp-sign">±</span>
-                                    <input type="number" id="drillingSlabBufferInput" value="5" min="0" max="50" step="1" inputmode="numeric" tabindex="-1" aria-label="Slab Grace Buffer in feet">
+                                    <input type="number" id="drillingSlabBufferInput" maxlength="3" value="5" min="0" max="50" step="1" inputmode="numeric" tabindex="-1" aria-label="Slab Grace Buffer in feet">
                                     <small>ft</small>
                                 </div>
                             </div>
@@ -775,27 +775,27 @@
                         <div class="form-row-3">
                             <div class="field-group">
                                 <label for="quickPvc7Rate">7" Casing (₹/ft)</label>
-                                <input type="number" id="quickPvc7Rate" value="400" inputmode="numeric">
+                                <input type="number" id="quickPvc7Rate" maxlength="5" value="400" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="quickPvc10Rate">10" Casing (₹/ft)</label>
-                                <input type="number" id="quickPvc10Rate" value="700" inputmode="numeric">
+                                <input type="number" id="quickPvc10Rate" maxlength="5" value="700" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="quickBoreBata">Bore Bata (₹)</label>
-                                <input type="number" id="quickBoreBata" value="2000" inputmode="numeric">
+                                <input type="number" id="quickBoreBata" maxlength="7" value="2000" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="quickOldBoreRate">Flushing (₹/ft)</label>
-                                <input type="number" id="quickOldBoreRate" value="40" inputmode="numeric">
+                                <input type="number" id="quickOldBoreRate" maxlength="5" value="40" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="quickSlabBuffer">Buffer (ft)</label>
-                                <input type="number" id="quickSlabBuffer" value="5" min="0" max="50" inputmode="numeric">
+                                <input type="number" id="quickSlabBuffer" maxlength="3" value="5" min="0" max="50" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="quickGstPercent">GST (%)</label>
-                                <input type="number" id="quickGstPercent" value="18" step="0.5" inputmode="decimal">
+                                <input type="number" id="quickGstPercent" maxlength="2" value="18" step="0.5" inputmode="decimal">
                             </div>
                         </div>
                         <div class="sheet-foot">
@@ -840,12 +840,12 @@
                             <div class="form-row-2">
                                 <div class="field-group" style="overflow: visible; position: relative;">
                                     <label for="customExtraLabel" data-i18n="customExtraItemName">Extra Charge Name</label>
-                                    <input type="text" id="customExtraLabel" placeholder="e.g. MS Pipe, Cap" autocomplete="off">
+                                    <input type="text" id="customExtraLabel" maxlength="60" placeholder="e.g. MS Pipe, Cap" autocomplete="off">
                                     <div class="smart-site-dropdown extra-sug-dd" id="customExtraSmartDropdown" style="display: none;"></div>
                                 </div>
                                 <div class="field-group">
                                     <label for="customExtraAmount" data-i18n="customExtraAmount">Extra Amount (₹)</label>
-                                    <input type="number" id="customExtraAmount" value="" placeholder="₹ Amount" min="0" inputmode="numeric">
+                                    <input type="number" id="customExtraAmount" maxlength="8" value="" placeholder="₹ Amount" min="0" inputmode="numeric">
                                 </div>
                             </div>
                         </div>
@@ -853,19 +853,19 @@
                         <div class="form-row-2" style="margin-top: 7px;">
                             <div class="field-group legacy-extra">
                                 <label for="collarCapCost" data-i18n="collarCapWelding">Collar / Cap / Welding (₹)</label>
-                                <input type="number" id="collarCapCost" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="collarCapCost" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
                             <div class="field-group legacy-extra">
                                 <label for="transportSurveyCost" data-i18n="transportWaterSurvey">Transport / Survey (₹)</label>
-                                <input type="number" id="transportSurveyCost" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="transportSurveyCost" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="discountAmount" data-i18n="discountLess">Discount (− ₹)</label>
-                                <input type="number" id="discountAmount" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="discountAmount" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="advancePaidAmount" data-i18n="advanceReceived">Advance Paid (− ₹)</label>
-                                <input type="number" id="advancePaidAmount" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="advancePaidAmount" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                                 <input type="hidden" id="advancePaidBy" value="cash">
                                 <button type="button" class="advance-locked-hint" id="advanceLockedHint" hidden><span></span> <strong>Payments ›</strong></button>
                             </div>
@@ -892,7 +892,7 @@
                         </div>
 
                         <div class="note-input-wrap">
-                            <textarea id="billCustomNoteInput" rows="2" placeholder="Write any custom note or remark for this bill (only shown if entered)..."></textarea>
+                            <textarea id="billCustomNoteInput" maxlength="500" rows="2" placeholder="Write any custom note or remark for this bill (only shown if entered)..."></textarea>
                             <button type="button" class="note-clear-btn" id="clearBillNoteBtn" style="display: none;">✕ Clear</button>
                         </div>
                     </div>
@@ -1155,11 +1155,11 @@
                         <div class="pfc-grid">
                             <div class="pfc-field">
                                 <label for="quickPreviewFooterNoteInput">🧾 Bottom Footer Text</label>
-                                <input type="text" id="quickPreviewFooterNoteInput" placeholder="Thank you !" value="Thank you !">
+                                <input type="text" id="quickPreviewFooterNoteInput" maxlength="120" placeholder="Thank you !" value="Thank you !">
                             </div>
                             <div class="pfc-field">
                                 <label for="quickPreviewWebsiteInput">🌐 Website (Optional)</label>
-                                <input type="text" id="quickPreviewWebsiteInput" placeholder="e.g. www.yourcompany.com" value="">
+                                <input type="text" id="quickPreviewWebsiteInput" maxlength="80" placeholder="e.g. www.yourcompany.com" value="">
                             </div>
                         </div>
                         <div class="pfc-presets-row">
@@ -1278,7 +1278,7 @@
                 <div class="ledger-toolbar">
                     <div class="search-input-box">
                         <i data-lucide="search" class="icon-xs search-ico"></i>
-                        <input type="search" id="crmSearchInput" aria-label="Search customers" placeholder="Search customer name, mobile, village...">
+                        <input type="search" id="crmSearchInput" maxlength="60" aria-label="Search customers" placeholder="Search customer name, mobile, village...">
                     </div>
                     
                     <div class="crm-toolbar-subrow">
@@ -1409,7 +1409,7 @@
                 <div class="ledger-toolbar bills-toolbar-stack hf-bar">
                     <div class="search-input-box">
                         <i data-lucide="search" class="icon-xs search-ico"></i>
-                        <input type="search" id="historySearchInput" aria-label="Search bills" placeholder="Search name, phone, bill #">
+                        <input type="search" id="historySearchInput" maxlength="60" aria-label="Search bills" placeholder="Search name, phone, bill #">
                     </div>
 
                     <div class="hf-seg" id="historyPaymentQuickPills" role="radiogroup" aria-label="Payment">
@@ -1567,7 +1567,7 @@
                         <div class="studio-identity-bar">
                             <div class="studio-name-field">
                                 <label for="masterProfileName" data-i18n="rateProfileNameLabel">Rate name</label>
-                                <input type="text" id="masterProfileName" placeholder="e.g. Standard 6.5&quot; Rate / Hard Rock Rate" value="Standard 6.5&quot; Rate">
+                                <input type="text" id="masterProfileName" maxlength="40" placeholder="e.g. Standard 6.5&quot; Rate / Hard Rock Rate" value="Standard 6.5&quot; Rate">
                             </div>
                             <label class="studio-default-toggle" for="masterIsDefaultCheckbox" title="Make this the default rate profile for new bills">
                                 <input type="checkbox" id="masterIsDefaultCheckbox">
@@ -1583,21 +1583,21 @@
                             <div class="rate-metric-tile highlight-tile">
                                 <label for="masterBaseRate" id="masterBaseRateLabel" data-i18n="baseDrillingRate">Drilling (1–300 ft)</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterBaseRate" value="90" inputmode="numeric">
+                                    <input type="number" id="masterBaseRate" maxlength="5" value="90" inputmode="numeric">
                                     <span class="rmt-unit">₹/ft</span>
                                 </div>
                             </div>
                             <div class="rate-metric-tile">
                                 <label for="masterOldBoreRate" data-i18n="oldBoreFlushingRate">Old Bore Flush</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterOldBoreRate" value="40" inputmode="numeric">
+                                    <input type="number" id="masterOldBoreRate" maxlength="5" value="40" inputmode="numeric">
                                     <span class="rmt-unit">₹/ft</span>
                                 </div>
                             </div>
                             <div class="rate-metric-tile">
                                 <label for="masterSlabBuffer" data-i18n="slabBufferGrace">Grace Buffer</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterSlabBuffer" value="5" min="0" max="50" inputmode="numeric">
+                                    <input type="number" id="masterSlabBuffer" maxlength="3" value="5" min="0" max="50" inputmode="numeric">
                                     <span class="rmt-unit">ft</span>
                                 </div>
                                 <small class="rmt-hint">For the hammer / bit length</small>
@@ -1608,21 +1608,21 @@
                             <div class="rate-metric-tile">
                                 <label for="masterPvc7Rate">7" Casing Pipe</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterPvc7Rate" value="400" inputmode="numeric">
+                                    <input type="number" id="masterPvc7Rate" maxlength="5" value="400" inputmode="numeric">
                                     <span class="rmt-unit">₹/ft</span>
                                 </div>
                             </div>
                             <div class="rate-metric-tile">
                                 <label for="masterPvc10Rate">10" Casing Pipe</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterPvc10Rate" value="700" inputmode="numeric">
+                                    <input type="number" id="masterPvc10Rate" maxlength="5" value="700" inputmode="numeric">
                                     <span class="rmt-unit">₹/ft</span>
                                 </div>
                             </div>
                             <div class="rate-metric-tile">
                                 <label for="masterBoreBata" data-i18n="boreBataFixed">Bore Bata (Labour)</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterBoreBata" value="2000" inputmode="numeric">
+                                    <input type="number" id="masterBoreBata" maxlength="7" value="2000" inputmode="numeric">
                                     <span class="rmt-unit">₹</span>
                                 </div>
                             </div>
@@ -1632,7 +1632,7 @@
                             <div class="rate-metric-tile">
                                 <label for="masterGstPercent">GST</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterGstPercent" value="18" step="0.5" inputmode="decimal">
+                                    <input type="number" id="masterGstPercent" maxlength="2" value="18" step="0.5" inputmode="decimal">
                                     <span class="rmt-unit">%</span>
                                 </div>
                             </div>
@@ -1669,7 +1669,7 @@
                         <div class="sq-custom">
                             <label class="sq-custom-input" for="customSlabStepInput">
                                 <span>Own step +₹</span>
-                                <input type="number" id="customSlabStepInput" value="10" min="0" step="1" inputmode="numeric">
+                                <input type="number" id="customSlabStepInput" maxlength="4" value="10" min="0" step="1" inputmode="numeric">
                             </label>
                             <button type="button" class="btn-brand-sm ssg-apply-btn" id="applyCustomStepToAllBtn">Apply</button>
                         </div>
@@ -1739,14 +1739,14 @@
                     <label class="rcas-lbl" for="setCasing1Name">Pipe name (shows on bill)</label>
                     <span class="rcas-field"><input type="text" id="setCasing1Name" maxlength="40" placeholder="e.g. 7&quot; Casing Pipe" value="7&quot; Casing Pipe" autocomplete="off"><i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i></span>
                     <label class="rcas-lbl" for="setCasing1Rate">Rate</label>
-                    <span class="rcas-field"><span class="rcas-u">₹</span><input type="number" id="setCasing1Rate" placeholder="400" value="400" min="0" inputmode="decimal"><span class="rcas-u">/ft</span></span>
+                    <span class="rcas-field"><span class="rcas-u">₹</span><input type="number" id="setCasing1Rate" maxlength="5" placeholder="400" value="400" min="0" inputmode="decimal"><span class="rcas-u">/ft</span></span>
                 </div>
                 <div class="rcas-card">
                     <span class="rcas-badge">Pipe 2</span>
                     <label class="rcas-lbl" for="setCasing2Name">Pipe name (shows on bill)</label>
                     <span class="rcas-field"><input type="text" id="setCasing2Name" maxlength="40" placeholder="e.g. 10&quot; Casing Pipe" value="10&quot; Casing Pipe" autocomplete="off"><i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i></span>
                     <label class="rcas-lbl" for="setCasing2Rate">Rate</label>
-                    <span class="rcas-field"><span class="rcas-u">₹</span><input type="number" id="setCasing2Rate" placeholder="700" value="700" min="0" inputmode="decimal"><span class="rcas-u">/ft</span></span>
+                    <span class="rcas-field"><span class="rcas-u">₹</span><input type="number" id="setCasing2Rate" maxlength="5" placeholder="700" value="700" min="0" inputmode="decimal"><span class="rcas-u">/ft</span></span>
                 </div>
                 <p class="rates2-sub rates-view-sub">New bills and the rate in use get these rates. Saved bills keep their own prices.</p>
                 <button type="button" class="rates-save-btn" id="saveCasingFromSettingsBtn"><i data-lucide="check" class="icon-xs"></i><span>Save</span></button>
@@ -1759,7 +1759,7 @@
                     <label class="rcas-lbl" for="ratesItemNewName">Add an item</label>
                     <div class="rit-add-row">
                         <span class="rcas-field rit-name"><input type="text" id="ratesItemNewName" maxlength="40" placeholder="e.g. MS pipe" autocomplete="off"></span>
-                        <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" id="ratesItemNewRate" min="0" placeholder="Rate" inputmode="decimal" aria-label="Rate"></span>
+                        <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" id="ratesItemNewRate" maxlength="7" min="0" placeholder="Rate" inputmode="decimal" aria-label="Rate"></span>
                         <select class="rit-unit" id="ratesItemNewUnit" aria-label="Unit"><option value="ft">/ft</option><option value="nos">/nos</option><option value="set">/set</option></select>
                     </div>
                     <button type="button" class="rates-add-btn" id="ratesItemAddBtn"><i data-lucide="plus" class="icon-xs"></i><span>Add item</span></button>
@@ -1830,7 +1830,7 @@
                         <span class="smr-chev" aria-hidden="true">›</span>
                     </button>
                     <button type="button" class="set-seg-btn set-menu-row set-seg-whatsapp" data-view="set-view-whatsapp">
-                        <span class="smr-ic" data-icon3d="message-circle"></span>
+                        <span class="smr-ic" data-icon3d="whatsapp"></span>
                         <span class="smr-tx"><strong>WhatsApp bill format</strong><small id="smrWaSub">What the WhatsApp message shows</small></span>
                         <span class="smr-chev" aria-hidden="true">›</span>
                     </button>
@@ -2302,7 +2302,7 @@
             <div class="cust-popup-body">
                 <div class="field-group">
                     <label for="crmCustName" data-i18n="customerName">Name *</label>
-                    <input type="text" id="crmCustName" placeholder="e.g. R. Senthil Kumar" autocomplete="off">
+                    <input type="text" id="crmCustName" maxlength="80" placeholder="e.g. R. Senthil Kumar" autocomplete="off">
                 </div>
                 <div class="field-group">
                     <label for="crmCustPhone" data-i18n="phoneNumber">Mobile (optional, for WhatsApp bill)</label>
@@ -2332,7 +2332,7 @@
                 <div class="phone-dup-alert" id="crmPhoneDupAlert" style="display: none;"></div>
                 <div class="field-group">
                     <label for="crmCustVillage" data-i18n="customerPlaceLabel">Village / place *</label>
-                    <input type="text" id="crmCustVillage" placeholder="e.g. Tiruchengode / Rasipuram" autocomplete="off">
+                    <input type="text" id="crmCustVillage" maxlength="80" placeholder="e.g. Tiruchengode / Rasipuram" autocomplete="off">
                 </div>
                 <!-- State + District, full address, GST number (owner, 21 Dec 2026): all optional; features/customers/placeForm.js -->
                 <div class="pf-place" id="pfPlace">
@@ -2344,11 +2344,11 @@
                     <div class="pf-grid" id="pfGrid">
                         <div class="field-group">
                             <label for="crmCustState">State</label>
-                            <input type="text" id="crmCustState" placeholder="Type 2–3 letters" autocomplete="off" spellcheck="false">
+                            <input type="text" id="crmCustState" maxlength="40" placeholder="Type 2–3 letters" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="field-group">
                             <label for="crmCustDistrict">District</label>
-                            <input type="text" id="crmCustDistrict" placeholder="Pick state first" autocomplete="off" spellcheck="false">
+                            <input type="text" id="crmCustDistrict" maxlength="40" placeholder="Pick state first" autocomplete="off" spellcheck="false">
                         </div>
                     </div>
                     <div class="pf-sugs" id="pfSugs" hidden></div>
@@ -2406,7 +2406,7 @@
                     <label for="delConfirmTypeInput" class="dtcb-label">
                         Type <strong id="delConfirmRequiredWordBadge">CLEAR ALL</strong> below to confirm:
                     </label>
-                    <input type="text" id="delConfirmTypeInput" class="dtcb-input" placeholder="Type CLEAR ALL here..." autocomplete="off">
+                    <input type="text" id="delConfirmTypeInput" maxlength="20" class="dtcb-input" placeholder="Type CLEAR ALL here..." autocomplete="off">
                 </div>
             </div>
 
@@ -2556,7 +2556,7 @@
                 </div>
 
                 <!-- Optional Editable Raw Message Textarea (Hidden unless "Edit Text" tapped) -->
-                <textarea class="wa-raw-textarea" id="waPreviewMessageInput" rows="9" style="display: none;" aria-label="WhatsApp Message Text"></textarea>
+                <textarea class="wa-raw-textarea" id="waPreviewMessageInput" maxlength="4000" rows="9" style="display: none;" aria-label="WhatsApp Message Text"></textarea>
             </div>
 
             <div class="cust-popup-foot wa-preview-foot">
@@ -2669,7 +2669,7 @@
                         </div>
                         <div class="field-group">
                             <label for="rpmAmountInput">Amount (₹)</label>
-                            <input type="number" id="rpmAmountInput" placeholder="₹ 0" min="1" step="any" inputmode="numeric">
+                            <input type="number" id="rpmAmountInput" maxlength="8" placeholder="₹ 0" min="1" step="any" inputmode="numeric">
                         </div>
                     </div>
                     <!-- Full Due · ₹25K · ₹50K · ₹1L (payEntry.js, same in every place money is taken) -->
@@ -2681,7 +2681,7 @@
                     <div class="rpm-disc-wrap" id="rpmDiscountWrap" hidden>
                         <div class="field-group">
                             <label for="rpmDiscountInput">Discount (₹)</label>
-                            <input type="number" id="rpmDiscountInput" placeholder="₹ 0" min="0" step="any" inputmode="numeric">
+                            <input type="number" id="rpmDiscountInput" maxlength="8" placeholder="₹ 0" min="0" step="any" inputmode="numeric">
                         </div>
                         <small class="rpm-disc-help">Comes off the bill total. Not counted as money received.</small>
                     </div>

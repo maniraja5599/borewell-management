@@ -779,7 +779,7 @@ export class ReceiptMixin {
                     <div class="ssdp-sr-right">
                         <div class="ssdp-sr-input-box">
                             <span>₹</span>
-                            <input type="number" class="ssdp-sr-input" data-inline-slab-idx="${idx}" value="${s.rate}" min="1" inputmode="numeric">
+                            <input type="number" maxlength="5" class="ssdp-sr-input" data-inline-slab-idx="${idx}" value="${s.rate}" min="1" inputmode="numeric">
                             <small>/ft</small>
                         </div>
                         <strong class="ssdp-sr-amt">${used ? this.formatINR(used.cost) : '—'}</strong>

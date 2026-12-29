@@ -2,7 +2,7 @@
 // file, for the dates and the rig chosen. One popup for all of them; the lists come from reportRows.js.
 // app.openReports() = the list of reports, app.openReport(key, { dealer, worker }) = one of them.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
-import { can, getAccess, lockedText, rigById, visibleRigs } from '../../cloud/access.js';
+import { can, getAccess, lockedText, rigById, seesAllSpending, visibleRigs } from '../../cloud/access.js';
 import { multiRig, billRigId } from '../team/rigFilter.js';
 import { btn, el, field, input, label, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -24,12 +24,17 @@ import { rigDiesel } from '../stock/dieselRate.js';
 import { moveName } from '../stock/moveStore.js';
 import { PERIODS, periodRange, billsReport, paymentsReport, collectReport, expensesReport, dealersReport, staffReport, workReport, reportSheets, reportPdf } from './reportRows.js';
 import { hiredReport } from './hiredReport.js';
+import { fullReport, pdfLines } from './fullReport.js';
+import { monthsWith } from '../report/monthRows.js';
+import { monthLong } from '../money/moneyMath.js';
+import { advanceMoney } from '../bookings/bookingStore.js';
 import { canHire, hireNow, readHireRigs, seesProfit } from '../hire/hireStore.js';
 
 const read = (k) => storage.getList(STORAGE_KEYS[k]) || [];
 const money = () => can('reports');
 
 const REPORTS = [
+    { key: 'full', group: 'Everything', title: 'Full report', sub: 'Month by month, bills, payments, expenses in one file', ic: 'file-text', ok: money, rigs: true },
     { key: 'gst', group: 'Tax', title: 'GST bills only', sub: 'For your auditor · GSTR-1', ic: 'percent', ok: money, open: (app) => openGstDownload(app) },
     { key: 'bills', group: 'Money', title: 'All bills', sub: 'Every final bill with its balance', ic: 'receipt', ok: money, unit: ['bill', 'bills'], rigs: true },
     { key: 'payments', group: 'Money', title: 'Payments received', sub: 'Who paid, when, cash or UPI', ic: 'wallet', ok: money, unit: ['payment', 'payments'], rigs: true },
@@ -70,6 +75,10 @@ function build(app, key, r, st) {
     const onRig = (b) => st.rig === 'all' || billRigId(b) === st.rig;
     const rig = st.rig === 'all' ? null : st.rig;
     const ofBill = multi ? (b) => nameOf(billRigId(b)) : null;
+    if (key === 'full') {
+        const rigs = getAccess()?.rigs || [];
+        return fullReport({ bills, pre: advanceMoney(app), cash: read('cash'), rig, defaultRig: (rigs.find((x) => x.is_default) || rigs[0])?.id || null, rigs, today, spending: seesAllSpending(), onRig, rigName: ofBill, cashRig: multi ? (e) => nameOf(e.rigId) || 'Office' : null, moveText: moveName }, r);
+    }
     if (key === 'bills') return billsReport({ bills, onRig, rigName: ofBill }, r);
     if (key === 'payments') return paymentsReport({ bills, onRig, rigName: ofBill }, r);
     if (key === 'collect') return collectReport({ bills, onRig, rigName: ofBill, today });
@@ -88,7 +97,7 @@ export function openReport(app, key, { dealer = '', worker = '', hire = '' } = {
     if (!def || !def.ok()) { app?.showToast?.(lockedText('Reports')); return null; }
     if (def.open) return def.open(app);
     const today = todayYmd();
-    const st = { period: dealer || worker ? 'year' : 'month', from: '', to: '', rig: 'all', dealer, kind: '', worker, hire, me: false, type: key === 'hires' ? 'pdf' : 'xlsx' };
+    const st = { period: dealer || worker ? 'year' : 'month', from: '', to: '', month: '', rig: 'all', dealer, kind: '', worker, hire, me: false, type: key === 'hires' ? 'pdf' : 'xlsx' };
     if (key === 'hires' && !hire) { const only = hireNow(app); if (only.length === 1) st.hire = only[0].id; }
     const sheet = openSheet({ title: def.title, sub: 'Download', ic: def.ic });
     let rep = null;
@@ -139,14 +148,18 @@ export function openReport(app, key, { dealer = '', worker = '', hire = '' } = {
     // ---- dates
     const chips = el('div', { class: 'rx-chips', role: 'radiogroup', 'aria-label': 'Which dates?' }, PERIODS.map((p) => el('button', { type: 'button', role: 'radio', 'data-p': p.key, text: p.label, onclick: () => {
         if (p.key === 'dates' && st.period !== 'dates') { st.from = range.from; st.to = range.to; }
+        if (p.key === 'one' && !st.month) st.month = months[1] || months[0]; // This month has its own button
         st.period = p.key; paint();
     } })));
+    const months = monthsWith({ bills: app.history || [], cash: can('expenses') ? read('cash') : [] }, today);
+    const pickMonth = el('select', { class: 'tt-input', id: 'rxMonth', 'aria-label': 'Which month?', onchange: () => { st.month = pickMonth.value; paint(); } }, months.map((m) => el('option', { value: m, text: monthLong(m) })));
+    const monthBox = el('div', { hidden: true }, [pickMonth]);
     const from = input('rxFrom', { type: 'date', max: today });
     const to = input('rxTo', { type: 'date', max: today });
     const typed = () => { if (!from.value || !to.value) return; st.period = 'dates'; st.from = from.value; st.to = to.value; paint(); };
     from.addEventListener('change', typed); to.addEventListener('change', typed);
     const dates = def.now ? el('p', { class: 'lg-hint', text: 'All balances as of today.' }) : el('div', { class: 'lg-stack' }, [
-        el('div', {}, [el('span', { class: 'lg-lab', text: 'Which dates?' }), chips]),
+        el('div', {}, [el('span', { class: 'lg-lab', text: 'Which dates?' }), chips]), monthBox,
         el('div', { class: 'tt-fields is-half' }, [field('rxFrom', 'From', from), field('rxTo', 'To', to)])
     ]);
 
@@ -165,15 +178,18 @@ export function openReport(app, key, { dealer = '', worker = '', hire = '' } = {
         sheet.say(''); // "Saved ..." was about the file before this choice
         range = def.now ? { from: today, to: today, label: `As of ${periodRange('dates', today, { from: today, to: today }).label}` } : periodRange(st.period, today, st);
         chips.querySelectorAll('button').forEach((b) => { const on = b.dataset.p === st.period; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
+        monthBox.hidden = st.period !== 'one';
+        if (st.month) pickMonth.value = st.month;
         from.value = range.from; to.value = range.to;
         try { rep = build(app, key, range, st); } catch (e) { console.warn('[reports]', e); noteError(e, `report ${key}`); rep = null; }
         sums.replaceChildren(rep ? totals(rep.totals) : el('p', { class: 'tt-empty', text: 'Could not read this list.' }));
         paintButtons();
     }
+    const lines = () => (key === 'full' ? pdfLines(rep) : rep.rows.length);
     function paintButtons() {
         const none = !rep?.count;
-        const big = st.type === 'pdf' && rep && rep.rows.length > PDF_ROWS;
-        hint.textContent = none ? 'Nothing in these dates.' : big ? `${rep.rows.length.toLocaleString('en-IN')} lines are too many for a PDF. Choose Excel, or fewer dates.` : `${rep.rows.length.toLocaleString('en-IN')} ${def.unit?.[rep.rows.length === 1 ? 0 : 1]} in the file. ${rep.note}`;
+        const big = st.type === 'pdf' && rep && lines() > PDF_ROWS;
+        hint.textContent = none ? 'Nothing in these dates.' : big ? `${lines().toLocaleString('en-IN')} lines are too many for a PDF. Choose Excel, or fewer dates.` : `${rep.rows.length.toLocaleString('en-IN')} ${def.unit?.[rep.rows.length === 1 ? 0 : 1]} in the file. ${rep.note}`;
         if (rep?.hint && !none && !big) hint.textContent = rep.hint;
         go.disabled = none || big || busy;
         send.disabled = go.disabled;

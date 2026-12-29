@@ -1,4 +1,4 @@
-// "Bill look" in the Menu (owner, 25 Dec 2026): the business's own bill changes at a tap, 4 designs and 8 colours.
+// "Bill look" in the Menu (owner, 25 Dec 2026): the business's own bill changes at a tap, 8 designs and 8 colours.
 // The only editor of brand.billLook / brand.billColor. Old bills open in the new look too; no amount changes.
 import { isOwnerOrLocal } from '../../cloud/access.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
@@ -20,7 +20,7 @@ export function openBillLook(app) {
     const pick = { billLook: now.look, billColor: now.own ? now.color : '' };
     const mark = el('input', { type: 'hidden', id: 'blPick', value: '' }); // closing after a change asks "Save your changes?"
     const sheet = openSheet({
-        title: 'Bill look', sub: 'Tap a design and a colour', ic: 'palette',
+        title: 'Bill look', sub: 'Tap a design and a colour', ic: 'bill-look',
         save: {
             onSave: () => {
                 Object.assign(app.brand, pick);

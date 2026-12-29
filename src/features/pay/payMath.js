@@ -101,13 +101,16 @@ export function payQuote({ rigs = [], hidden = [], months, prices = null, plan =
         coupon: best, balance: use, left: balance - use, total: after - (best?.off || 0) - use };
 }
 
+/** "Coupon RIG10, 10% off": the same words on the Pay page, on the receipt and for the super admin. Only "Coupon" when the code is not known. */
+export const couponText = (c) => ['Coupon', c.code].filter(Boolean).join(' ') + (Number(c.value) ? `, ${c.kind === 'percent' ? `${Number(c.value)}%` : inr(Number(c.value))} off` : '');
+
 /** The lines of the sum, for a quote of payQuote() or of the server. */
 export function payRows(q) {
     const c = q.coupon;
     return [
         [`${s(q.count, 'rig')}, ${q.months ? periodText(q.months) : 'till the same date'}`, q.sum],
         q.founding ? [`${EARLY_ACCESS.foundingDiscountPct === 50 ? 'Half price' : `${EARLY_ACCESS.foundingDiscountPct}% off`}, ${q.part ? 'the rest of the first year' : 'first year'}`, -q.founding] : null,
-        c ? [`Coupon ${c.code}, ${c.kind === 'percent' ? `${Number(c.value)}%` : inr(Number(c.value))} off`, -c.off] : null,
+        c ? [couponText(c), -c.off] : null,
         q.balance ? ['From my balance', -q.balance] : null
     ].filter(Boolean);
 }

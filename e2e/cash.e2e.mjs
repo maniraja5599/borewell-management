@@ -73,15 +73,18 @@ await step('A3 picture first, then amount, UPI, note, Save', async () => {
     await pic('Spares');
     const save0 = await app(() => ({ t: document.querySelector('.ex-done').textContent.trim(), off: document.querySelector('.ex-done').disabled }));
     await clickText('UPI');
-    check('A3n Notes is always there, not a button', await app(() => { const i = document.getElementById('exNote'); return i.getClientRects().length > 0 && !i.value && ![...document.querySelectorAll('.is-exadd .ap-chip')].some((b) => b.textContent.trim() === 'Note'); }));
+    const swap = () => app(() => { const see = (q) => { const x = document.querySelector(q); return Boolean(x && x.getClientRects().length && getComputedStyle(x).visibility === 'visible'); }; return { note: see('#exNote'), same: see('.ex-same'), key: Math.round(document.querySelector('.is-exadd .ap-key').getBoundingClientRect().top) }; });
+    const before = await swap(); await keys('1'); const with1 = await swap();
+    check('A3n no amount: no note box; the first digit opens it, and the keys do not move', !before.note && with1.note && !with1.same && before.key === with1.key, { before, with1 });
+    const how = await app(() => ({ box: [...document.querySelectorAll('.ex-how button')].map((b) => b.textContent.trim()).join('|'), pics: document.querySelectorAll('.ex-how button > :first-child, .is-exadd .ap-date > :first-child').length, rowFirst: document.querySelector('.ex-how').getBoundingClientRect().bottom <= document.querySelector('.ex-amt').getBoundingClientRect().top }));
+    check('A3h Cash and UPI in one box, each with a picture, the date too; the amount is under them', how.box === 'Cash|UPI' && how.pics === 3 && how.rowFirst, how);
     // Real Android, 25 Dec 2026: the cursor stayed in the note, so the first number key opened the phone's keyboard again.
     const inNote = async (then) => { await app(() => document.getElementById('exNote').focus()); await then(); return app(() => document.activeElement.id === 'exNote'); };
     const finger = await inNote(() => app(() => document.querySelector('.is-exadd .ap-key').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, cancelable: true }))));
     const typed = await app(() => document.querySelector('.ex-top strong').textContent); await keys('⌫');
     const enter = await inNote(() => p.keyboard.press('Enter'));
-    check('A3k a number key takes the cursor out of the note; Enter closes the keyboard and saves nothing', !finger && typed === '₹1' && !enter && !(await cash()).some((e) => e.category === 'spares'), { finger, typed, enter });
-    await typeInto('exNote', 'Hose clip');
-    await keys('2000');
+    check('A3k a number key takes the cursor out of the note; Enter closes the keyboard and saves nothing', !finger && typed === '₹11' && !enter && !(await cash()).some((e) => e.category === 'spares'), { finger, typed, enter });
+    await keys('⌫ 2000'); await typeInto('exNote', 'Hose clip');
     const say = await app(() => document.querySelector('.ex-top small').textContent);
     await clickText('Save ₹2,000'); await wait(520);
     const e = (await cash()).find((x) => x.category === 'spares');

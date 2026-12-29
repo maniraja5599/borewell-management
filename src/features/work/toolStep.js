@@ -70,7 +70,7 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
 
     /** Size − / + 0.5 mm with its small bar, the change from the point before, and a light warning. */
     function sizeRow(b, label = 'Size now') {
-        const val = el('input', { type: 'number', inputmode: 'decimal', step: '0.5', class: 'tt-input wkp-num wkp-mm', value: b.mm ?? '', 'aria-label': 'Bit size in mm' });
+        const val = el('input', { type: 'number', inputmode: 'decimal', step: '0.5', maxlength: '3', class: 'tt-input wkp-num wkp-mm', value: b.mm ?? '', 'aria-label': 'Bit size in mm' });
         const bar = el('div', { class: 'wt-bar' });
         const change = el('p', { class: 'wkp-mmchg' });
         const low = el('p', { class: 'wkp-mmwarn', hidden: true });
@@ -98,7 +98,7 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
 
     /** "Changed at − 300 ft +": typed, or 10 ft a tap. */
     function atRow(kind, value, onChange) {
-        const val = el('input', { type: 'number', inputmode: 'decimal', step: '1', placeholder: 'ft', class: 'tt-input wkp-num wkp-mm', value: value ?? '', 'aria-label': `${kind === 'bit' ? 'Bit' : 'Hammer'} changed at feet` });
+        const val = el('input', { type: 'number', inputmode: 'decimal', step: '1', placeholder: 'ft', maxlength: '5', class: 'tt-input wkp-num wkp-mm', value: value ?? '', 'aria-label': `${kind === 'bit' ? 'Bit' : 'Hammer'} changed at feet` });
         const step = (dx) => {
             const from = startFt();
             const now = Number(val.value) || 0;

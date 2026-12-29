@@ -947,7 +947,7 @@ export class RatesMixin {
                     <div class="scr-col-right">
                         <div class="scr-rate-wrap">
                             <span class="scr-cur">₹</span>
-                            <input type="number" class="slab-edit-input" data-index="${idx}" value="${currentRate}" min="1" step="1" inputmode="numeric" aria-label="Rate for ${this.escapeHtml(s.rangeStr)}">
+                            <input type="number" maxlength="5" class="slab-edit-input" data-index="${idx}" value="${currentRate}" min="1" step="1" inputmode="numeric" aria-label="Rate for ${this.escapeHtml(s.rangeStr)}">
                             <span class="scr-unit">/ft</span>
                         </div>
                         ${isLast

@@ -26,13 +26,13 @@ export function whenText(iso, now = Date.now()) {
 /** The small word on the right of a ticket: [text, look]. */
 export function chipOf(t) {
     if (t.news) return ['New answer', 'is-new'];
-    if (t.state === 'done') return ['Done', 'is-done'];
+    if (t.state === 'done') return ['Closed', 'is-shut'];
     if (t.answered) return ['Answered', 'is-done'];
     return t.state === 'looking' ? ['Looking', 'is-look'] : ['Sent', ''];
 }
 /** The line under a ticket's words. */
 export function lineOf(t, now) {
-    const what = t.answered ? 'Answered' : t.state === 'done' ? 'Done' : (t.says?.length || 0) > 1 ? 'You wrote' : 'Sent';
+    const what = t.answered ? 'Answered' : t.state === 'done' ? 'Closed' : (t.says?.length || 0) > 1 ? 'You wrote' : 'Sent';
     return `${what === 'You wrote' && !t.mine ? 'Wrote' : what} ${whenText(t.last_at, now)}`;
 }
 /** "2 sent, 1 has an answer" for the row on Support. */

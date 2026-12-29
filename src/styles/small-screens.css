@@ -82,7 +82,6 @@
 .rc-row-act { min-height: 32px; }
 .wr-pill, .status-pill { font-size: 11px !important; }
 .bi-act-btn { min-width: 34px; min-height: 34px; }
-#boresTableBody a { display: inline-flex; align-items: center; min-height: 32px; }
 /* Payment pop-up: on narrow phones the date box was too narrow ("22-11-202"); give it the row */
 @media (max-width: 360px) {
     #recordPaymentModalOverlay .rpm-grid-2 { grid-template-columns: 1fr !important; }
@@ -371,6 +370,9 @@ html .rw-head .icon-close-btn { width: 44px; height: 44px; }
 .py-done strong { font: 800 17px Inter, sans-serif; color: #15803d; }
 .py-done p { font: 500 13px/1.5 Inter, sans-serif; color: #334155; }
 .tt-content .py-done .py-go { margin: 14px 0 0; }
+.tt-content .py-call { margin: 6px 0 4px; }
+.py-bic { flex: none; display: inline-flex; margin-right: 8px; } /* pictures of the two buttons while the bank is asked (29 Dec 2026) */
+.tt-btn.is-pri .py-bic, .tt-btn.pri .py-bic { padding: 3px; border-radius: 8px; background: #fff; }
 .py-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
 .py-hrow strong { display: block; font: 800 13px Inter, sans-serif; }
 .py-hrow small { font: 500 11px Inter, sans-serif; color: #64748b; overflow-wrap: anywhere; }

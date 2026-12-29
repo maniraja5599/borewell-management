@@ -49,12 +49,12 @@ await freshCompany();
 await step('R0 new user: no Reports tile before the first bill', async () => {
     check('R0 no tile yet', !(await app(() => { window.boreBillApp.switchTab('tab-brand'); return [...document.querySelectorAll('.menu-tile strong')].some((x) => x.textContent === 'Reports'); })));
 });
-await step('R1 Menu › Reports: 8 reports in three groups', async () => {
+await step('R1 Menu › Reports: 9 reports, Full report first', async () => {
     await seed();
     check('R1a tile in the Menu', await app(() => { const t = [...document.querySelectorAll('.menu-tile')].find((x) => /^Reports/.test(x.innerText)); t?.click(); return !!t; }));
     await wait(400);
     const keys = await app(() => [...document.querySelectorAll('[data-report]')].map((x) => x.dataset.report));
-    check('R1b all 8', keys.join() === 'gst,bills,payments,collect,expenses,dealers,staff,work', keys);
+    check('R1b all 9', keys.join() === 'full,gst,bills,payments,collect,expenses,dealers,staff,work', keys);
     check('R1c nothing overlaps', !(await popupProblems('list')).length, await popupProblems('list'));
     await shot('r1-list');
 });
@@ -84,7 +84,7 @@ for (const w of [360, 411, 430]) {
 }
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
 await step('R4 every report: Excel and PDF are saved', async () => {
-    for (const k of ['bills', 'payments', 'collect', 'expenses', 'dealers', 'staff', 'work']) {
+    for (const k of ['full', 'bills', 'payments', 'collect', 'expenses', 'dealers', 'staff', 'work']) {
         await report(k);
         await inTop('button', /^Download$/);
         const x = await saved('.xlsx');

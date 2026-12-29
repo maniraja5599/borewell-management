@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { dayState, dayName, monthName, monthStep } from '../src/admin/collectionPage.js';
+import { dayState, dayName, monthName, monthStep, takenOff } from '../src/admin/collectionPage.js';
 
 const dir = new URL('../supabase/drillrig/', import.meta.url);
 const id = (n) => `00000000-0000-4000-8000-0000000e${String(n).padStart(4, '0')}`;
@@ -31,7 +31,7 @@ beforeAll(async () => {
         create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now(), raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz default now());
         create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0072_collection.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0072_collection.sql', '0084_coupon_names.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     for (const u of [ADM, A, B]) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `${u.slice(-3)}@z.com`]);
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     for (const [u, name] of [[A, 'Murugan Borewells'], [B, 'Sri Borewells']]) {
@@ -61,6 +61,20 @@ describe('0072 the money of each day', () => {
         expect(c).toMatchObject({ paise: 279663, n: 3 });
         expect(c.days[1].rows.map((r) => [r.business, r.paise, r.how, r.payer])).toEqual([['Murugan Borewells', 124863, 'auto', 'SELVAM K'], ['Sri Borewells', 124900, 'picked', 'SELVAM K']]);
         expect(c.days[0].rows[0].how).toBe('hand');
+    });
+    it('0084: a coupon and their balance are named: Collection, My payments, "Who used it"', async () => {
+        const [{ id: c }] = await rows(`insert into drillrig.coupon (code, kind, value, ends_at) values ('RIG10', 'percent', 10, now() + interval '30 days') returning id`);
+        const [{ id: u }] = await rows(`insert into drillrig.coupon_use (coupon_id, company_id, user_id, days_added, discount_kind, discount_value, settled_at) values ($1, $2, $3, 0, 'percent', 10, now()) returning id`, [c, co[A], A]);
+        const uses = () => rpc(ADM, 'drillrig_admin_coupon_uses', '$1::uuid', [c]);
+        expect((await uses())[0].payment).toBeNull();
+        const p = await pay(A, 1498, ist(D, '09:00:00')); await pay(B, 299, ist(D, '08:00:00'));
+        await db.query(`update drillrig.payment set coupon_use_id = $2, balance_used = 300, parts = '{"sum":3998,"coupon":{"code":"RIG10","kind":"percent","value":10,"off":200}}' where id = $1`, [p, u]);
+        const list = (await month(M)).days[0].rows;
+        expect(list.map(takenOff)).toEqual(['Coupon RIG10, 10% off: ₹200. Their balance: ₹300', '']);
+        expect((await rpc(A, 'drillrig_my_payments', '$1::uuid', [co[A]]))[0]).toMatchObject({ coupon: 200, coupon_code: 'RIG10', coupon_kind: 'percent', coupon_value: 10, balance: 300 });
+        expect((await uses())[0].payment).toMatchObject({ id: p, off: 200, status: 'confirmed' });
+        await expect(rpc(A, 'drillrig_admin_coupon_uses', '$1::uuid', [c])).rejects.toThrow(); await expect(rpc(B, 'drillrig_my_payments', '$1::uuid', [co[A]])).rejects.toThrow();
+        await db.query('delete from drillrig.payment'); await db.query('delete from drillrig.coupon_use'); await db.query('delete from drillrig.coupon');
     });
     it('the last minute of a month stays in its month', async () => {
         await pay(A, 100, ist(monthStep(M, 1), '00:00:00')); await pay(A, 200, new Date(Date.parse(ist(monthStep(M, 1), '00:00:00')) - 1000).toISOString());

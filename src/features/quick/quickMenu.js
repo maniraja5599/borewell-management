@@ -17,6 +17,7 @@ import { isAgent } from '../hire/hireStore.js';
 import { canSeeHome } from '../home/homePage.js';
 import { canRefer } from '../team/referPage.js';
 import { cachedRewards, inr, loadRewards } from '../team/rewardsStore.js';
+import { initQuickHint } from './quickHint.js';
 import { readState, noteUse, split, toggle, move, setAuto, timesNow, noticeNow } from './quickMath.js';
 
 export const QUICK_KEY = 'drillrig_quick_menu';
@@ -40,6 +41,7 @@ export function initQuickMenu(app) {
     const wish = el('div', { class: 'qm-wish', id: 'quickWish', role: 'status', hidden: true });
     const bar = el('nav', { class: 'qm-bar', id: 'quickBar', 'aria-label': 'Quick menu', hidden: true });
     wrap.querySelector('.app-header').after(wish, bar);
+    const hint = initQuickHint(bar);
     let shown = null; // names in the bar now: the order changes on the next visit to Home, never under a finger
 
     const tab = () => document.querySelector('.tab-panel.active')?.id || '';
@@ -125,11 +127,12 @@ export function initQuickMenu(app) {
     }
 
     const orig = app.switchTab.bind(app);
-    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); try { paint(tabId === 'tab-home'); } catch (e) { console.error('Quick menu:', e); } return r; };
+    app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); try { paint(tabId === 'tab-home'); if (tabId === 'tab-home') hint(); } catch (e) { console.error('Quick menu:', e); } return r; };
     window.addEventListener('drillrig:menu-pages', () => { try { paint(); } catch { /* ignore */ } }); // other permissions, first dealer …
     onAccessChange(() => { shown = null; setTimeout(fetchNotice, 1500); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fetchNotice(); });
     app.openQuickEdit = openEdit;
     paint(true);
+    if (tab() === 'tab-home') hint();
     setTimeout(fetchNotice, 3000);
 }

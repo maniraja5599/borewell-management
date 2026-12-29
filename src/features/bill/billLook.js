@@ -1,4 +1,4 @@
-// How the bill looks (owner, 25 Dec 2026): 4 designs in 8 colours. The one place that knows them.
+// How the bill looks (owner, 25 and 29 Dec 2026): 8 designs in 8 colours. The one place that knows them.
 // The paper itself never changes: a class and three colours on the card, everything else is styles/bill-looks.css.
 // So the preview, the PDF, the picture, a saved bill and the admin console look the same, and no amount can change.
 //   brand.billLook   '' = Clean, the bill as it always was
@@ -7,7 +7,11 @@ export const LOOKS = [
     { key: 'clean', label: 'Clean' },
     { key: 'band', label: 'Colour head' },
     { key: 'book', label: 'Bill book' },
-    { key: 'soft', label: 'Soft' }
+    { key: 'soft', label: 'Soft' },
+    { key: 'grid', label: 'Full lines' },
+    { key: 'letter', label: 'Letterhead' },
+    { key: 'modern', label: 'Modern' },
+    { key: 'ink', label: 'Less ink' }
 ];
 /** main colour, dark, light */
 export const COLORS = [
@@ -33,6 +37,9 @@ export const lookText = (brand) => {
     return `${LOOKS.find((x) => x.key === s.look).label} · ${COLORS.find((x) => x.key === s.color).label}`;
 };
 
+/** The colour half way to white, for the lines inside a table. */
+const half = (hex) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) + 255) / 2).toString(16).padStart(2, '0')).join('');
+
 /** Put the look on a bill paper (.bill-receipt-card). */
 export function paintLook(card, brand) {
     if (!card?.classList || !card.style?.setProperty) return;
@@ -43,4 +50,5 @@ export function paintLook(card, brand) {
     if (s.own || s.look !== 'clean') card.style.setProperty('--bc-brand', main); else card.style.removeProperty('--bc-brand');
     card.style.setProperty('--bc-dark', dark);
     card.style.setProperty('--bc-light', light);
+    card.style.setProperty('--bc-line', half(main));
 }

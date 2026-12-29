@@ -18,7 +18,7 @@ describe('tickets', () => {
         expect(whenText('2026-12-20T05:50:00Z', now)).toBe('20 Dec 2026'); expect(whenText('x', now)).toBe('');
     });
     it('chips, lines and counts', () => {
-        expect(chipOf({ news: true, state: 'done' })[0]).toBe('New answer'); expect(chipOf({ state: 'done' })[0]).toBe('Done');
+        expect(chipOf({ news: true, state: 'done' })[0]).toBe('New answer'); expect(chipOf({ state: 'done' })[0]).toBe('Closed');
         expect(chipOf({ state: 'looking', answered: true })[0]).toBe('Answered'); expect(chipOf({ state: 'looking' })[0]).toBe('Looking'); expect(chipOf({ state: 'new' })[0]).toBe('Sent');
         expect(countLine([{ mine: true, news: true }, { mine: true }])).toBe('2 sent, 1 has an answer'); expect(countLine([])).toBe('Nothing sent yet'); expect(countLine([{ mine: false }])).toBe('1 from your staff');
         expect(lineOf({ last_at: '2026-12-20T05:50:00Z', state: 'new', says: [{}] }, Date.parse('2026-12-24T06:00:00Z'))).toBe('Sent 20 Dec 2026');

@@ -31,7 +31,7 @@ export function wrapText(g, text, width, max = 2) {
 }
 
 /** Draws every page on one canvas; onPage(canvas, pageNo) after each. Returns the number of pages. */
-export async function drawPages(doc, onPage, { canvas = document.createElement('canvas'), logo = null } = {}) {
+export async function drawPages(doc, onPage, { canvas = document.createElement('canvas'), logo = null, before = 0 } = {}) {
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext('2d');
     const inner = W - M * 2;
@@ -82,7 +82,7 @@ export async function drawPages(doc, onPage, { canvas = document.createElement('
     };
     const end = async () => {
         font(15, 400);
-        text(`Page ${page}`, M, H - 26, { color: '#6b7280' });
+        text(`Page ${before + page}`, M, H - 26, { color: '#6b7280' });
         const lw = logo ? (logo.naturalWidth / logo.naturalHeight) * 20 : 0;
         if (logo) g.drawImage(logo, W - M - lw, H - 42, lw, 20);
         text(logo ? 'Made with' : 'Made with DrillRig', W - M - (lw ? lw + 8 : 0), H - 26, { color: '#6b7280', right: true });
@@ -113,19 +113,26 @@ export async function drawPages(doc, onPage, { canvas = document.createElement('
 
 export const pdfReady = () => typeof window !== 'undefined' && typeof window.jspdf !== 'undefined';
 
-/** The PDF file. onProgress(rows done) is not needed: a page takes a few hundredths of a second. */
-export async function tablePdf(doc) {
+/** The PDF file; a list of docs = one file, each list starts on its own page. A page takes a few hundredths of a second. */
+export async function tablePdf(what) {
+    const docs = [what].flat();
+    const doc = docs[0];
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true });
     const pw = pdf.internal.pageSize.getWidth();
     const ph = pdf.internal.pageSize.getHeight();
     try { await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 17px Inter`, 'A₹'))); } catch { /* the phone's own letters */ }
     const logo = await new Promise((done) => { const i = new Image(); i.onload = () => done(i.naturalHeight ? i : null); i.onerror = () => done(null); i.src = 'drillrig_logo.webp'; });
-    await drawPages(doc, async (canvas, page) => {
-        if (page > 1) pdf.addPage();
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.86), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
-        if (page % 5 === 0) await new Promise((r) => setTimeout(r, 0)); // let the phone breathe
-    }, { logo });
+    let done = 0;
+    for (const d of docs) {
+        const before = done;
+        await drawPages(d, async (canvas) => {
+            done += 1;
+            if (done > 1) pdf.addPage();
+            pdf.addImage(canvas.toDataURL('image/jpeg', 0.86), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
+            if (done % 5 === 0) await new Promise((r) => setTimeout(r, 0)); // let the phone breathe
+        }, { logo, before });
+    }
     pdf.setProperties({ title: `${doc.title} ${doc.period || ''}`.trim(), creator: 'DrillRig' });
     return pdf.output('blob');
 }

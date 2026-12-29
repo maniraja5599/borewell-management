@@ -11,6 +11,7 @@ stub('drillrig_ticket_seen', (b) => { T.find((t) => t.id === b.p_id).news = fals
 stub('drillrig_ticket_send', (b) => { const id = 14 + T.length; T.unshift({ id, kind: b.p.kind, state: 'new', made_at: at(0), last_at: at(0), mine: true, answered: false, news: false, says: [{ us: false, text: b.p.text, at: at(0) }] }); return { ok: true, id }; });
 const mineSays = (b, text, o) => { const t = T.find((x) => x.id === b.p_id); t.says.push({ us: false, text, at: at(0) }); Object.assign(t, { answered: false, news: false, last_at: at(0) }, o); return { ok: true }; };
 stub('drillrig_ticket_more', (b) => mineSays(b, b.p_text, { state: 'new' }));
+stub('drillrig_ticket_close', (b) => mineSays(b, 'I closed this ticket.', { state: 'done' }));
 stub('drillrig_ticket_ok', (b) => mineSays(b, b.p_ok ? 'Yes, it is OK now. Thank you.' : 'Not yet.', { state: b.p_ok ? 'done' : 'new' }));
 const sent = (n) => calls.filter((c) => c[0] === n);
 const size = (w, h = 860) => p.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -98,11 +99,16 @@ await step('our answer', async () => {
     T.push({ id: 9, kind: 'idea', state: 'done', made_at: at(9000), last_at: at(8000), mine: true, says: [{ us: false, text: 'Add a place to write the diesel shop name. '.repeat(8), at: at(9000) }] }, { id: 8, kind: 'question', state: 'new', made_at: at(5), last_at: at(5), mine: false, by: 'Kumar', says: [{ us: false, text: 'How do I add a pipe?', at: at(5) }] });
     await open('owner'); await wait(6200);
     check('A1 Menu says so by itself', /We answered you/.test(await app(() => document.getElementById('smrSupportSub').textContent)));
+    for (let i = 0; i < 20 && !/answered you/.test(await topSheet().catch(() => '')); i += 1) await wait(500);
+    check('A1a our answer pops up by itself: what was asked, the answer, Later, Open and reply', /DrillRig\s+answered you[\s\S]*You wrote[\s\S]*casing amount[\s\S]*It is fixed now\.[\s\S]*Later[\s\S]*Open and reply/.test(await topSheet()), await topSheet());
+    await looks('answer-popup'); await tap(/^Later$/);
+    check('A1b Later: closed, still not read', !sent('ticket_seen').length && !await app(() => document.querySelector('.tt-sheet')));
+    await open('owner'); await wait(9000); check('A1c the same answer does not pop up again', !await app(() => document.querySelector('.tt-sheet')));
     await menu(); await p.screenshot({ path: `${OUT}/menu.png` });
     await app(() => window.boreBillApp.openSupport()); await wait(600);
     check('A2 Support: "2 sent, 1 has an answer", New answer', /2 sent, 1 has an answer\s+New answer/.test(await topSheet()), await topSheet());
     await tap(/^My tickets/); const l = await topSheet();
-    check('A3 list: mine, then "From your staff" with the name', /Problem\s+#T-14\s+New answer[\s\S]*#T-9\s+Done[\s\S]*From your staff[\s\S]*How do I add a pipe\?[\s\S]*Kumar · Sent today/.test(l), l);
+    check('A3 list: mine, then "From your staff" with the name', /Problem\s+#T-14\s+New answer[\s\S]*#T-9\s+Closed[\s\S]*From your staff[\s\S]*How do I add a pipe\?[\s\S]*Kumar · Sent today/.test(l), l);
     await looks('list');
     await tap(/#T-14/); const o = await topSheet();
     check('A4 one ticket: my words, the answer, "Is it OK now?"', /Problem #T-14[\s\S]*You, today[\s\S]*DrillRig\s*, today[\s\S]*It is fixed now\.[\s\S]*Is it OK now\?[\s\S]*Not yet[\s\S]*Yes, thank you/.test(o), o);
@@ -114,6 +120,10 @@ await step('our answer', async () => {
     await p.click('#suMore'); await p.keyboard.type('Only on the second page'); await p.keyboard.press('Enter'); await wait(800);
     check('A8 write more', sent('ticket_more').length === 1 && /Only on the second page/.test(await topSheet()) && await app(() => document.getElementById('suMore').value === ''));
     await app(() => history.back()); await wait(500); check('A9 phone Back: the list, not the app closed', /^My tickets/.test(await topSheet()) || /From your staff/.test(await topSheet()), await topSheet());
+    await tap(/#T-14/); await tap(/^Close this ticket$/); check('A9a Close asks once', /You can open it again/.test(await topSheet()) && !sent('ticket_close').length, await topSheet()); await looks('close');
+    await app(() => { const b = document.querySelector('.su-close-yes'); b.click(); b.click(); }); await wait(800);
+    check('A9b closed: once, the page says so, no Close button', sent('ticket_close').length === 1 && /Closed/.test(await topSheet()) && /ticket is closed\. Write here/.test(await topSheet()) && !/Close this ticket$/m.test(await topSheet()), await topSheet());
+    await p.click('#suMore'); await p.keyboard.type('It came back'); await p.keyboard.press('Enter'); await wait(800); check('A9c writing opens it again', /Close this ticket/.test(await topSheet()) && !/This ticket is closed/.test(await topSheet()), await topSheet()); await app(() => history.back()); await wait(500);
     await tap(/How do I add a pipe/); const st = await topSheet();
     check('A10 a staff ticket: read only', /Kumar, today/.test(st) && /answer goes to them/.test(st) && !await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('input')), st);
     await closeSheets();

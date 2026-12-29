@@ -142,7 +142,7 @@ export function openDrillPad(app, id) {
         parts.push(el('div', { class: 'dp-pipes' }, pipeBtns));
         const realRate = document.getElementById(`pvc${spec.casing}RateInput`);
         if (realRate) {
-            rateIn = el('input', { type: 'number', class: 'dp-rate-in', id: 'dpCasingRate', min: '1', inputmode: 'numeric', autocomplete: 'off', 'aria-label': `${spec.title} rate per foot for this bill`, value: realRate.value });
+            rateIn = el('input', { type: 'number', class: 'dp-rate-in', maxlength: '5', id: 'dpCasingRate', min: '1', inputmode: 'numeric', autocomplete: 'off', 'aria-label': `${spec.title} rate per foot for this bill`, value: realRate.value });
             rateIn.addEventListener('input', () => { realRate.value = rateIn.value; realRate.dispatchEvent(new Event('input', { bubbles: true })); paint(); });
             rateIn.addEventListener('blur', () => { if (!rateIn.value) { rateIn.value = realRate.value; } realRate.dispatchEvent(new Event('focusout', { bubbles: true })); });
             parts.push(el('label', { class: 'dp-rate-row', for: 'dpCasingRate' }, [

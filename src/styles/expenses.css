@@ -46,18 +46,30 @@
 .ex-top > span small { font: 600 14px/1.3 Inter, sans-serif; color: #475569; }
 .ex-amt { font: 800 34px/1.1 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-amt.is-empty { color: #64748b; }
-.ex-top .ap-row { margin: 8px 0 0; }
+.ex-top .ap-row { margin: 0 0 10px; }
 .ex-top .ap-chip { min-height: 40px; padding: 0 13px; display: inline-flex; align-items: center; max-width: 100%; }
 .ex-top .ap-chip.is-on { background: #064e3b; border-color: #064e3b; }
 .ap-date.is-other { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
-.ex-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ex-note { margin-bottom: 8px; } /* always there, only typed when wanted (owner, 25 Dec 2026) */
+.is-exadd .ex-top .ap-row { flex-wrap: nowrap; gap: 7px; }
+.ex-how { flex: none; display: flex; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; overflow: hidden; }
+.ex-how button { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 0; background: none; color: #334155; font: 700 14px/1 Inter, sans-serif; cursor: pointer; touch-action: manipulation; }
+.ex-how button + button { border-left: 1px solid #cbd5e1; }
+.ex-how button.is-on { background: #064e3b; color: #fff; }
+.ex-pic { flex: none; display: inline-flex; }
+.is-exadd .ex-top .ap-chip { min-height: 44px; padding: 0 10px; gap: 5px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
+.is-exadd .ap-date { flex: none; }
+.ex-place { flex: 0 1 auto; min-width: 0; }
+.ex-place-pic { flex: none; display: inline-flex; }
+.ex-place > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* one place for two things: "Same as before" with no amount, the note once there is one (owner, 29 Dec 2026) */
+.ex-swap { display: grid; align-items: center; margin-bottom: 10px; }
+.ex-swap > * { grid-area: 1 / 1; min-width: 0; margin: 0; }
+.ex-note.is-away { visibility: hidden; }
 .ex-note .tt-input { height: 42px; min-height: 42px; padding: 0 12px; }
 /* three rows of five: smaller pictures, so more names are seen at once */
 .is-exadd .ex-grid { gap: 6px; }
 .is-exadd .ex-t { min-height: 56px; gap: 2px; padding: 4px 1px 3px; border-radius: 12px; font-size: 11.5px; }
 .is-exadd .ex-pic svg { width: 26px; height: 26px; }
-.ex-same { margin-bottom: 10px; }
 .ex-same.is-away { visibility: hidden; }
 .ex-same small { display: block; margin-bottom: 5px; font: 700 13px/1.2 Inter, sans-serif; color: #475569; }
 .ex-same > div { display: flex; gap: 7px; }

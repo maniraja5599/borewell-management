@@ -85,7 +85,7 @@ export function initLiveBill(app) {
     const bataIn = h('input');
     // Text box so the amount reads "2,000" (owner 21 Dec 2026); only digits go into the bill.
     const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    Object.assign(bataIn, { id: 'nbBataQuick', type: 'text', inputMode: finger ? 'none' : 'numeric', autocomplete: 'off' });
+    Object.assign(bataIn, { id: 'nbBataQuick', type: 'text', maxLength: 9, inputMode: finger ? 'none' : 'numeric', autocomplete: 'off' });
     const bataShow = (v) => { const n = String(v || '').replace(/\D/g, ''); return n ? Number(n).toLocaleString('en-IN') : ''; };
     bataIn.setAttribute('aria-label', 'Bore bata amount for this bill');
     bataBox.append(h('span', 'nb-bata-rs', '₹'), bataIn);

@@ -470,27 +470,6 @@
         }
 
         /* ==================== 3. COMPACT WHATSAPP 1-TAP STRIP ==================== */
-        .wa-action-bar {
-            background: linear-gradient(135deg, #052e16 0%, #064e3b 100%);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 12px;
-            padding: 10px 14px;
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            box-shadow: 0 3px 10px rgba(5, 46, 22, 0.25);
-        }
-
-        .wa-bar-text {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.82rem;
-            font-weight: 750;
-        }
-
         .wa-btn-pill {
             background: #25d366;
             color: #052e16;
@@ -547,194 +526,6 @@
             color: var(--text-muted);
             padding: 2px 8px;
             border-radius: 999px;
-        }
-
-        /* Mobile Bore Cards */
-        .bores-mobile-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .bore-item {
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 10px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            transition: border-color 0.15s ease;
-        }
-
-        .bore-item:hover {
-            border-color: #cbd5e1;
-            background: #ffffff;
-        }
-
-        .bi-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .bi-cust-name {
-            font-size: 0.88rem;
-            font-weight: 800;
-            color: var(--text-main);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .bi-grand-total {
-            font-size: 0.95rem;
-            font-weight: 850;
-            color: var(--text-main);
-            flex-shrink: 0;
-        }
-
-        .bi-mid {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 0.74rem;
-            color: var(--text-muted);
-            gap: 8px;
-        }
-
-        .bi-specs {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 650;
-        }
-
-        .bi-specs .spec-pill {
-            background: #e2e8f0;
-            color: #334155;
-            padding: 1px 6px;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            font-weight: 750;
-        }
-
-        .bi-bot {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding-top: 4px;
-            border-top: 1px dashed #e2e8f0;
-            font-size: 0.74rem;
-        }
-
-        .bi-dues {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 750;
-        }
-
-        .bi-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .bi-act-btn {
-            width: 28px;
-            height: 28px;
-            border-radius: 6px;
-            background: #ffffff;
-            border: 1px solid var(--border-color);
-            color: #475569;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .bi-act-btn:hover {
-            background: #f1f5f9;
-            color: var(--text-main);
-        }
-
-        .bi-act-btn.wa {
-            color: #16a34a;
-            border-color: #bbf7d0;
-            background: #f0fdf4;
-        }
-
-        /* Status Pills */
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            padding: 2px 7px;
-            border-radius: 999px;
-            font-size: 0.68rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-        }
-
-        .status-paid {
-            background: #dcfce7;
-            color: #15803d;
-        }
-
-        .status-partial {
-            background: #fef3c7;
-            color: #b45309;
-        }
-
-        .status-due {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
-
-        /* Desktop Table View (Hidden on mobile) */
-        .table-responsive {
-            display: none;
-            width: 100%;
-            overflow-x: auto;
-        }
-
-        @media (min-width: 768px) {
-            .bores-mobile-list {
-                display: none;
-            }
-            .table-responsive {
-                display: block;
-            }
-            table.dash-table {
-                width: 100%;
-                border-collapse: collapse;
-                text-align: left;
-                font-size: 0.82rem;
-            }
-            table.dash-table th {
-                background: #f8fafc;
-                color: var(--text-muted);
-                font-weight: 750;
-                font-size: 0.72rem;
-                text-transform: uppercase;
-                letter-spacing: 0.04em;
-                padding: 10px 14px;
-                border-bottom: 1px solid var(--border-color);
-            }
-            table.dash-table td {
-                padding: 12px 14px;
-                border-bottom: 1px solid #f1f5f9;
-                color: var(--text-main);
-                vertical-align: middle;
-            }
-            table.dash-table tr:hover td {
-                background: #f8fafc;
-            }
         }
 
         /* ==================== MODAL OVERLAY ==================== */
@@ -1001,9 +792,64 @@
         .rc-fill { height: 100%; border-radius: 999px; }
 
         /* Quieter WhatsApp bar and bills card, matching the cards above */
-        .wa-action-bar { background: #ffffff; color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; }
         .bores-card { box-shadow: none; }
-        .bores-more-btn { align-self: center; margin-top: 4px; padding: 0 16px; }
+        /* Full report for many entries (29 Dec 2026): src/features/report/fullReportUI.js */
+        .fr-month { display: flex; align-items: stretch; gap: 6px; flex: 1 1 100%; min-width: 0; }
+        .fr-month button { flex: none; width: 48px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; color: #065f46; cursor: pointer; }
+        .fr-month button:disabled { color: #cbd5e1; cursor: default; }
+        .fr-month label { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; color: var(--text-main); cursor: pointer; }
+        .fr-month label strong { font-size: 1rem; font-weight: 800; }
+        .fr-month.is-on label { background: #052e16; border-color: #052e16; color: #fff; }
+        .fr-month svg { width: 18px; height: 18px; }
+        .fr-month select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+        .fr-month label:focus-within { outline: 2px solid #15803d; outline-offset: 2px; }
+        .filter-strip { flex-wrap: wrap; }
+        .sample-toggle-chip[hidden], [data-spend][hidden] { display: none !important; }
+        .fr-m.is-total .fr-m-sub { font-size: 0.75rem; }
+        .fr-take-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .fr-take-row button { min-height: 46px; border: 1px solid #15803d; border-radius: 12px; background: #fff; color: #14532d; font: 800 0.92rem/1 var(--font-display); cursor: pointer; }
+        .fr-take-row button.is-wa { background: #15803d; color: #fff; }
+        .fr-take-row button:disabled { opacity: 0.5; cursor: default; }
+        .fr-say { margin-top: 10px; font-size: 0.82rem; font-weight: 600; color: #14532d; }
+        .is-neg, .is-due { color: #b91c1c !important; }
+        .is-paid { color: #15803d !important; }
+        .fr-m { width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 11px 0; border: 0; border-top: 1px solid var(--border-color); background: none; color: var(--text-main); text-align: left; font-family: inherit; cursor: pointer; }
+        .fr-m:first-child { border-top: 0; }
+        .fr-m-top { display: flex; align-items: baseline; gap: 8px; }
+        .fr-m-top strong { font-size: 0.95rem; font-weight: 800; white-space: nowrap; }
+        .fr-m-top small { flex: 1 1 auto; min-width: 0; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+        .fr-m-top b { font-size: 0.98rem; font-weight: 800; white-space: nowrap; }
+        .fr-m-sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 0.8rem; font-weight: 600; color: #475569; }
+        .fr-m-sub b { font-weight: 800; color: #15803d; }
+        .fr-m.is-total { cursor: default; border-top: 2px solid #0f172a; }
+        .fr-more { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--border-color); border-radius: 10px; background: #f8fafc; color: #14532d; font: 700 0.85rem/1 var(--font-display); cursor: pointer; }
+        #frFind { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: var(--text-main); font: 600 16px/1.2 var(--font-body); }
+        .fr-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+        .fr-chips button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #334155; font: 700 0.85rem/1 var(--font-display); cursor: pointer; }
+        .fr-chips button.is-on { background: #052e16; border-color: #052e16; color: #fff; }
+        .fr-sum { margin: 10px 0 8px; font-size: 0.84rem; font-weight: 700; color: #334155; }
+        .fr-groups { display: flex; flex-direction: column; gap: 8px; }
+        .fr-g { border: 1px solid var(--border-color); border-radius: 12px; background: #fff; overflow: hidden; }
+        .fr-g > .fr-more { width: calc(100% - 16px); margin: 8px; }
+        .fr-g-h { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; background: #f1f5f2; color: var(--text-main); font-family: inherit; text-align: left; }
+        button.fr-g-h { cursor: pointer; }
+        .fr-g-h > strong { font-size: 0.9rem; font-weight: 800; white-space: nowrap; }
+        .fr-g-h > small { flex: 1 1 auto; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+        .fr-g-h > span { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+        .fr-g-h b { font-size: 0.9rem; font-weight: 800; }
+        .fr-g-h span small { font-size: 0.75rem; font-weight: 700; }
+        .fr-g-h svg { flex: none; width: 18px; height: 18px; color: #475569; transition: transform 0.15s ease; }
+        .fr-g.is-open .fr-g-h svg { transform: rotate(180deg); }
+        .bore-item { border-top: 1px solid var(--border-color); }
+        .bore-item summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; list-style: none; cursor: pointer; }
+        .bore-item summary::-webkit-details-marker { display: none; }
+        .fr-b-l, .fr-b-r { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+        .fr-b-r { flex: none; align-items: flex-end; }
+        .bore-item strong { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bore-item small { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fr-b-more { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; font-size: 0.82rem; font-weight: 600; color: #334155; }
+        .fr-b-act { display: flex; gap: 8px; }
+        .fr-b-act a { flex: 1 1 0; min-height: 44px; display: grid; place-items: center; border: 1px solid #15803d; border-radius: 10px; color: #14532d; font-weight: 700; text-align: center; text-decoration: none; }
         /* Hidden toast is invisible, not just pushed below the screen (it peeked out on phones) */
         .toast-dash { opacity: 0; visibility: hidden; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, visibility 0.2s; }
         .toast-dash.show { opacity: 1; visibility: visible; }
@@ -1085,13 +931,14 @@
 
         <!-- 2. PERIOD FILTER (scopes everything below) -->
         <div class="filter-strip">
+            <div class="fr-month" id="frMonthBox"></div>
             <div class="time-pill-group" id="timePillGroup">
                 <button type="button" class="time-pill-btn" data-range="today">Today</button>
                 <button type="button" class="time-pill-btn" data-range="7d">7 days</button>
                 <button type="button" class="time-pill-btn active" data-range="this_month">This month</button>
-                <button type="button" class="time-pill-btn" data-range="last_month">Last month</button>
+                <button type="button" class="time-pill-btn" data-range="year">This year</button>
                 <button type="button" class="time-pill-btn" data-range="all">All</button>
-                <button type="button" class="time-pill-btn" data-range="custom">Custom</button>
+                <button type="button" class="time-pill-btn" data-range="custom">Dates</button>
             </div>
 
             <label class="sample-toggle-chip" title="Show sample bills to preview the report">
@@ -1137,6 +984,33 @@
             </div>
         </section>
 
+        <!-- 3b. MONEY THAT CAME AND WENT -->
+        <section class="rp-card" aria-labelledby="frMoneyHead">
+            <div class="rp-card-head">
+                <h2 id="frMoneyHead">Money in and out</h2>
+                <span class="rp-card-sub">Payments on older bills are in Received</span>
+            </div>
+            <div class="rp-split" id="frMoney">
+                <div><span class="rp-label">Received</span><strong id="frGot">…</strong></div>
+                <div data-spend><span class="rp-label">Spent</span><strong id="frSpent">…</strong></div>
+                <div data-spend><span class="rp-label">Left</span><strong id="frLeft">…</strong></div>
+            </div>
+        </section>
+
+        <!-- 3c. TAKE IT WITH YOU -->
+        <section class="rp-card fr-take">
+            <div class="rp-card-head">
+                <h2>Download this report</h2>
+                <span class="rp-card-sub" id="frTakeSub"></span>
+            </div>
+            <div class="fr-take-row">
+                <button type="button" id="frExcel">Excel</button>
+                <button type="button" id="frPdf">PDF</button>
+                <button type="button" class="is-wa" id="oneTapWhatsAppQuickBtn">WhatsApp</button>
+            </div>
+            <p class="fr-say" id="frSay" role="status" hidden></p>
+        </section>
+
         <!-- 4. WORK TILES -->
         <section class="rp-tiles">
             <div class="rp-tile">
@@ -1168,6 +1042,15 @@
                 <span class="rp-card-sub" id="trendSub"></span>
             </div>
             <div id="trendChart" class="rc-chart"></div>
+        </section>
+
+        <!-- 5b. MONTH BY MONTH -->
+        <section class="rp-card" id="frMonthsCard" hidden>
+            <div class="rp-card-head">
+                <h2>Month by month</h2>
+                <span class="rp-card-sub">Tap a month to open it</span>
+            </div>
+            <div id="frMonths"></div>
         </section>
 
         <!-- 6. LISTS -->
@@ -1255,18 +1138,6 @@
             </section>
         </section>
 
-        <!-- 5. 1-TAP WHATSAPP DAILY REPORT BAR -->
-        <div class="wa-action-bar">
-            <div class="wa-bar-text">
-                <i data-lucide="message-circle" style="width: 18px; height: 18px; color: #25d366;"></i>
-                <span>Share this report</span>
-            </div>
-            <button type="button" class="wa-btn-pill" id="oneTapWhatsAppQuickBtn">
-                <i data-lucide="send" style="width: 14px; height: 14px;"></i>
-                <span>Send WhatsApp</span>
-            </button>
-        </div>
-
         <!-- 6. COMPLETED BORES & JOBS LEDGER -->
         <div class="bores-card">
             <div class="bores-header">
@@ -1277,40 +1148,7 @@
                 <span class="bores-count-badge" id="boresCountBadge">0 Bores</span>
             </div>
 
-            <!-- Mobile-Optimized Bore Cards (Responsive, Zero Side-Scroll) -->
-            <div class="bores-mobile-list" id="boresMobileList">
-                <div style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 24px 0;">
-                    Loading bore records...
-                </div>
-            </div>
-
-            <!-- Desktop Table (Screen >= 768px) -->
-            <div class="table-responsive">
-                <table class="dash-table">
-                    <thead>
-                        <tr>
-                            <th>Bill # / Date</th>
-                            <th>Customer & Location</th>
-                            <th>Type</th>
-                            <th>Depth</th>
-                            <th>Casing</th>
-                            <th>Total Bill</th>
-                            <th>Collected</th>
-                            <th>Due</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="boresTableBody">
-                        <tr>
-                            <td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">
-                                Loading bore records...
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <button type="button" class="time-pill-btn bores-more-btn" id="boresMoreBtn" hidden>Show more</button>
+            <div id="boresMobileList"></div>
         </div>
 
     </main>
@@ -1321,13 +1159,13 @@
             <div class="modal-head">
                 <h3>
                     <i data-lucide="message-circle" style="width: 18px; height: 18px; color: #16a34a;"></i>
-                    <span>WhatsApp Executive Daily Summary</span>
+                    <span>Report for WhatsApp</span>
                 </h3>
                 <button type="button" id="closeModalBtn" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
             </div>
             <div class="modal-body">
                 <p style="font-size: 0.78rem; color: var(--text-muted);">
-                    Preview of today's executive summary for the rig owner:
+                    This text goes to the person you choose in WhatsApp:
                 </p>
                 <div class="wa-preview-text" id="waPreviewContent"></div>
             </div>
@@ -1356,10 +1194,14 @@
         import { initStorage, storage, STORAGE_KEYS } from './src/data/storage.js';
         import { workReport, toolReportLine, doneLine, workWhatsAppLines } from './src/features/report/workReport.js';
         import { toolUsage } from './src/features/work/workMath.js';
+        import { monthsWith, periodRows } from './src/features/report/monthRows.js';
+        import { billList, monthList, monthStepper } from './src/features/report/fullReportUI.js';
+        import { monthLong } from './src/features/money/moneyMath.js';
+        import { downloadFull } from './src/features/reports/fullDownload.js';
         import { toolLimits, shortDate } from './src/features/tools/toolsMath.js';
         import './src/styles/small-screens.css';
         import { initFitText } from './src/ui/fitText.js';
-        import { can, getAccess } from './src/cloud/access.js';
+        import { can, getAccess, seesAllSpending } from './src/cloud/access.js';
         import { advanceMoney } from './src/features/bookings/bookingStore.js';
         import { iconsWhenReady, paintIcons } from './src/ui/icon.js';
         initFitText();
@@ -1560,6 +1402,7 @@
             iconsWhenReady();
             loadBrandProfile();
             setupRigFilter();
+            setupMonths();
             bindEvents();
             refreshDashboard();
         }
@@ -1582,6 +1425,7 @@
                     document.querySelectorAll('#timePillGroup .time-pill-btn').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
                     activeDateRange = btn.dataset.range;
+                    activeMonth = '';
 
                     const customBox = document.getElementById('customDateRow');
                     if (activeDateRange === 'custom') {
@@ -1603,6 +1447,8 @@
             });
 
             const sampleSwitch = document.getElementById('sampleDataSwitch');
+            // Demo figures are for a new business only: with own bills the switch is only in the way.
+            sampleSwitch.closest('label').hidden = storage.getList(STORAGE_KEYS.history).some(isInvoice);
             sampleSwitch?.addEventListener('change', (e) => {
                 useSampleData = e.target.checked;
                 showToast(useSampleData ? '💡 Showing Demo Rig Data' : '📁 Switched to Your Real Bills');
@@ -1617,11 +1463,8 @@
             });
 
             document.getElementById('copyWaTextBtn')?.addEventListener('click', copyWhatsAppText);
-            document.getElementById('boresMoreBtn')?.addEventListener('click', () => {
-                boresShown += BORES_PAGE;
-                renderBores(currentFilteredBills);
-                paintIcons();
-            });
+            document.getElementById('frExcel').addEventListener('click', () => takeFile('xlsx'));
+            document.getElementById('frPdf').addEventListener('click', () => takeFile('pdf'));
         }
 
         function getDataSource() {
@@ -1641,7 +1484,8 @@
                 && (useSampleData || activeRigId === 'all' || billRigId(b) === activeRigId));
             const r = rangeFor(activeDateRange, localDateStr(), {
                 start: document.getElementById('dashStartDate').value,
-                end: document.getElementById('dashEndDate').value
+                end: document.getElementById('dashEndDate').value,
+                month: activeMonth
             }, invoices);
             const inPeriod = invoices.filter(b => inRange(billDay(b), r))
                 .sort((a, b) => billDay(b).localeCompare(billDay(a)) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -1656,7 +1500,8 @@
             renderKPIs(now, before, r);
             renderTrend();
             renderLists(money, inPeriod, r);
-            renderBores(inPeriod);
+            renderMoney(money, r);
+            showBills(inPeriod, r, `${r.start}|${r.end}|${activeRigId}|${useSampleData}`);
             renderWork(inPeriod);
             paintIcons();
         }
@@ -1688,7 +1533,7 @@
             document.getElementById('kpiRatePerFt').textContent = s.ratePerFt ? `Drilling ₹${s.ratePerFt} per ft` : '—';
             document.getElementById('kpiTotalCasing').textContent = (s.pvc7 + s.pvc10).toLocaleString('en-IN') + ' ft';
             document.getElementById('kpiCasingSub').textContent = `7": ${s.pvc7.toLocaleString('en-IN')} ft · 10": ${s.pvc10.toLocaleString('en-IN')} ft`;
-            document.getElementById('boresCountBadge').textContent = plural(s.bores, 'Bore', 'Bores');
+            document.getElementById('boresCountBadge').textContent = plural(s.bills, 'bill', 'bills');
         }
 
         function renderTrend() {
@@ -1773,132 +1618,52 @@
             }, 150);
         });
 
-        // Bills list: a page at a time (all 50,000 at once froze the page).
-        const BORES_PAGE = 30;
-        let boresShown = BORES_PAGE;
-        let boresListKey = '';
-        function renderBores(allBills) {
-            const key = currentRange ? `${currentRange.start}|${currentRange.end}|${activeRigId}|${useSampleData}` : '';
-            if (key !== boresListKey) { boresListKey = key; boresShown = BORES_PAGE; }
-            const bills = allBills.slice(0, boresShown);
-            const moreBtn = document.getElementById('boresMoreBtn');
-            if (moreBtn) {
-                const left = allBills.length - bills.length;
-                moreBtn.hidden = left <= 0;
-                moreBtn.textContent = `Show ${Math.min(BORES_PAGE, left)} more (${left.toLocaleString('en-IN')} left)`;
+        // ==================== MONTHS, MONEY, BILLS, DOWNLOAD (29 Dec 2026) ====================
+        let activeMonth = ''; // 'YYYY-MM' picked with ‹ › or the list
+        let paintMonth = () => {};
+        const spending = seesAllSpending();
+        const readCash = () => (useSampleData || !spending ? [] : readList(STORAGE_KEYS.cash));
+        const showBills = billList(document.getElementById('boresMobileList'), { wa: waDigits, onDraw: paintIcons });
+        function openMonth(m) {
+            activeMonth = m;
+            activeDateRange = 'month';
+            document.querySelectorAll('#timePillGroup .time-pill-btn').forEach(b => b.classList.toggle('active', m === localDateStr().slice(0, 7) && b.dataset.range === 'this_month'));
+            document.getElementById('customDateRow').style.display = 'none';
+            refreshDashboard();
+        }
+        function setupMonths() {
+            const months = monthsWith({ bills: storage.getList(STORAGE_KEYS.history).filter(isInvoice), cash: readCash() }, localDateStr());
+            paintMonth = monthStepper(document.getElementById('frMonthBox'), months, openMonth);
+        }
+        function renderMoney(money, r) {
+            const t = periodRows({ bills: money, cash: readCash(), rig: activeRigId === 'all' ? null : activeRigId, defaultRig: defaultRigId }, r);
+            document.getElementById('frGot').textContent = inr(t.total.got);
+            document.querySelectorAll('#frMoney [data-spend]').forEach(x => { x.hidden = !spending || useSampleData; });
+            document.getElementById('frSpent').textContent = inr(t.total.spent);
+            const left = document.getElementById('frLeft');
+            left.textContent = `${t.total.left < 0 ? '−' : ''}${inr(Math.abs(t.total.left))}`;
+            left.className = t.total.left < 0 ? 'is-neg' : 'is-paid';
+            const card = document.getElementById('frMonthsCard');
+            card.hidden = t.by !== 'month' || !t.rows.length;
+            if (!card.hidden) monthList(document.getElementById('frMonths'), t, { spending: spending && !useSampleData, onPick: (m) => { openMonth(m); window.scrollTo({ top: 0 }); document.body.scrollTop = 0; } });
+            const whole = activeDateRange === 'this_month' || activeDateRange === 'month';
+            paintMonth(whole ? r.start.slice(0, 7) : '');
+            document.getElementById('frTakeSub').textContent = activeMonth && r.end !== localDateStr() ? monthLong(activeMonth) : periodText(r);
+            document.getElementById('frSay').hidden = true;
+            for (const id of ['frExcel', 'frPdf']) document.getElementById(id).disabled = useSampleData || !t.rows.length;
+        }
+        async function takeFile(type) {
+            const say = (text) => { const p = document.getElementById('frSay'); p.textContent = text; p.hidden = false; };
+            const buttons = ['frExcel', 'frPdf'].map(id => document.getElementById(id));
+            buttons.forEach(b => { b.disabled = true; });
+            say('Making the file …');
+            try {
+                say(await downloadFull({ type, range: currentRange, rig: activeRigId === 'all' ? null : activeRigId, rigName: activeRigName(), today: localDateStr() }));
+            } catch (e) {
+                console.warn('[full report]', e);
+                say('Could not make the file. Try again.');
             }
-            const mobileContainer = document.getElementById('boresMobileList');
-            const tableBody = document.getElementById('boresTableBody');
-
-            if (bills.length === 0) {
-                const emptyHtml = '<div style="font-size: 0.82rem; color: var(--text-muted); text-align: center; padding: 24px 0;">No completed bores for this time period.<br><small>Tick <b>Demo Data</b> above to preview with sample bills.</small></div>';
-                if (mobileContainer) mobileContainer.innerHTML = emptyHtml;
-                if (tableBody) tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">No completed bores recorded</td></tr>';
-                return;
-            }
-
-            // Render Mobile Cards
-            if (mobileContainer) {
-                mobileContainer.innerHTML = bills.map(b => {
-                    const snap = b.snapshot || {};
-                    const grand = Math.round(Number(snap.grandTotal) || 0);
-                    let paid = 0;
-                    if (Array.isArray(b.payments)) {
-                        paid = b.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-                    } else if (snap.advancePaidAmount) {
-                        paid = Number(snap.advancePaidAmount) || 0;
-                    }
-                    const due = Math.max(0, grand - paid);
-                    const isPaid = due === 0 && grand > 0;
-                    const isPartial = paid > 0 && due > 0;
-                    const statusClass = isPaid ? 'status-paid' : (isPartial ? 'status-partial' : 'status-due');
-                    const statusText = isPaid ? 'Paid' : (isPartial ? 'Partial' : 'Due');
-                    const waNo = waDigits(b.custPhone);
-
-                    return `
-                        <div class="bore-item">
-                            <div class="bi-top">
-                                <span class="bi-cust-name">${esc(b.custName || 'Direct Customer')}</span>
-                                <strong class="bi-grand-total">₹${grand.toLocaleString('en-IN')}</strong>
-                            </div>
-                            <div class="bi-mid">
-                                <span>${b.custLocation ? '📍 ' + esc(b.custLocation) : esc(b.billNo || 'Bore Job')}</span>
-                                <div class="bi-specs">
-                                    <span class="spec-pill">${snap.drillingType === 'repair' ? 'Re-bore' : 'Fresh'}</span>
-                                    <strong>${Number(snap.totalDepth) || 0} ft</strong>
-                                    ${(Number(snap.pvc7Length) || 0) > 0 ? '<span>• 7": ' + Number(snap.pvc7Length) + 'ft</span>' : ''}
-                                </div>
-                            </div>
-                            <div class="bi-bot">
-                                <div class="bi-dues">
-                                    <span style="color: #15803d;">Paid: ₹${paid.toLocaleString('en-IN')}</span>
-                                    ${due > 0 ? '<span style="color: #b91c1c;">Due: ₹' + due.toLocaleString('en-IN') + '</span>' : ''}
-                                    <span class="status-pill ${statusClass}">${statusText}</span>
-                                </div>
-                                <div class="bi-actions">
-                                    ${waNo ? `
-                                        <a href="tel:+${waNo}" class="bi-act-btn" title="Call Customer">
-                                            <i data-lucide="phone" style="width: 13px; height: 13px;"></i>
-                                        </a>
-                                        <a href="https://wa.me/${waNo}?text=${encodeURIComponent('Hello ' + (b.custName || '') + ', this is a reminder regarding your borewell bill balance of ₹' + due.toLocaleString('en-IN') + '.')}" target="_blank" rel="noopener" class="bi-act-btn wa" title="WhatsApp Customer">
-                                            <i data-lucide="message-circle" style="width: 13px; height: 13px;"></i>
-                                        </a>
-                                    ` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            // Render Desktop Table
-            if (tableBody) {
-                tableBody.innerHTML = bills.map(b => {
-                    const snap = b.snapshot || {};
-                    const grand = Math.round(Number(snap.grandTotal) || 0);
-                    let paid = 0;
-                    if (Array.isArray(b.payments)) {
-                        paid = b.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-                    } else if (snap.advancePaidAmount) {
-                        paid = Number(snap.advancePaidAmount) || 0;
-                    }
-                    const due = Math.max(0, grand - paid);
-                    const isPaid = due === 0 && grand > 0;
-                    const isPartial = paid > 0 && due > 0;
-                    const statusClass = isPaid ? 'status-paid' : (isPartial ? 'status-partial' : 'status-due');
-                    const statusText = isPaid ? 'Paid' : (isPartial ? 'Partial' : 'Due');
-                    const waNo = waDigits(b.custPhone);
-
-                    return `
-                        <tr>
-                            <td>
-                                <strong>${esc(b.billNo || 'N/A')}</strong><br>
-                                <span style="font-size: 0.74rem; color: var(--text-muted);">${esc(b.billDate || 'Today')}</span>
-                            </td>
-                            <td>
-                                <strong>${esc(b.custName || 'Direct Customer')}</strong><br>
-                                <span style="font-size: 0.74rem; color: var(--text-muted);">${esc(b.custLocation || 'Site N/A')}</span>
-                            </td>
-                            <td>
-                                <span class="spec-pill">${snap.drillingType === 'repair' ? 'Re-bore' : 'Fresh'}</span>
-                            </td>
-                            <td><strong>${Number(snap.totalDepth) || 0} ft</strong></td>
-                            <td>${Number(snap.pvc7Length) || 0} ft (7")</td>
-                            <td><strong>₹${grand.toLocaleString('en-IN')}</strong></td>
-                            <td style="color: #15803d; font-weight: 700;">₹${paid.toLocaleString('en-IN')}</td>
-                            <td style="color: #b91c1c; font-weight: 700;">₹${due.toLocaleString('en-IN')}</td>
-                            <td><span class="status-pill ${statusClass}">${statusText}</span></td>
-                            <td>
-                                ${waNo ? `
-                                    <a href="https://wa.me/${waNo}?text=${encodeURIComponent('Hello ' + (b.custName || '') + ', regarding your borewell bill balance of ₹' + due.toLocaleString('en-IN') + '.')}" target="_blank" rel="noopener" style="color: #16a34a; font-weight: 700; text-decoration: none; font-size: 0.78rem;">
-                                        WhatsApp
-                                    </a>
-                                ` : '-'}
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
-            }
+            buttons.forEach(b => { b.disabled = false; });
         }
 
         // ==================== RIG WORK ====================
@@ -2067,7 +1832,7 @@
                 if (b.companyName) companyName = b.companyName;
             } catch (e) {}
 
-            const rangeLabel = ({ today: 'TODAY', '7d': 'LAST 7 DAYS', this_month: 'THIS MONTH', last_month: 'LAST MONTH', all: 'ALL TIME', custom: 'CUSTOM' })[activeDateRange] || 'TODAY';
+            const rangeLabel = ({ today: 'TODAY', '7d': 'LAST 7 DAYS', this_month: 'THIS MONTH', year: 'THIS YEAR', month: activeMonth ? monthLong(activeMonth).toUpperCase() : 'THIS MONTH', all: 'ALL TIME', custom: 'CHOSEN DATES' })[activeDateRange] || 'TODAY';
 
             let report = `🚜 *DRILLRIG OWNER OPERATIONS REPORT*
 `;

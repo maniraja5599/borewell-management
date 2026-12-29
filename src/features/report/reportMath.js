@@ -28,7 +28,7 @@ export const dueOf = (b) => Math.max(0, totalOf(b) - paidOf(b));
 
 /**
  * The period for a filter button, plus the period just before it (for "vs previous").
- * keys: today | yesterday | 7d | this_month | last_month | all | custom
+ * keys: today | yesterday | 7d | this_month | last_month | month (custom.month 'YYYY-MM') | year (April to March) | all | custom
  */
 export function rangeFor(key, today = ymd(new Date()), custom = {}, bills = []) {
     const t = parseYmd(today);
@@ -57,6 +57,24 @@ export function rangeFor(key, today = ymd(new Date()), custom = {}, bills = []) 
             start = ymd(s); end = ymd(new Date(t.getFullYear(), t.getMonth(), 0));
             prev = { start: ymd(new Date(t.getFullYear(), t.getMonth() - 2, 1)), end: ymd(new Date(t.getFullYear(), t.getMonth() - 1, 0)) };
             prevLabel = 'the month before';
+            break;
+        }
+        case 'month': {
+            const m = /^\d{4}-\d{2}$/.test(custom.month || '') ? custom.month : today.slice(0, 7);
+            if (m === today.slice(0, 7)) return { ...rangeFor('this_month', today), key };
+            const s = parseYmd(`${m}-01`);
+            start = `${m}-01`; end = ymd(new Date(s.getFullYear(), s.getMonth() + 1, 0));
+            prev = { start: ymd(new Date(s.getFullYear(), s.getMonth() - 1, 1)), end: ymd(new Date(s.getFullYear(), s.getMonth(), 0)) };
+            prevLabel = 'the month before';
+            break;
+        }
+        case 'year': {
+            const y = t.getMonth() >= 3 ? t.getFullYear() : t.getFullYear() - 1;
+            start = `${y}-04-01`;
+            // The same days of the year before: 29 Feb becomes 28 Feb.
+            const last = new Date(t.getFullYear() - 1, t.getMonth(), Math.min(t.getDate(), new Date(t.getFullYear() - 1, t.getMonth() + 1, 0).getDate()));
+            prev = { start: `${y - 1}-04-01`, end: ymd(last) };
+            prevLabel = 'same days last year';
             break;
         }
         case 'custom': {

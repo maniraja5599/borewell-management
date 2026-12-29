@@ -147,8 +147,8 @@ function openNumbers(app) {
         nextNumbers(app); // the counters are now the real next numbers
         const was = { bill: b.nextBillSeq || 101, quote: b.nextQuoteSeq || 101 };
         const pre = input('cpPrefix', { type: 'text', maxlength: '6', autocapitalize: 'characters', value: b.billPrefix || '', placeholder: 'e.g. SM' });
-        const bill = input('cpNextBill', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(was.bill) });
-        const quote = input('cpNextQuote', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(was.quote) });
+        const bill = input('cpNextBill', { type: 'number', maxlength: '7', inputmode: 'numeric', min: '1', step: '1', value: String(was.bill) });
+        const quote = input('cpNextQuote', { type: 'number', maxlength: '7', inputmode: 'numeric', min: '1', step: '1', value: String(was.quote) });
         const show = el('p', { class: 'cp-see', 'aria-live': 'polite' });
         const num = (x) => { const n = Number(x.value); return Number.isInteger(n) && n >= 1 && n <= 9999999 ? n : 0; };
         const paint = () => {

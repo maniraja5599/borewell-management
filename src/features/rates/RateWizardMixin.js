@@ -358,7 +358,7 @@ export class RateWizardMixin {
         return `
             <div class="rw-steps-quick">
                 <label for="rwStepsQuick">Type your steps <small>(₹ more per ft for each 100 ft)</small></label>
-                <input type="text" id="rwStepsQuick" autocomplete="off" placeholder="e.g. 5, 10, 15, 20, 30, 50" value="${esc(steps.slice(0, 6).join(', '))}">
+                <input type="text" id="rwStepsQuick" maxlength="60" autocomplete="off" placeholder="e.g. 5, 10, 15, 20, 30, 50" value="${esc(steps.slice(0, 6).join(', '))}">
                 <div class="rw-chips">${presets.map((p) => `<button type="button" class="rw-chip rw-step-preset" data-steps="${esc(p)}">${esc(p)}</button>`).join('')}</div>
                 <p class="rw-ex-note">The last step you type repeats for the deeper slabs. You can change any row below.</p>
             </div>
@@ -368,7 +368,7 @@ export class RateWizardMixin {
                 ${slabs.slice(1).map((s, i) => `
                 <div class="rw-sr" role="row">
                     <span>${esc(s.rangeStr)}</span>
-                    <label class="rw-sr-step"><span aria-hidden="true">+₹</span><input type="number" class="rw-step-in" min="0" step="1" inputmode="numeric" value="${steps[i]}" aria-label="Step for ${esc(s.rangeStr)}"></label>
+                    <label class="rw-sr-step"><span aria-hidden="true">+₹</span><input type="number" maxlength="4" class="rw-step-in" min="0" step="1" inputmode="numeric" value="${steps[i]}" aria-label="Step for ${esc(s.rangeStr)}"></label>
                     <strong data-rate-row="${i + 1}">₹${s.rate}/ft</strong>
                 </div>`).join('')}
             </div>`;

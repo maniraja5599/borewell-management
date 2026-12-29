@@ -30,17 +30,18 @@ const HOW = { cash: 'Cash', upi: 'UPI', bank: 'Bank' };
 const byDay = (day, no = () => '') => (a, b) => day(a).localeCompare(day(b)) || billNoCompare(no(a), no(b));
 
 export const PERIODS = [
-    { key: 'month', label: 'This month' }, { key: 'last', label: 'Last month' }, { key: 'three', label: '3 months' },
+    { key: 'month', label: 'This month' }, { key: 'last', label: 'Last month' }, { key: 'one', label: 'One month' }, { key: 'three', label: '3 months' },
     { key: 'year', label: 'This year (Apr to Mar)' }, { key: 'dates', label: 'Choose dates' }
 ];
 
-/** { from, to, label } of a choice. "3 months" = this month and the two before it. */
-export function periodRange(key, today, { from = '', to = '' } = {}) {
+/** { from, to, label } of a choice. "3 months" = this month and the two before it; "One month" = month 'YYYY-MM'. */
+export function periodRange(key, today, { from = '', to = '', month = '' } = {}) {
     const [y, m] = today.split('-').map(Number);
     const first = (yy, mm) => { const d = new Date(yy, mm - 1, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`; };
     let a = first(y, m);
     let b = today;
     if (key === 'last') { a = first(y, m - 1); const d = new Date(y, m - 1, 0); b = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+    else if (key === 'one' && /^\d{4}-\d{2}$/.test(month) && month < today.slice(0, 7)) { const [yy, mm] = month.split('-').map(Number); a = `${month}-01`; b = `${month}-${pad(new Date(yy, mm, 0).getDate())}`; }
     else if (key === 'three') a = first(y, m - 2);
     else if (key === 'year') a = `${m >= 4 ? y : y - 1}-04-01`;
     else if (key === 'dates') { a = from || a; b = to || today; if (a > b) [a, b] = [b, a]; }
@@ -257,8 +258,13 @@ export function reportSheets(rep, about) {
     ];
 }
 
-/** The PDF table (ui/tablePdf.js). */
+/** The PDF table (ui/tablePdf.js); a file with more lists in it (Full report) is a list of tables. */
 export function reportPdf(rep, about) {
+    const lists = (rep.more || []).filter((m) => m.pdf);
+    const one = onePdf(rep, about);
+    return lists.length ? [one, ...lists.map((m) => onePdf({ totals: [], ...m }, { ...about, title: m.name }))] : one;
+}
+function onePdf(rep, about) {
     const keep = rep.cols.map((c, i) => (c.x ? -1 : i)).filter((i) => i >= 0);
     const line = (r) => keep.map((i) => cellText(r[i], rep.cols[i].t));
     return {

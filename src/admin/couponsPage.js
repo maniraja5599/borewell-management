@@ -240,8 +240,9 @@ export function createCouponsUi({ h, body, page, num, day, when, full, ymd, endO
             avatar(u.company),
             h('div', { class: 'rw-main' }, [h('button', { type: 'button', class: 'link', text: u.company, onclick: () => openBusiness(u.company_id) }),
                 h('small', { text: `${u.by || '—'} · ${when(u.at)}` }),
-                h('small', { class: 'rw-meta', text: u.discount_kind ? (u.discount_kind === 'percent' ? `${Number(u.discount_value)}% off` : `${inr(u.discount_value)} off`) : `${num(u.days)} free days` })]),
-            h('div', { class: 'rw-side' }, u.discount_kind ? h('button', { type: 'button', class: `btn sm${u.settled_at ? '' : ' primary'}`, text: u.settled_at ? `Given ${day(u.settled_at)} · undo` : 'Mark given', onclick: () => given(u) }) : null)
+                h('small', { class: 'rw-meta', text: u.discount_kind ? (u.discount_kind === 'percent' ? `${Number(u.discount_value)}% off` : `${inr(u.discount_value)} off`) : `${num(u.days)} free days` }),
+                u.payment ? h('small', { class: 'rw-meta', text: `${inr(u.payment.off || 0)} came off payment DR-${String(u.payment.id).padStart(5, '0')}${u.payment.status === 'pending' ? ', to check' : ''}` }) : null]),
+            h('div', { class: 'rw-side' }, u.discount_kind && !u.payment ? h('button', { type: 'button', class: `btn sm${u.settled_at ? '' : ' primary'}`, text: u.settled_at ? `Given ${day(u.settled_at)} · undo` : 'Mark given', onclick: () => given(u) }) : null)
         ])), 'Nobody has used it yet'));
     }
 

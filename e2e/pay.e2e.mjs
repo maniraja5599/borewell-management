@@ -126,6 +126,13 @@ await step('P7d the own amount: pay, wait, the plan starts by itself', async () 
     await press(/^I have paid/); await wait(400);
     check('P7g waiting for the bank', /Waiting for the bank ₹1,497\.63 Usually 1 to 3 minutes/.test(await sheet()) && asked.includes('o1'), await sheet());
     await sizes('pay-wait');
+    const pic = () => app(() => { const x = [...document.querySelectorAll('.tt-sheet')].pop(); return { pics: [...x.querySelectorAll('.py-go')].filter((b) => /did not pay|UPI number/.test(b.textContent)).map((b) => !!b.querySelector('.py-bic svg')), call: x.querySelector('.py-call a')?.getAttribute('href') }; });
+    const w = await pic(); check('P7g2 both buttons have a picture, and one tap calls us', w.pics.join() === 'true,true' && w.call === 'tel:+918300030123', w);
+    await app(() => [...document.querySelectorAll('.py-call button')].pop().click()); await wait(500);
+    const wr = await app(() => ({ text: document.getElementById('suText')?.value, kind: document.querySelector('.su-kind.is-on')?.textContent, wide: document.documentElement.scrollWidth - innerWidth }));
+    check('P7g3 Write to us: the ticket already says which payment', /^I need help with my payment: ₹1,497\.63, 2 rigs, 1 year\./.test(wr.text || '') && /roblem/.test(wr.kind || '') && wr.wide <= 0, wr);
+    await app(() => { [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click(); }); await wait(300);
+    check('P7g4 closed: the Pay page is still there', /Waiting for the bank/.test(await sheet()), await sheet());
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
     const n = asked.length; await wait(5600); check('P7h closed: the phone stops asking', asked.length <= n + 1, [n, asked.length]);
     await app(() => window.boreBillApp.openPay()); await wait(500);

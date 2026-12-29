@@ -626,7 +626,7 @@ export class ShareExportMixin {
             }
         }
     }
-    /** Make the "Made with DrillRig" line in the PDF tappable (opens WhatsApp to DrillRig). */
+    /** Make the "Made with DrillRig" line in the PDF tappable (WhatsApp to DrillRig, or our page when the plan is paid). */
     addPdfFooterLink(pdf, cloneHost, { xOffset, yOffset, drawW }) {
         try {
             const el = cloneHost.querySelector('.receipt-saas-branding');
@@ -640,7 +640,7 @@ export class ShareExportMixin {
                 yOffset + (r.top - host.top) * mmPerPx,
                 r.width * mmPerPx,
                 r.height * mmPerPx,
-                { url: billFooterEnquiryLink() }
+                { url: el.href || billFooterEnquiryLink() }
             );
         } catch (e) {
             console.warn('PDF footer link skipped:', e);

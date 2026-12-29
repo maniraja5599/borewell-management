@@ -94,6 +94,9 @@ function scan(root) {
     found.forEach(swapText);
 }
 
+/** A paper that becomes a picture or a PDF at once: the logo is in it now, the observer below would come too late (29 Dec 2026). */
+export const putLogo = (root) => scan(root);
+
 export function initBrandLogo() {
     if (typeof document === 'undefined' || document.body?.dataset.brandLogo) return;
     document.body.dataset.brandLogo = '1';

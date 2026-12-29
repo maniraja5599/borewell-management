@@ -29,7 +29,7 @@ beforeAll(async () => {
         create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now(), raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz default now());
         create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    for (const f of ['0070_pay_by_paise.sql', '0071_pay_by_time.sql', '0077_half_first_year.sql', '0078_one_date.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
+    for (const f of ['0070_pay_by_paise.sql', '0071_pay_by_time.sql', '0077_half_first_year.sql', '0078_one_date.sql', '0082_bill_number_off.sql', '0083_old_pay_order.sql', '0084_coupon_names.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     for (const u of [ADM, A, B, OTHER]) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `${u.slice(-3)}@y.com`]);
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     for (const [u, name] of [[A, 'Murugan Borewells'], [B, 'Sri Borewells'], [OTHER, 'Third']]) {
@@ -69,6 +69,15 @@ describe('0070 pay by an own amount', () => {
         const [x, ...more] = await news(); expect(more).toEqual([]);
         expect(alertMessage('adm_pay', x)).toMatchObject({ title: `₹1,248.${String(o.paise).slice(-2)} received`, body: expect.stringMatching(/^Murugan Borewells\. Their plan is on till \d+ \w{3} 20\d\d\.$/) });
         expect((await order(A)).id).not.toBe(o.id); // the next payment is a new one
+    });
+    it('0083: an old amount that nobody paid is gone from the phone when the rig was paid with a newer one; its money is still found', async () => {
+        const old = await order(A); await older(old, '2 days');
+        expect(await state(A, old.id)).toMatchObject({ status: 'open' }); // nothing paid yet: it waits
+        const o = await order(A, 1); expect(await mail({ paise: o.paise })).toMatchObject({ done: 1 });
+        expect(await state(A, o.id)).toMatchObject({ status: 'paid' });
+        expect(await state(A, old.id)).toEqual({ status: 'none' });
+        expect(await mail({ paise: old.paise })).toMatchObject({ done: 0, ask: 1 }); // they paid it after all: the super admin is asked, it is not lost
+        const next = await order(A); expect(await state(A, next.id)).toMatchObject({ status: 'open' }); // made after the payment: waits as always
     });
     it('a mail without the signature of the bank, or a wrong secret, starts nothing', async () => {
         const o = await order(A);

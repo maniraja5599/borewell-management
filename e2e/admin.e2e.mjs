@@ -325,7 +325,7 @@ const pt = await app(() => ({ t: document.body.innerText, badge: document.queryS
 check('payments tab: UTR, amount, rigs, badge', /434512345678/.test(pt.t) && /₹2,694/.test(pt.t) && /Rig 1, Rig 2/.test(pt.t) && pt.badge === '3', pt);
 await app(() => [...document.querySelectorAll('button')].find((b) => /^Confirm ·/.test(b.textContent))?.click()); await wait(500);
 check('payments: Confirm sends ok for payment 7', decided.length === 1 && decided[0].p_id === 7 && decided[0].p_ok === true, decided);
-check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10 ₹242, Their balance ₹300/.test(pt.t), pt.t.slice(0, 900));
+check('payments: what was due next to what they paid, coupon and balance', /To pay was\s*₹2,700, they say ₹2,694/.test(pt.t) && /Coupon RIG10: ₹242. Their balance: ₹300/.test(pt.t), pt.t.slice(0, 900));
 await shot('phone-tab-payments');
 // What the bank said about the number; no mail = Confirm asks once more (28 Dec 2026).
 check('payments: the bank mail is shown, a number without one says so', /The bank says\s*₹2,694\.00 from ANAND R/.test(pt.t) && /The bank says\s*No mail with this UTR yet/.test(pt.t), pt.t.slice(0, 1500));

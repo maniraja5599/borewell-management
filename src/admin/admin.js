@@ -9,7 +9,7 @@ import { slot3d, svg3d } from '../ui/icons3d.js';
 import { usagePages } from './usagePage.js';
 import { createBankUi } from './bankPage.js';
 import { createPricesUi } from './pricesCard.js';
-import { createCollectionUi } from './collectionPage.js';
+import { createCollectionUi, takenOff } from './collectionPage.js';
 import { monthsText } from './monthsText.js';
 import { PLANS } from '../config/plans.js';
 import { paiseText } from '../features/pay/payMath.js';
@@ -24,6 +24,7 @@ import { createCouponsUi } from './couponsPage.js';
 import { createReferralsUi, toCheck } from './referralsPage.js';
 import { createNews } from './newsCard.js';
 import { businessPages } from './businessPage.js';
+import { initTypeLimit } from '../ui/typeLimit.js';
 import '../styles/bill-paper-v4.css';
 import '../styles/bill-paper-c.css';
 import '../styles/bill-looks.css';
@@ -87,6 +88,7 @@ const endOfDayIst = (v) => (v ? `${v}T23:59:59+05:30` : null);
 const STATE_LABEL = { free: 'Free', paid: 'Paid', ended: 'Ended', archived: 'Hidden' };
 const chip = (state, label) => h('span', { class: `chip ${state}`, text: label || STATE_LABEL[state] || state });
 
+initTypeLimit((t) => toast(t)); // how much a box takes (29 Dec 2026)
 function toast(msg) {
     document.querySelectorAll('.toast').forEach((x) => x.remove()); // one message at a time
     const t = h('div', { class: 'toast', text: msg });
@@ -1395,7 +1397,7 @@ async function payments() {
             ['UTR', p.utr ? h('span', { class: 'pay-utr' }, [h('strong', { text: p.utr }), copyBtn(p.utr)]) : 'None: coupon and balance paid it'],
             ['The bank says', p.bank ? h('strong', { class: p.bank.paise === p.amount * 100 || p.paise ? null : 'pay-diff', text: `${paiseText(p.bank.paise)}${p.bank.payer ? ` from ${p.bank.payer}` : ''}` }) : p.status === 'pending' && p.utr && 'bank' in p ? h('strong', { class: 'pay-diff', text: 'No mail with this UTR yet. Look in your bank app first.' }) : null],
             ['To pay was', p.due == null || p.due === p.amount ? null : h('strong', { class: 'pay-diff', text: `${inr(p.due)}, they say ${inr(p.amount)}` })],
-            ['Taken off', [p.parts?.coupon ? `Coupon ${p.parts.coupon.code} ${inr(p.parts.coupon.off)}` : '', Number(p.balance_used) ? `Their balance ${inr(p.balance_used)}` : ''].filter(Boolean).join(', ') || null],
+            ['Taken off', takenOff({ coupon: p.parts?.coupon, balance: p.balance_used }) || null],
             ['Rigs', (p.rigs || []).map((g) => `${g.name}${g.paid_until ? ` (paid till ${day(g.paid_until)})` : ''}`).join(', ')],
             ['Months', monthsText(p.months)], ['Sent by', p.by_email], ['Sent', when(p.created_at)], ['Decided', p.decided_at ? when(p.decided_at) : null], ['Note', p.note]]),
         p.status === 'pending' ? h('div', { class: 'act-row' }, [

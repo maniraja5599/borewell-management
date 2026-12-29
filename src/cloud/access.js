@@ -141,6 +141,9 @@ export function subscriptionEnded() {
     return live.length > 0 && !live.some((r) => r.active);
 }
 
+/** The business has paid for its plan and it runs (server, 0082): its bills do not carry our number. */
+export const hasPaidPlan = () => !!access?.rigs?.some((r) => r.bought === true);
+
 /** Why a feature is closed: for toasts. */
 export function lockedText(what = 'This') {
     if (subscriptionEnded()) return `🔒 ${what} is locked — the subscription has ended. ${getRole() === 'owner' ? 'Renew to open it again.' : 'Ask the owner to renew.'}`;
@@ -273,6 +276,7 @@ export function applyRoleClass() {
     for (const r of ROLES) root.classList.remove(`role-${r}`);
     for (const p of PERMS) root.classList.remove(`no-${p}`);
     root.classList.toggle('sub-ended', subscriptionEnded());
+    root.classList.toggle('plan-paid', hasPaidPlan());
     if (access?.role) root.classList.add(`role-${access.role}`);
     if (access) for (const p of PERMS) if (!can(p)) root.classList.add(`no-${p}`);
     root.classList.toggle('view-bills', isViewer() && canSeeBills());

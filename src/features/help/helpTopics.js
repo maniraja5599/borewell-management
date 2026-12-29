@@ -69,7 +69,7 @@ export const HELP_TOPICS = [
         go: 'sample', words: 'demo example try test model'
     },
     {
-        id: 'whatsapp', group: 'bill', icon: 'message-circle', title: 'Send a bill on WhatsApp',
+        id: 'whatsapp', group: 'bill', icon: 'whatsapp', title: 'Send a bill on WhatsApp',
         short: 'The customer gets a PDF bill on WhatsApp.',
         steps: [
             'Save the bill.',
@@ -202,14 +202,14 @@ export const HELP_TOPICS = [
         short: 'Diesel, staff advance, food, service: tap the picture, type the amount, Save. ‹ › for other days.',
         steps: [
             'Tap Expenses at the bottom, then Add expense.',
-            'Type the amount, for example 120.',
+            'Cash or UPI, the date and the rig are on top. Change one only if it is wrong. Then type the amount, for example 120.',
             'Tap the picture: Tea. It is saved. Type the next one at once.',
             'Day book: see Cash in hand tonight and count your cash.'
         ],
         more: [
             'Not there? Tap More: all names with pictures. Or type your own name, a picture comes by itself.',
             'The names you use most come first by themselves. Same amount as before? One tap on top.',
-            'Note: write one only if you want, before you tap the picture. More than one rig? Tap the rig on top of Expenses to see one or all.',
+            'Note: its box opens when you type the amount. Write one only if you want, before you tap the picture. More than one rig? Tap the rig on top of Expenses to see one or all.',
             'Diesel opens its own page: litres, price, which vehicle.',
             '‹ › or a tap on the date opens another day.',
             'Staff advance and Wages also go into that person\'s account on the Staff page.',
@@ -293,21 +293,24 @@ export const HELP_TOPICS = [
     },
     {
         id: 'reports', group: 'money', icon: 'file-text', title: 'Reports: Excel or PDF',
-        short: 'Bills, payments, expenses, dealers, staff and work, for any dates.',
+        short: 'Everything in one file, or only bills, payments, expenses, dealers, staff, work. For one month, a year or any dates.',
         steps: [
             'Open Menu, tap Reports.',
-            'Tap the one you want: All bills, Payments received, To collect, Expenses …',
-            'Choose the dates.',
+            'Tap the one you want: Full report has everything in one file. Or All bills, Payments received, To collect, Expenses …',
+            'Choose the dates. One month: pick the month.',
             'Pick Excel or PDF, then Download or Send on WhatsApp.'
         ],
         more: [
-            'Dates: This month, Last month, 3 months, This year (Apr to Mar) or Choose dates. With more than one rig, choose the rig too.',
+            'Full report: month by month what was billed, received, spent and left, then the bills, the payments and the expenses.',
+            'To see it on the phone: Home, Full report. ‹ › goes from month to month; This year or All shows one line for each month, tap one to open it.',
+            'There you can search a bill by name, bill no., place or mobile, and tap Not paid to see who still owes.',
+            'Dates: This month, Last month, One month, 3 months, This year (Apr to Mar) or Choose dates. With more than one rig, choose the rig too.',
             'Also there: GST bills only, Dealers, Rigs I hire, Staff and Work log.',
             'Rigs I hire: The rig gets only its work and money, never the party\'s price. Me only has your price and profit too, so it can only be downloaded.'
         ],
         example: 'For one shop: Reports › Dealers, choose Sri Balaji Pipes and This year. The file has every bill and payment, and what is still to pay.',
-        ui: ['Payments received', 'To collect', 'This year (Apr to Mar)', 'Choose dates', 'Send on WhatsApp', 'Who is it for?', 'Me only'],
-        go: 'reports', words: 'report download excel pdf auditor accounts date wise dealer wise statement list tax kanakku hired rig account'
+        ui: ['Full report', 'One month', 'Not paid', 'Payments received', 'To collect', 'This year (Apr to Mar)', 'Choose dates', 'Send on WhatsApp', 'Who is it for?', 'Me only'],
+        go: 'reports', words: 'full report month wise monthly year business report search bill report download excel pdf auditor accounts date wise dealer wise statement list tax kanakku hired rig account'
     },
     {
         id: 'dealers', group: 'stock', icon: 'store', title: 'Dealers: what you owe each shop',
@@ -418,6 +421,7 @@ export const HELP_TOPICS = [
             'Tap Edit: turn a page on or off, or move it with the arrows.'
         ],
         more: [
+            'There are more pages on the right: swipe the bar to the left. It moves a little by itself when Home opens, until you have swiped it a few times.',
             'Most used first: the app puts the pages you open most in front. If you move a page yourself, this turns off and your order stays.',
             'It is only for you, only on this phone. A message from DrillRig can show above it: tap ✕ to close it.'
         ],
@@ -733,21 +737,23 @@ export const HELP_TOPICS = [
         go: 'upi', words: 'upi qr code gpay phonepe paytm scan pay payment id picture photo screenshot'
     },
     {
-        id: 'billlook', group: 'setup', icon: 'palette', title: 'Bill design and colour',
-        short: '4 designs and 8 colours for your bill. No amount changes.',
+        id: 'billlook', group: 'setup', icon: 'bill-look', title: 'Bill design and colour',
+        short: '8 designs and 8 colours for your bill. No amount changes.',
         steps: [
             'Tap Menu, then Bill look.',
-            'Tap a design: Clean, Colour head, Bill book or Soft.',
+            'Tap a design: Clean, Colour head, Bill book, Soft, Full lines, Letterhead, Modern or Less ink.',
             'Tap a colour. Your own bill above changes at once.',
             'Tap Save.'
         ],
         more: [
+            'Bill book: like the page of a printed book. Full lines: every part in a box, as in a GST invoice.',
+            'Letterhead: logo and name in the middle. Less ink: thin lines and no colour boxes, good for a small printer.',
             'The PDF, the picture and your old bills all come in the new look. The amounts stay the same.',
             'Only the owner can change it. Tap Clean and Green to go back to the first look.'
         ],
         example: 'Your letterhead is red: tap Bill book, tap Red, Save. The next bill looks like your printed bill book.',
-        ui: ['Bill look', 'Clean', 'Colour head', 'Bill book', 'Soft', 'Tap a design and a colour'],
-        go: 'page:Bill look', words: 'bill design template look style format colour color letterhead pdf invoice change'
+        ui: ['Bill look', 'Clean', 'Colour head', 'Bill book', 'Soft', 'Full lines', 'Letterhead', 'Modern', 'Less ink', 'Tap a design and a colour'],
+        go: 'page:Bill look', words: 'bill book gst format print printer letterpad bill design template look style format colour color letterhead pdf invoice change'
     },
     {
         id: 'theme', group: 'setup', icon: 'palette', title: 'Colour of the app',
@@ -771,7 +777,8 @@ export const HELP_TOPICS = [
             'Bring as many friends as you like, there is no limit. Every friend gives the same, for 1 rig or 10 rigs.',
             'Payment pending: everything else is done. Your ₹300 comes when they have paid ₹300 or more in all. DrillRig is free till 31 March 2027, so it can come only after that.',
             'You cannot withdraw this money. You can use it to buy your DrillRig plan. It has no end date.',
-            'Menu, then My plan shows one last date for all rigs and what each rig costs. My payments there has every payment with its receipt. A coupon code goes there too.'
+            'Menu, then My plan shows one last date for all rigs and what each rig costs. My payments there has every payment with its receipt. A coupon code goes there too.',
+            'When you have paid for your plan, the bottom of your bills says only Made with DrillRig. Our phone number is not there any more.'
         ],
         example: 'A friend joins on 1 January and makes 6 bills by 8 January: on 11 January they get ₹150. They pay for their plan on 2 April: you get ₹300.',
         ui: ['Refer and earn', 'My plan', 'My payments'],
@@ -862,12 +869,14 @@ export const HELP_TOPICS = [
         ],
         more: [
             'While you type, "This may help you now" shows steps that fit. It helped? Tap "Yes, thank you" and nothing is sent.',
-            'After our answer, tap "Yes, thank you" or "Not yet".',
+            'Our answer also comes as a popup when you open DrillRig. Tap "Open and reply" to write back.',
+            'After our answer, tap "Yes, thank you" or "Not yet". Not needed any more? Open it and tap "Close this ticket".',
+            'With Phone alerts on, a tap on a message opens its own page: that bill, that ticket, Bookings, Expenses.',
             'To send a picture of the screen, use WhatsApp. Instagram: @maniraja__.'
         ],
         example: 'You write "The casing amount is not on the PDF". We look, fix it and answer in My tickets. If it is still wrong, tap Not yet.',
-        ui: ['<strong>Support</strong>', '@maniraja__', 'Write to us', 'This may help you now', 'My tickets', 'Yes, thank you', 'Not yet'],
-        go: 'support', words: 'help support call whatsapp instagram problem contact complaint feedback idea question ticket write answer'
+        ui: ['<strong>Support</strong>', '@maniraja__', 'Write to us', 'This may help you now', 'My tickets', 'Yes, thank you', 'Not yet', 'Close this ticket', 'Open and reply'],
+        go: 'support', words: 'close ticket help support call whatsapp instagram problem contact complaint feedback idea question ticket write answer'
     }
 ];
 

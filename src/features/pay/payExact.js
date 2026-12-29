@@ -7,6 +7,7 @@ import { btn, el } from '../../ui/sheet.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { paiseText, upiLink } from './payMath.js';
 import { phoneKind, upiAppButtons } from './upiApps.js';
+import { payHelp } from '../support/contact.js';
 
 const KEY = 'drillrig_pay_order';
 const ASK = 5000;
@@ -71,7 +72,8 @@ export function payExact({ sh, app, o, ask, onPaid, byHand, back }) {
                     el('button', { type: 'button', class: 'tt-btn is-soft', text: 'Copy', onclick: () => { went(); navigator.clipboard?.writeText(PLANS.upiId).then(() => app?.showToast?.('UPI ID copied')).catch(() => {}); } })])
             ]),
             btn('I have paid', { cls: 'py-go', onclick: () => { went(); wait(); } }),
-            el('button', { type: 'button', class: 'tt-btn py-back', text: '‹ Change rigs or months', onclick: leave(() => { forget(); back(); }) })
+            el('button', { type: 'button', class: 'tt-btn py-back', text: '‹ Change rigs or months', onclick: leave(() => { forget(); back(); }) }),
+            payHelp(app, `${paiseText(o.paise)}, ${o.line}`)
         );
         if (!apps) showQr(); // a computer has no UPI app
         sh.scroller.scrollTop = 0; // the amount first, also when the page before was scrolled
@@ -82,15 +84,15 @@ export function payExact({ sh, app, o, ask, onPaid, byHand, back }) {
         if (seen === (late ? 'late' : 'wait')) return;
         seen = late ? 'late' : 'wait';
         apps?.stop(); apps = null;
-        const again = el('button', { type: 'button', class: 'tt-btn py-go', text: 'I did not pay yet', onclick: () => { o.paid = 0; keep(null); exact(); } });
-        const hand = (kind) => btn('Send the UPI number', { kind, cls: 'py-go', onclick: leave(() => byHand(o)) });
+        const again = el('button', { type: 'button', class: 'tt-btn py-go', onclick: () => { o.paid = 0; keep(null); exact(); } }, [slot3d('py-bic', 'wallet', 26), 'I did not pay yet']);
+        const hand = (kind) => { const b = btn('Send the UPI number', { kind, cls: 'py-go', onclick: leave(() => byHand(o)) }); b.prepend(slot3d('py-bic', 'send', 26)); return b; };
         sh.body.replaceChildren(...(late ? [
             el('div', { class: 'py-card py-done is-late' }, [el('strong', { text: 'The bank has not told us yet' }), el('p', { text: 'If you paid, your money is safe. Send us the 12-digit UPI number and we check it by hand. If you did not pay, nothing is taken.' })]),
-            hand('pri'), again
+            hand('pri'), again, payHelp(app, `${paiseText(o.paise)}, ${o.line}`)
         ] : [
             el('div', { class: 'py-card py-done is-wait' }, [el('span', { class: 'py-spin', 'aria-hidden': 'true' }), el('strong', { text: 'Waiting for the bank' }), el('b', { text: `₹${paiseText(o.paise).slice(1)}` }), el('p', { text: 'Usually 1 to 3 minutes' })]),
             el('div', { class: 'py-card' }, [el('div', { class: 'py-say' }, [slot3d('rp-ic', 'calendar-check', 32), el('span', {}, [el('strong', { text: 'You need not stay here' }), el('small', { text: 'Paid? Close this page or the app. The plan starts by itself, and My plan shows it.' })])])]),
-            again, hand('')
+            again, hand(''), payHelp(app, `${paiseText(o.paise)}, ${o.line}`)
         ]));
         sh.scroller.scrollTop = 0;
     }

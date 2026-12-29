@@ -234,10 +234,38 @@ self.addEventListener('notificationclick', (event) => {
     }));
     return;
   }
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { const q = new URL(target).searchParams; const bill = q.get('openbill'); const ticket = q.get('ticket'); c.postMessage(bill ? { type: 'drillrig-open-bill', id: bill } : ticket ? { type: 'drillrig-open-ticket', id: ticket } : { type: q.get('playapp') ? 'drillrig-open-playapp' : q.get('refer') ? 'drillrig-open-refer' : q.get('reminders') ? 'drillrig-open-reminders' : 'drillrig-open-home', card: q.get('card') || '' }); return c.focus(); }
-    }
-    return self.clients.openWindow(target);
-  }));
+  event.waitUntil(openTap(target, event.notification));
 });
+/** What the open app has to show for this address. */
+function tapMessage(target, n) {
+  const q = new URL(target).searchParams;
+  if (/^notice-/.test(n.tag || '')) return { type: 'drillrig-open-msg', title: n.title || '', body: n.body || '' };
+  if (q.get('openbill')) return { type: 'drillrig-open-bill', id: q.get('openbill') };
+  if (q.get('ticket')) return { type: 'drillrig-open-ticket', id: q.get('ticket') };
+  return { type: q.get('playapp') ? 'drillrig-open-playapp' : q.get('refer') ? 'drillrig-open-refer' : q.get('reminders') ? 'drillrig-open-reminders' : 'drillrig-open-home', card: q.get('card') || '' };
+}
+/**
+ * The right page (29 Dec 2026). Only the app itself listens: with Full report or the guide in front a tap did nothing, so
+ * those go to the address instead. The app answers "ok"; when it does not (asleep, an older version), it loads the address.
+ */
+async function openTap(target, n) {
+  const msg = tapMessage(target, n);
+  if (msg.type === 'drillrig-open-msg') {
+    target = new URL('./?msg=1', self.registration.scope).href;
+    try { await (await caches.open('msg-tap')).put('./last-message', new Response(JSON.stringify({ title: msg.title, body: msg.body }))); } catch (e) { /* the app opens without it */ }
+  }
+  const list = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => c.url.startsWith(self.registration.scope) && !/\/admin\.html/.test(c.url));
+  const isApp = (c) => /^(index\.html)?$/.test(new URL(c.url).pathname.slice(new URL(self.registration.scope).pathname.length));
+  const front = (all) => all.find((c) => c.focused) || all.find((c) => c.visibilityState === 'visible') || all[0];
+  const app = front(list.filter(isApp));
+  const load = async (c) => { try { const w = (await c.navigate(target)) || c; await w.focus().catch(() => {}); } catch (e) { await self.clients.openWindow(target); } };
+  if (!app) return list.length ? load(front(list)) : self.clients.openWindow(target);
+  const heard = new Promise((yes) => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => yes(true);
+    setTimeout(() => yes(false), 3000);
+    app.postMessage(msg, [ch.port2]);
+  });
+  await app.focus().catch(() => {});
+  if (!(await heard)) await load(app);
+}

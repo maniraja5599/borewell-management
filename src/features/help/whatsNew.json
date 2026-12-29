@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.144.0",
+        "date": "2026-12-29",
+        "headline": "Full report month by month, 8 bill designs",
+        "items": [
+            {
+                "icon": "file-text",
+                "title": "Full report",
+                "text": "Go from month to month, or see the whole year with one line for each month: billed, received, spent, left. Search a bill, see who has not paid, save it as Excel or PDF."
+            },
+            {
+                "icon": "receipt",
+                "title": "8 bill designs",
+                "text": "Bill book is drawn again like a printed book. New: Full lines, Letterhead, Modern and Less ink. Menu, Bill look. When you pay for your plan, our number is not on your bills any more."
+            },
+            {
+                "icon": "wallet",
+                "title": "Add expense in order",
+                "text": "Cash or UPI, date and rig on top with pictures. Type the amount, then the note box opens."
+            },
+            {
+                "icon": "message-circle",
+                "title": "Our answer to you",
+                "text": "When we answer what you wrote in Support, it opens as a popup. A ticket has its own Close button. A tap on a phone message opens its own page."
+            }
+        ]
+    },
+    {
         "version": "2.143.0",
         "date": "2026-12-28",
         "headline": "Safer when many phones work together",

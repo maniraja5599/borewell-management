@@ -102,6 +102,23 @@ await step('D a tap on a phone message about papers', async () => {
     check('D1 the page and that paper open; the address is clean', !!(await page()) && /3 days left/.test(await top()) && !/card=|reminders=/.test(p.url()), { t: await top(), u: p.url() });
     await closeSheets(); await wait(300);
 });
+await step('D2 a tap with the app open: the way is cleared, the right page comes', async () => {
+    const say = (d) => app((d) => { const ch = new MessageChannel(); window.__heard = false; ch.port1.onmessage = () => { window.__heard = true; }; navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: d, ports: [ch.port2] })); }, d);
+    const titles = () => app(() => [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent));
+    await app(() => { window.boreBillApp.openSupport(); }); await wait(300);
+    await say({ type: 'drillrig-open-reminders', card: 'papers' }); await wait(900);
+    check('D2a the app says it heard; Support is closed; Notifications and that paper are open', await app(() => window.__heard) && (await titles())[0] === 'Notifications' && /3 days left/.test(await top()), await titles());
+    await say({ type: 'drillrig-open-reminders', card: 'bills' }); await wait(700);
+    check('D2b several bills: Bills, nothing on top', await app(() => document.querySelector('.tab-panel.active').id) === 'tab-history' && !(await titles()).length, await titles());
+    await say({ type: 'drillrig-open-reminders', card: 'expenses-2026-12-26' }); await wait(700);
+    const day = await app(() => [...document.querySelectorAll('.tab-panel.active, .tt-sheet')].map((x) => x.innerText.slice(0, 300)).join(' '));
+    check('D2c money spent: Expenses of that day', /26 Dec/.test(day), day);
+    await say({ type: 'drillrig-open-msg', title: 'New prices', body: 'Read <b>this</b>' }); await wait(500);
+    check('D2d our own message: its words, as text', (await titles()).join() === 'New prices' && /Read <b>this<\/b>/.test(await top()), await top());
+    await say({ type: 'drillrig-open-home' }); await wait(500);
+    check('D2e the 8 PM total: Home, nothing on top', await app(() => document.querySelector('.tab-panel.active').id) === 'tab-home' && !(await titles()).length, await titles());
+    await closeSheets();
+});
 await step('E the manager', async () => {
     await as('manager'); await bell();
     const s = await page();

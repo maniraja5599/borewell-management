@@ -1,4 +1,4 @@
-// Bill look (owner, 25 Dec 2026): 4 designs and 8 colours for the bill, smaller UPI part.
+// Bill look (owner, 25 Dec 2026): 8 designs and 8 colours for the bill, smaller UPI part.
 // Every design x every kind of bill x phone widths + the A4 page: nothing cut, nothing on top of another text,
 // every amount the same as in Clean, the QR big enough to scan.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
@@ -50,8 +50,8 @@ const look = (id, a4) => app(async (id, a4) => {
             seen.push({ t, q });
         }
     }
-    // the Bill book has lines between its columns: a heading stays inside its own
-    if (paper.classList.contains('look-book')) for (const c of paper.querySelectorAll('.slab-table-header > *')) { const r = document.createRange(); r.selectNodeContents(c); const q = r.getBoundingClientRect(), k = c.getBoundingClientRect(); if (q.left < k.left - 0.5 || q.right > k.right + 0.5) bad.push(`heading out of its column: ${c.textContent}`); }
+    // the Bill book and Full lines have lines between its columns: a heading stays inside its own
+    if (paper.classList.contains('look-book') || paper.classList.contains('look-grid')) for (const c of paper.querySelectorAll('.slab-table-header > *')) { const r = document.createRange(); r.selectNodeContents(c); const q = r.getBoundingClientRect(), k = c.getBoundingClientRect(); if (q.left < k.left - 0.5 || q.right > k.right + 0.5) bad.push(`heading out of its column: ${c.textContent}`); }
     for (const e of paper.querySelectorAll('*')) if (e.children.length === 0 && !e.closest('.rsb-name') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' && e.clientWidth) bad.push(`shortened: ${e.textContent.trim().slice(0, 30)}`);
     const qr = paper.querySelector('.receipt-footer canvas, .receipt-footer img[src^="data"]')?.getBoundingClientRect();
     const out = { bad: [...new Set(bad)], text: paper.textContent.replace(/\s+/g, ' ').trim(), qr: qr ? [Math.round(qr.width), Math.round(qr.height)] : null, cls: paper.className, w: Math.round(box.width) };
@@ -59,7 +59,7 @@ const look = (id, a4) => app(async (id, a4) => {
     return out;
 }, id, a4);
 
-const LOOKS = [['clean', ''], ['band', 'blue'], ['book', 'red'], ['soft', 'teal']];
+const LOOKS = [['clean', ''], ['band', 'blue'], ['book', 'red'], ['soft', 'teal'], ['grid', 'navy'], ['letter', 'green'], ['modern', 'orange'], ['ink', 'black']];
 const first = {};
 await step('L1 every design, every kind of bill, 360 / 411 / 430 and A4', async () => {
     for (const w of [360, 411, 430]) {
@@ -114,5 +114,16 @@ await step('L3 Menu, Bill look: a tap shows it, Save keeps it, the bills keep th
     await p.reload({ waitUntil: 'load' }); await wait(1500);
     const r = await app(() => document.getElementById('printableBillCard').classList.contains('look-band'));
     check('L3e still there after closing the app', r);
+});
+await step('L4 the plan is paid: our number is not on the bill', async () => {
+    const foot = () => app(() => { const a = document.getElementById('rcptDrillrigLink'); return { cta: getComputedStyle(a.querySelector('.rsb-cta')).display, made: getComputedStyle(a.querySelector('.rsb-made')).display, href: a.href, say: a.getAttribute('aria-label') }; });
+    const be = async (bought) => {
+        await app((v) => localStorage.setItem('drillrig_access_v1', JSON.stringify({ userId: 'u1', userName: 'Mani', companyId: 'c1', companyName: 'Sri Murugan Borewells', role: 'owner', perms: {}, rigs: [{ id: 'r1', name: 'Rig 1', active: true, trial_ends_at: '2027-03-31T18:29:59Z', paid_until: '2028-03-31T18:29:59Z', bought: v }], companies: [], invites: [], currentRigId: 'r1', updatedAt: Date.now() })), bought);
+        await p.reload({ waitUntil: 'load' }); await wait(1500);
+        return foot();
+    };
+    const no = await be(false); const yes = await be(true);
+    check('L4a free days only: the number is there, WhatsApp opens', no.cta !== 'none' && no.href.startsWith('https://wa.me/918300030123') && /83000 30123/.test(no.say), no);
+    check('L4b paid: only Made with DrillRig, no number in the link or its name', yes.cta === 'none' && yes.made !== 'none' && yes.href === 'https://drillrig.in/' && !/83000/.test(yes.say), yes);
 });
 await finish();

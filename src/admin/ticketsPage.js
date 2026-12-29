@@ -56,7 +56,7 @@ export function createTicketsUi({ h, body, rpc, cachedRpc, write, toast, openShe
         };
         const who = [t.name, ROLE[t.role] || 'Not in a business now'].filter(Boolean).join(', ');
         const err = Number(t.errors?.count) || 0;
-        const box = h('textarea', { id: 'tkAnswer', rows: '4', class: 'tk-text', placeholder: 'Thank you for telling us. …' });
+        const box = h('textarea', { id: 'tkAnswer', maxlength: '1000', rows: '4', class: 'tk-text', placeholder: 'Thank you for telling us. …' });
         box.value = kept.get(id) || '';
         const count = h('p', { class: 'note', id: 'tkCount' });
         const paint = () => { kept.set(id, box.value); count.textContent = `${num(letters(box.value))} of ${num(MAX)} letters`; };

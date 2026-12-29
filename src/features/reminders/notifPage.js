@@ -93,8 +93,17 @@ export function openNotifications(app, { card = '' } = {}) {
     app.markRemindersSeen?.();
     // A message about one kind of thing (phone message "Insurance ends in 3 days"): its row is tapped for you.
     sheet.tapKind = (kind) => {
-        const id = kind && ORDER.find((x) => CARD_KIND[x] === kind && shownIds().includes(x));
-        if (id) setTimeout(() => { if (!done) tapCard(document.getElementById(id)); }, 150);
+        if (!kind) return;
+        // Bits and hammers go to the server as "stock" (phoneReminders.js). Two cards of one kind: the list shows both, no guess.
+        const fits = () => ORDER.filter((x) => (CARD_KIND[x] === kind || (kind === 'stock' && ['bits', 'hammers'].includes(CARD_KIND[x]))) && shownIds().includes(x));
+        // The app may have been closed: its cards come a little after the page. Wait for them, but not over another popup.
+        const till = Date.now() + 6000;
+        const look = () => {
+            if (done || [...document.querySelectorAll('.tt-overlay')].pop() !== overlay) return;
+            const ids = fits();
+            if (ids.length === 1) tapCard(document.getElementById(ids[0])); else if (!ids.length && Date.now() < till) setTimeout(look, 400);
+        };
+        setTimeout(look, 150);
     };
     sheet.tapKind(card);
     current = sheet;
