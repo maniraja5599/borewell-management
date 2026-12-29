@@ -1,5 +1,37 @@
 [
     {
+        "version": "2.146.0",
+        "date": "2026-12-29",
+        "headline": "Next operator by himself, bit size checked",
+        "items": [
+            {
+                "icon": "users",
+                "title": "Next operator",
+                "text": "After a bore the other operator is chosen for the next one, and the page says who drilled the last bore. Tap Change for somebody else, or Both when two of them drilled it."
+            },
+            {
+                "icon": "drill",
+                "title": "Bit size",
+                "text": "A bit you used before starts 0.5 mm smaller than at its last bore. A bigger size is asked about, with the bill where you gave it."
+            },
+            {
+                "icon": "gauge",
+                "title": "Wrong hour meter",
+                "text": "A reading past the next bore, more than 24 hrs for one bore, or too fast for a rig is said in yellow before you save."
+            },
+            {
+                "icon": "receipt",
+                "title": "Typed twice",
+                "text": "The same payment, expense, diesel or advance on the same day? The app says it is there already. Save again only if it was paid twice."
+            },
+            {
+                "icon": "calendar-days",
+                "title": "Joined",
+                "text": "The day you joined DrillRig is under your company name in the Menu. In Team it is next to each person."
+            }
+        ]
+    },
+    {
         "version": "2.145.0",
         "date": "2026-12-29",
         "headline": "New bottom bar, Adjust, diesel on the same page",

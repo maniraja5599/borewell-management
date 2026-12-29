@@ -66,7 +66,7 @@ await step('W2 the page: hour meter asked, the rest is there already', async () 
     check('W2a one box "Hour meter now", "It was 1,248.5 before this bore"; no keyboard by itself; no steps', s.title === 'Work details' && /Hour meter now/.test(s.txt) && /It was 1,248\.5 before this bore/.test(s.txt) && !/Step \d/i.test(s.txt)
         && r.art && r.boxes === 1 && r.v === '' && r.focus !== 'wkClose' && r.save === 'Save without the hour meter', { r, t: s.txt.slice(0, 400) });
     const rows = [await row('people'), await row('bit'), await row('hammer')];
-    check('W2b ready: Kumar (Selvam drilled last, they take turns), bit KB-1031 165 mm, hammer Mission, same as last time', /^Kumar .*this month.* Change$/.test(rows[0]) && rows[1] === 'Bit KB-1031, 165 mm Same bit as last time Change' && rows[2] === 'Hammer 6.5″ Mission No. 7 Same hammer as last time Change', rows);
+    check('W2b ready: Kumar (Selvam drilled last, they take turns), bit KB-1031 165 mm, hammer Mission, same as last time', rows[0] === 'Kumar Next turn, Selvam drilled the last bore Change' && rows[1] === 'Bit KB-1031, 165 mm Same bit as last time Change' && rows[2] === 'Hammer 6.5″ Mission No. 7 Same hammer as last time Change', rows);
     await p.screenshot({ path: `${OUT}/w2-page.png` });
 });
 await step('W3 1254.5 → 6 hrs · 100 ft/hr; less than before → red, Save off', async () => {
@@ -93,11 +93,11 @@ await step('W4 only the operator is chosen; + Add operator', async () => {
     await change('people');
     let s = await top();
     const o = await app(() => [...document.querySelectorAll('.tt-sheet .wk-op')].map((c) => `${c.querySelector('strong').textContent}:${c.getAttribute('aria-checked')}:${c.querySelector('small').textContent}`));
-    check('W4a operators only, each with their feet of the month: Kumar picked; no helper, no other workers, no word of attendance', o.length === 2 && /^Kumar:true:/.test(o[0]) && /^Selvam:false:300 ft this month/.test(o[1]) && /Who was the operator\?/.test(s.txt) && !/Present|ttendance|else worked/.test(s.txt) && !(await app(() => document.querySelector('.tt-sheet .wk-p'))), { o, t: s.txt });
+    check('W4a operators only, each with their feet of the month: Kumar picked; no helper, no other workers, no word of attendance', o.length === 3 && /^Kumar:true:/.test(o[0]) && /^Selvam:false:300 ft this month/.test(o[1]) && o[2] === 'Both:false:Kumar and Selvam drilled this bore' && /Who was the operator\?/.test(s.txt) && !/Present|ttendance|else worked/.test(s.txt) && !(await app(() => document.querySelector('.tt-sheet .wk-p'))), { o, t: s.txt });
     await p.screenshot({ path: `${OUT}/w4-operator.png` });
     await app(() => [...document.querySelectorAll('.tt-sheet .wk-op')][1].click()); await wait(250);
     let r = await row('people'); const m = await app(() => document.getElementById('wkClose').value);
-    check('W4b one tap picks Selvam and goes back; the hour meter is kept', /^Selvam 300 ft this month.*Change$/.test(r) && m === '1254.5', { r, m });
+    check('W4b one tap picks Selvam and goes back; the hour meter is kept', r === 'Selvam Drilled the last bore too Change' && m === '1254.5', { r, m });
     await change('people');
     await app(() => document.querySelector('.tt-sheet .wk-noop').click()); await wait(250);
     r = await row('people');
@@ -110,7 +110,7 @@ await step('W4 only the operator is chosen; + Add operator', async () => {
     await app(() => { for (const [id, v] of [['sfNamenew', 'Raju'], ['sfPhonenew', '9876543210']]) { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } });
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-btn.is-pri')].find((b) => /Add staff/.test(b.innerText)).click()); await wait(400);
     r = await row('people');
-    check('W4e Raju added, picked, back on the page', /^Raju No bores this month/.test(r) && (await top()).title === 'Work details', r);
+    check('W4e Raju added, picked, back on the page', r === 'Raju Selvam drilled the last bore Change' && (await top()).title === 'Work details', r);
     await change('people'); await app(() => [...document.querySelectorAll('.tt-sheet .wk-op')].find((b) => /Selvam/.test(b.innerText)).click()); await wait(250);
 });
 await step('W5 bit and hammer each on its own page; bit size; changed bit; save', async () => {
@@ -119,7 +119,7 @@ await step('W5 bit and hammer each on its own page; bit size; changed bit; save'
     const ham = await app(() => ({ w: document.querySelector('.tt-sheet .is-hammer .tp-bar i')?.style.width, bit: !!document.querySelector('.tt-sheet .wk-tool.is-bit') }));
     check('W5a the hammer alone: "900 ft run, 9,100 ft left of 10,000", same as the last bore', /6\.5″ Mission No\. 7/.test(s.txt) && /Same as the last bore/.test(s.txt) && /900 ft run/.test(s.txt) && /9,100 ft left of 10,000/.test(s.txt) && ham.w === '9%' && !ham.bit, { ham, t: s.txt.slice(0, 400) });
     await app(() => window.history.back()); await wait(300);
-    check('W5a1 phone Back goes to the page, not out of it', /^Selvam 300 ft/.test(await row('people')));
+    check('W5a1 phone Back goes to the page, not out of it', /^Selvam Drilled the last bore too/.test(await row('people')));
     await change('bit');
     s = await top();
     const bars = await app(() => ({ mm: [...document.querySelectorAll('.tt-sheet .is-bit .tp-mmbar small')].map((x) => x.textContent).join('-'), ham: !!document.querySelector('.tt-sheet .wk-tool.is-hammer') }));

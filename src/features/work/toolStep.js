@@ -4,23 +4,25 @@
 // this bore". Hammer card: Change, feet out of 10,000, "+ Hammer changed in this bore"; the hammer picked
 // once stays for the next bores. Changed ones: a parts bar with each one's own feet of this bore.
 // Feet shown = every other bore + this one, as it is picked now.
+// Size (owner, 29 Dec 2026): a bit used before starts 0.5 mm smaller than at its last bore and never goes above that
+// size: + stops there, and a bigger number typed asks "Use 163 mm" or "165 mm is right" before Done or Save.
 import { el } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { readTools, billOfTool } from '../tools/toolsUI.js';
 import { pickTool, addTool, bitBar, hammerBar, chipName } from '../tools/toolPick.js';
 import { toolFeet, hammerMax } from '../tools/toolLife.js';
-import { NEW_BIT_MM } from '../tools/toolsMath.js';
-import { boreSegments, cleanWork, halfMm, lastMm } from './workMath.js';
+import { NEW_BIT_MM, shortDate } from '../tools/toolsMath.js';
+import { bitAround, boreSegments, cleanWork, halfMm, mmIssue, nextMm } from './workMath.js';
 
 const ft = (n) => Math.round(Number(n) || 0).toLocaleString('en-IN');
 const COLORS = ['#15803d', '#5b9bd5', '#d97706', '#7c3aed', '#0f766e', '#be123c', '#475569', '#a16207'];
 
 /**
- * toolStep({ app, bill, d, limits, usage, tools(), startMm(id), prevPoint(id), here(t), lastHammer, rigId, canChange, render })
- *   → { card(kind), problem(kind), choose(kind), ran(id) }  kind = 'bit' | 'hammer'. d.bits / d.hammerId / d.hammer2Id / d.hammerChangeFt are changed in place.
+ * toolStep({ app, bill, d, limits, tools(), here(t), lastHammer, rigId, canChange, render })
+ *   → { card(kind), problem(kind), choose(kind), ran(id), sizes(id, i), sizeAt(id, i) }  kind = 'bit' | 'hammer'. d.bits / d.hammerId / d.hammer2Id / d.hammerChangeFt are changed in place.
  */
-export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoint, here, lastHammer = '', rigId = null, canChange = false, render }) {
+export function toolStep({ app, bill, d, limits, tools, here, lastHammer = '', rigId = null, canChange = false, render }) {
     const snap = bill.snapshot || {};
     const total = Number(snap.totalDepth) || 0;
     const byId = (id) => readTools().find((t) => t.id === id);
@@ -31,10 +33,19 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
         rest = rest || toolFeet(readTools(), (app.history || []).filter((b) => b.id !== bill.id), { sameRig: billOfTool });
         return Math.round((rest[id]?.feet || 0) + segs().filter((s) => s.toolId === id).reduce((n, s) => n + s.to - s.from, 0));
     };
-    const mmOf = (t) => {
-        const now = d.bits.filter((b) => b.toolId === t.id).pop();
-        return (now ? halfMm(now.mm) : null) ?? lastMm(t, usage) ?? limits.newBitMm ?? NEW_BIT_MM['6.5'];
+    const known = new Map(); // bit → its sizes around this bore, read from the bills once
+    const around = (id) => { if (!known.has(id)) known.set(id, byId(id) ? bitAround(app.history, byId(id), bill) : { before: null, after: null, top: null }); return known.get(id); };
+    /** The sizes of a bit around its place i in this bore. Used already earlier in this bore: that size is the one before. */
+    const sizes = (id, i) => {
+        const a = around(id);
+        const mine = d.bits.slice(0, i).filter((b) => b.toolId === id && halfMm(b.mm) !== null).pop();
+        return mine ? { ...a, before: { mm: halfMm(mine.mm), kind: 'here', ran: true }, top: halfMm(mine.mm) } : a;
     };
+    const sizeAt = (id, i) => nextMm(sizes(id, i)) ?? limits.newBitMm ?? NEW_BIT_MM['6.5'];
+    const issue = (b) => (!b.toolId || (b.sure !== undefined && b.sure === halfMm(b.mm)) ? null : mmIssue(b.mm, sizes(b.toolId, d.bits.indexOf(b))));
+    /** The list shows the size a bit goes in with now, and what it had at its bore before. */
+    const mmOf = (t) => halfMm(d.bits.filter((b) => b.toolId === t.id).pop()?.mm) ?? sizeAt(t.id, d.bits.length);
+    const wasOf = (t) => { const x = around(t.id).before; return x && x.kind !== 'new' && x.mm !== mmOf(t) ? x.mm : null; };
     const title = (id, kind) => { const t = byId(id); return t ? chipName(t) : kind === 'bit' ? 'Old bit' : 'Old hammer'; };
     /** Said under the name when it is not one of the rig's own in use now. */
     const tag = (id) => { const t = byId(id); return !t ? 'deleted from Stock' : !here(t) ? 'not on this rig now' : (t.status || 'active') !== 'active' ? 'not in use now' : ''; };
@@ -45,7 +56,7 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
         const done = (id) => { rest = null; onPick(id); render(); };
         if (!list().length && canChange && !tools().some((t) => t.tool === kind)) { addTool(app, { kind, rigId, limits, onSaved: (t) => done(t.id) }); return; }
         pickTool(app, {
-            kind, value, list, mmOf, ran, limits, rigId, canChange, onPick: done,
+            kind, value, list, mmOf, wasOf, ran, limits, rigId, canChange, onPick: done,
             onGone: (t, how) => {
                 rest = null;
                 // Deleted fully: it cannot stay on this bore. Finished or given away: it did drill it.
@@ -68,31 +79,59 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
         el('span', { class: 'wt-ht' }, [el('small', { text: kind === 'bit' ? 'Bit' : 'Hammer' }), el('strong', { text: name }), sub ? el('small', { class: 'wt-sub', text: sub }) : null]), right || null
     ]);
 
-    /** Size − / + 0.5 mm with its small bar, the change from the point before, and a light warning. */
+    /** Where a size comes from: "Last bore (#1023)", "Bill #1023, 12 Dec 2026". */
+    const whereOf = (x) => (x.kind === 'new' ? 'When new' : x.kind === 'here' ? 'Before in this bore' : x.kind === 'size' ? `Measured ${shortDate(x.day)}` : x.kind === 'away' ? 'On its rig before' : `Last bore (#${x.billNo})`);
+    const issueText = (x) => {
+        const mm = `${x.than.mm} mm`;
+        if (x.kind === 'less') return `Bill #${x.than.billNo} after this one has ${mm}. Before that it cannot be smaller.`;
+        const day = shortDate(x.than.day);
+        const from = x.than.kind === 'bore' ? `In bill #${x.than.billNo}${day ? ` on ${day}` : ''} you gave ${mm}.` : x.than.kind === 'new' ? `It was ${mm} when new.` : x.than.kind === 'here' ? `It had ${mm} before in this bore.` : x.than.kind === 'size' ? `It was measured at ${mm} on ${day}.` : `It had ${mm} on its rig before.`;
+        return `${from} A bit does not get bigger.`;
+    };
+
+    /** Size − / + 0.5 mm with its small bar, the change from the point before, a light warning at the owner's size, and the
+     *  question when the size cannot be right. */
     function sizeRow(b, label = 'Size now') {
         const val = el('input', { type: 'number', inputmode: 'decimal', step: '0.5', maxlength: '3', class: 'tt-input wkp-num wkp-mm', value: b.mm ?? '', 'aria-label': 'Bit size in mm' });
         const bar = el('div', { class: 'wt-bar' });
         const change = el('p', { class: 'wkp-mmchg' });
         const low = el('p', { class: 'wkp-mmwarn', hidden: true });
-        const prev = prevPoint(b.toolId);
-        const paint = () => {
+        const ask = el('div', { class: 'wt-odd', role: 'alert', hidden: true });
+        const { before: prev, top } = sizes(b.toolId, d.bits.indexOf(b));
+        const paint = (stop = false) => {
             const m = halfMm(b.mm);
+            const odd = issue(b);
+            ask.hidden = !odd;
+            ask.replaceChildren(...(odd ? [
+                el('p', { text: issueText(odd) }),
+                el('div', {}, [
+                    el('button', { type: 'button', class: 'wt-odd-use', text: `Use ${odd.than.mm} mm`, onclick: () => { b.mm = odd.than.mm; val.value = String(b.mm); paint(); } }),
+                    el('button', { type: 'button', text: `${m} mm is right`, onclick: () => { b.sure = m; paint(); } })
+                ])
+            ] : []));
             const isLow = m !== null && m <= limits.bitWarnMm; // AT the owner's size too; a light warning only
             low.hidden = !isLow;
             low.textContent = isLow ? `Bit is ${m} mm: at your warning size (${limits.bitWarnMm} mm). You can keep using it.` : '';
             val.classList.toggle('is-low', isLow);
             bar.replaceChildren(bitBar(m, byId(b.toolId) || {}, limits));
             const c = m !== null && prev ? Math.round((m - prev.mm) * 2) / 2 : null;
-            change.hidden = !prev;
-            change.textContent = prev ? `${prev.billNo ? `Last bore (#${prev.billNo})` : 'New'} ${prev.mm} mm${c === null ? '' : c === 0 ? ', same size' : `, ${Math.abs(c)} mm ${c > 0 ? 'more' : 'less'} now`}` : '';
+            change.hidden = !prev || !!odd;
+            change.classList.toggle('is-stop', stop);
+            change.textContent = !prev ? '' : stop ? `${whereOf(prev)}: ${prev.mm} mm. It does not get bigger.` : `${whereOf(prev)}: ${prev.mm} mm${c === null ? '' : c === 0 ? ', same size now' : `, ${Math.abs(c)} mm ${c > 0 ? 'more' : 'less'} now`}`;
         };
-        const step = (dx) => { b.mm = halfMm((halfMm(b.mm) ?? limits.newBitMm) + dx); val.value = String(b.mm); paint(); };
+        const step = (dx) => {
+            const m = halfMm(b.mm) ?? limits.newBitMm;
+            if (dx > 0 && top !== null && m === top && b.sure === undefined) { paint(true); return; } // + stops at the size before
+            b.mm = halfMm(m + dx);
+            val.value = String(b.mm);
+            paint();
+        };
         val.addEventListener('input', () => { b.mm = val.value; paint(); });
         val.addEventListener('blur', () => { if (val.value !== '') { b.mm = halfMm(val.value); val.value = String(b.mm); paint(); } });
         paint();
         return el('div', {}, [
             el('div', { class: 'wkp-mmrow' }, [el('span', { class: 'wkp-mmlbl', text: label }), el('div', { class: 'wkp-mmbox' }, [stepBtn('minus', 'Minus 0.5 mm', () => step(-0.5)), val, el('span', { text: 'mm' }), stepBtn('plus', 'Plus 0.5 mm', () => step(0.5))])]),
-            bar, change, low
+            bar, ask, change, low
         ]);
     }
 
@@ -130,7 +169,7 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
     function bitCard() {
         const first = d.bits[0];
         const pickFor = (i) => choose('bit', d.bits[i].toolId, [d.bits[i - 1]?.toolId, d.bits[i + 1]?.toolId].filter(Boolean), put(d.bits[i]));
-        const more = plusLink('+ Bit changed in this bore', () => choose('bit', '', [d.bits.at(-1).toolId], (id) => d.bits.push({ toolId: id, mm: startMm(id), atFt: '' })));
+        const more = plusLink('+ Bit changed in this bore', () => choose('bit', '', [d.bits.at(-1).toolId], (id) => d.bits.push({ toolId: id, mm: sizeAt(id, d.bits.length), atFt: '' })));
         const canMore = first.toolId && total - startFt() > 1 && d.bits.length < 8;
         if (d.bits.length < 2) {
             return el('section', { class: 'wk-tool is-bit' }, [
@@ -187,14 +226,17 @@ export function toolStep({ app, bill, d, limits, usage, tools, startMm, prevPoin
     function problem(kind) {
         const from = startFt();
         const bad = (v) => !(Number(v) > from && Number(v) < total);
-        if (kind === 'bit') return d.bits.slice(1).some((b) => b.toolId && bad(b.atFt)) ? `Bit changed at: type a depth between ${ft(from)} and ${ft(total)} ft.` : '';
+        if (kind === 'bit') {
+            const odd = d.bits.find(issue);
+            return d.bits.slice(1).some((b) => b.toolId && bad(b.atFt)) ? `Bit changed at: type a depth between ${ft(from)} and ${ft(total)} ft.` : odd ? `Check the size of ${title(odd.toolId, 'bit')}.` : '';
+        }
         return d.hammer2Id && bad(d.hammerChangeFt) ? `Hammer changed at: type a depth between ${ft(from)} and ${ft(total)} ft.` : '';
     }
-    const put = (b) => (id) => { if (id === b.toolId) return; b.toolId = id; b.mm = startMm(id); }; // the same one again keeps its size
+    const put = (b) => (id) => { if (id === b.toolId) return; b.toolId = id; delete b.sure; b.mm = sizeAt(id, d.bits.indexOf(b)); }; // the same one again keeps its size
 
     return {
         card: (kind) => { setTimeout(paintIcons, 0); return kind === 'bit' ? bitCard() : hammerCard(); },
-        problem, ran,
+        problem, ran, sizes, sizeAt,
         choose: (kind) => (kind === 'bit' ? choose('bit', '', [], put(d.bits[0])) : choose('hammer', '', [], (h) => { d.hammerId = h; }))
     };
 }

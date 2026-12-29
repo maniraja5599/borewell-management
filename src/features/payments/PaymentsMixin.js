@@ -727,6 +727,11 @@ export class PaymentsMixin {
                 const parts = `${this.formatINR(amt)}${disc ? ` + ${this.formatINR(disc)} discount` : ''}`;
                 line.textContent = left === 0 ? `✓ ${parts} = ${this.formatINR(pending)} · closes the bill` : `✓ ${parts} · ${this.formatINR(left)} will still be due`;
             }
+            // Owner and manager both typed the same money (29 Dec 2026): said here, never stopped.
+            const day = document.getElementById('rpmDateInput')?.value || '';
+            const same = !over && amt > 0 ? this.getBillPaymentEntries(item).find((p) => p.id !== this.rpmEditingPayId && p.date === day && Math.round(Number(p.amount) || 0) === amt) : null;
+            line.classList.toggle('is-twice', Boolean(same));
+            if (same) line.textContent = `${this.formatINR(amt)} is there already for this day (${same.mode || 'Cash'}${same.by?.name ? `, ${same.by.name}` : ''}). Save only if they paid again.`;
         }
         if (saveBtn) saveBtn.disabled = over || empty;
     }

@@ -608,12 +608,17 @@ export function compressorStatus(v) {
     return { text: `${head} · ${top.item.label} ${serviceWhen(v, top.item)}`, warn: top.state === 'over' || top.state === 'soon' };
 }
 
-/** New meter readings (Update readings). Lower than the last one = error unless force. */
+/** More than a machine can run between two readings: one digit too many (41,850 for 4,185). */
+const FAR = { km: 30000, hrs: 2000 };
+export const readingFar = (v, meter, value) => { const n = num(value); const cur = v?.[meter]; return Boolean(cur && n !== null && n - cur.now > (FAR[meter] || Infinity)); };
+
+/** New meter readings (Update readings). Lower than the last one, or far above it = error unless force. */
 export function setReading(v, meter, value, { now = new Date(), force = false } = {}) {
     const n = num(value);
     if (n === null) return { vehicle: v };
     const cur = v?.[meter];
     if (cur && n < cur.now && !force) return { error: 'lower', last: cur.now };
+    if (!force && readingFar(v, meter, n)) return { error: 'higher', last: cur.now };
     if (cur && n === cur.now) return { vehicle: v };
     return { vehicle: { ...v, [meter]: { now: n, on: localYmd(now) }, updatedAt: now.toISOString() } };
 }

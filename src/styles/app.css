@@ -14157,6 +14157,7 @@ html.signin-gate-open, html.signin-gate-open body { overflow: hidden; }
 
 .record-payment-modal .rpm-check-line { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #f6f8f7; border: 1px solid #e3e9e5; color: #334155; font-size: 0.8rem; font-weight: 700; }
 .record-payment-modal .rpm-check-line.is-close { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.record-payment-modal .rpm-check-line.is-twice { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .record-payment-modal .rpm-check-line.is-bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 .record-payment-modal .rpm-check-line[hidden], .record-payment-modal .rpm-paid-note[hidden], .record-payment-modal #rpmAddPaymentFormCard[hidden] { display: none !important; }
 .record-payment-modal #rpmSavePaymentBtn:disabled { opacity: 0.45; cursor: not-allowed; }

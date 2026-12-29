@@ -19,6 +19,7 @@ import { todayYmd } from '../workers/workersMath.js';
 import { readingsRow, serviceRow } from '../reminders/cardRows.js';
 import { makeEntry, PAID_BY, LOCAL_HOLDER, categories, inr } from '../cash/cashMath.js';
 import {
+    readingFar,
     LOCAL_RIG, EVERY_CHOICES, typeOf, servicesOf, serviceKey, serviceState, serviceWhen, servicesDue, serviceDone,
     setReading, readingsDue, lastReadOn, vehicleTitle, unitOf, makeUnit, remindDate,
     readingText, shortYmd, readingRows
@@ -249,6 +250,7 @@ export function openServiceDone(app, { vehicleId, key }) {
     };
     at.addEventListener('input', paintNext);
 
+    let sureOf = null; // a reading far above the meter that was said once
     const sheet = openSheet({ title: 'Service done', sub: `${vehicleTitle(v0, deps.readVehicles())} · ${it.label}`, ic: 'wrench' });
     sheet.body.append(...[
         el('p', { class: 'un-qsub', text: it.last ? `Last: ${fmt(it.last.at)} ${it.meter} on ${shortYmd(it.last.on, true)} · every ${fmt(it.every)} ${it.meter}` : `Every ${fmt(it.every)} ${it.meter}` }),
@@ -267,6 +269,8 @@ export function openServiceDone(app, { vehicleId, key }) {
                     const v = deps.readVehicles().find((x) => x.id === vehicleId);
                     const amt = Number(String(amount.value).replace(/[,₹\s]/g, ''));
                     if (amount.value.trim() && !(amt > 0)) { sheet.say('Enter the amount in rupees, or leave it empty.'); return; }
+                    // The meter goes up to this reading: one digit too many would stay for good.
+                    if (sureOf !== at.value && readingFar(v, it.meter, at.value)) { sureOf = at.value; sheet.say(`${at.value} ${it.meter} is far more than the meter now (${fmt(v[it.meter].now)}). Check it, or tap Save again to keep it.`); at.focus(); return; }
                     const res = serviceDone(v, key, { at: at.value, on: day.value, amount: amount.value, done: [...done], note: note.value });
                     if (res.error) { sheet.say(res.error); return; }
                     let entry = null;
@@ -320,10 +324,10 @@ export function openReadings(app, { rigId } = {}) {
                 const v = changed.get(r.v.id) || byId.get(r.v.id);
                 if (!text || !v) continue;
                 const res = setReading(v, r.m, text, { force: warned.has(key(r)) });
-                if (res.error === 'lower') {
+                if (res.error) {
                     warned.add(key(r));
                     if (rid !== g.id) { rid = g.id; render(); }
-                    sheet.say(`${vehicleTitle(v, deps.readVehicles())} ${r.m}: ${text} is less than last time (${fmt(res.last)}). Check it — tap Save again to keep it.`);
+                    sheet.say(`${vehicleTitle(v, deps.readVehicles())} ${r.m}: ${text} is ${res.error === 'lower' ? 'less' : 'far more'} than last time (${fmt(res.last)}). Check it, or tap Save again to keep it.`);
                     sheet.body.querySelector(`[data-read="${key(r)}"]`)?.focus();
                     return;
                 }

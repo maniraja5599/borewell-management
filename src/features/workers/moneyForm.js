@@ -8,7 +8,7 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { el, btn, field, input, seg, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { workerLabel, todayYmd } from './workersMath.js';
-import { PAID_BY, makeEntry, inr } from '../cash/cashMath.js';
+import { PAID_BY, askTwice, entryTitle, makeEntry, inr, twiceText } from '../cash/cashMath.js';
 import { whoGave, cashHint } from '../cash/whoGave.js';
 
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
@@ -26,6 +26,7 @@ export function moneyForm(app, w, type, { suggested = '', start = {}, existing =
     let paidBy = start.paidBy || 'cash';
     let byHand = Boolean(start.amount);
     let saved = false;
+    const twice = askTwice();
     const amount = input(`atAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '0', value: start.amount || suggested || '', 'aria-label': 'Amount in rupees' });
     const day = input(`atDay${uid}`, { type: 'date', value: start.date || todayYmd(), max: todayYmd() });
     const note = input(`atNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: start.note || '' });
@@ -39,6 +40,8 @@ export function moneyForm(app, w, type, { suggested = '', start = {}, existing =
             if (saved) return; // two quick taps = one entry
             const res = makeEntry({ type, workerId: w.id, workerName: workerLabel(w), amount: amount.value, date: day.value, paidBy, note: note.value, rigId: w.rigId || null }, { me: who.who(), existing });
             if (res.error) { err.hidden = false; err.textContent = res.error; return; }
+            const hit = twice(readCash(), res.entry);
+            if (hit) { err.hidden = false; err.textContent = twiceText(hit, entryTitle(hit), who.who()); return; }
             if (!save(app, STORAGE_KEYS.cash, [res.entry, ...readCash().filter((x) => x.id !== res.entry.id)])) return; // storage full: the app says so
             saved = true;
             onSaved?.(res.entry, `${type === 'advance' ? 'Advance' : 'Wages'} ${inr(res.entry.amount)} to ${w.name} saved.`);

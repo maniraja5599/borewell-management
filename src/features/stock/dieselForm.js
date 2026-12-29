@@ -16,12 +16,12 @@ import { compSlot } from '../../ui/compressorArt.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { wasOnRig } from '../../cloud/moved.js';
-import { makeEntry, PAID_BY, LOCAL_HOLDER } from '../cash/cashMath.js';
+import { askTwice, entryTitle, makeEntry, twiceText, PAID_BY, LOCAL_HOLDER } from '../cash/cashMath.js';
 import { bunksNow } from '../dealers/dealerStore.js';
 import { readVehicles, unitRigs, openVehicleEditor } from '../units/unitsUI.js';
 import { typeOf } from '../units/unitMath.js';
 import { tankRates } from './dieselRate.js';
-import { fillable, tankLevel, tankRoom, boresOf, dieselBill, dieselFollow, sameBill } from './dieselMath.js';
+import { fillable, tankLevel, tankRoom, boresOf, dieselBill, dieselFollow, rateFar, sameBill } from './dieselMath.js';
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const rs2 = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -88,6 +88,7 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     let fromVeh = v.source === 'vehicle' ? (v.bunk || '') : ''; // "From a vehicle": which one (no cost)
     let sure = false; // "Litres are right, save anyway"
     const lastRate = readCash().find((e) => e?.type === 'diesel' && Number(e.rate) > 0)?.rate || '';
+    const twice = askTwice();
     const uid = existing ? existing.id.slice(-6) : 'n';
     const litIn = input(`dfLit${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.5', placeholder: 'e.g. 100', value: v.litres ?? '' });
     const rateIn = input(`dfRate${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: 'e.g. 94.50', value: old ? (v.rate ?? '') : String(start?.rate || lastRate) });
@@ -159,6 +160,9 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         }
         kids.push(el('div', { class: 'sh-total-m' }, [el('b', { text: 'You pay' }), el('strong', { text: r > 0 && l > 0 ? inr(b.pay) : source === 'vehicle' ? 'No cost' : '₹0' })]));
         if (d > 0 && r > 0 && l > 0) kids.push(el('small', { class: 'df-per', text: `Works out to ${rs2(b.perL)} per litre · ${paidBy === 'later' ? 'to pay the bunk, in Dealers' : 'this goes to Expenses'}` }));
+        // ₹950 for ₹95: said here as on the Add expense page.
+        const far = !old && l > 0 ? rateFar(r, Number(lastRate)) : 0;
+        if (far) kids.push(el('small', { class: 'df-per df-far', text: `${rs2(Math.abs(far))} ${far > 0 ? 'more' : 'less'} for a litre than last time. Is it right?` }));
         totalBox.replaceChildren(...kids);
         saveBtn.disabled = blocked;
         saveBtn.querySelector('span:last-child')?.replaceChildren(document.createTextNode(r > 0 && l > 0 ? `${existing ? 'Save' : 'Save diesel'} · ${inr(b.pay)}` : (existing ? 'Save' : 'Save diesel')));
@@ -227,6 +231,8 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         }, { existing, me: currentUser() || LOCAL_HOLDER });
         if (res.error) { say?.(res.error); return; }
         const cur = readCash();
+        const hit = twice(cur, res.entry);
+        if (hit) { say?.(twiceText(hit, entryTitle(hit), currentUser() || LOCAL_HOLDER)); return; }
         const next = cur.some((x) => x.id === res.entry.id) ? cur.map((x) => (x.id === res.entry.id ? res.entry : x)) : [res.entry, ...cur];
         if (!save(app, next)) return;
         window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));

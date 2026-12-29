@@ -19,7 +19,7 @@ import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { dieselEditor } from '../stock/dieselForm.js';
 import { openStaffMoneyPick } from '../workers/staffMoneyPick.js';
-import { entryTitle, inr, makeEntry } from './cashMath.js';
+import { askTwice, entryTitle, inr, makeEntry, twiceText } from './cashMath.js';
 import { dieselPart, runNumber } from './expenseDiesel.js';
 import { sameAsBefore, topNames } from './expenseNames.js';
 import { cashChanged, expensePlaces, loadLearned, LOCAL, me, namePic, readCash, readNames, rigIdOf, saveCash, starters, upsertCash } from './expenseStore.js';
@@ -134,6 +134,7 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
         amt.run = (amt.run || 0) + 1; // a number still running stops
         if (dz.on) dz.later(); else paint();
     }
+    const twice = askTwice();
     function clear() { dz.close(); digits = ''; typedAmt = false; pick = null; fixing = null; paidBy = 'cash'; noteIn.value = ''; }
     function savedNow(e) {
         last = e;
@@ -149,14 +150,22 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
         const cat = names.find((c) => c.key === n.key) || n;
         const res = makeEntry({ type: 'expense', category: cat.key, amount: x.amount || amount(), paidBy: x.paidBy || paidBy, date: dateIn.value || today, note: noteIn.value, rigId: rigIdOf(place) }, { existing: fixing, me: me(), cats: [cat] });
         if (res.error) { sheet.say(res.error); return; }
+        if (isTwice(res.entry)) return;
         if (!upsertCash(app, res.entry)) { sheet.say('Could not save. Try again.'); return; }
         savedNow(res.entry);
+    }
+    /** The same thing, amount, day and rig is there already: said once, the next Save goes through. */
+    function isTwice(e) {
+        const hit = twice(readCash(), e);
+        if (hit) sheet.say(twiceText(hit, entryTitle(hit), me()));
+        return Boolean(hit);
     }
     function saveDiesel() {
         if (Date.now() < quietTill) return;
         dz.settle();
         const res = makeEntry({ ...dz.values(), type: 'diesel', total: amount(), paidBy, date: dateIn.value || today, note: noteIn.value, rigId: rigIdOf(place) }, { existing: fixing, me: me() });
         if (res.error) { sheet.say(res.error); return; }
+        if (isTwice(res.entry)) return;
         if (!upsertCash(app, res.entry)) { sheet.say('Could not save. Try again.'); return; }
         dieselChanged();
         inTank = dz.inTank();

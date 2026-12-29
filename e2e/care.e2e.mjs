@@ -101,7 +101,7 @@ await step('C4 Bits page: no "Sharpened" (owner 19 Dec 2026); Work details start
     await app(() => document.querySelector('.tt-sheet .wk-op.is-on').click()); await wait(200);
     await go('bit');
     const mm = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('input[aria-label="Bit size in mm"]')?.value);
-    check('C4c bit page: bit KB-1023 starts at 161 mm (its last point)', mm === '161', mm);
+    check('C4c bit page: bit KB-1023 starts at 160.5 mm (0.5 mm less than its last point, 161)', mm === '160.5', mm);
     await closeAll();
     await app(() => window.boreBillApp.closeBillDetailModal?.());
 });

@@ -4,9 +4,10 @@
 // 15 Dec 2026 (S1): shorter chips on one line — ☁ 6:42 pm · 🎁 106 days free · 🚜 2 rigs.
 // The big "Your plan" card left the Menu (owner: confusing); the Plan chip opens My plan (planPage.js),
 // and the Menu shows the card again only when a rig needs renewal (menuTiles.js).
-import { getAccess, onAccessChange, hasRigs, isOwnerOrLocal } from '../../cloud/access.js';
+import { getAccess, joinedDay, onAccessChange, hasRigs, isOwnerOrLocal } from '../../cloud/access.js';
 import { isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
 import { planSummary } from '../team/rigPlan.js';
+import { shortDate } from '../tools/toolsMath.js';
 import { readVehicles } from '../units/unitsUI.js';
 import { invitePartner } from '../onboarding/playInvite.js';
 import { svg3d, slot3d } from '../../ui/icons3d.js';
@@ -65,10 +66,11 @@ export function initProfileHero(app) {
             : el('span', { class: 'acc-hero-logo is-text', text: initials(name) });
         const town = townOf(b.address);
         const sub = [a ? ROLE[a.role] || a.role : null, town].filter(Boolean).join(' · ');
+        const joined = joinedDay(); // the day they joined, small (owner, 29 Dec 2026)
         const edit = isOwnerOrLocal() && app.switchSettingsView
             ? el('button', { type: 'button', class: 'acc-hero-edit', 'aria-label': 'Edit company profile', title: 'Company profile', onclick: () => app.switchSettingsView('set-view-company') }, [icon('pencil')])
             : null;
-        hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null]), ...(edit ? [edit] : [])); // staff have no edit button: no "null" text
+        hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null, joined ? el('small', { class: 'acc-hero-on', text: `Joined ${shortDate(joined)}` }) : null]), ...(edit ? [edit] : [])); // staff have no edit button: no "null" text
 
         const kids = [];
         if (isEarlyAccess()) {

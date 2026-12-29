@@ -233,7 +233,7 @@ export function workReport({ bills = [], workers = [], tools = [], onRig = () =>
         boxes: [['Diesel, about', `${diesel.toLocaleString('en-IN')} L`]],
         cols: [col('Date', 10, 'date'), col('Bill no.', 10), col('Customer', 18), col('Place', 19), ...(rigName ? [col('Rig', 11)] : []), col('Work', 9), col('Feet drilled', 8, 'num'), col('Hours', 7, 'num'), col('Feet per hour', 8, 'num'), col('Diesel, about (L)', 9, 'num'), col('Operator', 14), col('Bit', 14), col('Water (inch)', 8, 'num', true), col('Note', 24, 'text', true)],
         rows: list.map(({ b, sp, hours: h, diesel: d }) => [billDay(b), b.billNo || '', cust(b), place(b), ...(rigName ? [rigName(b)] : []), kind(b.snapshot), Math.round(sp.newFt), h, h ? sp.perHr || 0 : 0, d,
-            name.get(b.work?.operatorId) || '', (b.work?.bits || []).map((x) => tool.get(x?.toolId)).filter(Boolean).join(', '), num(b.work?.waterIn), b.work?.note || '']),
+            [b.work?.operatorId, b.work?.operator2Id].map((x) => name.get(x)).filter(Boolean).join(', '), (b.work?.bits || []).map((x) => tool.get(x?.toolId)).filter(Boolean).join(', '), num(b.work?.waterIn), b.work?.note || '']),
         foot: ['Total', '', '', '', ...(rigName ? [''] : []), '', feet, hours, hours ? Math.round(sum(list.filter((x) => x.hours), (x) => x.sp.newFt) / hours) : 0, diesel, '', '', '', ''],
         note: `Diesel is worked out from the hours, not measured.${list.some((x) => x.b.snapshot?.drillingType === 'repair') ? ' A re-bore counts its new feet only.' : ''}${missing ? ` ${missing} bill${missing === 1 ? ' has' : 's have'} no work details yet.` : ''}`
     };

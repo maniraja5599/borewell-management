@@ -53,10 +53,12 @@ export function sortTools(list, kind, { mmOf, ran }) {
 }
 
 /**
- * pickTool(app, { kind, value, list(), mmOf(t), ran(id), limits, rigId, canChange, onPick(id), onGone(tool, how) })
+ * pickTool(app, { kind, value, list(), mmOf(t), wasOf(t), ran(id), limits, rigId, canChange, onPick(id), onGone(tool, how) })
+ * mmOf = the size it goes in with now, wasOf = at its bore before (null = the same). A bit not picked in this bore is
+ * taken out with the size it had last, not 0.5 mm less.
  * list() is read again after something was taken out.
  */
-export function pickTool(app, { kind, value = '', list, mmOf, ran, limits, rigId = null, canChange = false, onPick, onGone }) {
+export function pickTool(app, { kind, value = '', list, mmOf, wasOf = () => null, ran, limits, rigId = null, canChange = false, onPick, onGone }) {
     const bit = kind === 'bit';
     const sheet = openSheet({ title: bit ? 'Which bit?' : 'Which hammer?', sub: bit ? 'Biggest size first' : 'Picked once, it stays for the next bores', ic: bit ? 'drill' : 'hammer' });
     sheet.body.closest('.tt-sheet')?.classList.add('is-tp');
@@ -64,17 +66,18 @@ export function pickTool(app, { kind, value = '', list, mmOf, ran, limits, rigId
     const row = (t) => {
         const name = chipName(t);
         const mm = bit ? mmOf(t) : null;
+        const was = bit ? wasOf(t) : null;
         const run = ran(t.id);
         return el('div', { class: `tp-row${t.id === value ? ' is-on' : ''}` }, [
             el('button', { type: 'button', class: 'tp-main', 'aria-pressed': String(t.id === value), onclick: () => pick(t.id) }, [
                 pic(kind, 40),
                 el('span', { class: 'tp-tx' }, [
                     el('strong', { text: name }),
-                    el('small', { text: bit ? `${mm ?? '?'} mm · ${run > 0 ? `${ft(run)} ft run` : 'new'}` : hammerText(run, t, limits) }),
+                    el('small', { text: bit ? `${mm ?? '?'} mm${was !== null ? `, was ${was}` : ''} · ${run > 0 ? `${ft(run)} ft run` : 'new'}` : hammerText(run, t, limits) }),
                     bit ? bitBar(mm, t, limits) : hammerBar(run, t, limits)
                 ])
             ]),
-            canChange ? el('button', { type: 'button', class: 'tp-bin', 'aria-label': `Take out ${name}`, onclick: () => takeOut(app, t, { run, mm, onDone: (how) => { onGone?.(t, how); paint(); } }) }, [icon('trash-2')]) : null
+            canChange ? el('button', { type: 'button', class: 'tp-bin', 'aria-label': `Take out ${name}`, onclick: () => takeOut(app, t, { run, mm: t.id === value ? mm : was ?? mm, onDone: (how) => { onGone?.(t, how); paint(); } }) }, [icon('trash-2')]) : null
         ]);
     };
     function paint() {

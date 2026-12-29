@@ -214,7 +214,7 @@ export function businessPages(ui) {
             const st = { rig: '', month: '', ...opt };
             box.replaceChildren(await pickers(st, () => load()));
             const load = pager(box, (offset) => rpc('drillrig_admin_work', { p_company: id, p_rig: st.rig || null, p_month: st.month || null, p_limit: 30, p_offset: offset }),
-                (x, r) => { const w = x.work || {}; const who = r.names?.workers?.[w.operatorId]; const bit = (w.bits || [])[0]; return rowItem({ mono: 'drill', title: `${x.bill_no || 'No number'} · ${x.customer || 'Direct bill'}`,
+                (x, r) => { const w = x.work || {}; const who = [w.operatorId, w.operator2Id].map((k) => r.names?.workers?.[k]).filter(Boolean).join(' and '); const bit = (w.bits || [])[0]; return rowItem({ mono: 'drill', title: `${x.bill_no || 'No number'} · ${x.customer || 'Direct bill'}`,
                     sub: [x.day ? day(x.day) : '', ft(x.depth), x.hours !== null ? hrs(x.hours) : ''].filter(Boolean).join(' · '), meta: [who, bit?.toolId ? toolText(r.names?.tools?.[bit.toolId]) : '', x.rig].filter(Boolean).join(' · '),
                     side: [Number(x.hours) > 0 && Number(x.new_ft) > 0 ? h('strong', { text: `${num(Math.round(x.new_ft / x.hours))} ft/hr` }) : null], onOpen: () => openBill(id, x.id) }); },
                 (r) => [h('div', { class: 'card' }, h('div', { class: 't4 in' }, [[num(r.total), 'Bores'], [num(Math.round(r.feet)), 'Feet'], [num(Math.round(r.hours)), 'Hours'], [r.speed ? num(r.speed) : '—', 'Ft an hour']].map(([n, l]) => h('div', {}, [h('b', { text: n }), h('small', { text: l })])))),

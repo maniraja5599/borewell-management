@@ -24,6 +24,7 @@ import { dialMobile, mobileHelp } from '../../core/phone.js';
 import { rigNames } from '../../ui/rigPick.js';
 import { paymentEditSettings, PAYMENT_EDIT_HOUR_CHOICES } from '../payments/paymentEditRules.js';
 import { openStaff } from '../workers/staffPage.js';
+import { shortDate } from '../tools/toolsMath.js';
 
 const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', office: 'Office staff', viewer: 'View only', driver: 'Manager' };
 /** What the owner can tick for office staff (server: drillrig.clean_perms, migration 0014). */
@@ -523,7 +524,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
         const name = `${m.name || m.email || 'Staff'}${m.is_me ? ' (you)' : ''}`;
         const contact = m.phone ? showPhone(m.phone) : m.email || '';
         const onRigs = (m.role === 'manager' || m.role === 'driver') ? rigNamesOf(m.rig_ids) : m.role === 'viewer' ? openedText(m.seen_at) : '';
-        const subText = [m.is_creator ? 'Started the company' : '', onRigs, contact].filter(Boolean).join(' · ');
+        const subText = [m.is_creator ? 'Started the company' : '', onRigs, contact, shortDate(m.joined) && `Joined ${shortDate(m.joined)}`].filter(Boolean).join(' · ');
         const pill = pillOf(ROLE_LABEL[m.role] || m.role, `is-${m.role}`);
         // You cannot change yourself here, and nobody else can change the person who started the company.
         if (m.is_me || m.is_creator) return item({ cls: 'is-wrap2', avatar: avatarOf(m.name || m.email, `is-r-${m.role}`), title: name, subText, pill });

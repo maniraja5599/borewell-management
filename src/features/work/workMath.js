@@ -1,11 +1,11 @@
 // Work details of one bore point (a Final Bill), kept on the bill as `bill.work` — OUTSIDE the
 // snapshot, so it never reaches the customer's bill, PDF, image or WhatsApp text.
 //
-//   operatorId, operator2Id   who drilled (workers list); a second operator is rare
+//   operatorId, operator2Id   who drilled (workers list); two when both drilled this bore
 //   compStart, compEnd        compressor hour meter (one meter for engine + compressor)
 //   obFeet, obHammerId        9″ OB section = the bill's 7″ casing feet; any hammer of the rig
 //   hammerId                  6.5″ section hammer; rare change: hammerChangeFt + hammer2Id
-//   bits: [{ toolId, mm, atFt }]  6.5″ bits in order; mm measured before use (0.5 mm steps);
+//   bits: [{ toolId, mm, atFt }]  6.5″ bits in order; mm measured before use (0.5 mm steps, never more than before);
 //                             atFt = depth where this bit went in (the first one starts the section)
 //   waterIn, note             water yield (inches), remark
 //
@@ -33,8 +33,8 @@ export function cleanWork(w) {
         .slice(0, 8);
     const out = {
         v: 1,
-        operatorId: id(w.operatorId),
-        operator2Id: id(w.operator2Id),
+        operatorId: id(w.operatorId) || id(w.operator2Id),
+        operator2Id: id(w.operatorId) && w.operator2Id !== w.operatorId ? id(w.operator2Id) : null,
         compStart: num(w.compStart),
         compEnd: num(w.compEnd),
         obFeet: num(w.obFeet),
@@ -47,7 +47,7 @@ export function cleanWork(w) {
         note: String(w.note || '').trim().slice(0, 200)
     };
     // Team on the bore (owner 20 Dec 2026): the others who worked. (Their attendance is marked in Staff.)
-    const helpers = [...new Set((Array.isArray(w.helperIds) ? w.helperIds : []).map(id).filter((x) => x && x !== out.operatorId))].slice(0, 20);
+    const helpers = [...new Set((Array.isArray(w.helperIds) ? w.helperIds : []).map(id).filter((x) => x && x !== out.operatorId && x !== out.operator2Id))].slice(0, 20);
     if (helpers.length) out.helperIds = helpers;
     const empty = !out.operatorId && !out.operator2Id && out.compEnd === null && !out.obHammerId && !out.hammerId
         && !bits.length && out.waterIn === null && !out.note && !helpers.length;
@@ -107,6 +107,8 @@ export function boreSegments(bill) {
 }
 
 const billDay = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
+/** Bores in order: the day, then when the bill was made. */
+const boreKey = (b) => `${billDay(b)} ${b?.createdAt || ''}`;
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
 /** Work of our own rig. A bill given to a hired rig later keeps its old work details, but they count nowhere. */
 const ownWork = (b) => Boolean(b?.work) && !isHired(b);
@@ -144,6 +146,54 @@ export function lastMm(tool, usage, sees = seesRig) {
     const sh = (tool?.sharpens || []).filter((x) => x && num(x.mmAfter) !== null).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     if (sh && (!used || String(sh.date) >= String(used.day))) return num(sh.mmAfter);
     return used ? used.mm : (num(tool?.newMm) ?? null);
+}
+
+/** How much smaller a bit is after a bore (owner, 29 Dec 2026): what the next bore starts with, changed by hand when measured. */
+export const WEAR_MM = 0.5;
+/**
+ * A bit only gets smaller (owner, 29 Dec 2026): its size just before this bore and just after it.
+ *   before  { mm, day, billNo, kind, ran }  kind: 'bore' its bore before, 'size' measured since, 'away' a rig this phone
+ *           cannot see, 'new' its new size. ran = it drilled there. null = not known
+ *   after   { mm, day, billNo }  its next bore (this one was typed in late, or is changed later), or null
+ *   top     the biggest it can be now, null = no limit. Repaired by the dealer since then: up to its new size.
+ */
+export function bitAround(bills, tool, bill, sees = seesRig) {
+    const day = billDay(bill);
+    const mine = boreKey(bill);
+    const newMm = num(tool?.newMm) || null;
+    let before = null; let after = null; let bKey = ''; let aKey = '';
+    for (const b of bills || []) {
+        if (!ownWork(b) || b.deleted || b.id === bill?.id || !isFinal(b)) continue;
+        const uses = (b.work.bits || []).filter((x) => x?.toolId === tool?.id && num(x.mm) !== null);
+        if (!uses.length) continue;
+        const k = boreKey(b);
+        if (k <= mine) {
+            if (before && k < bKey) continue;
+            bKey = k;
+            before = { mm: num(uses.at(-1).mm), day: billDay(b), billNo: b.billNo, kind: 'bore', ran: boreSegments(b).some((s) => s.toolId === tool.id && s.to > s.from) };
+        } else if (!after || k < aKey) { aKey = k; after = { mm: num(uses[0].mm), day: billDay(b), billNo: b.billNo }; }
+    }
+    for (const a of unseen(tool, sees)) if (num(a.mm) !== null && String(a.day) <= day && (!before || String(a.day) > before.day)) before = { mm: num(a.mm), day: a.day, billNo: null, kind: 'away', ran: true };
+    const noted = (tool?.sharpens || []).filter((x) => x && num(x.mmAfter) !== null && String(x.date) <= day && (!before || String(x.date) >= before.day)).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
+    if (noted) before = { mm: num(noted.mmAfter), day: noted.date, billNo: null, kind: 'size', ran: false };
+    if (!before && newMm) before = { mm: newMm, day: tool.purchasedOn || '', billNo: null, kind: 'new', ran: false };
+    const repaired = (from, to) => (tool?.dealerLog || []).some((x) => x?.result === 'repaired' && x.resultOn >= from && x.resultOn <= to);
+    if (after && repaired(day, after.day)) after = null;
+    const top = !before ? null : before.kind !== 'new' && repaired(before.day, day) ? (newMm === null ? null : Math.max(newMm, before.mm)) : before.mm;
+    return { before, after, top };
+}
+/** The size a bit starts this bore with: 0.5 mm less than at the bore before (the same when it drilled nothing there). null = not known. */
+export function nextMm({ before, after } = {}) {
+    if (!before) return after ? after.mm : null;
+    const mm = before.ran ? before.mm - WEAR_MM : before.mm;
+    return after && mm < after.mm ? Math.min(before.mm, after.mm) : mm;
+}
+/** A size that cannot be right: { kind: 'more' | 'less', than: before | after } or null. */
+export function mmIssue(mm, { before, after, top } = {}) {
+    const m = halfMm(mm);
+    if (m === null) return null;
+    if (top !== null && top !== undefined && m > top) return { kind: 'more', than: before };
+    return after && m < after.mm ? { kind: 'less', than: after } : null;
 }
 
 /**
@@ -261,9 +311,9 @@ export function boreSpeed(work, snap) {
  * Feet per hour as a colour (owner, 25 Dec 2026): 80 and more is good, under 80 slow, under 60 very slow.
  * '' = nothing to judge (no hours, no new drilling, or a reading that cannot be right).
  */
-export const SPEED = { good: 80, slow: 60 };
+export const SPEED = { good: 80, slow: 60, most: 400 }; // most: no rig drills faster, so the reading is wrong
 export function speedTone({ hours, perHr } = {}) {
-    if (!(hours > 0) || hours > 24 || !(perHr > 0)) return '';
+    if (!(hours > 0) || hours > 24 || !(perHr > 0) || perHr > SPEED.most) return '';
     return perHr >= SPEED.good ? 'good' : perHr >= SPEED.slow ? 'slow' : 'low';
 }
 
@@ -288,6 +338,19 @@ export function closeBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}
     return best ? { value: best.value, day: best.day } : null;
 }
 
+/** The hour meter close of the rig's next bore: { value, billNo } or null. An older bore typed in late cannot end after it. */
+export function closeAfter(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
+    const mine = boreKey(bill);
+    const rig = rigOf(bill);
+    let best = null;
+    for (const b of bills || []) {
+        if (!ownWork(b) || b.id === bill?.id || b.deleted || num(b.work.compEnd) === null || rigOf(b) !== rig) continue;
+        const k = boreKey(b);
+        if (k > mine && (!best || k < best.key)) best = { key: k, value: Number(b.work.compEnd), billNo: b.billNo };
+    }
+    return best ? { value: best.value, billNo: best.billNo } : null;
+}
+
 /** The latest work details on the rig before this bill (to tick the same operator / bit / hammer). */
 export function lastWorkBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
     const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
@@ -305,15 +368,16 @@ export function lastWorkBefore(bills, bill, { rigOf = (b) => b.rigId || null } =
 
 /**
  * Operators take turns (owner, 23 Dec 2026): who drills this bore? The one who came after the last operator
- * the time before (A, B, A, B → A; A, B, C, A, B, C → A), else the other one who drilled last, else another
- * operator of the rig. ids = the operators here now. One operator only: him again.
+ * the time before (A, B, A, B → A; A, B, C, A, B, C → A), else the one who has waited longest, else another
+ * operator of the rig. ids = the operators here now. One operator only: them again. A bore two of them drilled
+ * (owner, 29 Dec 2026) is a turn of the first and then of the second.
  */
 export function nextOperator(bills, bill, ids, { rigOf = (b) => b.rigId || null } = {}) {
     const keyOf = (b) => `${billDay(b)} ${b.createdAt || ''}`;
     const mine = keyOf(bill);
     const rig = rigOf(bill);
     const turns = (bills || []).filter((b) => ownWork(b) && b.id !== bill?.id && !b.deleted && b.work.operatorId && rigOf(b) === rig && keyOf(b) <= mine)
-        .sort((a, b) => keyOf(b).localeCompare(keyOf(a))).map((b) => b.work.operatorId); // newest first
+        .sort((a, b) => keyOf(b).localeCompare(keyOf(a))).flatMap((b) => [b.work.operator2Id, b.work.operatorId].filter(Boolean)); // newest first
     const last = turns[0];
     if (!last) return ids[0] || null;
     const here = (x) => x !== last && ids.includes(x);
@@ -322,7 +386,8 @@ export function nextOperator(bills, bill, ids, { rigOf = (b) => b.rigId || null 
         if (turns[i] !== last) { away = true; continue; }
         if (away && here(turns[i - 1])) return turns[i - 1];
     }
-    return turns.find(here) || ids.find(here) || (ids.includes(last) ? last : ids[0]) || null;
+    // The first round: the one whose own last bore is the longest ago.
+    return [...new Set(turns)].reverse().find(here) || ids.find(here) || (ids.includes(last) ? last : ids[0]) || null;
 }
 
 /**
@@ -348,7 +413,7 @@ export const workDay = (b) => billDay(b);
 /**
  * What each operator drilled (owner, 25 Dec 2026): Map id → { bores, feet, hours, perHr, days, ids }. feet = new drilling;
  * perHr = the feet of bores with the hour meter over their hours, null without any. month 'YYYY-MM', '' = all.
- * A second operator (old bills only) gets the bore too.
+ * Two operators on a bore: each gets the bore.
  */
 export function operatorStats(bills, { month = '', exceptId = null } = {}) {
     const out = new Map();

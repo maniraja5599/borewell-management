@@ -33,7 +33,7 @@ await app(() => {
 await step('the page', async () => {
     await open('new1');
     const t = await top();
-    check('P1 last bit and hammer are picked: one row each', /Bit KB-1023, 163\.5 mm Same bit as last time Change/.test(t) && /Hammer 6\.5″ Mission Same hammer as last time Change|Hammer Mission Same hammer as last time Change/.test(t), t);
+    check('P1 last bit and hammer are picked: one row each', /Bit KB-1023, 163 mm Same bit, 0\.5 mm less than last time Change/.test(t) && /Hammer 6\.5″ Mission Same hammer as last time Change|Hammer Mission Same hammer as last time Change/.test(t), t);
     check('P2 one Save, no "Same bit?" question', /Save without the hour meter/.test(t) && !/Yes, save|Changed bit or hammer/.test(t));
     await widths('page');
     await go('hammer'); const h = await top();
@@ -41,13 +41,13 @@ await step('the page', async () => {
     await widths('hammer'); await ok(); await go('bit'); const b = await top();
     check('P1c the bit alone, feet with this bore', /KB-1023 6,740 ft run Change/.test(b) && !/Mission/.test(b), b);
     await widths('bit');
-    await tap(/Minus 0\.5/); check('P3 what changed since the last bore', /Last bore \(#SM-5\) 163\.5 mm, 0\.5 mm less now/.test(await top()), await top());
+    check('P3 0.5 mm less by itself, and what it was at the last bore', /Last bore \(#SM-5\): 163\.5 mm, 0\.5 mm less now/.test(await top()), await top());
 });
 await step('Which bit?', async () => {
     await tap(/Change the bit/);
     const r = await app(() => [...document.querySelectorAll('.tp-row')].map((x) => ({ n: x.querySelector('strong').textContent, s: x.querySelector('small').textContent, bar: x.querySelector('.tp-bar').className, w: x.querySelector('.tp-bar i').style.width, ends: [...x.querySelectorAll('.tp-mmbar small')].map((y) => y.textContent).join('-') })));
     check('B1 biggest size first', r.map((x) => x.n).join() === 'KB-1040,KB-1031,KB-1023,KB-1021,KB-1019', r);
-    check('B2 small bar 165 to 158: new empty, 158 full and red', r[1].ends === '165-158' && r[1].w === '0%' && r[1].s === '165 mm · new' && r[4].w === '100%' && /is-over/.test(r[4].bar) && /is-ok/.test(r[3].bar), r);
+    check('B2 small bar 165 to 158: new empty, 158 full and red', r[1].ends === '165-158' && r[1].w === '0%' && r[1].s === '165 mm · new' && r[2].s === '163 mm, was 163.5 · 6,740 ft run' && r[3].s === '160 mm, was 160.5 · 1,480 ft run' && r[4].w === '100%' && /is-over/.test(r[4].bar) && /is-warn/.test(r[3].bar) && /is-ok/.test(r[2].bar), r);
     await widths('whichbit');
 });
 await step('the bin', async () => {

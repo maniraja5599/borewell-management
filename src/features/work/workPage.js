@@ -3,9 +3,11 @@
 // One page, ready to save (owner pick, canvas "Work details after a bore", 25 Dec 2026; before that 3 steps):
 //   Hour meter now   the only thing to type. "It was 4,182.5 before this bore" = the last close (locked for managers);
 //                    hours and ft/hr of NEW drilling; the compressor's service warnings right here.
-//   Operator         one operator, nobody else (the feet and ft/hr are theirs, owner 25 Dec 2026). The other workers and
-//                    attendance are not asked here: Staff > Mark today. Bills saved before that keep their helpers.
-//   Bit, Hammer      the ones used last on this rig (toolStep.js). Each its own row and its own page.
+//   Operator         the one whose turn it is (nextOperator): the other one after every bore; both, or somebody else, with
+//                    Change (owner, 29 Dec 2026). The other workers and attendance are not asked here: Staff > Mark today.
+//                    Bills saved before 25 Dec 2026 keep their helpers.
+//   Bit, Hammer      the ones used last on this rig (toolStep.js). Each its own row and its own page. A bit starts 0.5 mm
+//                    smaller than at its last bore and never bigger.
 //                    Change opens that one page (team = the operator / bit / hammer); a tap on an operator, or Done, comes back here.
 //   Saved            this bore in numbers, faster or slower than usual, "Needs attention", Make the new bill.
 // Opens from the "Bill saved" screen, the saved bill's pop-up, Work log and the New Bill gate.
@@ -27,8 +29,8 @@ import { readTools, billOfTool } from '../tools/toolsUI.js';
 import { chipName } from '../tools/toolPick.js';
 import { toolStep } from './toolStep.js';
 import { toolFeet } from '../tools/toolLife.js';
-import { shortDate, toolLimits, NEW_BIT_MM } from '../tools/toolsMath.js';
-import { cleanWork, checkWork, boreSpeed, speedTone, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, lastMm, avgSpeed, operatorStats, meterText, boresLeft, toolPoints } from './workMath.js';
+import { shortDate, toolLimits } from '../tools/toolsMath.js';
+import { cleanWork, checkWork, boreSpeed, speedTone, SPEED, closeAfter, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, avgSpeed, operatorStats, meterText, boresLeft, toolPoints } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
 import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
 import { wasOnRig } from '../../cloud/moved.js';
@@ -65,14 +67,20 @@ export const canEditWork = (app, bill) => isOwnerOrLocal() || (canWork() && (!bi
 /** A hired rig's bore has no work details of ours (core/hired.js). */
 export const takesWork = (bill) => !!bill && !bill.deleted && isFinal(bill) && !isHired(bill);
 
+/** The operators of a bore, one or two of them. */
+const opsOf = (work, workers = readWorkers()) => [work?.operatorId, work?.operator2Id].map((id) => id && workers.find((w) => w.id === id)).filter(Boolean);
+const and = (list) => list.map((w) => w.name).join(' and ');
+
+const hrs = (h) => `${n1(h)} ${Number(h) === 1 ? 'hr' : 'hrs'}`;
+
 /** "Kumar · 6.5 hrs · 100 ft/hr · KB-1023" for rows and the saved bill. */
 export function workLine(work, snap, workers = readWorkers(), tools = readTools()) {
     if (!work) return '';
     const parts = [];
-    const op = workers.find((w) => w.id === work.operatorId);
-    if (op) parts.push(op.name);
+    const ops = opsOf(work, workers);
+    if (ops.length) parts.push(and(ops));
     const sp = boreSpeed(work, snap);
-    if (sp.hours !== null) parts.push(`${n1(sp.hours)} hrs`, `${sp.perHr} ft/hr`);
+    if (sp.hours !== null) parts.push(hrs(sp.hours), `${sp.perHr} ft/hr`);
     const bits = (work.bits || []).filter((b) => b?.toolId);
     const bit = bits[0] && tools.find((t) => t.id === bits[0].toolId);
     if (bit) parts.push(chipName(bit) + (bits.length > 1 ? ` +${bits.length - 1}` : ''));
@@ -128,44 +136,31 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     // What the page holds (strings, like the inputs).
     const d = old ? {
         compStart: old.compStart ?? '', compEnd: old.compEnd ?? '',
-        operatorId: old.operatorId || '',
+        operatorId: old.operatorId || '', operator2Id: old.operator2Id || '',
         hammerId: old.hammerId || '', hammerChangeFt: old.hammerChangeFt ?? '', hammer2Id: old.hammer2Id || '',
-        bits: (old.bits || []).length ? old.bits.map((b) => ({ ...b })) : [{ toolId: '' }],
+        bits: (old.bits || []).length ? old.bits.map((b) => ({ ...b, sure: b.mm })) // saved before: asked only when it is changed
+             : [{ toolId: '' }],
         note: old.note || ''
     } : {
         compStart: autoStart ?? '', compEnd: '',
-        operatorId: '',
+        operatorId: '', operator2Id: '',
         hammerId: keepActive(lastHammer, 'hammer') || firstOf('hammer'), hammerChangeFt: '', hammer2Id: '',
         bits: [{ toolId: keepActive(lastBit, 'bit') || firstOf('bit') }],
         note: ''
     };
-    if (!old) d.operatorId = nextOperator(app.history, bill0, staff().filter(wasHere).map((w) => w.id), { rigOf }) || '';
+    const turn = old ? '' : nextOperator(app.history, bill0, staff().filter(wasHere).map((w) => w.id), { rigOf }) || '';
+    if (!old) d.operatorId = turn;
     d.compStart = d.compStart === null || d.compStart === undefined ? '' : String(d.compStart);
     d.compEnd = d.compEnd === null || d.compEnd === undefined ? '' : String(d.compEnd);
     const startWasAuto = !old && d.compStart !== '';
+    const nextClose = closeAfter(app.history, bill0, { rigOf }); // this bore is typed in late, or changed later
     // Start is locked for managers once it has a value: the last close on this rig, or what is saved
     // (owner pick 2-A, 16 Dec 2026). Only the owner changes it. First bore on a rig: anyone types it.
     const startLocked = !isOwnerOrLocal() && (old ? (old.compStart !== null && old.compStart !== undefined && old.compStart !== '') : startWasAuto);
 
     const ro = !canEditWork(app, bill0);
     const limits = toolLimits(app.brand);
-    const usage = cachedToolUsage(app.history, app._bigListVersion || 0);
     const toolById = (id) => readTools().find((t) => t.id === id);
-    /** A bit's size to start from: what this bill had, else its last measured size, else new size / 165. */
-    const startMm = (id) => {
-        const t = toolById(id);
-        return t ? (lastMm(t, usage) ?? limits.newBitMm ?? NEW_BIT_MM['6.5']) : '';
-    };
-    /** The bit's size at its point before this bill (owner 19 Dec 2026: show the change, ask nothing). */
-    const prevPoint = (id) => {
-        const t = toolById(id);
-        if (!t) return null;
-        const m = (usage[id]?.mm || []).filter((x) => x.billNo !== bill0?.billNo && x.day <= day);
-        const last = m[m.length - 1];
-        return last ? { mm: last.mm, billNo: last.billNo } : (Number(t.newMm) > 0 ? { mm: Number(t.newMm), billNo: null } : null);
-    };
-    for (const b of d.bits) if (b.toolId && (b.mm === null || b.mm === undefined || b.mm === '')) b.mm = startMm(b.toolId);
-
     let step = ro ? 'view' : 'home'; // home | team | bit | hammer | done | view
     let startOpen = d.compStart === '' && !startLocked; // the reading before this bore is asked too
     let noteOpen = !!d.note;
@@ -210,8 +205,10 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         if (bad) res = el('p', { class: 'wk-res is-bad', text: 'Less than before this bore. Check the reading.' });
         else if (sp.hours !== null) {
             const speed = sp.newFt > 0 ? `${sp.perHr.toLocaleString('en-IN')} ft/hr` : '0 ft/hr (no new drilling)';
-            res = el('p', { class: `wk-res${sp.hours > 24 ? ' is-warn' : ''}`, 'data-speed': speedTone(sp) || null }, [el('strong', { text: `${n1(sp.hours)} hrs · ${speed}` }),
-                sp.hours > 24 ? el('small', { text: 'More than 24 hrs for one bore. Check the reading.' }) : null]);
+            const odd = nextClose && Number(d.compEnd) > nextClose.value ? `Bill #${nextClose.billNo} after this one ended at ${n1(nextClose.value)}. Check the reading.`
+                : sp.hours > 24 ? 'More than 24 hrs for one bore. Check the reading.'
+                    : sp.perHr > SPEED.most ? 'Too fast for a rig. Check the reading.' : '';
+            res = el('p', { class: `wk-res${odd ? ' is-warn' : ''}`, 'data-speed': odd ? null : speedTone(sp) || null }, [el('strong', { text: `${hrs(sp.hours)} · ${speed}` }), odd ? el('small', { text: odd }) : null]);
         } else res = sp.newFt > 0 ? null : el('p', { class: 'wk-res is-muted', text: 'No new drilling on this bill: only the hours count.' });
         meterOut.replaceChildren(...(res ? [res] : []));
         saveBtn.disabled = bad;
@@ -240,13 +237,22 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     const month = day.slice(0, 7);
     const monthWords = () => (month === todayYmd().slice(0, 7) ? 'this month' : `in ${monthName(month)}`);
     const opStats = () => operatorStats(app.history, { month, exceptId: billId });
+    const faces = (ops, cls) => (ops.length > 1 ? el('span', { class: 'op-two' }, ops.map((w) => workerAvatar(w, cls))) : workerAvatar(ops[0], cls));
+    /** Why they are the one: "Next turn, Selvam drilled the last bore". Saved before: their feet of the month. */
+    function operatorSub(ops) {
+        if (ops.length > 1) return 'Both drilled this bore';
+        const last = old ? [] : opsOf(prev);
+        if (last.length && !last.some((w) => w.id === ops[0].id)) return `${ops[0].id === turn ? 'Next turn, ' : ''}${and(last)} drilled the last bore`;
+        if (last.length === 1 && staff().length > 1) return 'Drilled the last bore too';
+        return operatorWords(opStats().get(ops[0].id), monthWords());
+    }
     function operatorRow() {
-        const w = readWorkers().find((x) => x.id === d.operatorId);
+        const ops = opsOf(d);
         return lineRow({
-            art: w ? workerAvatar(w, 'wk-av') : 'worker-operator', cls: 'is-people',
-            title: w ? w.name : 'Operator',
-            sub: w ? operatorWords(opStats().get(w.id), monthWords()) : staff().length ? 'Nobody chosen' : 'No operator on this rig yet',
-            end: change(w, 'the operator', () => go('team'))
+            art: ops.length ? faces(ops, 'wk-av') : 'worker-operator', cls: 'is-people',
+            title: ops.length ? and(ops) : 'Operator',
+            sub: ops.length ? operatorSub(ops) : staff().length ? 'Nobody chosen' : 'No operator on this rig yet',
+            end: change(ops.length, 'the operator', () => go('team'))
         });
     }
     function toolRow(kind) {
@@ -260,7 +266,9 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const low = bits.some((b) => b.mm !== null && b.mm !== '' && Number(b.mm) <= limits.bitWarnMm);
         const run = id ? step3.ran(id) : 0;
         const max = !bit && t ? (limits.hammerWarnFt[t.size || '6.5'] || limits.hammerWarnFt['6.5']) : 0;
-        const sub = !id ? `No ${kind} chosen` : bit && low ? `At your warning size (${limits.bitWarnMm} mm)` : max > 0 && run >= max ? `Past ${max.toLocaleString('en-IN')} ft` : id === (bit ? lastBit : lastHammer) ? `Same ${kind} as last time` : `${run.toLocaleString('en-IN')} ft run`;
+        const was = bit && id && id === lastBit && !old ? step3.sizes(id, 0).before : null;
+        const less = was?.kind === 'bore' && mm ? Math.round((was.mm - mm) * 2) / 2 : 0;
+        const sub = !id ? `No ${kind} chosen` : bit && low ? `At your warning size (${limits.bitWarnMm} mm)` : max > 0 && run >= max ? `Past ${max.toLocaleString('en-IN')} ft` : less > 0 ? `Same bit, ${less} mm less than last time` : id === (bit ? lastBit : lastHammer) ? `Same ${kind} as last time` : `${run.toLocaleString('en-IN')} ft run`;
         return lineRow({
             art: bit ? 'drill' : 'hammer', cls: `is-${kind}`,
             title: !id ? (bit ? 'Bit' : 'Hammer') : many > 1 ? `${many} ${kind}s in this bore` : `${/\b(bit|hammer)\b/i.test(name) ? '' : bit ? 'Bit ' : 'Hammer '}${name}${mm ? `, ${mm} mm` : ''}`,
@@ -278,36 +286,58 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     }
     const doneBtn = (onclick = () => go('home')) => btn('Done', { kind: 'pri', cls: 'tt-wide wk-ok', onclick });
 
-    // ---- the operator: a tap picks one and goes back
-    function pickOperator(id) { d.operatorId = id; go('home'); }
+    // ---- the operator: a tap picks one (or both) and goes back
+    let two = false; // more than two operators on the rig: which two drilled this bore?
+    function pickOperator(id, id2 = '') { d.operatorId = id; d.operator2Id = id2; two = false; go('home'); }
     function teamPage() {
         const ops = staff();
         // Saved before with someone who has left, is on another rig or has another job now: still shown.
-        const was = d.operatorId && !ops.some((w) => w.id === d.operatorId) && readWorkers().find((x) => x.id === d.operatorId);
-        if (was) ops.unshift(was);
+        for (const id of [d.operator2Id, d.operatorId]) {
+            const was = id && !ops.some((w) => w.id === id) && readWorkers().find((x) => x.id === id);
+            if (was) ops.unshift(was);
+        }
         const stats = opStats();
-        const opRow = (w) => {
-            const on = w.id === d.operatorId;
-            const r = lineRow({ art: workerAvatar(w, 'op-av'), title: w.name, sub: operatorWords(stats.get(w.id), monthWords()), end: el('span', { class: 'wk-radio', 'aria-hidden': 'true' }), cls: `wk-op${on ? ' is-on' : ''}`, onclick: () => pickOperator(w.id) });
-            r.setAttribute('role', 'radio'); r.setAttribute('aria-checked', String(on));
+        const picked = [d.operatorId, d.operator2Id].filter(Boolean);
+        const many = two || (picked.length > 1 && ops.length > 2);
+        const mark = (cls = '') => el('span', { class: `wk-radio${cls}`, 'aria-hidden': 'true' });
+        const row = (art, title, sub, on, onclick) => {
+            const r = lineRow({ art, title, sub, end: mark(many ? ' is-many' : ''), cls: `wk-op${on ? ' is-on' : ''}`, onclick });
+            r.setAttribute('role', many ? 'checkbox' : 'radio'); r.setAttribute('aria-checked', String(on));
             return r;
         };
-        const opBox = ops.length ? lineBox(ops.map(opRow), 'wk-ops') : null;
-        if (opBox) { opBox.setAttribute('role', 'radiogroup'); opBox.setAttribute('aria-label', 'Operator'); }
+        /** Two of them: a third tap takes the place of the one tapped first. */
+        const toggle = (id) => {
+            const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-2);
+            [d.operatorId, d.operator2Id] = [next[0] || '', next[1] || ''];
+            two = true;
+            render();
+        };
+        const rows = ops.map((w) => row(workerAvatar(w, 'op-av'), w.name, operatorWords(stats.get(w.id), monthWords()), many ? picked.includes(w.id) : picked.length === 1 && picked[0] === w.id, () => (many ? toggle(w.id) : pickOperator(w.id))));
+        if (ops.length === 2) {
+            // The one whose turn it is first: the next bore goes on from there.
+            const pair = picked[0] === ops[1].id ? [ops[1], ops[0]] : ops;
+            rows.push(row(faces(ops, 'op-av'), 'Both', `${and(ops)} drilled this bore`, picked.length > 1, () => pickOperator(pair[0].id, pair[1].id)));
+        }
+        const opBox = ops.length ? lineBox(rows, 'wk-ops') : null;
+        if (opBox) { opBox.setAttribute('role', many ? 'group' : 'radiogroup'); opBox.setAttribute('aria-label', 'Operator'); }
+        const link = (text, onclick, cls = '') => el('button', { type: 'button', class: `wk-link${cls}`, text, onclick });
         return [
-            el('h3', { class: 'wk-title', text: 'Who was the operator?' }),
-            el('p', { class: 'wk-sub', text: ops.length ? 'Tap one. The feet of this bore count for them.' : 'No operator on this rig yet.' }),
+            el('h3', { class: 'wk-title', text: many ? 'Which two drilled this bore?' : 'Who was the operator?' }),
+            el('p', { class: 'wk-sub', text: many ? 'Tap two. The feet of this bore count for both.' : ops.length ? 'Tap one. The feet of this bore count for them.' : 'No operator on this rig yet.' }),
             opBox,
-            btn('Add operator', { ic: 'plus', cls: 'tt-wide wk-addop', onclick: () => openAddStaff(app, { type: 'operator', rigId: billRigId(bill0) || null, onDone: (w) => { if (isOp(w)) pickOperator(w.id); else render(); } }) }),
-            d.operatorId ? el('button', { type: 'button', class: 'wk-link wk-noop', text: 'None of them', onclick: () => pickOperator('') }) : null
+            ops.length > 2 ? (many ? link('Only one drilled this bore', () => { two = false; d.operator2Id = ''; render(); }, ' wk-optwo') : link('Two of them drilled this bore', () => { two = true; render(); }, ' wk-optwo')) : null,
+            many ? foot([doneBtn(() => { if (picked.length === 1) sheet.say('Tap one more, or "Only one drilled this bore".'); else pickOperator(d.operatorId, d.operator2Id); })]) : null,
+            many ? null : btn('Add operator', { ic: 'plus', cls: 'tt-wide wk-addop', onclick: () => openAddStaff(app, { type: 'operator', rigId: billRigId(bill0) || null, onDone: (w) => { if (isOp(w)) pickOperator(w.id); else render(); } }) }),
+            d.operatorId && !many ? link('None of them', () => pickOperator(''), ' wk-noop') : null
         ];
     }
 
     // ---- the bit's page, the hammer's page (toolStep.js)
     const step3 = toolStep({
-        app, bill: bill0, d, limits, usage, tools, startMm, prevPoint, here: (t) => onRig(t) || then(t),
+        app, bill: bill0, d, limits, tools, here: (t) => onRig(t) || then(t),
         lastHammer: old ? '' : lastHammer, rigId: billRigId(bill0) || null, canChange: !ro && can('stock'), render: () => render()
     });
+    d.bits.forEach((b, i) => { if (b.toolId && (b.mm === null || b.mm === undefined || b.mm === '')) { b.mm = step3.sizeAt(b.toolId, i); delete b.sure; } });
     const toolPage = (kind) => [step3.card(kind), foot([doneBtn(() => { const why = step3.problem(kind); if (why) sheet.say(why); else go('home'); })])];
 
     // ---- after Save / view only
@@ -334,7 +364,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
 
     function shareText(rec) {
         const sp = boreSpeed(rec.work, rec.snapshot || {});
-        const names = [rec.work.operatorId, ...(rec.work.helperIds || [])].map((id) => readWorkers().find((w) => w.id === id)?.name).filter(Boolean);
+        const names = [rec.work.operatorId, rec.work.operator2Id, ...(rec.work.helperIds || [])].map((id) => readWorkers().find((w) => w.id === id)?.name).filter(Boolean);
         const bit = toolById((rec.work.bits || [])[0]?.toolId);
         const ham = toolById(rec.work.hammerId);
         return [`Work details #${rec.billNo || ''} · ${rec.custName || ''}`, `${Number(rec.snapshot?.totalDepth) || 0} ft${sp.hours !== null ? ` · ${n1(sp.hours)} hrs · ${sp.perHr} ft/hr` : ''}`,
@@ -355,7 +385,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
             const r = canSeeVehicles() ? rigDiesel(app, rid) : null;
             const use = r ? dieselFor(sp.hours, r) : null;
             if (sp.perHr > 0) tiles.push([`${sp.perHr.toLocaleString('en-IN')} ft`, 'per hour', speedTone(sp)]);
-            tiles.push([`${n1(sp.hours)} hrs`, 'compressor']);
+            tiles.push([hrs(sp.hours), 'compressor']);
             if (use) tiles.push([`${use.litres.toLocaleString('en-IN')} L`, `diesel, about (${n1(r.perHr)} L/hr)`, '', toComp]);
             if (use?.amount) tiles.push([`₹${use.amount.toLocaleString('en-IN')}`, 'diesel cost, about', '', toComp]);
             const avg = avgSpeed(app.history, { rig, rigOf, exceptId: rec.id });
@@ -369,8 +399,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
             const n = boresLeft(toolPoints(app.history)[bit.id], { newMm: bit.newMm, warnMm: limits.bitWarnMm });
             facts.push(['drill', `Bit ${last.mm} mm${n ? `, good for about ${n} more bore${n === 1 ? '' : 's'}` : ''}`, `A message comes at ${limits.bitWarnMm} mm`]);
         }
-        const op = w?.operatorId && readWorkers().find((x) => x.id === w.operatorId);
-        if (op) {
+        for (const op of opsOf(w)) {
             facts.push([workerAvatar(op, 'op-av'), op.name, operatorWords(operatorStats(app.history, { month }).get(op.id), monthWords()), () => openOperator(app, op.id, { month })]);
         }
         const items = w ? attention(w, comp) : [];
@@ -395,7 +424,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     function viewOnly() {
         const w = old || {};
         const sp = boreSpeed(w, snap);
-        const names = [w.operatorId, ...(w.helperIds || [])].map((id) => readWorkers().find((x) => x.id === id)?.name).filter(Boolean);
+        const names = [w.operatorId, w.operator2Id, ...(w.helperIds || [])].map((id) => readWorkers().find((x) => x.id === id)?.name).filter(Boolean);
         const bits = (w.bits || []).filter((b) => b.toolId).map((b) => { const t = toolById(b.toolId); return `${t ? chipName(t) : 'Bit'}${b.mm ? ` · ${b.mm} mm` : ''}${b.atFt ? ` (from ${b.atFt} ft)` : ''}`; });
         const hams = [w.hammerId, w.hammer2Id].filter(Boolean).map((id) => { const t = toolById(id); return t ? chipName(t) : 'Hammer'; });
         const row = (a, t, v) => el('div', { class: 'wk-att' }, [art(a, 34, 'wk-att-art', a === 'compressor' ? compColor(compressor()) : undefined), el('span', { class: 'wk-att-t' }, [el('small', { text: t }), el('strong', { text: v || '—' })])]);
@@ -428,7 +457,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const repair = s.drillingType === 'repair';
         const work = cleanWork({
             ...(old || {}),
-            operatorId: d.operatorId,
+            operatorId: d.operatorId, operator2Id: d.operator2Id,
             compStart: d.compStart, compEnd: d.compEnd,
             hammerId: d.hammerId,
             hammer2Id: d.hammer2Id,

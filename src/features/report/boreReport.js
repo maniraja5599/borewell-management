@@ -204,7 +204,7 @@ export function monthReportData(bills, month, ctx = {}) {
         const p10 = num(s.pvc10Length);
         const total = totalOf(b);
         const due = dueOf(b);
-        const op = b.work?.operatorId ? nameOf(workers, b.work.operatorId) : null;
+        const ops = [b.work?.operatorId, b.work?.operator2Id].filter(Boolean).map((id) => String(nameOf(workers, id)?.name || '').trim() || '(removed)');
         t.bores += boreCount(s); t.depth += bore.depth; t.newFt += bore.newFt;
         t.p7 += p7; t.p10 += p10;
         t.p7Amt += Math.round(num(s.pvc7Cost)); t.p10Amt += Math.round(num(s.pvc10Cost));
@@ -221,7 +221,7 @@ export function monthReportData(bills, month, ctx = {}) {
         return {
             id: b.id, day: billDay(b), billNo: String(b.billNo || ''), cust: String(b.custName || '').trim() || 'Customer',
             type: bore.repair ? 'Re-bore' : 'New', depth: bore.depth, oldDepth: bore.oldDepth,
-            p7, p10, total, due, hours: sp.hours, perHr: sp.perHr, operator: op ? String(op.name || '').trim() : (b.work?.operatorId ? '(removed)' : ''),
+            p7, p10, total, due, hours: sp.hours, perHr: sp.perHr, operator: ops.join(', '),
             noWork: !b.work
         };
     });

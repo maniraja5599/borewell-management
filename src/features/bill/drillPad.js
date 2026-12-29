@@ -132,6 +132,7 @@ export function openDrillPad(app, id) {
 
     // Casing: 1–4 pipes, this bill's rate for the pipe, the stock line.
     let stockEl = null;
+    let deepEl = null; // more casing than the bore is deep
     let pipeBtns = [];
     let rateIn = null;
     if (spec.casing) {
@@ -151,7 +152,8 @@ export function openDrillPad(app, id) {
             ]));
         }
         stockEl = el('p', { class: 'dp-stock', hidden: true });
-        parts.push(stockEl);
+        deepEl = el('p', { class: 'dp-stock is-bad', role: 'status', hidden: true });
+        parts.push(stockEl, deepEl);
     }
 
     // Rate: rate cards and slab rows (the same panel the pencil used to open).
@@ -195,6 +197,9 @@ export function openDrillPad(app, id) {
         if (spec.casing) {
             const ft = Number(digits || 0);
             pipeBtns.forEach((b, i) => b.classList.toggle('is-on', ft === (i + 1) * spec.pipeFt));
+            const deep = Number(document.getElementById('totalDepth')?.value) || 0;
+            deepEl.hidden = !(deep > 0 && ft > deep);
+            deepEl.textContent = `More than the depth (${deep.toLocaleString('en-IN')} ft). Is it right?`;
             const line = document.querySelector(`.nb-stock-line[data-casing="${{ 5: 'pvc5', 7: 'casing1', 10: 'casing2' }[spec.casing]}"]`);
             if (stockEl) {
                 stockEl.hidden = !line || line.hidden || !line.textContent;

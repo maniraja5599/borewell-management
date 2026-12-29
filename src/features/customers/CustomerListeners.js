@@ -159,6 +159,8 @@ export class CustomerListeners {
             this.rpmQuick?.clear();
             this.updateRecordPaymentDiscountHint();
         });
+        // Another day chosen: "is there already for this day" is looked at again.
+        document.getElementById('rpmDateInput')?.addEventListener('change', () => this.updateRecordPaymentDiscountHint());
         document.getElementById('rpmDiscountInput')?.addEventListener('input', () => {
             // After "Full due", amount + discount keep matching the balance.
             if (this.rpmAutoFull) {

@@ -88,6 +88,12 @@ export function setAccessFromServer(row, userId, userName = '') {
     return { previous: prev, current: access };
 }
 
+/** The day the person on this phone joined this business ('YYYY-MM-DD'); '' = not known (single-user phone, server before 0087). */
+export function joinedDay() {
+    const d = access?.companies?.find((c) => c?.company_id === access.companyId)?.joined;
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? d : '';
+}
+
 /** Office staff permissions from the server (drillrig_my_perms). */
 export function setPerms(perms) {
     if (!access) return;

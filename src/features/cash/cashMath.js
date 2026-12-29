@@ -108,6 +108,29 @@ export function saveName(saved, name, others = []) {
 
 // ---------------------------------------------------------------------------- entries
 
+/** Smaller ones come twice a day (tea, food): not asked about. */
+const TWICE_FROM = 500;
+/** The entry already there with the same thing, amount, day and rig (owner and manager both typed it), or null. */
+export function sameMoney(list, e) {
+    const sum = (x) => Number(x.payLater ? x.dueAmount : x.amount) || 0;
+    if (!e || sum(e) < TWICE_FROM || !['expense', 'diesel', 'advance'].includes(e.type)) return null;
+    return (list || []).find((x) => x && !x.deleted && x.id !== e.id && x.type === e.type && x.date === e.date && sum(x) === sum(e)
+        && (x.rigId || null) === (e.rigId || null) && (x.category || '') === (e.category || '') && (x.workerId || '') === (e.workerId || '') && (x.vehicleId || '') === (e.vehicleId || '')) || null;
+}
+/** Asks once: ask(list, entry) → the entry that is there already, or null = save it. The same Save a moment later goes through. */
+export function askTwice(now = Date.now) {
+    let sig = ''; let at = 0;
+    return (list, e) => {
+        const hit = sameMoney(list, e);
+        const s = hit ? [e.type, e.category, e.workerId, e.vehicleId, e.amount, e.dueAmount, e.date, e.rigId].join('|') : '';
+        if (!hit || (s === sig && now() - at > 700)) { sig = ''; return null; } // 700 ms: not the second half of a double tap
+        if (s !== sig) { sig = s; at = now(); }
+        return hit;
+    };
+}
+/** "Tools ₹4,500 is there already for today, by Kumar. Tap Save again to add one more." */
+export const twiceText = (hit, title, me, today = todayYmd()) => `${title} ${inr(hit.payLater ? hit.dueAmount : hit.amount)} is there already ${hit.date === today ? 'today' : 'for that day'}${hit.holderName && hit.holderId !== me?.id ? `, by ${hit.holderName}` : ''}. Save again only if it was paid twice.`;
+
 /**
  * Check and build an entry from the form. Returns { entry } or { error }.
  * me = { id, name } of the person on this phone (the holder of a new entry).

@@ -92,16 +92,19 @@ export const HELP_TOPICS = [
         ],
         more: [
             'The reading before the bore is the last one of this rig; only the owner changes it. Feet per hour: green from 80, orange 60 to 79, red under 60. Details › opens the Compressor page.',
-            'One operator for each bore: the feet and the feet per hour count for that person. Add operator adds a new one, None of them leaves it empty. Everybody\'s attendance is separate: Menu → Staff → Mark today.',
+            'The operator changes after every bore: the other one is chosen, and the page says who drilled the last bore. Somebody else, or both? Tap Change.',
+            'The feet and feet per hour count for the operator you choose, for a bore of two they count for both. Everybody\'s attendance is separate: Menu → Staff → Mark today.',
             'Work log → Operators: feet, bores and average feet per hour of each operator, for a month or all.',
-            'Bit size: check it with − / + on the bit\'s page. Change opens the bit list, biggest size first; Add new bit adds one.',
+            'Bit size: a bit you used before starts 0.5 mm smaller than at its last bore. Check it with − / +. A bigger size than last time is asked about, with the bill where you gave it.',
+            'Change opens the bit list, biggest size first; Add new bit adds one.',
+            'Hour meter: a number past the next bore, more than 24 hrs for one bore, or too fast for a rig is said in yellow. You can still save.',
             'Bit changed in the middle? Tap + Bit changed in this bore and type the depth: each one gets its own feet.',
             'After saving, Needs attention shows compressor service, a bit at your size or a hammer past its feet.',
             'Menu → Team → Rules → Work details before next bill: the last bore\'s details open before a new bill. Choose Who can skip there. If you never used it, DrillRig asks you once; Not for me turns it off.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
-        ui: ['Add work details', 'Hour meter now', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Add new bit', 'Save without the hour meter', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
-        go: 'history', words: 'work details hour meter rpm compressor hours operator average feet who drilled helper team bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
+        ui: ['Add work details', 'Hour meter now', 'Both', 'Two of them drilled this bore', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Add new bit', 'Save without the hour meter', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
+        go: 'history', words: 'work details hour meter rpm compressor hours operator two operators both average feet who drilled helper team bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
     },
     {
         id: 'work-report', group: 'bill', icon: 'file-text', title: 'Work report (like a bill)',
@@ -217,6 +220,7 @@ export const HELP_TOPICS = [
             '‹ › or a tap on the date opens another day.',
             'Staff advance and Wages also go into that person\'s account on the Staff page.',
             'Owner: Everyone / Me / a manager\'s name shows whose lines. A manager\'s lines say "by" and their name.',
+            'The same expense of ₹500 or more is there already for that day? The app says so. Tap Save again only if it was paid twice.',
             'Day book: Cash at start + Got − Spent = Cash in hand tonight.',
             'The cash you counted is not the same? Owner: Day book, tap the name, then Adjust cash. It is one line, never an expense.',
             'Manager: Cash with you is on top. Tap Give cash back to owner; the owner ticks Received ✓.'
@@ -360,6 +364,7 @@ export const HELP_TOPICS = [
             'A new way to pay? Tap + Other, name it, and say Cash in hand or To account. Press and hold it to rename or remove it.',
             'The date is today or an earlier day. A cheque for a later day? Add it on the day the money comes.',
             'A remark (cheque no., who paid) is optional.',
+            'The same amount on the same day is there already? A yellow line says who added it. Tap Add Payment only if they paid again.',
             'Payment saved shows every payment so far and the balance. Tap Done, or Add another payment.'
         ],
         example: 'Bill ₹1,48,500, advance ₹20,000 → due ₹1,28,500. Tap ₹50K, pick UPI, remark "2nd payment" → due ₹78,500.',
@@ -677,6 +682,7 @@ export const HELP_TOPICS = [
         ],
         more: [
             'A manager works with one rig. Tap Rules to choose what managers and office staff can do.',
+            'Under each name you see the day they joined.',
             'View only is for a partner or auditor: tick what they can see. They can download, but cannot add, change or delete.'
         ],
         example: 'Your office staff Murugan joins as "office": makes bills but cannot delete them.',
