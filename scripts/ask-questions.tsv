@@ -1,0 +1,1622 @@
+en	due	pending dues?
+en	due	total customer balance since October
+tl	due	baki evlo varanum
+tl	due	Namakkal party kitta evalo balance iruku
+tl	due	pona masam bill ethellam innum varala
+ta	due	மொத்த பாக்கி எவ்வளவு வரணும்
+ta	due	ஆத்தூர்ல யாரெல்லாம் இன்னும் காசு தரல
+en	topay	total to pay all
+tl	topay	namma motham evvalavu kudukanum
+tl	topay	intha vaaram veliya thara vendiya kasu
+tl	topay	yaaruku ellam balance kudukkanum ippo
+ta	topay	நாம மொத்தம் எவ்வளவு கொடுக்கணும்
+ta	topay	கொடுக்க வேண்டியது எல்லாம் சேர்த்து எவ்வளவு
+en	shops	shop dues total
+tl	shops	kadai baki evlo iruku
+tl	shops	dealer ku kodukka vendiyathu evalo
+tl	shops	spare pipe kadai balance ellam kaattu
+ta	shops	கடை பாக்கி எவ்வளவு இருக்கு
+ta	shops	டீலர்களுக்கு தர வேண்டியது எவ்வளவு
+en	salary	staff salary due
+tl	salary	sambalam evlavu tharanum intha masam
+tl	salary	alunga advance evlo eduthurkanga
+tl	salary	Rig 1 staff salary balance sollu
+ta	salary	ஆளுங்க சம்பளம் மொத்தம் எவ்வளவு
+ta	salary	இந்த மாசம் அட்வான்ஸ் எவ்வளவு போயிருக்கு
+en	staff	who came today
+en	staff	anyone on leave this week
+tl	staff	iniki yaar yaar vandhanga
+tl	staff	vellikizhamai yaaru leave potanga
+ta	staff	இன்னைக்கு யார் வந்தா யார் வரல
+ta	staff	போன வாரம் லீவு போட்டது யாரு
+en	work	today bores
+en	work	total feet from 5 to 12 December
+tl	work	innaikku eththana bore adichom
+tl	work	pona 2 masam motham evlo adi
+tl	work	indha FY la ethana bill pottirukom
+tl	work	October lerndhu motham ethana adi
+ta	work	இந்த வாரம் எத்தனை போர் ஓடிச்சு
+en	operators	fastest operator this month
+tl	operators	yaaru nalla speed ah bore podra
+tl	operators	indha maasam best operator yaaru
+ta	operators	யார் அதிக அடி ஓட்டிருக்கா
+ta	operators	பெஸ்ட் ஆபரேட்டர் யாரு இந்த மாசம்
+en	rigs	Rig 1 vs Rig 2
+en	rigs	which rig ran more feet last week
+tl	rigs	Rig 1 ah Rig 2 ah nalla oduthu
+tl	rigs	pona masam rendu vandi kanakku compare pannu
+ta	rigs	ரிக் 1 ஆ ரிக் 2 ஆ அதிகம் ஓடிச்சு
+ta	rigs	ரெண்டு வண்டிக்கும் எவ்வளவு வித்தியாசம்
+en	profit	profit today
+en	profit	net margin this financial year
+tl	profit	indha masam labam evlo
+tl	profit	Rasipuram work la profit vandhucha
+tl	profit	5 to 12 December labam nashtam sollu
+ta	profit	லாபம் எவ்வளவு இந்த மாசம்
+ta	profit	ரிக் 2 ல இந்த வாரம் லாபமா நஷ்டமா
+en	got	today collection
+en	got	UPI received on Friday
+tl	got	innaiku evlo kaasu vandhuchu
+tl	got	Friday bank la evlo panam vandhudhu
+ta	got	போன வாரம் எவ்வளவு பணம் வந்துச்சு
+ta	got	இன்னைக்கு கேஷ் கலெக்ஷன் எவ்வளவு
+en	spent	expenses today
+en	spent	tyre and service spend since October
+tl	spent	iniki selavu evlo aachu
+tl	spent	pona 2 masam sappadu rent selavu kaattu
+tl	spent	5 to 12 Dec service selavu
+ta	spent	இன்னைக்கு மொத்த செலவு எவ்வளவு
+en	gst	gst this month
+tl	gst	indha masam gst evlo varum
+tl	gst	last 2 months gst bill evlo pottom
+ta	gst	இந்த மாசம் ஜிஎஸ்டி எவ்வளவு கட்டணும்
+ta	gst	போன மாசம் ஜிஎஸ்டி பில் மொத்தம் எவ்வளவு
+en	diesel	diesel balance
+en	diesel	Rig 2 diesel left?
+tl	diesel	tank la diesel evlo irukku
+tl	diesel	Rig 1 la ippo diesel evalo balance
+tl	diesel	Rig 2 diesel stock iruka illaya
+ta	diesel	டேங்க்ல டீசல் எவ்வளவு இருக்கு
+en	dieselused	diesel used last week
+tl	dieselused	innaiku ethana litre diesel pottom
+tl	dieselused	5 to 12 December diesel evlo selavu
+tl	dieselused	Rig 1 pona maasam ethana litre kudichudhu
+ta	dieselused	இன்னைக்கு எவ்வளவு லிட்டர் டீசல் போட்டோம்
+ta	dieselused	அக்டோபர்ல இருந்து மொத்தம் எத்தனை லிட்டர் டீசல்
+en	dieselrate	diesel rate today
+tl	dieselrate	innaikku diesel enna vilai
+tl	dieselrate	oru litre diesel rate ippo evlo
+ta	dieselrate	டீசல் ரேட் என்ன இன்னைக்கு
+en	pipes	casing pipes left
+en	pipes	how many pipes left
+tl	pipes	pipe stock evlo iruku
+tl	pipes	7 inch casing pipe ethana irukku
+tl	pipes	godown la meedhi pipe evlo
+ta	pipes	கேசிங் பைப் எத்தனை இருக்கு
+en	pipesused	pipes used this week
+tl	pipesused	iniki ethana pipe irakinom
+tl	pipesused	pona masam casing pipe evlavu pochu
+tl	pipesused	Salem bore la ethana pipe pottom
+ta	pipesused	போன வாரம் எத்தனை பைப் இறக்கினோம்
+ta	pipesused	இந்த நிதி ஆண்டுல மொத்தம் எத்தனை பைப் போச்சு
+en	bits	bits left
+tl	bits	6.5 inch bit ethana iruku
+tl	bits	pudhusu bit stock kaattu
+ta	bits	பிட் எத்தனை இருக்கு ஸ்டாக்ல
+ta	bits	ரிக் 1 ல நல்ல பிட் இருக்குதா
+en	hammers	hammer stock
+tl	hammers	namma kitta hammer ethana irukku
+tl	hammers	Rig 2 la spare hammer iruka
+tl	hammers	Rig 2 hammer okay va
+ta	hammers	ஹேமர் எத்தனை இருக்கு
+en	stock	low stock items
+tl	stock	ella stock kanakku sollu
+tl	stock	enna saman ellam kammiya iruku
+ta	stock	மொத்த ஸ்டாக் என்ன இருக்கு
+ta	stock	எது எது தீர்ந்துபோற மாதிரி இருக்கு
+en	cash	cash in hand
+tl	cash	kaila kasu evlo iruku
+tl	cash	petti la balance evvalavu
+ta	cash	கையில் காசு எவ்வளவு இருக்கு
+ta	cash	பெட்டியில எவ்வளவு பணம் மிச்சம்
+en	bank	bank bal
+tl	bank	account la evlo irukku
+tl	bank	bank balance sollu ippo
+ta	bank	பேங்க்ல எவ்வளவு இருக்கு
+ta	bank	அக்கவுண்ட் பேலன்ஸ் காட்டு
+en	booking	bookings tomorrow
+en	booking	any booking in Attur
+tl	booking	nalaiku booking ethana iruku
+tl	booking	intha vaaram vara vendiya bore list
+tl	booking	Namakkal side pudhu booking iruka
+ta	booking	நாளைக்கு என்னென்ன புக்கிங் இருக்கு
+en	depth	usual depth in Attur
+tl	depth	Rasipuram la thanni evlo adila padum
+tl	depth	Namakkal la sadharanama ethana adi poduvanga
+tl	depth	Salem pakkam average depth evlo
+ta	depth	ஆத்தூர்ல வழக்கமா எத்தனை அடி போகும்
+ta	depth	நாமக்கல்ல எவ்வளவு அடிக்கு தண்ணி கிடைக்கும்
+en	price	price for 700 feet bore
+en	price	cost for 500 ft in Namakkal
+tl	price	800 adi bore podura selavu evlo varum
+tl	price	1000 feet ku casing oda rate sollu
+ta	price	600 அடி போருக்கு எவ்வளவு ஆகும்
+ta	price	ராசிபுரத்துல 900 அடி போட்டா என்ன ரேட்
+en	quotes	pending quotes
+tl	quotes	anuppuna quotation ellam kaattu
+tl	quotes	indha vaaram ethana quote pottom
+ta	quotes	கொட்டேஷன் எத்தனை பெண்டிங்ல இருக்கு
+ta	quotes	போன வாரம் கொடுத்த கொட்டேஷன் காட்டு
+en	lastbill	last bill
+tl	lastbill	kadaisiya potta bill kaattu
+tl	lastbill	Rig 1 last bill enna
+ta	lastbill	கடைசி பில் எவ்வளவு
+ta	lastbill	நேத்து கடைசியா போட்ட பில் காட்டு
+en	papers	FC insurance expiry
+tl	papers	Rig 1 permit eppo mudiyuthu
+tl	papers	vandi insurance FC renew pannanuma
+ta	papers	வண்டி இன்சூரன்ஸ் எஃப்சி எப்போ முடியுது
+ta	papers	ரிக் 2 பர்மிட் டேட் என்ன
+en	emi	EMI due this month
+tl	emi	vandi loan emi eppo kattanum
+tl	emi	indha masam emi evlo
+ta	emi	இந்த மாசம் இஎம்ஐ எவ்வளவு கட்டணும்
+ta	emi	ரிக் 1 லோன் தவணை எப்போ
+en	agents	agent commission pending
+tl	agents	broker commission evlo kodukanum
+tl	agents	pona masam agent ku evlo kuduthom
+ta	agents	கமிஷன் எவ்வளவு கொடுக்கணும்
+ta	agents	இந்த மாசம் ஏஜென்ட் கமிஷன் மொத்தம்
+en	customers	how many customers total
+tl	customers	motham ethana party irukanga
+tl	customers	indha masam pudhusa ethana customer vandhanga
+ta	customers	மொத்தம் எத்தனை கஸ்டமர் இருக்காங்க
+en	topbore	biggest bill this financial year
+tl	topbore	romba aazhama adicha bore ethu
+tl	topbore	pona 2 masam periya bill evlo
+ta	topbore	ரொம்ப ஆழமான போர் எது
+ta	topbore	அக்டோபர்ல இருந்து பெரிய பில் எது
+en	topcust	best customer
+tl	topcust	indha varusham neraya bore kudutha party yaaru
+tl	topcust	top customer list kaattu
+ta	topcust	நிறைய வேலை கொடுத்த கஸ்டமர் யாரு
+ta	topcust	பெஸ்ட் பார்ட்டி யாரு இந்த வருஷம்
+en	places	most active village since October
+tl	places	endha ooru la bore kammiya vandhuchu
+tl	places	Attur ah Salem ah ethula adhigam work
+ta	places	எந்த ஊர்ல அதிகமா போர் போட்டோம்
+ta	places	எந்த ஏரியால வேலை கம்மியா இருக்கு
+en	water	dry bores last 2 months
+en	water	water success rate in Salem
+tl	water	Rasipuram la ethana bore dry aachu
+tl	water	pona masam thanni vandha bore ethana
+ta	water	போன மாசம் எத்தனை போர்ல தண்ணி வந்துச்சு
+ta	water	ஆத்தூர்ல எத்தனை டிரை போர்
+en	compare	this month vs last month
+en	compare	last week vs this week collection
+tl	compare	pona masam vida indha masam nalla iruka
+tl	compare	October vs November work compare pannu
+tl	compare	last week ah vida indha week selavu jasthiya
+ta	compare	போன மாசத்தை விட இந்த மாசம் பரவாயில்லையா
+en	why	why profit dropped this week
+tl	why	diesel selavu yen indha masam adhigam
+tl	why	pona vaaram collection yen kammi
+tl	why	Rig 2 kanakku yen down aachu
+ta	why	இந்த மாசம் செலவு ஏன் அதிகமாச்சு
+ta	why	லாபம் ஏன் குறைஞ்சிருக்கு
+en	average	average cost per foot
+tl	average	oru bore ku average bill evlo varuthu
+tl	average	oru adi ku diesel evlo selavu aguthu
+ta	average	ஒரு போருக்கு சராசரியா எவ்வளவு வருது
+ta	average	ஒரு அடிக்கு ஆவரேஜ் செலவு எவ்வளவு
+en	enough	is diesel enough for tomorrow
+tl	enough	irukura pipe 900 adi bore ku pothuma
+tl	enough	Rig 1 diesel Rasipuram trip ku pothuma
+ta	enough	இருக்குற டீசல் நாளைக்கு போதுமா
+ta	enough	இந்த பைப் 800 அடிக்கு காணுமா
+en	todo	what's important today
+tl	todo	innaiku mukkiyama enna pannanum
+tl	todo	today pending velai ellam sollu
+ta	todo	இன்னைக்கு முக்கியமா என்ன பாக்கணும்
+ta	todo	இப்போ அவசரமா முடிக்க வேண்டியது என்ன
+en	person	Murugan balance
+en	person	Lakshmi Traders due this month
+tl	person	Ravi Kumar bill evlo iruku
+tl	person	Selvam advance evlo eduthurkan
+tl	person	Kannan attendance indha masam kaattu
+ta	person	முத்துசாமி இன்னும் எவ்வளவு தரணும்
+ta	person	லட்சுமி டிரேடர்ஸ்க்கு எவ்வளவு பாக்கி
+en	panchang	rahu kalam today
+tl	panchang	iniki nalla neram eppo
+tl	panchang	Friday muhurtham neram sollu
+ta	panchang	இன்னைக்கு ராகு காலம் எப்ப
+ta	panchang	நாளைக்கு நல்ல நேரம் சொல்லு
+en	howto	how to edit a bill
+tl	howto	pudhu expense epdi add panrathu
+tl	howto	bill WhatsApp la epdi anuppurathu
+ta	howto	புது பில் எப்படி போடுறது
+ta	howto	பேக்கப் எப்படி எடுக்குறது
+en	hello	hi
+tl	hello	vanakkam boss
+tl	hello	hello irukiya
+ta	hello	வணக்கம்
+en	thanks	thanks
+tl	thanks	nandri da
+tl	thanks	romba thanks super
+ta	thanks	ரொம்ப நன்றி
+en	whoru	who r u
+tl	whoru	nee yaaru enna panna mudiyum
+tl	whoru	un peru enna
+ta	whoru	நீ யாரு
+en	due	Good morning sir, please check and tell me the total pending amount customers still have to pay us as of today
+en	due	Hi, office here, can you share the list of Attur and Rasipuram customers whose bills are still due since October
+tl	due	Vanakkam anna, konjam paathu sollunga namma customers kitta irundhu innaiku varaikkum evlo payment vara vendiyathu irukku
+tl	due	Sir oru doubt, last 2 months la mudicha bores ku innum evlo pending balance iruku-nu list kudukka mudiyuma please
+tl	due	Anna summa check panren, Namakkal side la ethana per bill kattama irukkanga, konjam amountoda solluga
+ta	due	வணக்கம் சார், இன்னைக்கு வரைக்கும் கஸ்டமர்ஸ் கிட்ட இருந்து நமக்கு மொத்தம் எவ்வளவு பாக்கி வரணும் கொஞ்சம் பாத்து சொல்லுங்க
+ta	due	ஆபீஸ்ல இருந்து கேக்குறேன் அண்ணா, போன மாசம் பில் போட்டதுல இன்னும் யார் யார் பணம் கட்டல, அந்த லிஸ்ட் கிடைக்குமா
+en	topay	Hello, just wanted to check what is the total amount we have to pay out to everyone put together this month
+tl	topay	Sir konjam urgent, naama moththam veliya evlo kattanum-nu paathu sollunga, dealer salary loan ellam serthu
+tl	topay	Anna office la account close panna vendiyathu iruku, today varaikkum namma total payables yevlo irukku konjam solunga
+tl	topay	Good evening anna, indha vaaram nammalukku veliya kudukka vendiya kanakku ellam serthu evvalavu varuthu please
+ta	topay	சார் ஒரு நிமிஷம், நாம வெளியில மொத்தமா எல்லாத்துக்கும் சேர்த்து எவ்வளவு கொடுக்கணும்னு கொஞ்சம் கணக்கு பாத்து சொல்லுங்க
+ta	topay	அண்ணா இந்த மாசம் நாம கட்ட வேண்டிய மொத்த பாக்கி தொகை எவ்வளவு இருக்கும், டீலர் சம்பளம் எல்லாம் சேர்த்து சொல்ல முடியுமா
+en	shops	Please tell me how much total balance we still owe to shops and spare parts dealers from 5 to 12 December
+tl	shops	Vanakkam sir, kadai dealer balance ellam serthu innum evlo kudukka vendiyathu irukku, konjam paathu sollunga
+tl	shops	Anna spare shops ku pona masam vanguna samangaluku yevlo pending iruku-nu details tharuvigala please
+tl	shops	Boss kettaanga sir, namma side la dealers kitta entha entha kadai balance nikudhu-nu konjam solla mudiyuma
+ta	shops	வணக்கம் அண்ணா, கடைகளுக்கும் டீலர்களுக்கும் நாம இன்னும் மொத்தமா எவ்வளவு பாக்கி கொடுக்கணும்னு கொஞ்சம் சொல்லுங்க
+ta	shops	சார் போன வாரம் வாங்கின சாமானுக்காக கடை பாக்கி எவ்வளவு நிக்குது, எல்லா கடை கணக்கும் சேர்த்து பாத்து சொல்லுங்க
+en	salary	Good morning, kindly show me the total staff salary pending and advances taken for this month so far
+en	salary	Sir, office needs to settle payroll on Friday, please share how much salary and advance is due to all staff
+tl	salary	Anna konjam sollunga indha maasam staff ellarukkum salary evlo kudukkanum, advance yeduthadhu evlo cut aagum
+tl	salary	Vanakkam sir, site la irukura pasangaluku pona masam salary balance athuvum advance kanakku konjam paathu solunga
+ta	salary	வணக்கம் சார், இந்த மாசம் வேலை செய்யுற ஆளுங்களுக்கு மொத்தம் எவ்வளவு சம்பளம் கொடுக்கணும், அட்வான்ஸ் எடுத்தது எவ்வளவு
+ta	salary	அண்ணா வெள்ளிக்கிழமை சம்பளம் போடணும், எல்லா ஸ்டாப்புக்கும் சேர்த்து எவ்வளவு பாக்கி சம்பளம் இருக்குனு கொஞ்சம் சொல்லுங்க
+en	staff	Hi, could you please check how many staff members reported on duty today at both Rig 1 and Rig 2 sites
+tl	staff	Good morning anna, innaiku site ku yaaru yaaru velaiku vandhirukkanga, yaarachum leave ah konjam paathu sollunga
+tl	staff	Sir office la attendance register check panren, last week la evlo naal staff leave potanga-nu solla mudiyuma
+tl	staff	Anna Rig 2 site la naalaiku yaaru duty la iruppanga, indha vaaram yaaravadhu absent ah konjam solluga please
+ta	staff	குட் மார்னிங் அண்ணா, இன்னைக்கு ரிக் 1 சைட்ல யார் யார் வேலைக்கு வந்துருக்காங்க, யாராவது லீவா கொஞ்சம் பாத்து சொல்லுங்க
+ta	staff	சார் போன வாரம் ஸ்டாப் அட்டெண்டன்ஸ் எப்படி இருந்தது, எத்தனை பேர் லீவு போட்டாங்கனு கொஞ்சம் சொல்ல முடியுமா
+en	work	Sir, please send me the total number of bores drilled, total feet completed, and bills raised between 5 to 12 December
+en	work	Actually boss asked for the monthly summary, how many bores and how many feet did we complete in this financial year
+tl	work	Vanakkam sir, last week namma site la moththam ethana bore potom, evlo adi adichirukkom konjam sollunga
+tl	work	Anna October la irundhu innaiku varaikum ethana bills potrukom, Attur side la evlo feet mudichom please solunga
+ta	work	வணக்கம் சார், போன வாரம் நம்ம வண்டிங்க மொத்தம் எத்தனை போர் போட்டுச்சு, எத்தனை அடி அடிச்சிருக்கோம் கொஞ்சம் சொல்லுங்க
+ta	work	அண்ணா டிசம்பர் 5 ல இருந்து 12 வரைக்கும் எத்தனை பில் போட்டுருக்கோம், மொத்தம் எவ்வளவு அடி வேலை முடிஞ்சிருக்கு
+en	operators	Hi sir, just wanted to check who is our best and fastest drilling operator based on work done last month
+tl	operators	Anna oru doubt, pona 2 masam la entha operator romba vegama adhiga feet adichirukkanga konjam paathu sollunga
+tl	operators	Sir management kekuranga, namma operators la yaaru nalla output kudukkuranga, diesel save panni otuvathu yaaru
+ta	operators	சார் ஒரு சின்ன கேள்வி, போன மாசம் வேலை பாத்த ஆபரேட்டர்ஸ்ல யாரு வேகமா அதிக அடி அடிச்சிருக்காங்க
+ta	operators	அண்ணா நம்ம ஆபரேட்டர்ஸ்ல எந்த ஆபரேட்டர் நல்லா வேலை செய்யுறாங்க, பெஸ்ட் யாருனு கொஞ்சம் பாத்து சொல்லுங்க
+en	rigs	Please compare Rig 1 against Rig 2 for last 2 months in terms of total bores, feet drilled, and revenue
+tl	rigs	Sir konjam sollunga Rig 1 nalla odudha illa Rig 2 ah, pona masam kanakku vecchu rendaiyum compare panni solunga
+tl	rigs	Vanakkam anna, indha financial year la Rig 1 vs Rig 2 evlo feet adhigama adichiruku, ethula collection jasti
+ta	rigs	வணக்கம் சார், ரிக் 1 ஐ விட ரிக் 2 நல்லா ஓடுதா, போன மாசம் ரெண்டு வண்டி வேலையையும் ஒப்பிட்டு கொஞ்சம் சொல்லுங்க
+ta	rigs	அண்ணா இந்த மாசம் ரிக் 1 மற்றும் ரிக் 2 ல எந்த வண்டி அதிக போர் போட்டுருக்கு, வருமானம் எதுல அதிகம்னு சொல்லுங்க
+en	profit	Good afternoon sir, what is our net profit for this month after taking out diesel, salary, and site expenses
+en	profit	Office here, kindly tell me how much profit we actually made on all completed bores from 5 to 12 December
+tl	profit	Anna summa oru check, October la irundhu namma business la moththam evlo laabam vandhirukku konjam paathu sollunga
+tl	profit	Sir Rig 1 ku last month selavu ellam poga kaiyila evlo profit nikkudhu-nu solla mudiyuma please
+ta	profit	சார் ஒரு நிமிஷம், இந்த மாசம் எல்லா செலவும் போக நமக்கு நிகர லாபம் எவ்வளவு கிடைச்சிருக்கு கொஞ்சம் சொல்லுங்க
+ta	profit	அண்ணா அக்டோபர்ல இருந்து இன்னைக்கு வரைக்கும் நம்ம வண்டிங்க ஓடுனதுல மொத்தம் எவ்வளவு லாபம் வந்துருக்கு
+en	got	Hello, please share the total payment received today split by cash, UPI, and bank transfer separately
+en	got	Just checking before closing the day book, how much money came in through UPI alone during last week
+tl	got	Vanakkam anna, innaiku customers kitta irundhu kaiyila cash ah evlo vandhuchu, bank transfer evlo konjam sollunga
+tl	got	Sir office la tally panren, 5 to 12 December kulla namakku moththam evlo collection vandhirukku please solunga
+tl	got	Anna konjam check pannunga, pona 2 masam la UPI vazhiya mattum evlo panam vandhirukku-nu solluga
+ta	got	வணக்கம் சார், இன்னைக்கு மொத்தம் எவ்வளவு பணம் வசூல் வந்துருக்கு, அதுல கேஷ் எவ்வளவு யூபிஐ எவ்வளவுனு சொல்லுங்க
+ta	got	அண்ணா போன வாரம் பேங்க் அக்கவுண்ட் வழியா மட்டும் எவ்வளவு பணம் வந்துருக்கு, கொஞ்சம் பாத்து சொல்ல முடியுமா
+en	spent	Good morning, can you give me the total expenses recorded since October including diesel, food, tyres, and rig service
+en	spent	Please check and let me know how much we spent only on food and tea allowance for staff on Friday
+tl	spent	Anna indha masam selavu kanakku konjam paathu sollunga, adhula tyre maathunadhukkum service kum mattum evlo aachu
+tl	spent	Sir site la office rent and repair selavu ethana rooba poiruku last 2 months la, konjam details kudunga please
+tl	spent	Vanakkam sir, innaiku Rig 2 side la saapadu selavu mattum evvalavu aagirukku-nu paathu solla mudiyuma
+ta	spent	சார் இந்த மாசம் மொத்த செலவு எவ்வளவு ஆயிருக்கு, குறிப்பா டயர் மாத்துனதுக்கும் சர்வீஸுக்கும் மட்டும் எவ்வளவு
+ta	spent	அண்ணா வெள்ளிக்கிழமை சைட்ல சாப்பாட்டு செலவு எவ்வளவு ஆச்சு, அப்புறம் வாடகை செலவு எவ்வளவுனு கொஞ்சம் சொல்லுங்க
+en	gst	Hi, our auditor asked for the file, how much GST did we collect and how much is payable for this month
+en	gst	Office staff here, please tell me how many GST invoices were generated between 5 to 12 December and the total tax amount
+tl	gst	Vanakkam sir, indha financial year la namma GST return ku evlo tax kattanum, konjam paathu sollunga please
+tl	gst	Anna pona masam GST bills ellam serthu input output poga evlo balance varudhu-nu solla mudiyuma
+tl	gst	Sir Namakkal customer bill ku GST pottom la, moththam tax amount last week ku yevlo vandhirukku konjam solunga
+ta	gst	சார் ஆடிட்டர் கேக்குறாங்க, இந்த மாசம் நாம ஜிஎஸ்டி வரி எவ்வளவு கட்டணும், பில் போட்ட டாக்ஸ் எவ்வளவுனு சொல்லுங்க
+en	diesel	Good morning sir, how many litres of diesel are currently left in the tank for Rig 1 and Rig 2
+tl	diesel	Anna konjam urgent ah paathu sollunga, namma drum la innum evlo litre diesel balance irukku innaiku
+tl	diesel	Sir Attur site ku vandi poga pogudhu, Rig 1 tank la ippo evlo diesel irukku-nu check panni solla mudiyuma
+tl	diesel	Vanakkam anna, stock la irukura diesel evvalavu litre micham iruku, konjam exact ah solluga please
+ta	diesel	வணக்கம் அண்ணா, இன்னைக்கு டேங்க்ல இன்னும் எத்தனை லிட்டர் டீசல் மிச்சம் இருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+ta	diesel	சார் ரிக் 1 வண்டிலயும் டிரம்லயும் சேர்த்து இப்போ எவ்வளவு டீசல் இருப்பு இருக்கு, அவசரமா தெரியணும்
+en	dieselused	Please tell me how many litres of diesel were filled and consumed by Rig 2 from 5 to 12 December
+tl	dieselused	Anna last week Rig 1 ku moththam evlo diesel pottom, evlo litre selavaachu konjam paathu sollunga
+tl	dieselused	Sir October la irundhu innaiku varaikkum namma rendu vandi serthu evvalavu diesel use pannirukku please
+tl	dieselused	Good afternoon anna, on Friday Attur side work la evlo litre diesel nirappunom, kanakku konjam solunga
+ta	dieselused	சார் போன வாரம் ரிக் 1 வண்டிக்கு மொத்தம் எத்தனை லிட்டர் டீசல் போட்டோம், எவ்வளவு செலவாச்சுனு சொல்லுங்க
+ta	dieselused	அண்ணா இந்த மாசம் ரெண்டு வண்டிக்கும் சேர்த்து எவ்வளவு லிட்டர் டீசல் அடிச்சிருக்கோம், கொஞ்சம் பாத்து சொல்லுங்க
+en	dieselrate	Hi, what is the latest diesel rate per litre we paid at our last fill entry in the app
+tl	dieselrate	Sir konjam sollunga, innaiku diesel rate oru litre ku evlo poduranga, nethu potta bill la enna rate irundhuchu
+tl	dieselrate	Anna Namakkal bunk la last time diesel pottappo litre ku evvalavu rate pottanga-nu paathu solunga please
+tl	dieselrate	Vanakkam sir, ippo diesel price per litre evlo oditu iruku, pona vaaram rate vs indha vaaram rate enna
+ta	dieselrate	வணக்கம் சார், கடைசியா டீசல் போட்ட பில்லுல ஒரு லிட்டருக்கு என்ன ரேட் போட்டாங்க, கொஞ்சம் சொல்லுங்க
+en	pipes	Good morning, please check the yard inventory and tell me how many casing pipes of each size are left right now
+tl	pipes	Anna site la indha varam bore irukku, godown la innum ethana casing pipe micham irukku konjam paathu sollunga
+tl	pipes	Sir 7 inch and 5 inch casing pipe stock la ippo evlo piece iruku-nu exact ah solla mudiyuma please
+tl	pipes	Vanakkam anna, Namakkal yard la pvc casing pipes ethana bundle irukku, order podanuma konjam solluga
+ta	pipes	வணக்கம் அண்ணா, குடோன்ல இப்போ கேசிங் பைப் எத்தனை எண்ணிக்கை மிச்சம் இருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+ta	pipes	சார் 7 இன்ச் மற்றும் 5 இன்ச் கேசிங் பைப் ரெண்டும் சேர்த்து இப்போ ஸ்டாக்ல எவ்வளவு இருக்கு
+en	pipesused	Please share how many casing pipes were used across all bores completed during last week
+tl	pipesused	Anna 5 to 12 December la Attur and Salem side la ethana feet casing pipe irakki irukkom konjam sollunga
+tl	pipesused	Sir pona masam Rig 1 and Rig 2 rendu serthu evlo casing pipes use pannirukku-nu list tharuvigala please
+tl	pipesused	Office la stock entry podanum anna, on Friday mudicha bore la ethana pipe poirukku konjam solunga
+ta	pipesused	சார் போன வாரம் போட்ட போருங்கள்ள மொத்தம் எத்தனை கேசிங் பைப் இறக்கியிருக்கோம் கொஞ்சம் சொல்லுங்க
+ta	pipesused	அண்ணா இந்த மாசம் ஆத்தூர் சைட்ல எத்தனை அடி கேசிங் பைப் செலவாகியிருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+en	bits	Sir, how many drilling bits are currently in stock and how many are worn out or sent for repair
+tl	bits	Anna site manager kekuren, Rig 1 vandi la pudhu bit ethana irukku, button bit theinjiruka konjam sollunga
+tl	bits	Vanakkam sir, last 2 months la namma ethana drilling bits puthusa vaangunom, evlo use pannom please solunga
+tl	bits	Boss kettaanga anna, 6.5 inch bit stock la iruka illa order kudukkanuma konjam paathu solluga
+ta	bits	அண்ணா நம்மகிட்ட இப்போ புது டிரில்லிங் பிட் எத்தனை ஸ்டாக் இருக்கு, எத்தனை தேஞ்சு போயிருக்குனு சொல்லுங்க
+en	hammers	Please check the spare status and tell me how many DTH hammers are working and how many are left in stock
+tl	hammers	Anna konjam urgent, Rig 2 hammer service ku poiruka illa stock la extra hammer irukka-nu paathu sollunga
+tl	hammers	Sir last month ethana hammer repair selavu pottom, ippo kaiyila ethana nalla hammer irukku please solunga
+tl	hammers	Vanakkam anna, Namakkal site ku spare hammer kondu poganum, godown la ethana DTH hammer irukku solluga
+ta	hammers	சார் ரிக் 2 க்கு எக்ஸ்ட்ரா ஹேமர் வேணும், நம்ம குடோன்ல இப்போ எத்தனை டிடிஹெச் ஹேமர் நல்ல நிலைமையில இருக்கு
+en	stock	Good morning, can you give me a quick summary of overall stock items and spares currently available in the yard
+tl	stock	Anna indha vaaram purchase order podanum, namma stock la enna enna samangal kammiya irukku konjam sollunga
+tl	stock	Sir godown overall stock position eppadi irukku, oil grease casing bits ellam serthu oru list kudukka mudiyuma
+ta	stock	வணக்கம் சார், நம்ம குடோன்ல மொத்த ஸ்டாக் நிலைமை எப்படி இருக்கு, எந்தெந்த சாமான் கம்மியா இருக்குனு சொல்லுங்க
+ta	stock	அண்ணா இந்த வாரம் சாமான் வாங்கணும், இப்போ நம்ம கிட்ட இருக்கிற எல்லா ஸ்பேர் ஸ்டாக் விவரமும் கொஞ்சம் சொல்லுங்க
+en	cash	Hello, I am tallying the office drawer, please tell me how much cash in hand is showing in the system today
+en	cash	Just wanted to confirm the petty cash balance remaining at the end of Friday before we give staff advances
+tl	cash	Anna office petti la irukura cash kanakkum app la irukura cash in hand balance um match aagutha konjam sollunga
+tl	cash	Sir innaiku selavu ellam poga kaiyila evlo rooba cash balance irukku-nu paathu solla mudiyuma please
+ta	cash	வணக்கம் சார், ஆபீஸ் கல்லாப் பெட்டில இன்னைக்கு கணக்குப்படி எவ்வளவு கேஷ் கையில இருக்கணும்னு சொல்லுங்க
+ta	cash	அண்ணா இன்னைக்கு செலவு எல்லாம் போக நம்மகிட்ட கையில எவ்வளவு ரொக்கப் பணம் இருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+en	bank	Good morning sir, could you please check our current bank balance after yesterday's vendor payments
+en	bank	Office staff here, just need to verify how much money is available in our bank account for this week's EMI
+tl	bank	Anna indha masam bank account la ippo evlo balance nikudhu, UPI settlements ellam add aagirucha sollunga
+tl	bank	Sir konjam paathu solunga, Rig 1 diesel bill online la pay panrathukku bank la podhumana amount irukka please
+ta	bank	வணக்கம் சார், நேத்து கட்டின பணம் எல்லாம் போக நம்ம பேங்க் அக்கவுண்ட்ல இப்போ எவ்வளவு பேலன்ஸ் இருக்கு
+ta	bank	அண்ணா இந்த வாரம் இஎம்ஐ கட்டணும், பேங்க் அக்கவுண்ட்ல இப்போ எவ்வளவு பணம் இருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+en	booking	Hi, please send me the list of upcoming borewell bookings scheduled for tomorrow and next week
+en	booking	Good afternoon sir, how many confirmed bookings do we have lined up in Attur and Salem for the rest of this month
+tl	booking	Vanakkam anna, naalaiku entha ooru la bore podanum, Rig 1 and Rig 2 ku enna bookings irukku konjam sollunga
+tl	booking	Sir indha vaaram innum ethana pudhu booking confirm aagirukku, phone numbers oda list tharuvigala please
+ta	booking	வணக்கம் அண்ணா, நாளைக்கும் இந்த வாரமும் நமக்கு என்னென்ன புது போர் புக்கிங் இருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+ta	booking	சார் ஆத்தூர் மற்றும் சேலம் பக்கம் அடுத்த வாரத்துக்கு எத்தனை புக்கிங் கன்பார்ம் ஆயிருக்குனு சொல்ல முடியுமா
+en	depth	Sir, a customer is calling from Rasipuram, what is the usual drilling depth we hit in that village based on past bores
+tl	depth	Anna oru doubt, Namakkal side la sadharana ah evlo adi bore pogum, namma old records paathu konjam sollunga
+tl	depth	Vanakkam sir, Attur area la thanni varanum na average ah ethana feet podanum-nu guess kudukka mudiyuma please
+ta	depth	சார் ராசிபுரத்துல இருந்து கஸ்டமர் கேக்குறாங்க, அந்த ஊர்ல சாதாரணமா எத்தனை அடி வரைக்கும் போர் போகும்
+ta	depth	அண்ணா நாமக்கல் பக்கத்துல நம்ம பழைய கணக்கு படி வழக்கமா எவ்வளவு ஆழத்துக்கு போர் போடுவோம் கொஞ்சம் சொல்லுங்க
+en	price	Hi, if a customer asks for a 500 feet borewell with casing in Salem, roughly what cost should I quote them
+tl	price	Anna oru customer line la irukkanga, 600 feet bore ku casing ellam serthu evlo bill varum-nu konjam sollunga
+tl	price	Sir innaiku rate ku oru feet ku evlo charge panrom, 450 feet adicha total price yevlo aagum please solunga
+ta	price	வணக்கம் சார், சேலம் பக்கத்துல 500 அடி போர் போட கேசிங் எல்லாம் சேர்த்து தோராயமா எவ்வளவு ரேட் வரும்
+ta	price	அண்ணா ஒரு கஸ்டமர் கேக்குறாங்க, 700 அடி போருக்கு மொத்த செலவு எவ்வளவுனு கொஞ்சம் கணக்கு போட்டு சொல்லுங்க
+en	quotes	Good morning, please check how many quotations we have sent since October that are still waiting for customer approval
+en	quotes	Office here, can you pull up the pending quotes list for Rasipuram and Namakkal so I can follow up today
+tl	quotes	Sir last week ethana quotation ready panni anuppunom, adhula ethana confirm aachu konjam paathu sollunga
+tl	quotes	Anna oru help, indha masam anuppuna quotes la yaaru innum reply pannala-nu konjam solla mudiyuma please
+ta	quotes	சார் போன வாரம் நாம அனுப்பின கொட்டேஷன்ல இன்னும் எத்தனை பெண்டிங்ல இருக்கு, கொஞ்சம் பாத்து சொல்லுங்க
+en	lastbill	Could you please tell me the details and amount of the very last bill we generated in the app
+tl	lastbill	Vanakkam anna, kadaisiya potta bore bill entha ooru ku, evlo amount ku bill potrukom konjam sollunga
+tl	lastbill	Sir office check panren, nethu night mudichitu last ah save panna bill number and feet enna-nu solunga please
+ta	lastbill	வணக்கம் சார், கடைசியா நாம ஆப்புல போட்ட பில் நம்பர் என்ன, எந்த ஊரு, எவ்வளவு தொகைனு கொஞ்சம் சொல்லுங்க
+ta	lastbill	அண்ணா நேத்து கடைசியா முடிச்சு போட்ட பில் விவரம் என்னனு ஒரு தடவை பாத்து சொல்ல முடியுமா
+en	papers	Sir, please check when the FC, insurance, and permit documents are expiring next for both Rig 1 and Rig 2
+en	papers	Office staff here, just checking if Rig 1 road tax, pollution certificate, and insurance are all up to date
+tl	papers	Anna RTO checking jasthi iruku, Rig 2 ku insurance permit FC ellam valid ah iruka illa expire aaga pogutha sollunga
+tl	papers	Sir indha masam entha vandi paper renew panna vendiyathu irukku, konjam date oda paathu solla mudiyuma please
+ta	papers	சார் ரிக் 1 மற்றும் ரிக் 2 வண்டிக்கு எப்சி, இன்சூரன்ஸ், பெர்மிட் எல்லாம் எப்போ முடியுதுனு கொஞ்சம் பாத்து சொல்லுங்க
+en	emi	Hi, when is our next rig loan EMI due and how much total EMI amount do we have to pay this month
+tl	emi	Anna konjam reminder, indha masam vandi loan EMI date eppo, evlo rooba kattanum-nu paathu sollunga
+tl	emi	Sir Rig 1 loan ku innum ethana EMI maasam baaki irukku, last month EMI kattaayirucha please solunga
+tl	emi	Vanakkam anna, this financial year la namma moththam evlo EMI katirukkom, pending ethana irukku solluga
+ta	emi	வணக்கம் சார், இந்த மாசம் வண்டி லோன் இஎம்ஐ எப்போ கட்டணும், எவ்வளவு தொகைனு கொஞ்சம் பாத்து சொல்லுங்க
+en	agents	Good afternoon, how much total agent commission is pending to be paid out for bookings closed since October
+tl	agents	Anna brokers ku indha masam evlo commission kudukka vendiyathu irukku, konjam kanakku paathu sollunga
+tl	agents	Sir Rasipuram and Attur side agents ku last 2 months la evlo commission settle pannom please solunga
+ta	agents	சார் அக்டோபர்ல இருந்து நாம புடிச்ச வேலைக்கு ஏஜென்ட் கமிஷன் மொத்தம் எவ்வளவு பாக்கி கொடுக்கணும்
+ta	agents	அண்ணா இந்த மாசம் புரோக்கர் கமிஷன் எவ்வளவு கொடுக்க வேண்டிருக்கு, கொஞ்சம் லிஸ்ட் பாத்து சொல்லுங்க
+en	customers	Hi, how many total customers do we have in our app now and how many new customers were added this month
+tl	customers	Vanakkam sir, October la irundhu nammalukku ethana pudhu customers kidaichirukkanga konjam paathu sollunga
+tl	customers	Anna Namakkal and Salem side la irundhu moththam ethana customers nammakitta bore potrukkanga please
+ta	customers	வணக்கம் சார், நம்ம ஆப்புல இப்போ மொத்தம் எத்தனை கஸ்டமர்ஸ் இருக்காங்க, இந்த மாசம் புதுசா எத்தனை பேர் சேர்ந்தாங்க
+ta	customers	அண்ணா நாமக்கல் பக்கத்துல இருந்து மட்டும் நம்மகிட்ட எத்தனை கஸ்டமர்ஸ் வந்துருக்காங்கனு கொஞ்சம் சொல்லுங்க
+en	topbore	Sir, which borewell job was our biggest bill amount and which one was the deepest bore we drilled this financial year
+tl	topbore	Anna summa curiosity ku kekuren, pona 2 masam la romba aazhama adicha bore ethu, ethana feet pochu sollunga
+tl	topbore	Vanakkam sir, 5 to 12 December kulla vandha bills la periya bill amount ethu, entha ooru-nu konjam solunga please
+ta	topbore	சார் இந்த நிதியாண்டுல நாம போட்டதுலேயே ரொம்ப பெரிய பில் எது, அதிக ஆழம் போன போர் எத்தனை அடினு சொல்லுங்க
+ta	topbore	அண்ணா போன மாசம் அடிச்சதுலயே அதிக அடி போன போர் எந்த ஊரு, எவ்வளவு பில் வந்துச்சு கொஞ்சம் சொல்லுங்க
+en	topcust	Good morning, who is our top repeat customer by total billing value so far in this financial year
+tl	topcust	Anna namma business la romba nalla payment panni adhiga bill kudukkura best customer yaaru konjam sollunga
+tl	topcust	Sir October la irundhu yaaru nammakitta neraiya bore potrukkanga, top customer yaaru-nu paathu solunga please
+ta	topcust	வணக்கம் சார், இந்த நிதியாண்டுல நமக்கு அதிக பில் கொடுத்த பெஸ்ட் கஸ்டமர் யாருனு கொஞ்சம் பாத்து சொல்லுங்க
+ta	topcust	அண்ணா நம்மகிட்ட தொடர்ந்து அதிக வேலை கொடுக்குற டாப் கஸ்டமர் யாருனு கொஞ்சம் சொல்ல முடியுமா
+en	places	Please tell me which village gave us the most borewell orders and which village had the least work last 2 months
+tl	places	Anna Attur Rasipuram Namakkal Salem indha naalu ooru la enga adhigama work nadandhuchu, enga kammi sollunga
+tl	places	Sir indha financial year la entha area la nammakku jasti income vandhirukku-nu konjam paathu solla mudiyuma
+ta	places	சார் ஆத்தூர், ராசிபுரம், நாமக்கல், சேலம் இந்த நாலு ஊர்ல எங்க அதிக போர் போட்டுருக்கோம், எங்க கம்மி
+ta	places	அண்ணா போன ரெண்டு மாசமா எந்த ஊர்ல நமக்கு நிறைய வேலை வந்துருக்குனு கொஞ்சம் பாத்து சொல்லுங்க
+en	water	Hi, out of all the bores drilled since October, how many actually hit good water and how many turned out dry
+tl	water	Vanakkam anna, Attur side la pona masam potta bores la ethana bore la thanni vandhuchu, ethana dry aachu sollunga
+tl	water	Sir Salem area la water success rate eppadi irukku, last 2 months dry bores count konjam solla mudiyuma please
+ta	water	வணக்கம் சார், அக்டோபர்ல இருந்து போட்ட போருங்கள்ள எத்தனைல தண்ணி வந்துச்சு, எத்தனை ட்ரை போர் ஆச்சு
+ta	water	அண்ணா ராசிபுரம் பக்கத்துல போன மாசம் போட்டதுல எத்தனை போர்ல நல்லா தண்ணி கிடைச்சதுனு கொஞ்சம் சொல்லுங்க
+en	compare	Good morning, please compare our total work and collection for this month against last month side by side
+en	compare	Office here, can you compare our drilling income from 5 to 12 December with the previous week before that
+tl	compare	Sir konjam sollunga, pona masatha vida indha masam business nalla iruka illa down aagiducha compare panni solunga
+tl	compare	Anna Friday nadandha collection ah Thursday oda compare panni evlo difference irukku-nu konjam paathu solluga
+ta	compare	வணக்கம் சார், போன மாசத்தோட ஒப்பிடும்போது இந்த மாசம் நம்ம வேலையும் வசூலும் எப்படி இருக்கு கொஞ்சம் சொல்லுங்க
+ta	compare	அண்ணா போன வாரத்தை விட இந்த வாரம் வசூல் அதிகமா இல்ல கம்மியா, ரெண்டையும் ஒப்பிட்டு கொஞ்சம் சொல்லுங்க
+en	why	Boss is asking why our net profit dropped this month even though we drilled almost the same number of bores
+tl	why	Sir oru doubt, pona masatha vida indha masam diesel selavu yen ivlo adhigama aachu konjam reason paathu sollunga
+tl	why	Anna last week collection yen kammiya vandhuchu, bills kamma illa pending jastiya-nu konjam solla mudiyuma please
+ta	why	சார் போன மாசத்தை விட இந்த மாசம் நம்ம லாபம் ஏன் குறைஞ்சிருக்குனு கொஞ்சம் கணக்க பாத்து காரணம் சொல்லுங்க
+ta	why	அண்ணா இந்த வாரம் டீசல் செலவு ஏன் இவ்வளவு அதிகமா வந்துருக்கு, என்ன காரணம்னு கொஞ்சம் சொல்ல முடியுமா
+en	average	Please calculate our average diesel consumed per foot and average bill value per bore for this financial year
+tl	average	Anna oru bore ku average ah evlo feet varuthu, last month kanakku vachu konjam paathu sollunga
+tl	average	Sir Attur side work la oru foot ku average ah evlo selavu aagudhu-nu solluga please
+tl	average	Vanakkam anna, Namakkal bores ku average bill amount evvalavu vandhirukku October la irundhu konjam solunga
+ta	average	வணக்கம் சார், இந்த நிதியாண்டுல ஒரு போருக்கு சராசரியா எவ்வளவு பில் தொகையும் எத்தனை அடியும் வருது
+en	enough	Hi, we have two bores booked in Attur tomorrow, do we have enough diesel and casing pipes in stock right now
+tl	enough	Anna site la irundhu kekuren, indha vaaram bookings mudikka namma tank la irukura diesel podhuma konjam sollunga
+tl	enough	Sir naalaiku Salem bore 600 feet poga vendiyathu irukku, namakitta irukura casing pipes adhu podhuma please
+ta	enough	சார் நாளைக்கு ஆத்தூர்ல ரெண்டு போர் இருக்கு, அதுக்கு நம்மகிட்ட இருக்கிற டீசலும் பைப்பும் போதுமானு பாத்து சொல்லுங்க
+ta	enough	அண்ணா இந்த வாரம் போடுற போருக்கெல்லாம் நம்ம குடோன்ல இருக்கிற கேசிங் பைப் போதுமா இல்ல வாங்கணுமா
+en	todo	Good morning sir, what are the most important pending tasks, follow-ups, and reminders I should handle first today
+tl	todo	Vanakkam anna, innaiku office vandhathum naan modhalla paakka vendiya mukkiyamana velai enna enna konjam sollunga
+tl	todo	Sir site manager naan, today urgent ah gavanikka vendiya vishayangal papers dues booking ellam serthu solunga please
+ta	todo	குட் மார்னிங் சார், இன்னைக்கு ஆபீஸ்ல முக்கியமா கவனிக்க வேண்டிய வேலைங்க என்னென்னனு கொஞ்சம் சொல்லுங்க
+ta	todo	அண்ணா இன்னைக்கு நாம அவசரமா முடிக்க வேண்டிய பாக்கி வசூல், டீலர் பேமெண்ட், புக்கிங் எல்லாம் லிஸ்ட் போட்டு சொல்லுங்க
+en	person	Hi, could you pull up the complete ledger balance and recent bore history for our customer Murugan
+tl	person	Anna konjam paathu sollunga, Ravi Kumar kitta irundhu innum evlo payment vara vendiyathu irukku, last bill eppo
+tl	person	Sir Muthusamy account check pannanum, avaru October la potta bore ku full cash kuduthutaara illa balance iruka
+tl	person	Vanakkam anna, namma staff Selvam indha masam ethana naal velaiku vandharu, advance evlo eduthirukkaru solluga
+ta	person	வணக்கம் சார், நம்ம ஸ்டாப் கண்ணன் இந்த மாசம் எத்தனை நாள் வேலைக்கு வந்தார், அட்வான்ஸ் எவ்வளவு எடுத்துருக்காருனு சொல்லுங்க
+ta	person	அண்ணா லக்ஷ்மி டிரேடர்ஸ் கடைக்கு நாம இன்னும் எவ்வளவு பாக்கி கொடுக்கணும், கடைசியா எப்போ பணம் கட்டினோம்
+en	panchang	Good morning, we want to start a new bore in Namakkal tomorrow, please tell me the good time and rahu kalam on Friday
+tl	panchang	Anna vandi pooja pottu kelambanum, innaiku nalla neram eppo, rahu kalam emagandam eppo-nu konjam sollunga
+tl	panchang	Sir Attur site la naalaiku kaalaila start panna subha muhurtham good time edhuvum irukka please solunga
+ta	panchang	வணக்கம் சார், நாளைக்கு புது போர் ஆரம்பிக்கணும், நல்ல நேரம் எப்போ ராகு காலம் எப்போனு கொஞ்சம் பாத்து சொல்லுங்க
+ta	panchang	அண்ணா வெள்ளிக்கிழமை பூஜை போட்டு வண்டி கிளப்பனும், அன்னைக்கு நல்ல நேரம் எத்தனை மணிக்குனு சொல்ல முடியுமா
+en	howto	Hi, I am new to the office desk, how do I create a GST invoice and send the PDF directly on WhatsApp in this app
+en	howto	Please guide me step by step on how to record a partial UPI payment from a customer without messing up the old balance
+tl	howto	Anna oru help, indha app la staff ku advance entry poduradhu eppadi, konjam step by step sollunga please
+tl	howto	Sir thappa potta bill ah edit allathu cancel pannanum na app la enga poganum konjam paathu solla mudiyuma
+tl	howto	Vanakkam anna, monthly report excel la download panni auditor ku anuppuradhu eppadi konjam solluga
+ta	howto	அண்ணா இந்த ஆப்புல புது கஸ்டமருக்கு பில் போட்டு வாட்ஸ்அப்ல எப்படி அனுப்புறதுனு கொஞ்சம் சொல்லி தர முடியுமா
+en	hello	Good morning, hope everything is running smoothly, just logging in from the office desk to check today's numbers
+tl	hello	Vanakkam anna, naan site manager pesuren, nalla irukkingala, konjam details kekkalam nu vanthen
+tl	hello	Hi sir good afternoon, oru chinna help venum, free ah irukkingala konjam paakka mudiyuma
+ta	hello	வணக்கம் அண்ணா, குட் மார்னிங், இன்னைக்கு ஆபீஸ்ல இருந்து கொஞ்சம் கணக்கு கேட்கணும்னு மெசேஜ் போடுறேன்
+en	thanks	Thank you so much for pulling up all those pending details so quickly, this really helped me finish the day report
+tl	thanks	Romba nandri anna, udane paathu correct ah sonnadhukku thanks, naalaiku kaalaila thirumba kekkuren
+tl	thanks	Super sir thank you very much, romba help ah irundhuchu, office kanakku ippo clear aagiduchu
+ta	thanks	ரொம்ப நன்றி சார், உடனே எல்லா கணக்கையும் தெளிவா எடுத்து கொடுத்ததுக்கு ரொம்ப தேங்க்ஸ்
+en	whoru	Hi, I just noticed this helper icon inside our billing app, who are you and what kind of questions can I ask you
+tl	whoru	Vanakkam anna, neenga yaaru, indha app la enna enna kanakku ellam unga kitta kekkalam konjam sollunga
+tl	whoru	Sir oru doubt, neenga app assistant ah, diesel stock bill balance ellam unga kitta ketta sollivingala
+ta	whoru	வணக்கம் சார், நீங்க யாரு, இந்த பில்லிங் ஆப்புல என்னென்ன விவரம் எல்லாம் உங்ககிட்ட கேட்கலாம்னு கொஞ்சம் சொல்லுங்க
+en	due	total customer pendng bal how much pls
+en	due	attur customers due since oct how much
+tl	due	evlo baki varanum da
+tl	due	namakkal side party pending evlov iruku
+tl	due	last 2 mnths bill potadhula yarlam kaasu tarla
+tl	due	rig1 pendingbal list kudu pls
+ta	due	கஸ்டமர் பாக்கி மொத்தம் எவ்ளோ வரணும்
+ta	due	அக்டோபர்ல இருந்து யார் யாரெல்லாம் காசு தரல
+ta	due	சேலம் சைடு போர் பாக்கி எவ்ளோ நிக்குது
+en	topay	total wat we hav to pay all included
+en	topay	this mnth payables totl pls
+tl	topay	namma yaruku elam kaasu tharanum motham
+tl	topay	total kudukanum vendiya amt evlo da
+tl	topay	indha mnth end kulla namma pay pana vendiyathu evlo
+ta	topay	நாம மொத்தமா யாருக்கெல்லாம் காசு தரணும்
+ta	topay	இந்த மாசம் கட்ட வேண்டிய மொத்த பாக்கி எவ்ளோ
+en	shops	spare shops pending due how much
+tl	shops	kadayila evlo baki iruku da
+tl	shops	dealers ku thara vendiya pending amt
+ta	shops	கடையில டீலர்ஸ் பாக்கி மொத்தம் எவ்ளோ
+en	salary	staff salry n advnce due this mnth
+tl	salary	pasanga sambalam evlo baki iruku
+tl	salary	indha varam yaruku advnce kuduthurukom
+tl	salary	last mnth salary paid full ah ila baki iruka
+ta	salary	பசங்களுக்கு சம்பளம் அட்வான்ஸ் எவ்ளோ தரணும்
+ta	salary	போன மாசம் சம்பளம் பாக்கி இருக்கா
+en	staff	who came to work today attndance
+tl	staff	inniki yarlam leave da
+tl	staff	friday aniki rig 2 la yar yar vandhanga
+ta	staff	இன்னிக்கு வேலைக்கு யார் யார் வந்தாங்க
+ta	staff	வெள்ளிக்கிழமை லீவ் போட்டது யாரு
+en	work	how many bores n feet drilled last wk
+en	work	5 to 12 dec rig 1 bills total pls
+tl	work	yday evlo adi potom da
+tl	work	since oct motham ethana bore potach
+tl	work	indha FY total feet evlo rig1 rig2
+tl	work	onfridaynamakkal ethana bill potom
+ta	work	இந்த மாசம் மொத்தம் எத்தனை போர் போட்டிருக்கோம்
+ta	work	நேத்து ரிக் 2 எவ்ளோ அடி போட்டுச்சு
+en	operators	best oprator this mnth by feet
+tl	operators	yar fast ah bore podranga da
+tl	operators	last 2 mnths top opratr yaaru
+ta	operators	யார் அதிகமா அடி போடுறா ஆபரேட்டர்ல
+ta	operators	வேகமா போர் போடுற பெஸ்ட் ஆபரேட்டர் யாரு
+en	rigs	rig 1 vs rig 2 this financial yr
+tl	rigs	rig1 nalla odudha ila rig2 ah
+tl	rigs	5 to 12 dec rig 1 rig 2 performance sollu
+ta	rigs	ரிக் 1 பெஸ்ட்டா ரிக் 2 பெஸ்ட்டா இந்த மாசம்
+ta	rigs	ரிக் 1 ரிக் 2 கம்பேர் பண்ணி காமி
+en	profit	last 2 mnths net profitt pls
+en	profit	big one profit this wk how much
+tl	profit	oct la irundhu evlo laabam vandhuruku
+tl	profit	attur last mnth rig2 profit evlo da
+tl	profit	this FY motha labam enna bro
+ta	profit	இந்த நிதியாண்டுல மொத்த லாபம் எவ்ளோ
+ta	profit	கடந்த வாரம் ரிக் 1 லாபம் எவ்ளோ நிக்குது
+en	got	two day collection cash upi pls
+en	got	money received via bank last wk
+tl	got	inniki evlo kaasu vandhuchu da
+tl	got	pona varam UPI la matum evlo vandhudhu
+tl	got	on friday cash collection evlov
+ta	got	இன்னிக்கு மொத்தம் எவ்ளோ வசூல் ஆச்சு
+ta	got	போன வாரம் UPI ல மட்டும் எவ்ளோ வந்துச்சு
+en	spent	all exp 5 to 12 dec total
+en	spent	tyre n service spent since oct
+tl	spent	yday sapadu selavu evlo da
+tl	spent	last mnth rent n repair exp evlo
+tl	spent	indha varam rig 1 service selavu evlo
+tl	spent	pona varam motha selav evlov
+ta	spent	நேத்து சாப்பாடு செலவு எவ்ளோ ஆச்சு
+ta	spent	இந்த மாசம் டயர் சர்வீஸ் செலவு எவ்ளோ
+en	gst	gst pending to file this mnth
+tl	gst	oct la irundhu gst evlo katta venum
+tl	gst	indha FY total GST amt evlo da
+ta	gst	இந்த மாசம் GST எவ்ளோ கட்டணும்
+en	diesel	die sell left in tank now
+en	diesel	rig1diesel stock pls
+tl	diesel	tank la ipo evlo diesel iruku
+tl	diesel	rig 2 la diesel balnce evlo da
+ta	diesel	டேங்க்ல இப்போ எவ்ளோ டீசல் இருக்கு
+ta	diesel	ரிக் 1 டீசல் ஸ்டாக் எவ்ளோ நிக்குது
+en	dieselused	diesel filled last wk rig 2
+tl	dieselused	5 to 12 dec rig1 diesel evlo potach
+tl	dieselused	last 2 mnths motham ethana ltr diesel pochu
+tl	dieselused	yday rasipuram bore ku evlo diesel selav
+tl	dieselused	on friday diesel refill evlo amt da
+ta	dieselused	போன வாரம் எவ்ளோ லிட்டர் டீசல் அடிச்சோம்
+ta	dieselused	கடைசி 2 மாசத்துல மொத்த டீசல் செலவு எவ்ளோ
+en	dieselrate	today diesel ltr rate namakkal
+tl	dieselrate	inniki diesel rate evlo da
+tl	dieselrate	salem la diesel price enna poitu iruku
+ta	dieselrate	இன்னிக்கு டீசல் ரேட் என்ன போகுது
+en	pipes	case in pipe left 6 inch
+en	pipes	pvc casing pipe stock count
+tl	pipes	pipestock evlo iruku ipo
+tl	pipes	7 inch ms casing ethana length baki iruku
+ta	pipes	இப்போ எத்தனை கேசிங் பைப் ஸ்டாக் இருக்கு
+ta	pipes	6 இன்ச் PVC பைப் எவ்ளோ மிச்சம் இருக்கு
+en	pipesused	pipes used last wk attur
+tl	pipesused	last mnth ethana casing pipe pochu da
+tl	pipesused	5 to 12 dec rig2 pipe usage evlo
+ta	pipesused	போன மாசம் எத்தனை பைப் யூஸ் ஆச்சு
+ta	pipesused	நேத்து போட்ட போருக்கு எத்தனை கேசிங் போச்சு
+en	bits	drill bit stock left how many
+tl	bits	6.5 bit ethana iruku godown la
+tl	bits	12 inch bit condition n count sollu
+ta	bits	நம்மகிட்ட எத்தனை பிட் ஸ்டாக் இருக்கு
+en	hammers	dth hammr working count pls
+tl	hammers	repair la ethana hammer iruku da
+tl	hammers	rig1 rig2 hammer stock evlo
+ta	hammers	ஹேமர் எத்தனை நல்லா வேலை செய்யுது
+en	stock	low stock items list pls
+tl	stock	enna enna item stock kammiya iruku
+tl	stock	godown la motha stock status sollu bro
+ta	stock	குடோன்ல ஸ்டாக் கம்மியா இருக்குறது எது
+ta	stock	எல்லா ஸ்டாக் லிஸ்ட்டும் காமி
+en	cash	cashinhand right now pls
+en	cash	office drawer cash bal yday close
+tl	cash	kaila ipo evlo cash iruku da
+tl	cash	office la rokkam evlov iruku
+ta	cash	கையில இப்போ எவ்ளோ கேஷ் இருக்கு
+ta	cash	ஆபீஸ்ல ரொக்கம் எவ்ளோ நிக்குது
+en	bank	bank bal today pls
+en	bank	current acct balnce check
+tl	bank	bankla evlo kaasu iruku ipo
+tl	bank	account balnce sollu bro
+ta	bank	பேங்குல இப்போ எவ்ளோ பேலன்ஸ் இருக்கு
+ta	bank	அக்கவுண்ட் பேலன்ஸ் எவ்ளோ காமி
+en	booking	upcoming bore bkngs this wk
+tl	booking	tmrw enga bore booking iruku da
+tl	booking	next wk namakkal rasipuram booking iruka
+tl	booking	indha varam advance vandha bores list
+tl	booking	on monday rig 1 booking enga
+ta	booking	நாளக்கி எங்க போர் புக்கிங் இருக்கு
+ta	booking	அடுத்த வாரம் எத்தனை புக்கிங் கன்பார்ம் ஆச்சு
+en	depth	usual depth in attur area
+tl	depth	rasipuram la sadharanama evlo adi varai pogudhu
+tl	depth	namakkal side average depth enna da
+ta	depth	ஆத்தூர் சைடு பொதுவா எத்தனை அடி போடணும்
+ta	depth	சேலம் ஏரியால வழக்கமா எவ்ளோ அடி வரும்
+en	price	800 ft bore rate with 6 inch casing
+en	price	cost fr 500ft salem pls
+tl	price	1000 adi bore poda evlo agum da
+tl	price	600 ft attur ku rate evlo varum
+ta	price	700 அடி போர் போட எவ்ளோ செலவாகும்
+ta	price	500 அடிக்கு கேசிங் சேர்த்து என்ன ரேட்
+en	quotes	pending coat list this mnth
+tl	quotes	kudutha quotation la ethana confirm agla
+tl	quotes	last wk anupina quote list kaami
+ta	quotes	கொடுத்த கொட்டேஷன்ல எத்தனை பெண்டிங்ல இருக்கு
+en	lastbill	lastbill amt n date pls
+tl	lastbill	kadaisiya pota bill evlo da
+tl	lastbill	rig 2 la last ah pota invoice sollu
+ta	lastbill	கடைசியா போட்ட பில் எவ்ளோ
+ta	lastbill	ரிக் 1 லேட்டஸ்ட் பில் காமி
+en	papers	fc insuranc permit expiry rig 1
+tl	papers	rig2 papers edhu renewal varudhu
+tl	papers	road tax FC date epdi iruku vandi ku
+ta	papers	ரிக் 1 FC இன்சூரன்ஸ் எப்ப முடியுது
+en	emi	rig loan emi due date amt
+tl	emi	indha mnth EMI evlo katta venum da
+tl	emi	vandi loan innum ethana emi baki
+ta	emi	இந்த மாசம் EMI எத்தனை ஆம் தேதி கட்டணும்
+en	agents	agent commisn pending total
+tl	agents	broker ku commission evlo tharanum
+tl	agents	since oct agent commission paid evlo
+ta	agents	புரோக்கர் கமிஷன் எவ்ளோ தரணும்
+en	customers	total custmr count this FY
+tl	customers	namakita motham ethana party irukanga
+tl	customers	indha mnth pudhu customers ethana peru
+ta	customers	இந்த வருஷம் மொத்தம் எத்தனை கஸ்டமர்
+ta	customers	புதுசா இந்த மாசம் எத்தனை பார்ட்டி வந்தாங்க
+en	topbore	deepest bore drilled this FY
+tl	topbore	indha mnth bigest bill evlo da
+tl	topbore	last 2 mnths la romba azhamana bore enga
+ta	topbore	இந்த நிதியாண்டுல போட்ட பெரிய பில் எது
+ta	topbore	ரொம்ப ஆழமா போட்ட போர் எத்தனை அடி
+en	topcust	best custmr by business this yr
+tl	topcust	yar namaku neraya bore kuduthanga
+tl	topcust	top repeat party yaaru da
+ta	topcust	நமக்கு அதிகமா பிசினஸ் கொடுத்த கஸ்டமர் யாரு
+ta	topcust	திரும்ப திரும்ப போர் போடுற பெஸ்ட் பார்ட்டி யாரு
+en	places	which village most bores since oct
+tl	places	attur salem namakkal rasipuram edhula work jasthi
+tl	places	endha oorula demand kammiya iruku
+tl	places	last 2 mnths la profit jasthi endha village
+ta	places	எந்த ஊர்ல அதிகமா போர் போட்டிருக்கோம்
+en	water	water vs dry bore count last 2 mnths
+tl	water	rasipuram la ethana bore thanni vandhuchu
+tl	water	last wk dry bore ethana potach da
+ta	water	ஆத்தூர்ல எத்தனை வறண்ட போர் போச்சு
+en	compare	this mnth vs last mnth profit
+en	compare	5 to 12 dec vs prev wk collection
+tl	compare	oct ah vida nov la work jasthiya kammiya
+tl	compare	last wk vida indha wk diesel jasthiya
+ta	compare	போன மாசத்த விட இந்த மாசம் வசூல் எப்படி இருக்கு
+ta	compare	கடந்த வாரத்தோட இந்த வார செலவை கம்பேர் பண்ணு
+en	why	why profit down last mnth
+tl	why	diesel selavu indha wk yen jasthi aachu
+tl	why	namakkal side pending yen koodite pogudhu
+ta	why	போன மாசம் லாபம் ஏன் குறைஞ்சது
+en	average	avg cost per ft rig 1 this mnth
+tl	average	oru bore ku average diesel evlo pogudhu
+tl	average	this FY avg bill amt evlo da
+ta	average	ஒரு அடிக்கு சராசரியா எவ்ளோ செலவாகுது
+ta	average	ஒரு போருக்கு ஆவரேஜ் லாபம் எவ்ளோ நிக்குது
+en	enough	is diesel enuf for tmrw 700ft bore
+tl	enough	irukra pipe 2 bore poda pothuma da
+tl	enough	sunday varai diesel stock thanguma
+ta	enough	இருக்குற கேசிங் பைப் நாளக்கி போருக்கு போதுமா
+ta	enough	இந்த டீசல் வச்சு இன்னும் ரெண்டு போர் போடலாமா
+en	todo	imp tasks for today pls
+tl	todo	innikiennavelai mukiyam sollu
+tl	todo	tmrw kulla enna work mudikanum
+ta	todo	இன்னிக்கு முக்கியமா பார்க்க வேண்டியது என்ன
+ta	todo	இன்னிக்கு செய்ய வேண்டிய ரிமைண்டர்ஸ் காமி
+en	person	pending how much Ravi Kumar
+en	person	Muthusamy bore details last mnth
+tl	person	Murugan baki evlo iruku da
+tl	person	Selvam advnce n salry sollu
+tl	person	Kannan indha wk vandhana ila leave ah
+tl	person	Lakshmi Traders ku evlo tharanum
+ta	person	முருகன் பாக்கி எவ்ளோ வரணும்
+ta	person	லட்சுமி டிரேடர்ஸ் பில் பெண்டிங் எவ்ளோ
+ta	person	செல்வம் சம்பளம் அட்வான்ஸ் கணக்கு காமி
+en	panchang	rahu calm time today pls
+tl	panchang	inniki nalla neram epdi iruku
+tl	panchang	tmrw muhurtham pooja time sollu
+ta	panchang	இன்னிக்கு ராகு காலம் நல்ல நேரம் எப்ப
+en	howto	how to edit wrong bill amt
+en	howto	whatsapp share pdf bill steps
+tl	howto	new rig entry epdi podradhu app la
+tl	howto	bill cancel pana epdi bro
+tl	howto	backup eduka enna pannanum
+ta	howto	ஆப்ல புதுசா செலவு என்ட்ரி எப்படி போடுறது
+en	hello	hi gm
+tl	hello	vanakkam da boss
+tl	hello	hi anna irukiya
+ta	hello	வணக்கம் சார்
+en	thanks	tx a lot bro
+tl	thanks	romba nandri pa super
+tl	thanks	ok da tnx help ku
+ta	thanks	ரொம்ப நன்றிப்பா
+en	whoru	who r u what u can do
+tl	whoru	nee yaaru da enna help panuva
+tl	whoru	un per enna bro
+ta	whoru	நீங்க யாரு என்னல்லாம் சொல்லுவீங்க
+en	none	what is the cricket score
+en	none	who won the match yesterday
+en	none	will it rain tomorrow
+en	none	weather in salem
+en	none	tell me a joke
+en	none	play a song
+en	none	what is the gold rate today
+en	none	how old are you
+en	none	who is the chief minister
+en	none	open youtube
+en	none	set an alarm for 6
+en	none	what is 25 into 14
+en	none	translate this to hindi
+en	none	best phone under 20000
+en	none	distance from salem to chennai
+en	none	bus time to attur
+en	none	petrol price in chennai today
+en	none	who made you
+en	none	do you love me
+en	none	write a letter to the bank manager
+en	none	i am tired
+en	none	are you there
+en	none	nothing
+en	none	test
+en	none	asdf
+en	none	which movie is good
+en	none	call my wife
+en	none	what is the time now
+en	none	news today
+en	none	how to cook biryani
+tl	none	innaiku mazhai varuma
+tl	none	match la yaar jeichanga
+tl	none	oru joke sollu
+tl	none	paattu podu
+tl	none	thangam vilai enna
+tl	none	saptiya
+tl	none	enna panra
+tl	none	unaku kalyanam aacha
+tl	none	nalla padam ethu
+tl	none	time enna aachu
+tl	none	salem ku bus eppo
+tl	none	chennai evlo dooram
+tl	none	thookam varuthu
+tl	none	yaaravathu irukingala
+tl	none	onnum illa
+tl	none	summa thaan
+tl	none	en ponnu birthday eppo
+tl	none	tv podu
+tl	none	election la yaar jeippa
+tl	none	oru kadhai sollu
+ta	none	இன்னைக்கு மழை வருமா
+ta	none	ஒரு ஜோக் சொல்லு
+ta	none	பாட்டு போடு
+ta	none	தங்கம் விலை என்ன
+ta	none	சாப்பிட்டியா
+ta	none	என்ன பண்ற
+ta	none	நேரம் என்ன
+ta	none	மேட்ச்ல யார் ஜெயிச்சாங்க
+ta	none	நல்ல படம் எது
+ta	none	ஒரு கதை சொல்லு
+ta	none	சும்மா தான்
+ta	none	ஒண்ணும் இல்ல
+en	summary	how was last month
+en	summary	how is the business this month
+en	summary	december report
+en	summary	total summary for this year
+en	summary	give me last week report
+en	summary	how did rig 1 do this month
+tl	summary	intha maasam epdi pochu
+tl	summary	pona vaaram epdi irunthuchu
+tl	summary	business epdi poguthu
+tl	summary	december report kaattu
+tl	summary	rig 2 intha maasam epdi
+tl	summary	nethu enna nadanthuchu
+ta	summary	இந்த மாசம் எப்படி போச்சு
+ta	summary	தொழில் எப்படி போகுது
+ta	summary	போன வாரம் ரிப்போர்ட்
+ta	summary	நேத்து என்ன நடந்துச்சு
+ta	summary	இந்த வருஷம் எப்படி இருக்கு
+en	due	Which parties still havent settled our money for Attur bores since October
+tl	profit	ellam selavu pogum baki kaila evlo laabam nikkudhu indha maasam
+ta	diesel	ரிக் 2 டேங்க்ல இப்போ எவ்ளோ லிட்டர் டீசல் மீதி இருக்குது
+tl	shops	dealer kadaigaluku namma evlo paaki vachirukom konjam kanakku podu
+en	booking	What upcoming bore sites do we have lined up after Friday
+tl	dieselrate	innaiku bunk la oru litre diesel enna rate la podraanga
+ta	water	இந்த மாசம் போட்டதுல எத்தனை போர்ல நல்லா தண்ணி வந்துச்சு எத்தனை வறண்டு போச்சு
+en	operators	Between Selvam and Kannan, who finished more feet in the last week
+tl	person	Lakshmi Traders kitta namma kanakku nilavaram enna konjam paathu sollu
+ta	staff	இன்னைக்கு ரிக் 2 வண்டிக்கு எத்தனை ஆளுங்க வந்திருக்காங்க யாரு லீவு
+tl	due	namma party kitta irundhu motham evlo baki kaasu varanum indha maasam
+en	work	How many bores and total feet did both rigs drill from 5 to 12 December
+tl	pipes	namma godown la ippo ethana casing pipe meedhi iruku konjam paaru
+ta	hello	வணக்கம்ப்பா, கொஞ்சம் வண்டி கணக்கு பாக்கணும் உதவிக்கு இருக்கியா
+tl	topay	mothama naama ellarukkum serthu evvalavu kaasu kudukanum indha nerathula
+en	spent	How much did we end up spending on food and crew tea last week
+tl	hammers	Rig 1 la ippo endha hammer podrom spare hammer irukkaa kaila
+ta	depth	சேலம் பக்கமெல்லாம் வழக்கமா எத்தனை அடி வரைக்கும் போர் இறங்க வேண்டியிருக்கும்
+tl	got	last week la party kitta irundhu upi moolama evlo vandhuchu
+en	papers	Is any insurance or FC for Rig 1 or Rig 2 expiring soon
+tl	lastbill	kadaisiya namma potta bill evlo amount endha ooru bore adhu
+ta	topay	கடைக்காரங்க வண்டி செலவு சம்பளம் எல்லாம் சேத்து மொத்தமா நாம எவ்ளோ குடுக்கணும்
+en	rigs	Which one earned better this month, Rig 1 or Rig 2
+tl	bits	namma kitta pudhu bit ethana iruku edhaavathu theinju pocha
+ta	emi	வண்டி லோன் தவணை எப்போ கட்டணும் எவ்ளோ பணம் ரெடி பண்ணணும்
+tl	work	pona vaaram motham ethana bore potom evlo adi odirukku nu sollu
+en	salary	How much salary and advance money did we give the boys since October
+tl	panchang	innaiku vandi kelappa nalla neram eppo rahu kalam neram sollu
+ta	pipesused	போன வாரம் போட்ட போர்ல மொத்தம் எத்தனை லென்த் பைப் இறக்கி இருக்கோம்
+tl	compare	pona maasatha vida indha maasam business epdi iruku mela poyirukaa
+en	bank	Can you check how much balance is left in our bank account today
+tl	dieselused	pona vaaram Salem side bore ku evvalavu litre diesel selavu aachu
+ta	topcust	நமக்கு தொடர்ந்து அதிக வேலை குடுக்குற நல்ல கஸ்டமர் யாருன்னு சொல்லு
+tl	agents	agent commission nu indha last 2 months la evlo kuduthirukom
+en	enough	Do we have enough diesel left to finish tomorrow's Rasipuram bore
+tl	whoru	nee yaaru pa, indha app la enna enna solluva konjam sollu
+ta	spent	இந்த மாசம் வண்டி சர்வீஸ் பராமரிப்பு செலவு மட்டுமே எவ்ளோ ஆயிடுச்சு
+tl	booking	inime aduthu enga enga bore booking iruku indha vaaram
+en	price	Roughly what will a 700 foot bore cost a customer with casing
+ta	places	சேலம் ஆத்தூர் ராசிபுரம் நாமக்கல்ல எந்த ஊர்ல அதிகம் போர் ஓடியிருக்கு
+tl	spent	tyre puncture service velainu evlo selavu aachu indha last 2 months la
+en	got	How much payment actually came into our account from 5 to 12 December
+tl	depth	Attur pakkam normal ah ethana adi polaam thanni vara
+ta	gst	போன மாசம் பில்லுக்கு ஜிஎஸ்டி எவ்ளோ கட்ட வேண்டியிருக்கும்னு கொஞ்சம் சொல்லு
+tl	staff	indha vaaram yaaru yaaru leave potanga evlo peru velaiku vandhanga
+en	why	Why did profit drop so much in November when both rigs were busy
+tl	stock	godown la enna enna saaman ellam irukku edhu theera pogudhu paaru
+ta	due	மொத்தமா எவ்ளோ பாக்கி பணம் வெளிய இருந்து நமக்கு வரணும்னு கொஞ்சம் பாத்து சொல்லு
+tl	person	Muthusamy site kanakku eppadi iruku avar innum evlo kudukanum
+en	topbore	Which was the deepest bore we drilled anywhere this financial year
+tl	diesel	namma drum la innum evlo diesel irukku nu konjam check panni sollu
+ta	thanks	ரொம்ப நன்றிப்பா, டக்குனு கணக்கு கிடைச்சது பெரிய உதவி
+en	gst	Roughly how much GST do we need to pay for this financial year
+tl	pipesused	indha last 2 months la Rasipuram side evlo casing pipe pottom
+ta	cash	எல்லா கணக்கும் போக இப்போ கையில ரொக்கமா எவ்ளோ பணம் இருக்குது
+tl	rigs	Rig 1 nalla odudhaa illa Rig 2 ah indha last 2 months la
+en	cash	How much cash should actually be sitting with me right now
+tl	quotes	indha maasam ethana party ku rate estimate anuppi irukkom paaru
+ta	booking	அடுத்த வாரத்துக்கு எந்தெந்த ஊர்ல இருந்து போர் ஆர்டர் வந்து நிக்குது
+tl	customers	indha maasam ethana pudhu party namaku work kuduthanga sollu
+en	dieselused	How much diesel did we fill for both rigs between 5 and 12 December
+tl	topbore	pona maasam romba periya bill amount endha site la vandhuchu
+ta	salary	ஆளுங்களுக்கு சம்பளம் அட்வான்ஸ் எல்லாம் சேத்து இன்னும் எவ்ளோ குடுக்க வேண்டியிருக்கு
+tl	got	innaiku rokkama cash ah evvalavu varavu vandhirukku konjam paathu sollu
+en	pipes	How many 6 inch casing pipes do we still have lying in stock
+tl	due	Namakkal pakkam bore potta party ellarum kasu koduthutangala illa paaki irukka
+ta	work	போன மாசம் எத்தனை போர் போட்டு மொத்தம் எவ்ளோ அடி அடிச்சிருக்கோம்
+en	stock	Give me a quick idea of what materials we're running low on
+tl	salary	pasangalku sambalam illa advance evlo koduthirukom indha last 2 months la
+ta	dieselused	இந்த ரெண்டு மாசமா வண்டிக்கு மொத்தம் எவ்ளோ டீசல் அடிச்சிருக்கோம்னு காட்டு
+tl	water	Attur la indha maasam ethana dry bore aachu ethana thanni vandhuchu
+en	average	On average, how much are we earning per foot in Salem this month
+tl	compare	October November rendu maasathaiyum compare panna edhu nalla odichu
+ta	papers	ரிக் 1 ரிக் 2 எப்சி இன்சூரன்ஸ் டேட் ஏதும் முடியப் போகுதான்னு பாரு
+tl	emi	vandi loan due date eppo indha maasam evlo emi kattanum
+en	todo	What are the main urgent things I should handle first today
+tl	dieselrate	last week Namakkal la pota diesel rate evlo irundhuchu sollu
+ta	person	முருகன் பத்தி முழு விவரமும் காட்டு, எவ்ளோ வேலை செஞ்சிருக்கோம் பாக்கி என்ன
+tl	shops	spare parts tyre pipe kadai yellam serthu evvalavu kodukkanum innaiku
+en	depth	How deep do bores normally go when we drill around Rasipuram
+tl	pipes	Attur vandi la ethana length pipe balance iruku innaiku
+ta	dieselrate	இன்னைக்கு டீசல் லிட்டருக்கு என்ன விலை போகுது, ஏதாச்சும் ஏறி இருக்கா
+tl	howto	pudhu party ku bill podradhu eppadi nu konjam vazhi sollu pa
+en	person	Give me Ravi Kumar's full record, bores done and any pending payment
+tl	bits	last week Salem paarai la evlo bit maathinom konjam paathu sollu
+ta	bits	வண்டியில இப்போ எத்தனை நல்ல பிட் இருக்கு, புதுசு ஏதும் வாங்கணுமா
+tl	spent	room rent saapadu ellam serthu on Friday evvalavu selavu panninom
+en	diesel	How many litres of diesel are still sitting in Rig 1 tank right now
+tl	places	endha ooru side la namma romba kammiya bore potrukom indha varusham
+ta	lastbill	நாம கடைசியா போட்ட பில் தொகை எவ்ளோ, எந்த ஊர்ல போட்டோம்
+tl	work	indha financial year la ippo varaikum ethana bill pottirukom konjam paaru
+en	profit	After all expenses, how much real profit is left for us since October
+tl	hammers	hammer repair ku indha maasam evlo thadava kuduthom sollu
+ta	enough	நாளைக்கு ஆத்தூர் வேலைக்கு நம்மகிட்ட இருக்கிற பைப் டீசல் போதுமா
+tl	booking	Attur pakkam adutha vaaram oru pudhu site sonnanga eppo booking potrukku
+en	pipesused	How many feet of casing pipe went into the ground since October
+tl	average	oru bore ku average ah ethana litre diesel selavu aagudhu namma vandiku
+ta	profit	எல்லா செலவும் போக இந்த மாசம் நமக்கு சுத்தமா எவ்ளோ லாபம் நிக்குது
+tl	operators	namma boys la yaaru fast ah bore podraanga konjam paathu sollu
+en	topay	Including everything, how much do we owe outside parties right now
+tl	bank	bank account la ippo evvalavu balance irukku konjam paathu sollu
+ta	shops	பைப் டயர் ஸ்பேர் வாங்குன கடைங்களுக்கு எவ்ளோ பாக்கி நிக்கிதுன்னு காட்டு
+tl	topay	kadan shop bank ellam serthu namma kaila irundhu evlo pogum nu sollu
+en	places	Which village gave us the most bore jobs over the last 2 months
+tl	depth	Namakkal side la usually evvalavu feet la thanni kidaikum nu sollu
+ta	quotes	போன வாரம் எத்தனை பேருக்கு நாம ரேட் கேட்டு கொட்டேஷன் குடுத்தோம்
+tl	profit	indha financial year la namma vandi business nalla profit la dhan pogudhaa
+en	customers	How many total customers have we worked for in this financial year
+tl	lastbill	last ah potta bill enna rate la close aachu, on Friday dhan pottoma
+ta	average	ஒரு போருக்கு சராசரியா நமக்கு எவ்ளோ செலவு ஆகுதுன்னு கணக்கு போடு
+tl	papers	namma vandi permit fc insurance edhavadhu date mudiyapogudhaa paaru
+en	water	Out of the bores we drilled last week, how many hit good water
+tl	enough	kaila irukura casing pipe indha vaaram booking ellam podhumaa
+ta	bank	நம்ம பேங்க் கணக்குல இன்னைக்கு எவ்ளோ பணம் மீதி இருக்குன்னு சொல்லு
+tl	why	indha maasam diesel selavu en ivlo jaasthi aagiduchu konjam paaru
+en	quotes	How many estimates or quotes did we give out in the last week
+tl	gst	indha maasam bill la pota gst kanakku mothama evlo varudhu sollu
+ta	stock	குடோன்ல என்னென்ன பொருள்லாம் கைல இருக்கு எது காலியாக போகுது
+tl	dieselused	October lerndhu ippo varaikum motham evlo diesel potrukom sollu
+en	emi	How much loan EMI do we have to clear before the month ends
+tl	topcust	namma business la jaasthi bill potta nalla party yaaru konjam sollu
+ta	compare	போன வருஷம் இதே மாசத்துக்கும் இப்போ நடக்குற மாசத்துக்கும் என்ன வித்தியாசம்
+tl	todo	innaiku romba mukkiyama naan enna vela paakanum konjam sollu
+en	staff	Tell me who turned up for Rig 1 work on Friday and who took leave
+tl	panchang	naalaiku kaalaila pudhu bore pujai poda nalla muhurtham irukkaa
+ta	got	வெள்ளிக்கிழமை அன்னைக்கு பேங்க் வழியா நமக்கு எவ்ளோ பணம் வந்திருக்கு
+tl	hello	vanakkam pa, oru nimisham konjam kanakku paakanum free ah irukkiyaa
+en	agents	How much commission do we still owe brokers for bringing us bores
+tl	whoru	unga per enna namma borewell kanakku ellam unakku theriyumaa
+ta	operators	நம்ம ஆபரேட்டர்ல யாரு நல்லா சுறுசுறுப்பா அதிக அடி போட்டுட்டு இருக்காங்க
+tl	price	oru 500 adi bore podanum na motham evlo bill varum pipe oda
+en	topcust	Who has been our best paying repeat customer since October
+tl	thanks	romba nandri pa, idhu romba help ah irundhuchu velai mudinjiduchu
+ta	rigs	ரிக் 1 ரிக் 2 ரெண்டுல எந்த வண்டி இந்த மாசம் அதிகம் சம்பாதிச்சிருக்கு
+en	compare	Compare our total drilling income last week against the week before
+ta	hammers	நம்மகிட்ட எத்தனை ஹேமர் ரெடியா இருக்கு, ரிப்பேர் எதும் கிடக்கா
+en	howto	How do I change a wrong feet entry after the bill is saved
+ta	pipes	நம்மகிட்ட இப்போ எத்தனை கேசிங் பைப் கையில இருக்குதுன்னு பாத்து சொல்லு
+en	hello	Good morning, can we check a few bore numbers right now
+ta	agents	புரோக்கர்களுக்கு கமிஷன் இன்னும் எவ்ளோ குடுக்க பாக்கி இருக்குது
+en	thanks	Thanks a lot, saved me calling the auditor today
+ta	customers	அக்டோபர்ல இருந்து இதுவரைக்கும் எத்தனை புது கஸ்டமர் நமக்கு கிடைச்சிருக்காங்க
+en	whoru	Wait, who are you and what kind of help can you do here
+ta	topbore	நாம இதுவரைக்கும் போட்டதுலயே ரொம்ப ஆழமான போர் எந்த ஊர்ல போட்டோம்
+ta	why	போன வாரத்தை விட இந்த வாரம் வசூல் ஏன் ரொம்ப கம்மியா இருக்குது
+ta	todo	இன்னைக்கு ரொம்ப அவசரமா நாம முடிக்க வேண்டிய முக்கியமான வேலை என்னென்ன
+ta	panchang	இன்னைக்கு ராகு காலம் எப்போ முடியுது, வண்டி கிளப்ப நல்ல நேரம் சொல்லு
+ta	howto	டீசல் செலவை இந்த ஆப்ல எங்கே போய் என்ட்ரி போடுறதுன்னு சொல்லு
+ta	price	ஆயிரம் அடி போர் போட்டா கேசிங் எல்லாம் சேத்து உத்தேசமா எவ்ளோ வரும்
+tl	cash	innaiku kanakku padi namma kaila rokkama evlo kasu irukkanum
+en	due	pending cust dues list pls
+tl	due	last 2 months la yaaru kasu thara vendiyathu iruku
+tl	due	party due evalo nu sollu total
+ta	due	கஸ்டமர் பாக்கி எவ்ளோ இருக்கு சொல்லு
+tl	shops	Lakshmi Traders ku nama kudukanum balnce evlo
+tl	shops	kadaigaluku pipe bit dealer due total evlo
+ta	shops	கடைகளுக்கு நாம தர வேண்டிய பாக்கி எவ்ளோ
+tl	topay	nama pay panna vendiya total amt evlo
+tl	topay	shop due emi salary serthu total payable evlo
+ta	topay	மொத்தமா நாம யாருக்கெல்லாம் காசு கொடுக்கணும்
+en	salary	staff salry + advance since October
+tl	salary	Selvam ku intha masam advance evlo kuduthurkom
+ta	salary	கண்ணனுக்கு சம்பளம் அட்வான்ஸ் இன்னும் எவ்ளோ தரணும்
+en	staff	attndance today who came
+tl	staff	on Friday yar leave potta Kannan vandhana
+ta	staff	இன்னைக்கு வேலைக்கு யார் யார் வந்தாங்க லீவு யாரு
+en	work	how many bores n feet done since October
+tl	work	5 to 12 dec ku evlo bore pota bill ethana
+tl	work	on friday Rig 1 total adi evlo potuchu
+ta	work	போன வாரம் மொத்தம் எத்தனை போர் எவ்ளோ அடி
+en	operators	best oprator last 2 months
+tl	operators	Selvam illa Kannan ah fast ah bore potathu
+ta	operators	ரெண்டு மாசத்துல எந்த ஆபரேட்டர் அதிக அடி போட்டாங்க
+en	rigs	Rig 1 vs Rig 2 profit since October
+tl	rigs	5 to 12 dec la Rig 1 nalla odiruka ila Rig 2 ah
+ta	rigs	Rig 1 விட Rig 2 எத்தனை போர் கூட போட்டுருக்கு
+en	profit	net pofit this financial year
+tl	profit	5 to 12 december ku laabam evlo vandhuchu
+tl	profit	last week rig 2 la net profit iruka ila loss ah
+ta	profit	இந்த 2 மாசத்துல மொத்த லாபம் எவ்ளோ
+en	got	upi collections today?
+tl	got	last week cash ah vantha amt evlo
+tl	got	this financial year bank la total evlo vandhurukku
+ta	got	இன்னைக்கு UPI ல எவ்ளோ காசு வந்துச்சு
+en	spent	all expnses on Friday
+tl	spent	last 2 months tyre n servce ku evlo selavu aachu
+tl	spent	since october sapadu n room rent exp evlo
+ta	spent	போன வாரம் சாப்பாடு சர்வீஸ் செலவு மட்டும் எவ்ளோ
+en	gst	gst total this financial year
+tl	gst	last 2 months gst bill evlo potturkom tax amt
+ta	gst	இந்த வருஷம் GST மொத்தம் எவ்ளோ கட்டணும்
+en	diesel	disel left in Rig 1 tank?
+tl	diesel	ippo tank la evlo ltr diesel iruku
+tl	diesel	rig 2 la stock diesel balnce evlo
+ta	diesel	Rig 1 டேங்க்ல இன்னும் எத்தனை லிட்டர் டீசல் இருக்கு
+en	dieselused	diesel filled 5 to 12 December
+tl	dieselused	last week Rig 2 ku evlo ltr diesel oothinom
+ta	dieselused	அக்டோபர்ல இருந்து எத்தனை லிட்டர் டீசல் போட்டோம்
+en	dieselrate	current diesel rate salem
+tl	dieselrate	Namakkal la ippo disel ltr enna rate
+ta	dieselrate	இன்னைக்கு டீசல் ரேட் என்ன போகுது
+en	pipes	7 inch casing pipes left count
+tl	pipes	godown la pvc casing pipe ethana iruku
+tl	pipes	balance casing pipes count solu 5 inch
+ta	pipes	இன்னும் எத்தனை கேசிங் பைப் ஸ்டாக் இருக்கு
+en	pipesused	casing pipes used last week
+tl	pipesused	since October Attur la ethana ft casing pipe pottom
+ta	pipesused	5 ல இருந்து 12 டிசம்பர் வரை எத்தனை பைப் செலவாச்சு
+en	bits	new 6.5 inch bits left
+tl	bits	button bit ethana iruku godown la
+ta	bits	புது பிட் இன்னும் எத்தனை ஸ்டாக் இருக்கு
+tl	hammers	6 inch hammer evlo iruku service ku ponathu ethana
+tl	hammers	rig 1 la iruka hammer condition n count solu
+ta	hammers	ஹேமர் எத்தனை இருக்கு எத்தனை தேஞ்சு போச்சு
+en	stock	full stock summary
+tl	stock	pipe bit hammer ellam stock evlo iruku katu
+ta	stock	மொத்த ஸ்டாக் லிஸ்ட் இப்போ காட்டு
+en	cash	cash bal
+tl	cash	kai la ippo rokkam evlo iruku
+en	bank	bank balnce tdy
+tl	bank	bank acc la ippo evlo iruku solu
+ta	bank	பேங்க் அக்கவுண்ட்ல இப்போ பேலன்ஸ் எவ்ளோ
+en	booking	upcming bore bokings next week
+tl	booking	attur side la adutha bore boking eppo irukku
+tl	booking	friday ku enna bore booking confirm aagi iruku
+ta	booking	அடுத்து வர போர் புக்கிங் லிஸ்ட் காட்டு
+tl	depth	Namakkal side la usual ah evlo adi thanni varum
+tl	depth	attur la average bore depth evlo pothanga
+ta	depth	ராசிபுரம் பக்கம் வழக்கமா எத்தனை அடி போர் போடுவாங்க
+en	price	cost for 600 ft bore in Salem
+tl	price	800 adi bore pota casing oda evlo varum
+tl	price	rasipuram 500ft drill panna rate evvalavu aagum
+ta	price	700 அடி போருக்கு கேசிங் எல்லாம் சேர்த்து எவ்ளோ ரேட் வரும்
+en	quotes	open quots pending confirm
+tl	quotes	Ravi Kumar ku anupuna quotation amt evlo
+ta	quotes	இந்த வாரம் போட்ட கொட்டேஷன் எல்லாம் காட்டு
+en	lastbill	last bill made tdy
+tl	lastbill	kadaisiya pota bill yarudhu amt evlo
+tl	lastbill	Rig 2 la last ah pota bill details kaatu
+en	papers	Rig 1 fc n inusrance expiry
+tl	papers	Rig 2 permit n inusrance date eppo mudiyuthu
+ta	papers	FC இன்சூரன்ஸ் எப்ப முடியுதுன்னு சொல்லு
+en	emi	rig emi due date this month
+tl	emi	next week katta vendiya emi evlo iruku
+ta	emi	இந்த மாசம் EMI எவ்ளோ எந்த தேதி கட்டணும்
+en	agents	agent commision pending since October
+tl	agents	last 2 months la broker commission evlo kuduthom
+ta	agents	ஏஜென்ட் கமிஷன் இன்னும் யாருக்கு எவ்ளோ கொடுக்கணும்
+en	customers	total custmers count
+tl	customers	intha financial year la puthu party ethana vandhanga
+ta	customers	நம்மகிட்ட மொத்தம் எத்தனை கஸ்டமர் இருக்காங்க
+en	topbore	deepest bore this financial year
+tl	topbore	biggest bill yaarudhu 5 to 12 dec la
+ta	topbore	இந்த வருஷத்திலேயே பெரிய பில் எந்த போரு
+en	topcust	top customer since October
+tl	topcust	nambaluku adhiga business kudutha party yaaru
+ta	topcust	நம்மகிட்ட அதிக போர் போட்ட கஸ்டமர் யாரு
+en	places	which village most bores last 2 months
+tl	places	Attur Salem Rasipuram la entha oorla work kammi
+ta	places	எந்த ஊர்ல அதிகமா போர் போட்டுருக்கோம்
+tl	water	last 2 months la dry bore ethana thanni vanthathu ethana
+tl	water	rasipuram la thanni viluntha bore ethana
+ta	water	போன மாசம் எத்தனை போர்ல தண்ணி வந்துச்சு எத்தனை ட்ரை ஆச்சு
+en	compare	this month vs last month feet drilled
+tl	compare	5 to 12 Dec profit vs last week profit epdi irukku
+tl	compare	october oda nov compare panna collection jasti ah
+ta	compare	போன வாரத்தோட இந்த வாரம் வசூல் அதிகமா கம்மியா
+en	why	why profit down last week
+tl	why	intha masam diesel selavu yen ivlo jasti achu
+ta	why	போன வாரத்தோட இந்த வாரம் செலவு ஏன் அதிகமாச்சு
+en	average	avg cost per ft last 2 months
+tl	average	oru bore ku avg ah evlo ltr disel aagum
+ta	average	ஒரு அடிக்கு சராசரியா எவ்ளோ செலவு ஆகுது
+en	enough	is casing pipe enough for Namakkal bore
+tl	enough	Rig 1 diesel friday work ku pothuma ilaya
+ta	enough	நாமக்கல் போருக்கு நம்மகிட்ட இருக்க பைப் போதுமா
+en	todo	what imp to finish tdy
+tl	todo	inaiku main ah panna vendiya velai enna iruku
+ta	todo	இன்னைக்கு முக்கியமா முடிக்க வேண்டியது என்ன
+en	person	full ledger for Ravi Kumar
+tl	person	Lakshmi Traders account detail kaatu balance evlo
+tl	person	Murugan kitta irundhu evlo varanum last bill eppo
+ta	person	முத்துசாமி கணக்குல பாக்கி எவ்ளோனு பாரு
+tl	panchang	inaiku rahu kalam nalla neram eppo
+tl	panchang	on Friday bore start panna nalla time irukka
+ta	panchang	இன்னைக்கு நல்ல நேரம் ராகு காலம் எப்போனு சொல்லு
+tl	howto	gst bill pdf ah whatsapp la share epdi pandrathu
+tl	howto	staff advance entry enga poda num app la
+ta	howto	ஆப்ல புது பில் கேன்சல் பண்றது எப்படின்னு சொல்லு
+tl	hello	vanakkam bro epdi iruka
+en	thanks	tnx a lot
+tl	thanks	romba nandri bro
+en	whoru	who r u what can u do
+tl	whoru	nee yaaru app la ena help panuva
+ta	whoru	நீ யாரு என்னலாம் பண்ண முடியும்
+tl	due	who has to pay
+tl	due	yaar panam tharanum
+tl	due	யார் பணம் தரணும்
+tl	due	baaki evlo
+tl	due	evlo panam varanum
+tl	due	total pending amount
+tl	due	who owes me money
+tl	due	show all dues
+tl	due	all bills and dues
+tl	due	list of unpaid customers
+tl	due	baki list
+tl	due	customer pending list
+tl	due	which customer owes the most
+tl	due	enaku yaar panam tharanum
+tl	topay	naan yaaruku panam kudukanum
+tl	topay	நான் யாருக்கு பணம் கொடுக்கணும்
+tl	topay	how much should i pay
+tl	topay	what do we have to pay
+tl	topay	naan evlo kudukanum
+tl	topay	நான் எவ்வளவு கொடுக்கணும்
+tl	shops	kadaiku evlo kudukanum
+tl	shops	dealer balance
+tl	shops	கடைக்கு எவ்வளவு பாக்கி
+tl	salary	staff sambalam evlo kudukanum
+tl	salary	சம்பளம் எவ்வளவு கொடுக்கணும்
+tl	salary	salary pending
+tl	salary	helper ku evlo sambalam
+tl	staff	innaiku yaar vandhanga
+tl	staff	who came today
+tl	staff	இன்னைக்கு யார் வரல
+tl	staff	who is on leave today
+tl	work	innaiku evlo bore
+tl	work	today bores
+tl	work	how many feet today
+tl	work	இந்த மாசம் எத்தனை போர்
+tl	work	rig 2 evlo adi
+tl	work	pona maasam evlo bore pottom
+tl	work	dec 25 bores
+tl	work	last 7 days feet
+tl	work	how many bills this week
+tl	work	pona varusham evlo bore
+tl	work	intha maasam motham evlo bore
+tl	work	total feet this month
+tl	diesel	diesel evlo iruku
+tl	diesel	டீசல் எவ்வளவு இருக்கு
+tl	diesel	how much diesel is left in rig 1
+tl	diesel	disel balance
+tl	diesel	bullet diesel
+tl	diesel	total diesel
+tl	dieselused	diesel used this month
+tl	dieselused	intha maasam diesel selavu
+tl	dieselused	இந்த மாசம் டீசல் எவ்வளவு ஆச்சு
+tl	dieselused	how much did we spend on diesel last month
+tl	pipes	pipe stock
+tl	pipes	7 inch casing evlo iruku
+tl	pipes	பைப் எவ்வளவு இருக்கு
+tl	bits	bit size
+tl	bits	bit maathanuma
+tl	hammers	hammer life
+tl	hammers	hammer evlo adi pottuchu
+tl	stock	stock
+tl	cash	cash in hand
+tl	cash	kaila evlo kaasu iruku
+tl	cash	கையில எவ்வளவு பணம் இருக்கு
+tl	cash	cash now
+tl	cash	naan evlo cash vechuruken
+tl	booking	naalaiku enga bore
+tl	booking	நாளைக்கு எங்க போர்
+tl	booking	next bookings
+tl	booking	tomorrow
+tl	depth	attur la evlo adi
+tl	depth	average depth in rasipuram
+tl	depth	ஆத்தூர்ல எவ்வளவு ஆழம்
+tl	depth	how deep is attur
+tl	depth	namakkal la evlo bore
+tl	price	700 adi evlo aagum
+tl	price	price for 700 feet
+tl	price	700 அடி எவ்வளவு ஆகும்
+tl	price	700ft rate
+tl	price	விலை 850 அடி
+tl	quotes	quotation evlo pending
+tl	lastbill	last bill
+tl	lastbill	kadaisi bore evlo adi
+tl	papers	insurance eppo mudiyuthu
+tl	papers	fc eppo mudiyum
+tl	papers	எஃப்சி எப்போ முடியும்
+tl	emi	emi eppo
+tl	agents	agent commission evlo kudukanum
+tl	agents	agentuku evlo tharanum
+tl	panchang	nalla neram
+tl	panchang	இன்னைக்கு ராகு காலம்
+tl	operators	best operator
+tl	operators	which operator drilled the most
+tl	operators	yaar adhigama adi pottanga
+tl	operators	operator speed
+tl	rigs	which rig is best
+tl	rigs	entha rig adhigama bore pottathu
+tl	profit	laabam evlo
+tl	profit	intha maasam laabam
+tl	profit	profit last month
+tl	profit	இந்த மாசம் லாபம் எவ்வளவு
+tl	profit	profit of rig 2
+tl	got	innaiku evlo panam vandhuchu
+tl	got	collection today
+tl	got	இன்னைக்கு வசூல்
+tl	got	what did we earn in november
+tl	spent	nethu selavu evlo
+tl	spent	expenses this week
+tl	spent	நேத்து செலவு
+tl	spent	expences today
+tl	spent	pona vaaram evlo selavu
+tl	person	murugan evlo tharanum
+tl	person	முருகன் எவ்வளவு தரணும்
+tl	person	முருகனுக்கு பாக்கி
+tl	person	murugan
+tl	person	muthusami balance
+tl	person	selvam sambalam
+tl	person	ஃபாத்திமா பாக்கி
+tl	gst	gst this month
+tl	howto	bill epdi podrathu
+tl	howto	how to add a manager
+tl	howto	rate epdi maathurathu
+tl	howto	how do i send a bill
+tl	howto	where can i change the rate
+tl	howto	bill la gst epdi podrathu
+tl	hello	hello
+tl	hello	vanakkam
+tl	hello	வணக்கம்
+tl	thanks	thanks
+tl	thanks	நன்றி
+tl	whoru	who are you
+tl	whoru	nee yaar
+tl	summary	intha maasam epdi iruku
+tl	summary	today
+tl	summary	how is business
+tl	summary	இன்னைக்கு நிலவரம்
+en	why	why did rig 2 drill less on monday
+en	why	ஏன் ரிக் 2 ல திங்கட்கிழமை வேலை கம்மியா ஓடிச்சு
+en	why	yean rig 2 la pona week feet kammiya iruku
+en	why	service selavu yean indha masam adhigam aachu
+en	why	disel per foot cost yean adhigam aachu
+en	why	yean profit indha masam kammi aachu
+en	rigs	rig 1 vs rig 2 feet drilled last 3 months
+en	rigs	rig 1 vs rig 2 feet indha masam compare pannu
+en	got	indha masam cash vs gpay ethu adhigam
+en	topbore	rig 1 romba deep ah pona bore ethu indha varusham
+en	work	அக்டோபர் 10 ல இருந்து நவம்பர் 25 வரை பில் லிஸ்ட் காமி
+en	work	bill list from 10 oct to 20 nov
+en	due	customers owing more than 50000
+en	due	how many customers in namakkal still have balance
+en	due	வெளிய இருந்து நமக்கு எவ்வளவு பணம் வரணும்
+en	salary	list staff advances above 10000 since november
+en	salary	10000 மேல அட்வான்ஸ் வாங்கிய ஸ்டாப் லிஸ்ட்
+en	booking	how many bookings have no rig
+en	booking	list cancelled bookings in last 3 months
+en	depth	average feet per bore in namakkal
+en	water	which rig gave least water success rate last month
+en	enough	nalaiku odura alavu disel iruka
+en	bits	which drill bit mm was used most in attur
+en	summary	today
+en	summary	yesterday
+en	summary	last week
+en	summary	நேத்து
+en	booking	tomorrow
+en	booking	naalaiku
+en	booking	நாளைக்கு
+en	due	how much pending from customers till now total
+tl	due	party baaki evlo varanum motham sollu
+tl	due	customer kitta irunthu intha maasam kash evlo varanum
+ta	due	கஸ்டமர்கிட்ட இருந்து இன்னும் எவ்வளவுங்க பாக்கி வரணும் மொத்தம்
+tl	topay	namma veliya kodukanum na motham evlo pending iruku
+tl	topay	ellam sethu nama kudukanum aanathu yevlo aachu
+ta	topay	நாம வெளிய கொடுக்க வேண்டியது எல்லாம் சேர்த்து மொத்தம் எவ்ளோங்க இருக்கு
+tl	shops	kadai baaki motham evlo iruku dealer kanaku kaatu
+tl	shops	shop kku ellaam namma kudukenum aanathu evlo
+ta	shops	கடைங்களுக்கும் டீலருக்கும் நாம இன்னும் எவ்வளவு பாக்கி கொடுக்கணுமுங்க
+tl	salary	intha maasam sambalam advans ellam evlo koduthom
+tl	salary	staff ku samblam inum evlo baaki iruku solunga
+ta	salary	இந்த மாசம் ஆளுங்களுக்கு சம்பளமும் அட்வான்சும் எவ்ளோ கொடுத்திருக்கோம்
+tl	staff	innaki yaaru velaiku vanthanga yaaru leav la irukanga
+tl	staff	on friday yaar elaam duty ku varala attendance paaru
+ta	staff	இன்னைக்கு யாருங்க வேலைக்கு வந்தாங்க யாரு லீவு போட்ருக்காங்க
+en	work	last week how many bores and total feet we drilled on friday
+tl	work	5 to 12 december evlo adi pottom eththana bill pottiruku
+tl	work	october la irunthu motham ethana bore odichu
+ta	work	இந்த மாசம் எத்தனை போர் போட்டிருக்கோம் மொத்தம் எவ்ளோ அடி ஆச்சு
+en	operators	between selvam and kannan who was faster last 2 months
+tl	operators	attur side la selvam nalla ooturana kannan nalla ooturana
+ta	operators	நம்ம ஆபரேட்டர்ல யாருங்க போன மாசம் வேகமா நல்லா வேலை செஞ்சாங்க
+en	rigs	compare rig 1 and rig 2 work since october
+tl	rigs	rig 1 better ah illa rig 2 ah last 2 months la
+tl	rigs	rig 1 rig 2 rendula yaaru athigam adi ootinanga nethu
+ta	rigs	ரிக் 1 அதிகமா ஓடிச்சா இல்ல ரிக் 2 வா கடந்த ரெண்டு மாசம்
+en	profit	what is our net profitt this financial year
+tl	profit	pona maasam kaiyila labam evlo ninnuchu
+tl	profit	october la irunthu laabam evlo vanthuruku sollu
+ta	profit	இந்த மாசம் எல்லாம் போக லாபம் எவ்ளோங்க நிக்குது
+en	got	how much up i payment came in since october
+tl	got	nethu kash evlo ulla vanthuchu u p i la evlo
+tl	got	last week customer kitta irunthu vantha motha panam evlo
+ta	got	போன வெள்ளிக்கிழமை யு பி ஐ லயும் கேஷாவும் எவ்வளவு பணம் வந்துச்சு
+en	spent	total tyre and service expence last 2 months
+tl	spent	innaki saapadu selavu tea selavu evlo aachu
+tl	spent	intha maasam rent matum service ku evlo celavu aagiduchu
+ta	spent	போன வாரம் சாப்பாட்டுக்கும் டயர் சர்வீசுக்கும் எவ்வளவு செலவு ஆச்சுங்க
+en	gst	total g s t amount this financial year
+tl	gst	intha maasam gst kattanum na evlo varum sollu
+ta	gst	டிசம்பர் 5 ல இருந்து 12 வரைக்கும் ஜி எஸ் டி பில்லு எவ்ளோ ஆச்சுங்க
+en	diesel	how many litres disel left in rig 1 tank
+tl	diesel	vandi 2 tank la ippo evlo disal iruku
+tl	diesel	rig 1 deesal balanse evlo litr nikkuthu
+ta	diesel	ரிக் 1 டேங்க்ல இப்ப எத்தனை லிட்டர் டீசலு இருக்குங்க
+en	dieselused	diesel filled for rig 2 last week total
+tl	dieselused	5 to 12 december evlo disel potrukom rig 1 ku
+tl	dieselused	pona maasam motham ethana litr deesal selavu aachu
+ta	dieselused	போன வாரம் ரெண்டு வண்டிக்கும் மொத்தம் எவ்ளோ லிட்டர் டீசல் போட்டோம்
+en	dieselrate	what is todays disel rate per litre in namakkal
+tl	dieselrate	innaki namakal la diesel rate evlo poguthu
+ta	dieselrate	இன்னைக்கு சேலம் பக்கம் டீசல் ரேட்டு ஒரு லிட்டர் என்னங்க
+en	pipes	how many casing pipes left in stock now
+tl	pipes	7 inch paip ippo godown la ethana iruku
+tl	pipes	casing pype balance rig 1 la evlo kedaikuthu
+ta	pipes	கேசிங் பைப்பு இப்ப கைல எத்தனை மீதி இருக்குங்க
+en	pipesused	pipes used on rig 1 since october
+tl	pipesused	last week attur potta bore la ethana paip pochu
+ta	pipesused	கடந்த ரெண்டு மாசம் மொத்தம் எத்தனை கேசிங் பைப்பு போட்ருக்கோம்
+en	bits	how many new drilling bits are left now
+tl	bits	6 inch bit stock la ethana nalla bit iruku
+ta	bits	நம்மகிட்ட இப்ப புது பிட்டு எத்தனை இருக்குங்க பாருங்க
+en	hammers	check hamer stock for rig 2 today
+tl	hammers	rig 1 hammer condition epdi iruku stock ethana
+ta	hammers	ரிக் 2 ல ஹேமர் எத்தனை இருக்கு புதுசா வாங்கணுமா
+en	stock	show me full stock left in store today
+tl	stock	godown la enna enna material evlo iruku full ah kaatu
+ta	stock	ஸ்டோர்ல என்னென்ன சாமான் இருப்பு இருக்குனு மொத்தமா காட்டுங்க
+en	cash	how much cashin hand we have today
+tl	cash	kaiyila ippo kash evlo iruku office petti la paaru
+tl	cash	ready kase balance innaki evening evlo nikkuthu
+ta	cash	இன்னைக்கு கைல ரொக்கமா எவ்வளவு பணம் இருக்குங்க
+en	bank	whats our bank balanse right now
+tl	bank	bank account la ippo evlo panam iruku sollu
+ta	bank	பேங்க் அக்கவுண்ட்ல இப்ப பேலன்சு எவ்வளவு இருக்குனு பாருங்க
+en	booking	what bores are booked for this week
+tl	booking	rasiparam side ethana boking iruku next week ku
+tl	booking	attur la upcoming bore enna enna book aagiruku
+ta	booking	அடுத்த வாரத்துக்கு எத்தனை போர் புக்கிங் வந்திருக்குங்க
+en	depth	usual bore deth in atoor side tell me
+tl	depth	attur pakkam saatharanama evlo adi aalam varuthu
+ta	depth	நாமக்கல் பக்கம் வழக்கமா எவ்ளோ அடி ஆழம் போட வேண்டி வருதுங்க
+en	price	how much cost for a 600 feet bore in salem
+tl	price	500 adi bore podanum na motham evlo rate aagum
+ta	price	700 அடி போர் போட்டா தோராயமா எவ்வளவு செலவாகுமுங்க
+en	quotes	show all pending quots sent last week
+tl	quotes	intha maasam kudutha quotation list kaatu
+ta	quotes	போன வாரம் கொடுத்த கொட்டேஷன் எல்லாம் எத்தனை ஓகே ஆச்சுங்க
+en	lastbill	open the last bill we made on rig 1 on friday
+tl	lastbill	kadaisiya potta bill yaaru perula evlo amount
+ta	lastbill	கடைசியா போட்ட பில்ல எடுத்துக் காட்டுங்க
+en	papers	when is rig 2 insurence and f c due
+tl	papers	vandi 1 permit fc epom mudiyuthu check panu
+ta	papers	ரிக் 1 வண்டிக்கு எப் சி யும் இன்சூரன்சும் எப்போ முடியுதுங்க
+en	emi	when is next e m i due for rig 1
+tl	emi	intha maasam rig 2 emi ethanam thethi kattanum
+tl	emi	rig 2 loan e m i motham evlo baaki iruku sollu
+tl	agents	agent comission last 2 months ku evlo kodukanum
+tl	agents	broker commission intha maasam evlo pending iruku
+ta	agents	ஏஜெண்டுங்களுக்கு கமிசன் எவ்வளவு கொடுக்க பாக்கி இருக்குங்க
+en	customers	how many total custmer in our list till now
+tl	customers	namakal side la ethana customer irukanga motham
+ta	customers	அக்டோபர்ல இருந்து மொத்தம் எத்தனை புது கஸ்டமருங்க வந்திருக்காங்க
+en	topbore	which was our deepest bore this financial year
+tl	topbore	october la irunthu periya bill ethu evlo amount
+ta	topbore	இந்த நிதி ஆண்டுலயே ரொம்ப ஆழமா போட்ட போர் எதுங்க
+en	topcust	who is our best customer this financial year
+tl	topcust	entha customer nammaku neraya bore koduthanga
+ta	topcust	நம்மகிட்ட அதிக தடவை போர் போட்ட கஸ்டமர் யாருங்க
+en	places	which village had the most bores since october
+tl	places	attur rasipuram namakkal salem ethula kammiya odichu last 2 months
+ta	places	எந்த ஊர்ல நமக்கு அதிகமா போர் கிடைச்சுது இந்த ரெண்டு மாசம்
+en	water	how many dry bores and how many got water last month
+tl	water	rasipuram la last 2 months la thanni vantha bore ethana
+ta	water	போன மாசம் எத்தனை போர்ல தண்ணி வந்துச்சு எத்தனை பெயில் ஆச்சு
+en	compare	compare this month income with last month
+tl	compare	intha vaaram work ah pona vaaram kooda compare pannunga
+ta	compare	போன மாசத்த விட இந்த மாசம் வேலை கூடியிருக்கா குறைஞ்சிருக்கா
+en	why	why was disel cost higher last week than before
+tl	why	intha maasam labam yen kammiya iruku karanam sollu
+ta	why	போன வாரத்த விட இந்த வாரம் செலவு ஏன் அதிகமாச்சுங்க
+en	average	average diesel used per foot on rig 1
+tl	average	oru bore ku average ah evlo bill aaguthu
+ta	average	ஒரு அடிக்கு சராசரியா எவ்வளவு செலவும் லாபமும் வருதுங்க
+en	enough	is our disel enough for attur booking tomorrow
+tl	enough	innaki salem bore ku kaila iruka paip pothuma
+ta	enough	ரிக் 2 ல இருக்குற டீசல் நாளைய போருக்கு போதுமாங்க
+en	todo	what is most important thing to check today
+tl	todo	innaki mukkiyama naan enna enna paakanum sollu
+ta	todo	இன்னைக்கு முக்கியமா முடிக்க வேண்டிய வேலைங்க என்ன இருக்கு
+en	person	show full payment history for ravi kumar
+tl	person	murugan kitta irunthu evlo baaki varanum phone numbar enna
+tl	person	lakshmi traders dealer kanaku enna nilavaram
+ta	person	முத்துசாமி போட்ட போர் பில்லு எல்லாம் முடிஞ்சிருச்சா இல்ல பாக்கி இருக்கா
+tl	panchang	innaki bore pooja poda nalla neram eppo iruku
+tl	panchang	on friday rahu kalam yemagandam eppo varuthu
+ta	panchang	இன்னைக்கு பூமி பூஜை போட நல்ல நேரம் ராசு காலம் எப்போங்க
+en	howto	how to add new diesel entry in this app
+tl	howto	bill pdf whatsapp la party ku epdi anupurathu
+ta	howto	இந்த ஆப்ல புது பில்லு போட்டு சேவ் பண்றது எப்படின்னு சொல்லுங்க
+en	hello	hi good morning brother
+tl	hello	vanakkam anna epdi irukinga
+ta	hello	வணக்கம்ண்ணா நல்லா இருக்கீங்களா
+en	thanks	ok thanks a lot for the help
+tl	thanks	romba nandri bro super ah sonninga
+ta	thanks	ரொம்ப நன்றிங்க சூப்பரா சொல்லிக் கொடுத்தீங்க
+en	whoru	who are you and what can you do
+tl	whoru	nee yaaru intha app la enna help pannuva
+ta	whoru	நீங்க யாருங்க இந்த ஆப்ல என்னென்னல்லாம் செய்வீங்க
+en	due	whose money is still stuck outside before i close the book tonight
+tl	due	veliya nikkura kaasula innum yevlo kai ku varala
+tl	due	attur namakkal side party yaarum pazhaya balance katti mudikala ya
+ta	due	கடன் கணக்குல இன்னும் யாருகிட்டலாம் வசூல் பாக்கி நிக்குது
+en	topay	if we cleared every outgoing bill tonight whats the full damage
+tl	topay	ellarukum mothama kudukanum na kai la irunthu evlov pogum
+ta	topay	நாம வெளிய கொடுக்க வேண்டிய மொத்த பாக்கி மட்டும் எவ்ளோ வருது
+en	shops	any hardware or spares store chasing us for old slips this week
+tl	shops	kadai kaaranunga pazhaya bill ku innum kettu kooptu irukangala
+ta	shops	சாமான் எடுத்த கடைகளுக்கு போன வாரம் வரைக்கும் எவ்ளோ நிலுவை இருக்கு
+en	salary	who already pulled half their pay ahead before month end
+tl	salary	maasam mudiya munnadiye boys advance vaangi kalichitangala evalo
+ta	salary	ஆட்களுக்கு அட்வான்ஸ் போக கையில கொடுக்க வேண்டிய சம்பளம் எவ்ளோ
+en	staff	rig 2 crew felt thin on friday who skipped shift
+tl	staff	velli kizhamai rig 2 la yaaru duty ku varla
+ta	staff	இந்த வாரம் லீவு போட்டவங்க விவரம் கொஞ்சம் பாத்து சொல்லு
+en	work	between 5 to 12 december how much ground did our rigs actually chew
+tl	work	5 to 12 december kulla attur pakkam ethana adi potrukom
+tl	work	october la irunthu innikku varaikum total ethana point mudinjirku
+ta	work	கடந்த 2 மாசமா நம்ம வண்டிங்க எத்தனை பில் போட்டிருக்கு
+en	operators	who finishes a 600ft hole without dragging till sunrise
+tl	operators	yaaru fast ah adi mudichitu next site ku poga mudiyuthu
+ta	operators	நம்ம ஆபரேட்டர்ல யாரு வேலையை சுறுசுறுப்பா முடிக்கிறாங்க
+en	rigs	is rig 2 carrying its own weight or is rig 1 dragging the whole show
+tl	rigs	rig 1 vida rig 2 konjam kammiya oadutha illa okay va
+tl	rigs	last 2 months la rendu lorry kum varumanam vithiyasam evalavu
+ta	rigs	ரிக் 1 கூட ஒப்பிடும்போது ரிக் 2 வேலை எப்படி போகுது
+en	profit	after fuel wages and spares did anything stick with us this financial year
+tl	profit	ella selavum poga last 2 months la kaila thanguna kaasu evlov
+tl	profit	rig 1 ipo laabam tharutha illa chumma diesel thaan erikuthu
+ta	profit	அக்டோபர்ல இருந்து செலவெல்லாம் போக நமக்கு கையில மிஞ்சினது எவ்ளோ
+en	got	only counting UPI pings since friday what actually landed in
+tl	got	rasipuram side la irunthu intha vaaram cash matum yevlo vanthuchu
+tl	got	5 to 12 december kulla bank vazhiya vantha varavu evlo
+ta	got	இன்னைக்கு நைட்டுக்குள்ள மொத்தமா உள்ள வந்த பணம் மட்டும் காட்டு
+en	spent	tyre patches and food bills eat quietly show only those since october
+tl	spent	intha financial year la service ku matum evlo ozhugiruku
+tl	spent	last week boys saapadu selavu mattum thaniya sollu
+ta	spent	போன மாசம் வாடகை செலவுக்கும் டயருக்கும் மட்டும் எவ்ளோ போச்சு
+en	gst	auditor keeps pinging about tax papers whats our gst figure this financial year
+tl	gst	5 to 12 december bills la tax matum yevlo potturkom
+tl	gst	october la irunthu gst kanakku thaniya edukka mudiyuma
+en	diesel	tank almost dry or anything left inside rig 1 right now
+tl	diesel	drum la ipo yevlo fuel irukku kaalaila start panna pothuma
+ta	diesel	வண்டி டேங்க்லயும் டிரம்லயும் இப்போ எவ்ளோ டீசல் மீதி நிக்குது
+en	dieselused	how many litres vanished into salem jobs since october
+tl	dieselused	5 to 12 december la rig 2 ku ethana litre adichom
+tl	dieselused	on friday oru naal la rendu vandi kum evalavu fuel oothirukanga
+ta	dieselused	கடந்த 2 மாசமா நாம மொத்தம் எத்தனை லிட்டர் டீசல் போட்டோம்
+tl	dieselrate	namakkal bunk la inniku oru litre vila enna poguthu
+tl	dieselrate	salem side la diesel rate innum yerirukaa illa appadiye va
+ta	dieselrate	ஆத்தூர் பக்கத்துல இன்னைக்கு ஒரு லிட்டர் என்ன ரேட் போகுது
+en	pipes	husband says yard looks empty how many casing lengths are still stacked
+tl	pipes	godown layum vandi layum sethu ippo ethana pipe irke
+ta	pipes	ஸ்டாக் யார்டுல இப்போ எத்தனை கேசிங் பைப் மீதி கிடக்கு
+tl	pipesused	attur jobs la 5 to 12 december ethana pipe erakirukom
+tl	pipesused	last 2 months la mannu loosaa irunthuchu motham ethana casing pochu
+ta	pipesused	இந்த வாரம் போட்ட போர்ல மொத்தம் எத்தனை அடி கேசிங் இறக்கினோம்
+tl	bits	6 inch puthu bit ethavathu stock la irukka illa theenji pocha
+tl	bits	rig 2 box la innum nalla bit ethana iruku paaru
+ta	bits	லாரியில இப்போ எத்தனை நல்ல பிட் மீதி இருக்கு
+tl	hammers	spare hammer onnu yaavathu ready ah irukka rig 1 ku
+tl	hammers	last week repair pona hammer thirumba vanthurucha illa stock la onnu iruka
+ta	hammers	வேற ஹேமர் கையில இருக்கா இல்ல எல்லாம் ஓடிட்டு இருக்கா
+en	stock	what stuff in the yard is about to hit zero before monday
+tl	stock	godown la enna enna saaman theera poguthu konjam paru
+ta	stock	நம்ம குடோன்ல இப்போ என்னென்ன பொருள் கம்மியா கிடக்கு
+en	cash	counting notes in the steel box right now what should match the screen
+tl	cash	petti la ipo kaila irukka vendiya cash evlov
+ta	cash	பீரோவுல இருக்க வேண்டிய கையிருப்பு ரொக்கம் இப்போ எவ்ளோ
+en	bank	did that friday cheque clear yet what sits in the account right now
+tl	bank	kaila irukura account la ippo evalo balance kaatuthu
+ta	bank	வங்கி கணக்குல இப்போ எவ்ளோ பணம் சேர்ந்து கிடக்கு
+en	booking	should i keep breakfast ready early tomorrow any fresh hole locked in
+tl	booking	next week salem attur pakkam ethana site confirm aagiruku
+ta	booking	வரும் நாட்களுக்கு எத்தனை போர் வேலை உறுதியாயிருக்கு
+en	depth	around rasipuram do farmers stop dry or hit water past 700
+tl	depth	attur pakkam sadharanama ethana adi ku thanni kidaikuthu
+ta	depth	நாமக்கல் ஏரியாவுல வழக்கமா எத்தனை அடி வரைக்கும் போடுறோம்
+en	price	neighbor asked for a 550ft estimate with loose top casing what goes out
+tl	price	800 adi bore pota casing sethu estimate evlo varum
+ta	price	சேலம் பக்கத்துல 650 அடிக்கு தோராயமா எவ்ளோ செலவாகும்
+en	quotes	any rough rates we gave farmers this week still hanging without a yes
+tl	quotes	last week anupuna quotation la ethavathu ok aachaa
+ta	quotes	நாம கொடுத்து வச்ச கொட்டேஷன்ல எத்தனை இன்னும் பதில் சொல்லல
+en	lastbill	my phone died mid entry show the very last slip that saved
+tl	lastbill	kadaisiya app la potta bill ethu konjam kaattu
+ta	lastbill	கடைசியா எழுதின பில் விவரத்தை ஒரு தடவை காட்டு
+en	papers	dont want police stopping rig 1 at salem checkpost any expiry creeping up
+tl	papers	rig 2 fc insurance permit la ethavathu mudiya pogutha
+ta	papers	லாரி எஃப்சி இன்சூரன்ஸ்ல எதுவும் தேதி முடியப் போகுதா
+en	emi	when does the next lorry finance hit so the account doesnt bounce
+tl	emi	rig 1 loan kattuna thethi eppo next due evlo
+ta	emi	இந்த மாசம் வண்டி தவணை கட்ட இன்னும் எத்தனை நாள் இருக்கு
+en	agents	how much broker cut is piling up since october
+tl	agents	broker commission yaaruku evalavu innum kudukala
+ta	agents	வேலை பிடிச்சு கொடுத்த ஏஜென்ட் கமிஷன் பாக்கி எவ்ளோ நிக்குது
+en	customers	how many distinct farmers actually drilled with us this financial year
+tl	customers	last 2 months la puthusa ethana party vandhurukanga
+ta	customers	நம்மகிட்ட மொத்தம் எத்தனை வாடிக்கையாளர் கணக்கு இருக்கு
+en	topbore	what was the deepest monster hole rig 1 chewed since october
+tl	topbore	this financial year la periya bill potta single bore ethu
+ta	topbore	இதுவரைக்கும் நாம போட்டதுலேயே ரொம்ப ஆழமான போர் எது
+tl	topcust	last 2 months la adhigama vela kudutha party yaaru
+tl	topcust	october la irunthu regular ah koopdura nalla customer yaaru
+ta	topcust	நமக்கு அதிகமா வேலை தந்து பணம் கட்டுற நல்ல கஸ்டமர் யாரு
+tl	places	attur rasipuram namakkal salem la enga romba kammi vela
+tl	places	intha financial year la entha ooru la adhigama point potrukom
+ta	places	இந்த வருஷம் எந்த ஊருல நமக்கு அதிகமா போர் கிடைச்சது
+en	water	how many dry heartbreaks did we drill around attur in last 2 months
+tl	water	rasipuram la potta bore la ethana point nalla oothu vanthuchu
+ta	water	கடந்த வாரம் போட்டதுல தண்ணி வராம போன போர் எத்தனை
+en	compare	does 5 to 12 december look better than the week right before it
+tl	compare	last month ah vida intha maasam varavu adhigama kammiya
+tl	compare	intha financial year um pona varusham um epdi irukku
+ta	compare	போன வாரத்தோட ஒப்பிட்டா இந்த வாரம் வேலை எப்படி இருக்கு
+en	why	fuel spending jumped while footage looks flat what happened
+tl	why	on friday profit romba koraiva kaatuthe enna kaaranam
+tl	why	rig 2 ku diesel mattum ithana adhigam pochuthu yean
+ta	why	இந்த மாசம் வரவு மட்டும் ஏன் இவ்வளவு கீழே போச்சு
+en	average	on a normal salem hole what do we burn per foot
+tl	average	oru bore ku sarasariya yevlo bill varuthu last 2 months la
+ta	average	ஒரு அடிக்கு சராசரியா எவ்ளோ டீசல் பிடிக்குது
+en	enough	if tomorrow turns into a 900ft hole do we have enough pipes loaded
+tl	enough	attur booking mudikka tank la irukura fuel pothuma
+ta	enough	நாளைக்கு ரெண்டு சைட் போட நம்மகிட்ட இருக்கிற பைப் போதுமா
+en	todo	give me the three fires i need to chase today before it gets late
+tl	todo	innikku raathiri miss panna koodatha mukkiya vishayam enna
+ta	todo	இன்னைக்கு கண்டிப்பா பாக்க வேண்டிய அவசர வேலை என்னென்ன
+en	person	how messy is murugan's account before i call him back
+tl	person	lakshmi traders kitta pona maasam la irunthu enna kanakku iruku
+tl	person	kannan epdi duty paakuran advance ethavathu eduthirukana
+tl	person	selvam oda leave kanakku sambalam balance enna aachu
+tl	person	muthusamy site mudinjirucha illa pazhaya payment nikkutha
+ta	person	ரவி குமார் கணக்குல எவ்ளோ பாக்கி நமக்கு வரணும்
+en	panchang	when is rahu kalam on friday so we dont fire the drill in it
+tl	panchang	naalaiku pudhu bore thodanga nalla neram epo
+ta	panchang	வெள்ளிக்கிழமை ராகு காலம் எப்ப வருது வண்டி எடுக்கலாமா
+en	howto	where do i fix a wrong feet number on an already saved slip
+tl	howto	UPI vandha bill ah cash nu maathi save panniten epdi edit panrathu
+ta	howto	தப்பா போட்ட செலவு பதிவை இந்த ஆப்ல எப்படி அழிக்கிறது
+en	hello	sitting with the ledger at 11pm you up
+tl	hello	hi pa night kanakku paakalam nu vandhen
+ta	hello	வணக்கம் இப்போ கொஞ்சம் கணக்கு பாக்கலாமா
+en	thanks	sorted my headache closing the app for the night
+tl	thanks	sari pa romba help ah irunchu thoonga poren
+ta	thanks	ரொம்ப நன்றிப்பா எல்லாமே தெளிவா தெரிஞ்சுது
+en	whoru	are you just reading my sheets or keeping track of both rigs
+tl	whoru	nee vera aala illa intha app ulla irukka help bot ah
+ta	whoru	நீங்க யாரு இந்த ஆப்ல என்னவெல்லாம் பாத்து சொல்ல முடியும்
+en	work	bores in Salem
+en	work	how many bores in Attur
+en	work	Attur bores
+en	work	bores we did in Namakkal
+en	work	number of bores drilled in Rasipuram
+tl	work	Salem la ethana bore pottom
+tl	work	Attur bore ellam kaatu
+tl	work	namakkal la evlo bore potrukom
+ta	work	சேலத்துல எத்தனை போர் போட்டோம்
+ta	work	ஆத்தூர்ல போட்ட போர் காட்டு
+en	work	bores deeper than 800 feet
+en	work	bores below 300 feet
+tl	work	800 adi ku mela potta bore
+en	rigs	which rig made the least profit
+en	rigs	which rig has the lowest profit this month
+en	rigs	why is rig 2 less than rig 1
+tl	rigs	entha rig laabam romba kammi
+tl	rigs	rig 2 yen rig 1 vida kammi
+ta	rigs	எந்த ரிக் லாபம் கம்மி
+en	bank	bank balance
+tl	bank	bank la evlo balance iruku
+en	places	which village has the most bores
+tl	places	entha oorla adhigam bore potrukom
+en	got	how much did rig 1 collect this month
+en	got	how much did we collect yesterday
+en	got	what did rig 2 collect last week
+en	howto	how to give discount
+en	howto	how to invite manager
+en	howto	how to hide a rig
+en	due	who should i collect from
+en	due	whom to collect money from
+tl	due	Velur la evlo baaki
+tl	due	Salem la baaki evlo
+tl	due	attur la evlo panam varanum
+ta	due	வேலூர்ல எவ்வளவு பாக்கி

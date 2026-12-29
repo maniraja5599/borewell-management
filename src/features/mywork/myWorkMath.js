@@ -19,22 +19,24 @@ export function firstMonth(d, today) {
 }
 
 /**
- * One month: { marks: Map(day → status), count, days, salary, given, before, balance, money: [{ type, amount, date, paidBy }] }.
- * before = what was open when the month began; balance = before + salary − given (> 0 to get, < 0 advance left).
+ * From one day to another: { marks: Map(day → status), count, days, salary, given, advances, paid, before, balance, money: [{ type, amount, date, paidBy }] }.
+ * before = what was open when it began; balance = before + salary − given (> 0 to get, < 0 advance left).
  */
-export function monthOf(d, ym, today) {
+export function spanOf(d, from, to, today) {
     const [att, cash] = rows(d);
     const all = { sees: () => true };
-    const end = [`${ym}-31`, today].sort()[0];
-    const m = ledger(d.worker, att, cash, { ...all, from: `${ym}-01`, until: end });
-    const was = ledger(d.worker, att, cash, { ...all, until: addDays(`${ym}-01`, -1) });
+    const end = to < today ? to : today;
+    const m = ledger(d.worker, att, cash, { ...all, from, until: end });
+    const was = ledger(d.worker, att, cash, { ...all, until: addDays(from, -1) });
     return {
-        marks: new Map((d.marks || []).filter(([day]) => day.startsWith(ym)).map(([day, s]) => [day, s])),
+        marks: new Map((d.marks || []).filter(([day]) => day >= from && day <= to).map(([day, s]) => [day, s])),
         count: { present: m.present, half: m.half, absent: m.absent, holiday: m.holiday },
-        days: m.days, salary: m.earned, given: m.advances + m.paid, before: was.balance, balance: was.balance + m.earned - m.advances - m.paid,
+        days: m.days, salary: m.earned, given: m.advances + m.paid, advances: m.advances, paid: m.paid, before: was.balance, balance: was.balance + m.earned - m.advances - m.paid,
         money: m.lines.filter((l) => l.kind !== 'day').map((l) => ({ type: l.kind, amount: l.amount, date: l.date, paidBy: l.entry?.paidBy || '' }))
     };
 }
+/** One month of it ("2026-12"). */
+export const monthOf = (d, ym, today) => spanOf(d, `${ym}-01`, `${ym}-31`, today);
 
 /** What a person can say about today and yesterday: [{ day, state: 'ask'|'new'|'no'|'marked', status }]. */
 export function sayDays(d, today) {

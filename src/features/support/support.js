@@ -47,6 +47,8 @@ function setNews(n) {
     paintSupport();
     window.dispatchEvent(new CustomEvent('drillrig:ticket-news')); // Notifications page: "DrillRig answered you"
 }
+/** One ticket to us: Write to us, and "Not right" in Ask DrillRig. Gives back { id } or throws (failText says why). */
+export const sendTicket = ({ kind, text, page = lastPage, help = '' }) => rpc('drillrig_ticket_send', { p: { kind, text, page, version: APP_VERSION, os: osOf(navigator.userAgent) || '', company: getAccess()?.companyId || '', ...(help ? { help } : {}) } });
 /** Answers not opened yet, and the way to them. */
 export const ticketNews = () => news;
 export const openTicketNews = () => openList(null);
@@ -183,7 +185,7 @@ function openWrite(pre = {}) {
         const text = box.value, user = me();
         send.disabled = true; send.lastChild.textContent = 'Sending…'; box.readOnly = true;
         try {
-            const r = await rpc('drillrig_ticket_send', { p: { kind, text, page: lastPage, version: APP_VERSION, os: osOf(navigator.userAgent) || '', company: getAccess()?.companyId || '', ...(seen ? { help: seen } : {}) } });
+            const r = await sendTicket({ kind, text, help: seen });
             if (me() === user) keep(kind, '');
             sh.close();
             app?.showToast?.(`✅ Sent. Your answer comes in Support, My tickets (T-${r?.id}).`);

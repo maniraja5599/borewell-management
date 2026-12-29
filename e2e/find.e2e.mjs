@@ -3,7 +3,7 @@ import { startHarness, wait } from './harness.mjs';
 
 const { p, OUT, check, app, step, freshCompany, finish, popupProblems, topSheet, closeSheets } = await startHarness('find');
 const go = async (t) => { await app((t) => window.boreBillApp.switchTab(t), t); await wait(300); };
-const open = async () => { await app(() => document.getElementById('headerDashboardBtn').click()); await wait(350); };
+const open = async () => { await app(() => window.boreBillApp.openFind()); await wait(350); }; // the button is inside Ask DrillRig since 2.147.0 (tested in ask.e2e)
 const type = async (t) => { await app((t) => { const b = document.getElementById('findText'); b.value = t; b.dispatchEvent(new Event('input', { bubbles: true })); }, t); await wait(250); };
 const view = () => app(() => ({ rows: [...document.querySelectorAll('.fd-row')].map((r) => `${r.dataset.kind}:${r.querySelector('strong').innerText}`), heads: [...document.querySelectorAll('.fd-h strong')].map((x) => x.innerText), marks: [...document.querySelectorAll('.fd-row mark')].map((x) => x.innerText),
     chips: [...document.querySelectorAll('.fd-chip')].map((x) => x.innerText.replace(/\s+/g, ' ')), on: document.querySelector('.fd-chip.is-on')?.dataset.kind, text: document.querySelector('.fd-out')?.innerText.replace(/\s+/g, ' ') || '', side: document.documentElement.scrollWidth - innerWidth }));
@@ -25,7 +25,7 @@ await app(() => {
 await wait(500); await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
 
 await step('F1 the button is on every page with a top bar; the box is ready to type in', async () => {
-    for (const t of ['tab-home', 'tab-history', 'tab-customers', 'tab-expenses', 'tab-brand']) { await go(t); check(`F1 ${t}`, await app(() => { const b = document.getElementById('headerDashboardBtn'); const r = b.getBoundingClientRect(); return b.getClientRects().length > 0 && r.right <= innerWidth && /Find/.test(b.getAttribute('aria-label')); })); }
+    for (const t of ['tab-home', 'tab-history', 'tab-customers', 'tab-expenses', 'tab-brand']) { await go(t); check(`F1 ${t}`, await app(() => { const b = document.getElementById('headerDashboardBtn'); const r = b.getBoundingClientRect(); return b.getClientRects().length > 0 && r.right <= innerWidth && /Ask DrillRig/.test(b.getAttribute('aria-label')); })); }
     await open(); const v = await view();
     check('F1b cursor in the box, last bills below, every kind has a button', await app(() => document.activeElement.id) === 'findText' && v.rows[0] === 'bill:#SM-1680 · Murugan' && ['All', 'Bills', 'Customers', 'Staff', 'Dealers', 'Agents', 'Rigs & vehicles', 'Bits', 'Hammers', 'Expenses', 'Pages'].every((x) => v.chips.includes(x)), v);
     await shot('f1_empty'); const y = () => app(() => Math.round(document.getElementById('findText').getBoundingClientRect().top)); const y0 = await y(); await type('zz'); check('F1d the box stays where it is while typing', await y() === y0, [y0, await y()]); await type(''); const pr = await popupProblems('find'); check('F1c nothing over anything', !pr.length && v.side <= 0, pr);

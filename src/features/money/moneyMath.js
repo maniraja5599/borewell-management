@@ -87,31 +87,32 @@ const gstOf = (b) => (b?.snapshot?.gstEnabled ? Math.round(Number(b.snapshot.gst
 export const profitSum = (x) => `Billed ${inr(x.billed)}${x.gst ? ` − GST ${inr(x.gst)}` : ''} − Spent ${inr(x.spent)}${x.refunds ? ` + Refunds ${inr(x.refunds)}` : ''}`;
 
 /** The month for all rigs (rig null) or one rig. */
-export function moneyFor({ bills = [], pre = [], cash = [], tools = [], month, rig = null, defaultRig = null }) {
-    const mine = bills.filter((b) => billIn(b, rig, defaultRig) && monthOf(billDay(b)) === month);
+/** on(day): another time than a month (Ask DrillRig: "last 3 months"). */
+export function moneyFor({ bills = [], pre = [], cash = [], tools = [], month, rig = null, defaultRig = null, on = (day) => monthOf(day) === month }) {
+    const mine = bills.filter((b) => billIn(b, rig, defaultRig) && on(billDay(b)));
     const billed = mine.reduce((t, b) => t + totalOf(b), 0);
     const gst = mine.reduce((t, b) => t + gstOf(b), 0);
     const dues = mine.filter((b) => dueOf(b) > 0);
     const groups = Object.fromEntries(SPEND_GROUPS.map((g) => [g.key, 0]));
     for (const e of cash) {
         const g = groupOf(e);
-        if (g && cashIn(e, rig) && monthOf(e.date) === month) groups[g] += Math.round(Number(e.amount));
+        if (g && cashIn(e, rig) && on(e.date)) groups[g] += Math.round(Number(e.amount));
     }
     // The party paid the hired rig straight: it is in Got, and it left again to the rig.
-    for (const b of bills) if (billIn(b, rig, defaultRig)) groups.hire += toRigIn(b, (d) => monthOf(d) === month);
+    for (const b of bills) if (billIn(b, rig, defaultRig)) groups.hire += toRigIn(b, on);
     // Stock moved between rigs: + on the rig that got it, − on the rig that gave it.
-    const moved = Math.round(cash.reduce((t, e) => (e && !e.deleted && e.type === 'move' && cashIn(e, rig) && monthOf(e.date) === month ? t + (Number(e.amount) || 0) : t), 0));
+    const moved = Math.round(cash.reduce((t, e) => (e && !e.deleted && e.type === 'move' && cashIn(e, rig) && on(e.date) ? t + (Number(e.amount) || 0) : t), 0));
     const spent = Object.values(groups).reduce((t, n) => t + n, 0) + moved;
     // Dealer refunds for bits dated in the month (on the bit's record; its price stays the same).
     // fromDue: no money came back, it was taken off what we owe (we pay the dealer less later).
     let refunds = 0;
     for (const t of tools) {
         if (!t || t.deleted || (rig !== null && t.rigId !== rig)) continue;
-        for (const r of t.dealerLog || []) if (r && r.result === 'refund' && r.fromDue !== true && monthOf(r.resultOn) === month) refunds += Math.round(Number(r.amount) || 0);
+        for (const r of t.dealerLog || []) if (r && r.result === 'refund' && r.fromDue !== true && on(r.resultOn)) refunds += Math.round(Number(r.amount) || 0);
     }
     return {
         month, rig, billed, bores: mine.reduce((t, b) => t + boreCount(b.snapshot), 0),
-        got: gotIn(pre.length ? [...bills, ...pre] : bills, (d) => monthOf(d) === month, rig, defaultRig),
+        got: gotIn(pre.length ? [...bills, ...pre] : bills, on, rig, defaultRig),
         toCollect: dues.reduce((t, b) => t + dueOf(b), 0), dueCount: new Set(dues.map(customerOf(dues))).size,
         gst, spent, refunds, profit: billed - gst - spent + refunds,
         groups: [...SPEND_GROUPS.map((g) => ({ ...g, amount: groups[g.key] })).filter((g) => g.amount > 0), ...(moved ? [{ key: 'moved', label: moved > 0 ? 'Stock from other rigs' : 'Stock to other rigs', ic: '🚛', amount: moved }] : [])].sort((a, b) => b.amount - a.amount)

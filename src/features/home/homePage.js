@@ -300,6 +300,8 @@ export function initHome(app) {
     }
 
     app.renderHome = render;
+    app.openDues = (dues = duesSummary(app.history || [], ymd())) => openDues(dues); // Ask DrillRig opens the same page
+    app.openDueCustomer = openDue;
     app.openHome = () => app.switchTab('tab-home');
     // Tap on "Today's total" (8 PM message) with the app open.
     navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-home' && canSeeHome()) app.openHome(); });

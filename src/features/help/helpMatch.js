@@ -14,7 +14,7 @@ venum venam vendum venda varala varla varalai varalay varuthu varum varudhu vara
 epdi eppadi epadi yepdi epo eppo epavum epovum enga engu yaru yaaru yean yen ean edhu ethu ethuku athu adhu athula adhula ithu idhu ithula idhula intha indha antha andha oru onnu rendu kum ku la le lam than dhan dhaan thaan nu num um a ah aa oda odu kitta kita apo appo apram appuram ipo ippo innum inum konjam romba mattum
 panna pannu pannanum pananum panlam pannalam panren pannren pandrathu panrathu panradhu panurathu panni pani paninen panninen pannum panunga pannunga pannirken panala pannala panamudiyala aagala agala aguthu aagudhu agum agathu mudiyala mudiyalai mudiyathu mudiyuma mudila mudiyum theriyala theriyalai theriyuma teriyala teriyuma theriyathu
 poten potu pota podanu pogala pogalai poguthu pogum poga poganum pochu poiduchu poiruchu kanom kaanom kanum kaanum kaanala kanala kaatu kaattu kaatala kattala katta kaatta mari maari mathiri maadhiri pola nalla sari thappa thappu seri correcta sollunga solunga sollu kudu kudunga kudukka kuduka kodunga vechu vaikka vekka vekkanum edukka eduka eduthu edukanum aprm bt pana unga
-app appla appa sir ji customerku`.split(/\s+/));
+app appla appa sir ji customerku எப்படி எப்படினு எங்க என்ன`.split(/\s+/));
 
 /** Words that mean the same: the first one stands for all. */
 const SAME = `bill bills invoice invoices billing receipt பில் பில்லு rasidhu
@@ -81,7 +81,7 @@ operator operators driver drivers helper helpers
 history searching
 depth feet foot ft adi ஆழம் அடி
 bata batta
-make making made poda podu podanum podurathu podrathu potta podala podunga போட`.split('\n').map((l) => l.trim().split(/\s+/));
+make making made poda podu podanum podurathu podrathu potta podala podunga போட போடுறது போடறது`.split('\n').map((l) => l.trim().split(/\s+/));
 
 /** What people write when they need this topic (Tanglish and English). A new topic gets its line here too. */
 export const ASKS = {
@@ -93,10 +93,10 @@ export const ASKS = {
     'work-report': 'work report|bore report|month work report',
     'buy-bits': 'bit purchase|hammer purchase|buy bit|buy hammer|dealer bit',
     'tool-care': 'bit sharpen|hammer service|bit size|bit damage|bit refund|bit life|hammer life|hammer scrap',
-    'diesel-tank': 'diesel stock|diesel tank|diesel balance|diesel litre|diesel add|diesel fill',
+    'diesel-tank': 'diesel stock|diesel tank|diesel balance|diesel litre|diesel add|diesel fill|diesel poda|diesel adjust',
     'staff-wages': 'salary|attendance|staff salary|staff attendance|staff advance|operator advance|operator salary|salary balance|staff add|operator add|staff number|staff name',
     expenses: 'expense add|cash in hand|expense entry|petty cash|food expense|staff cash',
-    'pipe-stock': 'pipe stock|casing stock|stock count|opening stock|stock move rig|stock transfer|pipe balance stock',
+    'pipe-stock': 'pipe stock|casing stock|stock count|opening stock|stock move rig|stock transfer|pipe balance stock|stock adjust|pipe adjust',
     quotation: 'quotation|estimate|price on the phone|tell the price on call|how much for 500 feet',
     'booking-link': 'booking link|customer book online|online booking|booking qr|qr on lorry|request from customer|block a number|customer enquiry',
     bookings: 'booking|bore booking|calendar|book a day|next bore|tamil date|rahu kalam|nalla neram|panchangam|keel nokku|mel nokku|which day which rig',
@@ -108,11 +108,12 @@ export const ASKS = {
     payment: 'payment add|payment entry|customer payment|payment edit|payment delete|balance received|payment type|record payment',
     'staff-app': 'staff app|staff see salary|staff own page|labour app|my work|family salary|staff link|came today',
     aadhaar: 'aadhaar|aadhar|adhar|staff aadhaar|aadhaar number|police hospital',
+    ask: 'ask drillrig|chittu|bird|ask a question to the app|ai assistant',
     find: 'find bill|search bill|find customer|search customer|search button|bill thedu',
     'quick-menu': 'quick menu|shortcut|most used',
     home: 'profit loss|month profit|home numbers|dashboard|total sales',
     due: 'customer balance|balance customer|balance list|due list|due customer',
-    advance: 'discount|advance bill|discount bill|discount add|advance payment',
+    advance: 'discount|advance bill|discount bill|discount add|advance payment|advance add|give discount',
     customers: 'customer add|customer name change|customer list|customer edit|customer number change',
     agents: 'agent add|agent commission|commission|agent balance|commission change',
     rates: 'rate change|rate edit|rate card|per feet rate|7 inch rate|casing rate|rate set',
@@ -156,7 +157,7 @@ let known = new Set(); // every word of the topics; filled with the index below
 const words = (s) => [...new Set(cut(s).filter((w) => !SMALL.has(w) || same.has(w)).map(stem))].filter((w) => !SMALL.has(w));
 
 /** Small words that count when they stand beside their word: "new phone", "make a bill". */
-const WITH = new Set(['new', 'my', 'first', 'make']);
+const WITH = new Set(['new', 'my', 'first', 'make', 'look']);
 const FIELD = { title: 3, words: 2, short: 1 };
 let index = null;
 function build() {

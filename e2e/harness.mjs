@@ -72,7 +72,9 @@ export async function startHarness(label, { android = false } = {}) {
     }
     const clickId = (id) => app((id) => { const e = document.getElementById(id); if (!e) return false; e.click(); return true; }, id);
     const text = (id) => app((id) => document.getElementById(id)?.textContent.trim() || '', id);
-    const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, 'THREW: ' + e.message); } };
+    // E2E_STEPS=^B[12]: only these steps, so that a long suite can run in parts at the same time.
+    const only = process.env.E2E_STEPS ? new RegExp(process.env.E2E_STEPS) : null;
+    const step = async (name, fn) => { if (only && !only.test(name)) return; try { await fn(); } catch (e) { check(name, false, 'THREW: ' + e.message); } };
     /** Menu → tap a tile by its name ("Staff", "Expenses", "Stock" …). Returns the tile's text, or null when it is not there. */
     async function openTile(title) {
         await app(() => window.boreBillApp.switchTab('tab-brand', false, false));

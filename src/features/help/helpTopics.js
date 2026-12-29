@@ -383,13 +383,14 @@ export const HELP_TOPICS = [
         more: [
             'A link works once, for 7 days, on one phone. New phone? Send a new link.',
             'A manager or office staff who signs in already needs no link: tap Choose, pick the name. They find My work in their Menu.',
+            'On that page they can tap Ask Chittu: "How much is my salary balance?". Chittu tells them only their own days, salary and advance, in English or Tamil.',
             'Turn on "can say I came today" if you want. It counts only after you tap Right.',
             'Show my family on their page gives a second link: 2 phones at most, only to look. You see how many, and Stop closes them.',
             'Take the app back closes it on every phone at once. Attendance and money stay.'
         ],
         example: 'Ramu, ₹800 a day, 22 days = ₹17,600. You gave ₹6,000. The page of Ramu shows Balance ₹11,600, the same as yours.',
         ui: ['Give the app', 'Send the link on WhatsApp', 'Copy link', 'My work', 'Show my family', 'Take the app back', 'Right, save it'],
-        go: 'page:Staff', words: 'staff labour worker app link login family salary attendance my work own page i came today sambalam manager balance'
+        go: 'page:Staff', words: 'staff labour worker app link login family salary attendance my work own page i came today sambalam manager balance ask chittu'
     },
     {
         id: 'aadhaar', group: 'people', icon: 'key', title: 'Aadhaar of staff, kept locked',
@@ -410,10 +411,36 @@ export const HELP_TOPICS = [
         go: 'page:Staff', words: 'aadhaar aadhar adhar id proof card police hospital accident death address family emergency lock safe'
     },
     {
+        id: 'ask', group: 'phone', icon: 'sparkles', title: 'Ask DrillRig: Chittu answers',
+        short: 'Ask in English, Tamil or Tanglish. The answer comes from your own numbers.',
+        steps: [
+            'Tap Chittu, the bird at the top right.',
+            'Tap a question, or type your own. The microphone of your keyboard works too.',
+            'Tap a line of the answer to open that bill, person or page.',
+            'Not sure what you mean? Chittu asks. Tap the right one: it is remembered.',
+            'A wrong answer: tap Not right? and tell us.',
+            'Tap the face next to the title to change the colour.'
+        ],
+        more: [
+            'Ask again in short: "rig 2?" or "last month?" after an answer.',
+            'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
+            'If something was not entered, or a word could not be used, Chittu says so under the answer.',
+            'Sometimes Chittu comes to Home and tells you one thing. Tap it to see all, or the cross to send it back. To stop it: tap the face, then switch off Come to the Home page.',
+            'It works without signal, and only reads. It never saves, sends or deletes anything.',
+            'Your questions and numbers stay on this phone. Tap the face to see or clear them.',
+            'Only a new word you teach goes to DrillRig, never a name or a number. When three businesses teach the same, every Chittu learns it.',
+            'Not right? hides names and numbers before it is sent.',
+            'Each person gets answers only about what they may see.'
+        ],
+        example: 'Ask "Rig 2 evlo adi?": Chittu says the bores and feet of Rig 2 this month, with the bills below. Then type "last month?".',
+        ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page'],
+        go: 'home', words: 'ask drillrig chittu bird ai question answer talk voice speak kelu kelvi pesu assistant colour'
+    },
+    {
         id: 'find', group: 'phone', icon: 'list-checks', title: 'Find anything',
         short: 'A bill, a customer, staff, a dealer, a bit … in one box.',
         steps: [
-            'Tap the search button at the top right, next to 🔔.',
+            'Tap Chittu at the top right, then the search button in Ask DrillRig.',
             'Type a name, a bill number, a mobile number, a village or an amount. The exact one comes first.',
             'Tap Bills, Customers, Staff … to see only those.',
             'Tap a line to open it.'

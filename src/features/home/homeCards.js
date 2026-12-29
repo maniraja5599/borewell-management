@@ -145,7 +145,7 @@ export function payParts(app) {
     return parts.filter((p) => p.amount > 0).map((p) => ({ ...p, amount: Math.round(p.amount) }));
 }
 
-function openPay(app, parts) {
+export function openPay(app, parts = payParts(app)) {
     const sh = openSheet({ title: 'To pay', sub: 'Shops, salary, EMI', ic: 'wallet' });
     const total = parts.reduce((t, p) => t + p.amount, 0);
     sh.body.replaceChildren(
@@ -173,7 +173,7 @@ export function collectCards(app, dues, { dueRow, openDues }) {
 
 // ------------------------------------------------------------------ stock and tools
 /** What is left, over every rig this person sees; the lowest one is named. Only things somebody has counted. */
-function stockTiles(app) {
+export function stockTiles(app) {
     const n = { pvc5: NAME5, casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' };
     const rigs = rigList();
     const per = rigs.map((r) => ({ r, x: stockFor(app, r.id) }));

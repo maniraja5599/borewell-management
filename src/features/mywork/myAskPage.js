@@ -1,0 +1,64 @@
+// Chittu on "My work" (owner, 29 Dec 2026): a popup where a staff person asks about their own days, salary and advance, in
+// English, Tanglish or Tamil. The bird, the sky and the box are the ones of Ask DrillRig (ask/askStage.js); what is asked and
+// the sums are myAsk.js. It reads only what this page already shows. Nothing is sent, nothing asked is kept, no signal needed.
+import { el, openSheet } from '../../ui/sheet.js';
+import { icon, paintIcons } from '../../ui/icon.js';
+import { noteError } from '../../cloud/errorLog.js';
+import { liveFace } from '../ask/chittu.js';
+import { makeStage, pic, wait } from '../ask/askStage.js';
+import { MINE, askMine, nextMine, offersMine } from './myAsk.js';
+
+/** get() = { data, today, family, name, staleDay } as the page has it now. go = { wrong, details, family }: opens it on the page. */
+export function openMyAsk({ get, go }) {
+    let run = 0; let after = null; let last = null;
+    const first = get();
+    const hour = new Date().getHours();
+    const sheet = openSheet({ title: 'Chittu', sub: first.family ? `The days and salary of ${first.name}` : 'Your days, salary and advance', ic: 'search', onClose: () => { run++; stage.stop(); const f = after; after = null; f?.(); } });
+    const ideas = offersMine(first.data);
+    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q) });
+    const { root, b, log, box, chips, hints, down, night, eve } = stage;
+    root.querySelector('.tt-tile.is-head')?.replaceWith(el('span', { class: 'ask-headface', 'aria-hidden': 'true' }, [liveFace()]));
+    box.addEventListener('input', () => { hints.hidden = true; });
+    const leave = (f) => { after = f; sheet.close(); };
+    const chip = (id, next = false) => el('button', { type: 'button', class: `ask-chip${next ? ' is-next' : ''}`, 'data-ask': id, onclick: () => ask(MINE[id][0], id) }, next ? [MINE[id][0]] : [pic(MINE[id][1], 22), MINE[id][0]]);
+    const drawChips = (id = '') => {
+        const { data } = get(); const next = id ? nextMine(data, id) : [];
+        chips.replaceChildren(...next.map((k) => chip(k, true)), ...offersMine(data).filter((k) => k !== id && !next.includes(k)).map((k) => chip(k)));
+        chips.scrollLeft = 0; paintIcons();
+    };
+
+    function card(a) {
+        const act = { wrong: ['Tell your owner', go.wrong], details: ['Open My details', go.details], family: ['Show my family', go.family] }[a.act];
+        const row = (r) => el('div', { class: `ask-r${r.tone ? ` is-${r.tone}` : ''}` }, [pic(r.art), el('span', { class: 'ask-r-t' }, [el('span', { text: r.t }), r.s ? el('small', { text: r.s }) : null]), r.e ? el('b', { text: r.e }) : null]);
+        const pick = (id) => el('button', { type: 'button', class: 'ask-r', 'data-pick': id, onclick: () => ask(MINE[id][0], id) }, [pic(MINE[id][1]), el('span', { class: 'ask-r-t' }, [el('span', { text: MINE[id][0] })]), icon('chevron-right')]);
+        return el('article', { class: 'ask-a is-num', 'data-id': a.id || 'none' }, [
+            el('p', { class: 'ask-head', text: a.head }), a.sub ? el('p', { class: 'ask-sub', text: a.sub }) : null,
+            a.rows.length ? el('div', { class: 'ask-rows' }, a.rows.map(row)) : null,
+            a.choose?.length ? el('div', { class: 'ask-rows' }, a.choose.map(pick)) : null,
+            a.note ? el('p', { class: 'ask-note', text: a.note }) : null,
+            act ? el('div', { class: 'ask-acts' }, [el('button', { type: 'button', class: 'ask-act', text: act[0], onclick: () => leave(act[1]) })]) : null
+        ].filter(Boolean));
+    }
+
+    async function ask(q, id = '') {
+        q = String(q || '').trim();
+        if (!q) { box.focus(); return; }
+        const mine = ++run;
+        const dots = stage.take(q);
+        const { data, today, family, staleDay } = get();
+        let r;
+        try { r = askMine(data, q, today, { last, id, family, staleDay }); } catch (e) { noteError(e, 'my work ask'); r = { u: { id: '' }, a: { id: '', head: 'Sorry, I could not add this up. We have been told.', sub: '', rows: [], note: '', mood: 'sorry' } }; }
+        b.mood('listen'); await wait(420); if (mine !== run) return;
+        b.mood('think'); dots.firstChild.textContent = /^(days|leave|holiday|unmarked|day|compare)$/.test(r.u.id) ? 'Counting the days' : /^(balance|salary|given|lastmoney|rate)$/.test(r.u.id) ? 'Adding the salary' : 'Thinking';
+        await wait(1000); if (mine !== run) return;
+        dots.remove(); log.append(card(r.a)); paintIcons(); down();
+        if (MINE[r.u.id] || ['holiday', 'day'].includes(r.u.id)) last = r.u;
+        drawChips(MINE[r.u.id] || r.u.id === 'day' ? r.u.id : '');
+        stage.feel(r.a.mood);
+    }
+
+    const hi = night ? 'Night time. Chittu is still here for you.' : `Good ${eve ? 'evening' : hour < 12 ? 'morning' : 'afternoon'}! I am Chittu.`;
+    log.append(el('p', { class: 'ask-hi ask-offer', text: hi }), el('p', { class: 'ask-hi is-small ask-offer', text: first.family ? `Ask me about the days, salary and advance of ${first.name}.` : 'Ask me about your days, salary and advance.' }));
+    b.mood('hello', 3200); drawChips();
+    return sheet;
+}

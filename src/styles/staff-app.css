@@ -78,3 +78,10 @@ html.mw-only body > :not(.mw-app):not(.tm-overlay):not(.sw-overlay):not(#appSpla
 .at-name small.st-says { color: #92400e; font-weight: 700; }
 .ln-btn[hidden] { display: none; }
 .mw-top .tt-icon-btn { width: 44px; height: 44px; min-width: 44px; }
+
+/* Ask Chittu (29 Dec 2026) */
+.mw-ask { width: 100%; min-height: 72px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border: 1.5px solid #b9d9c6; border-radius: 18px; background: #eef8f1; color: #12281f; text-align: left; cursor: pointer; }
+.mw-ask:active { background: #e0f1e6; }
+.mw-ask-b { flex: none; width: 60px; height: 60px; }
+.mw-ask .su-tx { flex: 1; min-width: 0; } .mw-ask strong { display: block; font: 800 17px/1.25 Inter, sans-serif; } .mw-ask small { display: block; margin-top: 1px; font: 500 14.5px/1.35 Inter, sans-serif; color: #3f5a4e; }
+.mw-ask > svg { flex: none; width: 20px; height: 20px; color: #4b5f55; }

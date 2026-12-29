@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.147.0",
+        "date": "2026-12-30",
+        "headline": "Ask DrillRig: Chittu answers",
+        "items": [
+            {
+                "icon": "sparkles",
+                "title": "Meet Chittu",
+                "text": "Tap the bird at the top right and ask: who has to pay, how much diesel is left, how many bores this month. The answer comes from your own numbers, without signal too."
+            },
+            {
+                "icon": "message-circle",
+                "title": "In your words",
+                "text": "English, Tamil or Tanglish, typed or with the microphone of your keyboard. It thinks too: why is the profit less, is the diesel enough, what should I do today."
+            },
+            {
+                "icon": "graduation-cap",
+                "title": "It learns",
+                "text": "When Chittu is not sure it asks you, and remembers what you picked. Sometimes it flies to your Home page and tells you one useful thing. Your staff can ask it too, on their My work page: only their own days, salary and advance."
+            },
+            {
+                "icon": "list-checks",
+                "title": "Find is inside",
+                "text": "The search button is in Ask DrillRig now. Type a name or a bill number there and it comes up while you type."
+            }
+        ]
+    },
+    {
         "version": "2.146.0",
         "date": "2026-12-29",
         "headline": "Next operator by himself, bit size checked",

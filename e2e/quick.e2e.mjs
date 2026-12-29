@@ -22,10 +22,10 @@ await step('Q1 Home: always there', async () => {
     for (const [n, re] of [['Stock', /Stock/], ['Bits', /^Bits$/], ['Hammers', /^Hammers$/], ['Staff', /Staff/]]) { await tapBar(n); check(`Q1c ${n} opens`, re.test(await top()), await top()); await closeTop(); }
     await tapBar('Rates & slabs'); check('Q1d Rates & slabs opens its page', await app(() => document.querySelector('.tab-panel.active').id) === 'tab-rates');
 });
-await step('Q2 other pages: no bar, the button there is Find (25 Dec 2026)', async () => {
+await step('Q2 other pages: no bar, the button there is Ask DrillRig (29 Dec 2026)', async () => {
     for (const t of ['tab-history', 'tab-bill', 'tab-brand']) { await go(t); check(`Q2 no bar on ${t}`, !(await bar()).on); }
     await go('tab-history'); await app(() => document.getElementById('headerDashboardBtn').click()); await wait(350);
-    check('Q2b the button opens Find', /Find/.test(await top())); await closeTop();
+    check('Q2b the button opens Ask DrillRig', /Ask DrillRig/.test(await top())); await closeTop();
 });
 await step('Q3 Edit', async () => {
     await go('tab-home'); await tapBar('Edit'); check('Q3 opens', await top() === 'Quick menu');
@@ -78,6 +78,6 @@ await step('Q5m more than one message: swipe, by itself, close one (owner, 29 De
 });
 await step('Q6 widths', async () => {
     for (const w of [320, 411, 430, 800]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await go('tab-home'); const b = await bar(); check(`Q6 ${w} px fits`, b.on && b.side <= 0 && !b.cut.length, b); if (w !== 800) await p.screenshot({ path: `${OUT}/home-${w}.png` }); }
-    await p.setViewport({ width: 1366, height: 800 }); await wait(2500); await go('tab-home'); const b = await bar(); check('Q6b computer: no bar, the side menu has every page; Find stays at the top right', !b.on && b.btn, b);
+    await p.setViewport({ width: 1366, height: 800 }); await wait(2500); await go('tab-home'); const b = await bar(); check('Q6b computer: no bar, the side menu has every page; Ask DrillRig stays at the top right', !b.on && b.btn, b);
 });
 await finish();

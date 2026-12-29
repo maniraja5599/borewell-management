@@ -42,6 +42,7 @@ import './styles/support.css'; // Support, Write to us, My tickets (24 Dec 2026)
 import './styles/home.css'; // Home page, Money first (28 Dec 2026)
 import './styles/staff-app.css'; // staff: Give the app, Aadhaar, My work (25 Dec 2026)
 import './styles/find.css'; // Find: one search for everything (25 Dec 2026)
+import './styles/ask.css'; // Ask DrillRig with Chittu the bird (29 Dec 2026)
 import './styles/bookings.css'; // Bookings, calendar, Price (25 Dec 2026)
 import './styles/wish.css'; // the messages on top, one after the other (29 Dec 2026)
 import './styles/bottom-bar.css'; // phone: white bar with a curve around New Bill, look E (29 Dec 2026)
@@ -123,6 +124,7 @@ import { initFinishBill } from './features/onboarding/finishBill.js';
 import { initHome } from './features/home/homePage.js';
 import { initQuickMenu } from './features/quick/quickMenu.js';
 import { initFind } from './features/find/findPage.js';
+import { initAsk } from './features/ask/askStart.js';
 import { initToolLifeCard } from './features/tools/toolLifeCard.js';
 import { initDieselCard } from './features/stock/dieselUI.js';
 import { initMoved } from './features/units/movedSync.js';
@@ -307,7 +309,8 @@ async function boot() {
         step('initMenuTiles', () => { initMenuTiles(window.boreBillApp); }); // Menu: Rates, Team & rigs, Company profile, Backup tiles
         step('initHome', () => { initHome(window.boreBillApp); }); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)
         step('initQuickMenu', () => { initQuickMenu(window.boreBillApp); }); // bar of the pages used most, on Home; wishes from DrillRig above it (23 Dec 2026)
-        step('initFind', () => { initFind(window.boreBillApp); }); // top right on every page: find any bill, person or thing (25 Dec 2026; it was ⊞)
+        step('initFind', () => { initFind(window.boreBillApp); }); // find any bill, person or thing: opens from Ask DrillRig, F and / (25 Dec 2026)
+        step('initAsk', () => { initAsk(window.boreBillApp); }); // top right on every page: Chittu, ask in your own words (29 Dec 2026)
         step('initBillPreviewPopup', () => { initBillPreviewPopup(window.boreBillApp); }); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
         step('initFirstBillGuide', () => { initFirstBillGuide(window.boreBillApp); }); // New Bill: "Make your first bill" checklist until the first bill

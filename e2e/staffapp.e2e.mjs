@@ -70,6 +70,29 @@ await step('A2 Yes: days, salary, money given', async () => {
     await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
     check('A2f next time it opens at once, no question', /Salary/.test(await page()) && n('open') === 1);
 });
+await step('A9 Chittu: only the own days, salary and advance; two widths; no signal', async () => {
+    if (!phone) phone = base();
+    if (!(await app(() => document.getElementById('mwAsk')))) { await p.goto(`${BASE}/index.html?staff=RAMU234567`, { waitUntil: 'networkidle0' }); await wait(1300); await tap(/^Yes, I am Ramu/); await wait(900); }
+    await shot('a9_card'); await app(() => document.getElementById('mwAsk').click()); await wait(1500);
+    const ask = async (q) => { await app((q) => { const b = document.getElementById('askText'); b.value = q; b.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('askSend').click(); }, q); await wait(2000); return app(() => [...document.querySelectorAll('.ask-a')].pop()?.innerText.replace(/\s+/g, ' ') || ''); };
+    check('A9a the popup, its questions, the bird', await app(() => document.querySelectorAll('.ask-chip').length >= 6 && Boolean(document.querySelector('.ask-bird'))) && !(await popupProblems('chittu')).length, await popupProblems('chittu'));
+    await shot('a9_open');
+    const share = { present: 1, half: 0.5, absent: 0 }; const must = phone.marks.reduce((t, [, s]) => t + 800 * share[s], 0) - phone.cash.reduce((t, c) => t + c.amount, 0);
+    const a = await ask('enakku evlo salary baaki?');
+    check('A9b the salary balance, the same as added by hand', a.includes(`Ungalukku innum ₹${must.toLocaleString('en-IN')} varanum`), [a, must]);
+    await shot('a9_balance');
+    check('A9c Tamil: days', /நாள் வேலை/.test(await ask('இந்த மாசம் எத்தனை நாள் வந்தேன்')));
+    check('A9d the business is not told', /I only know your days, salary and advance/.test(await ask('today profit')));
+    check('A9e somebody else: it asks', /I do not know "Kumar"/.test(await ask('Kumar salary balance')));
+    await shot('a9_ask'); await wait(4200); check('A9f Chittu goes up after its part', await app(() => document.querySelector('.ask-sheet').classList.contains('is-up'))); await shot('a9_up');
+    await p.setViewport({ width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(300);
+    check('A9g 360 wide: nothing cut', !(await popupProblems('chittu 360')).length && !(await keyboardProblems('chittu 360')).length, [await popupProblems('chittu 360'), await keyboardProblems('chittu 360')]); await shot('a9_360');
+    await p.setViewport({ width: 411, height: 914, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(300);
+    await ask('my salary is wrong'); await tap(/^Tell your owner$/); await wait(500);
+    check('A9h "Tell your owner" opens that popup', /Your owner reads it/.test(await page()) && !(await app(() => document.querySelector('.ask-sheet'))), await page());
+    await closeSheets(); await wait(300);
+    check('A9i nothing asked was sent', !calls.some((c) => JSON.stringify(c).includes('baaki')));
+});
 await step('A3 I came today: waits for the OK, can be changed; yesterday too, not older', async () => {
     check('A3a only today and yesterday', (await app(() => document.querySelectorAll('.mw-say').length)) === 2);
     await tap(/^I came today$/); await wait(700);

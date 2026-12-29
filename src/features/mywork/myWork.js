@@ -18,11 +18,15 @@ import { todayYmd, typeOf } from '../workers/workersMath.js';
 import { aadhaarProblem, digits } from '../workers/aadhaar.js';
 import { appUrl, dayWord } from '../workers/staffApp.js';
 import { hasMyWork } from '../workers/staffAppStore.js';
+import { liveFace } from '../ask/chittu.js';
+import { noteError } from '../../cloud/errorLog.js';
 import { cleanCode, firstMonth, keepPage, monthOf, sayDays } from './myWorkMath.js';
 
 const PAGES = 'drillrig_my_work'; // [{ key, who, name, company, code }]
 const CODE = 'drillrig_my_work_link';
 const LAST = 'drillrig_my_work_last'; // { [key]: { at, data } }: what was there, for a day without signal
+let chittu = null; // the popup where they ask; fetched a little after the page, so it opens at once and without signal
+const loadChittu = () => (chittu ||= import('./myAskPage.js').catch((e) => { chittu = null; throw e; }));
 const readJson = (k, empty) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || empty; } catch { return empty; } };
 const writeJson = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* full: works until closed */ } };
 
@@ -184,6 +188,17 @@ function mount(host, { signed = false } = {}) {
         ], 'mw-cal');
     }
 
+    /** "How much is my salary balance?": Chittu answers from what this page shows (owner, 29 Dec 2026). */
+    function askCard() {
+        if (!data.days && !data.money) return null;
+        const openIt = () => loadChittu().then((m) => m.openMyAsk({
+            get: () => ({ data, today: todayYmd(), family: page.who === 'family', name: first(), staleDay: old ? dayWord(new Date(at).toISOString()) : '' }), go: { wrong, details, family }
+        })).catch((e) => { noteError(e, 'my work ask open'); host.say('Could not open. Check the internet and try again.'); });
+        setTimeout(() => loadChittu().catch(() => {}), 4000);
+        return el('button', { type: 'button', class: 'mw-ask', id: 'mwAsk', onclick: openIt }, [el('span', { class: 'mw-ask-b' }, [liveFace()]),
+            el('span', { class: 'su-tx' }, [el('strong', { text: 'Ask Chittu' }), el('small', { text: data.money ? (page.who === 'family' ? 'How much is the salary balance?' : 'How much is my salary balance?') : 'How many days this month?' })]), icon('chevron-right')]);
+    }
+
     function paint() {
         const today = todayYmd();
         month = month || today.slice(0, 7);
@@ -194,6 +209,7 @@ function mount(host, { signed = false } = {}) {
         draw(
             old ? para(`No signal. This is from ${dayWord(new Date(at).toISOString())}.`, 'is-warn') : null,
             markCard(today),
+            askCard(),
             data.days ? calendar(m, today) : null,
             data.money ? card([
                 data.days ? null : el('strong', { class: 'mw-month', text: monthName(month) }),

@@ -1,4 +1,4 @@
-// Find: the button at the top right of every page (owner, 25 Dec 2026, canvas board 28, choice B).
+// Find (owner, 25 Dec 2026, canvas board 28, choice B). Opened from Ask DrillRig, which sits at the top right of every page.
 // Type a name, a number, a village, an amount: the exact match comes first, the letters that match are green, and
 // buttons on top keep one kind only (Bills, Customers, Staff…). Only what this person may see is in the list.
 // It works from what is on the phone, so it is there without signal too.
@@ -90,13 +90,27 @@ function sources(app) {
     return out;
 }
 
-/** app: the running app. text: something to look for at once. */
-export function openFind(app, { text = '' } = {}) {
+const green = (t, q) => hits(t, q).map((x) => (x.hit ? el('mark', { text: x.t }) : x.t));
+/** The things to look in, read once, and a line for each. The Find page and the box of Ask DrillRig use the same. leave() runs before the thing opens. */
+export function finder(app, leave = () => {}) {
     const src = sources(app);
     const kinds = KINDS.filter(([k]) => src[k]);
     const made = new Map();
     const itemsOf = (k) => { if (!made.has(k)) { let l = []; try { l = src[k]().map(ready); } catch (e) { noteError(e, `find ${k}`); } made.set(k, l); } return made.get(k); };
     const all = () => kinds.flatMap(([k]) => itemsOf(k));
+    function row(it, q) {
+        const sub = typeof it.sub === 'function' ? it.sub() : it.sub;
+        const art = typeof it.art === 'function' ? it.art() : it.art || PIC[it.kind];
+        const r = lineRow({ art, title: el('strong', {}, green(it.title, q)), sub: sub ? el('small', {}, green(sub, q)) : '', end: it.end ? el('b', { class: 'fd-end', text: it.end }) : null, cls: 'fd-row', onclick: () => { noteRecent(it); leave(); it.open(); } });
+        r.dataset.kind = it.kind;
+        return r;
+    }
+    return { src, kinds, itemsOf, all, row, find: (q) => search(all(), q, ORDER) };
+}
+
+/** app: the running app. text: something to look for at once. */
+export function openFind(app, { text = '' } = {}) {
+    const { src, kinds, itemsOf, all, row, find } = finder(app, () => sheet.close());
     let only = '';
     let rows = MANY;
     let timer = 0;
@@ -108,21 +122,13 @@ export function openFind(app, { text = '' } = {}) {
     sheet.body.closest('.tt-sheet')?.classList.add('fd-sheet');
     sheet.body.replaceChildren(el('div', { class: 'fd-top' }, [el('div', { class: 'fd-box' }, [icon('search'), box, wipe]), chips]), out);
 
-    const green = (t, q) => hits(t, q).map((x) => (x.hit ? el('mark', { text: x.t }) : x.t));
-    function row(it, q) {
-        const sub = typeof it.sub === 'function' ? it.sub() : it.sub;
-        const art = typeof it.art === 'function' ? it.art() : it.art || PIC[it.kind];
-        const r = lineRow({ art, title: el('strong', {}, green(it.title, q)), sub: sub ? el('small', {}, green(sub, q)) : '', end: it.end ? el('b', { class: 'fd-end', text: it.end }) : null, cls: 'fd-row', onclick: () => { noteRecent(it); sheet.close(); it.open(); } });
-        r.dataset.kind = it.kind;
-        return r;
-    }
     const head = (k, n) => el('div', { class: 'fd-h' }, [el('strong', { text: LABEL[k] }), n > FEW && !only ? el('button', { type: 'button', text: `All ${n}`, onclick: () => pick(k) }) : null]);
     function pick(k) { only = only === k ? '' : k; rows = MANY; draw(); sheet.scroller.scrollTop = 0; }
 
     function draw() {
         const q = box.value.trim();
         wipe.hidden = !box.value;
-        const found = q ? search(all(), q, ORDER) : [];
+        const found = q ? find(q) : [];
         const count = new Map(found.map((g) => [g.kind, g.n]));
         chips.replaceChildren(...[['', 'All'], ...kinds].map(([k, label]) => {
             const n = q ? (k ? count.get(k) || 0 : found.reduce((s, g) => s + g.n, 0)) : 0;
@@ -158,12 +164,5 @@ export function openFind(app, { text = '' } = {}) {
     return sheet;
 }
 
-export function initFind(app) {
-    const b = document.getElementById('headerDashboardBtn');
-    app.openFind = (o) => openFind(app, o);
-    if (!b) return;
-    b.title = 'Find'; b.setAttribute('aria-label', 'Find a bill, customer, staff or dealer');
-    b.replaceChildren(icon('search', 'icon-xs'));
-    paintIcons();
-    b.addEventListener('click', (e) => { e.preventDefault(); openFind(app); });
-}
+/** The button at the top right is Chittu now (ask/askPage.js); Find opens from there, with F and with /. */
+export function initFind(app) { app.openFind = (o) => openFind(app, o); }
