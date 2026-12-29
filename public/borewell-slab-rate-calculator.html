@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <title>Borewell Slab Rate Calculator (Tamil Nadu, India) | DrillRig</title>
+    <meta name="description" content="Free borewell cost calculator. Type the depth and your rates: drilling step by step for every 100 ft, 7 inch and 10 inch casing pipe, bore bata and the total.">
+    <link rel="canonical" href="https://drillrig.in/borewell-slab-rate-calculator.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Borewell slab rate calculator, free">
+    <meta property="og:description" content="Drilling cost step by step, casing pipe, bore bata and the total. Works on the phone.">
+    <meta property="og:url" content="https://drillrig.in/borewell-slab-rate-calculator.html">
+    <meta property="og:image" content="https://drillrig.in/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#064e3b">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <script type="application/ld+json">
+    {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is the slab rate of a borewell worked out?", "acceptedAnswer": {"@type": "Answer", "text": "The first 300 ft are at the first rate. After that each 100 ft has its own, higher rate. With ₹90, ₹100 and ₹120, a bore of 500 ft is ₹27,000 + ₹10,000 + ₹12,000 = ₹49,000."}}, {"@type": "Question", "name": "Why does a deep bore cost more per foot?", "acceptedAnswer": {"@type": "Answer", "text": "The rig works slower and burns more diesel the deeper it goes, so most rigs raise the rate step by step."}}, {"@type": "Question", "name": "What else is on a borewell bill?", "acceptedAnswer": {"@type": "Answer", "text": "Casing pipe by the foot, bore bata, flushing of an old bore if there was one, and GST if the business is registered."}}]}
+    </script>
+    <!-- The starting rates are the app's own first rates (DEPTH_SLABS_DEFINITION, 7" 400, 10" 700, bata 2000): tests/slabCalcPage.test.js holds the two together. -->
+    <style>
+        :root { --ink: #0f172a; --mut: #475569; --line: #e2e8f0; --g: #15803d; --dk: #064e3b; }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        body { margin: 0; background: #f4f6f5; color: var(--ink); font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        a { color: var(--g); }
+        a:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .top { background: var(--dk); }
+        .w { max-width: 820px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+        .top > div { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; }
+        .top a:first-child { display: flex; align-items: center; min-height: 44px; }
+        .top img { display: block; height: 30px; width: auto; }
+        .top .open { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #6ee7b7; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; }
+        main { display: flex; flex-direction: column; gap: 22px; padding-top: 22px; padding-bottom: 26px; }
+        h1 { margin: 0 0 8px; font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.5px; }
+        h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; }
+        h3 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
+        p { margin: 0; color: #334155; }
+        .card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        label { display: block; margin-bottom: 5px; color: #334155; font-size: 14px; font-weight: 600; }
+        input { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #fff; color: var(--ink); font: 700 17px/1 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        .say { color: #92400e; font-size: 14px; }
+        .say:empty { display: none; }
+        table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+        th { padding: 6px 3px; color: var(--mut); font-size: 13px; text-align: right; }
+        td { padding: 5px 3px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+        th:first-child, td:first-child { padding-left: 0; text-align: left; }
+        th:last-child, td:last-child { padding-right: 0; }
+        td:last-child { font-weight: 600; }
+        td input { width: 68px; height: 44px; padding: 0 8px; text-align: right; }
+        .sum { display: flex; justify-content: space-between; gap: 12px; }
+        .all { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #14532d; color: #fff; font-weight: 700; }
+        .all output { font-size: 24px; font-weight: 800; }
+        .app { gap: 12px; border: 0; background: var(--dk); color: #fff; }
+        .app p { color: #d1fae5; }
+        .app a { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: #fff; color: #14532d; font-size: 16.5px; font-weight: 700; text-decoration: none; }
+        footer { border-top: 1px solid var(--line); font-size: 14px; }
+        footer nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+        footer nav a { display: flex; align-items: center; min-height: 48px; }
+        @media (min-width: 900px) { h1 { font-size: 38px; } main { padding-top: 34px; } .card { padding: 22px; } }
+    </style>
+</head>
+<body>
+    <div class="top"><div class="w"><a href="./" aria-label="DrillRig"><img src="drillrig_logo_light.webp" width="121" height="30" alt="DrillRig"></a><a class="open" href="./">Open the app</a></div></div>
+    <main class="w">
+        <header>
+            <h1>Borewell slab rate calculator</h1>
+            <p>Type the depth. The rates here are only an example: every rig has its own, so change them to yours.</p>
+        </header>
+        <section class="card">
+            <div class="grid">
+                <div><label for="depth">Depth (ft)</label><input id="depth" inputmode="numeric" maxlength="4" autocomplete="off" value="500"></div>
+                <div><label for="base">First 300 ft (₹ per ft)</label><input id="base" inputmode="decimal" maxlength="7" autocomplete="off" value="90"></div>
+            </div>
+            <div class="say" id="say" role="status"></div>
+            <table>
+                <thead><tr><th>Depth</th><th>Feet</th><th>₹ per ft</th><th>Amount</th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="sum"><span>Drilling</span><strong id="drill"></strong></div>
+            <div class="grid">
+                <div><label for="p7">7" casing pipe (ft)</label><input id="p7" inputmode="decimal" maxlength="6" autocomplete="off" value="40"></div>
+                <div><label for="r7">7" pipe (₹ per ft)</label><input id="r7" inputmode="decimal" maxlength="7" autocomplete="off" value="400"></div>
+                <div><label for="p10">10" casing pipe (ft)</label><input id="p10" inputmode="decimal" maxlength="6" autocomplete="off" value="0"></div>
+                <div><label for="r10">10" pipe (₹ per ft)</label><input id="r10" inputmode="decimal" maxlength="7" autocomplete="off" value="700"></div>
+                <div><label for="bata">Bore bata (₹)</label><input id="bata" inputmode="decimal" maxlength="7" autocomplete="off" value="2000"></div>
+            </div>
+            <div class="sum"><span>Casing pipe</span><strong id="pipe"></strong></div>
+            <div class="all"><span>Estimate, without GST</span><output id="total"></output></div>
+        </section>
+        <section class="card app">
+            <h2>Make the real bill in the app</h2>
+            <p>Set your rates once. DrillRig works out each step, makes the PDF and opens WhatsApp.</p>
+            <a href="./">Make my bill</a>
+        </section>
+        <section class="card">
+            <h2>Questions</h2>
+            <div><h3>How is the slab rate of a borewell worked out?</h3><p>The first 300 ft are at the first rate. After that each 100 ft has its own, higher rate. With ₹90, ₹100 and ₹120, a bore of 500 ft is ₹27,000 + ₹10,000 + ₹12,000 = ₹49,000.</p></div>
+            <div><h3>Why does a deep bore cost more per foot?</h3><p>The rig works slower and burns more diesel the deeper it goes, so most rigs raise the rate step by step.</p></div>
+            <div><h3>What else is on a borewell bill?</h3><p>Casing pipe by the foot, bore bata, flushing of an old bore if there was one, and GST if the business is registered.</p></div>
+        </section>
+    </main>
+    <footer><nav class="w"><a href="./">Home</a><a href="borewell-bill-format.html">Borewell bill format</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer>
+    <script>
+        // [feet of this step, how much more than the first rate]
+        const STEPS = [[300, 0], [100, 10], [100, 30], [100, 60], [100, 100], [100, 150], [100, 210], [100, 280], [100, 380], [100, 480], [100, 580], [100, 680], [100, 780], [100, 880], [100, 980], [100, 1080], [100, 1180], [100, 1280], [200, 1480]];
+        const DEEPEST = STEPS.reduce((n, s) => n + s[0], 0);
+        const price = (depth, rates) => { let left = depth; return STEPS.map(([span], i) => { const feet = Math.min(left, span); left -= feet; return { feet, amount: feet * rates[i] }; }); };
+        const $ = (id) => document.getElementById(id);
+        const num = (el) => { const n = Number(String(el.value).replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+        const rs = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+        const own = new Set();
+        let from = 1;
+        const rows = STEPS.map(([span], i) => {
+            const tr = document.createElement('tr'); const start = from; from += span;
+            tr.innerHTML = '<td></td><td></td><td><input inputmode="decimal" maxlength="7" autocomplete="off"></td><td></td>';
+            const box = tr.querySelector('input'); box.setAttribute('aria-label', 'Rate from ' + start + ' ft');
+            box.addEventListener('input', () => { if (i) own.add(i); else $('base').value = box.value; show(box); });
+            $('rows').append(tr);
+            return { tr, box, start };
+        });
+        function show(typing) {
+            const typed = Math.floor(num($('depth'))); const depth = Math.min(typed, DEEPEST); const base = num($('base'));
+            $('say').textContent = typed > DEEPEST ? 'Counted up to ' + DEEPEST.toLocaleString('en-IN') + ' ft, the deepest step here.' : '';
+            // A rate typed by hand stays; the others follow the first rate.
+            rows.forEach((r, i) => { if (r.box !== typing && !own.has(i)) r.box.value = base ? base + STEPS[i][1] : ''; });
+            const list = price(depth, rows.map((r) => num(r.box)));
+            list.forEach(({ feet, amount }, i) => {
+                const { tr, start } = rows[i]; tr.hidden = !feet;
+                tr.cells[0].textContent = start + ' to ' + (start + feet - 1); tr.cells[1].textContent = feet; tr.cells[3].textContent = rs(amount);
+            });
+            const drill = list.reduce((n, r) => n + r.amount, 0); const pipe = num($('p7')) * num($('r7')) + num($('p10')) * num($('r10'));
+            $('drill').textContent = rs(drill); $('pipe').textContent = rs(pipe); $('total').textContent = rs(drill + pipe + num($('bata')));
+        }
+        for (const id of ['depth', 'base', 'p7', 'r7', 'p10', 'r10', 'bata']) $(id).addEventListener('input', () => show($(id)));
+        show();
+    </script>
+</body>
+</html>
