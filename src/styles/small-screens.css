@@ -683,6 +683,11 @@ html.signin-gate-open .tm-overlay:has(.legal-page) { z-index: 2147483100; } /* T
 .legal-page li { margin: 5px 0; }
 .legal-page a { color: var(--brand-primary, #15803d); text-decoration: underline; }
 .legal-page .meta { font-size: 13px; color: #5b6b62; }
+.legal-page .prices { width: 100%; border-collapse: collapse; margin: 6px 0 14px; } /* the prices of Terms: the page's own style is not in the popup (29 Dec 2026) */
+.legal-page .prices :is(th, td) { padding: 9px 0 9px 12px; border-bottom: 1px solid #d5e0d9; text-align: right; white-space: nowrap; }
+.legal-page .prices :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; }
+.legal-page .prices th { font-size: 13px; font-weight: 600; color: #46554c; }
+.legal-page #sums td:nth-child(2) { font-weight: 700; color: #14532d; }
 .plan-card.is-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
 
 

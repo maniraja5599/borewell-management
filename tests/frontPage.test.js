@@ -50,8 +50,10 @@ describe('one place for the prices (owner, 28 Dec 2026)', () => {
     const script = readFileSync(new URL('../public/terms-prices.js', import.meta.url), 'utf8');
     const rs = (n) => `₹${n.toLocaleString('en-IN')}`;
     it('without internet the Terms page and the front page show the same prices', () => {
-        const cells = [...terms.matchAll(/<tr><td>[^<]*rig[^<]*<\/td><td>(₹[\d,]+)<\/td><td>(₹[\d,]+)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
-        expect(cells).toEqual(LIST_PRICES.year.map((y, i) => [rs(y), rs(LIST_PRICES.month[i])]));
+        const table = (id) => [...terms.split(`<tbody id="${id}">`)[1].split('</tbody>')[0].matchAll(/<tr><td>([^<]*rig[^<]*)<\/td><td>(₹[\d,]+)<\/td><td>(₹[\d,]+)<\/td><\/tr>/g)].map((m) => m.slice(1, 4));
+        expect(table('prices').map((r) => r.slice(1))).toEqual(LIST_PRICES.year.map((y, i) => [rs(y), rs(LIST_PRICES.month[i])]));
+        // Owner, 29 Dec 2026: an owner of 2 rigs asked "how much for a year?": the page says the sum itself.
+        expect(table('sums')).toEqual([1, 2, 3].map((n) => { const p = rigPrice(n, 12, true); return [n === 1 ? '1 rig' : `${n} rigs together`, rs(p.now), rs(p.full)]; }));
         const half = LIST_PRICES.year.map((y) => rs(y - Math.round(y / 2)));
         expect(terms).toContain(`<span id="half">${half.slice(0, 3).join(', ')} and ${half[3]}</span>`);
     });

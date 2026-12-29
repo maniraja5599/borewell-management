@@ -14,7 +14,14 @@
                 var tr = body.insertRow();
                 [place(i, 3), rs(y), rs(p.month[i])].forEach(function (t) { tr.insertCell().textContent = t; });
             });
-            var half = p.year.map(function (y) { return rs(y - Math.round(y / 2)); });
-            document.getElementById('half').textContent = half.slice(0, 3).join(', ') + ' and ' + half[3];
+            var half = p.year.map(function (y) { return y - Math.round(y / 2); });
+            document.getElementById('half').textContent = half.slice(0, 3).map(rs).join(', ') + ' and ' + rs(half[3]);
+            var sums = document.getElementById('sums'); var first = 0; var later = 0;
+            if (!sums) return; // an older page kept on the phone
+            sums.textContent = '';
+            [0, 1, 2].forEach(function (i) {
+                var tr = sums.insertRow(); first += half[i]; later += p.year[i];
+                [i ? (i + 1) + ' rigs together' : '1 rig', rs(first), rs(later)].forEach(function (t) { tr.insertCell().textContent = t; });
+            });
         }).catch(function () { /* no internet: the table of the page */ });
 }());

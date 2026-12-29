@@ -22,6 +22,7 @@
         .prices { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
         .prices th, .prices td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
         .prices th { color: var(--muted); font-size: .9rem; }
+        .prices th:not(:first-child), .prices td:not(:first-child) { text-align: right; white-space: nowrap; }
         footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
     </style>
 </head>
@@ -29,7 +30,7 @@
 <main>
     <p><a href="./index.html">← Back to DrillRig</a></p>
     <h1>Terms of Use</h1>
-    <p class="meta">DrillRig — Borewell Billing &amp; Accounts · Last updated: 28 December 2026</p>
+    <p class="meta">DrillRig — Borewell Billing &amp; Accounts · Last updated: 29 December 2026</p>
 
     <p>By using DrillRig you agree to these terms. If you do not agree, please do not use the app.</p>
 
@@ -67,7 +68,15 @@
             <tr><td>4th rig and more, each</td><td>₹799</td><td>₹99</td></tr>
         </tbody>
     </table>
-    <p>In the first year you pay half: <span id="half">₹1,499, ₹749, ₹499 and ₹399</span> for a year.</p>
+    <p>The price is for each rig. In the first year you pay half: <span id="half">₹1,499, ₹749, ₹499 and ₹399</span> for a year.</p>
+    <table class="prices">
+        <thead><tr><th>All your rigs, 1 year</th><th>First year</th><th>After that</th></tr></thead>
+        <tbody id="sums">
+            <tr><td>1 rig</td><td>₹1,499</td><td>₹2,999</td></tr>
+            <tr><td>2 rigs together</td><td>₹2,248</td><td>₹4,498</td></tr>
+            <tr><td>3 rigs together</td><td>₹2,747</td><td>₹5,497</td></tr>
+        </tbody>
+    </table>
 
     <h2>2. Your account and data</h2>
     <ul>

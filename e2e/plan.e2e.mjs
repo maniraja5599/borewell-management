@@ -58,7 +58,7 @@ const two = [rig(R1, 'TN 28 AB 1234'), rig(R2, 'TN 45 AB 1234')];
 await step('1 free now', async () => {
     await at('2027-01-10T06:00:00Z', two); await openPlan();
     const t = await sheet();
-    check('1 free: the date, ₹0 for each rig, the price from April: 1,499 and 749, then 2,999 and 1,499', /Free for all rigs till 31 Mar 2027 Nothing to pay now/.test(t) && /Today ₹0/.test(t) && /From 1 April 2027, for 1 year/.test(t) && /TN 28 AB 1234 ₹1,499 ₹2,999 TN 45 AB 1234 ₹749 ₹1,499/.test(t), t.slice(0, 500));
+    check('1 free: the date, ₹0 for each rig, the price from April: 1,499 and 749, then 2,999 and 1,499', /Free for all rigs till 31 Mar 2027 Nothing to pay now/.test(t) && /Today ₹0/.test(t) && /From 1 April 2027, for 1 year/.test(t) && /TN 28 AB 1234 ₹1,499 ₹2,999 TN 45 AB 1234 ₹749 ₹1,499 2 rigs together ₹2,248 ₹4,498/.test(t), t.slice(0, 500));
     await shot('plan-free');
     await tap('#planRates summary'); await wait(150); check('1 the rates open and stay open after news from the server', await app(async () => { window.dispatchEvent(new CustomEvent('drillrig:rewards-changed')); await new Promise((r) => setTimeout(r, 200)); return document.getElementById('planRates').open && /3rd rig/.test(document.getElementById('planRates').innerText); }));
     await close();

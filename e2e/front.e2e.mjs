@@ -91,6 +91,8 @@ await step('P2c the price', async () => {
     await p.goto(`${BASE}/terms.html`, { waitUntil: 'networkidle0' });
     const t = await app(() => `${document.getElementById('prices').innerText.replace(/\s+/g, ' ')} | ${document.getElementById('half').textContent}`);
     check('P2c and on the Terms page', t === '1st rig ₹4,000 ₹400 2nd rig ₹2,000 ₹200 3rd rig ₹1,500 ₹150 4th rig and more, each ₹1,000 ₹100 | ₹2,000, ₹1,000, ₹750 and ₹500', t);
+    const sums = await app(() => document.getElementById('sums').innerText.replace(/\s+/g, ' ').trim());
+    check('P2c the sum of 1, 2 and 3 rigs follows them', sums === '1 rig ₹2,000 ₹4,000 2 rigs together ₹3,000 ₹6,000 3 rigs together ₹3,750 ₹7,500', sums);
     prices = null; await start();
 });
 await step('P2d the menu and the guide', async () => {

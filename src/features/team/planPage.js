@@ -151,7 +151,8 @@ export function openPlan(app, vehicles = () => []) {
                 const half = q.founding > 0; const small = (text) => el('small', { text });
                 cards.push(el('div', { class: 'pb-card pb-pd', id: 'planPrice' }, [el('h4', { text: `From ${longDate(till + DAY)}, for 1 year` }),
                     el('div', { class: half ? 'pb-t3' : 'pb-t2' }, [small(''), small(half ? 'First year' : 'A year'), half ? small('After that') : null,
-                        ...rigs.flatMap((rig) => { const x = q.rigs.find((y) => y.id === rig.id); return [el('span', { text: nameOf(rig) }), el('b', { text: inr(x.pay) }), half ? el('span', { text: inr(x.amount) }) : null]; })].filter(Boolean)),
+                        ...rigs.flatMap((rig) => { const x = q.rigs.find((y) => y.id === rig.id); return [el('span', { text: nameOf(rig) }), el('b', { text: inr(x.pay) }), half ? el('span', { text: inr(x.amount) }) : null]; }),
+                        ...(rigs.length > 1 ? [el('b', { class: 'pb-sum', text: `${s(rigs.length, 'rig')} together` }), el('b', { class: 'pb-sum', text: inr(q.after) }), half ? el('b', { class: 'pb-sum', text: inr(q.rigs.reduce((t, x) => t + x.amount, 0)) }) : null] : [])].filter(Boolean)),
                     btn('Pay now, keep the free days', { cls: 'tt-wide plan-pay', onclick: pay({}) })]));
             }
         } else {

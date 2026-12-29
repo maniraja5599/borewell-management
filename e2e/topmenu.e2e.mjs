@@ -119,7 +119,7 @@ await step('M6 sync words never move the other chips; Terms stays inside the app
     await app(() => { document.querySelector('#planGives summary').click(); const s = [...document.querySelectorAll('.tt-body')].pop(); s.scrollTop = 200; document.querySelector('.plan-details').click(); }); await wait(900);
     const t = await app(() => ({ n: document.querySelectorAll('.tt-sheet').length, title: [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent)[1] || '', txt: document.querySelector('.legal-page')?.innerText || '', back: !!document.querySelector('.legal-page a[href*="index.html"]'), pages: 0 }));
     check('M6c Terms opens as a popup on top, with its text', p.url() === url && t.n === 2 && /Half price in the first year/.test(t.txt) && !t.back, { ...t, txt: t.txt.slice(0, 60) });
-    check('M6c2 the popup has the prices of today, not those of the file', /4,001[\s\S]*401[\s\S]*1,001[\s\S]*101/.test(t.txt) && !/2,999/.test(t.txt), t.txt.match(/1st rig.*|.*you pay half.*/g));
+    check('M6c2 the popup has the prices of today, not those of the file', /4,001[\s\S]*401[\s\S]*1,001[\s\S]*101/.test(t.txt) && /2 rigs together\s+₹3,500\s+₹7,002/.test(t.txt) && !/2,999|4,498/.test(t.txt), t.txt.match(/1st rig.*|.*you pay half.*/g));
     await p.screenshot({ path: `${OUT}/m6c_terms.png` });
     await p.goBack().catch(() => {}); await wait(500);
     const b1 = await app(() => ({ sheets: document.querySelectorAll('.tt-sheet').length, legal: !!document.querySelector('.legal-page'), top: [...document.querySelectorAll('.tt-body')].pop()?.scrollTop }));

@@ -254,6 +254,18 @@
     font-weight: 700;
 }
 
+/* The total of all rigs: one line over the whole row, the gaps between the columns too. */
+.pb-t3 > .pb-sum,
+.pb-t2 > .pb-sum {
+    padding-top: 10px;
+    border-top: 1px solid #d5e0d9;
+}
+
+.pb-sum + .pb-sum {
+    margin-left: -14px;
+    padding-left: 14px;
+}
+
 .pb-h5 {
     margin: 4px 0 -4px;
     font-size: 16px;

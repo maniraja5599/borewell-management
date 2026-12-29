@@ -788,7 +788,7 @@ export const HELP_TOPICS = [
             'Bring as many friends as you like, there is no limit. Every friend gives the same, for 1 rig or 10 rigs.',
             'Payment pending: everything else is done. Your ₹300 comes when they have paid ₹300 or more in all. DrillRig is free till 31 March 2027, so it can come only after that.',
             'You cannot withdraw this money. You can use it to buy your DrillRig plan. It has no end date.',
-            'Menu, then My plan shows one last date for all rigs and what each rig costs. My payments there has every payment with its receipt. A coupon code goes there too.',
+            'Menu, then My plan shows one last date for all rigs, what each rig costs and all of them together. My payments there has every payment with its receipt. A coupon code goes there too.',
             'When you have paid for your plan, the bottom of your bills says only Made with DrillRig. Our phone number is not there any more.'
         ],
         example: 'A friend joins on 1 January and makes 6 bills by 8 January: on 11 January they get ₹150. They pay for their plan on 2 April: you get ₹300.',
