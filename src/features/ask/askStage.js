@@ -71,8 +71,8 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
 
     // ---- speaking
     const hush = () => { ear?.drop(); ear = null; ok = false; root.classList.remove('is-hearing'); voice.hidden = true; button(); };
-    const tongues = (now) => el('div', { class: 'ask-tongues', role: 'group', 'aria-label': 'I speak' }, TONGUES.map(([k, name]) => el('button', { type: 'button', class: `ask-chip${k === now ? ' is-on' : ''}`, 'data-tongue': k, 'aria-pressed': String(k === now), text: name, onclick: () => { setTongue(k); speak(); } })));
-    const tell = (text, now, pick = true) => { voice.replaceChildren(...[el('p', { text }), pick ? tongues(now) : null].filter(Boolean)); voice.hidden = false; hints.hidden = true; chips.hidden = true; };
+    const tongues = (now, only = '') => el('div', { class: 'ask-tongues', role: 'group', 'aria-label': 'I speak' }, TONGUES.filter(([k]) => !only || k === only).map(([k, name]) => el('button', { type: 'button', class: `ask-chip${k === now ? ' is-on' : ''}`, 'data-tongue': k, 'aria-pressed': String(k === now), text: name, onclick: () => { setTongue(k); speak(); } })));
+    const tell = (text, now, pick = true, only = '') => { voice.replaceChildren(...[el('p', { text }), pick ? tongues(now, only) : null].filter(Boolean)); voice.hidden = false; hints.hidden = true; chips.hidden = true; };
     function speak() {
         box.value = ''; said = false; hush(); box.blur();
         const now = tongue();
@@ -83,7 +83,7 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
         ear = listen({ lang: now, onText: (t) => { box.value = t; box.scrollLeft = box.scrollWidth; }, onEnd: (guesses, why) => {
             const send = ok; ear = null; box.value = ''; hush();
             if (!box.isConnected) return;
-            if (why) { b.mood('calm'); tell(SAYS[why], now, why === 'quiet' || why === 'lang'); return; }
+            if (why) { b.mood('calm'); tell(SAYS[why], now, ['quiet', 'lang', 'tamil'].includes(why), why === 'tamil' ? 'en' : ''); chips.hidden = false; return; }
             const words = (guesses.find((g) => clear(g)) || guesses[0]).slice(0, 160); // the guess Chittu knows, else the best one
             if (send) { chips.hidden = false; onAsk(words); return; }
             box.value = words; box.scrollLeft = box.scrollWidth; said = true; button(); // it stopped by itself: the person says OK

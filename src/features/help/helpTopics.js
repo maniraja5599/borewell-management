@@ -422,6 +422,7 @@ export const HELP_TOPICS = [
             'Tap the face next to the title to change the colour.'
         ],
         more: [
+            'An iPhone hears only English now. Tamil can be typed there.',
             'Ask again in short: "rig 2?" or "last month?" after an answer.',
             'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
             'If something was not entered, or a word could not be used, Chittu says so under the answer.',
