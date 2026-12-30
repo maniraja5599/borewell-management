@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.148.0",
+        "date": "2026-12-30",
+        "headline": "Speak to Chittu",
+        "items": [
+            {
+                "icon": "mic",
+                "title": "Ask by voice",
+                "text": "Tap the bird, then the microphone, speak in Tamil or English and tap OK. When you type, the same button becomes the arrow. Voice needs internet; typing works without signal."
+            }
+        ]
+    },
+    {
         "version": "2.147.0",
         "date": "2026-12-30",
         "headline": "Ask DrillRig: Chittu answers",

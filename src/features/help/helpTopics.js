@@ -415,7 +415,7 @@ export const HELP_TOPICS = [
         short: 'Ask in English, Tamil or Tanglish. The answer comes from your own numbers.',
         steps: [
             'Tap Chittu, the bird at the top right.',
-            'Tap a question, or type your own. The microphone of your keyboard works too.',
+            'Tap a question, type your own, or tap the microphone, speak in Tamil or English, then tap OK.',
             'Tap a line of the answer to open that bill, person or page.',
             'Not sure what you mean? Chittu asks. Tap the right one: it is remembered.',
             'A wrong answer: tap Not right? and tell us.',

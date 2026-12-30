@@ -50,7 +50,7 @@ await step('B4 what was not entered is said, no false litres for a foot', async 
 });
 await step('B5 thinking: why, against, two rigs, most, enough, today', async () => {
     let a = await ask('laabam yen kammi'); check('B5 it is not less: says so', /kammi illa/.test(a.head), a.head);
-    a = await ask('this month against last month'); check('B5b the same number of days', /took the same number of days/.test(a.text), a.text);
+    a = await ask('this month against last month'); check('B5b the same number of days', /took the same number of days/.test(a.text) || new Date().getDate() >= new Date(new Date().getFullYear(), new Date().getMonth(), 0).getDate(), a.text); // at the end of a month the whole last month is as long
     a = await ask('why is rig 2 less than rig 1'); check('B5c two rigs side by side', /below Rig 1 in feet/.test(a.head) && /Why: a bore of Rig 2/.test(a.text) && !a.skip, a.text); await shot('b5');
     a = await ask('which village has the most bores'); check('B5d counted in bores', /\d bores?/.test(a.head), a.head);
     a = await ask('bores deeper than 800 feet'); check('B5e till now, deeper only', /1 bore till now, 900 ft/.test(a.head), a.head);

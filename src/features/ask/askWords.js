@@ -15,8 +15,8 @@ export const WORDS = {
     money: 'money, panatha, பணத்தை, பணத்த, amount, panam, rupees, rupee, ரூபாய், பணம், thogai, தொகை',
     got: 'கலெக்ஷன், கலெக்சன், கலெக்ஸன், colection, came to us, got, collect aachu, collect panna, collect pannom, collect aagirukku, came in, payments, payment received, received, receive, credited, collected, collection, income, earned, came in, vandhadhu, vandhathu, vanthathu, vandhuchu, vanthuchu, vandhurukku, vanthiruku, varavu, earn, vasool, vasul, sambarichadhu, kidaichadhu, வசூல், வரவு, வந்தது, வந்துச்சு, வந்திருக்கு',
     spent: 'exp, exps, office rent and repair, செலவை, செலவுகள், spent, spend, spending, expense, expenses, selavu, selavaachu, selavachu, chelavu, kharcha, செலவு, செலவாச்சு, செலவானது',
-    profit: 'mincham, minjinathu, மிஞ்சினது, மிஞ்சினது எவ்ளோ, varumanam, வருமானம், profit, profits, loss, laabam, labam, nashtam, nastam, margin, லாபம், இலாபம், நஷ்டம்',
-    cash: 'petty cash, petti, gallaa, galla, kalla, கல்லா, பெட்டி, பெட்டில, cash, kaasu, kasu, rokkam, காசு, ரொக்கம், கேஷ்',
+    profit: 'ராபிட், டிராபிக், ப்ராஃபிட், ப்ரோஃபிட், ப்ராபிட், mincham, minjinathu, மிஞ்சினது, மிஞ்சினது எவ்ளோ, varumanam, வருமானம், profit, profits, loss, laabam, labam, nashtam, nastam, margin, லாபம், இலாபம், நஷ்டம்',
+    cash: 'கேஷ் இன் ஹேண்ட், கேஷ் இன் ஹாண்ட், petty cash, petti, gallaa, galla, kalla, கல்லா, பெட்டி, பெட்டில, cash, kaasu, kasu, rokkam, காசு, ரொக்கம், கேஷ்',
     inhand: 'cashin hand, cash inhand, steel box, ready cash, ready kase, cashinhand, petti la, galla la, kai la, கல்லால, பெட்டில எவ்வளவு, in hand, on hand, hand cash, cash in hand, kaiyil, kaila, kaiyila, கையில, கையில், கைல',
     gst: 'g s t, ஜி எஸ் டி, ஜிஎஸ்டி பில்லு, gst, tax bill, ஜிஎஸ்டி',
     // work

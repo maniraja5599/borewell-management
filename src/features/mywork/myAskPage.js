@@ -1,6 +1,6 @@
 // Chittu on "My work" (owner, 29 Dec 2026): a popup where a staff person asks about their own days, salary and advance, in
 // English, Tanglish or Tamil. The bird, the sky and the box are the ones of Ask DrillRig (ask/askStage.js); what is asked and
-// the sums are myAsk.js. It reads only what this page already shows. Nothing is sent, nothing asked is kept, no signal needed.
+// the sums are myAsk.js. It reads only what this page already shows. Nothing asked is kept, no signal needed (only speaking needs it: ask/askVoice.js).
 import { el, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { noteError } from '../../cloud/errorLog.js';
@@ -15,7 +15,7 @@ export function openMyAsk({ get, go }) {
     const hour = new Date().getHours();
     const sheet = openSheet({ title: 'Chittu', sub: first.family ? `The days and salary of ${first.name}` : 'Your days, salary and advance', ic: 'search', onClose: () => { run++; stage.stop(); const f = after; after = null; f?.(); } });
     const ideas = offersMine(first.data);
-    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q) });
+    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q), clear: (q) => { try { const { data, today, family, staleDay } = get(); return Boolean(MINE[askMine(data, q, today, { last, family, staleDay }).u.id]); } catch { return false; } } });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     root.querySelector('.tt-tile.is-head')?.replaceWith(el('span', { class: 'ask-headface', 'aria-hidden': 'true' }, [liveFace()]));
     box.addEventListener('input', () => { hints.hidden = true; });

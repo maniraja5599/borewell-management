@@ -13,11 +13,11 @@ import { IDS, PACK } from './askModel.js';
 export { dayName, dayPeriod, monthPeriod, plusDays, plusMonths } from './askTime.js';
 
 // ------------------------------------------------------------------ how a word sounds
-const TA = { க: 'k', ங: 'n', ச: 's', ஞ: 'n', ட: 't', ண: 'n', த: 't', ந: 'n', ப: 'p', ம: 'm', ய: 'y', ர: 'r', ல: 'l', வ: 'v', ழ: 'l', ள: 'l', ற: 'r', ன: 'n', ஜ: 's', ஷ: 's', ஸ: 's', ஹ: 'h', ஶ: 's' };
+const TA = { க: 'k', ங: 'n', ச: 's', ஞ: 'n', ட: 't', ண: 'n', த: 't', ந: 'n', ப: 'p', ம: 'm', ய: 'y', ர: 'r', ல: 'l', வ: 'v', ழ: 'l', ள: 'l', ற: 'r', ன: 'n', ஜ: 's', ஷ: 's', ஸ: 's', ஹ: 'h', ஶ: 's', ஃ: 'f' }; // ஃ = ஃப, the f of "ப்ராஃபிட்"
 const TA_SIGN = { 'ா': 'a', 'ி': 'i', 'ீ': 'i', 'ு': 'u', 'ூ': 'u', 'ெ': 'e', 'ே': 'e', 'ை': 'ai', 'ொ': 'o', 'ோ': 'o', 'ௌ': 'au' };
 const TA_VOWEL = { அ: 'a', ஆ: 'a', இ: 'i', ஈ: 'i', உ: 'u', ஊ: 'u', எ: 'e', ஏ: 'e', ஐ: 'ai', ஒ: 'o', ஓ: 'o', ஔ: 'au', ஃ: '' };
 function latin(word) {
-    const w = String(word).normalize('NFC').replace(/ற்ற/g, 'த்த').replace(/ட்ச|க்ஷ/g, 'க்ஸ').replace(/ஃப/g, 'fப').replace(/fப்/g, 'f').replace(/fப/g, 'fஅ');
+    const w = String(word).normalize('NFC').replace(/ற்ற/g, 'த்த').replace(/ட்ச|க்ஷ/g, 'க்ஸ').replace(/ஃப/g, 'ஃ');
     let out = '';
     for (let i = 0; i < w.length; i++) {
         const c = w[i];
@@ -52,8 +52,12 @@ export function langOf(text) {
     return t.split(/[^a-z]+/).some((w) => tanglish.has(w)) ? 'tl' : 'en';
 }
 const MULT = [[/^(k|thousands?|aayira|aayira\S*|ayira\S*|ஆயிர\S*)$/i, 1e3], [/^(lakhs?|lacs?|laks?h?|latcha\S*|latcham|லட்ச\S*|இலட்ச\S*)$/i, 1e5]];
+// A depth said in words, the way a phone writes a voice: "அறுநூறு அடி", "ஆயிரத்து இருநூறு அடி" (only before feet: "ஆயிரம் பேர்" stays).
+const HUNDRED = [['தொள்ளாயிரம்', 900], ['எண்ணூறு', 800], ['எழுநூறு', 700], ['அறுநூறு', 600], ['ஆறுநூறு', 600], ['ஐநூறு', 500], ['ஐந்நூறு', 500], ['ஐஞ்ஞூறு', 500], ['நானூறு', 400], ['நாநூறு', 400], ['முந்நூறு', 300], ['முன்னூறு', 300], ['இருநூறு', 200], ['இரநூறு', 200], ['நூறு', 100]];
+const SAID = new RegExp(`(^|\\s)(?:(ஆயிரம்)|(ஆயிரத்து)?\\s*(${HUNDRED.map(([w]) => w).join('|')}))(?=\\s*(?:அடி|feet|ft|பீட்|ஃபீட்))`, 'gu');
+const saidFeet = (text) => text.replace(SAID, (all, gap, just, over, h) => `${gap}${just ? 1000 : (over ? 1000 : 0) + HUNDRED.find(([w]) => w === h)[1]}`);
 /** "50k", "1.5 lakh", "2 aayiram" become the number; "1-15 dec" and "25-12-2026" are written the way the days are read. */
-const plain = (text) => String(text || '').normalize('NFC').replace(/(\d),(?=\d{2,3}\b)/g, '$1')
+const plain = (text) => saidFeet(String(text || '').normalize('NFC')).replace(/(\d),(?=\d{2,3}\b)/g, '$1')
     .replace(/(\d+(?:\.\d+)?)\s*([\p{L}\p{M}]+)/gu, (all, n, w) => { const m = MULT.find(([re]) => re.test(w)); return m ? `${Math.round(Number(n) * m[1])} ` : all; })
     .replace(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{4}|\d{2})\b/g, '$1/$2/$3').replace(/\b(\d{1,2})\s*[-–]\s*(\d{1,2})\b/g, '$1 to $2').replace(/(\p{L})[-–](\d)/gu, '$1 $2').replace(/\s[-–]\s/g, ' to ');
 /** "Rig-2la 700ft" → [{ raw, s }]. A number and the letters after it are two words. */
@@ -209,6 +213,8 @@ export function namesIn(toks, list, used = new Set(), others = []) { // others: 
     for (const item of list) {
         const parts = [...new Set(String(item.name || '').split(/[^\p{L}\p{M}\p{N}]+/u).map(sound))].filter((s) => s.length > 2 && !NAME_SMALL.has(s));
         const where = parts.map((p) => free.find((t) => t.s === p || (p.length > 3 && fits(t.s, p, false)) || (t.raw.length > 4 && p.length > t.s.length + 1 && p.startsWith(t.s) && String(item.name).toLowerCase().split(/[^\p{L}\p{M}]+/u).some((w) => w.startsWith(t.raw.toLowerCase())) && !TERMS.some((x) => x.parts.length === 1 && x.parts[0] === t.s)) /* "venkat" */ || (!(others.length && other(t)) && ((p.length > 5 && near(t.s, p) && !TERMS.some((x) => x.parts.length === 1 && x.parts[0].length > 3 && x.parts[0] !== p && near(t.s, x.parts[0]))) || like(t, p))))?.i).filter((i) => i !== undefined);
+        const one = parts.length > 1 ? free.find((t) => t.s === sound(String(item.name).replace(/[^\p{L}\p{M}]+/gu, ''))) : null; // "ரவிகுமார்" for Ravi Kumar: a voice is written together
+        if (one) { out.push({ item, n: parts.length, whole: true, where: [one.i] }); continue; }
         if (where.length) out.push({ item, n: new Set(where).size, whole: where.length === parts.length, where });
     }
     out.sort((a, b) => b.n - a.n || Number(b.whole) - Number(a.whole));

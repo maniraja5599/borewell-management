@@ -1,7 +1,7 @@
 // Ask DrillRig (owner, 29 Dec 2026, "Chittu ok than all ok"): Chittu at the top right of every page. Ask in English, Tanglish or
-// Tamil, typed or with the microphone of the keyboard; the answer comes from the numbers on this phone, without signal too.
+// Tamil, typed or spoken (askVoice.js); the answer comes from the numbers on this phone, without signal too.
 //   • Opening it: Chittu says hello and what it noticed (askAnswers.noticed). "This is normal" keeps that quiet for 30 days.
-//   • The box writes questions by itself; the arrow asks the one it shows. While typing, whole questions come up in the language
+//   • The box writes questions by itself; the microphone is there while it is empty, the arrow once something is typed. While typing, whole questions come up in the language
 //     that is typed (askSuggest.js), and bills and people that fit (Find). After an answer, what people ask next is below.
 //   • Two questions in one sentence get two answers. What it understood is written on the answer; what it could not use too.
 //   • Chittu does its part to the end, then goes up and leaves the whole page to the answer. It comes back for the next question.
@@ -51,7 +51,7 @@ export function openAsk(app, { q = '' } = {}) {
 
     const sheet = openSheet({ title: 'Ask DrillRig', sub: 'Chittu knows your numbers', ic: 'search', onClose: () => { open = null; run++; stage.stop(); const go = after; after = null; go?.(); } });
     const ideas = offers(app, hour, readAsk().asked, 8);
-    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (ideas.length ? ASKABLE[ideas[n % ideas.length]]?.[0] : ''), onAsk: (q) => ask(q) });
+    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (ideas.length ? ASKABLE[ideas[n % ideas.length]]?.[0] : ''), onAsk: (q) => ask(q), clear: (q) => { try { return Boolean(read(q)[0]?.sure); } catch { return false; } } });
     const { root, b, log, box, chips, hints, down, leaveSoon, night, eve } = stage;
     const headFace = el('button', { type: 'button', class: 'ask-headface', 'aria-label': 'Chittu: colour, what I have learned', onclick: () => openChittu() }, [liveFace()]);
     root.querySelector('.tt-tile.is-head')?.replaceWith(headFace);
@@ -91,6 +91,7 @@ export function openAsk(app, { q = '' } = {}) {
     box.addEventListener('input', () => { clearTimeout(hintT); hintT = setTimeout(() => { try { drawHints(); } catch (e) { hints.hidden = true; noteError(e, 'ask hints'); } }, 90); });
 
     // ---- one question
+    const read = (q) => understandAll(q, { ...facts(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
     async function ask(q, id = '', made = null) { // made = already understood (a button under an answer)
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
@@ -99,7 +100,7 @@ export function openAsk(app, { q = '' } = {}) {
         const dots = stage.take(q);
         let turns = []; let u;
         try {
-            const list = made ? [{ ...made, sure: true, rest: '' }] : id ? [{ ...understand(q, { today, rigs: [], people: [], places: [] }), id, topic: id === 'why' ? 'profit' : id === 'compare' || id === 'average' ? 'summary' : '', rest: '', sure: true }] : understandAll(q, { ...facts(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
+            const list = made ? [{ ...made, sure: true, rest: '' }] : id ? [{ ...understand(q, { today, rigs: [], people: [], places: [] }), id, topic: id === 'why' ? 'profit' : id === 'compare' || id === 'average' ? 'summary' : '', rest: '', sure: true }] : read(q);
             turns = list.map((x, i) => { u = x; return { q, u: x, a: x.sure && x.id ? answer(app, x, q, today) : unsure(x, q), more: i > 0 }; });
         } catch (e) { noteError(e, `ask ${u?.id || ''}`); u ||= { lang: 'en', id: '' }; turns = [{ q, u, a: { head: 'Sorry, I could not add this up. We have been told.', mood: 'sorry' } }]; }
         u = turns[0].u; const a = turns[0].a;

@@ -86,7 +86,17 @@ html.kb-fit .tt-sheet.ask-sheet { height: calc(var(--kb-vh) + var(--kb-h) - 12px
 .ask-box .tt-input::placeholder { color: #5b6b63; opacity: 1; font-weight: 500; }
 .ask-send { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: #17503f; color: #fff; cursor: pointer; }
 .ask-send svg { width: 22px; height: 22px; }
-.ask-send.is-on { background: #15803d; }
+.ask-send { position: relative; } .ask-send > * { display: none; }
+.ask-send b { font: 800 16px/1 Inter, sans-serif; letter-spacing: .2px; }
+.ask-send[data-mode="mic"] .is-mic, .ask-send[data-mode="ok"] b, .ask-send[data-mode="send"] .is-arrow { display: block; }
+.ask-send[data-mode="ok"], .ask-send[data-mode="send"] { background: #15803d; }
+.is-hearing .ask-send::after { content: ''; position: absolute; inset: 0; border: 2px solid #15803d; border-radius: 50%; pointer-events: none; animation: askear 1.3s ease-out infinite; }
+.is-hearing .ask-box { border-color: #15803d; box-shadow: 0 0 0 3px #cdeed9; }
+@keyframes askear { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.5); } }
+.ask-voice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px 8px; }
+.ask-voice[hidden] { display: none; }
+.ask-voice p { flex: 1; min-width: 0; margin: 0; font: 600 15px/1.35 Inter, sans-serif; color: #12281f; }
+.ask-tongues { flex: none; display: flex; gap: 6px; } .ask-tongues .ask-chip { padding: 0 13px; }
 
 /* Chittu's own page and "Tell DrillRig" */
 .ask-lbl { margin: 4px 2px -4px; font: 700 15px/1.35 Inter, sans-serif; color: #334155; }
@@ -117,4 +127,4 @@ html.kb-fit .tt-sheet.ask-sheet { height: calc(var(--kb-vh) + var(--kb-h) - 12px
 .cv-t b { font: 700 16px/1.28 Inter, sans-serif; } .cv-t small { font: 500 13.5px/1.35 Inter, sans-serif; color: #4b5f55; }
 .cv-x { flex: none; align-self: stretch; width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: #4b5f55; cursor: pointer; }
 .cv-x svg { width: 20px; height: 20px; }
-@media (prefers-reduced-motion: reduce) { .ask-a, .ask-busy i, .cv-bubble { animation: none; } .ask-sheet .ask-scene, .ask-sheet .ask-bird { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-a, .ask-busy i, .cv-bubble, .is-hearing .ask-send::after { animation: none; } .ask-sheet .ask-scene, .ask-sheet .ask-bird { transition: none; } }
