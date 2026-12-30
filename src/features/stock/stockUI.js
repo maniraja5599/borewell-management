@@ -124,8 +124,8 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
             a2 = b2.input;
             kids.push(el('div', { class: 'sh-lab', text: `${n.casing1} PIPES ${what}` }), b1.el, el('div', { class: 'sh-lab', text: `${n.casing2} PIPES ${what}` }), b2.el);
             if (type === 'purchase') {
-                cost1 = input(`psC1${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 2400', value: existing ? (existing.cost1 || '') : st.cost.casing1 || '' });
-                cost2 = input(`psC2${uid}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 6500', value: existing ? (existing.cost2 || '') : st.cost.casing2 || '' });
+                cost1 = input(`psC1${uid}`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 2400', value: existing ? (existing.cost1 || '') : st.cost.casing1 || '' });
+                cost2 = input(`psC2${uid}`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 6500', value: existing ? (existing.cost2 || '') : st.cost.casing2 || '' });
                 kids.push(el('div', { class: 'tt-fields is-half' }, [field(cost1.id, `${n.casing1} ₹ per pipe`, cost1), field(cost2.id, `${n.casing2} ₹ per pipe`, cost2)]));
             }
             kids.push(total);
@@ -213,8 +213,8 @@ export function openPipeStock(app, { rigId: startRig } = {}) {
         const pipeFt = input('psPipeFt', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(st.pipeFt) });
         const l1 = input('psL1', { type: 'number', inputmode: 'numeric', min: '0', step: '5', value: String(st.low.casing1) });
         const l2 = input('psL2', { type: 'number', inputmode: 'numeric', min: '0', step: '5', value: String(st.low.casing2) });
-        const c1 = input('psCost1', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: st.cost.casing1 || '' , placeholder: 'e.g. 2400' });
-        const c2 = input('psCost2', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: st.cost.casing2 || '', placeholder: 'e.g. 6500' });
+        const c1 = input('psCost1', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: st.cost.casing1 || '' , placeholder: 'e.g. 2400' });
+        const c2 = input('psCost2', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: st.cost.casing2 || '', placeholder: 'e.g. 6500' });
         const dr = input('psDrillRate', { type: 'number', inputmode: 'numeric', min: '1', step: '10', value: String(st.drillRate) });
         const dn = input('psDrillName', { type: 'text', maxlength: '40', value: st.drillName });
         return el('details', { class: 'tt-fold tt-card' }, [

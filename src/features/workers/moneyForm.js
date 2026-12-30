@@ -27,7 +27,7 @@ export function moneyForm(app, w, type, { suggested = '', start = {}, existing =
     let byHand = Boolean(start.amount);
     let saved = false;
     const twice = askTwice();
-    const amount = input(`atAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '0', value: start.amount || suggested || '', 'aria-label': 'Amount in rupees' });
+    const amount = input(`atAmt${uid}`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '0', value: start.amount || suggested || '', 'aria-label': 'Amount in rupees' });
     const day = input(`atDay${uid}`, { type: 'date', value: start.date || todayYmd(), max: todayYmd() });
     const note = input(`atNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: start.note || '' });
     const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });

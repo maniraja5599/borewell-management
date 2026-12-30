@@ -1,17 +1,16 @@
-// Speaking to Chittu (owner, 30 Dec 2026: "cannot talk to Chittu by voice"). The voice service of the phone (Google in Chrome,
-// Apple in Safari) turns the voice into words; the words are then read like typed ones. Nothing is recorded or kept by us.
-// It needs internet. Apple's service knows no Tamil (checked on iOS 27.3: ta-IN = "service-not-allowed" at once, en-IN listens): an iPhone
-// says so and offers English. It is tried every time, so the day Apple adds a language it works by itself.
+// Speaking to Chittu (owner, 30 Dec 2026: "cannot talk to Chittu by voice"). The voice service of the phone (Google in Chrome) turns the
+// voice into words; the words are then read like typed ones. On an iPhone, and where the phone has no such service or it does not know
+// the language, askHear.js records the question and Google writes it down through our server. We keep no voice. It needs internet.
 import { storage } from '../../data/storage.js';
+import { canRecord, record } from './askHear.js';
 
 export const TONGUES = [['ta', 'Tamil', 'ta-IN'], ['en', 'English', 'en-IN'], ['kn', 'Kannada', 'kn-IN'], ['hi', 'Hindi', 'hi-IN'], ['te', 'Telugu', 'te-IN'], ['ml', 'Malayalam', 'ml-IN']];
 export const nameOf = (k) => TONGUES.find(([x]) => x === k)?.[1] || '';
 const KEY = 'drillrig_ask_voice'; // the language this phone speaks (asked once), and the one before it: "te,en"
 const QUIET_MS = 2500; // no new word for this long: it stops, the words wait for OK
 const FIRST_MS = 9000; // nothing said at all
+const ASK_MS = 60000; // the phone is asking "Allow the microphone?": that time is theirs
 const END_MS = 1200; // Safari sometimes never says that it stopped
-const LET_MS = 4000; // an iPhone may take this long to end by itself
-const OK_MS = 600; // and is not waited for: the words are there
 
 const kept = () => { try { return String(storage.getRaw(KEY) || '').split(',').filter(nameOf); } catch { return []; } };
 export const tongue = () => kept()[0] || '';
@@ -22,15 +21,19 @@ export const twoTongues = () => { const [now, was] = kept(); return now ? [now, 
 /** What went wrong, said to the person. */
 export const SAYS = {
     quiet: 'I did not hear anything. Tap the microphone and speak.',
+    stuck: 'The microphone gives no sound. Close the app fully, open it again and tap the microphone.',
+    blocked: 'The microphone is not allowed. Close the app fully, open it again, tap the microphone and choose Allow.',
     denied: 'The microphone is not allowed. Allow Microphone in the phone settings, or use the one on your keyboard.',
     signal: 'Voice needs internet. Please type your question, I answer without signal too.',
+    sign: 'Sign in to speak to me on this phone. You can type your question.',
+    full: 'Speaking is used up for today on this phone. Please type your question.',
     none: 'Voice does not work here. Tap the microphone on your keyboard and speak.',
-    lang: 'This phone cannot hear this language yet. Try the other one.',
-    apple: 'iPhone cannot hear {} yet. Speak in English, or type in {}.',
-    off: 'Voice is off on this phone. Turn on Dictation: Settings, General, Keyboard.'
+    lang: 'This phone cannot hear this language yet. Try the other one.'
 };
 const apple = () => /^Apple/.test(navigator.vendor || ''); // every browser on an iPhone
-export const whyOf = (error, lang = '') => (error === 'service-not-allowed' && apple() ? (lang && lang !== 'en' ? 'apple' : 'off') : { 'no-speech': 'quiet', 'not-allowed': 'denied', 'audio-capture': 'denied', network: 'signal', 'language-not-supported': 'lang', aborted: 'quiet' }[error] || 'none');
+/** The voice goes to Google through our server here: said under the question while it listens. */
+export const byServer = () => canRecord() && (apple() || noService || !(window.SpeechRecognition || window.webkitSpeechRecognition));
+export const whyOf = (error) => ({ 'no-speech': 'quiet', 'not-allowed': apple() ? 'blocked' : 'denied', 'audio-capture': 'denied', network: 'signal', 'language-not-supported': 'lang', aborted: 'quiet', NotAllowedError: apple() ? 'blocked' : 'denied', NotFoundError: 'denied', NotReadableError: 'stuck' }[error] || 'none');
 
 /** All the ways the service heard it, best first (pure). One piece: its other guesses too. Many pieces: joined. */
 export function heard(results) {
@@ -41,27 +44,38 @@ export function heard(results) {
     return [...new Set(all)].filter(Boolean);
 }
 
-/** Listen once. onText(words so far); onEnd(guesses, why): why is '' when something was heard. stop() = that was all, drop() = forget it. */
-export function listen({ lang, onText, onEnd }) {
+let noService = false; // this phone's own service said that it cannot: not tried again until the app is opened next time
+
+/** Listen once. onReady(server) = it listens now, server = our server gets the voice; onText(words so far); onBusy() = it is being written down; onEnd(guesses, why): why is '' when something was heard. stop() = that was all, drop() = forget it. */
+export function listen({ lang, onText, onEnd, onReady = () => {}, onBusy }) {
     const Service = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let over = false; let last = []; let bad = ''; let timer = 0; let rec = null; let ended = false;
+    let over = false; let last = []; let bad = ''; let timer = 0; let rec = null;
     const finish = () => { if (over) return; over = true; clearTimeout(timer); onEnd(last, last.length ? '' : bad || 'quiet'); };
     const after = (ms, fn) => { clearTimeout(timer); timer = setTimeout(fn, ms); };
     const cut = () => { try { rec?.abort(); } catch { /* it had stopped */ } };
-    // iOS 27: a session that is cut with stop() leaves the next one deaf for a minute (WebKit bug 321436). There it ends by itself;
-    // only when it does not, it is cut, so the microphone never stays on.
-    const stop = () => { if (over) return; if (apple()) setTimeout(() => { if (!ended) cut(); }, LET_MS); else { try { rec?.stop(); } catch { /* it had stopped */ } } after(apple() ? OK_MS : END_MS, finish); };
-    const drop = () => { if (over) return; over = true; clearTimeout(timer); cut(); };
-    if (!Service || navigator.onLine === false) { bad = Service ? 'signal' : 'none'; setTimeout(finish); return { stop, drop }; }
+    const own = () => record({ lang, onEnd, onReady: () => onReady(true), onBusy, whyMic: whyOf });
+    let mine = null; // the recording, once the phone's service has said no
+    const stop = () => { if (mine) { mine.stop(); return; } if (over) return; try { rec?.stop(); } catch { /* it had stopped */ } after(END_MS, finish); };
+    const drop = () => { if (mine) { mine.drop(); return; } if (over) return; over = true; clearTimeout(timer); cut(); };
+    if (navigator.onLine === false || (!Service && !canRecord())) { bad = navigator.onLine === false ? 'signal' : 'none'; setTimeout(finish); return { stop, drop }; }
+    if (byServer()) return own();
     try {
         rec = new Service();
         rec.lang = TONGUES.find(([k]) => k === lang)?.[2] || 'en-IN';
         rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 3;
         rec.onresult = (e) => { if (over) return; const now = heard(e.results); if (!now.length) return; last = now; onText(now[0]); after(QUIET_MS, stop); };
-        rec.onerror = (e) => { bad = whyOf(e.error, lang); if (bad !== 'quiet') finish(); };
-        rec.onend = () => { ended = true; finish(); };
+        rec.onerror = (e) => {
+            if (over) return;
+            bad = whyOf(e.error);
+            if (['none', 'lang'].includes(bad) && !last.length && canRecord()) { over = true; clearTimeout(timer); noService = bad === 'none'; mine = own(); return; } // the same tap goes on, recorded
+            if (bad !== 'quiet') finish();
+        };
+        rec.onend = finish;
+        // The first time the phone asks "Allow the microphone?". Those seconds were counted as "said nothing", and it was cut while
+        // the question was still on the screen (iOS 27.3, 30 Dec 2026): so the time to speak starts when it really listens.
+        rec.onstart = rec.onaudiostart = () => { if (over || last.length) return; onReady(); after(FIRST_MS, stop); };
         rec.start();
-        after(FIRST_MS, stop);
+        after(ASK_MS, stop);
     } catch { bad = 'none'; setTimeout(finish); }
     return { stop, drop };
 }

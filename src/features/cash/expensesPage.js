@@ -3,6 +3,7 @@
 // pictures, and one big "Add expense" that is always on the screen (expenseAdd.js).
 //   Owner / office: the month so far, Everyone / Me / each person, hand-overs waiting for "Received ✓", expense names.
 //   Staff (manager): "Cash with you" and "Give cash back to owner". A manager's lines show "by Ravi" to the owner.
+//   Day | Month | Year (30 Dec 2026): the month or the year on the same page, expensePeriod.js + spendPeriods.js.
 //   Day book: cash at start + got − spent = cash tonight. Not the same as the cash counted? The owner taps Adjust cash (cashAdjust.js).
 // Diesel, advance and wages keep their one form each. Old entries are not changed. Rules: cashMath.js.
 // Who: owner everything; manager their rigs, only their own entries; office with "expenses"; view only sees.
@@ -33,6 +34,8 @@ import { askDeleteEntry, openGiveBack } from './cashUI.js';
 import { openExpenseAdd } from './expenseAdd.js';
 import { adjustCash } from './cashAdjust.js';
 import { openNamePick, openNames } from './expenseNamePick.js';
+import { VIEWS, bigSum, periodBar, periodBody } from './expensePeriod.js';
+import { keyOf, spendOf } from './spendPeriods.js';
 
 const TAB = 'tab-expenses';
 const ALL = 'all';
@@ -57,7 +60,7 @@ export function initExpenses(app) {
     if (!panel || !app) return;
     const page = el('div', { class: 'ex-page' });
     panel.append(page);
-    const st = { place: null, day: todayYmd(), who: null, rows: FIRST_ROWS, seen: todayYmd() };
+    const st = { place: null, day: todayYmd(), who: null, rows: FIRST_ROWS, seen: todayYmd(), view: 'day', key: '', all: false, pick: '', allThings: false };
     let book = null; // the open Day book popup draws itself again
 
     const active = () => panel.classList.contains('active');
@@ -67,7 +70,7 @@ export function initExpenses(app) {
     // Server rule (0016): managers change only their own entries; office staff (with "expenses") any.
     // A manager's hand-over is fixed once saved (the owner / office may tick it at any moment).
     const mayEdit = (e) => !e.fix && !isViewer() && (isReceiver() || (!e.receivedAt && e.type !== 'handover' && e.holderId === me().id));
-    const inPlace = (e) => (st.place === LOCAL ? true : st.place === OFFICE ? !e.rigId : e.rigId === st.place);
+    const inPlace = (e) => ((st.all && st.view !== 'day') || st.place === LOCAL ? true : st.place === OFFICE ? !e.rigId : e.rigId === st.place);
     const holderId = () => (st.who === ALL ? null : st.who);
     const put = (entry, text) => { if (!upsertCash(app, entry)) return false; if (text) say(text); cashChanged(); return true; };
 
@@ -82,7 +85,7 @@ export function initExpenses(app) {
         let paidBy = e.paidBy || 'cash';
         let from = e.from || 'owner';
         let to = e.to || 'owner';
-        const amount = input(`caAmt${uid}`, { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: 'e.g. 500', value: e.amount ?? '' });
+        const amount = input(`caAmt${uid}`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: 'e.g. 500', value: e.amount ?? '' });
         const date = input(`caDate${uid}`, { type: 'date', value: e.date || todayYmd(), max: todayYmd() });
         const note = input(`caNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: e.note || '' });
         const err = el('p', { class: 'tt-msg', role: 'alert', hidden: true });
@@ -118,7 +121,11 @@ export function initExpenses(app) {
     }
 
     // ------------------------------------------------------------------ add
-    const add = (start = null) => openExpenseAdd(app, { place: st.place, day: st.day, start, onSaved: (e, place) => { st.day = e.date; st.place = place; render(); } });
+    // On the Month and Year side a new entry is for today, and the page goes to the month it went into.
+    const add = (start = null) => openExpenseAdd(app, { place: st.place, day: st.view === 'day' ? st.day : todayYmd(), start, onSaved: (e, place) => { st.day = e.date; st.place = place; if (st.view !== 'day') st.key = keyOf(st.view, e.date); render(); } });
+    /** Day | Month | Year. key = '2026-12' or '2026'; left out = the one of the day on the page. */
+    const show = (view, key = '') => { st.view = view; st.key = view === 'day' ? '' : key || keyOf(view, st.day); st.pick = ''; st.allThings = false; render(); };
+    const showDay = (day) => { st.day = day; st.rows = FIRST_ROWS; show('day'); window.scrollTo(0, 0); };
     const giveBack = () => openGiveBack(app, { rigId: rigIdOf(st.place), onSaved: render });
 
     // ------------------------------------------------------------------ parts
@@ -166,7 +173,7 @@ export function initExpenses(app) {
         const mini = (t, v) => el('div', {}, [el('small', { text: t }), el('strong', { text: inr(v) })]);
         return [
             el('div', { class: 'ex-hero' }, [
-                el('div', {}, [el('small', { text: st.day === todayYmd() ? 'Spent today' : `Spent on ${shortDate(st.day)}` }), el('strong', { class: 'ex-big', text: inr(ds.total) }), el('span', { text: `${ds.count} ${ds.count === 1 ? 'entry' : 'entries'}` })]),
+                el('div', {}, [el('small', { text: st.day === todayYmd() ? 'Spent today' : `Spent on ${shortDate(st.day)}` }), bigSum(ds.total), el('span', { text: `${ds.count} ${ds.count === 1 ? 'entry' : 'entries'}` })]),
                 el('button', { type: 'button', class: 'ex-book', onclick: openBook }, [el('small', { text: right[0] }), el('strong', { class: `ex-big${b ? ' ca-bal' : ''}${right[1] < 0 ? ' is-neg' : ''}`, text: inr(right[1]) }), el('span', { text: 'Day book ›' })])
             ]),
             ds.total ? el('div', { class: 'ex-mini' }, [mini('Diesel', ds.diesel), mini('Staff', ds.staff), mini('Other', ds.other)]) : null,
@@ -283,12 +290,35 @@ export function initExpenses(app) {
         const got = learned();
         const art = (e) => names.get(e.category) || artOf({ key: e.category, label: e.categoryLabel, ic: e.ic }, got);
         const rest = today.length - st.rows;
-        const kids = [
+        const period = st.view !== 'day';
+        const options = period && places.length > 1 ? [{ key: ALL, label: 'All rigs', sub: 'Everything together' }, ...places] : places;
+        const addBar = isViewer() ? null : el('div', { class: 'ex-addbar' }, [btn('Add expense', { kind: 'pri', ic: 'plus', cls: 'ex-add', onclick: () => add() })]);
+        const top = [
             viewOnlyLine(),
-            places.length > 1 ? rigPick('caPlace', places, st.place, (v) => { st.place = v; render(); }, { list: true, title: 'Expenses of which rig?' }) : null,
+            places.length > 1 ? rigPick('caPlace', options, period && st.all ? ALL : st.place, (v) => { if (v === ALL) st.all = true; else { st.all = false; st.place = v; } st.pick = ''; render(); }, { list: true, title: 'Expenses of which rig?' }) : null,
+            seg('caView', VIEWS, st.view, (v) => show(v))
+        ];
+        const noStaff = isViewer() && !can('workers') ? el('p', { class: 'ca-note', text: 'Staff salary and advances are not shown to you.' }) : null;
+        if (period) {
+            const who = whoChips(all, 'caWho', render); // first: it may put "Everyone" back
+            const list = all.filter(inPlace);
+            const data = spendOf(list, { view: st.view, key: st.key, today: todayYmd(), holderId: holderId() });
+            const go = (key) => { st.key = key; st.pick = ''; st.allThings = false; render(); };
+            page.replaceChildren(...[
+                ...top,
+                periodBar({ view: st.view, key: st.key, today: todayYmd(), first: data.first, go, openYear: (y) => show('year', y) }),
+                who, noStaff,
+                ...periodBody({ list, data, view: st.view, key: st.key, holderId: holderId(), art, place: (e) => (st.all ? placeName(e.rigId) : ''), st, again: render, onDay: showDay, onMonth: (m) => { show('month', m); window.scrollTo(0, 0); } }),
+                addBar
+            ].filter(Boolean));
+            paintIcons();
+            return;
+        }
+        const kids = [
+            ...top,
             dateBar('caDay', render),
             whoChips(all, 'caWho', render),
-            isViewer() && !can('workers') ? el('p', { class: 'ca-note', text: 'Staff salary and advances are not shown to you.' }) : null,
+            noStaff,
             ...hero(all),
             ...waiting(all),
             label(st.day === todayYmd() ? 'Today' : shortDate(st.day), today.length || null),
@@ -296,7 +326,7 @@ export function initExpenses(app) {
             rest > 0 ? el('button', { type: 'button', class: 'lg-next', text: `Show more · ${rest} left`, onclick: () => { st.rows += FIRST_ROWS; render(); } }) : null,
             !isReceiver() ? btn('Give cash back to owner', { ic: 'arrow-up-right', cls: 'ex-wide ex-back', onclick: giveBack }) : null,
             isOwnerOrLocal() ? el('button', { type: 'button', class: 'rp-line ex-namesline', onclick: () => openNames(app, render) }, [namePic({ ic: 'x-more' }, 26), el('strong', { text: 'Expense names' }), icon('chevron-right')]) : null,
-            isViewer() ? null : el('div', { class: 'ex-addbar' }, [btn('Add expense', { kind: 'pri', ic: 'plus', cls: 'ex-add', onclick: () => add() })])
+            addBar
         ];
         page.replaceChildren(...kids.filter(Boolean));
         paintIcons();
@@ -304,8 +334,9 @@ export function initExpenses(app) {
     /** A sync while someone types in an open line must not take the words away. */
     const again = () => { if (page.contains(document.activeElement) && document.activeElement.matches('.tt-form input, .tt-form select, .df input')) return; render(); book?.(); };
 
+    /** view 'month' / 'year' with key '2026-12' / '2026' (Ask DrillRig): that side of the page, all rigs together unless rigId is given. */
     /** rigId: the place to open at (null = office); left out = the rig in use. A person is only in the list of a rig they have lines in. */
-    app.openExpenses = ({ start = null, who = null, day = '', rigId } = {}) => {
+    app.openExpenses = ({ start = null, who = null, day = '', rigId, view = 'day', key = '' } = {}) => {
         if (!can('expenses')) { app.showToast?.(lockedText('Expenses')); return; }
         // The owner's entries made before this phone knew who is signed in become theirs. Not for staff:
         // "Me" entries on a staff phone may be from whoever used the phone before.
@@ -316,6 +347,11 @@ export function initExpenses(app) {
         st.who = who && isReceiver() ? who : null;
         st.place = rigId === undefined ? null : rigId || OFFICE; // where() goes back to the rig in use when there is no such place
         st.rows = FIRST_ROWS;
+        st.view = view === 'month' || view === 'year' ? view : 'day';
+        st.key = st.view === 'day' ? '' : key && key <= keyOf(st.view, st.seen) ? key : keyOf(st.view, st.seen);
+        st.all = st.view !== 'day' && rigId === undefined;
+        st.pick = '';
+        st.allThings = false;
         app.switchTab(TAB);
         if (start && !isViewer()) add(start);
     };
@@ -323,7 +359,7 @@ export function initExpenses(app) {
     app.switchTab = (tabId, ...rest) => {
         const r = orig(tabId, ...rest);
         if (tabId === TAB) {
-            if (st.seen !== todayYmd()) st.day = st.seen = todayYmd(); // opened again the next morning
+            if (st.seen !== todayYmd()) { st.day = st.seen = todayYmd(); st.view = 'day'; } // opened again the next morning
             render();
             loadLearned();
         }

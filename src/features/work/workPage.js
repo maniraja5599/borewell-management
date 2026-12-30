@@ -11,7 +11,8 @@
 //                    Change opens that one page (team = the operator / bit / hammer); a tap on an operator, or Done, comes back here.
 //   Saved            this bore in numbers, faster or slower than usual, "Needs attention", Make the new bill.
 // Opens from the "Bill saved" screen, the saved bill's pop-up, Work log and the New Bill gate.
-// Saved on the bill as bill.work (workMath.cleanWork) — old fields (helperIds, 9″ OB hammer, water, bit mm) are kept when present.
+// Saved on the bill as bill.work (workMath.cleanWork) — old fields (helperIds, casing feet, water, bit mm) are kept when present.
+// OB hammer (owner, 30 Dec 2026): its row is there when the bill has casing pipe and the rig has one; its feet come from the bill.
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { isHired } from '../../core/hired.js';
 import { isOwnerOrLocal, getRole, can } from '../../cloud/access.js';
@@ -26,10 +27,9 @@ import { readWorkers, openAddStaff } from '../workers/workersUI.js';
 import { workerAvatar } from '../workers/workerLook.js';
 import { rigOnDay } from '../workers/attendanceMath.js';
 import { readTools, billOfTool } from '../tools/toolsUI.js';
-import { chipName } from '../tools/toolPick.js';
 import { toolStep } from './toolStep.js';
 import { toolFeet } from '../tools/toolLife.js';
-import { shortDate, toolLimits } from '../tools/toolsMath.js';
+import { KINDS, artOf, chipName, isKind, shortDate, shortName, toolLimits } from '../tools/toolsMath.js';
 import { cleanWork, checkWork, boreSpeed, speedTone, SPEED, closeAfter, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, avgSpeed, operatorStats, meterText, boresLeft, toolPoints } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
 import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
@@ -110,10 +110,12 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     // (A manager with one rig: only something that moved can have been on another rig that day.)
     const then = (t) => (t.rigLog?.length ? wasOnRig(t, billRigId(bill0), day) : onRig(t));
     const tools = () => readTools().filter((t) => t && (t.status || 'active') === 'active' && (onRig(t) || then(t))).sort((a, b) => then(b) - then(a));
-    const keepActive = (id, kind) => (id && tools().some((t) => t.id === id && t.tool === kind) ? id : '');
-    const firstOf = (kind) => (tools().filter((t) => t.tool === kind && (kind === 'bit' || (t.size || '6.5') === '6.5'))[0]?.id || '');
+    const keepActive = (id, kind) => (id && tools().some((t) => t.id === id && isKind(t, kind)) ? id : '');
+    const firstOf = (kind, ok = () => true) => (tools().filter((t) => isKind(t, kind) && ok(t))[0]?.id || '');
     const lastBit = prev ? [...(prev.bits || [])].reverse().find((b) => b?.toolId)?.toolId : '';
     const lastHammer = prev ? (prev.hammer2Id || prev.hammerId) : '';
+    // The OB hammer comes by itself: the one of the bore before, else the rig's own if it was there on the day of this bore.
+    const obNow = () => keepActive(prev?.obHammerId, 'ob') || firstOf('ob', (t) => String(t.firstUsedOn || t.purchasedOn || '') <= day);
 
     // First bore with work details on this rig: Start comes from the compressor in Vehicles.
     const fromVehicles = () => {
@@ -138,13 +140,14 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         compStart: old.compStart ?? '', compEnd: old.compEnd ?? '',
         operatorId: old.operatorId || '', operator2Id: old.operator2Id || '',
         hammerId: old.hammerId || '', hammerChangeFt: old.hammerChangeFt ?? '', hammer2Id: old.hammer2Id || '',
+        obHammerId: old.obHammerId || obNow(),
         bits: (old.bits || []).length ? old.bits.map((b) => ({ ...b, sure: b.mm })) // saved before: asked only when it is changed
              : [{ toolId: '' }],
         note: old.note || ''
     } : {
         compStart: autoStart ?? '', compEnd: '',
         operatorId: '', operator2Id: '',
-        hammerId: keepActive(lastHammer, 'hammer') || firstOf('hammer'), hammerChangeFt: '', hammer2Id: '',
+        hammerId: keepActive(lastHammer, 'hammer') || firstOf('hammer'), hammerChangeFt: '', hammer2Id: '', obHammerId: obNow(),
         bits: [{ toolId: keepActive(lastBit, 'bit') || firstOf('bit') }],
         note: ''
     };
@@ -161,7 +164,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     const ro = !canEditWork(app, bill0);
     const limits = toolLimits(app.brand);
     const toolById = (id) => readTools().find((t) => t.id === id);
-    let step = ro ? 'view' : 'home'; // home | team | bit | hammer | done | view
+    let step = ro ? 'view' : 'home'; // home | team | bit | hammer | ob | done | view
     let startOpen = d.compStart === '' && !startLocked; // the reading before this bore is asked too
     let noteOpen = !!d.note;
     let saved = null; // { rec, comp, created } after Save
@@ -173,7 +176,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         ic: 'clipboard-list', // Work details = Work log's picture; hard-hat is for people
         onClose: () => onClose?.(),
         // Phone back: from Team, Bit or Hammer to the page.
-        onBack: () => { if (['team', 'bit', 'hammer'].includes(step)) { go('home'); return true; } return false; }
+        onBack: () => { if (['team', 'bit', 'hammer', 'ob'].includes(step)) { go('home'); return true; } return false; }
     });
     sheet.body.closest('.tt-sheet')?.classList.add('is-wk');
     // A red line ("type a depth between ...") goes as soon as the number is changed.
@@ -258,28 +261,33 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     function toolRow(kind) {
         const bit = kind === 'bit';
         const bits = d.bits.filter((b) => b.toolId);
-        const id = bit ? bits[0]?.toolId : d.hammerId;
-        const many = bit ? bits.length : d.hammerId && d.hammer2Id ? 2 : id ? 1 : 0;
+        const K = KINDS[kind];
+        const id = bit ? bits[0]?.toolId : kind === 'ob' ? d.obHammerId : d.hammerId;
+        const many = bit ? bits.length : kind === 'hammer' && d.hammerId && d.hammer2Id ? 2 : id ? 1 : 0;
         const t = toolById(id);
-        const name = t ? chipName(t) : bit ? 'Old bit' : 'Old hammer';
+        const name = t ? chipName(t) : `Old ${K.one}`;
         const mm = bit ? bits[0]?.mm : null;
         const low = bits.some((b) => b.mm !== null && b.mm !== '' && Number(b.mm) <= limits.bitWarnMm);
         const run = id ? step3.ran(id) : 0;
         const max = !bit && t ? (limits.hammerWarnFt[t.size || '6.5'] || limits.hammerWarnFt['6.5']) : 0;
         const was = bit && id && id === lastBit && !old ? step3.sizes(id, 0).before : null;
         const less = was?.kind === 'bore' && mm ? Math.round((was.mm - mm) * 2) / 2 : 0;
-        const sub = !id ? `No ${kind} chosen` : bit && low ? `At your warning size (${limits.bitWarnMm} mm)` : max > 0 && run >= max ? `Past ${max.toLocaleString('en-IN')} ft` : less > 0 ? `Same bit, ${less} mm less than last time` : id === (bit ? lastBit : lastHammer) ? `Same ${kind} as last time` : `${run.toLocaleString('en-IN')} ft run`;
+        const sub = !id ? `No ${K.one} chosen` : bit && low ? `At your warning size (${limits.bitWarnMm} mm)` : max > 0 && run >= max ? `Past ${max.toLocaleString('en-IN')} ft` : less > 0 ? `Same bit, ${less} mm less than last time` : kind === 'ob' || (kind === 'hammer' && step3.cased) ? step3.span(kind) : id === (bit ? lastBit : lastHammer) ? `Same ${kind} as last time` : `${run.toLocaleString('en-IN')} ft run`;
         return lineRow({
-            art: bit ? 'drill' : 'hammer', cls: `is-${kind}`,
-            title: !id ? (bit ? 'Bit' : 'Hammer') : many > 1 ? `${many} ${kind}s in this bore` : `${/\b(bit|hammer)\b/i.test(name) ? '' : bit ? 'Bit ' : 'Hammer '}${name}${mm ? `, ${mm} mm` : ''}`,
-            sub, end: change(id, `the ${kind}`, () => (id ? go(kind) : step3.choose(kind)))
+            art: K.art, cls: `is-${kind}`,
+            title: !id ? K.name : many > 1 ? `${many} ${K.many} in this bore` : `${/\b(bit|hammer)\b/i.test(name) ? '' : `${K.name} `}${name}${mm ? `, ${mm} mm` : ''}`,
+            sub, end: change(id, `the ${K.one}`, () => (id ? go(kind) : step3.choose(kind)))
         });
     }
+    /** Is there an OB hammer to show: casing pipe on the bill, and one on this rig (or picked before). */
+    const hasOb = () => step3.cased > 0 && Boolean(d.obHammerId || tools().some((t) => isKind(t, 'ob')));
     function home() {
         const note = noteOpen ? el('input', { type: 'text', class: 'tt-input wk-note', id: 'wkNote', maxlength: '200', value: d.note, placeholder: 'Note: hard rock at 300 ft, water at 380 ft …', 'aria-label': 'Note' }) : null;
         note?.addEventListener('input', () => { d.note = note.value; });
+        const ob = hasOb();
         return [
-            meterCard(), lineBox([operatorRow(), toolRow('bit'), toolRow('hammer')], 'wk-known'),
+            meterCard(), lineBox([operatorRow(), toolRow('bit'), toolRow('hammer'), ob ? toolRow('ob') : null].filter(Boolean), 'wk-known'),
+            ob ? el('p', { class: 'wk-obnote', text: 'The casing feet come from the bill. Nothing to type here.' }) : null,
             note || el('button', { type: 'button', class: 'wk-link', text: '+ Note (water, rock …)', onclick: () => { noteOpen = true; render(); setTimeout(() => document.getElementById('wkNote')?.focus(), 30); } }),
             foot([saveBtn, skip?.go ? btn(skip.text, { cls: 'tt-wide wg-later', onclick: () => skip.go() }) : null, skip?.note ? el('p', { class: 'wg-mini', text: skip.note }) : null])
         ];
@@ -347,14 +355,14 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         for (const a of compressorAlerts(comp)) out.push({ art: 'compressor', color: compColor(comp), state: a.state === 'over' ? 'bad' : 'warn', t: 'Compressor', s: a.text, go: () => openCompressor(app, { rigId: compressorRigOf(bill0) }) });
         const usage2 = cachedToolUsage(app.history, app._bigListVersion || 0);
         for (const b of (work?.bits || []).filter((x) => x.toolId)) {
-            if (b.mm !== null && b.mm <= limits.bitWarnMm) { const t = toolById(b.toolId); out.push({ art: 'drill', state: 'warn', t: `Bit ${t ? chipName(t) : ''}`, s: `${b.mm} mm · at your warning size (${limits.bitWarnMm} mm)` }); }
+            if (b.mm !== null && b.mm <= limits.bitWarnMm) { const t = toolById(b.toolId); out.push({ art: 'drill', state: 'warn', t: `Bit ${t ? shortName(t) : ''}`, s: `${b.mm} mm · at your warning size (${limits.bitWarnMm} mm)` }); }
         }
         const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
-        for (const id of [work?.hammerId, work?.hammer2Id].filter(Boolean)) {
+        for (const id of [work?.hammerId, work?.hammer2Id, work?.obHammerId].filter(Boolean)) {
             const t = toolById(id);
             const max = t ? (limits.hammerWarnFt[t.size || '6.5'] || limits.hammerWarnFt['6.5']) : 0;
             const r = feet[id]?.feet || usage2[id]?.feet || 0;
-            if (t && max > 0 && r >= max) out.push({ art: 'hammer', state: 'warn', t: `Hammer ${chipName(t)}`, s: `${r.toLocaleString('en-IN')} ft · past ${max.toLocaleString('en-IN')} ft` });
+            if (t && max > 0 && r >= max) out.push({ art: artOf(t), state: 'warn', t: chipName(t), s: `${r.toLocaleString('en-IN')} ft · past ${max.toLocaleString('en-IN')} ft` });
         }
         return out;
     }
@@ -366,10 +374,10 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const sp = boreSpeed(rec.work, rec.snapshot || {});
         const names = [rec.work.operatorId, rec.work.operator2Id, ...(rec.work.helperIds || [])].map((id) => readWorkers().find((w) => w.id === id)?.name).filter(Boolean);
         const bit = toolById((rec.work.bits || [])[0]?.toolId);
-        const ham = toolById(rec.work.hammerId);
+        const hams = [rec.work.hammerId, rec.work.obHammerId].map(toolById).filter(Boolean);
         return [`Work details #${rec.billNo || ''} · ${rec.custName || ''}`, `${Number(rec.snapshot?.totalDepth) || 0} ft${sp.hours !== null ? ` · ${n1(sp.hours)} hrs · ${sp.perHr} ft/hr` : ''}`,
             rec.work.compEnd !== null ? `Hour meter ${n1(rec.work.compStart ?? rec.work.compEnd)} → ${n1(rec.work.compEnd)}` : '',
-            names.length ? `Team: ${names.join(', ')}` : '', bit ? `Bit ${chipName(bit)}${(rec.work.bits || [])[0]?.mm ? ` · ${rec.work.bits[0].mm} mm` : ''}` : '', ham ? `Hammer ${chipName(ham)}` : '',
+            names.length ? `Team: ${names.join(', ')}` : '', bit ? `Bit ${chipName(bit)}${(rec.work.bits || [])[0]?.mm ? ` · ${rec.work.bits[0].mm} mm` : ''}` : '', ...hams.map(chipName),
             rec.work.note ? `Note: ${rec.work.note}` : ''].filter(Boolean).join('\n');
     }
 
@@ -425,14 +433,16 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const w = old || {};
         const sp = boreSpeed(w, snap);
         const names = [w.operatorId, w.operator2Id, ...(w.helperIds || [])].map((id) => readWorkers().find((x) => x.id === id)?.name).filter(Boolean);
-        const bits = (w.bits || []).filter((b) => b.toolId).map((b) => { const t = toolById(b.toolId); return `${t ? chipName(t) : 'Bit'}${b.mm ? ` · ${b.mm} mm` : ''}${b.atFt ? ` (from ${b.atFt} ft)` : ''}`; });
-        const hams = [w.hammerId, w.hammer2Id].filter(Boolean).map((id) => { const t = toolById(id); return t ? chipName(t) : 'Hammer'; });
+        const bits = (w.bits || []).filter((b) => b.toolId).map((b) => { const t = toolById(b.toolId); return `${t ? shortName(t) : 'Bit'}${b.mm ? ` · ${b.mm} mm` : ''}${b.atFt ? ` (from ${b.atFt} ft)` : ''}`; });
+        const hams = [w.hammerId, w.hammer2Id].filter(Boolean).map((id) => { const t = toolById(id); return t ? shortName(t) : 'Hammer'; });
+        const obh = toolById(w.obHammerId);
         const row = (a, t, v) => el('div', { class: 'wk-att' }, [art(a, 34, 'wk-att-art', a === 'compressor' ? compColor(compressor()) : undefined), el('span', { class: 'wk-att-t' }, [el('small', { text: t }), el('strong', { text: v || '—' })])]);
         return [
             row('compressor', 'Hour meter', w.compEnd !== null && w.compEnd !== undefined ? `${n1(w.compStart ?? w.compEnd)} → ${n1(w.compEnd)}${sp.hours !== null ? ` · ${n1(sp.hours)} hrs · ${sp.perHr} ft/hr` : ''}` : ''),
             row('hard-hat', 'Team', names.join(', ')),
             row('drill', 'Bit', bits.join(' · ')),
             row('hammer', 'Hammer', hams.join(' · ')),
+            obh ? row(KINDS.ob.art, KINDS.ob.name, shortName(obh)) : null,
             w.note ? row('clipboard-list', 'Note', w.note) : null,
             el('p', { class: 'wkp-ro' }, [icon('eye'), el('span', { text: 'View only. The owner can let managers edit saved work details (Team › Rules).' })]),
             foot([btn('Close', { cls: 'tt-wide', onclick: () => sheet.close() })])
@@ -463,6 +473,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
             hammer2Id: d.hammer2Id,
             hammerChangeFt: d.hammer2Id ? d.hammerChangeFt : '',
             bits: d.bits.filter((x, i) => i === 0 || x.toolId),
+            obHammerId: hasOb() ? d.obHammerId : old?.obHammerId,
             obFeet: repair ? null : (old?.obFeet ?? null),
             note: d.note
         });

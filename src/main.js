@@ -144,6 +144,7 @@ import { initStorage, setStorageErrorHandler, storage, storageMode } from './dat
 import { FEATURES } from './config/features.js';
 import { initKbFit } from './ui/kbFit.js';
 import { initNumPad } from './ui/numPad.js';
+import { initMoneyBoxes } from './ui/moneyBox.js';
 import { initTypeLimit } from './ui/typeLimit.js';
 import { initPhonePaste } from './ui/phonePaste.js';
 import { initDateGuard } from './ui/dateGuard.js';
@@ -181,6 +182,7 @@ async function boot() {
             step('initKbFit', () => { initKbFit(); });
             step('initDateGuard', () => { initDateGuard(); });
             step('initTypeLimit', () => { initTypeLimit(); });
+            step('initMoneyBoxes', () => { initMoneyBoxes(); });
             step('initNumPad', () => { initNumPad(); });
             startMyWork();
             return;
@@ -286,6 +288,7 @@ async function boot() {
         step('initKbFit', () => { initKbFit(); }); // phone keyboard: keep open sheets on screen
         step('initDateGuard', () => { initDateGuard((t) => window.boreBillApp?.showToast?.(`⚠️ ${t}`)); }); // no day after today where it cannot be (24 Dec 2026)
         step('initTypeLimit', () => { initTypeLimit((t) => window.boreBillApp?.showToast(t)); }); // how much a box takes (29 Dec 2026)
+        step('initMoneyBoxes', () => { initMoneyBoxes(); }); // commas while typing and the amount in words (30 Dec 2026)
         step('initNumPad', () => { initNumPad(); }); // our own number pad for every number box (23 Dec 2026)
         step('initPhonePaste', () => { initPhonePaste(window.boreBillApp); }); // a copied number: only the part after the country code (24 Dec 2026)
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card

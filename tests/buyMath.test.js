@@ -40,7 +40,8 @@ describe('the bill', () => {
     ];
     it('total and text', () => {
         expect(billTotal(items)).toBe(50200);
-        expect(itemsText(items)).toBe('1 bit, 1 hammer');
+        expect(itemsText(items)).toBe('1 bit, 1 OB hammer');
+        expect(itemsText([items[0], { ...items[1], size: '6.5' }])).toBe('1 bit, 1 hammer');
         expect(itemsText([items[0], items[0]])).toBe('2 bits');
     });
     it('item check: Bit ID needed, no Bit ID twice (also in the bill)', () => {

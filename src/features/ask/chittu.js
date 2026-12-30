@@ -18,6 +18,7 @@ import greenLive from './faces/green-live.webp?url';
 import blueLive from './faces/blue-live.webp?url';
 import tealLive from './faces/teal-live.webp?url';
 import { readAsk } from './askStore.js';
+import { IDLE_EVERY, idleAct } from './acts.js';
 
 const FACE = { amber, violet, dark, green, blue, teal };
 const LIVE = { amber: amberLive, violet: violetLive, dark: darkLive, green: greenLive, blue: blueLive, teal: tealLive };
@@ -42,14 +43,14 @@ let loading = null;
 const canDraw = () => { try { return Boolean(document.createElement('canvas').getContext('webgl')); } catch { return false; } };
 /** true once the moving bird can be used. */
 export function loadBird() {
-    loading ||= (canDraw() ? import('./bird3d.js').then(() => window.DrillBird.start() !== false && Boolean(customElements.get('drill-bird'))) : Promise.resolve(false)).catch((e) => { loading = null; noteError(e, 'ask bird'); return false; });
+    loading ||= (canDraw() ? import('./bird3d.js').then(() => window.DrillBird.prepare()).then((ok) => ok !== false && Boolean(customElements.get('drill-bird'))) : Promise.resolve(false)).catch((e) => { loading = null; noteError(e, 'ask bird'); return false; });
     return loading;
 }
 /**
  * The bird on the page: { el, mood(name, ms), look(name), size(px) }. mood(…, ms) goes back to the resting mood after ms.
- * The still face stands there till the drawn one is ready.
+ * The still face stands there till the drawn one is ready. alive = it does something small by itself while it rests (acts.js).
  */
-export function bird({ size, look = lookNow(), rest = 'calm', first = rest }) {
+export function bird({ size, look = lookNow(), rest = 'calm', first = rest, alive = false }) {
     const box = el('span', { class: 'ask-bird', 'aria-hidden': 'true' }, [face(look)]);
     let tag = null; let now = first; let back = rest; let timer = 0; let px = size;
     const fit = () => { box.style.width = box.style.height = `${px}px`; };
@@ -61,6 +62,14 @@ export function bird({ size, look = lookNow(), rest = 'calm', first = rest }) {
         box.replaceChildren(tag);
     });
     const set = (m) => { now = m; tag?.setAttribute('mood', m); };
+    let count = Math.floor(Math.random() * 5);
+    const idle = () => { // not while it is busy, small (the keyboard is open), out of sight, or when the phone asks for less motion
+        if (!box.isConnected) { clearInterval(every); return; }
+        if (now !== 'calm' || !tag || px < 100 || document.hidden || box.offsetParent === null || calmWanted()) return;
+        const [m, ms] = idleAct(count++);
+        clearTimeout(timer); set(m); timer = setTimeout(() => set(back), ms);
+    };
+    const every = alive ? setInterval(idle, IDLE_EVERY) : 0;
     return {
         el: box,
         mood(m, ms = 0) { clearTimeout(timer); set(m); if (ms) timer = setTimeout(() => set(back), ms); else back = m; },

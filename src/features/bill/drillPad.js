@@ -8,6 +8,7 @@
 import { el, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { fastBtn } from '../../ui/fastBtn.js';
+import { moneyWords } from '../../ui/moneyBox.js';
 import { stockSettings } from '../stock/stockMath.js';
 import { SMALL_DIA, SMALL_START_FT, rateStep, stepDepth } from '../../core/boreSize.js';
 
@@ -116,7 +117,9 @@ export function openDrillPad(app, id) {
         el('div', { class: 'dp-val', 'aria-live': 'polite' }, [spec.pre ? el('span', { class: 'dp-pre', text: spec.pre }) : null, numEl, spec.unit ? el('span', { class: 'dp-unit', text: spec.unit }) : null].filter(Boolean)),
         fastBtn(el('button', { type: 'button', class: 'dp-step', 'aria-label': `${spec.title} + ${spec.step}`, text: '+' }), () => stepBy(spec.step))
     ]);
-    const parts = [big];
+    // Discount, advance, bore bata: the amount in words too, "Twenty thousand rupees" (30 Dec 2026). Not for a rate per foot.
+    const wordsEl = spec.pre && !spec.unit ? el('small', { class: 'mb-words dp-words', 'aria-live': 'polite' }) : null;
+    const parts = [big, wordsEl].filter(Boolean);
     if (spec.sub) parts.push(el('p', { class: 'dp-sub', text: spec.sub }));
 
     // Advance: how it came. Cash counts in the taker's cash in hand; UPI / Bank do not.
@@ -182,6 +185,7 @@ export function openDrillPad(app, id) {
     function paintNum() {
         numEl.textContent = digits === '' ? '0' : Number(digits).toLocaleString('en-IN');
         numEl.classList.toggle('is-empty', digits === '');
+        if (wordsEl) wordsEl.textContent = moneyWords(digits);
         if (spec.advance) doneBtn.textContent = Number(digits || 0) > 0 ? `Add ${inr(Number(digits))} advance` : 'Done';
     }
     function paint() {

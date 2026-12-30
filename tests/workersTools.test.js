@@ -111,10 +111,10 @@ describe('bits and hammers', () => {
         expect(makeTool({ tool: 'bit', code: 'KB-1', rigId: 'r1', note: 'edit' }, { existing: a, tools: [a] }).tool.note).toBe('edit');
     });
 
-    it('names: bit by its ID, hammer by size + brand + date', () => {
+    it('names: bit by its ID, hammer by kind + brand + date', () => {
         expect(toolName({ tool: 'bit', code: 'KB-1023', size: '6.5' })).toBe('KB-1023');
-        expect(toolName({ tool: 'hammer', size: '9', brand: 'Mission', purchasedOn: '2026-11-12' })).toBe('9″ OB Mission · from 12 Nov 2026');
-        expect(toolName({ tool: 'hammer', size: '6.5', brand: 'Mission', purchasedOn: '2026-11-12', firstUsedOn: '2026-11-15' })).toBe('6.5″ Mission · from 15 Nov 2026');
+        expect(toolName({ tool: 'hammer', size: '9', brand: 'Mission', purchasedOn: '2026-11-12' })).toBe('OB hammer Mission · from 12 Nov 2026');
+        expect(toolName({ tool: 'hammer', size: '6.5', brand: 'Mission', purchasedOn: '2026-11-12', firstUsedOn: '2026-11-15' })).toBe('Hammer Mission · from 15 Nov 2026');
     });
 
     it('in use → finished → sold, and back in use', () => {
@@ -136,8 +136,9 @@ describe('bits and hammers', () => {
             { tool: 'bit', status: 'sold', rigId: 'r1', price: 8000, purchasedOn: '2026-11-05', soldAmount: 1000 },
             { tool: 'bit', status: 'active', rigId: 'r2', price: 9000, purchasedOn: '2026-11-02' }
         ];
-        expect(toolSummary(tools, { rigId: 'r1', month: '2026-11' })).toEqual({ bitsInUse: 1, hammersInUse: 1, finished: 0, godown: 0, dealer: 0, office: 0, sold: 1, boughtThisMonth: 17000, scrapTotal: 1000 });
+        expect(toolSummary(tools, { rigId: 'r1', month: '2026-11' })).toEqual({ bitsInUse: 1, hammersInUse: 1, obInUse: 0, finished: 0, godown: 0, dealer: 0, office: 0, sold: 1, boughtThisMonth: 17000, scrapTotal: 1000 });
         expect(toolSummary(tools, { month: '2026-11' }).bitsInUse).toBe(2);
+        expect(toolSummary([{ tool: 'hammer', size: '9', status: 'active' }, { tool: 'hammer', size: '6.5', status: 'active' }], {})).toMatchObject({ hammersInUse: 1, obInUse: 1 });
         expect(knownBrands([{ brand: 'Mission' }, { brand: 'Atlas' }, { brand: 'Mission' }])).toEqual(['Mission', 'Atlas']);
     });
 });

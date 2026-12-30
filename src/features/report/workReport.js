@@ -8,7 +8,7 @@
 import { boreCount, newFeet } from '../../core/bores.js';
 import { toolUsage, toolWarning, lastMm } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
-import { toolName, shortDate } from '../tools/toolsMath.js';
+import { KINDS, TOOL_KINDS, kindOf, toolName, shortDate } from '../tools/toolsMath.js';
 import { workerLabel } from '../workers/workersMath.js';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -92,6 +92,7 @@ export function workReport({ invoices = [], allBills = [], tools = [], workers =
         return {
             id: t.id,
             tool: t.tool,
+            kind: kindOf(t),
             size: t.size,
             status: t.status || 'active',
             name: toolName({ ...t, firstUsedOn: u?.firstUsedOn || t.firstUsedOn }),
@@ -166,7 +167,7 @@ export function workWhatsAppLines(r, { max = 5 } = {}) {
     for (const o of r.operators.slice(0, max)) {
         lines.push(`• ${o.name}: ${o.bores} bore${o.bores === 1 ? '' : 's'}, ${o.feet.toLocaleString('en-IN')} ft${o.perHour ? `, ${o.perHour} ft/h` : ''}`);
     }
-    for (const k of ['bit', 'hammer']) { const c = r.tools.active.filter((t) => t.warning && t.tool === k).length; if (c) lines.push(`⚠️ ${c} ${k}${c === 1 ? '' : 's'} to check`); }
+    for (const k of TOOL_KINDS) { const c = r.tools.active.filter((t) => t.warning && t.kind === k).length; if (c) lines.push(`⚠️ ${c} ${c === 1 ? KINDS[k].one : KINDS[k].many} to check`); }
     if (t.missing) lines.push(`• ${t.missing} bill${t.missing === 1 ? '' : 's'} without work details`);
     return lines;
 }

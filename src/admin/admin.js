@@ -24,6 +24,8 @@ import { createCouponsUi } from './couponsPage.js';
 import { createReferralsUi, toCheck } from './referralsPage.js';
 import { createNews } from './newsCard.js';
 import { businessPages } from './businessPage.js';
+import { createChittuUi } from './chittuPage.js';
+import chittuPic from './pics/chittu.webp';
 import { initTypeLimit } from '../ui/typeLimit.js';
 import '../styles/bill-paper-v4.css';
 import '../styles/bill-paper-c.css';
@@ -178,12 +180,16 @@ signOutBtn.addEventListener('click', async () => { news.stop(); await signOut();
 onAccountChange(() => {}).catch(() => {});
 
 /* ---------- shell + tabs ---------- */
-// [id, name, 3D icon, one line for the Menu tile]. Phone: the first four and Menu sit in the bottom bar, the rest are
-// tiles in Menu. Computer: all of them in the side menu.
-const TABS = [['overview', 'Today', 'gauge'], ['businesses', 'Business', 'landmark'], ['users', 'Users', 'users'], ['validity', 'Subscriptions', 'calendar-check'],
-    ['tickets', 'Tickets', 'headphones', 'Problems, ideas, questions'], ['usage', 'Usage', 'trending-up', 'Who came, who stopped'], ['steps', 'Where people stop', 'clipboard-list', 'New people, step by step'], ['fleet', 'Rigs & vehicles', 'rig', 'Papers, km, service'],
-    ['agents', 'Agents', 'handshake', 'Who books the bores'], ['notices', 'Message to users', 'message-circle', 'A wish or news on top of the app'], ['festivals', 'Festivals', 'f-pongal', 'Wishes at 9 AM, by themselves'], ['alerts', 'My messages', 'bell', 'What comes to your phone'], ['testers', 'Play testers', 'play-store', 'Interested or not'], ['payments', 'Payments', 'wallet', 'UPI payments to check'],
-    ['coupons', 'Coupons', 'percent', 'Offers'], ['referrals', 'Referrals', 'gift', 'Who brought whom'], ['expnames', 'Expense names', 'x-more', 'New names, choose a picture'], ['errors', 'App errors', 'wrench', 'What broke on phones'], ['log', 'Admin log', 'list-checks', 'Everything done here']];
+// [id, name, 3D icon, words for the find box, group]. Phone: the first four and Menu sit in the bottom bar, the rest are
+// tiles in Menu, in groups. Computer: all of them in the green side menu, in the same groups (owner's pick, 30 Dec 2026).
+const TABS = [['overview', 'Today', 'gauge', 'home new users'], ['businesses', 'Business', 'landmark', 'companies'], ['users', 'Users', 'users', 'people mobile'], ['validity', 'Plans', 'calendar-check', 'subscriptions validity renew'],
+    ['usage', 'Usage', 'trending-up', 'who came who stopped', 'People'], ['steps', 'Where they stop', 'clipboard-list', 'where people stop first bill', 'People'], ['chittu', 'Chittu', 'chittu', 'ask drillrig questions voice', 'People'],
+    ['testers', 'Play testers', 'play-store', 'interested', 'People'], ['referrals', 'Referrals', 'gift', 'who brought whom', 'People'], ['fleet', 'Rigs & vehicles', 'rig', 'papers km service', 'People'],
+    ['payments', 'Payments', 'wallet', 'upi collection bank prices', 'Money'], ['coupons', 'Coupons', 'percent', 'offers', 'Money'], ['agents', 'Agents', 'handshake', 'brokers', 'Money'],
+    ['tickets', 'Tickets', 'headphones', 'problems ideas questions help', 'Talk to them'], ['notices', 'Message to users', 'message-circle', 'wish news', 'Talk to them'], ['festivals', 'Festivals', 'f-pongal', 'wishes', 'Talk to them'],
+    ['errors', 'App errors', 'wrench', 'broke bugs', 'The app'], ['alerts', 'My messages', 'bell', 'what comes to my phone 9 pm', 'The app'], ['expnames', 'Expense names', 'x-more', 'pictures', 'The app'], ['log', 'Admin log', 'list-checks', 'everything done here', 'The app']];
+/** A page's picture: Chittu has its own. */
+const pageIc = (cls, icon, px) => (icon === 'chittu' ? h('span', { class: cls }, h('img', { src: chittuPic, alt: '', width: px, height: px, class: 'ct-ic' })) : slot3d(cls, icon, px));
 const BAR = 4;
 const known = (id) => id === 'menu' || TABS.some((t) => t[0] === id);
 const inMenu = (id) => TABS.findIndex((t) => t[0] === id) >= BAR;
@@ -194,17 +200,19 @@ const refresh = () => { bust(); if (root.querySelector('.tabs')) { go(current); 
 const pgTitle = h('h1');
 const pgSub = h('p', { class: 'pg-sub' });
 const pgBack = h('button', { type: 'button', class: 'pg-back', 'aria-label': 'Back to Menu', text: '←', onclick: () => go('menu') });
-const pageHead = h('div', { class: 'pg-head' }, [pgBack, h('div', { class: 'pg-t' }, [pgTitle, pgSub]), h('div', { class: 'pg-acts' }, [h('button', { type: 'button', class: 'btn', text: 'Refresh', onclick: refresh }), h('a', { class: 'btn', href: './index.html', text: 'Open app' })])]);
+const pgFind = h('div', { class: 'pg-find' });
+const pageHead = h('div', { class: 'pg-head' }, [pgBack, h('div', { class: 'pg-t' }, [pgTitle, pgSub]), pgFind, h('div', { class: 'pg-acts' }, [h('button', { type: 'button', class: 'btn', text: 'Refresh', onclick: refresh }), h('a', { class: 'btn', href: './index.html', text: 'Open app' })])]);
 
 // The page scrolls inside this box and the bottom bar stays outside it, so scrolling can never move the bar.
 const page = h('div', { class: 'pg' }, [pageHead, body]);
 
 function renderShell() {
-    const btn = ([id, label, icon], cls = '') => h('button', { type: 'button', role: 'tab', 'data-tab': id, class: cls, onclick: () => go(id) }, [slot3d('tab-ic', icon, 28), h('span', { class: 'tab-t', text: label })]);
+    const btn = ([id, label, icon], cls = '') => h('button', { type: 'button', role: 'tab', 'data-tab': id, class: cls, onclick: () => go(id) }, [pageIc('tab-ic', icon, 28), h('span', { class: 'tab-t', text: label })]);
     document.body.classList.add('shell');
     show(h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Admin' }, [
-        h('img', { class: 'side-logo', src: './drillrig_logo.webp', alt: 'DrillRig' }),
-        ...TABS.map((t, i) => btn(t, i < BAR ? 'nb' : 'more')), btn(['menu', 'Menu', 'menu'], 'nb only-bar')]), page);
+        h('img', { class: 'side-logo', src: './drillrig_logo_light.webp', alt: 'DrillRig' }),
+        ...TABS.flatMap((t, i) => [t[4] && t[4] !== TABS[i - 1][4] ? h('b', { class: 'tab-g', role: 'presentation', text: t[4] }) : null, btn(t, i < BAR ? 'nb' : 'more')]).filter(Boolean), btn(['menu', 'Menu', 'menu'], 'nb only-bar')]), page);
+    pgFind.replaceChildren(findBox('Find a business or a person', { over: true }));
     go(current, { first: true });
     paintTabBadges();
     news.start();
@@ -238,11 +246,11 @@ function go(id, { first = false, pop = false } = {}) {
     current = id;
     root.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on || (b.dataset.tab === 'menu' && inMenu(id))); b.setAttribute('aria-selected', String(on)); });
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
-    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : id === 'festivals' ? 'Sent at 9 AM by itself. Tap one to change the words.' : '';
+    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : id === 'chittu' ? 'Who asks, and what about' : id === 'festivals' ? 'Sent at 9 AM by itself. Tap one to change the words.' : '';
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals: referralsUi.referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, chittu: chittuUi.chittu, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals: referralsUi.referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -279,11 +287,40 @@ addEventListener('popstate', () => {
 });
 
 async function menu() {
-    body.replaceChildren(h('div', { class: 'mt-grid' }, TABS.slice(BAR).map(([id, label, icon, note]) => {
-        const t = h('button', { type: 'button', class: 'mt', 'data-tab': id, onclick: () => go(id) }, [slot3d('mt-ic', icon, 38), h('b', { text: label }), h('small', { text: note })]);
+    const groups = [...new Set(TABS.map((t) => t[4]).filter(Boolean))];
+    const tiles = h('div', { class: 'mn-groups' }, [...groups.flatMap((g) => [h('h2', { class: 'td-h', text: g }), h('div', { class: 'mt-grid' }, TABS.filter((t) => t[4] === g).map(([id, label, icon]) => {
+        const t = h('button', { type: 'button', class: 'mt', 'data-tab': id, onclick: () => go(id) }, [pageIc('mt-ic', icon, 38), h('b', { text: label })]);
         paintBadge(t, id);
         return t;
-    })), h('button', { type: 'button', class: 'btn sign-out', text: `Sign out · ${who.textContent}`, onclick: () => signOutBtn.click() }));
+    }))]), h('button', { type: 'button', class: 'btn sign-out', text: `Sign out · ${who.textContent}`, onclick: () => signOutBtn.click() })]);
+    body.replaceChildren(findBox('Find a business, a person or a page', { onList: (on) => { tiles.hidden = on; } }), tiles);
+}
+/** One box that finds pages, businesses and people. over = the list lies over the page (computer), else it takes the place of the tiles. */
+function findBox(placeholder, { over = false, onList = () => {} } = {}) {
+    const input = h('input', { type: 'search', placeholder, 'aria-label': placeholder, autocomplete: 'off', enterkeyhint: 'search' });
+    const list = h('div', { class: `fd-list card td-list${over ? ' is-over' : ''}`, hidden: true });
+    let timer = 0; let asked = 0;
+    const close = () => { asked++; list.hidden = true; onList(false); };
+    const open = (fn) => () => { input.value = ''; close(); input.blur(); fn(); };
+    const line = (pic, title, sub, fn) => h('button', { type: 'button', class: 'td-row', onclick: open(fn) }, [pic, h('div', { class: 'td-main' }, [h('strong', { text: title }), sub ? h('small', { text: sub }) : null])]);
+    async function look() {
+        const q = input.value.trim(); const mine = ++asked;
+        if (q.length < 2) { close(); return; }
+        const low = q.toLowerCase();
+        const pages = TABS.filter((t) => `${t[1]} ${t[3]}`.toLowerCase().split(/\s+/).some((w) => w.startsWith(low)) || t[1].toLowerCase().includes(low)).slice(0, 4).map((t) => line(pageIc('td-pic', t[2], 34), t[1], 'Page', () => go(t[0])));
+        const show = (rows) => { list.replaceChildren(...rows); list.hidden = false; onList(true); };
+        show([...pages, h('p', { class: 'fd-wait', text: 'Looking…' })]);
+        const soft = (p) => p.catch(() => null);
+        const [co, us] = await Promise.all([soft(cachedRpc('drillrig_admin_companies', { p_search: q, p_limit: 6, p_offset: 0 })), soft(cachedRpc('drillrig_admin_users', { p_search: q, p_limit: 6 }))]);
+        if (mine !== asked) return;
+        const rows = [...pages, ...(co?.rows || []).slice(0, 6).map((c) => line(slot3d('td-pic', 'rig', 34), c.name, c.owner_email, () => openBusiness(c.id))),
+            ...(Array.isArray(us) ? us : []).slice(0, 6).map((u) => line(slot3d('td-pic', 'users', 34), u.name || u.email, [u.phone, u.businesses?.[0]?.name || u.email].filter(Boolean).join(' · '), () => { userSearch = u.email || q; openList('users', 'all'); }))];
+        show(rows.length ? rows : [h('p', { class: 'fd-wait', text: co || us ? 'Nothing found' : 'No answer from the server. Try again.' })]);
+    }
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(look, 250); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; close(); } if (e.key === 'Enter') { clearTimeout(timer); look(); } });
+    if (over) input.addEventListener('blur', () => setTimeout(() => { if (!list.contains(document.activeElement)) close(); }, 200));
+    return h('div', { class: 'fd' }, [input, list]);
 }
 
 const refreshBtn = h('button', { type: 'button', id: 'refreshBtn', title: 'Load fresh data', 'aria-label': 'Refresh', onclick: refresh }, [h('span', { class: 'rf' })]);
@@ -363,15 +400,20 @@ const timeTag = (t, label) => h('small', { class: `rw-time${age(t) >= 30 * DAY_M
 async function overview() {
     const mine = goSeq;
     // top = null: the server does not have 0062 yet, the older parts of this page stay.
-    const [top, parts] = await Promise.all([todayUi.todayTop(), usageUi.homeParts(), paintTabBadges()]);
+    todayUi.warm(); // asked now, together with the numbers that wait
+    await paintTabBadges();
+    if (mine !== goSeq) return;
+    const oldest = waiting.tickets ? (await cachedRpc('drillrig_admin_tickets').catch(() => null))?.rows?.filter((x) => x.state === 'new').map((x) => x.last_at).sort()[0] : null;
+    const todo = [['tickets', 'headphones', 'Tickets to answer', oldest ? `The oldest: ${when(oldest)}` : 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['referrals', 'phone-user', 'Referrals to check', 'Same phone on both sides'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days'], ['festivals', 'calendar-check', 'Festival days to check', 'No wish goes without your yes'], ['errors', 'wrench', 'App errors', 'What broke on phones']]
+        .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
+    const todoCard = h('section', { class: 'td-part is-todo' }, [h('h2', { class: 'td-h', text: 'Waiting for you' }), h('div', { class: 'card td-list' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
+    const top = await todayUi.todayTop(todoCard, matchMedia('(min-width: 1000px)').matches ? await stepsUi.stopCard(go) : null);
+    const parts = top ? null : await usageUi.homeParts();
     const dayMsg = top ? null : await stepsUi.dayCard();
     if (mine !== goSeq) return;
-    const todo = [['tickets', 'headphones', 'Tickets to answer', 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['referrals', 'phone-user', 'Referrals to check', 'Same phone on both sides'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days'], ['festivals', 'calendar-check', 'Festival days to check', 'No wish goes without your yes']]
-        .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
-    const todoCard = h('section', {}, [h('h2', { text: 'To do now' }), h('div', { class: 'card' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
     const more = h('details', { class: 'all-nums' }, [h('summary', { text: 'All numbers and charts' }), h('div', { class: 'stack' })]);
     more.addEventListener('toggle', () => { const box = more.lastChild; if (more.open && !box.childNodes.length) { box.append(h('div', { class: 'card empty', text: 'Loading…' })); allNumbers(box).catch((e) => box.replaceChildren(h('div', { class: 'card empty', text: e.message }))); } });
-    body.replaceChildren(...[top, parts.note, top ? null : parts.today, h('div', { class: 'two-col' }, [todoCard, parts.chart]), top ? null : parts.newest, dayMsg, more].filter(Boolean));
+    body.replaceChildren(...(top ? [top, more] : [parts.note, parts.today, h('div', { class: 'two-col' }, [todoCard, parts.chart]), parts.newest, dayMsg, more]).filter(Boolean));
 }
 const openList = (id, filter) => { rememberView(id, { ...(viewPrefs[id] || {}), filter }); go(id); };
 async function allNumbers(box) {
@@ -398,7 +440,7 @@ async function allNumbers(box) {
         ].filter(Boolean)),
         h('div', { class: 'card rigline' }, [h('h2', { text: 'Rigs' }),
             ...['free', 'paid', 'ended', 'archived'].map((s) => h('span', {}, [chip(s), ' ', h('strong', { text: num(rigs[s]) })])),
-            t ? h('button', { type: 'button', class: 'btn sm', text: 'Subscriptions →', onclick: () => go('validity') }) : null])
+            t ? h('button', { type: 'button', class: 'btn sm', text: 'Plans →', onclick: () => go('validity') }) : null])
     ];
     if (a.error) {
         nodes.push(isMissing(a.error) ? h('div', { class: 'card note', text: 'Charts and full user counts appear after supabase/drillrig/0021_validity_coupons_referrals.sql is run.' }) : null, recentUsersCards());
@@ -1452,6 +1494,7 @@ const bizUi = businessPages({ ...pageUi, inr, inrS, mb, ymd, iso, rpc, sheetSect
 const usageUi = usagePages(pageUi);
 const stepsUi = stepsPages(pageUi);
 const todayUi = todayPages({ ...pageUi, isMissing });
+const chittuUi = createChittuUi({ ...pageUi, isMissing });
 const festivalsUi = createFestivalsUi({ ...pageUi, sureButton, closeSheet, isMissing, busted: paintTabBadges });
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });

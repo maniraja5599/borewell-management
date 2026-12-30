@@ -18,12 +18,23 @@ export const stuckText = (ms) => (ms >= 8000 ? 'Screen was stuck for 8 seconds o
 export const waited = (start, shownAt) => start >= shownAt;
 /** What is wrong with the look of the page now, or '' (pure). popup = { top, bottom, layerTop, layerBottom, low } or null. */
 export function lookProblem({ height, width, pageWidth, popup = null }) {
-    if (popup && (popup.layerTop > 2 || popup.layerBottom < height - 2)) return 'Popup: the page shows bright beside it';
+    const shade = height * .4 - 2; // the dark layer goes on this far beside itself (sheets-phone.css)
+    if (popup && (popup.layerTop > shade || popup.layerBottom < height - shade)) return 'Popup: the page shows bright beside it';
     if (popup?.low && (popup.bottom < height - 2 || popup.top < -2)) return 'Popup is not at the bottom of the screen';
     return pageWidth > width + 2 ? 'Page is wider than the screen' : '';
 }
 /** "main-p9ux88Y2.js" = "main.js": the same file over new versions (pure). */
 export const fileName = (url) => String(url || '').split(/[?#]/)[0].split('/').pop().replace(/-[A-Za-z0-9_-]{8}(\.\w+)$/, '$1').slice(0, 60);
+
+/** Which part of the app kept the screen busy, and after what: "main.js:1:52011 after BUTTON#pdfBtn.onclick" (pure).
+ *  Two "stuck" reports could not be mended because they said only that it was stuck (30 Dec 2026). Never a text of the page. */
+export function busyPlace(scripts) {
+    const x = [...(scripts || [])].sort((a, b) => b.duration - a.duration)[0];
+    if (!x) return '';
+    const by = String(x.invoker || '').replace(/https?:\/\/\S+/g, (u) => fileName(u)).replace(/[^\w#.: -]+/g, '').replace(/\d{3,}|[0-9a-f]{8}-[0-9a-f-]+/gi, '#').slice(0, 50);
+    const file = fileName(x.sourceURL);
+    return `${file || 'app'}:1:${Math.max(0, Number(x.sourceCharPosition) || 0)}${by && by !== file ? ` after ${by}` : ''}`.slice(0, 120);
+}
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 // Left and swiped away at once: Chrome forgets that the mark was taken away (it writes localStorage to the phone a little
@@ -34,6 +45,7 @@ const writeLeft = () => { try { const t = note?.transaction('s', 'readwrite'); t
 const readLeft = async () => { try { const d = await openNote(); return await new Promise((ok) => { if (!d) { ok(0); return; } const g = d.transaction('s').objectStore('s').get('left'); g.onsuccess = () => ok(Number(g.result) || 0); g.onerror = () => ok(0); }); } catch { return 0; } };
 const said = new Set();
 const say = (text, at) => { if (text && !said.has(text)) { said.add(text); noteError(text, '', at); } };
+let standing = ''; // the numbers of the popup looked at last: "popup:top 0 bottom 712 of 764, moved 0"
 
 function measure() {
     const root = document.documentElement;
@@ -43,6 +55,7 @@ function measure() {
     let popup = null;
     if (sheet) {
         const l = layer.getBoundingClientRect(); const s = sheet.getBoundingClientRect();
+        standing = `popup:top ${Math.round(l.top)} bottom ${Math.round(l.bottom)} of ${window.innerHeight}, moved ${Math.round(window.visualViewport?.offsetTop || 0)}`;
         popup = { top: s.top, bottom: s.bottom, layerTop: l.top, layerBottom: l.bottom, low: root.clientWidth < 560 && getComputedStyle(layer).alignItems === 'flex-end' };
     }
     return lookProblem({ height: window.innerHeight, width: root.clientWidth, pageWidth: root.scrollWidth, popup });
@@ -55,7 +68,7 @@ export function initAppHealth() {
     const seen = () => document.visibilityState === 'visible';
     const beat = () => { if (seen() && document.hasFocus()) try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), page: pageNow() })); } catch { /* full */ } };
     const leave = () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } writeLeft(); };
-    const look = () => { const bad = seen() ? measure() : ''; if (bad) setTimeout(() => { if (seen() && measure() === bad) say(bad); }, 1500); }; // twice: not in the middle of a slide
+    const look = () => { const bad = seen() ? measure() : ''; if (bad) setTimeout(() => { if (seen() && measure() === bad) say(bad, { place: /^Popup/.test(bad) ? standing : '' }); }, 1500); }; // twice: not in the middle of a slide
     // Another window of the app may be the one that left the mark: then the mark goes on moving.
     const wasLeft = readLeft(); // asked now: before this opening writes its own
     if (cutOff(before, Date.now())) setTimeout(async () => { const left = await wasLeft; if (cutOff(before, before.t, left) && read()?.t === before.t) say('App closed by itself', { page: before.page }); beat(); }, BEAT + 3000);
@@ -70,7 +83,9 @@ export function initAppHealth() {
     // a crash (measured on a phone, 27 Dec 2026). The focus goes at once; it comes back when the person comes back.
     window.addEventListener('blur', () => { if (!document.hasFocus()) leave(); });
     window.addEventListener('focus', () => { if (on) beat(); });
-    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) setTimeout(() => { if (seen() && waited(e.startTime, shownAt)) say(stuckText(e.duration)); }, 500); }).observe({ type: 'longtask', buffered: true }); } catch { /* iPhone does not tell */ }
+    let busy = null; // the long piece of work the phone described last (Chrome 123 and newer)
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) busy = { from: e.startTime, to: e.startTime + e.duration, place: busyPlace(e.scripts) }; }).observe({ type: 'long-animation-frame', buffered: true }); } catch { /* older phones: no place */ }
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) setTimeout(() => { if (seen() && waited(e.startTime, shownAt)) say(stuckText(e.duration), { place: busy && busy.from <= e.startTime + 50 && busy.to >= e.startTime ? busy.place : '' }); }, 500); }).observe({ type: 'longtask', buffered: true }); } catch { /* iPhone does not tell */ }
     // A picture or file of the app that is not on the server (no signal is not a fault: then this question fails too).
     window.addEventListener('error', (e) => {
         const url = e.target?.src || e.target?.href;

@@ -69,8 +69,9 @@ export function pipeRow({ name, balance, negative, rig = '', rigs = 1, also = ''
 
 const more = (n) => (n > 0 ? `+${n} more` : '');
 export const bitRow = ({ name, mm, rig = '', others = 0 }) => ({ title: 'Bit at your warning size', sub: join(plain(name), rig, more(others)), art: 'drill', chip: `${mm} mm`, tone: 'amber' });
-export const hammerRow = ({ name, used, life, rig = '', others = 0 }) => ({ title: 'Hammer past its feet', sub: join(plain(name), `${num(used)} of ${num(life)} ft`, rig, more(others)), art: 'hammer', chip: 'Over', tone: 'amber' });
-export const hammerServiceRow = ({ name, since, rig = '', others = 0 }) => ({ title: join('Hammer service', rig), sub: join(plain(name), `${num(since)} ft since the last one`, more(others)), art: 'hammer', chip: 'Due', tone: 'amber' });
+// what / art: 'Hammer' or 'OB hammer' with its own picture (30 Dec 2026)
+export const hammerRow = ({ name, used, life, rig = '', others = 0, what = 'Hammer', art = 'hammer' }) => ({ title: `${what} past its feet`, sub: join(plain(name), `${num(used)} of ${num(life)} ft`, rig, more(others)), art, chip: 'Over', tone: 'amber' });
+export const hammerServiceRow = ({ name, since, rig = '', others = 0, what = 'Hammer', art = 'hammer' }) => ({ title: join(`${what} service`, rig), sub: join(plain(name), `${num(since)} ft since the last one`, more(others)), art, chip: 'Due', tone: 'amber' });
 export const dieselRow = ({ vehicle, litres, fillNow, rig = '', others = 0 }) => ({ title: join('Diesel low', rig), sub: join(`About ${num(litres)} L in ${plain(vehicle)}`, more(others)), art: 'fuel', chip: fillNow ? 'Fill now' : 'Low', tone: 'amber' });
 export const workRow = (n) => ({ title: `${n} bill${n === 1 ? ' needs' : 's need'} work details`, sub: 'Compressor hours, operator, bit, hammer', art: 'clipboard-list' });
 export const readingsRow = ({ rigs, how, last }) => ({ title: `Update readings, ${rigs.length > 1 ? `${rigs.length} rigs` : rigs[0]}`, sub: join(rigs.length > 1 ? 'Km and hours are due' : `${how} km and hours`, last ? `last ${shortYmd(last)}` : ''), art: 'gauge' });

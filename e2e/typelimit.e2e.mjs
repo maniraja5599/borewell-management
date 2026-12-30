@@ -28,7 +28,7 @@ await step('1 text and digits', async () => {
 });
 await step('2 every box has an end', async () => {
     const bad = await app(() => [...document.querySelectorAll('input, textarea')].filter((b) => !b.readOnly && !['hidden', 'checkbox', 'radio', 'file', 'date', 'month', 'time', 'range', 'color', 'tel'].includes(b.type)
-        && !(b.maxLength > 0) && b.type !== 'number' && !/^(numeric|decimal)$/.test(b.inputMode) && !b.closest('.np-pad')).map((b) => b.id || b.className));
+        && !(b.maxLength > 0) && !(Number(b.dataset.digits) > 0) && b.type !== 'number' && !/^(numeric|decimal)$/.test(b.inputMode) && !b.closest('.np-pad')).map((b) => b.id || b.className));
     check('2a no text box of the first page is without a limit', !bad.length, bad);
 });
 await finish();

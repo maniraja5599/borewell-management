@@ -58,7 +58,7 @@ await step('C2 set "Service a hammer every 2,000 ft" → Service due tag + Bills
     const pill = await app(() => [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /Mission/.test(x.querySelector('.tt-row').innerText))?.querySelector('.tt-row').innerText);
     const card = await app(() => { const c = document.getElementById('hammerServiceCard'); return { hidden: c?.hidden, txt: c?.innerText.replace(/\s+/g, ' ') }; });
     check('C2 "Hammer feet & service" saved: hammer tagged "Service due"', lbl.some((x) => /Hammer feet & service/.test(x)) && /Service due/.test(pill || ''), { lbl, pill });
-    check('C2b Bills card "Hammer service due: … 2,100 ft since it was bought"', card.hidden === false && /Hammer service due: 6\.5″ Mission.* · 2,100 ft since it was bought/.test(card.txt), card);
+    check('C2b Bills card "Hammer service due: … 2,100 ft since it was bought"', card.hidden === false && /Hammer service due: Mission.* · 2,100 ft since it was bought/.test(card.txt), card);
 });
 await step('C3 Serviced popup: Piston + ₹4,500 → saved, Expenses · Service, due gone', async () => {
     await openRow(/Mission/); await wait(200);
@@ -75,7 +75,7 @@ await step('C3 Serviced popup: Piston + ₹4,500 → saved, Expenses · Service,
     await clickIn(/^Save$/); await wait(600);
     const r = await app(() => ({ cash: (window.boreBillApp.loadFromStorage('borebill_cash', []) || []), toasts: (window.__toasts || []).slice(-2), card: document.getElementById('hammerServiceCard')?.hidden }));
     const exp = r.cash[0] || {};
-    check('C3d ₹4,500 in Expenses · Service with "Hammer service · … · Piston"', exp.amount === 4500 && exp.category === 'service' && /Hammer service · 6\.5″ Mission.* · Piston/.test(exp.note || ''), exp);
+    check('C3d ₹4,500 in Expenses · Service with "Hammer service · … · Piston"', exp.amount === 4500 && exp.category === 'service' && /Hammer service · Hammer Mission.* · Piston/.test(exp.note || ''), exp);
     check('C3e Bills card gone (serviced today)', r.card === true, r.card);
     await app(() => { const it = [...document.querySelectorAll('.tt-sheet .tt-item')].find((x) => /Mission/.test(x.querySelector('.tt-row').innerText)); if (it.querySelector('.tt-item-body').hidden) it.querySelector('.tt-row').click(); }); await wait(300);
     const b = await rowBody(/Mission/);

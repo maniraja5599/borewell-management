@@ -25,7 +25,7 @@ const ymd = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice
 const live = (x) => x && typeof x === 'object' && !x.deleted;
 const arr = (x) => (Array.isArray(x) ? x : []);
 
-export const KIND_WORDS = { pipe: ['pipe', 'pipes'], bit: ['bit', 'bits'], hammer: ['hammer', 'hammers'] };
+export const KIND_WORDS = { pipe: ['pipe', 'pipes'], bit: ['bit', 'bits'], hammer: ['hammer', 'hammers'], ob: ['OB hammer', 'OB hammers'] };
 
 /** What a dealer sells (owner, 23 Dec 2026, canvas "Dealers and reports" D2). ic = the 3D picture. */
 export const DEALER_KINDS = [
@@ -36,7 +36,7 @@ export const DEALER_KINDS = [
     { key: 'diesel', label: 'Diesel', ic: 'fuel' },
     { key: 'item', label: 'Other items', ic: 'package' }
 ];
-const kindOf = (what) => (['pipe', 'bit', 'hammer', 'diesel'].includes(what) ? what : 'item');
+const kindOf = (what) => (what === 'ob' ? 'hammer' : ['pipe', 'bit', 'hammer', 'diesel'].includes(what) ? what : 'item');
 /** A dealer saved before 25 Dec 2026 with "Bits, hammers" sells both. */
 const savedSells = (rec) => arr(rec?.sells).flatMap((k) => (k === 'tool' ? ['bit', 'hammer'] : [k]));
 /** The bill of a diesel fill: paid at once, or what we owe the bunk for it. */
@@ -69,7 +69,7 @@ export function purchaseBills({ tools = [], stock = [], cash = [] } = {}) {
     };
     for (const t of arr(tools)) {
         if (!live(t) || !cleanName(t.from) || (t.tool !== 'bit' && t.tool !== 'hammer')) continue;
-        add(t.buyId ? `${t.buyId}` : `t_${t.id}`, cleanName(t.from), ymd(t.purchasedOn), t, t.price, t.tool, 1, [t.brand, t.code].filter(Boolean).join(' ') || t.tool);
+        add(t.buyId ? `${t.buyId}` : `t_${t.id}`, cleanName(t.from), ymd(t.purchasedOn), t, t.price, t.tool === 'hammer' && t.size === '9' ? 'ob' : t.tool, 1, [t.brand, t.code].filter(Boolean).join(' ') || t.tool);
     }
     for (const e of arr(stock)) {
         if (!live(e)) continue;

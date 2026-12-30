@@ -66,7 +66,7 @@ await step('W2 the page: hour meter asked, the rest is there already', async () 
     check('W2a one box "Hour meter now", "It was 1,248.5 before this bore"; no keyboard by itself; no steps', s.title === 'Work details' && /Hour meter now/.test(s.txt) && /It was 1,248\.5 before this bore/.test(s.txt) && !/Step \d/i.test(s.txt)
         && r.art && r.boxes === 1 && r.v === '' && r.focus !== 'wkClose' && r.save === 'Save without the hour meter', { r, t: s.txt.slice(0, 400) });
     const rows = [await row('people'), await row('bit'), await row('hammer')];
-    check('W2b ready: Kumar (Selvam drilled last, they take turns), bit KB-1031 165 mm, hammer Mission, same as last time', rows[0] === 'Kumar Next turn, Selvam drilled the last bore Change' && rows[1] === 'Bit KB-1031, 165 mm Same bit as last time Change' && rows[2] === 'Hammer 6.5″ Mission No. 7 Same hammer as last time Change', rows);
+    check('W2b ready: Kumar (Selvam drilled last, they take turns), bit KB-1031 165 mm, hammer Mission, same as last time', rows[0] === 'Kumar Next turn, Selvam drilled the last bore Change' && rows[1] === 'Bit KB-1031, 165 mm Same bit as last time Change' && rows[2] === 'Hammer Mission No. 7 Same hammer as last time Change', rows);
     await p.screenshot({ path: `${OUT}/w2-page.png` });
 });
 await step('W3 1254.5 → 6 hrs · 100 ft/hr; less than before → red, Save off', async () => {
@@ -117,7 +117,7 @@ await step('W5 bit and hammer each on its own page; bit size; changed bit; save'
     await change('hammer');
     let s = await top();
     const ham = await app(() => ({ w: document.querySelector('.tt-sheet .is-hammer .tp-bar i')?.style.width, bit: !!document.querySelector('.tt-sheet .wk-tool.is-bit') }));
-    check('W5a the hammer alone: "900 ft run, 9,100 ft left of 10,000", same as the last bore', /6\.5″ Mission No\. 7/.test(s.txt) && /Same as the last bore/.test(s.txt) && /900 ft run/.test(s.txt) && /9,100 ft left of 10,000/.test(s.txt) && ham.w === '9%' && !ham.bit, { ham, t: s.txt.slice(0, 400) });
+    check('W5a the hammer alone: "900 ft run, 9,100 ft left of 10,000", same as the last bore', /Mission No\. 7/.test(s.txt) && /Same as the last bore/.test(s.txt) && /900 ft run/.test(s.txt) && /9,100 ft left of 10,000/.test(s.txt) && ham.w === '9%' && !ham.bit, { ham, t: s.txt.slice(0, 400) });
     await app(() => window.history.back()); await wait(300);
     check('W5a1 phone Back goes to the page, not out of it', /^Selvam Drilled the last bore too/.test(await row('people')));
     await change('bit');
@@ -395,7 +395,7 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     const r = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); const pp = s.querySelector('.wr-paper'); return { title: s.querySelector('h2')?.textContent, paper: pp?.innerText || '', w: pp?.offsetWidth, acts: [...s.querySelectorAll('.wr-act')].map((x) => x.innerText.trim()), fit: s.querySelector('.wr-frame').getBoundingClientRect().right <= s.getBoundingClientRect().right + 1 }; });
     check('W12b one-bore report: bill no, customer, depth, pipes, bill amount, paid, balance', r.title === 'Work report' && /#SM-201 · Final Bill/.test(r.paper) && /Murugan/.test(r.paper) && /Pallipalayam/.test(r.paper)
         && /400 ft/.test(r.paper) && /40 ft · 2 pipes/.test(r.paper) && /20 ft · 1 pipe/.test(r.paper) && /₹66,400/.test(r.paper) && /₹30,000/.test(r.paper) && /Balance to collect\s*₹36,400/.test(r.paper), r.paper.slice(0, 900));
-    check('W12c job / work details: hour meter, 6.5 hrs, diesel 55 L/hr ≈ 358 L, bit, hammer, team', /1,300 → 1,306\.5/.test(r.paper) && /6\.5 hrs/.test(r.paper) && /× 55 L\/hr\s*≈ 358 L/.test(r.paper) && /Bit KB-1023/.test(r.paper) && /Hammer 6\.5″ Mission No\. 7/.test(r.paper) && /Kumar \(operator\), Selvam/.test(r.paper), r.paper.slice(600, 1600));
+    check('W12c job / work details: hour meter, 6.5 hrs, diesel 55 L/hr ≈ 358 L, bit, hammer, team', /1,300 → 1,306\.5/.test(r.paper) && /6\.5 hrs/.test(r.paper) && /× 55 L\/hr\s*≈ 358 L/.test(r.paper) && /Bit KB-1023/.test(r.paper) && /Hammer Mission No\. 7/.test(r.paper) && /Kumar \(operator\), Selvam/.test(r.paper), r.paper.slice(600, 1600));
     check('W12d PDF · Print · WhatsApp · Picture; paper fits the phone', r.acts.join('|') === 'PDF|Print|WhatsApp|Picture' && r.w === 560 && r.fit, { acts: r.acts, w: r.w, fit: r.fit });
     await p.screenshot({ path: `${OUT}/w12-bore-report.png` });
     // Picture: html2canvas makes it (share / download), no error message

@@ -127,7 +127,7 @@ export function openHireForm(app, { rec = null, onSaved } = {}) {
     const name = input('hrName', { type: 'text', maxlength: '60', value: rec?.name || '', placeholder: 'e.g. Sri Vinayaga Borewells' });
     const phone = phoneBox(app, 'hrPhone', { value: rec?.phone || '', placeholder: '10-digit mobile' });
     const place = input('hrPlace', { type: 'text', maxlength: '120', value: rec?.place || '', placeholder: 'e.g. Namakkal' });
-    const old = input('hrOld', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: rec?.opening?.amount ? String(rec.opening.amount) : '', placeholder: 'What you owed before the app' });
+    const old = input('hrOld', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: rec?.opening?.amount ? String(rec.opening.amount) : '', placeholder: 'What you owed before the app' });
     const ed = rateEditor(app, rec?.rates);
     function save() {
         const r = saveHireRig(app, { name: name.value, phone: phone.value, place: place.value, rates: ed.get(), opening: old.value }, rec);
@@ -152,7 +152,7 @@ export function openHireForm(app, { rec = null, onSaved } = {}) {
 export function openBoreRates(app, hire, onSave) {
     const sheet = openSheet({ title: 'Rates for this bore', sub: hire.name, ic: 'hand-coins', save: { onSave: () => save() } });
     const ed = rateEditor(app, hire.rates, 'hb');
-    const extra = input('hbExtra', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: hire.extra ? String(hire.extra) : '', placeholder: 'e.g. 1000' });
+    const extra = input('hbExtra', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: hire.extra ? String(hire.extra) : '', placeholder: 'e.g. 1000' });
     const note = input('hbNote', { type: 'text', maxlength: '200', value: hire.note || '', placeholder: 'e.g. Welding, extra transport' });
     function save() {
         const rates = ed.get();
@@ -268,7 +268,7 @@ export function openPayHire(app, b, { onSaved } = {}) {
     let paidBy = 'cash';
     let done = false;
     const sheet = openSheet({ title: 'I paid', sub: `${b.name} · ${b.due > 0 ? `to pay ${inr(b.due)}` : b.due < 0 ? `advance ${inr(-b.due)}` : 'all paid'}`, ic: 'indian-rupee', save: { head: false, onSave: () => save() } });
-    const amount = input('hpAmt', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: b.due > 0 ? String(b.due) : '', placeholder: '0', 'aria-label': 'Amount paid in rupees' });
+    const amount = input('hpAmt', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '1', step: '1', value: b.due > 0 ? String(b.due) : '', placeholder: '0', 'aria-label': 'Amount paid in rupees' });
     const date = input('hpDate', { type: 'date', value: todayYmd(), max: todayYmd() });
     const note = input('hpNote', { type: 'text', maxlength: '120', placeholder: 'Optional' });
     const hint = el('p', { class: 'lg-hint' });

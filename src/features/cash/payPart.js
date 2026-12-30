@@ -34,7 +34,7 @@ export function payPart(app, { id, total, dealer, rig = () => null, onChange } =
     let later = false; // everything later
     let toExp = true;
     let paidBy = 'cash';
-    const paid = input(`${id}Paid`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', 'aria-label': 'Paid now in rupees' });
+    const paid = input(`${id}Paid`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', 'aria-label': 'Paid now in rupees' });
     const laterBtn = el('button', { type: 'button', class: 'lg-later', id: `${id}Later` });
     const who = money ? whoGave({ rig, onChange: () => refresh() }) : null;
     // its own box: the cards draw themselves again when the names arrive, but only show when money is paid now

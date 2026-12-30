@@ -655,7 +655,7 @@
                                 <label for="billBoreBataInput">Bore bata</label>
                                 <div class="srbb-input-box">
                                     <span>₹</span>
-                                    <input type="number" id="billBoreBataInput" maxlength="7" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
+                                    <input type="number" id="billBoreBataInput" data-money="1" maxlength="7" value="2000" min="0" inputmode="numeric" tabindex="-1" autocomplete="off">
                                 </div>
                             </div>
                             <div class="srbb-divider"></div>
@@ -782,7 +782,7 @@
                             </div>
                             <div class="field-group">
                                 <label for="quickBoreBata">Bore Bata (₹)</label>
-                                <input type="number" id="quickBoreBata" maxlength="7" value="2000" inputmode="numeric">
+                                <input type="number" id="quickBoreBata" data-money="1" maxlength="7" value="2000" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="quickOldBoreRate">Flushing (₹/ft)</label>
@@ -844,7 +844,7 @@
                                 </div>
                                 <div class="field-group">
                                     <label for="customExtraAmount" data-i18n="customExtraAmount">Extra Amount (₹)</label>
-                                    <input type="number" id="customExtraAmount" maxlength="8" value="" placeholder="₹ Amount" min="0" inputmode="numeric">
+                                    <input type="number" id="customExtraAmount" data-money="1" maxlength="8" value="" placeholder="₹ Amount" min="0" inputmode="numeric">
                                 </div>
                             </div>
                         </div>
@@ -852,19 +852,19 @@
                         <div class="form-row-2" style="margin-top: 7px;">
                             <div class="field-group legacy-extra">
                                 <label for="collarCapCost" data-i18n="collarCapWelding">Collar / Cap / Welding (₹)</label>
-                                <input type="number" id="collarCapCost" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="collarCapCost" data-money="1" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
                             <div class="field-group legacy-extra">
                                 <label for="transportSurveyCost" data-i18n="transportWaterSurvey">Transport / Survey (₹)</label>
-                                <input type="number" id="transportSurveyCost" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="transportSurveyCost" data-money="1" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="discountAmount" data-i18n="discountLess">Discount (− ₹)</label>
-                                <input type="number" id="discountAmount" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="discountAmount" data-money="1" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                             </div>
                             <div class="field-group">
                                 <label for="advancePaidAmount" data-i18n="advanceReceived">Advance Paid (− ₹)</label>
-                                <input type="number" id="advancePaidAmount" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
+                                <input type="number" id="advancePaidAmount" data-money="1" maxlength="8" value="" placeholder="₹" min="0" inputmode="numeric">
                                 <input type="hidden" id="advancePaidBy" value="cash">
                                 <button type="button" class="advance-locked-hint" id="advanceLockedHint" hidden><span></span> <strong>Payments ›</strong></button>
                             </div>
@@ -1621,7 +1621,7 @@
                             <div class="rate-metric-tile">
                                 <label for="masterBoreBata" data-i18n="boreBataFixed">Bore Bata (Labour)</label>
                                 <div class="rmt-input-row">
-                                    <input type="number" id="masterBoreBata" maxlength="7" value="2000" inputmode="numeric">
+                                    <input type="number" id="masterBoreBata" data-money="1" maxlength="7" value="2000" inputmode="numeric">
                                     <span class="rmt-unit">₹</span>
                                 </div>
                             </div>
@@ -1758,7 +1758,7 @@
                     <label class="rcas-lbl" for="ratesItemNewName">Add an item</label>
                     <div class="rit-add-row">
                         <span class="rcas-field rit-name"><input type="text" id="ratesItemNewName" maxlength="40" placeholder="e.g. MS pipe" autocomplete="off"></span>
-                        <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" id="ratesItemNewRate" maxlength="7" min="0" placeholder="Rate" inputmode="decimal" aria-label="Rate"></span>
+                        <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" id="ratesItemNewRate" data-money="1" maxlength="7" min="0" placeholder="Rate" inputmode="decimal" aria-label="Rate"></span>
                         <select class="rit-unit" id="ratesItemNewUnit" aria-label="Unit"><option value="ft">/ft</option><option value="nos">/nos</option><option value="set">/set</option></select>
                     </div>
                     <button type="button" class="rates-add-btn" id="ratesItemAddBtn"><i data-lucide="plus" class="icon-xs"></i><span>Add item</span></button>
@@ -2668,9 +2668,10 @@
                         </div>
                         <div class="field-group">
                             <label for="rpmAmountInput">Amount (₹)</label>
-                            <input type="number" id="rpmAmountInput" maxlength="8" placeholder="₹ 0" min="1" step="any" inputmode="numeric">
+                            <input type="number" id="rpmAmountInput" data-money="1" maxlength="8" placeholder="₹ 0" min="1" step="any" inputmode="numeric">
                         </div>
                     </div>
+                    <small class="mb-words" data-words-for="rpmAmountInput" aria-live="polite"></small>
                     <!-- Full Due · ₹25K · ₹50K · ₹1L (payEntry.js, same in every place money is taken) -->
                     <div id="rpmQuickAmounts" data-full-id="rpmFillFullBalanceBtn" role="group" aria-label="Quick amount"></div>
                     <div class="rpm-mode-row" id="rpmModePills" role="radiogroup" aria-label="Payment mode"></div>
@@ -2680,7 +2681,7 @@
                     <div class="rpm-disc-wrap" id="rpmDiscountWrap" hidden>
                         <div class="field-group">
                             <label for="rpmDiscountInput">Discount (₹)</label>
-                            <input type="number" id="rpmDiscountInput" maxlength="8" placeholder="₹ 0" min="0" step="any" inputmode="numeric">
+                            <input type="number" id="rpmDiscountInput" data-money="1" maxlength="8" placeholder="₹ 0" min="0" step="any" inputmode="numeric">
                         </div>
                         <small class="rpm-disc-help">Comes off the bill total. Not counted as money received.</small>
                     </div>

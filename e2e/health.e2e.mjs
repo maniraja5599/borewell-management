@@ -30,7 +30,7 @@ await app(() => new Promise((r) => { setTimeout(() => { const t = performance.no
 await wait(700);
 check('a stuck screen is noted once the page moves again', (await list()).some((x) => /stuck for 3 to 8/.test(x)), await list());
 await app(() => window.boreBillApp.openHelp()); await wait(500);
-await app(() => { const o = document.querySelector('.tm-overlay'); o.style.setProperty('bottom', '300px', 'important'); });
+await app(() => { const o = document.querySelector('.tm-overlay'); o.style.setProperty('bottom', '55vh', 'important'); });
 await wait(14500);
 const l = await list();
 check('closed by itself, with the page where it was', l.includes('brand: App closed by itself'), l);

@@ -11,7 +11,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 import { showMobile } from '../../core/phone.js';
 import { depthText } from '../../core/bores.js';
-import { sizeLabel, shortDate, STATUS, toolName } from '../tools/toolsMath.js';
+import { KINDS as TOOLS, TOOL_KINDS, isKind, sizeLabel, shortDate, STATUS, toolName } from '../tools/toolsMath.js';
 import { openTools } from '../tools/toolsUI.js';
 import { readWorkers } from '../workers/staffForm.js';
 import { openStaffPerson } from '../workers/staffPerson.js';
@@ -34,7 +34,7 @@ import { advanceOf, dayText, titleOf } from '../bookings/bookingMath.js';
 import { openBooking } from '../bookings/bookingUI.js';
 
 const KINDS = [['bill', 'Bills', 'receipt'], ['customer', 'Customers', 'users'], ['booking', 'Bookings', 'booking'], ['staff', 'Staff', 'hard-hat'], ['dealer', 'Dealers', 'store'], ['agent', 'Agents', 'handshake'], ['rig', 'Rigs & vehicles', 'rig'],
-    ['bit', 'Bits', 'drill'], ['hammer', 'Hammers', 'hammer'], ['expense', 'Expenses', 'wallet'], ['page', 'Pages', 'list-checks']];
+    ['bit', 'Bits', 'drill'], ['hammer', 'Hammers', 'hammer'], ['ob', 'OB hammers', 'ob-hammer'], ['expense', 'Expenses', 'wallet'], ['page', 'Pages', 'list-checks']];
 const ORDER = KINDS.map((k) => k[0]);
 const LABEL = Object.fromEntries(KINDS.map(([k, l]) => [k, l]));
 const PIC = Object.fromEntries(KINDS.map(([k, , ic]) => [k, ic]));
@@ -79,8 +79,8 @@ function sources(app) {
         return [...unitRigs().map((r) => ({ kind: 'rig', id: r.id, title: r.name, sub: 'Rig', day: '2', words: [], open: () => openVehicles(app, { rigId: r.id }) })),
             ...all.filter((v) => v && !v.unit && !v.deleted && mine.has(v.rigId)).map((v) => ({ kind: 'rig', id: v.id, title: join(vehicleTitle(v, all), v.number), sub: rigById(v.rigId)?.name || '', day: '1', words: [v.name, vehicleType(v, all).label], nos: [v.number], open: () => openVehicles(app, { rigId: v.rigId }) }))];
     };
-    if (FEATURES.pipeStock && can('stock') && !agent) for (const kind of ['bit', 'hammer']) out[kind] = () => list(STORAGE_KEYS.tools).filter((t) => t.tool === kind).map((t) => ({
-        kind, id: t.id, title: toolName(t), sub: join(kind === 'bit' ? `${sizeLabel(t.size)} bit` : t.code ? `No. ${t.code}` : '', kind === 'bit' ? t.brand : '', rigById(t.rigId)?.name, STATUS[t.status || 'active']), day: t.purchasedOn || '', words: [t.brand, t.from, `${kind} ${sizeLabel(t.size)}`], nos: [t.code], sums: [t.price],
+    if (FEATURES.pipeStock && can('stock') && !agent) for (const kind of TOOL_KINDS) out[kind] = () => list(STORAGE_KEYS.tools).filter((t) => isKind(t, kind)).map((t) => ({
+        kind, id: t.id, title: toolName(t), sub: join(kind === 'bit' ? `${sizeLabel(t.size)} bit` : '', kind === 'bit' ? t.brand : '', rigById(t.rigId)?.name, STATUS[t.status || 'active']), day: t.purchasedOn || '', words: [t.brand, t.from, TOOLS[kind].one], nos: [t.code], sums: [t.price],
         open: () => openTools(app, { kind, rigId: t.rigId, show: t.id }) }));
     if (can('expenses')) out.expense = () => list(STORAGE_KEYS.cash).filter((e) => isReceiver() || e.holderId === me()).map((e) => ({
         kind: 'expense', id: e.id, title: entryTitle(e), sub: join(e.date && shortDate(e.date), entryLine(e), isReceiver() ? e.holderName : ''), end: inr(e.amount), day: `${e.date || ''}${e.createdAt || ''}`, words: [e.note, e.bunk, e.dealer, e.workerName, e.toName, e.fromName, e.holderName], sums: [e.amount],

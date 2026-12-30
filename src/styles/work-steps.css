@@ -264,6 +264,12 @@ button.op-row { cursor: pointer; }
 .np-show { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .np-show small { font: 600 12px/1.25 Inter, sans-serif; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .np-show strong { align-self: flex-start; font: 800 22px/1.15 Inter, sans-serif; color: #0f172a; font-variant-numeric: tabular-nums; border-radius: 6px; }
+.np-show em { font: 600 12px/1.25 Inter, sans-serif; color: #15803d; }
+.np-show em:empty { display: none; }
+/* "Fifty lakh rupees" under a money box (moneyBox.js, 30 Dec 2026) */
+.mb-words { display: block; margin: 6px 2px 0; font: 600 14px/1.35 Inter, sans-serif; color: #15803d; overflow-wrap: anywhere; }
+.tt-field .mb-words { margin: 0 2px 2px; }
+.mb-words:empty { display: none; }
 .np-show strong.is-empty { color: #cbd5e1; }
 .np-show strong.is-fresh { background: #bbf7d0; box-shadow: 0 0 0 3px #bbf7d0; }
 .np-pad :is(.np-next, .np-done, .np-sign) { flex: none; height: 42px; padding: 0 16px; border-radius: 12px; font: 800 15px/1 Inter, sans-serif; cursor: pointer; }

@@ -51,7 +51,7 @@ function radios(name, options, value, onChange) {
     }));
 }
 const ownerBadge = () => el('span', { class: 'as-badge' }, [icon('lock'), el('span', { text: 'Only you (owner) see this' })]);
-const moneyBox = (id, value, placeholder = 'Optional') => input(id, { type: 'text', inputmode: 'numeric', value: value ? fmt(value) : '', placeholder: `₹ ${placeholder}`, maxlength: '14' });
+const moneyBox = (id, value, placeholder = 'Optional') => input(id, { type: 'text', 'data-money': '1', inputmode: 'numeric', value: value ? String(value) : '', placeholder: `₹ ${placeholder}`, maxlength: '9' });
 
 // ---------------------------------------------------------------------------------------------
 /** Price of each vehicle of a rig. read() → { vehicleId: typed } */

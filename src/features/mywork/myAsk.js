@@ -19,7 +19,7 @@ import { MY_WORDS } from './myWords.js';
 const list = (t, say = sound) => { const l = t.split(',').map((x) => x.trim()).filter(Boolean).map((x) => x.split(/\s+/).map((w) => say(w)).filter(Boolean)); return l.sort((a, b) => b.length - a.length); };
 const OWN = Object.entries({
     me: 'my, mine, me, i, im, ive, myself, naan, nan, en, enaku, enakku, ennoda, enoda, ennudaiya, ennaku, enku, enakaga, எனக்கு, என்னோட, என்னுடைய, என், நான்',
-    leave: 'leave, leaves, leavu, absent, absents, day off, days off, not come, didnt come, did not come, varala, varalai, varla, varalaye, pogala, pokala, லீவு, லீவ், ஆப்சென்ட், வரல, வரலை, போகல, விடுப்பு',
+    leave: 'leave, leaves, leavu, leeve, leeves, leev, leve, leav, liv, absent, absents, day off, days off, not come, didnt come, did not come, varala, varalai, varla, varalaye, pogala, pokala, லீவு, லீவ், ஆப்சென்ட், வரல, வரலை, போகல, விடுப்பு',
     half: 'half, half day, half days, arai, arai naal, அரை, அரை நாள்',
     holiday: 'holiday, holidays, vidumurai, விடுமுறை, ஹாலிடே',
     unmarked: 'not marked, no mark, not entered, potangala, podalaya, not mark, unmarked, missing, mark pannala, mark panala, mark pannalai, mark aagala, podala, potala, vittu pochu, vittu poachu, vitu pochu, மார்க் பண்ணல, போடல, விட்டு போச்சு',

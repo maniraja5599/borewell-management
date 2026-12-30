@@ -25,7 +25,7 @@ const field = (id, label, box) => el('div', { class: 'bk-f' }, [el('label', { fo
 
 /** Amount box: ₹ in front, only digits inside (our number pad types into it). */
 function moneyBox(id, value, label, cls = '') {
-    const box = input(id, { type: 'number', inputmode: 'numeric', min: '0', max: '99999999', maxlength: '8', placeholder: '0', 'aria-label': label, value: value > 0 ? String(value) : '' });
+    const box = input(id, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', max: '99999999', maxlength: '8', placeholder: '0', 'aria-label': label, value: value > 0 ? String(value) : '' });
     return { el: el('label', { class: `bk-money ${cls}` }, [el('span', { text: '₹', 'aria-hidden': 'true' }), box]), input: box, read: () => Number(String(box.value).replace(/\D/g, '').slice(0, 8)) || 0 };
 }
 

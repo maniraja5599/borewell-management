@@ -23,7 +23,7 @@ export function adjustCash(app, person, { rigId = null, onClose } = {}) {
     const mine = person.id === me().id;
     const balance = () => cashBook(readCash(), billsAndAdvances(app), person.id).balance;
     return openAdjust({
-        id: 'adjCash', title: mine ? 'Adjust my cash' : `Adjust cash with ${person.name}`, sub: 'Cash in hand', ic: 'wallet', onClose,
+        id: 'adjCash', title: mine ? 'Adjust my cash' : `Adjust cash with ${person.name}`, sub: 'Cash in hand', ic: 'wallet', money: true, onClose,
         read: balance, text: inr, unit: '', max: 10000000, step: 100,
         ask: 'How much cash is in hand now?', look: mine ? 'Count the cash.' : 'Count it together.',
         note: 'It is one line in the day book, never an expense. Only the owner can do this.', why: WHY.cash,

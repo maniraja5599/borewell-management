@@ -148,7 +148,7 @@ export class RateWizardMixin {
         document.getElementById('rwProgressBar').style.width = `${d.done ? 100 : Math.round(((d.step + 1) / total) * 100)}%`;
         const num = (id, val, unit, hint = '') => `
             <label class="rw-field" for="${id}">
-                <span class="rw-input"><span class="rw-pre">₹</span><input type="number" id="${id}" value="${esc(val)}" min="0" step="any" inputmode="decimal"><span class="rw-unit">${unit}</span></span>
+                <span class="rw-input"><span class="rw-pre">₹</span><input type="number" id="${id}" data-money="1" value="${esc(val)}" min="0" step="any" inputmode="decimal"><span class="rw-unit">${unit}</span></span>
                 ${hint ? `<small>${hint}</small>` : ''}
             </label>`;
         const q = (icon, title, sub) => `<div class="rw-q"><span class="rw-q-ic" aria-hidden="true">${icon}</span><div><h5>${title}</h5>${sub ? `<p>${sub}</p>` : ''}</div></div>`;

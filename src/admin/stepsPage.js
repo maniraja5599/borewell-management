@@ -36,6 +36,15 @@ export function stepsPages(ui) {
             p.company_id ? h('button', { type: 'button', class: 'btn', text: 'Open the business', onclick: () => openBusiness(p.company_id) }) : null] });
     }
 
+    /** Where most new people stop, one line for the Today page on a computer. null = nothing to say. */
+    async function stopCard(go) {
+        try {
+            const f = funnel(await cachedRpc('drillrig_admin_steps'), 30);
+            return f.worst && f.worst.stay.length ? h('section', { class: 'td-part is-steps' }, [h('div', { class: 'td-hrow' }, [h('h2', { class: 'td-h', text: 'Where new people stop' }), h('button', { type: 'button', class: 'td-all', text: 'Open', onclick: () => go('steps') })]),
+                h('div', { class: 'card td-list' }, h('div', { class: 'td-row', role: 'button', tabindex: 0, onclick: () => go('steps') }, [slot3d('td-pic', 'clipboard-list', 34), h('div', { class: 'td-main' }, [h('strong', { text: `After: ${f.worst.label}` }), h('small', { text: `${num(f.worst.stay.length)} of ${num(f.total)} did not go further, 30 days` })])]))]) : null;
+        } catch { return null; }
+    }
+
     async function steps() {
         let people;
         try { people = await cachedRpc('drillrig_admin_steps'); } catch (e) { if (!/drillrig_admin_steps/.test(e?.message || '')) throw e; body.replaceChildren(missing('This page')); return; }
@@ -86,5 +95,5 @@ export function stepsPages(ui) {
         draw();
         return box;
     }
-    return { steps, dayCard };
+    return { stopCard, steps, dayCard };
 }

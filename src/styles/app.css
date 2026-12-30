@@ -2437,7 +2437,8 @@ html.ios-standalone .sticky-live-bar {
     flex: 1;
 }
 
-.step-input-wrap input[type="number"] {
+.step-input-wrap input[type="number"],
+.step-input-wrap input[data-money] {
     width: 48px;
     border: none;
     outline: none;
@@ -2583,7 +2584,8 @@ html.ios-standalone .sticky-live-bar {
     color: var(--text-muted);
 }
 
-.cb-rate-input-box input[type="number"] {
+.cb-rate-input-box input[type="number"],
+.cb-rate-input-box input[data-money] {
     width: 38px;
     border: none;
     outline: none;
@@ -7689,7 +7691,8 @@ input[type="number"]::-webkit-inner-spin-button {
     display: none !important;
 }
 
-input[type="number"] {
+input[type="number"],
+input[data-money] {
     -moz-appearance: textfield !important;
     appearance: textfield !important;
     font-variant-numeric: tabular-nums;
@@ -8309,6 +8312,7 @@ input[type="number"] {
    ========================================================================== */
 
 input[type="number"]::selection,
+input[data-money]::selection,
 .spvc-rate-input-box input::selection,
 .srbb-input-box input::selection,
 .ssdp-sr-input::selection {

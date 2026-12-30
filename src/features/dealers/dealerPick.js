@@ -45,7 +45,7 @@ export function openDealerForm(app, { book = null, name = '', kind = '', onSaved
     const phone = phoneBox(app, 'dlPhone', { value: book?.phone || '', placeholder: '10-digit mobile' });
     const place = input('dlPlace', { type: 'text', maxlength: '160', value: rec?.place || '', placeholder: 'e.g. Omalur Road, Salem' });
     const gst = input('dlGst', { type: 'text', maxlength: '15', autocapitalize: 'characters', value: rec?.gst || '', placeholder: 'If they give a GST bill' });
-    const old = input('dlOld', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: rec?.opening?.amount ? String(rec.opening.amount) : '', placeholder: 'What you owed before the app' });
+    const old = input('dlOld', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: rec?.opening?.amount ? String(rec.opening.amount) : '', placeholder: 'What you owed before the app' });
     const showOld = dealerMoney() && seesAll();
     function save() {
         const r = saveDealer(app, { name: nameIn.value, phone: phone.value, place: place.value, gst: gst.value, sells: [...sells], opening: showOld ? old.value : rec?.opening?.amount || '' }, book);

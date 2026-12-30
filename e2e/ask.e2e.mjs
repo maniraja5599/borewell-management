@@ -80,6 +80,17 @@ await step('A6 while typing: people and bills; a row opens its page; it only rea
     await closeSheets(); await app(() => window.boreBillApp.closeBillDetailModal?.()); await open(); check('A6f the talk is still there', await app(() => document.querySelectorAll('.ask-log .ask-q').length > 3));
     await tap('#askFind'); await wait(300); check('A6g Find is one tap away', !!(await app(() => document.getElementById('findText')))); await closeSheets();
 });
+await step('A6b the app itself, and wrong spelling', async () => {
+    const asked = [['my upi id', 'company', /murugan@okaxis/], ['wat is my vehical nomber', 'vehicles', /TN 45 AB 1210/], ['when does my plan end', 'plan', /My plan/i], ['rate card list', 'rates', /₹90/], ['total bills', 'billcount', /18 bills/], ['which month was best', 'bestmonth', /₹7,44,100/],
+        ['bill number 112', 'billno', /112/], ['log out', 'about', /top of the Menu/], ['police page', 'howto', /Aadhaar/], ['मेरा प्लान कब तक है', 'plan', /[ऀ-ॿ]/], ['sallary to pay', 'salary', /₹/], ['profitt last mounth', 'profit', /₹/]];
+    await open();
+    for (const [q, id, re] of asked) { const a = await ask(q); check(`A6b ${q}`, a.id === id && re.test(`${a.head} ${a.text}`), [a.id, a.text.slice(0, 200)]); }
+    const m = await ask('expence monthly wise'); check('A6b expenses month by month, spelled wrong', m.id === 'spendmonths' && /₹/.test(m.text), [m.id, m.text.slice(0, 200)]);
+    await tap('.ask-log .ask-a:last-child .ask-r'); await wait(700); check('A6b a month opens on the Expenses page', await app(() => document.querySelector('#tab-expenses.active input[name="caView"]:checked')?.value === 'month')); await open();
+    await ask('open stock'); await tap('.ask-log .ask-r, .ask-log .ask-act'); await wait(700);
+    check('A6b "open stock" opens the page', await app(() => /Stock/.test([...document.querySelectorAll('.tt-sheet h2')].pop()?.textContent || '') ), await app(() => [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent)));
+    await closeSheets(); await open();
+});
 await step('A7 sizes: 360, 411, 430, on its side, a computer', async () => {
     for (const [w, hh, n] of [[360, 740, '360'], [411, 860, '411'], [430, 932, '430'], [844, 390, 'side'], [1366, 800, 'desk']]) {
         await p.setViewport({ width: w, height: hh, deviceScaleFactor: 1.5, isMobile: w < 1000, hasTouch: w < 1000 }); await wait(250); await open(); await ask('yaar panam tharanum');
@@ -93,5 +104,11 @@ await step('A8 who may not see money is told so', async () => {
     let bad = []; for (const q of ['who has to pay', 'laabam evlo', 'naan yaaruku panam kudukanum', 'collection today', 'last bill', 'gst this month']) { const a = await ask(q); if (/₹\s?\d/.test(a.text)) bad.push([q, a.text.slice(0, 120)]); }
     const canBills = await app(() => document.querySelectorAll('[data-tab="tab-history"]').length > 0);
     const a = await ask('laabam evlo'); check('A8 profit: only the owner', /owner/i.test(a.head) && !/₹/.test(a.text), [a.text, canBills]); check('A8b owner only money is not said', !bad.some(([q]) => /laabam|kudukanum/.test(q)), bad); await shot('a8'); await closeSheets();
+});
+await step('A8c office staff who were given only stock and staff', async () => {
+    await askCompany(h, { role: 'office', perms: { stock: true, workers: true } }); await open();
+    const leak = []; for (const q of ['discount this month', 'which month was best', 'total bills', 'bill number 112', 'smallest bore', 'total value of my vehicles', 'when does my plan end', 'my referral code', 'hired rig cost', 'customers in attur']) { const a = await ask(q); if (/₹\s?\d|9566077889/.test(a.text)) leak.push([q, a.text.slice(0, 120)]); }
+    check('A8c the app subjects say nothing they may not see', !leak.length, leak);
+    await closeSheets();
 });
 await finish();

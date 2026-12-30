@@ -58,7 +58,7 @@ export function noteError(err, where = '', at = {}) {
         const message = cleanMessage(raw);
         if (!message) return;
         const page = at.page || pageNow();
-        save(addError(read(), { message, place: placeOf(err?.stack, location.origin), page, version: String(APP_VERSION).slice(0, 20), os: osOf(navigator.userAgent) || '' }));
+        save(addError(read(), { message, place: at.place || placeOf(err?.stack, location.origin), page, version: String(APP_VERSION).slice(0, 20), os: osOf(navigator.userAgent) || '' }));
         if (ready) later();
     } catch { /* noting an error must never make another */ }
 }

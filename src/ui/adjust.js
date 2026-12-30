@@ -13,6 +13,7 @@ export const adjustedBy = () => { const u = currentUser(); return u?.id ? { by: 
  * o = {
  *   title, sub, ic, id,
  *   sizes: [{ key, label }] (7" / 10"), size: the one to start with,
+ *   money: true (rupees: commas and the amount in words),
  *   read(size) → what the app says now (null = not known yet), max, step, decimal,
  *   text(n) → "152 L", pack: { of, one, many } (kept in feet, counted in pipes),
  *   ask, look, note, why: ['Leak or spill', …],
@@ -26,7 +27,7 @@ export function openAdjust(o) {
     let why = '';
     let done = null; // { text, undo }
     const id = o.id || 'adj';
-    const real = input(`${id}Real`, { type: 'number', inputmode: o.decimal || o.pack ? 'decimal' : 'numeric', min: '0', step: 'any', class: 'adj-in' });
+    const real = input(`${id}Real`, { type: 'number', inputmode: o.decimal || o.pack ? 'decimal' : 'numeric', min: '0', step: 'any', class: 'adj-in', 'data-money': o.money ? '1' : null });
     const note = input(`${id}Note`, { type: 'text', maxlength: '120', placeholder: 'Note (optional)', 'aria-label': 'Note' });
     const pack = () => (o.pack && !loose ? o.pack : null);
     const state = () => adjustState({ was: o.read(size), typed: real.value, pack: pack(), max: o.max, whole: !o.decimal && !o.pack });
@@ -107,7 +108,7 @@ export function openAdjust(o) {
         el('p', { class: 'adj-ask', text: o.ask }),
         el('div', { class: 'adj-two' }, [
             el('div', {}, [el('span', { text: 'App says' }), says, saysSub]),
-            el('div', { class: 'is-real' }, [el('label', { for: real.id, text: 'Really there' }), el('div', { class: 'adj-inrow' }, [real, unit])])
+            el('div', { class: 'is-real' }, [el('label', { for: real.id, text: 'Really there' }), el('div', { class: 'adj-inrow' }, [real, unit]), o.money ? el('small', { class: 'mb-words', 'data-words-for': real.id }) : null].filter(Boolean))
         ]),
         el('div', { class: 'adj-pm' }, [
             el('button', { type: 'button', 'aria-label': 'Less', text: '−', onclick: () => move(-1) }),

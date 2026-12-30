@@ -92,7 +92,6 @@ await step('B3 pay later → saved, no Expenses entry; "Bought a hammer there to
     await clickIn(/Bought a hammer there too/); await wait(400);
     const h = await top();
     check('B3b the hammer page: Balaji Traders filled in, no boxes of a bit', /Balaji Traders/.test(h) && !/Bit ID|New size/.test(h) && /Hammer number/.test(h), h.slice(0, 400));
-    await pick(/^9″/); await wait(200);
     await type('#bbBrand', 'Atlas'); await type('#bbPrice', '41000');
     await app(() => document.getElementById('bbLater').click()); await wait(200);
     await save();
@@ -144,7 +143,6 @@ await step('B6b part payment: 41,000 hammer, 11,000 now → ₹30,000 to pay, �
     await openDealers(); await dealer('Sri Murugan');
     await clickIn(/^Add purchase$/); await wait(500);
     await app(() => document.querySelector('.sh-tab[data-tab="hammer"]').click()); await wait(400);
-    await pick(/^9″/); await wait(200);
     await type('#bbBrand', 'Atlas'); await type('#bbPrice', '41000');
     await type('#bbBill', 'A-118');
     await type('#bbPaid', '11000');
@@ -159,7 +157,7 @@ await step('B6b part payment: 41,000 hammer, 11,000 now → ₹30,000 to pay, �
 });
 await step('B7 Bits: Best value medals; bit row shows the distributor', async () => {
     const t = await top();
-    check('B7b2 price at each: Mission bit, Balaji ₹9,200 BEST', /Mission bit — price at each/.test(t) && /BEST/.test(t), t.slice(-400));
+    check('B7b2 price at each: Mission bit, Balaji ₹9,200 BEST', /Mission bit: price at each/.test(t) && /BEST/.test(t), t.slice(-400));
     check('B7 Best value with 🥇 KB / 🥈 Mission, cheapest at Balaji', /Best value/.test(t) && /🥇/.test(t) && /cheapest at Balaji Traders/.test(t), t.slice(-500));
     await pick(/^In use/); await wait(200);
     const row = await top();

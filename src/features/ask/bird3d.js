@@ -25,10 +25,11 @@ const cap = (p, a, b, ra, rb) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a
 const body = (p) => smin(smin(ell(p, [0, 1.25, .04], [1.44, 1.19, 1.36]), ell(p, [0, 1.0, -.62], [1.06, .8, 1.1]), .5), ell(p, [0, 2.43, .06], [1.3, 1.1, 1.18]), .34);
 const grad = (f, p, e = .004) => nrm([0, 1, 2].map((i) => { const a = [...p], b = [...p]; a[i] += e; b[i] -= e; return f(a) - f(b); }));
 const surf = (x, y) => { let z = 2.6; for (let i = 0; i < 60; i++) z -= body([x, y, z]) * .9; return [x, y, z]; };
-/* a round skin pulled tight over a shape: nu around, nv from pole to pole; pole = the axis the poles lie on */
-function skin(f, c, nu, nv, R, dir, ex) {
+/* a round skin pulled tight over a shape: nu around, nv from pole to pole; pole = the axis the poles lie on.
+   It stops after every row (yield), so the work can be shared out: see prepare() */
+function* skin(f, c, nu, nv, R, dir, ex) {
   const pos = [], nor = [], xt = [], idx = [];
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+  for (let j = 0; j <= nv; j++, yield) for (let i = 0; i <= nu; i++) {
     const d = dir((i / nu) * 2 * PI, (j / nv - .5) * PI); let t = R;
     for (let k = 0; k < 44; k++) { const s = f([c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t]); t -= s * .85; if (abs(s) < 4e-4 || t < .004) break; }
     const p = [c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t], n = grad(f, p); pos.push(...p); nor.push(...n); xt.push(...(ex ? ex(p, n) : [1, 0, 0]));
@@ -56,29 +57,29 @@ const wingB = chain([[[0, 0], [.6, .02], .31, .38], [[.6, .02], [.98, .02], .38,
 /* pointing wing: feathers closed to one long tip */
 const wingC = chain([[[0, 0], [.6, .02], .31, .38], [[.6, .02], [.95, .0], .38, .29], fin([.85, .02], -3, .74, .28, .1), fin([.76, -.07], -17, .56, .25, .15), fin([.6, -.12], -36, .46, .25, .16), fin([.44, -.12], -58, .36, .24, .15)], .05, .34);
 
-function build() {
+function* build() {
   const ao = (p, n) => { let o = 0, w = .5; for (let i = 1; i < 6; i++) { const h = .13 * i; o += (h - body([p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h])) * w; w *= .72; } return [clamp(1 - o * 1.5, .3, 1), 0, 0]; };
   const G = {};
-  G.body = skin(body, [0, 1.8, 0], 72, 56, 3, up, ao);
+  G.body = yield* skin(body, [0, 1.8, 0], 72, 56, 3, up, ao);
   const wx = (p) => [1, -p[1], p[2]], wn = 150, wm = 16;
-  G.wing = skin(wingA, WC, wn, wm, 1.9, flat(.42), wx); const b = skin(wingB, WC, wn, wm, 1.9, flat(.5)), c = skin(wingC, WC, wn, wm, 1.9, flat(.62)); G.wing.p1 = b.pos; G.wing.n1 = b.nor; G.wing.p2 = c.pos; G.wing.n2 = c.nor;
+  G.wing = yield* skin(wingA, WC, wn, wm, 1.9, flat(.42), wx); const b = yield* skin(wingB, WC, wn, wm, 1.9, flat(.5)), c = yield* skin(wingC, WC, wn, wm, 1.9, flat(.62)); G.wing.p1 = b.pos; G.wing.n1 = b.nor; G.wing.p2 = c.pos; G.wing.n2 = c.nor;
   const bz = (l) => (t) => { const u = 1 - t; return [0, 1, 2].map((k) => u * u * u * l[0][k] + 3 * u * u * t * l[1][k] + 3 * u * t * t * l[2][k] + t * t * t * l[3][k]); };
   const club = (e) => (t) => { const k = .075 + (e - .075) * (t * t * (3 - 2 * t)), q = t > .86 ? sqrt(max(0, 1 - ((t - .86) / .14) ** 2)) : 1; return [k * q, k * q]; };
   const curl = bz([[0, -.2, 0], [-.05, .64, 0], [.26, 1.3, 0], [.86, .66, 0]]); G.curl = tube(curl, (t) => { const k = .074 + .2 * t ** 1.8, q = t > .8 ? sqrt(max(0, 1 - ((t - .8) / .2) ** 2)) : 1; return [k * q, k * q]; }, 44, 22);
   G.plume = join(tube(bz([[0, -.2, 0], [.02, .42, 0], [-.12, .86, 0], [-.62, 1.0, 0]]), club(.185), 30, 18), tube(bz([[0, -.2, 0], [0, .4, .01], [.2, .72, .01], [.8, .8, .01]]), club(.17), 30, 18));
-  G.ball = skin((p) => hypot(...p) - 1, [0, 0, 0], 30, 20, 1.2, (a, q) => [cos(q) * sin(a), cos(q) * cos(a), sin(q)], (p) => [1, 0, 0]);
+  G.ball = yield* skin((p) => hypot(...p) - 1, [0, 0, 0], 30, 20, 1.2, (a, q) => [cos(q) * sin(a), cos(q) * cos(a), sin(q)], (p) => [1, 0, 0]);
   const BP = [[-.4, -.05], [-.24, .045], [.0, .085], [.22, .02], [.37, -.01], [.47, .06]], BW = [.012, .088, .128, .1, .06, .004], cr = (a, b, c, d, u) => .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u), cat = (l, t, g) => { const q = t * 5, i = min(4, floor(q)), u = q - i, v = (j) => g(l[clamp(j, 0, 5)]); return cr(v(i - 1), v(i), v(i + 1), v(i + 2), u); };
   const bl = (t) => [cat(BP, t, (e) => e[0]), cat(BP, t, (e) => e[1]), 0], bow = (t) => { const p = bl(t); return [p[0], p[1], .035 - (p[0] * p[0] + p[1] * p[1]) / 2.5]; };
   G.brow = tube(bow, (t) => { const w = max(.003, cat(BW, t, (e) => e)); return [w, .012 + w * .48]; }, 44, 14, (t, x, y) => [1, t, x * (y > -.2 ? 1 : 9)]);
   G.arc = tube((t) => [(t - .5) * .4, .15 * (1 - (2 * t - 1) ** 2) - .05, 0], (t) => { const e = min(1, t * 12, (1 - t) * 12), q = .034 * sqrt(1 - (1 - e) ** 2) + .001; return [q, q]; }, 24, 10);
   const up3 = (p) => smin(cap([p[0] / 1.32, p[1], p[2]], [0, .075, .0], [0, -.045, .4], .2, .035), ell(p, [0, .02, -.02], [.27, .15, .16]), .1), lo3 = (p) => smin(cap([p[0] / 1.3, p[1], p[2]], [0, -.07, .02], [0, -.075, .3], .125, .035), ell(p, [0, -.05, 0], [.2, .1, .14]), .08);
   const cut = (k) => (p) => -.05 + k * p[0] * p[0], bk = (k) => (p) => max(up3(p), -(p[1] - cut(k)(p))), jw = (k) => (p) => max(lo3(p), p[1] - cut(k)(p) + .012);
-  const two = (f, c, a, b, R) => { const g = skin(f(1.15), c, a, b, R, up), h = skin(f(-.75), c, a, b, R, up); g.p1 = g.p2 = h.pos; g.n1 = g.n2 = h.nor; return g; };
-  G.beak = two(bk, [0, .07, .1], 60, 34, .8); G.jaw = two(jw, [0, -.1, .08], 48, 24, .7);
+  const two = function* (f, c, a, b, R) { const g = yield* skin(f(1.15), c, a, b, R, up), h = yield* skin(f(-.75), c, a, b, R, up); g.p1 = g.p2 = h.pos; g.n1 = g.n2 = h.nor; return g; };
+  G.beak = yield* two(bk, [0, .07, .1], 60, 34, .8); G.jaw = yield* two(jw, [0, -.1, .08], 48, 24, .7);
   const ft = (p) => { let d = cap(p, [0, .1, 0], [0, .42, -.05], .11, .12); for (const [x, z] of [[-.23, .34], [.02, .46], [.25, .33]]) d = smin(d, cap(p, [0, .1, .02], [x, .085, z], .1, .088), .055); return smin(d, cap(p, [0, .1, 0], [0, .09, -.1], .09, .07), .05); };
-  G.foot = skin(ft, [0, .12, .04], 84, 22, .9, up);
+  G.foot = yield* skin(ft, [0, .12, .04], 84, 22, .9, up);
   const tl = (p) => { const q = [p[0], p[1] * 1.7, p[2]]; let d = 9; for (const [x, z] of [[-.26, -.72], [0, -.86], [.26, -.72]]) { const e = cap(q, [0, 0, .1], [x, -.1, z], .42, .13); d = d > 8 ? e : smin(d, e, .08); } return d * .5; };
-  G.tail = skin(tl, [0, 0, -.2], 64, 16, 1.4, up);
+  G.tail = yield* skin(tl, [0, 0, -.2], 64, 16, 1.4, up);
   G.plane = { pos: [-5, 0, -5, 5, 0, -5, -5, 0, 5, 5, 0, 5], nor: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], xt: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0], idx: [0, 2, 1, 1, 2, 3] };
   return G;
 }
@@ -151,12 +152,19 @@ function start() {
   prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#extension GL_OES_standard_derivatives : enable\n' + FS));
   ['p0', 'n0', 'ex', 'p1', 'n1', 'p2', 'n2'].forEach((a, i) => gl.bindAttribLocation(prog, i, a)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
   for (const u of ['M', 'VP', 'N', 'mo', 'hd', 'cam', 'col', 'bel', 'oc', 'par', 'mt', 'grain']) U[u] = gl.getUniformLocation(prog, u);
-  G = build();
+  if (!G) { const it = build(); let x; while (!(x = it.next()).done); G = x.value; }
   for (const k in G) { const g = G[k], n = g.pos.length / 3, all = [g.pos, g.nor, g.xt, g.p1, g.n1, g.p2, g.n2].filter(Boolean), w = all.length * 3, a = new Float32Array(n * w); all.forEach((l, j) => { for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) a[i * w + j * 3 + q] = l[i * 3 + q]; }); g.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); g.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.idx), gl.STATIC_DRAW); g.n = g.idx.length; g.w = w; }
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ready = false; }); cv.addEventListener('webglcontextrestored', () => { ready = false; bad = false; start(); });
   return (ready = true);
 }
+/* The same, in small pieces: a weak phone worked on the shapes for seconds in one go, and nothing could be tapped (30 Dec 2026). */
+let coming = null;
+const prepare = () => coming ||= (async () => {
+  const rest = () => new Promise((ok) => setTimeout(ok)), it = build(); let x, from = performance.now();
+  while (!G && !(x = it.next()).done) if (performance.now() - from > 14) { await rest(); from = performance.now(); }
+  G ||= x.value; await rest(); return start();
+})();
 let last;
 function put(g, m, col, mt, { par = [0, 0, 0, 0], mo = [0, 0, 0, 0], hd = [0, 0, 0, 0], oc } = {}) {
   if (last !== g) { last = g; gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); for (let i = 0; i < 7; i++) if (i * 3 < g.w) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, g.w * 4, i * 12); } else { gl.disableVertexAttribArray(i); gl.vertexAttrib3f(i, 0, 0, 1); } }
@@ -167,8 +175,9 @@ function put(g, m, col, mt, { par = [0, 0, 0, 0], mo = [0, 0, 0, 0], hd = [0, 0,
 /* ---------- feelings: where every part wants to be ---------- */
 /* wing = [lift, forward, twist, curl to the body, bend, hand, point] (degrees) */
 const SHO = [1.27, 1.74, .32], W0 = [43, 26, -25, 1.35, -.26, 0, 0];
-const BASE = { yaw: -25, y: 0, lean: 0, pit: 0, sq: 0, hy: 0, hp: 0, hr: 0, px: 0, pz: 0, pl: 1, eL: 1, eR: 1, big: 0, lx: 0, ly: 0, arc: 0, arcL: 0, arcR: 0, bu: 0, ba: 0, bl: 0, mo: 0, ch: .8, wa: 0, tw: 0, tp: 0, fly: 0, flz: 0, flr: 0, fry: 0, frz: 0, frr: 0, l: W0, r: W0 };
+const BASE = { yaw: -25, y: 0, lean: 0, pit: 0, sq: 0, hy: 0, hp: 0, hr: 0, px: 0, pz: 0, pl: 1, eL: 1, eR: 1, big: 0, lx: 0, ly: 0, arc: 0, arcL: 0, arcR: 0, bu: 0, ba: 0, bl: 0, mo: 0, ch: .8, wa: 0, tw: 0, tp: 0, fly: 0, flz: 0, flr: 0, fry: 0, frz: 0, frr: 0, go: 0, l: W0, r: W0 }; // go = how far it has walked on the page (parts of its own size)
 const TAU = 2 * PI, sw = (t, s, f = 0) => sin((t / s + f) * TAU), up1 = (x) => max(0, x), voice = (t) => clamp(.42 + .34 * sin(t * 11.3) + .24 * sin(t * 17.9 + 1) + .2 * sin(t * 5.1), .04, 1);
+const PACE = .48;
 const HAND = [112, 0, 92, 0, .32, 1, 0], ease = (x) => x * x * (3 - 2 * x);
 const MOOD = {
   calm: (t) => ({ hr: 2 * sw(t, 5), hy: 5 * sw(t, 7.3), l: [43 + 1.5 * sw(t, 3.6), 26, -25, 1.35, -.26, 0, 0], r: [43 + 1.5 * sw(t, 3.6), 26, -25, 1.35, -.26, 0, 0] }),
@@ -192,6 +201,18 @@ const MOOD = {
   tell: (t) => { const m = MOOD.talk(t); return { ...m, yaw: 24, l: m.r, r: m.l }; },
   sleep: (t) => ({ arcL: -1, arcR: -1, hp: 9, hr: 6, y: -.17, sq: -.03 + .022 * sw(t, 4.2), px: 20 + 3 * sw(t, 4.2), pz: 14, bu: -.35, ch: .7, l: [43 + 2 * sw(t, 4.2), 26, -25, 1.35, -.26, 0, 0], r: [43 + 2 * sw(t, 4.2), 26, -25, 1.35, -.26, 0, 0], fly: .22, flz: .62, flr: -72, fry: .22, frz: .62, frr: -72 }),
   still: () => ({}),
+  /* ---- like a real bird (owner, 30 Dec 2026): thinks while it walks up and down, laughs, eats, drinks, writes, claps, cleans its feathers */
+  pace: (t) => { const q = (t + 1.5) % 8.4, out = q < 4.2, u = q % 4.2, walk = u < 3, k = out ? 1 : -1, a = walk ? 1 : 0, w = sw(t, .62) * a, x = (walk ? ease(clamp(u / 3, 0, 1)) * 2 - 1 : 1) * k * PACE;
+    return { go: x, yaw: walk ? 64 * k : 64 * k - 88 * k * ease(clamp((u - 3) / .5, 0, 1)), y: .07 * abs(w), lean: -3 * w, pit: 5 * a, hp: walk ? 6 + 5 * sw(t, .31) * a : -9, hy: walk ? 0 : 9 * sw(t, 1.2), hr: walk ? 0 : 8 * k, big: walk ? .25 : .85, lx: walk ? .4 * k : .6 * sw(t, 1.2), ly: walk ? -.2 : .7, bu: walk ? .1 : .6, bl: .4, spin: walk ? 0 : 1,
+      tw: (walk ? 17 : 7) * sw(t, walk ? .62 : .5), tp: 6 * sw(t, .31) * a, l: walk ? [44, 52, -25, 1.2, -.1, 0, 0] : [129, 18, 130, 1.18, .28, .5, 0], r: [44, 30 + 4 * w, -25, 1.25, -.24, 0, 0], fly: .3 * up1(sw(t, .62, .25)) * a, flz: .36 * w, flr: -24 * up1(w), fry: .3 * up1(-sw(t, .62, .25)) * a, frz: -.36 * w, frr: -24 * up1(-w) }; },
+  laugh: (t) => { const q = t % 3.4, big = q < 2.3 ? 1 : .35, h = abs(sin(t * 11)) * big; return { mo: .35 + .7 * h, arcL: 1, arcR: 1, bu: 1.1, ch: 1, hp: -13 * big + 5 * h, hr: 5 * sw(t, 1.1), lean: 3 * sw(t, .55) * big, pit: -5 * big, y: .05 * h, sq: .03 * h - .012, tw: 8 * sw(t, .28) * big, px: 8 * h, l: [47, 60, -11, 1.5, .5, .3, 0], r: [47, 60, -11, 1.5, .5, .3, 0] }; },
+  eat: (t) => { const q = t % 4.2, n = q < 2.4, d = n ? up1(sin(q / .8 * TAU - .9)) ** .7 : 0; return { yaw: -62, y: .1 * d, pit: 13 + 21 * d, hp: n ? 8 + 24 * d : -6, tp: 8 + 20 * d, tw: 4 * sw(t, .5), mo: n ? .05 + .2 * (1 - d) : .16 + .16 * sin(t * 19), arcL: n ? 0 : 1, arcR: n ? 0 : 1, ly: n ? -.8 : 0, lx: -.5, ch: 1, px: -30 * d, l: [43, 22, -25, 1.35, -.26, 0, 0], r: [43, 22, -25, 1.35, -.26, 0, 0] }; },
+  drink: (t) => { const q = t % 4, d = q < 1.4 ? ease(clamp(q / .5, 0, 1)) : 1 - ease(clamp((q - 1.4) / .5, 0, 1)), up = q > 1.8 ? ease(clamp((q - 1.8) / .4, 0, 1)) * (1 - ease(clamp((q - 3.5) / .45, 0, 1))) : 0; return { yaw: -62, y: .1 * d, pit: 12 + 22 * d - 9 * up, hp: 6 + 28 * d - 38 * up, tp: 18 * d, mo: up ? .12 + .1 * sin(t * 9) : .12 * d, arcL: up > .6 ? 1 : 0, arcR: up > .6 ? 1 : 0, ly: -.6 * d, lx: -.5, ch: .9, wa: .12 * up, px: -32 * d, l: [43, 22, -25, 1.35, -.26, 0, 0], r: [43, 22, -25, 1.35, -.26, 0, 0] }; },
+  write: (t) => { const q = t % 5, up = q > 3.9; return { yaw: -16, hp: up ? -7 : 17, hy: up ? 9 : -5 + 5 * sw(t, 1.6), hr: up ? -9 : 5, ly: up ? .7 : -.8, lx: up ? .5 : .3 * sw(t, 1.6), big: up ? .8 : .3, bu: up ? .6 : .1, bl: .3, spin: up ? 1 : 0, l: [39, 60, -11, 1.02, .59, .24, 0], r: up ? [86, 20, 112, 1.1, .3, .5, 1] : [45 + 3 * sw(t, .33), 60 + 3 * sw(t, .21), -8, .95 + .12 * sw(t, 1.6), .55, .3, .4] }; },
+  clap: (t) => { const c = .5 + .5 * sin(t * 12), j = abs(sin(t * 4)); const w = [44 + 16 * (1 - c), 64 - 14 * (1 - c), -11 + 40 * (1 - c), 1.15 - 1.25 * (1 - c), .6 - .2 * (1 - c), .5, 0]; return { yaw: -12, y: .22 * j, sq: j < .18 ? -.04 : .012, mo: .7, arcL: 1, arcR: 1, bu: .9, ch: 1, hr: 5 * sw(t, 1.4), lean: 3 * sw(t, 1.57), tw: 12 * sw(t, .4), l: w, r: w }; },
+  no: (t) => { const q = t % 3.2, k = q < 2.1 ? 1 : 0; return { ba: 1, bu: .3, hy: 24 * sw(t, .72) * k, hp: 5, mo: .06, lx: k ? 0 : -.3, ch: .7, px: 6, pz: 8 * sw(t, .72) * k, l: [41, 61, -11, .99, .59, .28, 0], r: [41, 61, -11, .99, .59, .28, 0] }; },
+  preen: (t) => { const q = t % 4.6, d = ease(clamp(q / .6, 0, 1)) * (1 - ease(clamp((q - 3.6) / .6, 0, 1))), n = sin(t * 15) * d; return { yaw: -30 + 10 * d, hy: -70 * d, hp: 24 * d + 3 * n, hr: -13 * d, arcL: d > .7 ? 1 : 0, arcR: d > .7 ? 1 : 0, mo: .12 + .14 * up1(n), sq: -.01 * d, l: [43 + 30 * d, 10, -25 + 30 * d, .7, -.2, .25 * d, 0], tw: 7 * sw(t, .6), px: 5 * n }; },
+  stretch: (t) => { const q = t % 5, d = ease(clamp(q / 1, 0, 1)) * (1 - ease(clamp((q - 2.7) / .8, 0, 1))), s1 = q > 3.5 && q < 4.3 ? sin(t * 32) : 0; return { yaw: -25 + 5 * s1, sq: .05 * d, hp: -16 * d, mo: .95 * d, arcL: d > .5 ? -1 : 0, arcR: d > .5 ? -1 : 0, bu: .5 * d, tp: 18 * d, hr: 7 * s1, tw: 14 * s1, px: 10 * d, l: [43 + 74 * d + 5 * s1, 26 - 22 * d, -25 + 110 * d, 1.35 - 1.5 * d, -.26, .9 * d, 0], r: [43 + 74 * d + 5 * s1, 26 - 22 * d, -25 + 110 * d, 1.35 - 1.5 * d, -.26, .9 * d, 0], frz: -.3 * d, frr: 20 * d }; },
 };
 const PART = {
   crest: () => ({ spin: 1 }), eyes: (t) => { const q = floor(t / 1.1) % 6; return [{ lx: -1 }, { lx: 1 }, { big: 1, lx: -.8 }, { big: 1, ly: .8 }, { arcL: 1, arcR: 1 }, { arcR: 1 }][q]; },
@@ -200,12 +221,12 @@ const PART = {
   belly: (t) => ({ wa: .5 - .5 * cos(t * 1.1) }), feet: (t) => { const f = MOOD.walk(t); return { fly: f.fly, flz: f.flz, flr: f.flr, fry: f.fry, frz: f.frz, frr: f.frr }; }, tail: (t) => ({ tw: 26 * sw(t, .42), yaw: -62 }), head: (t) => ({ hy: 26 * sw(t, 3.2), hr: 9 * sw(t, 2.3), hp: 6 * sw(t, 2.9) }),
 };
 /* its own spring for every part: [stiffness, damping] */
-const SPR = { px: [70, 5.5], pz: [70, 5.5], pl: [160, 9], l: [150, 15], r: [150, 15], eL: [900, 60], eR: [900, 60], arcL: [420, 34], arcR: [420, 34], big: [190, 15], mo: [700, 44], lx: [210, 25], ly: [210, 25], bu: [170, 13], ba: [170, 15], hy: [80, 13], hp: [90, 13], hr: [90, 12], y: [900, 60], yaw: [70, 13], wa: [60, 16], tw: [220, 14], sq: [260, 17], fly: [500, 40], fry: [500, 40], flz: [400, 36], frz: [400, 36], flr: [400, 36], frr: [400, 36] };
+const SPR = { go: [60, 16], tp: [160, 14], px: [70, 5.5], pz: [70, 5.5], pl: [160, 9], l: [150, 15], r: [150, 15], eL: [900, 60], eR: [900, 60], arcL: [420, 34], arcR: [420, 34], big: [190, 15], mo: [700, 44], lx: [210, 25], ly: [210, 25], bu: [170, 13], ba: [170, 15], hy: [80, 13], hp: [90, 13], hr: [90, 12], y: [900, 60], yaw: [70, 13], wa: [60, 16], tw: [220, 14], sq: [260, 17], fly: [500, 40], fry: [500, 40], flz: [400, 36], frz: [400, 36], flr: [400, 36], frr: [400, 36] };
 
 class Bird {
   constructor() { this.s = {}; this.v = {}; this.t = Math.random() * 3; this.mt = 0; this.mood = 'calm'; this.part = ''; this.spin = 0; this.sv = 0; this.blink = 1 + Math.random() * 3; this.turn = 0; this.ty = 0; this.gx = 0; this.gy = 0; for (const k in BASE) { this.s[k] = Array.isArray(BASE[k]) ? [...BASE[k]] : BASE[k]; this.v[k] = Array.isArray(BASE[k]) ? BASE[k].map(() => 0) : 0; } }
   set(m, p) { m = MOOD[m] ? m : 'calm'; if (m !== this.mood || p !== this.part) { this.mood = m; this.part = p || ''; this.mt = 0; } }
-  goal() { const g = { ...BASE, ...(this.part ? PART[this.part] && PART[this.part](this.mt) : MOOD[this.mood](this.mt)) }; g.lx += this.gx; g.ly += this.gy; return g; }
+  goal() { const g = { ...BASE, ...(this.part ? PART[this.part] && PART[this.part](this.mt) : MOOD[this.mood](this.mt)) }; g.lx += this.gx; g.ly += this.gy; if (this.mood !== 'pace' && abs(this.s.go) > .06) g.y += .2 * abs(sin(this.t * 13)); return g; }
   step(dt) {
     this.t += dt; this.mt += dt; const g = this.goal(), s = this.s, v = this.v;
     /* blink */
@@ -237,7 +258,7 @@ class Bird {
     put(G.body, B, K0.bodyL, 1, { par: [s.wa, this.t, s.ch, 0], hd: [...hr, 1], oc: [...oL, ...oR, [bkP[0], bkP[1], bkP[2], .17], ...fo] });
     const wo = (a) => ({ par: [clamp(1 - a[5] - a[6], 0, 1), 0, 0, 0], mo: [clamp(a[5], 0, 1.1), clamp(a[6], 0, 1), a[3], a[4]], hd: [0, 0, 0, 2], oc: bs });
     put(G.wing, wl, K0.bodyL, 2, { ...wo(s.l), oc: [...bs, ...oR.slice(1)] }); put(G.wing, wr, K0.bodyL, 2, { ...wo(s.r), oc: [...bs, ...oL.slice(1)] });
-    const ta = -30 * D * max(0, cos(this.turn)); put(G.tail, M(B, Y(ta), T(0, .6, -1.36), Y(s.tw * D), X((-14 + s.tp) * D)), dk, 0, { oc: bs });
+    const ta = 30 * D * max(0, cos(this.turn)) * clamp(s.yaw / 20, -1, 1); put(G.tail, M(B, Y(ta), T(0, .6, -1.36), Y(s.tw * D), X((-14 + s.tp) * D)), dk, 0, { oc: bs });
     if (!head) feet.forEach((m, i) => put(G.foot, m, K0.footL, 0, { oc: [bs[0]] }));
     /* face */
     const on = (x, y, lift = 0) => { const p = surf(x, y), n = grad(body, p), a = nrm(crs([0, 1, 0], n)), b = crs(n, a); return new Float32Array([...a, 0, ...b, 0, ...n, 0, p[0] + n[0] * lift, p[1] + n[1] * lift, p[2] + n[2] * lift, 1]); };
@@ -255,12 +276,30 @@ class Bird {
     /* plume */
     const top = Bird.top || (Bird.top = (() => { let y = 4.2; for (let i = 0; i < 40; i++) y -= body([0, y, .02]) * .9; return y; })());
     put(look === 'teal' ? G.plume : G.curl, M(H, T(0, top, .02), X(s.px * D), Z(s.pz * D), Y(this.spin + .3), S(1, s.pl, 1)), K0.plumeL, 0, { oc: [[...at(H, [0, 2.5, .05]), 1.0]] });
+    this.nib = at(K, [0, -.06, .34]); this.tip = wp(wr, s.r, 1.2);
     this.pj = (p) => { const q = at(VP, p), w = VP[3] * p[0] + VP[7] * p[1] + VP[11] * p[2] + VP[15]; return [(q[0] / w + 1) / 2, (1 - q[1] / w) / 2]; };
   }
 }
 
 /* ---------- small things around it ---------- */
-function things(c, m, t, S1, k) {
+/* what it eats from, drinks from and writes on; q = the time inside the mood, so the grain goes when it is picked */
+function prop(c, m, q, t, S1, b) {
+  if (!b?.pj) return; const P = (x, y, z) => b.pj([x, y, z]).map((v) => v * S1), u = S1 * .0245; c.lineCap = c.lineJoin = 'round';
+  if (m === 'write') { const [x, y] = P(-.12, .9, 1.62); c.save(); c.translate(x, y); c.rotate(-.05); c.scale(u, u); c.shadowColor = 'rgba(15,40,45,.3)'; c.shadowBlur = u; c.shadowOffsetY = u * .4; c.fillStyle = '#1f6b57'; c.beginPath(); c.roundRect(-5.2, -4, 10.4, 7.6, 1); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(-4.6, -3.4, 9.2, 6.4, .6); c.fill();
+    c.strokeStyle = '#8fb5a8'; c.lineWidth = .5; const n = clamp((q % 5) / 3.9, 0, 1) * 4; for (let i = 0; i < 4; i++) { const w = clamp(n - i, 0, 1); if (w) { c.beginPath(); c.moveTo(-3.6, -2 + i * 1.35); c.lineTo(-3.6 + 6.8 * w * [1, .8, .95, .6][i], -2 + i * 1.35); c.stroke(); } } c.restore();
+    const [a, d] = b.pj(b.tip).map((v) => v * S1); c.save(); c.translate(a, d); c.rotate((q % 5) > 3.9 ? .5 : .8 + .12 * sin(t * 19)); c.scale(u, u); c.fillStyle = '#e8a53a'; c.fillRect(-.55, -4.4, 1.1, 6.6); c.fillStyle = '#d9776c'; c.fillRect(-.55, -5.2, 1.1, .9); c.fillStyle = '#f3e3c4'; c.beginPath(); c.moveTo(-.55, 2.2); c.lineTo(0, 3.7); c.lineTo(.55, 2.2); c.fill(); c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(0, 3.35, .28, 0, TAU); c.fill(); c.restore(); return; }
+  const [x, y] = P(-1.86, .16, 1.12), e = m === 'eat', f = (q % 4.2) / .8; c.save(); c.translate(x, y); c.scale(u, u);
+  c.fillStyle = 'rgba(20,45,45,.2)'; c.beginPath(); c.ellipse(0, 2.5, 6, 1.3, 0, 0, TAU); c.fill();
+  const g = c.createLinearGradient(-5, 0, 5, 0); if (e) { g.addColorStop(0, '#a8683a'); g.addColorStop(.45, '#cf8f58'); g.addColorStop(1, '#8a4f28'); } else { g.addColorStop(0, '#8fa3ad'); g.addColorStop(.4, '#f2f7f9'); g.addColorStop(1, '#7b909b'); }
+  c.fillStyle = g; c.beginPath(); c.moveTo(-5, -1); c.bezierCurveTo(-4.6, 3.4, 4.6, 3.4, 5, -1); c.fill(); c.fillStyle = e ? '#7c4523' : '#a9bcc5'; c.beginPath(); c.ellipse(0, -1, 5, 1.6, 0, 0, TAU); c.fill();
+  if (e) { const left = [13, 9, 6, 3][min(3, floor(f + .1))]; for (let i = 0; i < left; i++) { c.save(); c.translate(-3.2 + (i * 2.3) % 6.4, -1.3 + ((i * 1.7) % 1.5) - .5); c.rotate(i); c.fillStyle = ['#f2c14e', '#e6a92f', '#f7d57c'][i % 3]; c.beginPath(); c.ellipse(0, 0, .75, .48, 0, 0, TAU); c.fill(); c.restore(); }
+    if (f < 3) { const z = (f + .62) % 1; if (z < .5) for (let i = 0; i < 4; i++) { const a = [-2.4, -1, 1.2, 2.6][i]; c.fillStyle = '#e6a92f'; c.globalAlpha = 1 - z * 2; c.beginPath(); c.arc(a * (1 + z * 3), -2 - 12 * z * (1 - 1.4 * z), .4, 0, TAU); c.fill(); } } }
+  else { c.fillStyle = '#4fa8dc'; c.beginPath(); c.ellipse(0, -.9, 4.5, 1.3, 0, 0, TAU); c.fill(); const z = q % 4; if (z > .4 && z < 1.6) { const h = ((z - .4) * 1.6) % 1; c.strokeStyle = `rgba(255,255,255,${.9 * (1 - h)})`; c.lineWidth = .28; c.beginPath(); c.ellipse(0, -.9, .6 + 3.6 * h, .2 + h, 0, 0, TAU); c.stroke(); } }
+  c.restore();
+  if (!e) { const z = q % 4; if (z > 1.55 && z < 2.3) { const h = (z - 1.55) / .75, [a, d] = b.pj(b.nib).map((v) => v * S1); c.fillStyle = '#5aa9e0'; c.globalAlpha = 1 - h; c.beginPath(); c.arc(a, d + S1 * .2 * h * h, u * .6, 0, TAU); c.fill(); c.globalAlpha = 1; } }
+}
+function things(c, m, t, S1, k, b) {
+  if (m === 'eat' || m === 'drink' || m === 'write') { c.save(); c.globalAlpha = ease(clamp(k * 3, 0, 1)); prop(c, m, k, t, S1, b); c.restore(); return; }
   const a = ease(clamp(k * 3, 0, 1)); if (!a) return; c.save(); c.globalAlpha = a; const o = (x, y, r) => { c.translate(x * S1, y * S1); const z = r * S1 * (.6 + .4 * a); c.scale(z, z); };
   const disc = (g1, g2) => { const g = c.createRadialGradient(-.3, -.4, .1, 0, 0, 1.1); g.addColorStop(0, g1); g.addColorStop(1, g2); c.shadowColor = 'rgba(15,40,45,.28)'; c.shadowBlur = .02 * S1; c.shadowOffsetY = .008 * S1; c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineCap = c.lineJoin = 'round'; };
   if (m === 'saved') { o(.83, .27, .062); disc('#5cc07f', '#2f9a58'); c.lineWidth = .24; c.beginPath(); c.moveTo(-.42, .04); c.lineTo(-.1, .36); c.lineTo(.46, -.3); c.stroke(); }
@@ -297,10 +336,10 @@ class Tag extends HTMLElement {
   }
   paint(dt) {
     if (!start()) return; const dpr = min(this.z < 90 ? 3 : 2, window.devicePixelRatio || 1), px = round(this.z * dpr), big = round(px * (this.z < 90 ? 2 : px > 500 ? 1 : 1.3)); if (this.c.width !== px) this.c.width = this.c.height = px;
-    if (!calm.matches) this.b.step(dt); const v = this.getAttribute('view') || ''; this.b.draw(big, v, this.getAttribute('look') || 'amber'); const c = this.c.getContext('2d'); c.clearRect(0, 0, px, px); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, big, big, 0, 0, px, px);
-    if (v !== 'head' && !this.b.part) { things(c, this.b.mood, this.b.t, px, this.b.mt); if (this.b.mood === 'worry') { const p = this.b.pj([.98, 3.02, .9]); drop(c, [p[0] + .02, p[1]], this.b.t, px, this.b.mt); } }
+    if (!calm.matches) this.b.step(dt); const v = this.getAttribute('view') || ''; this.b.draw(big, v, this.getAttribute('look') || 'amber'); const c = this.c.getContext('2d'); c.clearRect(0, 0, px, px); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, big, big, 0, 0, px, px); const go = round(this.b.s.go * this.z * 2) / 2; if (go !== this.go) { this.go = go; this.c.style.transform = go ? `translateX(${go}px)` : ''; }
+    if (v !== 'head' && !this.b.part) { things(c, this.b.mood, this.b.t, px, this.b.mt, this.b); if (this.b.mood === 'worry') { const p = this.b.pj([.98, 3.02, .9]); drop(c, [p[0] + .02, p[1]], this.b.t, px, this.b.mt); } }
   }
 }
-window.DrillBird = { _: { body, grad, M, T, X, Y, Z, S, at, SHO }, LOOK, Bird, start, things, drop, get cv() { return cv; }, moods: Object.keys(MOOD), parts: Object.keys(PART) };
+window.DrillBird = { _: { body, grad, M, T, X, Y, Z, S, at, SHO }, LOOK, Bird, start, prepare, things, drop, get cv() { return cv; }, moods: Object.keys(MOOD), parts: Object.keys(PART) };
 if (!customElements.get('drill-bird')) customElements.define('drill-bird', Tag);
 })();

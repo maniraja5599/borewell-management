@@ -17,15 +17,16 @@ import { noteError } from '../../cloud/errorLog.js';
 import { compColor } from '../../ui/compressorArt.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { readWorkers } from '../workers/workersUI.js';
-import { readTools } from '../tools/toolsUI.js';
-import { toolLimits, shortDate } from '../tools/toolsMath.js';
+import { readTools, billOfTool } from '../tools/toolsUI.js';
+import { toolFeet } from '../tools/toolLife.js';
+import { KINDS, toolLimits, shortDate } from '../tools/toolsMath.js';
 import { cachedToolUsage, avgSpeed } from '../work/workMath.js';
 import { readVehicles, unitRigs } from '../units/unitsUI.js';
 import { compressorOn, rigCompressor } from '../units/unitMath.js';
 import { compressorAlerts, compressorRigOf } from '../units/compressorPage.js';
 import { rigDiesel } from '../stock/dieselRate.js';
 import { stockSettings, billDay } from '../stock/stockMath.js';
-import { boreReportData, monthReportData, monthTitle, addMonth, boreWhatsApp, monthWhatsApp } from './boreReport.js';
+import { hammerWord, boreReportData, monthReportData, monthTitle, addMonth, boreWhatsApp, monthWhatsApp } from './boreReport.js';
 
 export const canSeeWorkReport = () => isOwnerOrLocal();
 
@@ -78,6 +79,7 @@ function ctxFor(app, rigId, day = '') {
         workers: readWorkers(),
         tools: readTools(),
         usage: cachedToolUsage(app.history || [], app._bigListVersion || 0),
+        feet: toolFeet(readTools(), app.history || [], { sameRig: billOfTool }),
         limits: toolLimits(app.brand),
         dieselPerHr: diesel.perHr,
         dieselRupees: diesel.rupees,
@@ -126,7 +128,7 @@ export function borePaper(app, bill, d) {
     if (d.meter) job.push(tr([el('td', {}, [pic('compressor', d.compColor), 'Compressor']), td(`Hour meter ${n1(d.meter.start ?? d.meter.end)} → ${n1(d.meter.end)}`), td(d.hours !== null ? `${n1(d.hours)} hrs` : '—', 'r')]));
     if (d.diesel) job.push(tr([el('td', {}, [pic('compressor', d.compColor), 'Diesel']), td(`${n1(d.hours)} hrs × ${d.diesel.perHr} L/hr`), td(`≈ ${ft(d.diesel.litres)} L${d.diesel.amount ? ` · ₹${ft(d.diesel.amount)}` : ''}`, 'r')]));
     for (const b of d.bits) job.push(tr([el('td', {}, [pic('drill'), `Bit ${b.name}`]), td([b.mm ? `${b.mm} mm` : '', b.from ? `from ${ft(b.from)} ft` : '', `total ${ft(b.lifeFt)} ft`].filter(Boolean).join(' · ')), td(`${ft(b.ft)} ft`, 'r')]));
-    for (const h of d.hammers) job.push(tr([el('td', {}, [pic('hammer'), `Hammer ${h.name}`]), td(h.max ? `${ft(h.lifeFt)} of ${ft(h.max)} ft` : `${ft(h.lifeFt)} ft in all`), td(`${ft(h.ft)} ft`, 'r')]));
+    for (const h of d.hammers) job.push(tr([el('td', {}, [pic(KINDS[h.ob ? 'ob' : 'hammer'].art), hammerWord(h)]), td(`${ft(h.lifeFt)} of ${ft(h.max)} ft`), td(`${ft(h.ft)} ft`, 'r')]));
     if (d.team.length) job.push(tr([el('td', {}, [pic('hard-hat'), 'Team']), td(d.team.map((x) => x.name + (x.op ? ' (operator)' : '')).join(', ')), td(`${d.team.length} present`, 'r')]));
     if (d.water) job.push(tr([td('Water'), td(`${d.water} inch`), td('', 'r')]));
     if (d.note) job.push(tr([td('Note'), el('td', { colspan: '2', text: d.note })]));
@@ -213,10 +215,10 @@ export function monthPaper(app, d, rigId) {
         tr([td(`Diesel (${c.perHr} L/hr)`), td(c.litres ? `≈ ${ft(c.litres)} L${c.amount ? ` · ₹${ft(c.amount)}` : ''}` : '—', 'r')]),
         ...c.alerts.map((a) => tr([el('td', { colspan: '2', class: 'wr-warn', text: a })]))
     ];
-    // Bits and hammers each in their own table (owner, 25 Dec 2026).
+    // Bits, hammers and the OB hammer each in their own table (owner, 25 and 30 Dec 2026).
     const tools = (kind) => { const l = d.tools.filter((x) => x.kind === kind); return l.length
-        ? l.map((x) => tr([el('td', {}, [pic(kind === 'bit' ? 'drill' : 'hammer'), x.name]), td(`${ft(x.monthFt)} ft`, 'r'), td(x.warn || x.state, x.warn ? 'wr-warn' : '')]))
-        : [tr([el('td', { colspan: '3', class: 'wr-mut', text: `No ${kind} in work details this month` })])]; };
+        ? l.map((x) => tr([el('td', {}, [pic(KINDS[kind].art), x.name]), td(`${ft(x.monthFt)} ft`, 'r'), td(x.warn || x.state, x.warn ? 'wr-warn' : '')]))
+        : [tr([el('td', { colspan: '3', class: 'wr-mut', text: `No ${KINDS[kind].one} in work details this month` })])]; };
 
     return el('div', { class: 'wr-paper is-month' }, [
         head(app, rigId, [monthTitle(d.month), `1 – ${last} ${monthTitle(d.month).split(' ')[0].slice(0, 3)} ${y}`]),
@@ -232,7 +234,7 @@ export function monthPaper(app, d, rigId) {
         el('table', { class: 'wr-rows' }, rows),
         t.missing ? el('p', { class: 'wr-mut wr-small', text: `${t.missing} bill${t.missing === 1 ? '' : 's'} without work details: hours and operator are blank.` }) : null,
         el('div', { class: 'wr-two' }, [el('div', {}, [sec(2, 'Pipes used'), el('table', {}, pipes)]), el('div', {}, [sec(3, 'Operators'), el('table', {}, ops)])]),
-        el('div', { class: 'wr-two' }, [el('div', {}, [sec(4, 'Compressor & diesel'), el('table', {}, comp)]), el('div', {}, [sec(5, 'Bits'), el('table', {}, tools('bit')), sec(6, 'Hammers'), el('table', {}, tools('hammer'))])]),
+        el('div', { class: 'wr-two' }, [el('div', {}, [sec(4, 'Compressor & diesel'), el('table', {}, comp)]), el('div', {}, [sec(5, 'Bits'), el('table', {}, tools('bit')), sec(6, 'Hammers'), el('table', {}, tools('hammer')), ...(d.tools.some((x) => x.kind === 'ob') ? [sec(7, 'OB hammers'), el('table', {}, tools('ob'))] : [])])]),
         foot('Made with DrillRig · Not for customers')
     ]);
 }

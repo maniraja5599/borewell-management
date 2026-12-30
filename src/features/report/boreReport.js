@@ -12,8 +12,9 @@
 import { boreCount, savedBores } from '../../core/bores.js';
 import { isHired } from '../../core/hired.js';
 import { isInvoice, billDay, totalOf, dueOf, paidOf } from './reportMath.js';
-import { boreSpeed, newDrillFeet, toolUsage, lastMm, operatorStats } from '../work/workMath.js';
-import { feetBefore } from '../tools/toolLife.js';
+import { boreSegments, boreSpeed, newDrillFeet, toolUsage, lastMm, operatorStats } from '../work/workMath.js';
+import { feetBefore, hammerMax } from '../tools/toolLife.js';
+import { TOOL_KINDS, kindOf, shortName } from '../tools/toolsMath.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -24,13 +25,6 @@ const nameOf = (list, id) => (list || []).find((x) => x && x.id === id) || null;
 
 /** Whole pipes in a length (20 ft each unless the owner changed it); one decimal when not whole. */
 export const pipesIn = (ft, pipeFt = 20) => (ft > 0 && pipeFt > 0 ? r1(ft / pipeFt) : 0);
-
-/** Short tool name for a paper: bit = its ID; hammer = size + brand (+ No.). */
-export function toolShort(t) {
-    if (!t) return '';
-    if (t.tool === 'bit') return String(t.code || '').trim() || `${t.size || '6.5'}″ bit`;
-    return [`${t.size || '6.5'}″`, String(t.brand || '').trim() || 'Hammer', t.code ? `No. ${t.code}` : ''].filter(Boolean).join(' ');
-}
 
 /** The bill's money lines, as on the bill itself (same order as the saved bill paper). */
 export function billLines(snap, { c1 = '7″ casing pipe', c2 = '10″ casing pipe', c7Name = null, extraLabel = null } = {}) {
@@ -85,6 +79,7 @@ export function boreOf(snap) {
  * One bore. ctx:
  *   workers, tools           lists (removed people / tools show as "(removed)")
  *   usage                    toolUsage of all bills (a tool's life)
+ *   feet                     toolFeet of all tools: a tool's whole life, the same number as on its own page
  *   limits                   toolsMath.toolLimits(brand)
  *   avg                      the rig's usual ft/hr (workMath.avgSpeed) or null
  *   dieselPerHr              litres per hour of the rig's compressor
@@ -109,35 +104,29 @@ export function boreReportData(bill, ctx = {}) {
     const paid = Math.round(paidOf(bill));
     const due = dueOf(bill);
 
-    // Job: bits in order, hammers, the OB hammer when there was one.
-    const bits = (w?.bits || []).filter((b) => b && b.toolId).map((b, i, all) => {
+    // Job: bits in order, hammers, the OB hammer when there was one (the casing pipe feet are its own, workMath.js).
+    const segs = boreSegments(bill);
+    const lifeFeet = (id) => Math.round(ctx.feet?.[id]?.feet ?? usage[id]?.feet ?? 0);
+    const bits = segs.filter((b) => b.kind === 'bit').map((b) => {
         const t = nameOf(tools, b.toolId);
-        const from = i === 0 ? (bore.repair ? bore.oldDepth : num(w.obFeet)) : num(b.atFt);
-        const to = all[i + 1] ? num(all[i + 1].atFt) : bore.depth;
         const now = t ? lastMm(t, usage) : null;
         return {
-            name: t ? toolShort(t) : 'Bit (removed)',
+            name: t ? shortName(t) : 'Bit (removed)',
             mm: b.mm ?? null,
-            from, ft: Math.max(0, Math.round(to - from)),
-            lifeFt: usage[b.toolId]?.feet || 0,
+            from: b.from, ft: Math.round(b.ft),
+            lifeFt: lifeFeet(b.toolId),
             warn: b.mm !== null && b.mm !== undefined && b.mm <= limits.bitWarnMm ? `${b.mm} mm · at your warning size (${limits.bitWarnMm} mm)` : null,
             nowMm: now
         };
     });
-    const hammerIds = [w?.hammerId, w?.hammer2Id].filter(Boolean);
-    const hammers = hammerIds.map((id, i) => {
-        const t = nameOf(tools, id);
-        const max = t ? (limits.hammerWarnFt?.[t.size || '6.5'] || limits.hammerWarnFt?.['6.5'] || 10000) : 10000;
-        const life = usage[id]?.feet || 0;
-        const start = bore.repair ? bore.oldDepth : num(w?.obFeet);
-        const change = w?.hammer2Id && num(w.hammerChangeFt) > start ? num(w.hammerChangeFt) : bore.depth;
-        const ft = i === 0 ? change - start : bore.depth - change;
-        return { name: t ? toolShort(t) : 'Hammer (removed)', ft: Math.max(0, Math.round(ft)), lifeFt: life, max, warn: life >= max ? `${life.toLocaleString('en-IN')} ft · past ${max.toLocaleString('en-IN')} ft` : null };
+    const hammers = segs.filter((x) => x.kind === 'hammer').map((x) => {
+        const t = nameOf(tools, x.toolId);
+        const max = hammerMax(t, limits) || 10000;
+        const life = lifeFeet(x.toolId);
+        // a name without a brand is the word itself: not "OB hammer OB hammer" on the paper
+        const name = !t ? '(removed)' : t.brand || t.code ? shortName(t) : '';
+        return { ob: x.ob === true, name, ft: Math.round(x.ft), lifeFt: life, max, warn: life >= max ? `${life.toLocaleString('en-IN')} ft · past ${max.toLocaleString('en-IN')} ft` : null };
     });
-    if (w?.obHammerId && num(w.obFeet) > 0 && !bore.repair) {
-        const t = nameOf(tools, w.obHammerId);
-        hammers.unshift({ name: `${t ? toolShort(t) : 'Hammer'} (casing)`, ft: Math.round(num(w.obFeet)), lifeFt: usage[w.obHammerId]?.feet || 0, max: 0, warn: null });
-    }
     const team = [w?.operatorId, w?.operator2Id, ...(w?.helperIds || [])].filter(Boolean)
         .filter((id, i, a) => a.indexOf(id) === i)
         .map((id) => { const p = nameOf(workers, id); return { name: p ? String(p.name || '').trim() || 'Worker' : '(removed)', op: id === w.operatorId || id === w.operator2Id }; });
@@ -145,7 +134,7 @@ export function boreReportData(bill, ctx = {}) {
     const attention = [];
     for (const a of ctx.compAlerts || []) attention.push(`Compressor · ${a.text}`);
     for (const b of bits) if (b.warn) attention.push(`Bit ${b.name} · ${b.warn}`);
-    for (const h of hammers) if (h.warn) attention.push(`Hammer ${h.name} · ${h.warn}`);
+    for (const h of hammers) if (h.warn) attention.push(`${hammerWord(h)} · ${h.warn}`);
     if (due > 0) attention.push(`Balance ₹${due.toLocaleString('en-IN')} to collect · ${bill.custName || 'Customer'}`);
 
     const bl = billLines(s, names);
@@ -234,7 +223,7 @@ export function monthReportData(bills, month, ctx = {}) {
     const life = ctx.usage || toolUsage(bills);
     const used = Object.entries(inMonth).map(([id, u]) => {
         const tool = nameOf(tools, id);
-        const lifeFt = (life[id]?.feet || u.feet) + feetBefore(tool);
+        const lifeFt = Math.round(ctx.feet?.[id]?.feet ?? (life[id]?.feet || u.feet) + feetBefore(tool));
         let warn = null;
         let state = '';
         if (tool?.tool === 'bit') {
@@ -242,12 +231,12 @@ export function monthReportData(bills, month, ctx = {}) {
             state = mm !== null ? `${mm} mm now` : '';
             if (mm !== null && mm <= limits.bitWarnMm) warn = `at ${limits.bitWarnMm} mm`;
         } else if (tool) {
-            const max = limits.hammerWarnFt?.[tool.size || '6.5'] || limits.hammerWarnFt?.['6.5'] || 10000;
+            const max = hammerMax(tool, limits) || 10000;
             state = `${lifeFt.toLocaleString('en-IN')} / ${max.toLocaleString('en-IN')} ft`;
             if (lifeFt >= max) warn = `past ${max.toLocaleString('en-IN')} ft`;
         }
-        return { id, kind: tool?.tool || 'bit', name: tool ? toolShort(tool) : 'Removed tool', monthFt: u.feet, bores: u.bores, lifeFt, state, warn };
-    }).sort((a, b) => (a.kind === b.kind ? b.monthFt - a.monthFt : a.kind === 'bit' ? -1 : 1));
+        return { id, kind: tool ? kindOf(tool) : 'bit', name: tool ? shortName(tool) : 'Removed tool', monthFt: u.feet, bores: u.bores, lifeFt, state, warn };
+    }).sort((a, b) => TOOL_KINDS.indexOf(a.kind) - TOOL_KINDS.indexOf(b.kind) || b.monthFt - a.monthFt);
 
     const names = ctx.names || {};
     const pipes = [];
@@ -273,6 +262,9 @@ export function monthReportData(bills, month, ctx = {}) {
     };
 }
 
+/** "Hammer Mission", "OB hammer Mission No. 2" of a bore report. */
+export const hammerWord = (h) => `${h.ob ? 'OB hammer' : 'Hammer'}${h.name ? ` ${h.name}` : ''}`;
+
 /** "December 2026" for 'YYYY-MM'. */
 export function monthTitle(month) {
     const [y, m] = String(month).split('-').map(Number);
@@ -296,7 +288,7 @@ export function boreWhatsApp(d, { company = '', inr = (v) => `₹${Math.round(v)
     if (d.hours !== null) lines.push(`• Hour meter ${n1(d.meter?.start ?? d.meter?.end)} → ${n1(d.meter?.end)} · *${n1(d.hours)} hrs* · ${d.perHr} ft/hr`);
     if (d.diesel) lines.push(`• Diesel ≈ ${d.diesel.litres} L (${d.diesel.perHr} L/hr)${d.diesel.amount ? ` · ≈ ₹${d.diesel.amount.toLocaleString('en-IN')}` : ''}`);
     for (const b of d.bits) lines.push(`• Bit ${b.name}${b.mm ? ` · ${b.mm} mm` : ''} · ${b.ft} ft`);
-    for (const h of d.hammers) lines.push(`• Hammer ${h.name} · ${h.ft} ft`);
+    for (const h of d.hammers) lines.push(`• ${hammerWord(h)} · ${h.ft} ft`);
     if (d.team.length) lines.push(`• Team: ${d.team.map((x) => x.name + (x.op ? ' (operator)' : '')).join(', ')}`);
     if (d.note) lines.push(`• Note: ${d.note}`);
     if (d.attention.length) { lines.push('', '⚠️ *Needs attention*'); for (const a of d.attention) lines.push(`• ${a}`); }

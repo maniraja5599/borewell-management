@@ -8,6 +8,7 @@ import { el, btn, openSheet } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
 import { dayLabel } from './rigPlan.js';
 import { canAddRig } from './addRig.js';
+import { KINDS, TOOL_KINDS, isKind } from '../tools/toolsMath.js';
 
 const OFFLINE = 'No internet. Try again when the phone has signal.';
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -32,7 +33,7 @@ export function stillOnRig(rigId) {
     const tools = of(STORAGE_KEYS.tools).filter((t) => !['finished', 'sold'].includes(t.status || 'active'));
     const count = (n, one, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : '');
     return [
-        count(tools.filter((t) => t.tool === 'bit').length, 'bit'), count(tools.filter((t) => t.tool === 'hammer').length, 'hammer'),
+        ...TOOL_KINDS.map((k) => count(tools.filter((t) => isKind(t, k)).length, KINDS[k].one, KINDS[k].many)),
         count(of(STORAGE_KEYS.workers).filter((w) => w.status !== 'left').length, 'staff', 'staff')
     ].filter(Boolean).join(', ');
 }

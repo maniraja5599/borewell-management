@@ -225,7 +225,7 @@ export class ExtraItemsMixin {
                     <span class="ei-qbox"><button type="button" class="ei-minus" data-id="${this.escapeHtml(row.id)}" aria-label="One less">−</button><input type="number" maxlength="5" class="ei-qty" data-field="qty" value="${val(row.qty)}" placeholder="Qty" min="0" step="any" inputmode="decimal" aria-label="Quantity"><button type="button" class="ei-plus" data-id="${this.escapeHtml(row.id)}" aria-label="One more">+</button></span>
                     <select class="ei-unit" data-field="unit" aria-label="Unit">${unitOpts}</select>
                     <span class="ei-x" aria-hidden="true">×</span>
-                    <span class="ei-rate-box"><span aria-hidden="true">₹</span><input type="number" maxlength="7" class="ei-rate" data-field="rate" value="${val(row.rate)}" placeholder="Rate" min="0" step="any" inputmode="decimal" aria-label="Rate"></span>
+                    <span class="ei-rate-box"><span aria-hidden="true">₹</span><input type="number" maxlength="7" data-money="1" class="ei-rate" data-field="rate" value="${val(row.rate)}" placeholder="Rate" min="0" step="any" inputmode="decimal" aria-label="Rate"></span>
                 </div>
             </div>`;
     }

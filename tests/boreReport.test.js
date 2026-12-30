@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boreReportData, monthReportData, billLines, billPipes, pipesIn, monthBills, monthTitle, addMonth, boreWhatsApp, monthWhatsApp } from '../src/features/report/boreReport.js';
+import { hammerWord, boreReportData, monthReportData, billLines, billPipes, pipesIn, monthBills, monthTitle, addMonth, boreWhatsApp, monthWhatsApp } from '../src/features/report/boreReport.js';
 
 const snap = (x = {}) => ({
     docType: 'INVOICE', drillingType: 'new', boreDia: '6.5"', totalDepth: 400,
@@ -31,8 +31,8 @@ describe('work report · one bore', () => {
         expect(d.hours).toBe(6.5);
         expect(d.perHr).toBe(62);
         expect(d.diesel).toEqual({ perHr: 62, litres: 403, amount: null });
-        expect(d.bits[0]).toMatchObject({ name: 'KB-1023', mm: 161.5, ft: 400 });
-        expect(d.hammers[0]).toMatchObject({ name: '6.5″ Mission No. 7', ft: 400 });
+        expect(d.bits[0]).toMatchObject({ name: 'KB-1023', mm: 161.5, from: 40, ft: 360 }); // below the 40 ft casing
+        expect(d.hammers[0]).toMatchObject({ ob: false, name: 'Mission No. 7', ft: 360 });
         expect(d.team).toEqual([{ name: 'Kumar', op: true }, { name: 'Ravi', op: false }]);
         expect(d.attention).toEqual(['Compressor · Oil + oil filter in 48 hrs', 'Balance ₹36,400 to collect · Murugan']);
     });
@@ -57,7 +57,7 @@ describe('work report · one bore', () => {
         const d = boreReportData(bill({ agent: { name: 'Raju' }, work: work({ operatorId: 'gone', hammerId: 'gone2' }) }), { workers, tools, limits });
         expect(d.booked).toBe('Raju');
         expect(d.team[0]).toEqual({ name: '(removed)', op: true });
-        expect(d.hammers[0].name).toBe('Hammer (removed)');
+        expect(hammerWord(d.hammers[0])).toBe('Hammer (removed)');
     });
     it('bill lines keep discount, GST and payment discount; 7″ "drilling only" has no pipe', () => {
         const { less } = billLines(snap({ discountAmount: 1000, gstEnabled: true, gstPercentage: 18, gstAmount: 500, paymentDiscount: 400 }));
@@ -100,7 +100,7 @@ describe('work report · month', () => {
         expect(d.pipes).toEqual([{ label: '7″ casing', ft: 140, pipes: 7, amount: 53200 }, { label: '10″ pipe', ft: 40, pipes: 2, amount: 26000 }]);
         expect(d.operators).toEqual([{ name: 'Selvam', bores: 1, feet: 450, perHr: 45, days: 1 }, { name: 'Kumar', bores: 1, feet: 400, perHr: 62, days: 1 }]);
         expect(d.compressor).toMatchObject({ from: 1235, to: 1251.5, hours: 16.5, perBore: 8.3, litres: 1023 });
-        expect(d.tools.map((t) => [t.kind, t.name, t.monthFt])).toEqual([['bit', 'KB-1023', 850], ['hammer', '6.5″ Mission No. 7', 850]]);
+        expect(d.tools.map((t) => [t.kind, t.name, t.monthFt])).toEqual([['bit', 'KB-1023', 750], ['hammer', 'Mission No. 7', 750]]);
         const txt = monthWhatsApp(d, { company: 'SM', rigName: 'Rig 1' });
         expect(txt).toContain('December 2026');
         expect(txt).toContain('To collect: *₹1,02,800*');

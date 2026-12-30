@@ -5,12 +5,21 @@
 import { todayYmd } from '../workers/workersMath.js';
 import { logMove } from '../../cloud/moved.js';
 
-// 6.5″ = main bore; 9″ OB = over-size hammer for the 7″ casing section.
-// Bits: 6.5″ only for now (the owner does not track OB bits: they do not measure them).
-export const TOOL_SIZES = [
-    { key: '6.5', label: '6.5″' },
-    { key: '9', label: '9″ OB' }
-];
+// Three things, each on its own (owner, 30 Dec 2026): the bit, the hammer that drills the bore, and the OB hammer that drills
+// the casing pipe feet. On the record both hammers are tool 'hammer': size '6.5' = the hammer, size '9' = the OB hammer.
+// Bits: 6.5″ only (the owner does not track OB bits: they do not measure them).
+export const KINDS = {
+    bit: { one: 'bit', many: 'bits', name: 'Bit', page: 'Bits', art: 'drill', tool: 'bit', size: '6.5' },
+    hammer: { one: 'hammer', many: 'hammers', name: 'Hammer', page: 'Hammers', art: 'hammer', tool: 'hammer', size: '6.5' },
+    ob: { one: 'OB hammer', many: 'OB hammers', name: 'OB hammer', page: 'OB hammers', art: 'ob-hammer', tool: 'hammer', size: '9' }
+};
+export const TOOL_KINDS = Object.keys(KINDS);
+export const kindOf = (t) => (t?.tool === 'bit' ? 'bit' : t?.size === '9' ? 'ob' : 'hammer');
+export const isKind = (t, kind) => Boolean(t) && (t.tool === 'bit' || t.tool === 'hammer') && kindOf(t) === kind;
+export const artOf = (t) => KINDS[kindOf(t)].art;
+/** "a bit", "an OB hammer". */
+export const aKind = (kind) => `${kind === 'ob' ? 'an' : 'a'} ${KINDS[kind].one}`;
+const SIZES = ['6.5', '9'];
 export const NEW_BIT_MM = { '6.5': 165 };
 // Owner 19 Dec 2026: a bit's problem when it goes back to the dealer.
 export const BIT_PROBLEMS = ['Crack', 'Button crack', 'Damage', 'Bottom cut', 'Other'];
@@ -41,7 +50,8 @@ export const STATUS = { active: 'In use', godown: 'In godown', dealer: 'At deale
 /** Not in use now but still ours (counts no feet from the day it left). */
 export const PAUSED = ['godown', 'dealer', 'office'];
 
-export const sizeLabel = (size = '6.5') => (TOOL_SIZES.find((s) => s.key === (size || '6.5')) || { label: `${size}″` }).label;
+/** A bit's size. */
+export const sizeLabel = (size = '6.5') => `${size || '6.5'}″`;
 const ymdOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 const money = (v) => {
     if (v === '' || v === null || v === undefined) return null;
@@ -55,17 +65,28 @@ export function shortDate(ymd) {
     return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`;
 }
 
-/** Bit: its ID. Hammer: size + brand + date first used (or bought), e.g. "6.5″ Mission · from 12 Nov 2026". */
-export function toolName(t) {
+/** Under its own heading or picture: a bit = its ID, a hammer = brand (+ number), e.g. "Mission No. 7". */
+export function shortName(t) {
     if (!t) return '';
     if (t.tool === 'bit') return String(t.code || '').trim() || `${sizeLabel(t.size)} bit`;
+    return [String(t.brand || '').trim(), t.code ? `No. ${t.code}` : ''].filter(Boolean).join(' ') || KINDS[kindOf(t)].name;
+}
+/** Said on its own: "KB-1023", "Hammer Mission No. 7", "OB hammer Mission". */
+export function chipName(t) {
+    const s = shortName(t);
+    return !t || t.tool === 'bit' || s === KINDS[kindOf(t)].name ? s : `${KINDS[kindOf(t)].name} ${s}`;
+}
+/** Bit: its ID. Hammer: with the date first used (or bought), e.g. "OB hammer Mission · from 12 Nov 2026". */
+export function toolName(t) {
+    if (!t) return '';
+    if (t.tool === 'bit') return shortName(t);
     const when = shortDate(t.firstUsedOn || t.purchasedOn);
-    return `${sizeLabel(t.size)} ${String(t.brand || '').trim() || 'hammer'}${when ? ` · from ${when}` : ''}`;
+    return `${KINDS[kindOf(t)].name}${String(t.brand || '').trim() ? ` ${String(t.brand).trim()}` : ''}${when ? ` · from ${when}` : ''}`;
 }
 
 /** One line under the name. */
 export function toolLine(t) {
-    const parts = [t.tool === 'bit' ? `${sizeLabel(t.size)} bit` : 'Hammer'];
+    const parts = [t.tool === 'bit' ? `${sizeLabel(t.size)} bit` : KINDS[kindOf(t)].name];
     if (t.tool === 'bit' && t.brand) parts.push(t.brand);
     if (t.tool === 'bit' && Number(t.newMm) > 0) parts.push(`new ${t.newMm} mm`);
     if (t.tool === 'hammer' && t.code) parts.push(`No. ${t.code}`);
@@ -78,13 +99,13 @@ export function toolLine(t) {
 /** Check and build a purchase from the form. Returns { tool } or { error }. */
 export function makeTool(input, { existing = null, tools = [], now = new Date() } = {}) {
     const tool = input?.tool === 'hammer' ? 'hammer' : 'bit';
-    const size = tool === 'bit' ? '6.5' : (TOOL_SIZES.some((s) => s.key === input?.size) ? input.size : '6.5');
+    const size = tool === 'bit' ? '6.5' : (SIZES.includes(input?.size) ? input.size : '6.5');
     const brand = String(input?.brand || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     const code = String(input?.code || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 40);
     // Who it was bought from (distributor). Kept as typed; old tools have none.
     const from = input?.from === undefined ? String(existing?.from || '') : String(input.from || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     if (tool === 'bit' && !code) return { error: 'Enter the bit’s ID (letters and numbers on the bit).' };
-    if (tool === 'hammer' && !brand) return { error: 'Enter the hammer’s brand.' };
+    if (tool === 'hammer' && !brand) return { error: `Enter the ${size === '9' ? 'OB hammer' : 'hammer'}’s brand.` };
     if (code && tools.some((t) => t.id !== existing?.id && t.tool === tool && String(t.code || '').toUpperCase() === code && t.status !== 'sold')) {
         return { error: `${code} is already in your list.` };
     }
@@ -229,10 +250,11 @@ export function refundsIn(tools, month, rigId = null) {
 /** Counts and money for one rig (or all when rigId is null). */
 export function toolSummary(tools, { rigId = null, month = todayYmd().slice(0, 7) } = {}) {
     const list = (tools || []).filter((t) => t && (!rigId || t.rigId === rigId));
-    const count = (status, kind) => list.filter((t) => t.status === status && t.tool === kind).length;
+    const count = (status, kind) => list.filter((t) => t.status === status && isKind(t, kind)).length;
     return {
         bitsInUse: count('active', 'bit'),
         hammersInUse: count('active', 'hammer'),
+        obInUse: count('active', 'ob'),
         finished: list.filter((t) => t.status === 'finished').length,
         godown: list.filter((t) => t.status === 'godown').length,
         dealer: list.filter((t) => t.status === 'dealer').length,
@@ -243,13 +265,13 @@ export function toolSummary(tools, { rigId = null, month = todayYmd().slice(0, 7
     };
 }
 
-/** Brands typed before, most used first (for suggestions). */
+/** Brands typed before, most used first (for suggestions). An OB hammer: its own brands first, then the hammers' (the same makers). */
 export function knownBrands(tools, kind = null) {
     const n = new Map();
     for (const t of tools || []) {
         const b = String(t?.brand || '').trim();
-        if (!b || (kind && t.tool !== kind)) continue;
-        n.set(b, (n.get(b) || 0) + 1);
+        if (!b || (kind && t.tool !== KINDS[kind].tool) || (kind === 'hammer' && t.size === '9')) continue;
+        n.set(b, (n.get(b) || 0) + (kind === 'ob' && t.size === '9' ? 1000 : 1));
     }
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([b]) => b);
 }

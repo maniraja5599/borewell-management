@@ -20,6 +20,7 @@ import { shortDate } from '../tools/toolsMath.js';
 import { dieselEditor } from '../stock/dieselForm.js';
 import { openStaffMoneyPick } from '../workers/staffMoneyPick.js';
 import { askTwice, entryTitle, inr, makeEntry, twiceText } from './cashMath.js';
+import { moneyWords } from '../../ui/moneyBox.js';
 import { dieselPart, runNumber } from './expenseDiesel.js';
 import { sameAsBefore, topNames } from './expenseNames.js';
 import { cashChanged, expensePlaces, loadLearned, LOCAL, me, namePic, readCash, readNames, rigIdOf, saveCash, starters, upsertCash } from './expenseStore.js';
@@ -62,8 +63,9 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
     // Built once; a key press changes only the number and the words beside it.
     const lineEl = el('div', { class: 'ex-line-top', role: 'status' });
     const hint = el('small');
+    const inWords = el('em', { 'aria-live': 'polite' }); // "Eighty-five thousand rupees" (30 Dec 2026)
     const amt = el('strong');
-    const sum = el('span', { class: 'ex-sum', onclick: () => dz.focus('amt'), onkeydown: (e) => { if (dz.on && e.key === ' ') { dz.focus('amt'); e.preventDefault(); } } }, [hint, amt]);
+    const sum = el('span', { class: 'ex-sum', onclick: () => dz.focus('amt'), onkeydown: (e) => { if (dz.on && e.key === ' ') { dz.focus('amt'); e.preventDefault(); } } }, [el('span', { class: 'ex-say' }, [inWords, hint]), amt]);
     const dz = dieselPart(app, {
         rigId: () => rigIdOf(place), amount, typed: () => typedAmt,
         setAmount: (n) => { const from = amount(); digits = String(n); paint.n = n; if (from !== n) runNumber(amt, sum, from, n, inr); },
@@ -97,6 +99,7 @@ export function openExpenseAdd(app, { place: startPlace = null, day = null, star
         const n = amount();
         if (paint.n !== n || !dz.on) amt.textContent = inr(n); // not while it runs to its new number
         paint.n = n;
+        inWords.textContent = moneyWords(n);
         amt.className = `ex-amt${n ? '' : ' is-empty'}`;
         sheetEl.classList.toggle('is-diesel', dz.on);
         sheetEl.classList.toggle('has-note', Boolean(noteIn.value));

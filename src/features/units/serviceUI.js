@@ -235,7 +235,7 @@ export function openServiceDone(app, { vehicleId, key }) {
         return el('label', { class: 'tt-chip' }, [c, el('span', { text: o })]);
     }));
     const note = input('svNote', { type: 'text', maxlength: '120', placeholder: 'Optional (mechanic, parts …)' });
-    const amount = input('svAmt', { type: 'text', inputmode: 'decimal', placeholder: 'Optional', maxlength: '9' });
+    const amount = input('svAmt', { 'data-money': '1', type: 'text', inputmode: 'decimal', placeholder: 'Optional', maxlength: '9' });
     let paidBy = 'cash';
     const tick = el('input', { type: 'checkbox', id: 'svExp', checked: true });
     const expBox = canExpense() ? el('div', { class: 'tt-block pp-exp' }, [

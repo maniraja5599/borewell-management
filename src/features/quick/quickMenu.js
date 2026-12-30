@@ -13,6 +13,7 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d, has3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { openTools } from '../tools/toolsUI.js';
+import { KINDS, TOOL_KINDS } from '../tools/toolsMath.js';
 import { isAgent } from '../hire/hireStore.js';
 import { canSeeHome } from '../home/homePage.js';
 import { canRefer } from '../team/referPage.js';
@@ -50,7 +51,7 @@ export function initQuickMenu(app) {
         const list = (app.menuPages?.() || []).map((p) => ({ name: p.title, ic: p.ic, open: p.open }));
         if (FEATURES.pipeStock && can('stock') && !isAgent(app)) { // an agent has no bits and hammers
             const at = list.findIndex((p) => p.name === 'Stock');
-            list.splice(at < 0 ? list.length : at + 1, 0, ...[['Bits', 'drill', 'bit'], ['Hammers', 'hammer', 'hammer']].map(([name, ic, kind]) => ({ name, ic, open: () => { noteOpen(name); openTools(app, { kind }); } })));
+            list.splice(at < 0 ? list.length : at + 1, 0, ...TOOL_KINDS.map((kind) => ({ name: KINDS[kind].page, ic: KINDS[kind].art, open: () => { noteOpen(KINDS[kind].page); openTools(app, { kind }); } })));
         }
         return list;
     };

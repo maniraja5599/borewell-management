@@ -5,6 +5,7 @@
 import { el, btn, input, openSheet } from './sheet.js';
 import { paintIcons } from './icon.js';
 import { fastBtn } from './fastBtn.js';
+import { moneyWords } from './moneyBox.js';
 import { todayYmd } from '../features/workers/workersMath.js';
 import { shortDate } from '../features/tools/toolsMath.js';
 
@@ -51,11 +52,13 @@ export function openAmountPad({ title, sub = '', ic = 'wallet', saveText = 'Save
     }
     // Built once: a key press changes only the number and the Save button (owner, 23 Dec 2026: typing must be fast).
     const amtEl = el('strong');
+    const wordsEl = el('small', { class: 'mb-words', 'aria-live': 'polite' }); // "Fifty lakh rupees" (30 Dec 2026)
     const saveEl = btn(saveText, { kind: 'pri', ic: 'check', cls: 'ap-save', onclick: () => save() });
     const keysEl = keypad(press);
     function paintAmount() {
         amtEl.className = `ap-amt${digits ? '' : ' is-empty'}`;
         amtEl.textContent = inr(amount());
+        wordsEl.textContent = moneyWords(digits);
         saveEl.lastElementChild.textContent = `${saveText} ${inr(amount())}`;
         saveEl.disabled = !amount();
     }
@@ -64,7 +67,7 @@ export function openAmountPad({ title, sub = '', ic = 'wallet', saveText = 'Save
         const chip = (text, on, onclick, extra = {}) => el('button', { type: 'button', class: `ap-chip${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text, onclick, ...extra });
         const dateText = dateIn.value === today ? 'Today' : shortDate(dateIn.value);
         sheet.body.replaceChildren(...[
-            el('div', { class: 'ap-show' }, [el('small', { text: 'How much?' }), amtEl]),
+            el('div', { class: 'ap-show' }, [el('small', { text: 'How much?' }), amtEl, wordsEl]),
             el('div', { class: 'ap-row' }, [
                 el('label', { class: 'ap-chip ap-date' }, [el('span', { text: `${dateText} ▾` }), dateIn]),
                 chip(noteOpen ? 'Note' : '+ Note', noteOpen, () => { noteOpen = !noteOpen; render(); if (noteOpen) noteIn.focus(); })

@@ -1,5 +1,6 @@
 // Feet of a bit or hammer put right by hand (owner, 29 Dec 2026): it ran before the app, or on another rig.
-// Kept on the tool: tool.feetFix = [{ id, day, at, ft (+ or −), was, now, why, note, by }]. toolLife.js adds them.
+// Kept on the tool: tool.feetFix = [{ id, day, at, ft (+ or −), was, now, below, why, note, by }]. toolLife.js adds them.
+// below: typed when the casing pipe feet were already taken off (30 Dec 2026).
 import { adjustedBy, openAdjust } from '../../ui/adjust.js';
 import { WHY } from '../../ui/adjustMath.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -8,7 +9,7 @@ const change = (tool, feetFix, now) => ({ ...tool, feetFix, updatedAt: now.toISO
 const list = (tool) => (Array.isArray(tool?.feetFix) ? tool.feetFix : []);
 
 export function addFeetFix(tool, { was, real, why, note = '', by = null, day }, now = new Date()) {
-    const fix = { id: `ff${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, day: day || todayYmd(now), at: now.toISOString(), ft: Math.round(real - was), was: Math.round(was), now: Math.round(real), why, ...(note ? { note } : {}), ...(by ? { by } : {}) };
+    const fix = { id: `ff${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, day: day || todayYmd(now), at: now.toISOString(), ft: Math.round(real - was), was: Math.round(was), now: Math.round(real), below: true, why, ...(note ? { note } : {}), ...(by ? { by } : {}) };
     return { tool: change(tool, [...list(tool), fix].slice(-20), now), id: fix.id };
 }
 export const dropFeetFix = (tool, id, now = new Date()) => change(tool, list(tool).filter((x) => x.id !== id), now);

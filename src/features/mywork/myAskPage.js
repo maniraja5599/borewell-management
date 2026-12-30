@@ -8,6 +8,8 @@ import { liveFace } from '../ask/chittu.js';
 import { langOf } from '../ask/askMath.js';
 import { MORE_LANGS, needSay, phoneLangs } from '../ask/askMore.js';
 import { makeStage, pic, wait } from '../ask/askStage.js';
+import { busyAct } from '../ask/acts.js';
+import { countAsk } from '../ask/askCount.js';
 import { MINE, askMine, learnMine, nextMine, offersMine } from './myAsk.js';
 
 let model = null;
@@ -21,7 +23,7 @@ export function openMyAsk({ get, go }) {
     const hour = new Date().getHours();
     const sheet = openSheet({ title: 'Chittu', sub: first.family ? `The days and salary of ${first.name}` : 'Your days, salary and advance', ic: 'search', onClose: () => { run++; stage.stop(); const f = after; after = null; f?.(); } });
     const ideas = offersMine(first.data); phoneLangs().forEach(needMine);
-    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q), clear: (q) => { try { const { data, today, family, staleDay } = get(); return Boolean(MINE[askMine(data, q, today, { last, family, staleDay }).u.id]); } catch { return false; } } });
+    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q, spoken) => ask(q, '', spoken), clear: (q) => { try { const { data, today, family, staleDay } = get(); return Boolean(MINE[askMine(data, q, today, { last, family, staleDay }).u.id]); } catch { return false; } } });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     root.querySelector('.tt-tile.is-head')?.replaceWith(el('span', { class: 'ask-headface', 'aria-hidden': 'true' }, [liveFace()]));
     box.addEventListener('input', () => { hints.hidden = true; });
@@ -46,7 +48,7 @@ export function openMyAsk({ get, go }) {
         ].filter(Boolean));
     }
 
-    async function ask(q, id = '') {
+    async function ask(q, id = '', spoken = false) {
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
@@ -55,13 +57,14 @@ export function openMyAsk({ get, go }) {
         await Promise.all([wait(420), Promise.race([needMine(langOf(q, last?.lang)), wait(4000)])]); if (mine !== run) return; // the sentences of a new language come once
         const { data, today, family, staleDay } = get();
         let r;
-        try { r = askMine(data, q, today, { last, id, family, staleDay }); } catch (e) { noteError(e, 'my work ask'); r = { u: { id: '' }, a: { id: '', head: 'Sorry, I could not add this up. We have been told.', sub: '', rows: [], note: '', mood: 'sorry' } }; }
-        b.mood('think'); dots.firstChild.textContent = /^(days|leave|holiday|unmarked|day|compare)$/.test(r.u.id) ? 'Counting the days' : /^(balance|salary|given|lastmoney|rate)$/.test(r.u.id) ? 'Adding the salary' : 'Thinking';
+        try { r = askMine(data, q, today, { last, id, family, staleDay }); } catch (e) { noteError(e, 'my work ask'); r = { u: { id: '' }, a: { id: '', head: 'Sorry, I could not add this up. We have been told.', sub: '', rows: [], note: '', mood: 'sorry', failed: true } }; }
+        b.mood(busyAct(r.u.id)); dots.firstChild.textContent = /^(days|leave|holiday|unmarked|day|compare)$/.test(r.u.id) ? 'Counting the days' : /^(balance|salary|given|lastmoney|rate)$/.test(r.u.id) ? 'Adding the salary' : 'Thinking';
         await wait(1000); if (mine !== run) return;
         dots.remove(); log.append(card(r.a)); paintIcons(); down();
+        countAsk({ topic: r.u.id && `my${r.u.id}`, lang: r.u.lang || langOf(q, last?.lang), voice: spoken, miss: Boolean(!r.u.id || r.a.failed) });
         if (MINE[r.u.id] || ['holiday', 'day'].includes(r.u.id)) last = r.u;
         drawChips(MINE[r.u.id] || r.u.id === 'day' ? r.u.id : '');
-        stage.feel(r.a.mood);
+        stage.feel(r.a.mood, r.u.id);
     }
 
     const hi = night ? 'Night time. Chittu is still here for you.' : `Good ${eve ? 'evening' : hour < 12 ? 'morning' : 'afternoon'}! I am Chittu.`;

@@ -66,7 +66,7 @@ export function openFivePipes(app, { rigId: startRig = null } = {}) {
         const n = adjust
             ? input(`p5n${id}`, { type: 'number', inputmode: 'decimal', step: 'any', 'data-pad': 'signed', value: String(e.qty), 'aria-label': 'Feet, minus takes out' })
             : countBox(`p5n${id}`, { value: pipesOf(e, pipeFt()), decimal: true, after: (c) => `pipe${c === 1 ? '' : 's'}`, label: `${NAME5} pipes` });
-        const cost = e.kind === 'purchase' ? input(`p5c${id}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(e.costPipe || Math.round((Number(e.cost) || 0) * pipeFt()) || ''), 'aria-label': 'Cost per pipe' }) : null;
+        const cost = e.kind === 'purchase' ? input(`p5c${id}`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(e.costPipe || Math.round((Number(e.cost) || 0) * pipeFt()) || ''), 'aria-label': 'Cost per pipe' }) : null;
         const day = input(`p5d${id}`, { type: 'date', value: e.day, max: todayYmd(), 'aria-label': 'Date' });
         const go = () => {
             const res = makeFiveEntry({ kind: e.kind, ...(adjust ? { ft: n.value } : { pipes: n.input.value }), costPipe: cost?.value, pipeFt: Number(e.pipeFt) || pipeFt(), day: day.value, rigId: e.rigId, note: e.note, ...buyMarks(e) });

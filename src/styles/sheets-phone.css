@@ -9,6 +9,10 @@
         align-items: flex-end !important;
         padding: 0 !important;
     }
+    /* Safari on an iPhone moves the page a little while its own bar or the keyboard slides: the dark layer goes on
+       above and below the screen, so the page never shows bright beside a popup (App errors, 30 Dec 2026) */
+    .tm-overlay, .sw-overlay, .rig-sheet-overlay { box-shadow: 0 0 0 40vh rgba(15, 23, 42, .55); }
+    .cust-popup-backdrop { box-shadow: 0 0 0 40vh rgba(15, 23, 42, .62); }
 
     .tt-sheet, .tm-sheet, .sw-card, .rig-sheet, .cust-popup-dialog {
         position: relative;

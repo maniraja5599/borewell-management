@@ -44,7 +44,7 @@ function sentences(file) {
 
 describe('what Chittu says in four more languages', () => {
     it('has a row for every sentence of the answers', () => {
-        for (const f of ['ask/askAnswers.js', 'ask/askThink.js', 'mywork/myAsk.js']) {
+        for (const f of ['ask/askAnswers.js', 'ask/askThink.js', 'ask/askApp.js', 'mywork/myAsk.js']) {
             const keys = sentences(f); expect(keys.length).toBeGreaterThan(30);
             // "{} is not entered {}." is written with its small word: "Diesel is not entered {}."
             const like = (k) => new RegExp(`^${k.split('{}').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(`(?:\\{\\}|${[...FOLD].filter(Boolean).map((x) => x.replace(/[.?]/g, '\\$&')).join('|')}|)`)}$`);

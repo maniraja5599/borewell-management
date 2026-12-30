@@ -1,5 +1,37 @@
 [
     {
+        "version": "2.150.0",
+        "date": "2026-12-30",
+        "headline": "Expenses by month, OB hammer, and a livelier Chittu",
+        "items": [
+            {
+                "icon": "calendar-days",
+                "title": "Expenses by month and year",
+                "text": "Expenses has Day, Month and Year at the top. See where the money went, compare with the month before, and tap a day or a thing to see its lines."
+            },
+            {
+                "icon": "hammer",
+                "title": "OB hammer on its own",
+                "text": "The OB hammer has its own feet now. The running hammer and the bit count only the feet they drilled, without the casing. Your old bills are counted again the same way; no bill amount changes."
+            },
+            {
+                "icon": "indian-rupee",
+                "title": "Commas while you type",
+                "text": "Every rupee box puts the commas as you type and writes the amount in words below, so one zero too many is seen at once."
+            },
+            {
+                "icon": "message-circle",
+                "title": "Chittu knows the whole app",
+                "text": "Ask how to do anything in DrillRig, or what you spent month by month. Wrong spelling is fine. It walks, laughs and eats while you chat."
+            },
+            {
+                "icon": "mic",
+                "title": "Voice on iPhone, in all six languages",
+                "text": "Tap the microphone and speak. On an iPhone your voice goes to Google only to be written down as words; we keep no recording."
+            }
+        ]
+    },
+    {
         "version": "2.149.0",
         "date": "2026-12-30",
         "headline": "Chittu knows six languages",

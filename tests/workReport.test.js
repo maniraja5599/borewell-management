@@ -63,7 +63,7 @@ describe('work report', () => {
         expect(r.tools.warnings).toBe(1);
         expect(toolReportLine(bit)).toMatch(/740 ft in this period · 1,480 ft in all · 2 bores · 165 → 157 mm · ₹12.2\/ft/);
         const ham = r.tools.active.find((t) => t.id === 'h1');
-        expect(ham.name).toBe('6.5″ Mission · from 5 Oct 2026'); // first used, not bought
+        expect(ham.name).toBe('Hammer Mission · from 5 Oct 2026'); // first used, not bought
         expect(ham.warning).toBeNull();
     });
 

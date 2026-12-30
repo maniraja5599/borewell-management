@@ -19,8 +19,8 @@ import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMa
 import { readStock, openPipeStock } from './stockUI.js';
 import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
 import { openBuyBill } from '../tools/buyBill.js';
-import { toolFeet } from '../tools/toolLife.js';
-import { toolSummary, shortDate } from '../tools/toolsMath.js';
+import { toolFeet, lifeInfo } from '../tools/toolLife.js';
+import { KINDS, TOOL_KINDS, isKind, toolLimits, toolSummary, shortDate } from '../tools/toolsMath.js';
 import { payPart, savePurchase, newBuyId, PIPE_CAT } from '../cash/payPart.js';
 import { dealerLine } from '../dealers/dealerPick.js';
 import { isAgent } from '../hire/hireStore.js';
@@ -32,7 +32,6 @@ import { openDieselPage } from './dieselPage.js';
 import { pipeRow } from '../reminders/cardRows.js';
 import { buyTabs } from './buyTabs.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
-import { toolLimits } from '../tools/toolsMath.js';
 import { dieselMonth, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
 import { itemsFor, openOtherItems, addForm as itemAddForm } from './otherItemsUI.js';
 import { qtyText } from './otherStockMath.js';
@@ -126,7 +125,9 @@ export function openStock(app, { rigId: startRig } = {}) {
         const itemSub = it.list.length ? it.list.slice(0, 3).map((x) => `${x.name} ${qtyText(x.balance, x.unit)}`).join(' · ') : 'End cap, MS pipe … · tap to start';
         const rep = pipeReport({ entries: readStock(), bills: app.history || [], month: month(), rigId, rigOf: billRigId, pipeFt: st.pipeFt, five: Boolean(s.pvc5) });
         let near = [];
-        try { near = toolsNearEnd(readTools(), app.history || [], toolLimits(app.brand), visibleRigs()); } catch { /* ignore */ }
+        const limits = toolLimits(app.brand);
+        const feet = agent ? {} : toolFeet(readTools(), app.history || [], { sameRig: billOfTool });
+        try { near = toolsNearEnd(readTools(), app.history || [], limits, visibleRigs(), feet); } catch { /* ignore */ }
         const tanks = rigVehicles(rigId).filter((v) => tankOf(v)).length;
         const dSub = [tanks ? `${tanks} tank${tanks === 1 ? '' : 's'}` : '', d.litres ? `${inr(d.amount)}` : 'none bought yet', d.perFt !== null ? `${d.perFt} L/ft` : ''].filter(Boolean).join(' · ');
         sheet.body.replaceChildren(...[
@@ -135,15 +136,18 @@ export function openStock(app, { rigId: startRig } = {}) {
             pipe('casing1'),
             pipe('casing2'),
             card('package', 'Other items', it.low.length ? `${it.low.length} low · ${itemSub}` : itemSub, it.list.length ? `${it.list.length} item${it.list.length === 1 ? '' : 's'}` : '—', { warn: it.low.length > 0, onclick: () => openOtherItems(app, { rigId, rigName }) }),
-            // Bits and Hammers apart (owner 19 Dec 2026): each opens its own page.
-            ...(agent ? [] : ['bit', 'hammer']).map((k) => {
+            // Bits, Hammers and OB hammers apart (owner 19 and 30 Dec 2026): each opens its own page.
+            ...(agent ? [] : TOOL_KINDS).map((k) => {
+                const K = KINDS[k];
                 const tr = toolsRig(rigId);
-                const mine = readTools().filter((x) => x && x.tool === k && (!tr || tr === 'local' || x.rigId === tr));
+                const mine = readTools().filter((x) => isKind(x, k) && (!tr || tr === 'local' || x.rigId === tr));
                 const c = (st) => mine.filter((x) => (x.status || 'active') === st).length;
-                const warnN = near.filter((x) => x.tool.tool === k && (!tr || tr === 'local' || x.tool.rigId === tr)).length;
-                const sub = [warnN ? (k === 'bit' ? `${warnN} at warning size` : `${warnN} past its feet`) : null, c('dealer') ? `${c('dealer')} at dealer` : null,
-                    c('godown') ? `${c('godown')} in godown` : null, c('office') ? `${c('office')} at office` : null].filter(Boolean).join(' · ') || (mine.length ? 'Tap to see each one' : `No ${k}s yet · tap to add`);
-                return card(k === 'bit' ? 'drill' : 'hammer', k === 'bit' ? 'Bits' : 'Hammers', sub, `${c('active')} in use`, { warn: warnN > 0, onclick: () => openTools(app, { rigId: tr, kind: k }) });
+                const warnN = near.filter((x) => isKind(x.tool, k) && (!tr || tr === 'local' || x.tool.rigId === tr)).length;
+                // a hammer: how many feet are left on the one in use that has run the most
+                const left = k === 'bit' ? null : mine.filter((x) => (x.status || 'active') === 'active').map((x) => lifeInfo(x, mine, feet, limits).left).sort((a, b) => a - b)[0] ?? null;
+                const sub = [warnN ? (k === 'bit' ? `${warnN} at warning size` : `${warnN} past its feet`) : left !== null ? `${left.toLocaleString('en-IN')} ft left` : null, c('dealer') ? `${c('dealer')} at dealer` : null,
+                    c('godown') ? `${c('godown')} in godown` : null, c('office') ? `${c('office')} at office` : null].filter(Boolean).join(' · ') || (mine.length ? 'Tap to see each one' : k === 'ob' ? 'Drills the casing pipe feet · tap to add' : `No ${K.many} yet · tap to add`);
+                return card(K.art, K.page, sub, `${c('active')} in use`, { warn: warnN > 0, onclick: () => openTools(app, { rigId: tr, kind: k }) });
             }),
             // Diesel opens its own page: tanks, this month, fills (owner, 18 Dec 2026)
             agent ? null : card('fuel', `Diesel · ${monthName()}`, dSub, `${Math.round(d.litres).toLocaleString('en-IN')} L`, { warn: lowTanks(app).some((x) => !rigId || x.v.rigId === rigId), onclick: () => openDieselPage(app, { rigId }) }),
@@ -217,7 +221,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
         openBuyBill(app, { draft: all[kind] || null, kind, rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onTab: (k, shop, typed) => openPurchase(app, { rigId, tab: k, dealer: shop, askRig, drafts: { ...all, [kind]: typed } }), onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
     };
     let from = null;
-    if (startTab === 'bit' || startTab === 'hammer') { openTool(startTab); return; }
+    if (KINDS[startTab]) { openTool(startTab); return; }
     const sheet = openSheet({ title: 'Add purchase', sub: rigName(), ic: 'shopping-cart' });
     const st = stockSettings(app.brand);
     const n = names(app);
@@ -228,7 +232,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     let size = was.size || (has5 && startSize === 'pvc5' ? 'pvc5' : 'casing1');
     let count = was.count ?? 1;
     let costAuto = !was.cost; // the last cost filled in, not typed
-    const costIn = input('shCost', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 1850' });
+    const costIn = input('shCost', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 1850' });
     const countIn = input('shCount', { type: 'number', inputmode: 'numeric', min: '1', max: '5000', step: '1', value: String(count || '') });
     const billIn = input('shBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: was.billNo || '' });
     const dateIn = input('shDate', { type: 'date', value: was.date || todayYmd(), max: todayYmd() });
@@ -382,7 +386,7 @@ export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehic
     function render() {
         const tabBar = buyTabs(tab, (k) => {
             // Bits and hammers have their own form; closing it goes back to Stock (owner, 18 Dec 2026).
-            if (k === 'bit' || k === 'hammer') { sheet.close(); openTool(k); return; }
+            if (KINDS[k]) { sheet.close(); openTool(k); return; }
             tab = k; sheet.say(''); render();
         });
         sheet.setSub(rigName());

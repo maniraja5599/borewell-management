@@ -31,7 +31,7 @@ import { rigVehicles } from '../stock/dieselForm.js';
 import { levelOf } from '../stock/dieselUI.js';
 import { tankOf } from '../stock/dieselMath.js';
 import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
-import { toolLimits } from '../tools/toolsMath.js';
+import { KINDS, isKind, toolLimits } from '../tools/toolsMath.js';
 import { toolFeet, lifeInfo } from '../tools/toolLife.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -219,11 +219,13 @@ export function stockTiles(app) {
         const wb = bits.map((t) => ({ t, mm: lastMm(t, usage) })).filter((x) => x.mm !== null).sort((p, q) => p.mm - q.mm)[0];
         out.push({ art: 'drill', name: 'Bit', value: wb ? `${wb.mm} mm` : `${bits.length} in use`, sub: wb ? rn(wb.t.rigId) : '', pct: wb ? bitPct(wb.mm, lim.newBitMm, lim.bitWarnMm) : null, low: Boolean(wb) && wb.mm <= lim.bitWarnMm, open: () => openTools(app, { rigId: wb?.t.rigId ?? bits[0].rigId, kind: 'bit' }) });
     }
-    const hams = mine.filter((t) => t.tool === 'hammer');
-    if (hams.length) {
-        const feet = toolFeet(tools, app.history || [], { sameRig: billOfTool });
+    // the hammer and the OB hammer, each with its own feet (30 Dec 2026)
+    const feet = mine.some((t) => t.tool === 'hammer') ? toolFeet(tools, app.history || [], { sameRig: billOfTool }) : {};
+    for (const k of ['hammer', 'ob']) {
+        const hams = mine.filter((t) => isKind(t, k));
+        if (!hams.length) continue;
         const wh = hams.map((t) => ({ t, i: lifeInfo(t, tools, feet, lim) })).sort((p, q) => q.i.pct - p.i.pct)[0];
-        out.push({ art: 'hammer', name: 'Hammer left', value: `${wh.i.left.toLocaleString('en-IN')} ft`, sub: rn(wh.t.rigId), pct: Math.max(0, 100 - wh.i.pct), low: wh.i.warn, open: () => openTools(app, { rigId: wh.t.rigId, kind: 'hammer' }) });
+        out.push({ art: KINDS[k].art, name: `${KINDS[k].name} left`, value: `${wh.i.left.toLocaleString('en-IN')} ft`, sub: rn(wh.t.rigId), pct: Math.max(0, 100 - wh.i.pct), low: wh.i.warn, open: () => openTools(app, { rigId: wh.t.rigId, kind: k }) });
     }
     const paper = paperSlideItems()[0];
     if (paper) out.push({ art: 'file-text', name: paper.paper.label, value: shortYmd(paper.paper.till, paper.paper.till.slice(0, 4) !== todayYmd().slice(0, 4) && paper.state === 'expired'), sub: rn(paper.rigId), low: paper.state !== 'ok', open: () => app.openPapers?.() });

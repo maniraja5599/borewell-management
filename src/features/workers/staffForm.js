@@ -49,7 +49,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
 
     const name = input(id('Name'), { type: 'text', maxlength: '80', placeholder: 'e.g. Kumar', value: existing?.name || '' });
     const phone = phoneBox(app, id('Phone'), { placeholder: 'Leave empty if no phone', value: existing?.phone });
-    const amount = input(id('Amt'), { type: 'number', inputmode: 'numeric', min: '0', step: '10', placeholder: 'e.g. 800', value: wageNow ? (Number(wageNow.perMonth) || Number(wageNow.perDay) || '') : '' });
+    const amount = input(id('Amt'), { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '10', placeholder: 'e.g. 800', value: wageNow ? (Number(wageNow.perMonth) || Number(wageNow.perDay) || '') : '' });
     const amountLabel = el('label', { for: amount.id });
     const payHint = el('small', { class: 'tt-hint' });
     const paintPay = () => {
@@ -61,7 +61,7 @@ export function staffForm(app, { existing = null, rigId: firstRig = null, type: 
     paintPay();
     const joined = input(id('Join'), { type: 'date', value: existing?.joinedOn || todayYmd(), max: todayYmd() });
     const wageFrom = existing ? input(id('From'), { type: 'date', value: todayYmd() }) : null;
-    const opening = input(id('Open'), { type: 'number', inputmode: 'numeric', min: '0', step: '100', placeholder: 'e.g. 5000 (leave empty if none)', value: existing?.opening?.amount || '' });
+    const opening = input(id('Open'), { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '100', placeholder: 'e.g. 5000 (leave empty if none)', value: existing?.opening?.amount || '' });
     const address = input(id('Addr'), { type: 'text', maxlength: '200', placeholder: 'e.g. 12, North Street, Kangeyam', value: existing?.address || '' });
     const refName = input(id('RefN'), { type: 'text', maxlength: '80', placeholder: 'Who sent them', value: existing?.refName || '' });
     const refPhone = phoneBox(app, id('RefP'), { placeholder: 'Optional', value: existing?.refPhone });

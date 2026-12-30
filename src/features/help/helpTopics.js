@@ -98,13 +98,14 @@ export const HELP_TOPICS = [
             'Bit size: a bit you used before starts 0.5 mm smaller than at its last bore. Check it with − / +. A bigger size than last time is asked about, with the bill where you gave it.',
             'Change opens the bit list, biggest size first; Add new bit adds one.',
             'Hour meter: a number past the next bore, more than 24 hrs for one bore, or too fast for a rig is said in yellow. You can still save.',
+            'A bore with casing pipe shows the OB hammer too. The casing feet come from the bill: nothing to type.',
             'Bit changed in the middle? Tap + Bit changed in this bore and type the depth: each one gets its own feet.',
             'After saving, Needs attention shows compressor service, a bit at your size or a hammer past its feet.',
             'Menu → Team → Rules → Work details before next bill: the last bore\'s details open before a new bill. Choose Who can skip there. If you never used it, DrillRig asks you once; Not for me turns it off.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
-        ui: ['Add work details', 'Hour meter now', 'Both', 'Two of them drilled this bore', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Add new bit', 'Save without the hour meter', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
-        go: 'history', words: 'work details hour meter rpm compressor hours operator two operators both average feet who drilled helper team bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
+        ui: ['Add work details', 'Hour meter now', 'Both', 'Two of them drilled this bore', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Save without the hour meter', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
+        go: 'history', words: 'work details add new bit hour meter rpm compressor hours operator two operators both average feet who drilled helper team bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
     },
     {
         id: 'work-report', group: 'bill', icon: 'file-text', title: 'Work report (like a bill)',
@@ -127,25 +128,26 @@ export const HELP_TOPICS = [
         id: 'buy-bits', group: 'stock', icon: 'shopping-cart', title: 'Buy bits and hammers',
         short: 'Who you bought from, what, the price. Pay now or later.',
         steps: [
-            'Menu → Dealers → Add purchase. Tap Bit or Hammer on top.',
+            'Menu → Dealers → Add purchase. Tap Bit, Hammer or OB hammer on top.',
             'Tap who you bought from, or add a new dealer.',
             'A bit: Bit ID, brand, size and price. A hammer: brand and price.',
             'Type what you paid now. The rest goes to Pay later. Tap Save.'
         ],
         more: [
             'The last price fills in by itself. Add one more bit is for more bits in one bill. ✕ takes a wrong one out.',
+            'OB hammer = the one that drills the casing pipe feet. Hammer = the one that drills the rest of the bore.',
             'Bits and hammers are kept apart. A hammer from the same shop? Tap Add in the popup after saving: shop, bill number and date are filled in.',
             'Paid now goes to Expenses. Menu → Dealers shows what you owe each shop.'
         ],
         example: '2 Mission bits at ₹9,200 from Balaji Traders = ₹18,400. Paid now ₹8,400 → ₹10,000 to pay later.',
         ui: ['Add purchase', 'Add one more', 'Bought from', 'To pay later'],
-        go: 'page:Stock', words: 'bit hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
+        go: 'page:Stock', words: 'bit hammer ob hammer casing hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
     },
     {
         id: 'tool-care', group: 'stock', icon: 'wrench', title: 'Bit life and hammer service',
         short: 'Each bit\'s size from start to end, dealer returns, hammer feet and service.',
         steps: [
-            'Menu → Stock → Bits (or Hammers).',
+            'Menu → Stock → Bits, Hammers or OB hammers.',
             'Tap a bit: Start to end shows how its size went down.',
             'Bit finished? End it: Send to dealer, Kept in godown, Life over or Sold as scrap.',
             'Tap a hammer, then Serviced: date, what was done, cost.'
@@ -153,13 +155,14 @@ export const HELP_TOPICS = [
         more: [
             'Bit warning size: 160, 158, 155 or Other. At that size Work details shows a light warning. The bit stays in use till you end it.',
             'Send to dealer waits as Pending. Dealer answer: Repaired and given back, Refund money (goes to income) or Not accepted.',
-            'A hammer warns after 10,000 ft. Change it in Hammer feet & service. The service cost goes to Expenses.',
+            'Feet come from your bills by themselves. The OB hammer gets the casing pipe feet, the hammer and the bit get the rest: 500 ft bore with 100 ft casing = OB hammer 100 ft, hammer 400 ft. Feet from each bill shows it bill by bill.',
+            'A hammer warns after 10,000 ft, an OB hammer after 15,000 ft. Change it in Hammer feet & service. The service cost goes to Expenses.',
             'Want a reminder? Set Service a hammer every (ft).',
             'Bought used, or it drilled before DrillRig? Tap it, then Adjust beside its feet, and type all the feet it has run.'
         ],
         example: 'New bit 165 mm. Point 1: 164.5 mm, point 2: 163.5 mm (−1). Crack at 161 mm → Send to dealer → Pending. Dealer gives ₹3,000 back → Refund money → +₹3,000 in Money.',
-        ui: ['Bit warning size', 'Send to dealer', 'Refund money', 'Kept in godown', 'Serviced', 'Hammer serviced', 'Service a hammer every (ft)', 'Service due', 'Hammer feet & service', 'Adjust'],
-        go: 'page:Stock', words: 'adjust feet old used second hand hammer service piston chuck o-ring foot valve repair bit sharpen sharpening size mm warning 160 158 155 dealer replacement refund crack damage bottom cut godown office scrap life over maintenance reminder due'
+        ui: ['Bit warning size', 'Send to dealer', 'Refund money', 'Kept in godown', 'Serviced', 'Service a hammer every (ft)', 'Service due', 'Hammer feet & service', 'Feet from each bill', 'Adjust'],
+        go: 'page:Stock', words: 'ob hammer casing feet overburden adjust feet old used second hand hammer service piston chuck o-ring foot valve repair bit sharpen sharpening size mm warning 160 158 155 dealer replacement refund crack damage bottom cut godown office scrap life over maintenance reminder due'
     },
     {
         id: 'diesel-tank', group: 'stock', icon: 'fuel', title: 'Diesel left in each vehicle',
@@ -218,6 +221,8 @@ export const HELP_TOPICS = [
             'Diesel: the amount you typed stays. Type the litres and the price of one litre changes by itself, or type the price and the litres change. Discount, pay later and From a vehicle are under More.',
             'Staff: the amount, Cash or UPI, date and note go along, also when you tap another person or Wages.',
             '‹ › or a tap on the date opens another day.',
+            'Month and Year on top: what was spent in December or in 2026, beside the time before, where it went, and every day or month. Tap one to open it.',
+            'More than one rig? On Month and Year you can also choose All rigs. Tap a picture there (Tea) to see all its lines.',
             'Staff advance and Wages also go into that person\'s account on the Staff page.',
             'Owner: Everyone / Me / a manager\'s name shows whose lines. A manager\'s lines say "by" and their name.',
             'The same expense of ₹500 or more is there already for that day? The app says so. Tap Save again only if it was paid twice.',
@@ -226,8 +231,8 @@ export const HELP_TOPICS = [
             'Manager: Cash with you is on top. Tap Give cash back to owner; the owner ticks Received ✓.'
         ],
         example: 'Morning ₹12,000 + bill cash ₹25,000 − diesel ₹19,000 − advance to Kumar ₹2,000 − service ₹1,000 = Cash in hand tonight ₹15,000.',
-        ui: ['Expenses', 'Add expense', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Adjust cash', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand now'],
-        go: 'page:Expenses', words: 'adjust adjustment short extra correct expense expenses daily day book cash in hand spent kharcha food tea water puncture toll icon picture category own name repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
+        ui: ['Expenses', 'Add expense', 'Month', 'Year', 'All rigs', 'Where it went', 'Spent today', 'Same as before, one tap', 'Spares', 'Everyone', 'Day book', 'Cash in hand tonight', 'Adjust cash', 'Cash with you', 'Give cash back to owner', 'Received ✓', 'Cash in hand now'],
+        go: 'page:Expenses', words: 'adjust adjustment short extra correct expense expenses daily monthly yearly month year wise day book cash in hand spent kharcha food tea water puncture toll icon picture category own name repair service transport diesel wages advance spares petty cash hand over give cash back keypad'
     },
     {
         id: 'pipe-stock', group: 'stock', icon: 'cylinder', title: 'Pipe stock and other items',
@@ -427,6 +432,8 @@ export const HELP_TOPICS = [
             'An iPhone hears only English and Hindi now. The other languages can be typed there.',
             'Ask again in short: "rig 2?" or "last month?" after an answer.',
             'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
+            'It knows the app too: "my plan", "my vehicle numbers", "rate card", "bill number 25", "recycle bin", "open stock", "how to add a bit".',
+            'Wrong spelling is fine: "sallary", "disel", "vehical nomber". It shows how it read the word.',
             'If something was not entered, or a word could not be used, Chittu says so under the answer.',
             'Sometimes Chittu comes to Home and tells you one thing. Tap it to see all, or the cross to send it back. To stop it: tap the face, then switch off Come to the Home page.',
             'It works without signal, and only reads. It never saves, sends or deletes anything.',

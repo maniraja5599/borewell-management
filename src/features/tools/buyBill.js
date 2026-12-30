@@ -1,15 +1,16 @@
-// Buy a bit, or buy a hammer: one form for each (owner, 25 Dec 2026, canvas boards 13-15: "bit and hammer never in one
-// place"). Bought from → the bit (Bit ID, brand, new size, price) or the hammer (size, brand, price, number) → "Add one
-// more" → bill no., date → Paid now / To pay later → Save. The last price and brand are filled in. After saving, a shop
-// that sold the other one too: "Bought a hammer there too?" opens the other form with the shop, bill no. and date.
-//   openBuyBill(app, { kind: 'bit' | 'hammer', rigId, dealer, feet, onSaved, askRig, prefill, onTab, date, billNo, other })
+// Buy a bit, a hammer or an OB hammer: one form for each (owner, 25 Dec 2026, canvas boards 13-15: "bit and hammer never in
+// one place"; the OB hammer on its own since 30 Dec 2026). Bought from → the bit (Bit ID, brand, new size, price) or the
+// hammer (brand, price, number) → "Add one more" → bill no., date → Paid now / To pay later → Save. The last price and
+// brand are filled in. After saving, a shop that sold the other one too: "Bought a hammer there too?" opens the other form
+// with the shop, bill no. and date.
+//   openBuyBill(app, { kind: 'bit' | 'hammer' | 'ob', rigId, dealer, feet, onSaved, askRig, prefill, onTab, date, billNo, other })
 // onTab = opened from Add purchase: the tabs on top (stock/buyTabs.js). prefill = typed already in Work details.
 // draft / onTab(tab, shop, typed): another tab and back, what was typed is still there (owner, 29 Dec 2026).
 // other: false = no "there too?" after saving. Logic: buyMath.js; how it is paid: cash/payPart.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { rigById, visibleRigs } from '../../cloud/access.js';
 import { rigPick } from '../../ui/rigPick.js';
-import { el, btn, input, seg, openSheet } from '../../ui/sheet.js';
+import { el, btn, input, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -17,54 +18,52 @@ import { payPart, savePurchase, newBuyId, canExpense, toolCat } from '../cash/pa
 import { dealerLine } from '../dealers/dealerPick.js';
 import { dealerNamesNow } from '../dealers/dealerStore.js';
 import { buyTabs } from '../stock/buyTabs.js';
-import { TOOL_SIZES, NEW_BIT_MM, knownBrands } from './toolsMath.js';
+import { KINDS, NEW_BIT_MM, aKind, knownBrands, shortName } from './toolsMath.js';
 import { brandStats } from './toolLife.js';
 import { suggestPrice, checkItem, makeBuy, billTotal, itemsText } from './buyMath.js';
 
 const readTools = () => storage.getList(STORAGE_KEYS.tools) || [];
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
-const PIC = { bit: 'drill', hammer: 'hammer' };
-const pic = (kind, size = 40) => { const s = el('span', { class: 'bb-pic', 'aria-hidden': 'true' }); s.innerHTML = svg3d(PIC[kind], size); return s; };
+const pic = (kind, size = 40) => { const s = el('span', { class: 'bb-pic', 'aria-hidden': 'true' }); s.innerHTML = svg3d(KINDS[kind].art, size); return s; };
 export { canExpense };
 /** Shop names for the lists under a text box. */
 export const dealersOf = (app) => dealerNamesNow(app);
 
 export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDealer = '', feet = {}, onSaved, askRig = false, prefill = null, onTab = null, date = '', billNo = '', other = true, draft: was = null } = {}) {
     const bit = kind === 'bit';
+    const K = KINDS[kind];
     let dealer = startDealer || '';
     let items = was?.items || [];
     let done = false;
-    let hSize = was?.size || (!bit && prefill?.size ? prefill.size : '6.5');
     let priceAuto = false; // the price in the box came from the last one, not from the person
 
     const billIn = input('bbBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: was?.billNo || billNo });
     const dateIn = input('bbDate', { type: 'date', value: was?.date || date || todayYmd(), max: todayYmd() });
-    const from = dealerLine(app, { value: dealer, kind, onChange: (n) => { dealer = n; if (priceAuto) fillPrice(); paintNow(); } });
+    const from = dealerLine(app, { value: dealer, kind: K.tool, onChange: (n) => { dealer = n; if (priceAuto) fillPrice(); paintNow(); } });
     const cashRigId = () => (rigId && rigId !== 'local' ? rigId : null);
     const brandIn = input('bbBrand', { type: 'text', maxlength: '60', placeholder: 'e.g. Mission' });
     const codeIn = input('bbCode', { type: 'text', maxlength: '40', placeholder: bit ? 'e.g. KB-1031' : 'Optional', autocapitalize: 'characters' });
-    const priceIn = input('bbPrice', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: bit ? '9200' : '48000' });
+    const priceIn = input('bbPrice', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: bit ? '9200' : kind === 'ob' ? '85000' : '48000' });
     const mmIn = input('bbMm', { type: 'number', inputmode: 'decimal', min: '50', max: '400', step: '0.5', value: String(NEW_BIT_MM['6.5']) });
     // Hidden from the eye, seen by the "Changes not saved" check: the items added so far.
     const itemsMark = el('input', { type: 'text', class: 'bb-mark', tabindex: '-1', 'aria-hidden': 'true', readonly: true, value: '0' });
 
     const sheet = openSheet({
-        title: onTab ? 'New purchase' : bit ? 'Buy a bit' : 'Buy a hammer', sub: !askRig && visibleRigs().length > 1 ? rigById(rigId)?.name || '' : '', ic: PIC[kind],
+        title: onTab ? 'New purchase' : `Buy ${aKind(kind)}`, sub: !askRig && visibleRigs().length > 1 ? rigById(rigId)?.name || '' : '', ic: K.art,
         save: { text: 'Save', head: false, onSave: () => saveBill() } // one Save, at the bottom (owner, 19 Dec 2026)
     });
 
-    const size = () => (bit ? '6.5' : hSize);
     const brandNow = () => brandIn.value.replace(/\s+/g, ' ').trim();
-    /** The last price of this brand and size, from this shop first. */
+    /** The last price of this brand, from this shop first. */
     function fillPrice() {
-        const p = brandNow() ? suggestPrice(readTools(), { kind, size: size(), brand: brandNow(), dealer }) : null;
+        const p = brandNow() ? suggestPrice(readTools(), { kind, brand: brandNow(), dealer }) : null;
         if (!priceIn.value || priceAuto) { priceIn.value = p ? String(p) : ''; priceAuto = Boolean(p); }
     }
     /** Is something in the boxes that belongs to the purchase? The first one always; "one more" only once it is typed. */
     const typed = () => Boolean(codeIn.value.trim() || (!bit && (brandNow() || priceIn.value)));
     let taken = false; // saving: what is in the boxes is in the list already, never counted twice
     const counts = () => !taken && (!items.length || typed());
-    const draft = () => ({ tool: kind, size: size(), brand: brandNow(), code: codeIn.value, newMm: bit ? mmIn.value : null, price: priceIn.value });
+    const draft = () => ({ tool: K.tool, size: K.size, brand: brandNow(), code: codeIn.value, newMm: bit ? mmIn.value : null, price: priceIn.value });
     const total = () => billTotal(items) + (counts() ? billTotal([draft()]) : 0);
     const count = () => items.length + (counts() ? 1 : 0);
 
@@ -75,8 +74,8 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
     codeIn.addEventListener('input', () => paintNow());
 
     function itemRow(x, i) {
-        const name = bit ? `Bit ${x.code}` : `Hammer ${TOOL_SIZES.find((s) => s.key === x.size)?.label || ''}`.trim();
-        const sub = [x.brand, bit ? `${x.newMm || NEW_BIT_MM['6.5']} mm` : x.code ? `No. ${x.code}` : ''].filter(Boolean).join(' · ');
+        const name = bit ? `Bit ${x.code}` : `${K.name} ${x.brand}`;
+        const sub = [bit ? x.brand : '', bit ? `${x.newMm || NEW_BIT_MM['6.5']} mm` : x.code ? `No. ${x.code}` : ''].filter(Boolean).join(' · ');
         return el('div', { class: 'bb-it' }, [
             pic(kind, 32),
             el('span', { class: 'bb-it-t' }, [el('b', { text: name }), sub ? el('small', { text: sub }) : null]),
@@ -91,19 +90,19 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
     const pay = payPart(app, { id: 'bb', total, dealer: () => dealer, rig: cashRigId });
     const saveTxt = el('span', {});
     const go = el('button', { type: 'button', class: 'tt-btn is-pri bb-go', onclick: () => saveBill() }, [icon('check'), saveTxt]);
-    const moreBtn = btn(`Add one more ${kind}`, { kind: 'soft', ic: 'plus', cls: 'tt-wide bb-more', onclick: () => addItem() });
+    const moreBtn = btn(`Add one more ${K.one}`, { kind: 'soft', ic: 'plus', cls: 'tt-wide bb-more', onclick: () => addItem() });
 
     /** What follows the boxes while typing: nothing is drawn again, the keyboard stays open. */
     function paintNow() {
         const b = brandNow().toLowerCase();
-        const st = b ? brandStats(readTools(), feet, kind, size()).find((s) => s.brand.toLowerCase() === b) : null;
-        const last = b ? suggestPrice(readTools(), { kind, size: size(), brand: brandNow(), dealer }) : null;
-        headSub.textContent = [last ? `Last one ${inr(last)}` : '', st ? `lasts ${st.avgFt.toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(' · ') || (bit ? 'Number on the bit, brand and price' : 'Brand, size and price');
+        const st = b ? brandStats(readTools(), feet, kind).find((s) => s.brand.toLowerCase() === b) : null;
+        const last = b ? suggestPrice(readTools(), { kind, brand: brandNow(), dealer }) : null;
+        headSub.textContent = [last ? `Last one ${inr(last)}` : '', st ? `lasts ${st.avgFt.toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(' · ') || (bit ? 'Number on the bit, brand and price' : kind === 'ob' ? 'Drills the casing pipe feet' : 'Drills the bore below the casing pipe');
         for (const c of chips.children) { const on = c.textContent.toLowerCase() === b; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); }
         const t = total();
         pay.refresh();
         pay.el.hidden = !(t > 0);
-        saveTxt.textContent = [count() > 1 ? `Save ${count()} ${kind}s` : 'Save', t ? inr(t) : ''].filter(Boolean).join(count() > 1 ? ' · ' : ' ');
+        saveTxt.textContent = [count() > 1 ? `Save ${count()} ${K.many}` : 'Save', t ? inr(t) : ''].filter(Boolean).join(count() > 1 ? ' · ' : ' ');
     }
 
     const f = (id, text, box) => el('div', { class: 'bb-f' }, [el('label', { class: 'lg-lab', for: id, text }), box]);
@@ -113,14 +112,13 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         chips.hidden = !brands.length;
         chips.replaceChildren(...brands.map((b) => el('button', { type: 'button', text: b, onclick: () => setBrand(b) })));
         sheet.body.replaceChildren(...[
-            onTab ? buyTabs(kind, (k) => { sheet.close(); onTab(k, dealer, { items, size: hSize, code: codeIn.value, brand: brandIn.value, mm: mmIn.value, price: priceAuto ? '' : priceIn.value, billNo: billIn.value, date: dateIn.value }); }) : null,
+            onTab ? buyTabs(kind, (k) => { sheet.close(); onTab(k, dealer, { items, code: codeIn.value, brand: brandIn.value, mm: mmIn.value, price: priceAuto ? '' : priceIn.value, billNo: billIn.value, date: dateIn.value }); }) : null,
             el('div', { class: 'lg-stack' }, [
             askRig && rigs.length > 1 ? rigPick('bbRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; paintNow(); }, { title: 'For which rig?' }) : null,
             el('div', {}, [el('span', { class: 'lg-lab', text: 'Bought from' }), from.el]),
             ...items.map(itemRow),
             el('div', { class: 'bb-form' }, [
-                el('div', { class: 'bb-head' }, [pic(kind), el('span', { class: 'bb-it-t' }, [el('b', { text: bit ? 'Bit 6.5″' : 'Hammer' }), headSub])]),
-                bit ? null : seg('bbHSize', TOOL_SIZES, hSize, (v) => { hSize = v; fillPrice(); paintNow(); }),
+                el('div', { class: 'bb-head' }, [pic(kind), el('span', { class: 'bb-it-t' }, [el('b', { text: bit ? 'Bit 6.5″' : K.name }), headSub])]),
                 bit ? el('div', { class: 'lg-half' }, [f('bbCode', 'Bit ID', codeIn), f('bbBrand', 'Brand', brandIn)]) : el('div', { class: 'lg-half' }, [f('bbBrand', 'Brand', brandIn), f('bbPrice', 'Price (₹)', priceIn)]),
                 chips,
                 bit ? el('div', { class: 'lg-half' }, [f('bbMm', 'New size (mm)', mmIn), f('bbPrice', 'Price (₹)', priceIn)]) : f('bbCode', 'Hammer number', codeIn)
@@ -163,7 +161,7 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         const back = () => { taken = false; items.length = before; paintNow(); };
         const sum = billTotal(items);
         const buyId = newBuyId();
-        const paid = sum > 0 ? pay.entries({ date: dateIn.value, note: `${dealer ? `${dealer} · ` : ''}${itemsText(items)}`, cat: toolCat({ [kind]: items.length }), buyId }) : { payLater: false, cash: [], text: '' };
+        const paid = sum > 0 ? pay.entries({ date: dateIn.value, note: `${dealer ? `${dealer} · ` : ''}${itemsText(items)}`, cat: toolCat({ [K.tool]: items.length }), buyId }) : { payLater: false, cash: [], text: '' };
         if (paid.error) { back(); sheet.say(paid.error); return; }
         const res = makeBuy({ dealer, date: dateIn.value, items, payLater: paid.payLater, billNo: billIn.value, buyId, rigId: rigId || 'local' }, { tools: readTools() });
         if (res.error) { back(); sheet.say(res.error); return; }
@@ -176,18 +174,18 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         }, 0);
         sheet.close();
         onSaved?.(res);
-        if (other && dealer) thereToo({ what: items.length === 1 ? items[0].code || items[0].brand : itemsText(items), sum, text: paid.text });
+        if (other && dealer) thereToo({ what: items.length === 1 ? shortName(items[0]) : itemsText(items), sum, text: paid.text });
         else app?.showToast?.(`✅ ${itemsText(items)} saved · ${paid.text || inr(sum)}`);
     }
 
     /** "Bit saved. Bought a hammer there too?" */
     function thereToo({ what, sum, text }) {
         const next = bit ? 'hammer' : 'bit';
-        const s = openSheet({ title: `${bit ? 'Bit' : 'Hammer'}${items.length > 1 ? 's' : ''} saved`, sub: [what, sum ? inr(sum) : '', dealer].filter(Boolean).join(' · '), ic: PIC[kind] });
+        const s = openSheet({ title: `${items.length > 1 ? K.page : K.name} saved`, sub: [what, sum ? inr(sum) : '', dealer].filter(Boolean).join(' · '), ic: K.art });
         s.body.append(...[
             text ? el('p', { class: 'lg-hint bb-done', text }) : null,
             el('button', { type: 'button', class: 'bb-too', onclick: () => { s.close(); openBuyBill(app, { kind: next, rigId, dealer, feet, date: dateIn.value, billNo: billIn.value, onSaved, other: false }); } }, [
-                pic(next), el('span', { class: 'bb-it-t' }, [el('b', { text: `Bought a ${next} there too?` }), el('small', { text: 'Shop, bill no. and date are filled in' })]), el('span', { class: 'bb-too-go', text: 'Add' })
+                pic(next), el('span', { class: 'bb-it-t' }, [el('b', { text: `Bought ${aKind(next)} there too?` }), el('small', { text: 'Shop, bill no. and date are filled in' })]), el('span', { class: 'bb-too-go', text: 'Add' })
             ]),
             btn('Done', { kind: 'pri', cls: 'tt-wide', onclick: () => s.close() })
         ].filter(Boolean));

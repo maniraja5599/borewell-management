@@ -1,16 +1,21 @@
 // Speaking to Chittu (src/features/ask/askVoice.js): how the voice service of the phone is used, what is said when it does not
 // work, and that a question written the way a phone writes a voice is understood.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAYS, TONGUES, heard, listen, nameOf, whyOf } from '../src/features/ask/askVoice.js';
+import { SAYS, TONGUES, byServer, heard, listen, nameOf, whyOf } from '../src/features/ask/askVoice.js';
 import { understand } from '../src/features/ask/askMath.js';
 
 const piece = (...ways) => Object.assign(ways.map((transcript) => ({ transcript })), { isFinal: true });
 let rec;
 class Fake { constructor() { rec = this; this.did = []; } start() { this.did.push('start'); } stop() { this.did.push('stop'); } abort() { this.did.push('abort'); } }
 const setup = (service = Fake, onLine = true, vendor = 'Google Inc.') => { vi.stubGlobal('window', { webkitSpeechRecognition: service }); vi.stubGlobal('navigator', { onLine, vendor }); };
+/** A phone that can record: a microphone with one track. */
+const recorder = () => {
+    window.MediaRecorder = class { constructor() { this.state = 'inactive'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; this.onstop?.(); } }; vi.stubGlobal('MediaRecorder', window.MediaRecorder);
+    navigator.mediaDevices = { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) };
+};
 beforeEach(() => { vi.useFakeTimers(); setup(); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-const run = (lang = 'ta') => { const o = { text: [], end: [] }; o.ear = listen({ lang, onText: (t) => o.text.push(t), onEnd: (...a) => o.end.push(a) }); return o; };
+const run = (lang = 'ta') => { const o = { text: [], end: [], ready: [] }; o.ear = listen({ lang, onReady: (s) => o.ready.push(s), onText: (t) => o.text.push(t), onEnd: (...a) => o.end.push(a) }); return o; };
 
 describe('listening', () => {
     it('one piece: every guess; many pieces: joined; nothing: nothing', () => {
@@ -28,16 +33,21 @@ describe('listening', () => {
     it('stops by itself when the person is quiet, also when the phone never says that it ended', () => {
         const o = run(); rec.onresult({ results: [piece('cash')] }); vi.advanceTimersByTime(2600); expect(rec.did).toEqual(['start', 'stop']); expect(o.end).toEqual([]);
         vi.advanceTimersByTime(1300); expect(o.end).toEqual([[['cash'], '']]);
-        const q = run(); vi.advanceTimersByTime(12000); expect(q.end).toEqual([[[], 'quiet']]);
+        const q = run(); rec.onstart(); vi.advanceTimersByTime(12000); expect(q.end).toEqual([[[], 'quiet']]);
+        const asks = run(); vi.advanceTimersByTime(30000); expect(rec.did).toEqual(['start']); expect(asks.end).toEqual([]); rec.onstart(); vi.advanceTimersByTime(8000); expect(rec.did).toEqual(['start']); vi.advanceTimersByTime(2500); expect(asks.end).toEqual([[[], 'quiet']]); // "Allow the microphone?" stood there for 30 seconds
     });
-    it('iPhone: Tamil is not known there, English with voice off says how to turn it on', () => {
-        setup(Fake, true, 'Apple Computer, Inc.');
-        for (const [lang, why] of [['ta', 'apple'], ['te', 'apple'], ['en', 'off']]) { const o = run(lang); rec.onerror({ error: 'service-not-allowed' }); rec.onend(); expect(o.end, lang).toEqual([[[], why]]); expect(SAYS[why]).toBeTruthy(); }
+    it('iPhone: its own service is never started (it hears once, then the microphone is dead); it is recorded instead', () => {
+        setup(Fake, true, 'Apple Computer, Inc.'); expect(byServer()).toBe(false); rec = null; // no recorder at all: only then its own one is tried
+        run('ta'); expect(rec.did).toEqual(['start']);
+        recorder(); rec = null; expect(byServer()).toBe(true); const o = run('ta'); expect(rec).toBe(null); o.ear.drop();
+        expect(whyOf('NotAllowedError')).toBe('blocked'); expect(SAYS.blocked).toMatch(/choose Allow/);
     });
-    it('iPhone: it is not cut with stop(), it ends by itself; if it does not, the microphone is let go', () => {
-        setup(Fake, true, 'Apple Computer, Inc.');
-        const o = run('en'); rec.onresult({ results: [piece('cash')] }); o.ear.stop(); vi.advanceTimersByTime(1300); expect(o.end).toEqual([[['cash'], '']]); expect(rec.did).toEqual(['start']); rec.onend(); vi.advanceTimersByTime(9000); expect(rec.did).toEqual(['start']); expect(o.end.length).toBe(1);
-        const s = run('en'); rec.onresult({ results: [piece('cash')] }); s.ear.stop(); vi.advanceTimersByTime(4100); expect(rec.did).toEqual(['start', 'abort']);
+    it('a phone whose service does not know the language: the same tap goes on, recorded; Android with a good service is left alone', async () => {
+        recorder(); expect(byServer()).toBe(false);
+        const o = run('ml'); rec.onerror({ error: 'language-not-supported' }); rec.onend(); await vi.advanceTimersByTimeAsync(1);
+        expect(o.end).toEqual([]); expect(o.ready).toEqual([true]); expect(byServer()).toBe(false); o.ear.drop();
+        const n = run('ta'); rec.onerror({ error: 'service-not-allowed' }); await vi.advanceTimersByTimeAsync(1); expect(n.ready).toEqual([true]); n.ear.drop();
+        expect(byServer()).toBe(true); // it said that it cannot: not tried again
     });
     it('dropped: nothing comes any more', () => {
         const o = run(); rec.onresult({ results: [piece('cash')] }); o.ear.drop(); rec.onresult({ results: [piece('cash in hand')] }); rec.onend(); vi.advanceTimersByTime(20000);

@@ -5,7 +5,7 @@ import { FormatMixin } from '../ui/FormatMixin.js';
 import { buildSavedBillPaper } from '../features/history/savedBillPaper.js';
 import { extraItemLabel } from '../features/bill/extraItemLabel.js';
 import { boreSpeed, boreSegments } from '../features/work/workMath.js';
-import { sizeLabel } from '../features/tools/toolsMath.js';
+import { shortName } from '../features/tools/toolsMath.js';
 
 const F = FormatMixin.prototype;
 const isImage = (u) => /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(u || ''));
@@ -39,12 +39,8 @@ export function adminBillPaper(h, full) {
     }, full.bill || {});
 }
 
-/** "KB-7" · "6.5″ Mission" · "Removed tool" when it is no longer in the list. */
-export function toolText(t) {
-    if (!t) return 'Removed tool';
-    if (t.tool === 'bit') return t.code || `${sizeLabel(t.size)} bit`;
-    return [sizeLabel(t.size), t.brand || 'hammer', t.code ? `No. ${t.code}` : ''].filter(Boolean).join(' ');
-}
+/** "KB-7" · "Mission No. 2" · "Removed tool" when it is no longer in the list. */
+export const toolText = (t) => (t ? shortName(t) : 'Removed tool');
 
 /** Work details of one bore as label / value lines; [] when none were filled. names = { workers, tools }. */
 export function workLines(bill, names = {}) {
@@ -55,8 +51,8 @@ export function workLines(bill, names = {}) {
     const n = (v) => Number(v).toLocaleString('en-IN');
     const has = (v) => v !== null && v !== undefined && v !== '';
     const segs = boreSegments(bill);
-    const used = (kind) => {
-        const list = segs.filter((x) => x.kind === kind).map((x) => `${toolText(names.tools?.[x.toolId])}${has(x.mm) ? ` · ${x.mm} mm` : ''} · ${n(x.from)} to ${n(x.to)} ft`);
+    const used = (kind, ob = false) => {
+        const list = segs.filter((x) => x.kind === kind && (x.ob === true) === ob).map((x) => `${toolText(names.tools?.[x.toolId])}${has(x.mm) ? ` · ${x.mm} mm` : ''} · ${n(x.from)} to ${n(x.to)} ft${x.bores > 1 ? `, ${n(x.ft)} ft in ${x.bores} bores` : ''}`);
         return list.join('\n');
     };
     return [
@@ -65,7 +61,7 @@ export function workLines(bill, names = {}) {
         ['Hour meter', has(w.compEnd) ? `${has(w.compStart) ? n(w.compStart) : '—'} to ${n(w.compEnd)}` : ''],
         ['Compressor hours', s.hours !== null ? `${n(s.hours)} hrs` : ''],
         ['Speed', s.perHr ? `${n(s.perHr)} ft an hour` : ''],
-        ['Hammer', used('hammer')], ['Bit', used('bit')],
+        ['Hammer', used('hammer')], ['OB hammer', used('hammer', true)], ['Bit', used('bit')],
         ['Water', has(w.waterIn) ? `${n(w.waterIn)} inch` : ''], ['Note', w.note || '']
     ].filter(([, v]) => v);
 }

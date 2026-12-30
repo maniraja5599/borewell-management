@@ -3,8 +3,9 @@
 //
 //   operatorId, operator2Id   who drilled (workers list); two when both drilled this bore
 //   compStart, compEnd        compressor hour meter (one meter for engine + compressor)
-//   obFeet, obHammerId        9″ OB section = the bill's 7″ casing feet; any hammer of the rig
-//   hammerId                  6.5″ section hammer; rare change: hammerChangeFt + hammer2Id
+//   obHammerId                the OB hammer: it drills the casing pipe feet, which come from the bill (30 Dec 2026)
+//   obFeet                    casing feet typed in the first versions; counts only when the bill has no casing pipe
+//   hammerId                  the hammer below the casing; rare change: hammerChangeFt + hammer2Id
 //   bits: [{ toolId, mm, atFt }]  6.5″ bits in order; mm measured before use (0.5 mm steps, never more than before);
 //                             atFt = depth where this bit went in (the first one starts the section)
 //   waterIn, note             water yield (inches), remark
@@ -13,7 +14,7 @@
 
 import { seesRig } from '../../cloud/access.js';
 import { unseen } from '../../cloud/moved.js';
-import { boresBetween, boreCount, newFeet } from '../../core/bores.js';
+import { boreRuns, boresBetween, boreCount, newFeet } from '../../core/bores.js';
 import { isHired } from '../../core/hired.js';
 
 const num = (v) => {
@@ -76,34 +77,51 @@ export function checkWork(w, { required = false, totalDepth = 0 } = {}) {
 }
 
 /**
- * Feet drilled by each tool on one bore. start = where the 6.5″ section starts
- * (after the OB section; for a re-bore, the old depth).
+ * The bores of a bill as the tools drill them: boreRuns, where the casing feet typed in the first versions count when the
+ * bill has no casing pipe. full: the count before 30 Dec 2026, the hammer and the bit get the casing feet too (toolLife.js
+ * keeps it for bills made before the owner put a hammer's feet right by hand).
  */
-export function boreSegments(bill) {
+export function workRuns(bill, { full = false } = {}) {
+    const s = bill?.snapshot || {};
+    const total = Math.max(0, Number(s.totalDepth) || 0);
+    const repair = s.drillingType === 'repair';
+    const typed = repair ? 0 : Math.min(total, Math.max(0, Number(bill?.work?.obFeet) || 0));
+    if (full) return [{ at: 0, casing: typed, from: repair ? Math.min(total, Math.max(0, Number(s.oldBoreDepth) || 0)) : typed, to: total }];
+    const runs = boreRuns(s);
+    return typed && !runs.some((r) => r.casing) ? [{ at: 0, casing: typed, from: typed, to: total }] : runs;
+}
+
+/**
+ * Feet drilled by each tool on one bore: [{ toolId, kind, from, to, ft, bores }]. The OB hammer (ob: true) drills the casing
+ * pipe feet, the hammer and the bit what is below (a re-bore: below the old depth). from / to = feet of the whole bill;
+ * ft = the feet it really drilled there (several bores: without the casing of each one).
+ */
+export function boreSegments(bill, how) {
     const w = bill?.work;
     const s = bill?.snapshot || {};
     const total = Math.max(0, Number(s.totalDepth) || 0);
     if (!w || !total) return [];
-    const repair = s.drillingType === 'repair';
-    const ob = repair ? 0 : Math.min(total, Math.max(0, Number(w.obFeet) || 0));
-    const start = repair ? Math.min(total, Math.max(0, Number(s.oldBoreDepth) || 0)) : ob;
+    const runs = workRuns(bill, how);
+    const start = runs[0].from;
+    const part = (from, to) => ({ from, to, ft: runs.reduce((n, r) => n + Math.max(0, Math.min(to, r.to) - Math.max(from, r.from)), 0), bores: boresBetween(s, from, to) });
     const out = [];
-    if (ob > 0 && w.obHammerId) out.push({ toolId: w.obHammerId, kind: 'hammer', from: 0, to: ob });
-    // 6.5″ hammers
+    const cased = runs.filter((r) => r.casing > 0);
+    if (cased.length && w.obHammerId) out.push({ toolId: w.obHammerId, kind: 'hammer', ob: true, from: cased[0].from - cased[0].casing, to: cased[0].from, ft: cased.reduce((n, r) => n + r.casing, 0), bores: cased.length });
+    // the hammer, and the one it was changed to
     if (w.hammerId) {
         const change = w.hammer2Id && w.hammerChangeFt > start && w.hammerChangeFt < total ? w.hammerChangeFt : total;
-        out.push({ toolId: w.hammerId, kind: 'hammer', from: start, to: change });
-        if (change < total) out.push({ toolId: w.hammer2Id, kind: 'hammer', from: change, to: total });
+        out.push({ toolId: w.hammerId, kind: 'hammer', ...part(start, change) });
+        if (change < total) out.push({ toolId: w.hammer2Id, kind: 'hammer', ...part(change, total) });
     }
-    // 6.5″ bits in order
+    // the bits in order
     const bits = (w.bits || []).filter((b) => b.toolId);
     bits.forEach((b, i) => {
         const from = i === 0 ? start : Math.min(total, Math.max(start, Number(b.atFt) || start));
         const next = bits[i + 1];
         const to = next ? Math.min(total, Math.max(from, Number(next.atFt) || total)) : total;
-        out.push({ toolId: b.toolId, kind: 'bit', from, to, mm: b.mm });
+        out.push({ toolId: b.toolId, kind: 'bit', ...part(from, to), mm: b.mm });
     });
-    return out.filter((x) => x.to > x.from || x.kind === 'bit');
+    return out.filter((x) => x.ft > 0 || x.kind === 'bit');
 }
 
 const billDay = (b) => String(b?.billDate || b?.createdAt || '').slice(0, 10);
@@ -126,9 +144,9 @@ export function toolUsage(bills) {
         const seen = new Set();
         for (const seg of boreSegments(b)) {
             const u = use[seg.toolId] || (use[seg.toolId] = { feet: 0, bores: 0, firstUsedOn: day, lastUsedOn: day, mm: [] });
-            u.feet += Math.max(0, seg.to - seg.from);
+            u.feet += seg.ft;
             u.lastUsedOn = day;
-            if (!seen.has(seg.toolId)) { u.bores += boresBetween(b.snapshot, seg.from, seg.to); seen.add(seg.toolId); }
+            if (!seen.has(seg.toolId)) { u.bores += seg.bores; seen.add(seg.toolId); }
             if (seg.kind === 'bit' && seg.mm !== null && seg.mm !== undefined) u.mm.push({ day, billNo: b.billNo, mm: seg.mm });
         }
     }
@@ -170,7 +188,7 @@ export function bitAround(bills, tool, bill, sees = seesRig) {
         if (k <= mine) {
             if (before && k < bKey) continue;
             bKey = k;
-            before = { mm: num(uses.at(-1).mm), day: billDay(b), billNo: b.billNo, kind: 'bore', ran: boreSegments(b).some((s) => s.toolId === tool.id && s.to > s.from) };
+            before = { mm: num(uses.at(-1).mm), day: billDay(b), billNo: b.billNo, kind: 'bore', ran: boreSegments(b).some((s) => s.toolId === tool.id && s.ft > 0) };
         } else if (!after || k < aKey) { aKey = k; after = { mm: num(uses[0].mm), day: billDay(b), billNo: b.billNo }; }
     }
     for (const a of unseen(tool, sees)) if (num(a.mm) !== null && String(a.day) <= day && (!before || String(a.day) > before.day)) before = { mm: num(a.mm), day: a.day, billNo: null, kind: 'away', ran: true };
@@ -237,7 +255,7 @@ export function toolPoints(bills) {
         for (const seg of boreSegments(b)) {
             if (seg.kind !== 'bit') continue;
             const x = per[seg.toolId] || (per[seg.toolId] = { day: billDay(b), billNo: b.billNo, ft: 0, mm: null });
-            x.ft += Math.max(0, seg.to - seg.from);
+            x.ft += seg.ft;
             if (x.mm === null && seg.mm !== null && seg.mm !== undefined) x.mm = seg.mm;
         }
         for (const [id, x] of Object.entries(per)) (out[id] || (out[id] = [])).push({ ...x, ft: Math.round(x.ft) });

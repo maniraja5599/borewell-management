@@ -179,7 +179,7 @@ export function openRenew(app, { vehicleId, key }) {
     const { box: pick, wrap: pickWrap } = dateBox('ppTill', nextTill(p.till, today, 12));
     const pickField = field('ppTill', 'New valid till date', pickWrap);
     pickField.hidden = true;
-    const amount = input('ppAmt', { type: 'text', inputmode: 'decimal', placeholder: 'Optional', maxlength: '9' });
+    const amount = input('ppAmt', { 'data-money': '1', type: 'text', inputmode: 'decimal', placeholder: 'Optional', maxlength: '9' });
     let paidBy = 'cash';
     const tick = el('input', { type: 'checkbox', id: 'ppExp', checked: true });
     const expBox = canExpense() ? el('div', { class: 'tt-block pp-exp' }, [

@@ -129,7 +129,7 @@ export function openMoveStock(app, { rigId = null, onDone } = {}) {
     }
 
     function totalLine(list, go) {
-        const inp = input('mvTotal', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(typed ?? (worth(list) || '')), placeholder: '0', 'aria-label': 'Value in rupees' });
+        const inp = input('mvTotal', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(typed ?? (worth(list) || '')), placeholder: '0', 'aria-label': 'Value in rupees' });
         inp.addEventListener('input', () => { typed = inp.value; });
         inp.addEventListener('focus', () => inp.select?.());
         const none = go.filter((x) => !x.cost).length;

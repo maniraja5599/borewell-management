@@ -2,7 +2,7 @@
 // A browser does not look at maxlength in a number box, so the digits are counted here (computer keyboard, paste) and in numPad.js (phone).
 // What was saved before with more letters stays as it is: it can be made shorter, not longer.
 const TEXT = 100, SEARCH = 60, EMAIL = 120, LONG = 500, DIGITS = 9;
-const isNumber = (b) => b.type === 'number' || (b.type === 'text' && /^(numeric|decimal)$/.test(b.inputMode || ''));
+const isNumber = (b) => b.type === 'number' || Boolean(b.dataset?.moneyOn) || (b.type === 'text' && /^(numeric|decimal)$/.test(b.inputMode || ''));
 
 /** How many letters a text box takes; 0 = this box is not for us (it has its own rule). */
 export function textLimit(b) {
@@ -14,6 +14,7 @@ export function textLimit(b) {
 
 /** How many digits a number box takes in front of the point. max="2500" = 4 digits. */
 export function digitLimit(b) {
+    if (b.dataset?.digits) return Number(b.dataset.digits); // a money box: its commas are not counted (moneyBox.js)
     if (b.maxLength > 0) return b.maxLength;
     const max = Math.abs(Number(b.max));
     return b.max && max >= 1 ? String(Math.floor(max)).length : DIGITS;

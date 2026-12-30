@@ -229,11 +229,11 @@ export function openPayDealer(app, book, { rigId = null, onSaved } = {}) {
     const last = lastLater.find((b) => rigs.some((r) => r.id === b.rigId));
     const rig = last?.rigId || (rigs.some((r) => r.id === rigId) ? rigId : null) || getCurrentRig()?.id || rigs[0]?.id || null;
     const what = lastLater[0] || book.bills[0];
-    const cat = what?.fill ? BUNK_CAT : what?.n.bit || what?.n.hammer ? toolCat(what.n) : what?.n.pipe ? PIPE_CAT : ITEM_CAT;
+    const cat = what?.fill ? BUNK_CAT : what?.n.bit || what?.n.hammer || what?.n.ob ? toolCat({ bit: what.n.bit, hammer: what.n.hammer || what.n.ob }) : what?.n.pipe ? PIPE_CAT : ITEM_CAT;
     let paidBy = 'cash';
     let done = false;
     const sheet = openSheet({ title: 'Pay dealer', sub: `${book.name} · to pay ${inr(led.due)}`, ic: 'indian-rupee', save: { head: false, onSave: () => save() } });
-    const amount = input('dlPayAmt', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(led.due), 'aria-label': 'Amount paid in rupees' });
+    const amount = input('dlPayAmt', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '1', step: '1', value: String(led.due), 'aria-label': 'Amount paid in rupees' });
     const date = input('dlPayDate', { type: 'date', value: todayYmd(), max: todayYmd() });
     const note = input('dlPayNote', { type: 'text', maxlength: '120', placeholder: 'Optional' });
     const hint = el('p', { class: 'lg-hint' });

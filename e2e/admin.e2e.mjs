@@ -58,7 +58,10 @@ const MOCK = {
             who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0' }, { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0' }] },
         { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), who: [] }],
     drillrig_admin_fixed_in: 1, drillrig_admin_error_undo: 1,
-    drillrig_admin_errors_closed: [{ sig: 'c'.repeat(32), message: 'App closed by itself', place: '', page: 'signin', version: '2.136.0', os: ['android'], people: 1, times: 2, first_at: iso(-2), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.136.0', back: false }],
+    drillrig_admin_errors_closed: [{ sig: 'c'.repeat(32), message: 'App closed by itself', place: '', page: 'signin', version: '2.136.0', os: ['android'], people: 1, times: 2, first_at: iso(-2), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.136.0', back: false },
+        { sig: 'd'.repeat(32), message: 'pdf: broken file', place: '', page: 'history', version: '2.147.0', os: ['android'], people: 5, times: 9, first_at: iso(-3), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.148.0', back: false }],
+    drillrig_admin_errors_updated: [{ sig: 'c'.repeat(32), people: 1, have: 1 }, { sig: 'd'.repeat(32), people: 5, have: 3 }],
+    drillrig_admin_chittu: (b) => ({ span: b.p_span, people: 18, n: 64, voice: 21, miss: 5, came: 49, fresh: 6, novoice: 2, days: DAYS14.slice(b.p_span === 'month' ? 0 : -8).map((day, i) => ({ day, typed: 6 + i * 5, voice: i * 3 })), topics: [{ id: 'due', n: 19, people: 9 }, { id: 'diesel', n: 14, people: 6 }, { id: 'profit', n: 11, people: 5 }, { id: 'zzz', n: 2, people: 1 }], missed: [{ id: 'howto', n: 3, people: 2 }, { id: 'papers', n: 2, people: 1 }], langs: [{ id: 'en', n: 31 }, { id: 'ta', n: 22 }, { id: 'hi', n: 6 }], phones: [{ id: 'android', people: 15 }, { id: 'ios', people: 3 }] }),
     drillrig_admin_expense_names: { pics: { zumba: 'x-rope' }, names: [{ name: 'Qwerty <b>x</b>', n: 4, ic: null, last: '2026-12-24' }, { name: 'zumba', n: 1, ic: null, last: '2026-12-24' }, { name: 'Food', n: 9, ic: null, last: '2026-12-24' }] },
     drillrig_admin_set_expense_pic: null,
     drillrig_admin_festivals: FESTS,
@@ -415,10 +418,15 @@ check('home: Send now says so', /Sent\. It shows on your phone/.test(await app((
 await app(() => { const d = document.querySelector('.all-nums'); d.open = true; }); await wait(400);
 check('home: all the old numbers are still there', /Customers in cloud/i.test(await text()) && /Database/i.test(await text()));
 const bar = await app(() => { const b = [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent); const r = document.querySelector('.tabs').getBoundingClientRect(); return { n: b.map((x) => x.querySelector('.tab-t').textContent), bottom: Math.round(r.bottom), low: innerHeight, small: b.filter((x) => x.offsetHeight < 44).length, pay: document.querySelector('.tabs [data-tab=menu] .tab-badge')?.textContent, wide: b.filter((x) => x.querySelector('.tab-t').scrollWidth > x.clientWidth).length }; });
-check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Subscriptions,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '5', bar);
+check('phone: five in the bottom bar, number of waiting payments and tickets on Menu', bar.n.join() === 'Today,Business,Users,Plans,Menu' && bar.bottom === bar.low && !bar.small && !bar.wide && bar.pay === '5', bar);
 await app(() => document.querySelector('.tabs [data-tab=menu]').click()); await wait(200);
 const mn = await app(() => [...document.querySelectorAll('.mt')].map((x) => x.querySelector('b').textContent + (x.querySelector('.tab-badge')?.textContent || '')));
-check('menu: fifteen pages, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 15 && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments3') && mn.includes('Play testers1') && mn.includes('App errors1') && mn[0] === 'Tickets2', mn);
+check('menu: sixteen pages in four groups, number on Tickets, Payments, Festivals, Play testers and App errors', mn.length === 16 && mn.includes('Chittu') && mn.includes('Festivals2') && mn.includes('My messages') && mn.includes('Tickets2') && mn.includes('Payments3') && mn.includes('Play testers1') && mn.includes('App errors1') && await app(() => [...document.querySelectorAll('.mn-groups h2')].map((x) => x.textContent).join()) === 'People,Money,Talk to them,The app', mn);
+await app(() => { const i = document.querySelector('.stack .fd input'); i.value = 'an'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(700);
+const fd = await app(() => ({ t: [...document.querySelectorAll('.stack .fd-list .td-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), tiles: !!document.querySelector('.mn-groups').offsetParent, low: [...document.querySelectorAll('.stack .fd-list .td-row')].filter((x) => x.offsetHeight < 44).length }));
+check('menu: the find box finds pages, businesses and people, and the tiles make room', fd.t.some((x) => /Page$/.test(x)) && fd.t.includes('Anand borewell anand@example.com') && fd.t.some((x) => /^Vel Kumar 9876500001/.test(x)) && !fd.tiles && !fd.low, fd); await shot('phone-find');
+await app(() => { const i = document.querySelector('.stack .fd input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(400);
+check('menu: an empty find box brings the tiles back', await app(() => !!document.querySelector('.mn-groups').offsetParent)); await shot('phone-menu');
 await app(() => document.querySelector('.mt[data-tab=usage]').click()); await wait(400);
 const u1 = await text();
 check('usage today: who came, last time, bills, minutes', /Raju Borewells/.test(u1) && /48 min/.test(u1) && /2 bills/.test(u1) && /Vel Borewells\s*New/.test(u1) && !/Prabhu/.test(u1) && /Minutes are counted from/.test(u1), u1.slice(0, 600));
@@ -445,27 +453,29 @@ check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && aw
     const set = { payment: true, ticket: true, person: true, first: true, error: true, tester: true, bill: false, quiet: true, day: true, phones: 2 };
     const nums = (k) => ({ new: 6 * k, came: 48 * k, bills: 23 * k, makers: 14, amount: 1840000 * k, feet: 14820 * k, bores: 21 * k, first: 2 * k, first_new: 1 * k });
     const who = (i, o) => ({ user_id: `n${i}`, name: `Person ${i}`, email: `n${i}@example.com`, phone: `98000000${String(i).padStart(2, '0')}`, created_at: iso(-0.02), company_id: COMPANY.id, business: `Sample Rigs ${i}`, role: 'owner', color: 'blue', address: '', bills: 0, rates: false, details: false, ...o });
-    MOCK.drillrig_admin_today = (b) => { spans.push(b.p_span); return { span: b.p_span, from: iso(0).slice(0, 10), to: iso(0).slice(0, 10), now: b.p_span === 'yesterday' ? { ...nums(0), makers: 0 } : nums(1), before: { ...nums(1), new: 4, came: 51, amount: 1590000 },
+    MOCK.drillrig_admin_today = (b) => { spans.push(b.p_span); return { span: b.p_span, from: iso(0).slice(0, 10), to: iso(0).slice(0, 10), now: b.p_span === 'yesterday' ? { ...nums(0), makers: 0 } : nums(1), before: { ...nums(1), new: b.p_span === 'yesterday' ? 6 : 4, came: 51, amount: 1590000 },
         people: b.p_span === 'yesterday' ? [] : [who(1, { business: 'Example Borewells', color: 'green', address: '12, Main Road, Erode - 638001', bills: 1 }), who(2, { address: 'Salem', rates: true, phone: '' }),
             { ...who(3), company_id: null, business: null, role: null, name: null }, who(4, { role: 'manager', name: 'Kumar <b>K</b>' }), ...Array.from({ length: b.p_span === 'month' ? 60 : 1 }, (_, i) => who(i + 5, { business: 'A very long business name that never ends Borewells and Drilling Company Private Limited' }))],
         stopped: b.p_span === 'today' ? [{ company_id: COMPANY.id, business: 'Quiet Rigs', last_day: '2026-12-15', bills: 12, phone: '+919800000050' }] : [] }; };
+    MOCK.drillrig_admin_today_more = (b) => ({ span: b.p_span, days: DAYS14.map((day, i) => ({ day, n: [3, 1, 4, 2, 6, 3, 5, 9, 4, 2, 7, 5, 4, 6][i] })), chittu: { people: 18, n: 64, voice: 21, miss: 5 } });
     MOCK.drillrig_admin_alerts = (b) => { if (b.p) { sets.push(b.p); Object.assign(set, b.p); } return set; };
     const wide = () => app(() => document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll('.pg *')].some((e) => { const q = e.getBoundingClientRect(); return q.width && q.right > innerWidth + 1 && getComputedStyle(e.parentElement).overflow !== 'hidden' && !e.closest('.fchips'); }));
     for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 890, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await at('overview'); check(`Today fits at ${w}`, !(await wide()));
-        check(`Today at ${w}: the first name in the list is not cut at the top`, await app(() => { const c = document.querySelector('.card.td-list'), r = c.querySelector('.td-row'); return r.getBoundingClientRect().top >= c.getBoundingClientRect().top - 0.5 && r.getBoundingClientRect().left >= c.getBoundingClientRect().left - 0.5; })); await shot(`phone-today-${w}`); }
+        check(`Today at ${w}: the first name in the list is not cut at the top`, await app(() => { const r = document.querySelector('.card.td-list .td-row'), c = r.closest('.td-list'); return r.getBoundingClientRect().top >= c.getBoundingClientRect().top - 0.5 && r.getBoundingClientRect().left >= c.getBoundingClientRect().left - 0.5; })); await shot(`phone-today-${w}`); }
     const t = await app(() => ({ h: document.querySelector('.pg-head').innerText, box: [...document.querySelectorAll('.td-box')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), rows: [...document.querySelectorAll('.td-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), tel: [...document.querySelectorAll('.td-call')].map((a) => a.getAttribute('href')),
-        low: [...document.querySelectorAll('.td-chips button, .td-call, .td-row')].filter((x) => x.offsetHeight < 44).length, old: /See who|Newest users/.test(document.body.innerText), nine: !!document.querySelector('#dayMsg'), todo: /To do now/.test(document.body.innerText) }));
-    check('Today: the day under the name, six numbers beside the time before', /^Today\s+\w+,? \d+ \w+/.test(t.h) && t.box.join('|') === 'New users 6 yesterday 4|Opened the app 48 yesterday 51|Bills made 23 by 14 businesses|Bill amount ₹18.4 L yesterday ₹15.9 L|Drilled 14,820 ft 21 bores|First bill ever 2 1 joined today', t);
+        low: [...document.querySelectorAll('.td-chips button, .td-call, .td-row')].filter((x) => x.offsetHeight < 44).length, old: /See who|Newest users/.test(document.body.innerText), nine: !!document.querySelector('#dayMsg'), todo: /Waiting for you/.test(document.body.innerText), hero: document.querySelector('.td-hero').innerText.replace(/\s+/g, ' ').trim(), bars: document.querySelectorAll('.td-hbars i').length, on: document.querySelectorAll('.td-hbars i.on').length, ch: document.querySelector('.td-chittu')?.innerText.replace(/\s+/g, ' ').trim() }));
+    check('Today: the day under the name, new users big with 14 bars, four numbers beside the time before', /^Today\s+\w+,? \d+ \w+/.test(t.h) && /^New users 6 2 more than yesterday/.test(t.hero) && t.bars === 14 && t.on === 1 && t.box.join('|') === 'Opened the app 48 yesterday 51|Bills made 23 by 14 businesses|Bill amount ₹18.4 L yesterday ₹15.9 L|Drilled 14,820 ft 21 bores', t);
+    check('Today: Chittu in one card; a tap opens its page', t.ch === '18 people asked Chittu 64 questions, 21 by voice 5 it could not answer', t.ch);
     check('Today: new people with the town and how far they came', t.rows[0] === 'Example Borewells Erode · made the first bill Call' && t.rows[1] === 'Sample Rigs 2 Salem · rates saved, no bill yet No mobile' && /^No business name yet n3@example\.com · signed in \d+ min ago Call$/.test(t.rows[2]) && t.rows[3] === 'Kumar <b>K</b> Staff of Sample Rigs 4 Call', t.rows);
     check('Today: who has no bill for 10 days', t.rows.at(-1) === 'Quiet Rigs 12 bills before, last on 15 Dec Call' && t.tel.at(-1) === 'tel:+919800000050', t.rows);
     check('Today: finger size; the older lists are not there twice; To do stays', !t.low && !t.old && !t.nine && t.todo, t);
     await app(() => document.querySelectorAll('.td-row')[2].click()); await wait(300);
     check('Today: no business yet: mail, number, a ready message', /n3@example\.com/.test(await app(() => document.querySelector('dialog[open]')?.innerText || ''))); await app(() => document.querySelector('dialog[open]').close()); await wait(200);
     await clickText('.td-chips button', 'Yesterday'); await wait(400);
-    const y = await text(); check('Today: Yesterday', /New yesterday/.test(y) && /Nobody new/.test(y) && /the day before 4/.test(y) && !/No bill for 10 days/.test(y), y.slice(0, 500));
+    const y = await text(); check('Today: Yesterday', /New yesterday/.test(y) && /Nobody new/.test(y) && /6 less than the day before/.test(y) && !/No bill for 10 days/.test(y), y.slice(0, 500));
     await clickText('.td-chips button', 'Month'); await wait(400);
-    const few = await app(() => document.querySelectorAll('.td-row').length); await clickText('.td-more', 'Show all 64'); await wait(100);
-    check('Today: a month of 64 new people: 8 first, then all', few === 8 && await app(() => document.querySelectorAll('.td-row').length) === 64 && /last month 4/.test(await text()), few);
+    const few = await app(() => document.querySelectorAll('.td-row').length); await clickText('.td-all', 'See all 64'); await wait(100);
+    check('Today: a month of 64 new people: 4 first, then all', few === 4 && await app(() => document.querySelectorAll('.td-row').length) === 64 && /2 more than last month/.test(await text()), few);
     await app(() => { const b = [...document.querySelectorAll('.td-chips button')]; b[0].click(); b[1].click(); b[2].click(); }); await wait(500);
     check('Today: three quick taps: the last one is shown', await app(() => document.querySelector('.td-chips .on').textContent) === '7 days' && /New in 7 days/.test(await text()));
     await p.goto('about:blank'); await p.goto(`${BASE}/admin.html#tab=overview&to=stopped`, { waitUntil: 'networkidle0' }); await wait(700);
@@ -476,7 +486,7 @@ check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && aw
     await app(() => { document.querySelector('[data-key=bill]').click(); document.querySelector('[data-key=bill]').click(); }); await wait(300); await app(() => document.querySelector('[data-key=day]').click()); await wait(300);
     check('My messages: a tap saves only that one; a double tap is one', JSON.stringify(sets) === '[{"bill":true},{"day":false}]' && await app(() => document.querySelector('[data-key=bill]').getAttribute('aria-checked')) === 'true', sets);
     await clickText('.td-foot .btn', 'Send now'); await wait(300); check('My messages: Send now says so', /Sent\. It shows on your phone/.test(await app(() => document.body.innerText)));
-    await p.setViewport({ width: 1280, height: 860 }); await at('overview'); check('Today on a computer: three boxes in a row, nothing sticks out', !(await wide()) && await app(() => { const q = [...document.querySelectorAll('.td-box')].map((x) => x.getBoundingClientRect().top); return q[0] === q[2] && q[3] > q[0]; })); await shot('desk-today');
+    await p.setViewport({ width: 1280, height: 860 }); await at('overview'); check('Today on a computer: the green card beside four boxes, then three lists in a row', !(await wide()) && await app(() => { const q = [...document.querySelectorAll('.td-box')].map((x) => x.getBoundingClientRect().top); const g = document.querySelector('.td-hero').getBoundingClientRect(); const l = ['.is-chittu', '.is-todo'].map((x) => Math.round(document.querySelector(x).getBoundingClientRect().top)); return q[0] === q[1] && q[2] > q[0] && Math.abs(g.top - q[0]) < 2 && l[0] === l[1]; })); await shot('desk-today');
 }
 // ---------- message to users ----------
 await p.setViewport({ width: 411, height: 860, isMobile: true, hasTouch: true }); await at('tickets');
@@ -501,12 +511,20 @@ await p.setViewport({ width: 411, height: 860, isMobile: true, hasTouch: true })
     await btnOf('^Done$'); await wait(600); check('ticket: Done', tickCalls.length === 2 && tickCalls[1][1].p_state === 'done', tickCalls);
     await p.goBack(); await wait(400); check('ticket: phone Back closes it, the page stays', !(await app(() => !!document.querySelector('dialog[open]'))) && await app(() => location.hash) === '#tab=tickets');
 }
+{   // Chittu: how many people use it (0090)
+    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await at('chittu'); await shot('phone-chittu');
+    const c = await text();
+    check('Chittu: people, questions, voice, what they ask, what it could not answer', /18 people talked to Chittu\s+of the 49 who opened the app today/.test(c) && /64\s+questions\s+21\s+by voice\s+59\s+answered\s+6\s+first time/.test(c) && /Who has to pay\s+19\s+Diesel left\s+14/.test(c) && /Something else\s+2/.test(c) && /Could not answer, 5\s+How to do something\s+3 times, 2 people\s+Vehicle papers\s+2 times, 1 person/.test(c) && /English 31\s+Tamil 22\s+Hindi 6\s+Android 15 people\s+iPhone 3 people\s+Voice did not work, 2/.test(c), c);
+    await clickText('.stack .seg button', '30 days'); await wait(300); check('Chittu: 30 days', /in 30 days/.test(await text()) && await app(() => document.querySelectorAll('.ct-days > div').length) === 14);
+    await p.setViewport({ width: 1280, height: 860 }); await at('chittu'); await shot('desk-chittu'); check('Chittu fits on a computer', await app(() => document.documentElement.scrollWidth <= innerWidth + 1));
+}
 await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('errors');
 {
-    const t = await app(() => document.querySelector('.stack').innerText);
-    check('App errors: new ones on top with people, page, version; older apart', /Last 3 days[\s\S]*reading payments[\s\S]*3 people[\s\S]*Bills · v2\.111\.0[\s\S]*12 times[\s\S]*Older[\s\S]*Quota/.test(t), t);
+    const t = await app(() => ({ t: document.querySelector('.stack').innerText, seg: document.querySelector('.stack .seg').innerText.replace(/\s+/g, ' '), low: [...document.querySelectorAll('.stack button')].filter((b) => b.offsetHeight < 40).map((b) => b.textContent) }));
+    check('App errors: in plain words, with people, phone, page and the real text', /The Money part did not start\s+On Bills\s+3 people, Android, iPhone, [\s\S]*reading payments[\s\S]*Not fixed yet[\s\S]*The phone had no space to save[\s\S]*Not seen for 3 days/.test(t.t) && t.seg === 'Open 2 Fixed 1 Closed 1' && !t.low.length, t);
+    check('App errors: what is fixed says how many have the new version, and the phone switch is there', /The PDF did not open\s+Fixed in v2\.148\.0, 3 of 5 have it\s+60%/.test(t.t) && /Tell me on my phone/.test(t.t), t.t);
     await p.screenshot({ path: `${OUT}/errors.png` });
-    await app(() => document.querySelector('.stack .rw').click()); await wait(300);
+    await clickText('.er-two .btn', 'See details'); await wait(300);
     const d = await app(() => document.querySelector('dialog[open]')?.innerText || '');
     check('App errors: one error, where and who', /main-p9ux88Y2\.js:1:23456/.test(d) && /Android, iPhone/.test(d) && /Raju Borewells/.test(d) && /Copy for fixing/.test(d), d);
     await p.screenshot({ path: `${OUT}/errors-one.png` });
@@ -514,9 +532,11 @@ await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
     check('App errors: Fixed asks once more', /Sure\?/.test(await app(() => document.querySelector('dialog[open]').innerText)));
     await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /Sure/.test(b.textContent)).click()); await wait(400);
     check('App errors: then closes', !(await app(() => !!document.querySelector('dialog[open]'))));
-    const c = await app(() => document.getElementById('erClosed')?.innerText || '');
-    check('App errors: closed ones stay below for 30 days', /Closed, last 30 days[\s\S]*App closed by itself[\s\S]*Sign-in page · v2\.136\.0/.test(c), c);
-    await app(() => document.querySelector('#erClosed .rw').click()); await wait(300);
+    await clickText('.stack .seg button', 'Closed 1'); await wait(150);
+    const c = await app(() => document.querySelector('.stack').innerText);
+    check('App errors: closed ones stay in Closed for 30 days', /The app closed by itself\s+Fixed in v2\.136\.0, everyone has it\s+Done/.test(c), c);
+    await app(() => document.querySelector('.stack .td-row').click()); await wait(300);
+    check('App errors: a closed one says the page and version', /Sign-in page/.test(await app(() => document.querySelector('dialog[open]').innerText)) && /2\.136\.0/.test(await app(() => document.querySelector('dialog[open]').innerText)));
     await p.screenshot({ path: `${OUT}/errors-closed.png` });
     const undo = await app(() => { const b = [...document.querySelectorAll('dialog[open] button')].find((x) => /^Undo/.test(x.textContent)); const r = b?.getBoundingClientRect(); b?.click(); return { there: !!b, high: r?.height }; }); await wait(400);
     check('App errors: Undo puts it back and closes the popup', undo.there && undo.high >= 44 && !(await app(() => !!document.querySelector('dialog[open]'))), undo);
@@ -559,7 +579,7 @@ check('message: Stop stops that one', noticeCalls.length === 2 && noticeCalls[1]
 }
 {   // Festivals (owner, 25 Dec 2026): wishes that go by themselves; a day that moves needs a yes.
     const calls = []; const see = (q) => { if (/drillrig_admin_festival_/.test(q.url()) && q.method() === 'POST') calls.push([q.url().split('/').pop(), JSON.parse(q.postData())]); }; p.on('request', see);
-    await at('overview'); check('festivals: a day to check is under To do now', await app(() => /Festival days to check/.test(document.querySelector('.pg').innerText)));
+    await at('overview'); check('festivals: a day to check is under Waiting for you', await app(() => /Festival days to check/.test(document.querySelector('.pg').innerText)));
     await at('festivals');
     const f = await app(() => ({ rows: [...document.querySelectorAll('.fs-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), low: [...document.querySelectorAll('.fs-row button')].filter((b) => b.getBoundingClientRect().height < 44).length, cut: [...document.querySelectorAll('.fs-open strong, .fs-open small')].filter((x) => x.scrollWidth > x.clientWidth + 1).length, sub: document.querySelector('.pg-sub').textContent, svg: document.querySelectorAll('.fs-row svg').length })); await shot('festivals');
     check('festivals: the list as in the canvas', f.rows.length === 13 && f.rows[0] === 'New Year 1 Jan' && /: is it right\?$/.test(f.rows[3]) && f.rows[4] === 'Ugadi Date to set' && /^Bakrid about .*, asks you 7 days before$/.test(f.rows[7]) && f.svg === 13 && !f.low && !f.cut && /9 AM by itself/.test(f.sub), f);
@@ -578,11 +598,11 @@ check('message: Stop stops that one', noticeCalls.length === 2 && noticeCalls[1]
     check('festivals: add one; the title is filled in from the name', JSON.stringify(calls[4][1].p) === JSON.stringify({ name: 'Onam', pic: 'f-lamp', ask: true, title: 'Happy Onam!', body: 'From DrillRig', refer: true, day: iso(30).slice(0, 10) }) && side <= 1, [calls[4], side]);
 }
 for (const w of [360, 411, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
-    for (const t of ['overview', 'menu', 'usage', 'steps', 'notices', 'errors', 'expnames', 'festivals', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
+    for (const t of ['overview', 'menu', 'chittu', 'usage', 'steps', 'notices', 'errors', 'expnames', 'festivals', 'testers', 'tickets']) { await at(t); const o = await app(() => document.documentElement.scrollWidth - innerWidth); check(`${w} ${t} fits`, o <= 1, String(o)); } }
 await p.setViewport({ width: 1440, height: 900 });
 await at('overview');
 const dk = await app(() => ({ rows: [...document.querySelectorAll('.tabs button')].filter((x) => x.offsetParent).length, logo: document.querySelector('.side-logo').naturalWidth, head: document.querySelector('header').offsetHeight, left: document.querySelector('.tabs').getBoundingClientRect().right, main: document.querySelector('.stack').getBoundingClientRect().left }));
-check('computer: side menu with the DrillRig logo and all 19 pages', dk.rows === 19 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
+check('computer: side menu with the DrillRig logo and all 20 pages, white words on green', await app(() => [...document.querySelectorAll('main > .tabs button.more')].every((b) => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' || b.classList.contains('on'))) && dk.rows === 20 && dk.logo > 100 && dk.head === 0 && dk.main >= dk.left, dk);
 await shot('desk-home');
 for (const t of ['tickets', 'usage', 'steps', 'businesses', 'users', 'validity', 'coupons', 'referrals']) { await at(t); await shot(`desk-${t}`); }
 {   // Something new while the page is open (0065): a card at once, the numbers of Today fresh, Open goes there.

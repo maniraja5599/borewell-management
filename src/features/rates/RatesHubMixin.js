@@ -80,7 +80,7 @@ export class RatesHubMixin {
         list.innerHTML = items.length ? items.map((it, i) => `
             <div class="rit-row" data-idx="${i}">
                 <span class="rit-row-name">${esc(it.name)}</span>
-                <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" maxlength="7" class="rit-rate-in" min="0" inputmode="decimal" value="${esc(it.rate)}" aria-label="${esc(it.name)} rate"></span>
+                <span class="rcas-field rit-rate"><span class="rcas-u">₹</span><input type="number" maxlength="7" data-money="1" class="rit-rate-in" min="0" inputmode="decimal" value="${esc(it.rate)}" aria-label="${esc(it.name)} rate"></span>
                 <select class="rit-unit rit-unit-in" aria-label="${esc(it.name)} unit">${EXTRA_ITEM_UNITS.map((u) => `<option value="${u}"${u === it.unit ? ' selected' : ''}>/${u}</option>`).join('')}</select>
                 <button type="button" class="rit-del" aria-label="Remove ${esc(it.name)}"><i data-lucide="trash-2" class="icon-xs"></i></button>
             </div>`).join('')

@@ -172,6 +172,7 @@ const PAGES = {
     Stock: ['Stock'],
     Bits: ['Stock', ['.sh-card', 'Bits']],
     Hammers: ['Stock', ['.sh-card', 'Hammers']],
+    'OB hammers': ['Stock', ['.sh-card', 'OB hammers']],
     'Casing pipes': ['Stock', ['.sh-card', 'Casing pipes']],
     'Other items': ['Stock', ['.sh-card', 'Other items']],
     Diesel: ['Stock', ['.sh-card', 'Diesel']],
@@ -250,7 +251,7 @@ for (const [w, h] of VIEWS) {
     for (const name of ['Money', 'Staff', 'Staff person', 'Staff form', 'Work log', 'Stock', 'Other items', 'Diesel', 'Pipe report', 'Purchase', 'Dealers', 'Rigs & vehicles', 'Reports', 'Help guide']) {
         if (await openPage(name)) await record(name, view);
     }
-    for (const name of ['Bits', 'Hammers']) { await openPage(name); await topRows(1); await wait(200); await record(name, view); }
+    for (const name of ['Bits', 'Hammers', 'OB hammers']) { await openPage(name); await topRows(1); await wait(200); await record(name, view); }
     await openPage('Casing pipes'); await record('Casing pipes', view);
     if (!await tapTop('.ps-act', 'Adjust')) all.push({ screen: 'Casing pipes', view, kind: 'not-found', el: 'Adjust', detail: 'button' });
     await wait(250);
@@ -309,7 +310,7 @@ viewNow = '390';
 const topTitle = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.querySelector('h2')?.textContent || '');
 // Expenses is a page of the bottom bar, the others are popups.
 const buttonsIn = (sheet) => (sheet === 'Expenses' ? '#tab-expenses' : '.tt-sheet');
-for (const sheet of TAPS ? ['Staff', 'Staff person', 'Attendance & wages', 'Stock', 'Bits', 'Hammers', 'Casing pipes', 'Diesel', 'Dealers', 'Expenses'] : []) {
+for (const sheet of TAPS ? ['Staff', 'Staff person', 'Attendance & wages', 'Stock', 'Bits', 'Hammers', 'OB hammers', 'Casing pipes', 'Diesel', 'Dealers', 'Expenses'] : []) {
     await openPage(sheet);
     await topRows(3);
     const title = await topTitle();

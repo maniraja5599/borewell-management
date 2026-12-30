@@ -86,10 +86,10 @@ describe('hammers', () => {
     const tools = [{ id: 'H9', tool: 'hammer', size: '9', status: 'active' }, { id: 'H9b', tool: 'hammer', size: '9', status: 'active' }, { id: 'H6', tool: 'hammer', size: '6.5', status: 'active' }];
     const bill = (work) => [{ id: '1', billDate: '2026-12-10', snapshot: { docType: 'INVOICE', totalDepth: 500, pvc7Length: 60 }, work }];
     const feet = (work) => { const f = toolFeet(tools, bill(work)); return [f.H9.feet, f.H9b.feet, f.H6.feet]; };
-    it('only the casing hammer picked: it gets the casing feet, the other 9" none, the 6.5" hammer counts as before', () => {
-        expect(feet({ obHammerId: 'H9', obFeet: 60, hammerId: null })).toEqual([60, 0, 500]);
+    it('only the casing hammer picked: it gets the casing feet, the other 9" none, the 6.5" hammer the rest', () => {
+        expect(feet({ obHammerId: 'H9', obFeet: 60, hammerId: null })).toEqual([60, 0, 440]);
         expect(feet({ obHammerId: 'H9', obFeet: 60, hammerId: 'H6' })).toEqual([60, 0, 440]);
-        expect(feet(null)).toEqual([60, 60, 500]);
+        expect(feet(null)).toEqual([60, 60, 440]);
     });
 });
 

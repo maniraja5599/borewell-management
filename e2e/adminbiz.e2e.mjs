@@ -121,7 +121,7 @@ check('phone Back: the bill closes, the business stays where it was', !(await sh
 await click('dialog.biz .rw', 'AB-160', 700);
 const bl = await app(() => { const s = document.querySelector('dialog.sheet[open]'); return { t: s.innerText, paper: s.querySelector('.bill-receipt-card')?.innerText || '', w: s.querySelector('.bill-receipt-card')?.getBoundingClientRect().width }; });
 check('full bill paper: company, customer, lines, total, balance, words', /Anand Borewells/i.test(bl.paper) && /Customer 0/.test(bl.paper) && /300/.test(bl.paper) && /Welding/.test(bl.paper) && /₹71,000/.test(bl.paper) && /₹61,000/.test(bl.paper) && /Sixty-One Thousand/.test(bl.paper) && /Water at 420 ft/.test(bl.paper), bl.paper);
-check('bill: payments and work details with names', /₹10,000[\s\S]*Cash/.test(bl.t) && /Murugan/.test(bl.t) && /Selvam, Removed person/.test(bl.t) && /7,100 to 7,108\.5/.test(bl.t) && /8\.5 hrs/.test(bl.t) && /75 ft an hour/.test(bl.t) && /KB-7 · 164\.5 mm · 0 to 640 ft/.test(bl.t) && /2\.5 inch/.test(bl.t), bl.t.slice(-900));
+check('bill: payments and work details with names', /₹10,000[\s\S]*Cash/.test(bl.t) && /Murugan/.test(bl.t) && /Selvam, Removed person/.test(bl.t) && /7,100 to 7,108\.5/.test(bl.t) && /8\.5 hrs/.test(bl.t) && /75 ft an hour/.test(bl.t) && /KB-7 · 164\.5 mm · 20 to 640 ft/.test(bl.t) && /2\.5 inch/.test(bl.t), bl.t.slice(-900));
 await shot('5-bill');
 await app(() => { document.querySelector('.sh-body').scrollTop = 560; }); await wait(150); await shot('6-bill-work');
 await click('dialog.sheet .sh-close', '✕');

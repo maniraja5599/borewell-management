@@ -96,7 +96,7 @@ export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, w
     let qty = start.qty || 0;
     let costAuto = !start.cost; // the last cost filled in, not typed
     const dateIn = input('oiDate', { type: 'date', value: start.date || todayYmd(), max: todayYmd() });
-    const costIn = input('oiCost', { type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'Optional', value: start.cost || '' });
+    const costIn = input('oiCost', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'Optional', value: start.cost || '' });
     const billIn = input('oiBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: start.billNo || '' });
     const totalEl = el('strong');
     const box = el('div', { class: 'oi-add' });
@@ -173,7 +173,7 @@ export function openItem(app, { rigId = null, key }) {
         const q = minus
             ? { input: input(`oiEq${e.id.slice(-6)}`, { type: 'number', inputmode: 'decimal', step: 'any', 'data-pad': 'signed', value: String(e.qty), 'aria-label': 'Count change' }) }
             : countBox(`oiEq${e.id.slice(-6)}`, { value: e.qty, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: 'How many' });
-        const cost = e.kind === 'purchase' ? input(`oiEc${e.id.slice(-6)}`, { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: e.cost ? String(e.cost) : '', placeholder: 'Optional' }) : null;
+        const cost = e.kind === 'purchase' ? input(`oiEc${e.id.slice(-6)}`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: e.cost ? String(e.cost) : '', placeholder: 'Optional' }) : null;
         const day = input(`oiEd${e.id.slice(-6)}`, { type: 'date', value: e.day, max: todayYmd() });
         const saveEdit = () => {
             const res = makeItemEntry({ kind: e.kind, name: e.name || it.name, unit: e.unit || it.unit, qty: q.input.value === '' ? '' : Number(q.input.value), cost: cost?.value, day: day.value, rigId: e.rigId, note: e.note, ...buyMarks(e) });

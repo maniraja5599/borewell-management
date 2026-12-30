@@ -33,7 +33,7 @@ function otherLine(entry, s, who, money) {
     const thing = {
         worker: () => `staff ${s.name || ''}`,
         attendance: () => `the attendance of ${s.worker || 'a worker'}${s.date ? ` on ${s.date.split('-').reverse().join('/')}` : ''}`,
-        tool: () => [s.tool === 'hammer' ? 'hammer' : 'bit', s.brand, s.code].filter(Boolean).join(' '),
+        tool: () => [s.tool === 'hammer' ? (s.size === '9' ? 'OB hammer' : 'hammer') : 'bit', s.brand, s.code].filter(Boolean).join(' '),
         stock: () => 'pipe stock',
         cash: () => `${CASH[s.type] || 'a cash entry'}${s.amount ? ` of ${money(s.amount)}` : ''}`,
         agent: () => `agent ${s.name || ''}`,

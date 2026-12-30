@@ -89,7 +89,7 @@ await step('S5 diesel tab saves into Cash', async () => {
 await step('S7 bit at its warning size, hammer past its feet: Bills card, Bits page, Stock cards (owner 19 Dec 2026)', async () => {
     await app(() => {
         const a = window.boreBillApp;
-        a.brand.hammerWarnFt = { '6.5': 400, '9': 400 }; a.saveToStorage('borebill_brand', a.brand);
+        a.brand.hammerWarnFt = { '6.5': 300, '9': 300 }; a.saveToStorage('borebill_brand', a.brand);
         a.saveToStorage('borebill_tools', (a.loadFromStorage('borebill_tools', []) || []).map((t) => (t.id === 't1' ? { ...t, newMm: 160 } : t)));
         window.dispatchEvent(new CustomEvent('drillrig:tool-saved'));
     }); await wait(200);

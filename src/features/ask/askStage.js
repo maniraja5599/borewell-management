@@ -8,7 +8,9 @@ import { el, input } from '../../ui/sheet.js';
 import { icon } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { SCENE, bird } from './chittu.js';
-import { SAYS, TONGUES, listen, nameOf, setTongue, tongue, twoTongues } from './askVoice.js';
+import { countAsk } from './askCount.js';
+import { feelAct } from './acts.js';
+import { SAYS, TONGUES, byServer, listen, nameOf, setTongue, tongue, twoTongues } from './askVoice.js';
 
 const SHOW_MS = 3600; // how long a feeling is shown after an answer
 const FOLD_MS = 480; // Chittu going up (ask.css, .is-up)
@@ -18,12 +20,12 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, still() ? 0 : ms));
 /** A 3D picture at the left of a line. */
 export const pic = (art, px = 30) => { const x = el('span', { class: 'ask-pic', 'aria-hidden': 'true' }); x.innerHTML = svg3d(art, px); return x; };
 
-/** idea(n) = the n-th question the box writes. label = the name of the box for a screen reader. onAsk(text). clear(text) = it would know this one. */
+/** idea(n) = the n-th question the box writes. label = the name of the box for a screen reader. onAsk(text, spoken). clear(text) = it would know this one. */
 export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true }) {
     const root = sheet.body.closest('.tt-sheet');
     root.classList.add('ask-sheet');
     const night = hour >= 19 || hour < 5; const eve = !night && hour >= 16;
-    const b = bird({ size: 176, first: 'hello', rest: 'calm' });
+    const b = bird({ size: 176, first: 'hello', rest: 'calm', alive: true });
     const scene = el('div', { class: `ask-scene${night ? ' is-ngt' : eve ? ' is-eve' : ''}` });
     scene.innerHTML = SCENE; // our own picture, no user text
     scene.append(b.el);
@@ -33,7 +35,7 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
     let ear = null; // listening now
     let said = false; // the words in the box were spoken and not touched since
     let ok = false; // OK was tapped while still listening
-    const go = () => { if (ear) { ok = true; ear.stop(); } else onAsk(box.value.trim() || shown); };
+    const go = () => { if (ear) { ok = true; ear.stop(); } else onAsk(box.value.trim() || shown, said); };
     const send = el('button', { type: 'button', class: 'ask-send', id: 'askSend', onclick: () => { button(); if (send.dataset.mode === 'mic') speak(); else go(); } }, [icon('mic', 'is-mic'), el('b', { text: 'OK', 'aria-hidden': 'true' }), icon('arrow-up', 'is-arrow')]);
     const NAMES = { mic: 'Speak', ok: 'OK, ask this', send: 'Ask' };
     const button = () => { const mode = ear ? 'ok' : !box.value.trim() ? 'mic' : said ? 'ok' : 'send'; send.dataset.mode = mode; send.setAttribute('aria-label', NAMES[mode]); };
@@ -73,20 +75,21 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
     const hush = () => { ear?.drop(); ear = null; ok = false; root.classList.remove('is-hearing'); voice.hidden = true; button(); };
     const askTongue = () => { box.value = ''; said = false; hush(); b.mood('calm'); tell('Which language will you speak?', tongue(), TONGUES.map(([k]) => k)); };
     const tongues = (now, list) => el('div', { class: `ask-tongues${list.length > 2 ? ' is-all' : ''}`, role: 'group', 'aria-label': 'I speak' }, [...list.map((k) => el('button', { type: 'button', class: `ask-chip${k === now ? ' is-on' : ''}`, 'data-tongue': k, 'aria-pressed': String(k === now), text: nameOf(k), onclick: () => { setTongue(k); speak(); } })), list.length > 2 ? null : el('button', { type: 'button', class: 'ask-chip', 'data-tongue': 'more', text: 'Other', onclick: askTongue })]);
-    const tell = (text, now, list = twoTongues()) => { voice.replaceChildren(...[el('p', { text }), list.length ? tongues(now, list) : null].filter(Boolean)); voice.hidden = false; hints.hidden = true; chips.hidden = true; };
+    const tell = (text, now, list = twoTongues(), note = '') => { voice.replaceChildren(...[el('p', { text }), note ? el('small', { text: note }) : null, list.length ? tongues(now, list) : null].filter(Boolean)); voice.hidden = false; hints.hidden = true; chips.hidden = true; };
     function speak() {
         box.value = ''; said = false; hush(); box.blur();
         const now = tongue();
         if (!now) { askTongue(); return; }
         root.classList.add('is-hearing'); fold(false); clearTimeout(foldT); b.mood('listen');
-        box.placeholder = 'Speak now'; at = 0; rest = 0;
-        tell('Speak, then tap OK', now);
-        ear = listen({ lang: now, onText: (t) => { box.value = t; box.scrollLeft = box.scrollWidth; }, onEnd: (guesses, why) => {
+        box.placeholder = 'One moment'; at = 0; rest = 0; // the phone may ask for the microphone first
+        const speakNow = (server) => tell('Speak, then tap OK', now, twoTongues(), server ? 'Google writes your voice down. We do not keep it.' : '');
+        speakNow(byServer());
+        ear = listen({ lang: now, onReady: (server) => { if (!box.value) box.placeholder = 'Speak now'; if (server) speakNow(true); }, onBusy: () => { box.placeholder = 'Writing it down'; b.mood('think'); tell('One moment, I am writing it down', now, []); }, onText: (t) => { box.value = t; box.scrollLeft = box.scrollWidth; }, onEnd: (guesses, why) => {
             const send = ok; ear = null; box.value = ''; hush();
             if (!box.isConnected) return;
-            if (why) { b.mood('calm'); tell(SAYS[why].replaceAll('{}', nameOf(now)), now, why === 'apple' ? ['en'] : ['quiet', 'lang'].includes(why) ? twoTongues() : []); chips.hidden = false; return; }
+            if (why) { if (why !== 'quiet') countAsk({ topic: 'novoice', lang: now, voice: true }); b.mood('calm'); tell(SAYS[why] || SAYS.none, now, ['quiet', 'lang'].includes(why) ? twoTongues() : []); chips.hidden = false; return; }
             const words = (guesses.find((g) => clear(g)) || guesses[0]).slice(0, 160); // the guess Chittu knows, else the best one
-            if (send) { chips.hidden = false; onAsk(words); return; }
+            if (send) { chips.hidden = false; onAsk(words, true); return; }
             box.value = words; box.scrollLeft = box.scrollWidth; said = true; button(); // it stopped by itself: the person says OK
             tell('Tap OK to ask', now);
         } });
@@ -112,7 +115,7 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
             return dots;
         },
         /** The answer stands there: its feeling, then Chittu goes up. */
-        feel(mood) { b.mood(mood || 'talk', SHOW_MS); b.rest('calm'); leaveSoon(); },
+        feel(mood, id = '') { b.mood(feelAct(mood, id, turn), SHOW_MS); b.rest('calm'); leaveSoon(); },
         stop() { turn++; hush(); document.removeEventListener('visibilitychange', away); clearTimeout(foldT); clearInterval(typing); foot.remove(); }
     };
 }

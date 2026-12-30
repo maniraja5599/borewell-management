@@ -93,7 +93,7 @@ await step('AD4 a hammer that ran before the app', async () => {
     const b = await save();
     check('AD4a 4,000 ft more', b.ok.includes('Used before the app') && Number(b.real) === was + 4000, { before, a, b });
     await close();
-    check('AD4b the hammer shows it', (await top((s) => s.innerText)).includes(`${(was + 4000).toLocaleString('en-IN')} of 10,000 ft`), await top((s) => s.innerText.slice(0, 600)));
+    check('AD4b the hammer shows it', (await top((s) => s.innerText.replace(/\s+/g, ' '))).includes(`${(was + 4000).toLocaleString('en-IN')} ft run of 10,000 ft`), await top((s) => s.innerText.slice(0, 600)));
     const t = (await readLists(app)).tools.find((x) => x.feetFix?.length);
     check('AD4c kept on the tool', t?.feetFix[0].ft === 4000 && t.feetFix[0].why === 'Used before the app', t?.feetFix);
 });

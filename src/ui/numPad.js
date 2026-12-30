@@ -7,6 +7,7 @@
 //   phone fills those), data-pad="off". data-pad="signed" adds the "− / +" key (a count change may be minus).
 import { el } from './sheet.js';
 import { digitLimit } from './typeLimit.js';
+import { moneyWords } from './moneyBox.js';
 import { fastBtn } from './fastBtn.js';
 import { pushBack } from './backGuard.js';
 import { POPUP_SEL } from './scrollLock.js';
@@ -70,6 +71,7 @@ let pad = null; // { box, text, fresh, start, ... } while open
 function build() {
     const small = el('small');
     const num = el('strong');
+    const words = el('em');
     const next = el('button', { type: 'button', class: 'np-next', text: 'Next' });
     const done = el('button', { type: 'button', class: 'np-done', text: 'Done' });
     const sign = el('button', { type: 'button', class: 'np-sign', text: '− / +', 'aria-label': 'Minus or plus' });
@@ -77,7 +79,7 @@ function build() {
         type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, 'data-k': k, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k === '.' ? 'Point' : k
     }), () => press(k === '.' && !pad?.decimal ? '00' : k)));
     const root = el('div', { class: 'np-pad', role: 'group', 'aria-label': 'Number pad' }, [
-        el('div', { class: 'np-top' }, [el('div', { class: 'np-show', 'aria-live': 'polite' }, [small, num]), sign, next, done]),
+        el('div', { class: 'np-top' }, [el('div', { class: 'np-show', 'aria-live': 'polite' }, [small, num, words]), sign, next, done]),
         el('div', { class: 'ap-keys' }, keys)
     ]);
     // The box keeps the focus while a key is pressed.
@@ -85,7 +87,7 @@ function build() {
     fastBtn(sign, () => press('−'));
     upBtn(next, () => { const n = nextBox(pad?.box); if (n) n.focus({ preventScroll: true }); else close(); });
     upBtn(done, () => close());
-    return { root, small, num, next, sign, point: keys[9] };
+    return { root, small, num, words, next, sign, point: keys[9] };
 }
 let ui = null;
 
@@ -94,6 +96,7 @@ function paint() {
     const [whole, rest] = t.replace('-', '').split('.');
     const shown = pad.money && /^\d{4,}$/.test(whole) ? Number(whole).toLocaleString('en-IN') : whole;
     ui.num.textContent = t ? `${t.startsWith('-') ? '−' : ''}${shown}${rest === undefined ? '' : `.${rest}`}` : '0';
+    ui.words.textContent = pad.box.dataset.money ? moneyWords(t) : ''; // "Fifty lakh rupees"
     ui.num.className = `${t ? '' : 'is-empty'}${pad.fresh && t ? ' is-fresh' : ''}`.trim();
 }
 
@@ -193,13 +196,13 @@ function open(b) {
     navigator.virtualKeyboard?.hide?.(); // it was open for the name box before this one
     const text = clean(b);
     // No mobile number has more than 15 digits. A number with parts: two more digits and the point.
-    const max = b.type === 'tel' ? Math.min(b.maxLength > 0 ? b.maxLength : 13, 15) : b.type === 'number' && mode === 'decimal' ? Math.min(digitLimit(b) + 3, 10) : digitLimit(b);
+    const max = b.type === 'tel' ? Math.min(b.maxLength > 0 ? b.maxLength : 13, 15) : (b.type === 'number' || b.dataset.moneyOn) && mode === 'decimal' ? Math.min(digitLimit(b) + 3, 10) : digitLimit(b);
     const label = labelOf(b);
     pad = {
         box: b, text, max, zero: b.type === 'tel' || max > 10, decimal: mode === 'decimal', timer: 0, typed: false,
         // A short number: the first key writes a new one. A long one (phone, Aadhaar): goes on at the end.
         fresh: b.type !== 'tel' && max <= 12 && text.length < 9,
-        money: b.type !== 'tel' && /₹|rupee|amount|price|cost|paid|rate|salary|wage/i.test(`${label} ${b.id}`),
+        money: Boolean(b.dataset.money) || b.type !== 'tel' && /₹|rupee|amount|price|cost|paid|rate|salary|wage/i.test(`${label} ${b.id}`),
         release: pad?.release || pushBack(() => close())
     };
     ui.small.textContent = label;

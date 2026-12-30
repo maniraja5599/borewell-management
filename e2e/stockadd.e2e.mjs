@@ -93,7 +93,7 @@ await step('C1 Add purchase › Other items tab', async () => {
     await app(() => window.boreBillApp.openStock()); await wait(300);
     await clickIn(/^Add purchase$/); await wait(300);
     const tabs = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].map((x) => x.textContent));
-    check('C1a tabs with pictures: Pipes · Bit · Hammer · Diesel · Other', JSON.stringify(tabs) === JSON.stringify(['Pipes', 'Bit', 'Hammer', 'Diesel', 'Other']), tabs);
+    check('C1a tabs with pictures: Pipes · Bit · Hammer · Diesel · Other', JSON.stringify(tabs) === JSON.stringify(['Pipes', 'Bit', 'Hammer', 'OB hammer', 'Diesel', 'Other']), tabs);
     await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Other').click()); await wait(300);
     await clickIn(/^End cap$/); await wait(200);
     const t = await top();

@@ -4,7 +4,7 @@
 // `from` (distributor), `buyId` (the bill) and `payLater`; a Paid-now bill is one Expenses entry
 // (cash, category "Bits & hammers", `dealer`); paying a due later is the same kind of entry with
 // `dealerPay: true`. What we owe, names and phone numbers of dealers: dealers/dealerMath.js.
-import { makeTool } from './toolsMath.js';
+import { KINDS, TOOL_KINDS, isKind, makeTool } from './toolsMath.js';
 import { todayYmd } from '../workers/workersMath.js';
 
 const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -12,10 +12,10 @@ const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase() && clea
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** Last price of a brand's bit / hammer: [{ dealer, price, date }] cheapest first (one per distributor). */
-export function lastPrices(tools, { kind = 'bit', size = '6.5', brand = '' } = {}) {
+export function lastPrices(tools, { kind = 'bit', brand = '' } = {}) {
     const by = new Map();
     for (const t of tools || []) {
-        if (!t || t.tool !== kind || (t.size || '6.5') !== size || !same(t.brand, brand) || !(num(t.price) > 0)) continue;
+        if (!isKind(t, kind) || !same(t.brand, brand) || !(num(t.price) > 0)) continue;
         const d = clean(t.from) || '';
         const k = d.toLowerCase();
         const cur = by.get(k);
@@ -26,8 +26,8 @@ export function lastPrices(tools, { kind = 'bit', size = '6.5', brand = '' } = {
 }
 
 /** Price to fill in: last one at this distributor, else the last one anywhere. */
-export function suggestPrice(tools, { kind, size, brand, dealer }) {
-    const rows = lastPrices(tools, { kind, size, brand });
+export function suggestPrice(tools, { kind, brand, dealer }) {
+    const rows = lastPrices(tools, { kind, brand });
     const here = rows.find((r) => same(r.dealer, dealer));
     if (here) return here.price;
     const newest = [...rows].sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -46,11 +46,9 @@ export function lastFrom(tools, dealer) {
 
 export const billTotal = (items) => Math.round((items || []).reduce((s, x) => s + (num(x.price) || 0), 0));
 
-/** "2 bits, 1 hammer". */
+/** "2 bits, 1 hammer, 1 OB hammer". */
 export function itemsText(items) {
-    const b = (items || []).filter((x) => x.tool === 'bit').length;
-    const h = (items || []).filter((x) => x.tool === 'hammer').length;
-    return [b ? `${b} bit${b === 1 ? '' : 's'}` : null, h ? `${h} hammer${h === 1 ? '' : 's'}` : null].filter(Boolean).join(', ');
+    return TOOL_KINDS.map((k) => { const n = (items || []).filter((x) => isKind(x, k)).length; return n ? `${n} ${KINDS[k][n === 1 ? 'one' : 'many']}` : ''; }).filter(Boolean).join(', ');
 }
 
 /**
@@ -83,10 +81,10 @@ export function makeBuy({ dealer, date, items, payLater = false, billNo = '', bu
     return { tools: out, buyId };
 }
 
-/** Medal list: brands of one kind + size from finished ones, best ₹ per foot first, with the cheapest distributor. */
-export function bestValue(stats, tools, kind, size = '6.5') {
+/** Medal list: brands of one kind from finished ones, best ₹ per foot first, with the cheapest distributor. */
+export function bestValue(stats, tools, kind) {
     return (stats || []).map((s) => {
-        const cheap = lastPrices(tools, { kind, size, brand: s.brand }).filter((r) => r.dealer)[0] || null;
+        const cheap = lastPrices(tools, { kind, brand: s.brand }).filter((r) => r.dealer)[0] || null;
         return { ...s, cheapest: cheap ? cheap.dealer : null };
     });
 }

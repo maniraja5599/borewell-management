@@ -15,7 +15,11 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { finder } from '../find/findPage.js';
 import { MAX, failText, letters } from '../support/ticketMath.js';
 import { sendTicket } from '../support/support.js';
-import { hideNames, langOf, understand, understandAll } from './askMath.js';
+import { hideNames, langOf, understand } from './askMath.js';
+import { understandAny } from './askSpell.js';
+import { appSubject } from './askApp.js';
+import { artOf, matchTopics, stepsText } from '../help/helpMatch.js';
+import { openTopic } from '../help/helpGuide.js';
 import { MORE_LANGS, needLang, phoneLangs } from './askMore.js';
 import { sayIn } from './askSay.js';
 import { ASKABLE, answer, mayAsk, nextAsks, noticed, offers, partsOf, peopleOf, placesOf } from './askAnswers.js';
@@ -26,7 +30,9 @@ import { startVisits } from './homeChittu.js';
 export { startVisits };
 import { freshWords, oneWord, sharedWords, shareWord } from './askShare.js';
 import { paintButton } from './askStart.js';
+import { countAsk, sendCounts } from './askCount.js';
 import { makeStage, pic, wait } from './askStage.js';
+import { busyAct } from './acts.js';
 import { LOOKS, face, liveFace, lookNow } from './chittu.js';
 
 const KEEP_MS = 15 * 60e3; // the talk is still there when it is opened again within this time
@@ -56,7 +62,7 @@ export function openAsk(app, { q = '' } = {}) {
 
     const sheet = openSheet({ title: 'Ask DrillRig', sub: 'Chittu knows your numbers', ic: 'search', onClose: () => { open = null; run++; stage.stop(); const go = after; after = null; go?.(); } });
     const ideas = offers(app, hour, readAsk().asked, 8);
-    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (ideas.length ? ASKABLE[ideas[n % ideas.length]]?.[0] : ''), onAsk: (q) => ask(q), clear: (q) => { try { return Boolean(read(q)[0]?.sure); } catch { return false; } } });
+    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (ideas.length ? ASKABLE[ideas[n % ideas.length]]?.[0] : ''), onAsk: (q, spoken) => ask(q, '', null, spoken), clear: (q) => { try { return Boolean(read(q)[0]?.sure); } catch { return false; } } });
     const { root, b, log, box, chips, hints, down, leaveSoon, night, eve } = stage;
     const headFace = el('button', { type: 'button', class: 'ask-headface', 'aria-label': 'Chittu: colour, what I have learned', onclick: () => openChittu() }, [liveFace()]);
     root.querySelector('.tt-tile.is-head')?.replaceWith(headFace);
@@ -97,8 +103,8 @@ export function openAsk(app, { q = '' } = {}) {
     box.addEventListener('input', () => { clearTimeout(hintT); hintT = setTimeout(() => { try { drawHints(); } catch (e) { hints.hidden = true; noteError(e, 'ask hints'); } }, 90); });
 
     // ---- one question
-    const read = (q) => understandAll(q, { ...facts(), used: used(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
-    async function ask(q, id = '', made = null) { // made = already understood (a button under an answer)
+    const read = (q) => understandAny(q, { ...facts(), subject: (t) => appSubject(t, { app, places: understand(t, facts()).places }), used: used(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
+    async function ask(q, id = '', made = null, spoken = false) { // made = already understood (a button under an answer)
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
@@ -109,19 +115,20 @@ export function openAsk(app, { q = '' } = {}) {
         try {
             const list = made ? [{ ...made, sure: true, rest: '' }] : id ? [{ ...understand(q, { today, rigs: [], people: [], places: [] }), id, topic: id === 'why' ? 'profit' : id === 'compare' || id === 'average' ? 'summary' : '', rest: '', sure: true }] : read(q);
             turns = list.map((x, i) => { u = x; return { q, u: x, a: x.sure && x.id ? answer(app, x, q, today) : unsure(x, q), more: i > 0 }; });
-        } catch (e) { noteError(e, `ask ${u?.id || ''}`); u ||= { lang: 'en', id: '' }; turns = [{ q, u, a: { head: sayIn(u.lang)('Sorry, I could not add this up. We have been told.'), mood: 'sorry' } }]; }
+        } catch (e) { noteError(e, `ask ${u?.id || ''}`); u ||= { lang: 'en', id: '' }; turns = [{ q, u, a: { head: sayIn(u.lang)('Sorry, I could not add this up. We have been told.'), mood: 'sorry', failed: true } }]; }
         u = turns[0].u; const a = turns[0].a;
         const tags = turns.flatMap((t) => (t.u.sure ? partsOf(t.u, today).tags : []));
         b.mood('listen'); await wait(420); if (mine !== run) return;
-        b.mood('think');
+        b.mood(busyAct(u.sure ? u.id : ''));
         if (tags.length) { dots.firstChild.textContent = [...new Set(tags)].slice(0, 3).join(', '); await wait(700); if (mine !== run) return; } // what it understood
         dots.firstChild.textContent = u.sure ? lookingText(u.id) : 'Thinking'; await wait(1000); if (mine !== run) return;
         dots.remove();
         noteAsked(q, u.sure ? u.id : '', u.lang);
+        for (const t of turns) countAsk({ topic: t.u.id || t.u.maybe?.[0], lang: t.u.lang, voice: spoken, miss: Boolean(t.a.choose || t.a.failed) });
         for (const t of turns) { log.append(card(t)); if (t.u.sure && !t.a.none) talk.last = t.u; }
         talk.turns = [...talk.turns, ...turns].slice(-12); talk.at = Date.now();
         paintIcons(); down(); drawChips();
-        stage.feel(a.mood);
+        stage.feel(a.mood, u.sure ? u.id : '');
     }
     /** Two meanings, or none: choices to tap, and things with these words in them. */
     function unsure(u, q) {
@@ -129,6 +136,9 @@ export function openAsk(app, { q = '' } = {}) {
         const found = (u.rest || q) && u.lang !== 'other' ? find().find(u.rest || q).filter((g) => g.kind !== 'page').flatMap((g) => g.items.slice(0, 3)).slice(0, 4) : [];
         const like = u.maybe.filter((id) => ASKABLE[id] && mayAsk(app, id, u.topic));
         if (u.lang === 'other') return { head: 'I am still learning your language.', note: 'Please ask in English, Tamil, Hindi, Kannada, Telugu or Malayalam, or tap one of these.', mood: 'sorry', choose: offers(app, hour, [], 4), key: '' };
+        // What the Help guide knows about these words, when the numbers do not: "dark mode", "aadhaar", "quick menu".
+        const steps = like.length > 1 ? [] : matchTopics(q, 2);
+        if (steps.length) return { head: say('This shows you how', 'Ippadi pannalaam', 'இப்படி பண்ணலாம்'), rows: steps.map((x) => ({ art: artOf(x), t: x.title, s: stepsText(x), go: () => leave(() => openTopic(app, x)) })), found, q: u.rest || q, choose: like, key: like.length ? u.key : '', word: oneWord(u.rest), mood: 'talk' };
         if (found.length && !like.length) return { head: say('I found these', 'Idhu kidaichadhu', 'இது கிடைச்சது'), found, q: u.rest || q, mood: 'happy', key: '' };
         return { head: like.length > 1 || (like.length && u.key) ? say('Did you mean this?', 'Edha kekkuringa?', 'எதை கேக்குறீங்க?') : say('I did not understand. Is it one of these?', 'Sariya puriyala. Idhula edhu?', 'சரியா புரியல. இதுல எது?'), choose: [...new Set([...like, ...offers(app, hour, [], 6)])].slice(0, 4), found, q: u.rest || q, key: u.key, word: oneWord(u.rest), mood: 'think' };
     }
@@ -227,7 +237,7 @@ export function openAsk(app, { q = '' } = {}) {
         b.rest(mood); b.mood('hello', 3200);
     }
     if (talk.turns.length) { stage.talk(); for (const t of talk.turns) log.append(...(t.more ? [] : [el('p', { class: 'ask-q', text: t.q })]), card(t)); b.mood('hello', 1600); setTimeout(down, 60); leaveSoon(); } else greet();
-    drawChips(); paintIcons(); freshWords();
+    drawChips(); paintIcons(); freshWords(); sendCounts();
     open = { sheet, ask };
     if (q) ask(q);
     return sheet;

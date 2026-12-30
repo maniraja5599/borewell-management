@@ -200,7 +200,7 @@ await step('M EMI card', async () => {
     await p.screenshot({ path: `${OUT}/M4b-reminders.png` });
     await app(() => [...document.querySelectorAll('.tt-sheet .is-close')].pop()?.click()); await wait(400);
     await app(() => [...document.querySelectorAll('#emiCard button')].find((b) => /Paid/.test(b.textContent)).click()); await wait(400);
-    check('M5 EMI paid: amount filled, Expenses tick ON', (await val('emiAmt')) === '85,000' && (await app(() => document.getElementById('emiExp')?.checked)) === true);
+    check('M5 EMI paid: amount filled, Expenses tick ON', (await val('emiAmt')) === '85000' && (await app(() => document.getElementById('emiExp')?.checked)) === true);
     await p.screenshot({ path: `${OUT}/M5-emi.png` });
     await clickBtn(/^Save$/); await wait(400);
     const cash = await app(() => (window.boreBillApp.loadFromStorage('borebill_cash', []) || []));

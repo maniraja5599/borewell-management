@@ -28,7 +28,7 @@ import { rigVehicles, vehLabel } from '../stock/dieselForm.js';
 import { levelOf } from '../stock/dieselUI.js';
 import { tankOf } from '../stock/dieselMath.js';
 import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
-import { toolLimits, toolName, shortDate } from '../tools/toolsMath.js';
+import { KINDS, chipName, kindOf, toolLimits, toolName, shortDate } from '../tools/toolsMath.js';
 import { lifeInfo, toolFeet } from '../tools/toolLife.js';
 import { lastMm, operatorStats, toolUsage } from '../work/workMath.js';
 import { readWorkers } from '../workers/staffForm.js';
@@ -49,6 +49,7 @@ import { sound, tokens } from './askMath.js';
 import { allTime, datesText, dayPeriod, daysBetween, monthPeriod, plusDays } from './askTime.js';
 import { WORDS } from './askWords.js';
 import { THINK } from './askThink.js';
+import { APP_ANSWERS, APP_ASKABLE, APP_IDS } from './askApp.js';
 import { en, sayIn, speaks, whenIn } from './askSay.js';
 
 export const TOP = 5;
@@ -165,7 +166,9 @@ const GROUP_ART = { diesel: 'fuel', hire: 'rig', wages: 'users', emi: 'landmark'
 function spent(c) {
     if (!can('expenses')) return notGiven(c);
     const p = c.u.period || monthPeriod(c.today.slice(0, 7), c.today);
-    const open = { text: 'Expenses', go: () => openCash(c.app) };
+    // The page opens on the same time that was asked: a day, a month, a year.
+    const side = p.k === 'month' ? { view: 'month', key: p.from.slice(0, 7) } : p.k === 'year' ? { view: 'year', key: p.from.slice(0, 4) } : p.k === 'day' ? { day: p.from } : {};
+    const open = { text: 'Expenses', go: () => openCash(c.app, { ...side, ...(c.rig ? { rigId: c.rig.id } : {}) }) };
     if (!seesAllSpending()) {
         const mine = c.cash.filter((e) => e && !e.deleted && e.holderId === me().id && groupOf(e) && inside(p)(e.date)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
         const total = mine.reduce((t, e) => t + Math.round(Number(e.amount)), 0);
@@ -393,14 +396,19 @@ function bits(c) {
     const w = list[0]; const low = list.filter((x) => x.mm !== null && x.mm <= lim.bitWarnMm).length;
     return { head: w.mm === null ? c.say(en`${list.length} bits in use`, `${list.length} bit use-la irukku`, `${list.length} பிட் யூஸ்ல இருக்கு`) : list.length > 1 && list.every((x) => x.mm === w.mm) ? c.say(en`All ${list.length} bits are ${w.mm} mm`, `${list.length} bit-um ${w.mm} mm`, `${list.length} பிட்டும் ${w.mm} mm`) : c.say(en`The smallest bit is ${w.mm} mm`, `Rombha thenjadhu ${w.mm} mm`, `ரொம்ப தேஞ்சது ${w.mm} mm`), s: low ? c.say(en`${low} at or below ${lim.bitWarnMm} mm: change soon`, `${low} bit ${lim.bitWarnMm} mm-ku keela, seekiram maathunga`, `${low} பிட் ${lim.bitWarnMm} mm-க்கு கீழ, சீக்கிரம் மாத்துங்க`) : '', rows: list.slice(0, 6).map(({ t, mm }) => ({ art: 'drill', t: toolName(t), s: rigById(t.rigId)?.name || '', e: mm === null ? '' : `${mm} mm`, tone: mm !== null && mm <= lim.bitWarnMm ? 'bad' : '', go: () => openTools(c.app, { kind: 'bit', rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
 }
+const OB_WORD = /(^|[^a-z])o\.?\s?b([^a-z]|$)|ஓ\s?பி|ओ\s?बी|ಓ\s?ಬಿ|ఓ\s?బి|ഒ\s?ബി|ഓ\s?ബി/i;
 function hammers(c) {
     const stop = NO_STOCK(c); if (stop) return stop;
     const tools = readTools(); const feet = toolFeet(tools, c.app.history || [], { sameRig: billOfTool }); const lim = toolLimits(c.app.brand);
-    const list = activeTools(c, 'hammer').map((t) => ({ t, i: lifeInfo(t, tools, feet, lim) })).sort((a, b) => b.i.pct - a.i.pct);
-    const open = { text: 'Hammers', go: () => openTools(c.app, { rigId: c.rig?.id, kind: 'hammer' }) };
+    // The hammer first; the OB hammer below it, or on its own when it is the one asked about (30 Dec 2026).
+    const all = activeTools(c, 'hammer').map((t) => ({ t, i: lifeInfo(t, tools, feet, lim) })).sort((a, b) => b.i.pct - a.i.pct);
+    const run = all.filter((x) => kindOf(x.t) === 'hammer'); const obs = all.filter((x) => kindOf(x.t) === 'ob');
+    const ob = OB_WORD.test(c.q || ''); const list = ob ? obs : [...run, ...obs]; const K = KINDS[ob || (!run.length && obs.length) ? 'ob' : 'hammer'];
+    const open = { text: K.page, go: () => openTools(c.app, { rigId: c.rig?.id, kind: kindOf(list[0]?.t || { tool: 'hammer', size: ob ? '9' : '6.5' }) }) };
+    if (!list.length && ob) return { head: c.say('No OB hammer in use is entered.', 'Use-la irukura OB hammer entry illa.', 'யூஸ்ல இருக்கிற OB ஹேமர் என்ட்ரி இல்ல.'), mood: 'calm', acts: [open] };
     if (!list.length) return { head: c.say('No hammer in use is entered.', 'Use-la irukura hammer entry illa.', 'யூஸ்ல இருக்கிற ஹேமர் என்ட்ரி இல்ல.'), mood: 'calm', acts: [open] };
     const w = list[0]; const low = list.some((x) => x.i.warn);
-    return { head: c.say(en`${toolName(w.t)} has ${nf(w.i.left)} ft left`, `${toolName(w.t)}-ku innum ${nf(w.i.left)} adi irukku`, `${toolName(w.t)}-க்கு இன்னும் ${nf(w.i.left)} அடி இருக்கு`), rows: list.slice(0, 6).map(({ t, i }) => ({ art: 'hammer', t: toolName(t), s: join(rigById(t.rigId)?.name, c.say(en`drilled ${nf(i.used)} ft`, `${nf(i.used)} adi pottuchu`, `${nf(i.used)} அடி போட்டுச்சு`)), e: `${nf(i.left)} ft`, tone: i.warn ? 'bad' : '', go: () => openTools(c.app, { kind: 'hammer', rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
+    return { head: c.say(en`${chipName(w.t)} has ${nf(w.i.left)} ft left`, `${chipName(w.t)}-ku innum ${nf(w.i.left)} adi irukku`, `${chipName(w.t)}-க்கு இன்னும் ${nf(w.i.left)} அடி இருக்கு`), rows: list.slice(0, 6).map(({ t, i }) => ({ art: KINDS[kindOf(t)].art, t: chipName(t), s: join(rigById(t.rigId)?.name, c.say(en`drilled ${nf(i.used)} ft`, `${nf(i.used)} adi pottuchu`, `${nf(i.used)} அடி போட்டுச்சு`)), e: `${nf(i.left)} ft`, tone: i.warn ? 'bad' : '', go: () => openTools(c.app, { kind: kindOf(t), rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
 }
 function stock(c) {
     if (!can('stock')) return notGiven(c);
@@ -585,9 +593,10 @@ const USES = {
     profit: ['period', 'rig', ...AMT], got: ['period', 'rig', 'place', 'modes', ...AMT], spent: ['period', 'rig', 'kinds', 'modes', ...AMT], gst: ['period', 'rig', 'place'], diesel: ['rig'], dieselused: ['period', 'rig'], dieselrate: ['period', 'rig'],
     pipes: ['rig', 'pipe'], pipesused: ['period', 'rig', 'place', 'pipe'], bits: ['rig'], hammers: ['rig'], booking: ['period', 'rig', 'place'], depth: ['place'], price: ['feet', 'place'], quotes: ['period', 'rig', 'place'], lastbill: ['rig', 'place'], papers: ['rig', 'rigs'],
     customers: ['period'], topbore: ['period', 'rig', 'place', ...FT, ...AMT], topcust: ['period', 'rig', 'place'], places: ['period', 'rig'], water: ['period', 'rig', 'place', ...FT], person: ['period', 'place', 'modes'], panchang: ['period'], summary: ['period', 'rig', 'place'], enough: ['period', 'rig', 'pipe'],
+    vehicles: ['rig'], meter: ['rig'], value: ['rig'], people: ['rig'], hours: ['period', 'rig'], bought: ['period', 'rig'], toolinfo: ['rig'], billcount: ['period', 'rig', 'place'], discount: ['period', 'rig', 'place'], bestmonth: ['rig', 'place'], spendmonths: ['rig'], smallbore: ['period', 'rig', 'place'], rebore: ['period', 'rig', 'place'], custin: ['place'], hire: ['period'],
     compare: ['period', 'vs', 'rig', 'place'], why: ['period', 'vs', 'rig', 'rigs', 'place'], average: ['period', 'rig', 'place']
 };
-const FREE = ['howto', 'hello', 'thanks', 'whoru', 'todo'];
+const FREE = ['howto', 'hello', 'thanks', 'whoru', 'todo', 'plan', 'refer', 'support', 'company', 'team', 'approvals', 'backup', 'version', 'bin', 'booklink', 'rates', 'billno', 'open'];
 const MONEY_ONLY = ['profit', 'spent', 'dieselused']; // kept by rig, not by village
 /** Does "in Attur" change this answer? */
 function placed(u) { return Boolean(u.places?.length) && (USES[u.id] || []).includes('place') && !['depth', 'price', 'person'].includes(u.id) && !MONEY_ONLY.includes(u.topic); }
@@ -597,6 +606,7 @@ const PIPE = { casing1: '7" pipe', casing2: '10" pipe', pvc5: '5" pipe' };
 export function partsOf(u, today) {
     const uses = USES[u.id] || []; const tags = []; const left = [];
     if (FREE.includes(u.id)) return { tags, left };
+    if (u.fixed?.length) tags.push(...u.fixed.map((x) => `${x.from} = ${x.to}`)); // a word that was spelled wrong, and how it was read
     const put = (slot, text, ok = true) => { if (text) (uses.includes(slot) && ok ? tags : left).push(text); };
     if (u.rig) put('rig', u.rig.name);
     if (u.rigs?.length) put('rigs', u.rigs.map((r) => r.name).join(', '));
@@ -616,7 +626,7 @@ export function partsOf(u, today) {
 /** The answer to an understood sentence (askMath.understand). */
 export function answer(app, u, q, today) {
     const c = makeCtx(app, u, today); c.q = q;
-    const a = (ANSWERS[u.id] || THINK[u.id])(c);
+    const a = (ANSWERS[u.id] || THINK[u.id] || APP_ANSWERS[u.id])(c);
     const { tags, left } = partsOf(u, today);
     const plainTime = tags.length === 1 && u.period && ['day', 'month'].includes(u.period.k); // "today" is already in the answer
     const skipped = left.length && !a.none ? c.say(en`I did not use: ${left.join(', ')}.`, `Idha paakala: ${left.join(', ')}.`, `இதை பாக்கல: ${left.join(', ')}.`) : '';
@@ -625,7 +635,7 @@ export function answer(app, u, q, today) {
 
 /** What people ask next after this answer: [{ text, u: the parts that change }]. The new question keeps the rest. */
 export function nextAsks(app, u, a, today) {
-    if (a.none || ['hello', 'thanks', 'whoru', 'howto', 'panchang', 'bank'].includes(u.id)) return [];
+    if (a.none || ['hello', 'thanks', 'whoru', 'howto', 'panchang', 'bank'].includes(u.id) || APP_IDS.includes(u.id)) return [];
     const out = []; const add = (text, change, id = u.id) => { if (mayAsk(app, id, change.topic ?? u.topic)) out.push({ text, u: { id, ...change } }); };
     const month = today.slice(0, 7); const last = monthPeriod(`${plusDays(`${month}-01`, -1).slice(0, 7)}`, today); const sum = ['profit', 'spent', 'got', 'work', 'dieselused'].includes(u.id);
     const big = !u.period || ['month', 'span', 'year'].includes(u.period.k);
@@ -663,7 +673,7 @@ export const ASKABLE = {
     due: ['Who has to pay?', 'hand-coins'], topay: ['What do I have to pay?', 'wallet'], work: ['Bores this month', 'drill'], got: ['Money that came today', 'coins'], spent: ['Spent this month', 'receipt'], profit: ['Profit this month', 'indian-rupee'], diesel: ['Diesel left', 'fuel'], dieselused: ['Diesel used this month', 'fuel'],
     pipes: ['Pipes left', 'cylinder'], bits: ['Bit size', 'drill'], hammers: ['Hammer life', 'hammer'], cash: ['Cash in hand', 'wallet'], staff: ['Who came today?', 'hard-hat'], salary: ['Salary to pay', 'users'], booking: ['Next bookings', 'booking'], depth: ['Depth in each place', 'map-pin'], price: ['Price for 700 feet', 'indian-rupee'],
     summary: ['How is today?', 'bar-chart-3'], lastbill: ['Last bill', 'receipt'], quotes: ['Quotations open', 'file-text'], operators: ['Best operator', 'hard-hat'], rigs: ['Best rig', 'rig'], shops: ['Shop dues', 'store'], agents: ['Agent commission', 'handshake'], papers: ['Papers to renew', 'file-text'], emi: ['EMI to pay', 'landmark'], stock: ['Stock now', 'package'], gst: ['GST this month', 'file-text'], customers: ['How many customers?', 'users'], panchang: ['Nalla Neram today', 'clock'], howto: ['How to use the app', 'list-checks'], person: ['About this person', 'users'],
-    compare: ['This month against last month', 'bar-chart-3'], why: ['Why is the profit more or less?', 'coins'], average: ['Average for a bore and a foot', 'ruler'], enough: ['Is the diesel and pipe enough?', 'fuel'], todo: ['What needs me today?', 'list-checks'], topbore: ['Biggest bill', 'receipt'], topcust: ['Best customer', 'users'], places: ['Work by village', 'map-pin'], water: ['Water in the bores', 'drill'], pipesused: ['Pipes used this month', 'cylinder'], dieselrate: ['Rate of diesel', 'fuel'], bank: ['Bank balance', 'landmark']
+    compare: ['This month against last month', 'bar-chart-3'], why: ['Why is the profit more or less?', 'coins'], average: ['Average for a bore and a foot', 'ruler'], enough: ['Is the diesel and pipe enough?', 'fuel'], todo: ['What needs me today?', 'list-checks'], topbore: ['Biggest bill', 'receipt'], topcust: ['Best customer', 'users'], places: ['Work by village', 'map-pin'], water: ['Water in the bores', 'drill'], ...APP_ASKABLE, pipesused: ['Pipes used this month', 'cylinder'], dieselrate: ['Rate of diesel', 'fuel'], bank: ['Bank balance', 'landmark']
 };
 /** May this person ask it? */
 export function mayAsk(app, id, topic = '') {
@@ -683,7 +693,7 @@ export function mayAsk(app, id, topic = '') {
     if (id === 'agents') return agentsAllowed();
     if (id === 'booking') return seesBookings();
     if (id === 'price') return can('bills');
-    if (['panchang', 'howto', 'hello', 'thanks', 'whoru', 'person'].includes(id)) return true;
+    if (['panchang', 'howto', 'hello', 'thanks', 'whoru', 'person'].includes(id) || APP_IDS.includes(id)) return true; // the app's own subjects say it themselves
     return canSeeBills();
 }
 const DAYTIME = { morning: ['todo', 'booking', 'enough', 'due', 'diesel', 'staff', 'pipes', 'topay', 'cash', 'work'], day: ['due', 'work', 'got', 'diesel', 'compare', 'price', 'cash', 'pipes', 'enough', 'profit'], evening: ['summary', 'got', 'spent', 'booking', 'due', 'cash', 'compare', 'staff', 'profit'] };
@@ -693,7 +703,7 @@ export function offers(app, hour, asked = [], max = 6) {
     const n = new Map();
     for (const x of asked) if (ASKABLE[x.id] && !['person', 'howto'].includes(x.id)) n.set(x.id, (n.get(x.id) || 0) + 1);
     const often = [...n].filter(([, k]) => k >= 3).sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 3);
-    return [...new Set([...often, ...base, ...Object.keys(ASKABLE)])].filter((id) => !['howto', 'person', 'bank'].includes(id) && mayAsk(app, id)).slice(0, max);
+    return [...new Set([...often, ...base, ...Object.keys(ASKABLE)])].filter((id) => !['howto', 'person', 'bank', 'billno', 'custin', 'open', 'about', 'cancelled'].includes(id) && mayAsk(app, id)).slice(0, max);
 }
 
 /** What it sees by itself on opening: [{ key, art, t, s, go, ask, mood }], the most pressing first. */

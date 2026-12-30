@@ -3,7 +3,7 @@
 // reminder sends it too (Bits, Hammers). Tap = the Bits or the Hammers page of that rig.
 import { el } from '../../ui/sheet.js';
 import { can, visibleRigs, onAccessChange } from '../../cloud/access.js';
-import { toolLimits, toolName } from './toolsMath.js';
+import { KINDS, kindOf, shortName, toolLimits, toolName } from './toolsMath.js';
 import { toolFeet, lifeInfo } from './toolLife.js';
 import { readTools, openTools, billOfTool } from './toolsUI.js';
 import { multiRig } from '../team/rigFilter.js';
@@ -12,8 +12,7 @@ import { hammersDue } from './toolCare.js';
 import { toolUsage, lastMm } from '../work/workMath.js';
 
 /** The tools to warn about, most worn first: [{ tool, info, rigName }]. */
-export function toolsNearEnd(tools, bills, limits, rigs = []) {
-    const feet = toolFeet(tools, bills, { sameRig: billOfTool });
+export function toolsNearEnd(tools, bills, limits, rigs = [], feet = toolFeet(tools, bills, { sameRig: billOfTool })) {
     const name = (id) => rigs.find((r) => r.id === id)?.name || '';
     // Owner 19 Dec 2026: a hammer past its feet (10,000 ft); a bit at or below the owner's warning size.
     const usage = toolUsage(bills);
@@ -46,11 +45,12 @@ export function initToolLifeCard(app) {
         if (!due.length) return;
         const w = due[0];
         const rn = multiRig() ? visibleRigs().find((r) => r.id === w.tool.rigId)?.name : '';
-        svcEl.ntRow = hammerServiceRow({ name: toolName(w.tool), since: w.since, rig: rn || '', others: due.length - 1 });
+        const K = KINDS[kindOf(w.tool)]; // the hammer or the OB hammer
+        svcEl.ntRow = hammerServiceRow({ name: shortName(w.tool), what: K.name, art: K.art, since: w.since, rig: rn || '', others: due.length - 1 });
         svcEl.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔧' }),
-            el('span', { class: 'sh-bc-tx', text: `${rn ? `${rn} · ` : ''}Hammer service due: ${toolName(w.tool)} · ${w.since.toLocaleString('en-IN')} ft since ${w.last ? 'the last service' : 'it was bought'}${due.length > 1 ? ` · +${due.length - 1} more` : ''}` }),
+            el('span', { class: 'sh-bc-tx', text: `${rn ? `${rn} · ` : ''}${K.name} service due: ${shortName(w.tool)} · ${w.since.toLocaleString('en-IN')} ft since ${w.last ? 'the last service' : 'it was bought'}${due.length > 1 ? ` · +${due.length - 1} more` : ''}` }),
             el('span', { class: 'sh-bc-go', text: 'Open ›' }));
-        svcEl.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: 'hammer' });
+        svcEl.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: kindOf(w.tool) });
         svcEl.hidden = false;
     };
     // One card for bits and one for hammers (owner, 25 Dec 2026: never in one row).
@@ -59,13 +59,14 @@ export function initToolLifeCard(app) {
         if (!near.length) return;
         const w = near[0];
         const bit = w.tool.tool === 'bit';
+        const K = KINDS[kindOf(w.tool)];
         const what = bit ? `Bit at your warning size: ${toolName(w.tool)} · ${w.mm} mm`
-            : `Hammer past its feet: ${toolName(w.tool)} · ${w.info.used.toLocaleString('en-IN')} of ${w.info.life.toLocaleString('en-IN')} ft`;
+            : `${K.name} past its feet: ${shortName(w.tool)} · ${w.info.used.toLocaleString('en-IN')} of ${w.info.life.toLocaleString('en-IN')} ft`;
         const more = near.length > 1 ? ` · +${near.length - 1} more` : '';
-        const said = { name: toolName(w.tool), rig: multiRig() ? w.rigName : '', others: near.length - 1 };
-        card.ntRow = bit ? bitRow({ ...said, mm: w.mm }) : hammerRow({ ...said, used: w.info.used, life: w.info.life });
+        const said = { name: bit ? toolName(w.tool) : shortName(w.tool), rig: multiRig() ? w.rigName : '', others: near.length - 1 };
+        card.ntRow = bit ? bitRow({ ...said, mm: w.mm }) : hammerRow({ ...said, what: K.name, art: K.art, used: w.info.used, life: w.info.life });
         card.replaceChildren(el('span', { 'aria-hidden': 'true', text: '🔩' }), el('span', { class: 'sh-bc-tx', text: `${w.rigName && multiRig() ? `${w.rigName} · ` : ''}${what}${more}` }), el('span', { class: 'sh-bc-go', text: 'Open ›' }));
-        card.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: w.tool.tool });
+        card.onclick = () => openTools(app, { rigId: w.tool.rigId, kind: kindOf(w.tool) });
         card.hidden = false;
     };
     const render = () => {

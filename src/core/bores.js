@@ -63,6 +63,30 @@ export function newFeet(snap) {
     return list.length ? list.reduce((t, b) => t + one(b), 0) : one(snap);
 }
 
+/** The deepest casing pipe of one bore (7″, 10″ or the 5″ of a 4.75″ bore), never more than its depth. */
+const casingOf = (b) => Math.min(num(b?.totalDepth), Math.max(num(b?.pvc5Length), num(b?.pvc7Length), num(b?.pvc10Length)));
+
+/**
+ * The bores of a bill one after the other, from the first foot to the last (owner, 30 Dec 2026): [{ at, casing, from, to }].
+ * at = where the bore starts in the bill, casing = its new feet with casing pipe (the OB hammer drills them),
+ * from … to = what the hammer and the bit drill below that. A re-bore: only its new feet.
+ */
+export function boreRuns(snap) {
+    const repair = snap?.drillingType === 'repair';
+    const list = savedBores(snap);
+    let at = 0;
+    return (list.length ? list : [snap]).map((b) => {
+        const depth = num(b?.totalDepth);
+        const old = repair ? Math.min(depth, num(b?.oldBoreDepth)) : 0;
+        const casing = Math.max(0, casingOf(b) - old);
+        const run = { at, casing, from: at + old + casing, to: at + depth };
+        at += depth;
+        return run;
+    });
+}
+/** Feet with casing pipe: they belong to the OB hammer, not to the hammer and the bit. */
+export const casingFeet = (snap) => boreRuns(snap).reduce((t, r) => t + r.casing, 0);
+
 /** "3 bores · 1,000 ft" / "300 ft" / "" */
 export function depthText(snap) {
     const ft = Math.round(num(snap?.totalDepth));

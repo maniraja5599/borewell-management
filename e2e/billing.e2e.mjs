@@ -87,12 +87,12 @@ await step('2 typed values reach the bill', async () => {
         && /Discount.*− ₹1,000/.test(r0.discount || '') && /Advance received.*Cash.*− ₹20,000/.test(r0.advance || '') && /GST/.test(r0.gst || '') && /Note on the bill.*Add/.test(r0.note || '')
         && ad.vis === 'none', { ad, r0 });
     await app(() => document.querySelector('#nbBeforeSave [data-row="advance"] .nb-bs-open').click()); await wait(300);
-    const pad = await app(() => { const sh = document.querySelector('.dp-sheet[data-pad="advancePaidAmount"]'); return sh && { modes: [...sh.querySelectorAll('.dp-mode')].map((b) => b.textContent + (b.classList.contains('is-on') ? '*' : '')).join(','), done: sh.querySelector('.dp-done')?.textContent, bal: sh.querySelector('.dp-total-box')?.innerText.replace(/\s+/g, ' ') }; });
+    const pad = await app(() => { const sh = document.querySelector('.dp-sheet[data-pad="advancePaidAmount"]'); return sh && { modes: [...sh.querySelectorAll('.dp-mode')].map((b) => b.textContent + (b.classList.contains('is-on') ? '*' : '')).join(','), done: sh.querySelector('.dp-done')?.textContent, bal: sh.querySelector('.dp-total-box')?.innerText.replace(/\s+/g, ' '), words: sh.querySelector('.dp-words')?.innerText }; });
     await p.screenshot({ path: `${OUT}/b1_advance_pad.png` });
     await app(() => document.querySelector('.dp-sheet .dp-mode[data-mode="upi"]').click()); await wait(100);
     await app(() => document.querySelector('.dp-sheet .dp-done').click()); await wait(300);
     const r1 = await rowsNow();
-    check('2g Advance row opens the keypad: Cash/UPI/Bank, "Balance after advance ₹63,500", "Add ₹20,000 advance"; UPI shows on the row', pad && pad.modes === 'Cash*,UPI,Bank' && pad.done === 'Add ₹20,000 advance' && /Balance after advance ₹63,500/.test(pad.bal) && /UPI/.test(r1.advance || ''), { pad, r1 });
+    check('2g Advance row opens the keypad: Cash/UPI/Bank, "Balance after advance ₹63,500", "Add ₹20,000 advance"; UPI shows on the row', pad && pad.modes === 'Cash*,UPI,Bank' && pad.done === 'Add ₹20,000 advance' && /Balance after advance ₹63,500/.test(pad.bal) && /UPI/.test(r1.advance || '') && pad.words === 'Twenty thousand rupees', { pad, r1 });
     await app(() => { const b = document.getElementById('advancePaidBy'); b.value = 'cash'; b.dispatchEvent(new Event('change', { bubbles: true })); });
     // GST needs the business GSTIN (21 Dec 2026): this test company is GST-registered.
     await app(() => window.boreBillApp.saveCompany({ gstNumber: '33ABCDE1234F1Z7' }));
