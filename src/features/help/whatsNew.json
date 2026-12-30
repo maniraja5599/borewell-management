@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.153.0",
+        "date": "2026-12-31",
+        "headline": "Chittu has its own voice",
+        "items": [
+            {
+                "icon": "volume-2",
+                "title": "The voice of a small bird",
+                "text": "Chittu chirps and then says the answer in its own light voice, in all six languages. Ask by voice, or tap the speaker beside an answer. Without signal your phone's own voice reads it."
+            }
+        ]
+    },
+    {
         "version": "2.152.0",
         "date": "2026-12-30",
         "headline": "Chittu speaks the answer",

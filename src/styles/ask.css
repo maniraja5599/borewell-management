@@ -60,7 +60,8 @@
 .ask-top .ask-sub { color: #33503f; }
 /* the speaker of an answer (askSpeak.js): a tap reads it aloud, green and moving while it speaks, a tap stops it */
 .ask-loud { float: right; width: 44px; height: 44px; margin: -4px -6px 2px 10px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: #fff; color: #14653a; box-shadow: 0 2px 6px rgba(18, 40, 31, .14); cursor: pointer; }
-.ask-loud svg { width: 21px; height: 21px; } .ask-loud .is-on { display: none; } .ask-loud[aria-pressed="true"] { background: #15803d; color: #fff; animation: askloud 1.2s infinite ease-in-out; } .ask-loud[aria-pressed="true"] .is-on { display: block; width: 16px; height: 16px; fill: currentColor; } .ask-loud[aria-pressed="true"] .is-off { display: none; }
+.ask-loud svg { width: 21px; height: 21px; } .ask-loud .is-on { display: none; } .ask-loud[aria-pressed="true"] { background: #15803d; color: #fff; } .ask-loud.is-talking { animation: askloud 1.2s infinite ease-in-out; } .ask-loud[aria-pressed="true"]:not(.is-talking) { animation: askfetch .9s infinite alternate ease-in-out; } .ask-loud[aria-pressed="true"] .is-on { display: block; width: 16px; height: 16px; fill: currentColor; } .ask-loud[aria-pressed="true"] .is-off { display: none; }
+@keyframes askfetch { to { opacity: .55; } }
 @keyframes askloud { 50% { box-shadow: 0 0 0 8px rgba(21, 128, 61, .18); } }
 .ask-head { margin: 0; font: 800 22px/1.28 Inter, sans-serif; color: #0f2a1d; overflow-wrap: anywhere; }
 .ask-sub { margin: 3px 0 0; font: 500 14.5px/1.4 Inter, sans-serif; color: #4b5f55; }
@@ -161,3 +162,13 @@ html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no 
 .cv-x svg { width: 20px; height: 20px; }
 html.kb-fit.popup-open { background: #2b3330 !important; } /* Chrome with its address bar below: the strip between a popup and the keyboard was bright green */
 @media (prefers-reduced-motion: reduce) { .ask-scene .ask-bird { transition: none; } .ask-a, .ask-got > span, .ask-ear i, .ask-rings i, .ask-busy i, .cv-bubble, .is-hearing .ask-send::after { animation: none; } }
+
+/* Chittu welcomes a new person (welcomeChittu.js): it stands on the edge of the first question */
+.wc-bird { position: absolute; z-index: 2; width: 132px; height: 132px; will-change: transform; cursor: pointer; filter: drop-shadow(0 6px 8px rgba(15, 35, 27, .28)); transition: opacity .24s; }
+.wc-bird .ask-bird { margin: 0; }
+.wc-say { position: absolute; z-index: 2; box-sizing: border-box; padding: 12px 15px 13px; border-radius: 18px; background: #fff; box-shadow: 0 10px 28px rgba(0, 0, 0, .28); pointer-events: none; opacity: 0; transform: scale(.7); transform-origin: 14% 100%; transition: opacity .24s, transform .32s cubic-bezier(.3, 1.5, .5, 1); }
+.wc-say.is-on { opacity: 1; transform: none; }
+.wc-say::after { content: ''; position: absolute; left: 24px; bottom: -8px; width: 18px; height: 18px; border-radius: 4px; background: #fff; transform: rotate(45deg); }
+.wc-say b { display: block; font: 800 1.2rem/1.25 var(--font-display); color: #0f172a; overflow-wrap: anywhere; } .wc-say small { display: block; margin-top: 3px; font-size: .92rem; line-height: 1.35; color: #475569; }
+.wc-bird.is-gone, .wc-say.is-gone { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .wc-say { transform: none; transition: opacity .24s; } }

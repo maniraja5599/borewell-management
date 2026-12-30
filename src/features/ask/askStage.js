@@ -17,6 +17,7 @@ import { feelAct } from './acts.js';
 import { wordsOf } from './askActs.js';
 import { drawAct, runUp } from './askProps.js';
 import { canSpeak, hushVoice, say, voiceLang, wakeVoice } from './askSpeak.js';
+import { openPlayer } from './askHuman.js';
 import { SAYS, TONGUES, byServer, canFind, hasOwn, listen, nameOf, setTongue, tongue } from './askVoice.js';
 
 const SHOW_MS = 3600; // how long a feeling is shown after an answer
@@ -43,7 +44,7 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
     let said = false; // the words in the box were spoken and not touched since
     let ok = false; // OK was tapped while still listening
     const go = () => { if (ear) { ok = true; ear.stop(); } else onAsk(box.value.trim() || shown, said); };
-    const send = el('button', { type: 'button', class: 'ask-send', id: 'askSend', onclick: () => { button(); if (send.dataset.mode === 'mic') speak(); else go(); } }, [icon('mic', 'is-mic'), el('b', { text: 'OK', 'aria-hidden': 'true' }), icon('arrow-up', 'is-arrow')]);
+    const send = el('button', { type: 'button', class: 'ask-send', id: 'askSend', onclick: () => { button(); if (send.dataset.mode === 'mic') speak(); else { if (send.dataset.mode === 'ok') openPlayer(); go(); } } }, [icon('mic', 'is-mic'), el('b', { text: 'OK', 'aria-hidden': 'true' }), icon('arrow-up', 'is-arrow')]);
     const NAMES = { mic: 'Speak', ok: 'OK, ask this', send: 'Ask' };
     const button = () => { const mode = ear ? 'ok' : !box.value.trim() ? 'mic' : said ? 'ok' : 'send'; send.dataset.mode = mode; send.setAttribute('aria-label', NAMES[mode]); };
     const chips = el('div', { class: 'ask-chips', role: 'group', 'aria-label': 'Questions' });
@@ -166,8 +167,11 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
             const on = (yes) => { btn.setAttribute('aria-pressed', String(yes)); btn.setAttribute('aria-label', yes ? 'Stop' : 'Read it aloud'); };
             btn.play = (tap = false) => {
                 const { text, lang } = words();
-                const no = say(text, lang, () => { on(false); if (root.isConnected && !ear) b.mood('calm'); });
-                if (!no) { on(true); b.mood('talk', 60000); } else if (tap) sheet.say(`This phone has no ${nameOf(voiceLang(lang))} voice. Add it in the phone settings, under Text to speech.`);
+                on(true);
+                say(text, lang, { tap, onStart: () => { btn.classList.add('is-talking'); if (root.isConnected) b.mood('talk', 60000); }, onEnd: (why) => {
+                    on(false); btn.classList.remove('is-talking'); if (root.isConnected && !ear && !why) b.mood('calm');
+                    if (why && tap) sheet.say(navigator.onLine === false ? `No signal, and this phone has no ${nameOf(voiceLang(lang))} voice.` : `No ${nameOf(voiceLang(lang))} voice just now. Try again in a few minutes.`);
+                } });
             };
             return btn;
         },

@@ -13,6 +13,7 @@ import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 import { askOldMail, keepMailHint, otherMails } from './findMail.js';
 import { clearPhoneAndReload } from '../../cloud/sync.js';
+import { callName } from '../ask/welcomeChittu.js';
 
 /** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
 export const googlePhotoUrl = (url) => String(url || '').replace(/=s\d+(-c)?$/, '=s256-c');
@@ -104,7 +105,7 @@ function show(app, acc, { needName, needPhone }) {
     
     // Fetch user name and email from Google OAuth session
     const fullName = String(acc.name || acc.user_metadata?.full_name || '').trim();
-    const first = fullName ? fullName.split(' ')[0] : String(acc.email || '').split('@')[0];
+    const first = callName({ name: fullName, email: acc.email });
     const emailStr = String(acc.email || '').trim();
 
     const accountChip = el('div', { class: 'sw-user-chip', style: 'display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: #475569; margin: 4px 0 10px; font-weight: 600;' }, [

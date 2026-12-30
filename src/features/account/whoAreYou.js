@@ -15,6 +15,8 @@ import { readMyPhone, saveMyPhone } from './myNumber.js';
 import { storage } from '../../data/storage.js';
 import { checkInvitations } from '../team/invitations.js';
 import { icon, paintIcons } from '../../ui/icon.js';
+import { noteError } from '../../cloud/errorLog.js';
+import { callName, flyInWelcome } from '../ask/welcomeChittu.js';
 
 const choiceKey = (uid) => `drillrig_who_${uid}`;
 const POLL_MS = 15000;
@@ -75,11 +77,19 @@ export function showWhoScreen(app, acc) {
         const stopPoll = () => { if (timer) { clearInterval(timer); timer = null; } };
         const finish = (result) => {
             stopPoll();
+            chittu?.bye();
             overlay.classList.remove('show');
             setTimeout(() => overlay.remove(), 250);
             resolve(result);
         };
-        const first = String(acc.name || '').trim().split(' ')[0] || String(acc.email || '').split('@')[0];
+        const first = callName(acc);
+        let chittu = null; // stands on the card and says welcome
+        const greet = () => {
+            try { chittu = flyInWelcome(overlay, card, first); } catch (e) { noteError(e, 'chittu welcome'); }
+            if (!chittu) return; // no room: the card says it itself
+            card.querySelector('#wayTitle').textContent = 'How will you use DrillRig?';
+            card.querySelector('.sw-sub').textContent = 'Tap one to start.';
+        };
 
         const showChoice = () => {
             stopPoll();
@@ -101,6 +111,7 @@ export function showWhoScreen(app, acc) {
         };
 
         const showWaiting = () => {
+            chittu?.bye();
             const mobile = phoneBox(app, 'wayPhone', { class: '', autocomplete: 'tel', placeholder: 'Your mobile number' });
             const phone = mobile.input;
             const status = el('p', { class: 'way-status', role: 'status' }, [el('span', { class: 'way-pulse', 'aria-hidden': 'true' }), el('span', { text: 'Waiting for your invitation…' })]);
@@ -169,6 +180,6 @@ export function showWhoScreen(app, acc) {
 
         document.body.appendChild(overlay);
         requestAnimationFrame(() => overlay.classList.add('show'));
-        if (getChoice(acc.id) === 'staff') showWaiting(); else showChoice();
+        if (getChoice(acc.id) === 'staff') showWaiting(); else { showChoice(); greet(); }
     });
 }

@@ -13,6 +13,7 @@ import { createCollectionUi, takenOff } from './collectionPage.js';
 import { monthsText } from './monthsText.js';
 import { PLANS } from '../config/plans.js';
 import { paiseText } from '../features/pay/payMath.js';
+import { createServicesUi, dueSoon } from './servicesPage.js';
 import { createErrorsUi, isNew as isNewError } from './errorsPage.js';
 import { createTicketsUi } from './ticketsPage.js';
 import { stepsPages } from './stepsPage.js';
@@ -188,7 +189,7 @@ const TABS = [['overview', 'Today', 'gauge', 'home new users'], ['businesses', '
     ['testers', 'Play testers', 'play-store', 'interested', 'People'], ['referrals', 'Referrals', 'gift', 'who brought whom', 'People'], ['fleet', 'Rigs & vehicles', 'rig', 'papers km service', 'People'],
     ['payments', 'Payments', 'wallet', 'upi collection bank prices', 'Money'], ['coupons', 'Coupons', 'percent', 'offers', 'Money'], ['agents', 'Agents', 'handshake', 'brokers', 'Money'],
     ['tickets', 'Tickets', 'headphones', 'problems ideas questions help', 'Talk to them'], ['notices', 'Message to users', 'message-circle', 'wish news', 'Talk to them'], ['festivals', 'Festivals', 'f-pongal', 'wishes', 'Talk to them'],
-    ['errors', 'App errors', 'wrench', 'broke bugs', 'The app'], ['alerts', 'My messages', 'bell', 'what comes to my phone 9 pm', 'The app'], ['expnames', 'Expense names', 'x-more', 'pictures', 'The app'], ['log', 'Admin log', 'list-checks', 'everything done here', 'The app']];
+    ['errors', 'App errors', 'wrench', 'broke bugs', 'The app'], ['services', 'Services we use', 'key', 'mail account renew domain dynadot github supabase google key logo', 'The app'], ['alerts', 'My messages', 'bell', 'what comes to my phone 9 pm', 'The app'], ['expnames', 'Expense names', 'x-more', 'pictures', 'The app'], ['log', 'Admin log', 'list-checks', 'everything done here', 'The app']];
 /** A page's picture: Chittu has its own. */
 const pageIc = (cls, icon, px) => (icon === 'chittu' ? h('span', { class: cls }, h('img', { src: chittuPic, alt: '', width: px, height: px, class: 'ct-ic' })) : slot3d(cls, icon, px));
 const BAR = 4;
@@ -219,14 +220,15 @@ function renderShell() {
     news.start();
 }
 // What waits for the super admin: the same numbers on Home, the side menu, the bottom bar and the Menu tiles.
-const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0, festivals: 0, referrals: 0 };
+const waiting = { tickets: 0, payments: 0, testers: 0, validity: 0, errors: 0, festivals: 0, referrals: 0, services: 0 };
 function paintBadge(host, id) {
     host.querySelector('.tab-badge')?.remove();
     if (waiting[id]) host.append(h('span', { class: 'tab-badge', text: String(waiting[id]) }));
 }
 async function paintTabBadges() {
     const soft = (p) => p.catch(() => null);
-    const [rigs, pays, tests, errs, tks, fests, refs, bank] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals')), soft(cachedRpc('drillrig_admin_referrals')), soft(cachedRpc('drillrig_admin_bank'))]);
+    const [rigs, pays, tests, errs, tks, fests, refs, bank, svcs] = await Promise.all([soft(cachedRpc('drillrig_admin_rigs')), soft(cachedRpc('drillrig_admin_payments', { p_status: 'pending' })), soft(cachedRpc('drillrig_admin_testers')), soft(cachedRpc('drillrig_admin_errors')), soft(cachedRpc('drillrig_admin_tickets')), soft(cachedRpc('drillrig_admin_festivals')), soft(cachedRpc('drillrig_admin_referrals')), soft(cachedRpc('drillrig_admin_bank')), soft(cachedRpc('drillrig_admin_services'))]);
+    waiting.services = dueSoon(svcs, ymd(new Date().toISOString()));
     waiting.referrals = toCheck(refs);
     waiting.festivals = festivalsToDo(fests);
     waiting.tickets = Number(tks?.new) || 0;
@@ -247,11 +249,11 @@ function go(id, { first = false, pop = false } = {}) {
     current = id;
     root.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on || (b.dataset.tab === 'menu' && inMenu(id))); b.setAttribute('aria-selected', String(on)); });
     pgTitle.textContent = id === 'menu' ? 'Menu' : TABS.find((t) => t[0] === id)[1];
-    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : id === 'chittu' ? 'Who asks, and what about' : id === 'festivals' ? 'Sent at 9 AM by itself. Tap one to change the words.' : '';
+    pgSub.textContent = id === 'overview' ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : id === 'alerts' ? 'What comes to your phone' : id === 'services' ? 'Who has what, on which mail' : id === 'chittu' ? 'Who asks, and what about' : id === 'festivals' ? 'Sent at 9 AM by itself. Tap one to change the words.' : '';
     pgBack.hidden = !inMenu(id);
     page.classList.remove('no-head'); page.querySelector('.pg-new')?.remove(); // the Coupons page adds these
     body.replaceChildren(h('div', { class: 'card empty', text: 'Loading…' }));
-    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, chittu: chittuUi.chittu, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals: referralsUi.referrals, log })[id]()
+    ({ overview, menu, usage: usageUi.usage, businesses, steps: stepsUi.steps, fleet, payments, agents, users, notices: noticesUi.notices, festivals: festivalsUi.festivals, alerts: todayUi.alerts, chittu: chittuUi.chittu, errors: errorsUi.errors, expnames: expNamesUi.expenseNames, services: servicesUi.services, tickets: ticketsUi.tickets, testers, validity, coupons: couponsUi.coupons, referrals: referralsUi.referrals, log })[id]()
         .catch((e) => { if (mine === goSeq) body.replaceChildren(isMissing(e) ? need0021() : h('div', { class: 'card empty', text: e.message })); })
         // Slow signal, two quick taps: the first page can finish last and cover the second one. Draw the page you are on again.
         .then(() => { if (mine === goSeq) drawn = mine; else if (drawn === goSeq) go(current, { pop: true }); });
@@ -1460,7 +1462,7 @@ async function log() {
     const label = { view_business: 'Opened', set_rig_dates: 'Changed rig dates', pause: 'Paused', resume: 'Resumed', export: 'Exported data', payment_ok: 'Confirmed a payment', payment_rejected: 'Payment not found', collection_ok: 'Checked the money of a day', collection_undo: 'Took a day check back', delete_business: 'Deleted',
         view_report: 'Viewed report', view_bills: 'Viewed bills', view_bill: 'Opened a bill', view_customers: 'Viewed customers', view_rigs: 'Viewed rigs', view_work: 'Viewed work log', view_profile: 'Viewed company details',
         extend: 'Changed validity', set_valid: 'Set valid-till date', end_now: 'Ended subscription now', expense_pic: 'Expense picture', save_coupon: 'Saved coupon', delete_coupon: 'Deleted coupon', day_message_on: '9 PM message on', day_message_off: '9 PM message off', alerts_set: 'Changed My messages', play_live_on: 'Told everyone: on Play Store', play_live_off: 'Stopped the Play Store message', disable_coupon: 'Switched coupon off', offer_given: 'Gave an offer', offer_undo: 'Undid an offer',
-        reward_settings: 'Changed referral rules', prices: 'Changed the prices', referral_same_ok: 'Same phone is OK, referral', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
+        reward_settings: 'Changed referral rules', prices: 'Changed the prices', service_add: 'Added a service', service_change: 'Changed a service', service_delete: 'Deleted a service', referral_same_ok: 'Same phone is OK, referral', referral_approve: 'Approved referral', referral_reject: 'Rejected referral' };
     const input = h('input', { type: 'search', placeholder: 'Search business, admin or action', 'aria-label': 'Search the admin log' });
     const list = h('div');
     const note = h('p', { class: 'note' });
@@ -1500,6 +1502,7 @@ const festivalsUi = createFestivalsUi({ ...pageUi, sureButton, closeSheet, isMis
 const noticesUi = createNoticesUi({ ...pageUi, segmented, sureButton, go, isMissing });
 const couponsUi = createCouponsUi({ ...pageUi, page, full, ymd, endOfDayIst, chip, avatar, closeSheet, sheetSection, sureButton, inr, businessPicker, isOn: () => current === 'coupons' });
 const expNamesUi = createExpenseNamesUi({ ...pageUi, isMissing, closeSheet });
+const servicesUi = createServicesUi({ ...pageUi, ymd, isMissing, closeSheet, sureButton });
 const errorsUi = createErrorsUi({ ...pageUi, sureButton, isMissing, closeSheet, openBusiness: (id) => openBusiness(id) });
 const bankUi = createBankUi({ ...pageUi, rpc, sureButton, closeSheet, refresh: () => { paintTabBadges(); go('payments'); } });
 const pricesUi = createPricesUi({ ...pageUi, sureButton, closeSheet, refresh: () => { bust(); go('payments'); } });
