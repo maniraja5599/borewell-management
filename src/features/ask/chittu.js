@@ -79,7 +79,7 @@ export function bird({ size, look = lookNow(), rest = 'calm', first = rest, aliv
     };
 }
 /** The hills, the rig and the coconut tree behind it; the sky goes with the hour (css: is-eve, is-ngt). */
-export const SCENE = `<svg viewBox="0 0 411 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="sun" cx="322" cy="92" r="34"/><g class="st"><circle cx="50" cy="150" r="2"/><circle cx="120" cy="176" r="1.500"/><circle cx="196" cy="134" r="2"/><circle cx="262" cy="170" r="1.500"/><circle cx="380" cy="190" r="2"/><circle cx="26" cy="210" r="1.500"/></g>
+export const SCENE = `<svg viewBox="0 0 411 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="sun" cx="322" cy="92" r="34"/><g class="st"><circle cx="50" cy="206" r="2"/><circle cx="132" cy="216" r="1.500"/><circle cx="196" cy="208" r="2"/><circle cx="262" cy="222" r="1.500"/><circle cx="384" cy="210" r="2"/><circle cx="22" cy="228" r="1.500"/></g>
 <g class="cl"><path d="M30 178a16 16 0 0 1 28-12a20 20 0 0 1 37 5a12 12 0 0 1 2 24H38a9 9 0 0 1-8-17Z"/><path d="M300 176a12 12 0 0 1 21-9a15 15 0 0 1 28 4a9 9 0 0 1 1 18H306a7 7 0 0 1-6-13Z"/></g>
 <path class="h1" d="M0 270C60 214 116 220 166 250S280 226 330 238S396 262 411 252V420H0Z"/>
 <g class="fr"><path d="M54 292L64 176H70L80 292H74L72 270H62L60 292ZM64 262H70L69 246H65ZM65 236H69L68.500 220H65.500Z"/><rect x="36" y="288" width="82" height="13" rx="3"/><path d="M100 288V272H112L118 282V288Z"/><circle cx="50" cy="303" r="6"/><circle cx="66" cy="303" r="6"/><circle cx="106" cy="303" r="6"/>

@@ -74,7 +74,7 @@ await step('A9 Chittu: only the own days, salary and advance; two widths; no sig
     if (!phone) phone = base();
     if (!(await app(() => document.getElementById('mwAsk')))) { await p.goto(`${BASE}/index.html?staff=RAMU234567`, { waitUntil: 'networkidle0' }); await wait(1300); await tap(/^Yes, I am Ramu/); await wait(900); }
     await shot('a9_card'); await app(() => document.getElementById('mwAsk').click()); await wait(1500);
-    const ask = async (q) => { await app((q) => { const b = document.getElementById('askText'); b.value = q; b.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('askSend').click(); }, q); await wait(2000); return app(() => [...document.querySelectorAll('.ask-a')].pop()?.innerText.replace(/\s+/g, ' ') || ''); };
+    const ask = async (q) => { await app((q) => { const b = document.getElementById('askText'); b.value = q; b.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('askSend').click(); }, q); await wait(300); for (let i = 0; i < 80 && await app(() => !!document.querySelector('.ask-busy')); i++) await wait(100); await wait(100); return app(() => [...document.querySelectorAll('.ask-a')].pop()?.innerText.replace(/\s+/g, ' ') || ''); };
     check('A9a the popup, its questions, the bird', await app(() => document.querySelectorAll('.ask-chip').length >= 6 && Boolean(document.querySelector('.ask-bird'))) && !(await popupProblems('chittu')).length, await popupProblems('chittu'));
     await shot('a9_open');
     const share = { present: 1, half: 0.5, absent: 0 }; const must = phone.marks.reduce((t, [, s]) => t + 800 * share[s], 0) - phone.cash.reduce((t, c) => t + c.amount, 0);

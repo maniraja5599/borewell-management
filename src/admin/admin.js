@@ -118,7 +118,8 @@ function cachedRpc(name, args = {}, ttl = 120e3) {
     return p;
 }
 const bust = () => cache.clear();
-async function write(name, args) { const r = await rpc(name, args); bust(); return r; }
+let badgeT = 0;
+async function write(name, args) { const r = await rpc(name, args); bust(); clearTimeout(badgeT); badgeT = setTimeout(() => paintTabBadges().catch(() => {}), 500); return r; } // the numbers in the menu follow every change ("Mark fixed" left the old one there, 30 Dec 2026)
 // A server without migration 0021 yet: the new tabs say so instead of failing.
 const isMissing = (e) => /function|schema cache|does not exist|Could not find/i.test(e?.message || '') && /drillrig_/.test(e?.message || '');
 const need0021 = () => h('div', { class: 'card empty' }, [h('strong', { text: 'Not installed on the server yet' }),

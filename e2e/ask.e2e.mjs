@@ -31,6 +31,18 @@ await step('A1 the button on top, and Chittu says what it noticed', async () => 
     const w1 = await app(() => document.getElementById('askText').placeholder); await wait(700); const w2 = await app(() => document.getElementById('askText').placeholder);
     check('A1f the box writes a question by itself', w1 !== w2 || w2.length > 5, [w1, w2]);
 });
+await step('A1g while it looks: the thing beside it and three steps; then the answer is written, word for word the same', async () => {
+    if (!await app(() => !!document.getElementById('askText'))) await open();
+    await app(() => { const b = document.getElementById('askText'); b.value = 'who has to pay'; b.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(400);
+    check('A1g the words it understood stand above the box', /Not paid/.test(await app(() => document.querySelector('.ask-got').innerText)));
+    await app(() => document.getElementById('askSend').click()); await wait(200); check('A1h the sign that it listens is seen', await app(() => { const e = document.querySelector('.ask-ear'); const r = e.getBoundingClientRect(); return r.width > 90 && r.right <= innerWidth && /Listening/.test(e.innerText) && getComputedStyle(e).backgroundColor === 'rgb(255, 255, 255)'; }));
+    await wait(1300); const v = await app(() => ({ prop: !!document.querySelector('.ask-prop.is-bills .cp-pp'), sign: document.querySelector('.prop-sign')?.innerText, steps: [...document.querySelectorAll('.ask-do li')].map((x) => x.innerText) })); check('A1i bills beside Chittu, three steps', v.prop && /bills/.test(v.sign) && v.steps.length === 3, v); await shot('a1_look');
+    let live = null; for (let i = 0; i < 60 && !live; i++) { await wait(50); live = await app(() => document.querySelector('.is-writing .ask-head')?.innerText || null); } await done();
+    const end = (await last()).head; check('A1j all words are there from the start, the end says the same', live && live.replace(/₹[\d,]+/, '') === end.replace(/₹[\d,]+/, '') && !(await app(() => document.querySelector('.ask-prop, .ask-do, .ask-w, .is-writing'))), [live, end]);
+    await ask('diesel left'); const top = await app(() => { const q = [...document.querySelectorAll('.ask-q')].pop().getBoundingClientRect(); const s = document.querySelector('.ask-scene').getBoundingClientRect(); return [Math.round(q.top - s.bottom), innerHeight]; }); await wait(500); check('A1k the second question comes up under Chittu too', top[0] < 60 && top[0] > -4, top);
+    const full = await app(() => { const s = document.querySelector('.ask-sheet').getBoundingClientRect(); return [s.top, innerHeight - s.bottom, s.left, innerWidth - s.right].map(Math.round).join(); }); check('A1l the whole screen of the phone', full === '0,0,0,0', full);
+});
+await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); // from here on the answers are looked at, not the way they come
 await step('A2 the same numbers as Home', async () => {
     let a = await ask('who has to pay'); check('A2 to collect', a.id === 'due' && a.head.includes(homeOf(/To collect (₹[\d,]+)/)) && a.head.startsWith(homeOf(/(\d+) customers/)), [a.head, homeOf(/To collect (₹[\d,]+)/)]);
     a = await ask('cash in hand'); check('A2b cash', a.id === 'cash' && a.head.includes(homeOf(/Cash in hand now (₹[\d,]+)/)), [a.head, homeOf(/Cash in hand now (₹[\d,]+)/)]);
@@ -53,8 +65,8 @@ await step('A4 not sure: asks, remembers the pick, forgets when told', async () 
     let a = await ask('what is the balance'); check('A4 it asks back, no number', /Did you mean this/.test(a.head) && a.picks.join() === 'cash,due,diesel,pipes,none' && !/₹/.test(a.text), a); await shot('a4');
     await tap('[data-pick="due"]'); await done(); check('A4b the pick is answered', (await last()).id === 'due');
     a = await ask('What is the balance?'); check('A4c next time it knows', a.id === 'due' && /have to pay/.test(a.head), a.head);
-    await tap('.ask-headface'); check('A4d Chittu page shows it', /what is the balance/i.test(await app(() => [...document.querySelectorAll('.tt-sheet')].pop().innerText))); check('A4d2 the moving one in the popup too, no background', await app(() => [...document.querySelectorAll('.ask-headface')].length === 2 && [...document.querySelectorAll('.ask-headface')].every((x) => /-live/.test(x.querySelector('img').src) && getComputedStyle(x).backgroundImage === 'none')));
-    const pr = await popupProblems('chittu'); check('A4e no box on another', !pr.length, pr); await shot('a4_chittu');
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]); await tap('.ask-sheet .is-close'); await open(); await tap('.ask-headface'); check('A4d Chittu page shows it', /what is the balance/i.test(await app(() => [...document.querySelectorAll('.tt-sheet')].pop().innerText))); check('A4d2 the moving one in the popup too, no background', await app(() => [...document.querySelectorAll('.ask-headface')].length === 2 && [...document.querySelectorAll('.ask-headface')].every((x) => /-live/.test(x.querySelector('img').src) && getComputedStyle(x).backgroundImage === 'none')));
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); const pr = await popupProblems('chittu'); check('A4e no box on another', !pr.length, pr); await shot('a4_chittu');
     await tap('[data-look="violet"]'); check('A4f colour kept', (await store()).look === 'violet');
     await tap('[aria-label^="Forget"]'); await tap('.tt-sheet .is-close'); check('A4g forgotten', !(await store()).learned.length);
     a = await ask('what is the balance'); check('A4h asks again', a.picks.length > 0, a.head);
@@ -91,6 +103,7 @@ await step('A6b the app itself, and wrong spelling', async () => {
     check('A6b "open stock" opens the page', await app(() => /Stock/.test([...document.querySelectorAll('.tt-sheet h2')].pop()?.textContent || '') ), await app(() => [...document.querySelectorAll('.tt-sheet h2')].map((x) => x.textContent)));
     await closeSheets(); await open();
 });
+await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
 await step('A7 sizes: 360, 411, 430, on its side, a computer', async () => {
     for (const [w, hh, n] of [[360, 740, '360'], [411, 860, '411'], [430, 932, '430'], [844, 390, 'side'], [1366, 800, 'desk']]) {
         await p.setViewport({ width: w, height: hh, deviceScaleFactor: 1.5, isMobile: w < 1000, hasTouch: w < 1000 }); await wait(250); await open(); await ask('yaar panam tharanum');

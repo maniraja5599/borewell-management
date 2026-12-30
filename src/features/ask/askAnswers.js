@@ -49,7 +49,8 @@ import { sound, tokens } from './askMath.js';
 import { allTime, datesText, dayPeriod, daysBetween, monthPeriod, plusDays } from './askTime.js';
 import { WORDS } from './askWords.js';
 import { THINK } from './askThink.js';
-import { APP_ANSWERS, APP_ASKABLE, APP_IDS } from './askApp.js';
+import { APP_ANSWERS, APP_IDS } from './askApp.js';
+import { APP_ASKABLE } from './askAppList.js';
 import { en, sayIn, speaks, whenIn } from './askSay.js';
 
 export const TOP = 5;
@@ -72,8 +73,8 @@ export function makeCtx(app, u, today) {
 export const inside = (p) => (d) => { const x = String(d || '').slice(0, 10); return x >= p.from && x <= p.to; };
 export const finals = (list, p) => list.filter((b) => isInvoice(b) && (!p || inside(p)(billDay(b))));
 export const no = (c, en, tl, ta) => ({ head: c.say(en, tl, ta), mood: 'sorry', none: true });
-export const ownerOnly = (c) => no(c, 'Only the owner sees this.', 'Idhu owner-ku mattum theriyum.', 'இது ஓனருக்கு மட்டும் தெரியும்.');
-export const notGiven = (c) => no(c, 'Your owner has not opened this page for you.', 'Indha page-a owner ungalukku open pannala.', 'இந்த பக்கத்தை ஓனர் உங்களுக்கு திறக்கல.');
+export const ownerOnly = (c) => ({ ...no(c, 'Only the owner sees this.', 'Idhu owner-ku mattum theriyum.', 'இது ஓனருக்கு மட்டும் தெரியும்.'), shut: true }); // shut = it did not look
+export const notGiven = (c) => ({ ...no(c, 'Your owner has not opened this page for you.', 'Indha page-a owner ungalukku open pannala.', 'இந்த பக்கத்தை ஓனர் உங்களுக்கு திறக்கல.'), shut: true });
 const days = (c, n) => c.say(en`${n} day${n === 1 ? '' : 's'}`, `${n} naal`, `${n} நாள்`);
 export const bores = (c, n) => c.say(en`${nf(n)} bore${n === 1 ? '' : 's'}`, `${nf(n)} bore`, `${nf(n)} போர்`);
 const seeAll = (go) => ({ text: 'See all', go });
@@ -345,6 +346,7 @@ function diesel(c) {
     if (!list.length) return { head: c.say('I do not know the tank level yet.', 'Tank-la evlo irukku nu innum theriyala.', 'டேங்க்ல எவ்வளவு இருக்குன்னு இன்னும் தெரியல.'), s: month ? c.say(en`${nf(month)} L filled this month`, `Intha maasam ${nf(month)} L pottadhu`, `இந்த மாசம் ${nf(month)} L போட்டது`) : '', note: c.say('Open the diesel page and tap Adjust once with the litres in the tank. After that I count it.', 'Diesel page-la Adjust thatti, tank-la irukura litre-a oru murai podunga. Apram naan kanakku pannuven.', 'Diesel page-ல Adjust தட்டி, டேங்க்ல இருக்கிற லிட்டரை ஒரு முறை போடுங்க. அப்புறம் நான் கணக்கு பண்ணுவேன்.'), mood: 'sorry', acts: [open] };
     const t = list[0]; const low = list.filter((x) => x.lv.state === 'low');
     return {
+        level: t.lv.pct,
         head: c.say(en`${vehLabel(t.v)} has about ${nf(t.lv.level)} L left`, `${vehLabel(t.v)}-la sumaar ${nf(t.lv.level)} L irukku`, `${vehLabel(t.v)}-ல சுமார் ${nf(t.lv.level)} L இருக்கு`),
         rows: list.slice(0, 6).map(({ v, lv, rigId }) => ({ art: 'fuel', t: vehLabel(v), s: join(`${lv.pct}%`, Number.isFinite(lv.boresLeft) && lv.boresLeft !== null ? c.say(en`enough for ${bores(c, lv.boresLeft)}`, `innum ${bores(c, lv.boresLeft)} podhum`, `இன்னும் ${bores(c, lv.boresLeft)} போதும்`) : ''), e: `${nf(lv.level)} L`, tone: lv.state === 'low' ? 'bad' : '', go: () => openDieselPage(c.app, { rigId }) })),
         note: low.length ? c.say('Fill it soon.', 'Seekiram diesel podunga.', 'சீக்கிரம் டீசல் போடுங்க.') : '', mood: low.length ? 'alert' : 'happy', acts: [open]
@@ -442,7 +444,7 @@ function staff(c) {
     const order = ['absent', 'half', 'present', 'holiday', ''];
     const rows = list.map((w) => ({ w, m: marks.get(w.id) || '' })).sort((a, b) => order.indexOf(a.m) - order.indexOf(b.m));
     const none = rows.every((r) => !r.m);
-    return { head: none ? c.say(en`Attendance ${c.when(p)} is not marked yet.`, `${cap(c.when(p))} attendance innum podala.`, `${c.when(p)} வருகை இன்னும் போடல.`) : c.say(en`${came} of ${list.length} came ${c.when(p)}`, `${cap(c.when(p))} ${list.length} perla ${came} peru vandhaanga`, `${c.when(p)} ${list.length} பேர்ல ${came} பேர் வந்தாங்க`), s: c.rig?.name, rows: none ? [] : rows.slice(0, 8).map(({ w, m }) => ({ art: 'hard-hat', t: w.name || 'No name', s: staffType(w.type).label, e: word[m], tone: m === 'absent' ? 'bad' : '', go: () => openStaffPerson(c.app, w.id) })), mood: none ? 'listen' : 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
+    return { head: none ? c.say(en`Attendance ${c.when(p)} is not marked yet.`, `${cap(c.when(p))} attendance innum podala.`, `${c.when(p)} வருகை இன்னும் போடல.`) : c.say(en`${came} of ${list.length} came ${c.when(p)}`, `${cap(c.when(p))} ${list.length} perla ${came} peru vandhaanga`, `${c.when(p)} ${list.length} பேர்ல ${came} பேர் வந்தாங்க`), s: c.rig?.name, rows: none ? [] : rows.slice(0, 8).map(({ w, m }) => ({ tick: m === 'present' || m === 'half', art: 'hard-hat', t: w.name || 'No name', s: staffType(w.type).label, e: word[m], tone: m === 'absent' ? 'bad' : '', go: () => openStaffPerson(c.app, w.id) })), mood: none ? 'listen' : 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
 }
 function salary(c) {
     if (isAgent(c.app) || !can('workers')) return notGiven(c);
@@ -620,7 +622,9 @@ export function partsOf(u, today) {
     if (said('why') && u.id !== 'why' && !(u.id === 'rigs' && u.rigs?.length === 2)) left.push('why');
     if ((said('cmp') || u.vs) && !['compare', 'rigs', 'why', 'places'].includes(u.id)) left.push('the comparison');
     if ((said('perfoot') || said('perbore')) && !['average', 'depth', 'price', 'why'].includes(u.id)) left.push(said('perfoot') ? 'for one foot' : 'for one bore');
-    if (u.rest) left.push(...u.rest.split(' ').slice(0, 3).map((w) => `“${w}”`));
+    // "hammer life", "bit life": that is what the answer tells
+    const rest = (u.rest || '').split(' ').filter((w) => w && !(['bits', 'hammers'].includes(u.id) && /^(life|lifetime|span)$/.test(w)));
+    if (rest.length) left.push(...rest.slice(0, 3).map((w) => `“${w}”`));
     return { tags: [...new Set(tags)], left: [...new Set(left)] };
 }
 /** The answer to an understood sentence (askMath.understand). */

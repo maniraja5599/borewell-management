@@ -333,9 +333,3 @@ export function appSubject(text, { app = null, places = [] } = {}) {
     return app && DO.test(t) && !/\b(today|month|week|year|yesterday)\b/i.test(t) && !/^\s*(show|start)\b.*\b(due|balance|profit)/i.test(t) && t.split(/\s+/).length <= 6 && !/\d{3,}/.test(t) && pageIn(app, t) ? 'open' : '';
 }
 export const APP_ANSWERS = { plan, refer, support, company, team, approvals, backup, version, bin, booklink, vehicles, meter, value, people, hours, rates, bought, toolinfo, billno, billcount, discount, bestmonth, spendmonths, smallbore, rebore, custin, hire, open, about, cancelled };
-/** Names on the buttons and the pictures. */
-export const APP_ASKABLE = {
-    plan: ['My plan', 'plan'], refer: ['My referral code', 'gift'], support: ['Call DrillRig', 'headphones'], company: ['My business details', 'building-2'], team: ['Who uses the app?', 'users'], approvals: ['Waiting for my OK', 'key'], backup: ['Is my data safe?', 'database-backup'], version: ['App version', 'book-open'], bin: ['Recycle bin', 'trash-2'], booklink: ['Booking requests', 'booking'],
-    vehicles: ['My vehicles', 'support'], meter: ['Compressor and service', 'compressor'], value: ['Value of my rigs', 'rig'], people: ['My staff list', 'hard-hat'], hours: ['Hours of drilling', 'clock'], rates: ['My rates', 'calculator'], bought: ['Bought this month', 'package'], toolinfo: ['How many bits?', 'drill'], billno: ['A bill by its number', 'receipt'], billcount: ['How many bills?', 'receipt'],
-    discount: ['Discount this month', 'indian-rupee'], bestmonth: ['Best month', 'bar-chart-3'], spendmonths: ['Expenses month by month', 'wallet'], smallbore: ['Shortest bore', 'drill'], rebore: ['Re-bore bills', 'drill'], custin: ['Customers in a village', 'map-pin'], hire: ['Rigs I hire', 'rig'], open: ['Open a page', 'list-checks'], about: ['About DrillRig', 'book-open'], cancelled: ['Cancelled bookings', 'booking']
-};

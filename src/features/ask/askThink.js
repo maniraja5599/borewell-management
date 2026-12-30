@@ -83,6 +83,7 @@ function compare(c) {
     const A = c.when(f.a); const B = c.when(f.b); const amt = show(k, Math.abs(d));
     const what = topic === 'summary' ? nameOf(c, 'billed') : nameOf(c, k);
     return {
+        bars: two(B, was[k], A, now[k]),
         head: Math.abs(d) < (k === 'perFt' ? 0.5 : 1) ? c.say(en`${what}: the same as ${B}`, `${what}: ${B} maariye`, `${what}: ${B} மாதிரியே`)
             : c.say(en`${what}: ${amt} ${d > 0 ? 'more' : 'less'} than ${B}`, `${what}: ${cap(B)} vida ${amt} ${d > 0 ? 'adhigam' : 'kammi'}`, `${what}: ${B} விட ${amt} ${d > 0 ? 'அதிகம்' : 'கம்மி'}`),
         s: join(c.rig?.name, sidesText(c, f)),
@@ -92,6 +93,8 @@ function compare(c) {
     };
 }
 const SUMS = new Set(['profit', 'spent', 'got', 'work', 'dieselused']);
+/** The two sides as they stand beside Chittu (askProps.js, bars), the older one first. A loss cannot be a bar. */
+const two = (a, was, b, now) => (was >= 0 && now >= 0 && was + now > 0 ? [[cap(a), was], [cap(b), now]] : undefined);
 
 /** Is something not written on one of the two sides? */
 const gapOf = (c, topic, f) => (topic === 'dieselused' && can('stock') ? gapNote(c, [f.b, f.a], { diesel: true }) : ['profit', 'spent', 'summary'].includes(topic) && maySpend() ? gapNote(c, [f.b, f.a], { topic: topic === 'spent' ? 'spent' : 'profit' }) : '');
@@ -122,6 +125,7 @@ function why(c) {
     const word = d > 0 ? ['more', 'adhigam', 'அதிகம்'] : ['less', 'kammi', 'கம்மி'];
     const sign = (x) => (x.by === null ? '' : `${x.by > 0 ? '+' : '−'}${topic === 'work' ? `${nf(Math.abs(x.by))} ft` : topic === 'dieselused' ? `${nf(Math.abs(x.by))} L` : inr(Math.abs(x.by))}`);
     return {
+        bars: two(B, was[k], c.when(f.a), now[k]),
         head: wrong ? c.say(en`${what} is not ${saysLess ? 'less' : 'more'}. It is ${amt} ${word[0]} than ${B}.`, `${what} ${saysLess ? 'kammi' : 'adhigam'} illa. ${cap(B)} vida ${amt} ${word[1]}.`, `${what} ${saysLess ? 'கம்மி' : 'அதிகம்'} இல்ல. ${B} விட ${amt} ${word[2]}.`)
             : c.say(main[0] ? en`${what} is ${amt} ${word[0]} than ${B}. The biggest reason: ${main[0].t}` : en`${what} is ${amt} ${word[0]} than ${B}`, `${what} ${B} vida ${amt} ${word[1]}${main[0] ? `. Periya kaaranam: ${main[0].t}` : ''}`, `${what} ${B} விட ${amt} ${word[2]}${main[0] ? `. பெரிய காரணம்: ${main[0].t}` : ''}`),
         s: join(c.rig?.name, sidesText(c, f)),
@@ -143,6 +147,7 @@ function whyRigs(c) {
     const reason = !d || !same || ['spent', 'dieselused'].includes(topic) ? '' : byBores ? c.say(en`${r.name} did ${bores(c, a.bores)}, ${q.name} ${b.bores}`, `${r.name} ${bores(c, a.bores)}, ${q.name} ${b.bores}`, `${r.name} ${bores(c, a.bores)}, ${q.name} ${b.bores}`) : c.say(en`a bore of ${r.name} is ${nf(each(a))} ft on average, of ${q.name} ${nf(each(b))} ft`, `${r.name} bore sarasari ${nf(each(a))} adi, ${q.name} ${nf(each(b))} adi`, `${r.name} போர் சராசரி ${nf(each(a))} அடி, ${q.name} ${nf(each(b))} அடி`);
     const what = nameOf(c, k).toLowerCase(); const amt = show(k, Math.abs(d));
     return {
+        bars: two(r.name, a[k], q.name, b[k]),
         head: !d ? c.say(en`${r.name} and ${q.name} are the same ${w}, ${show(k, a[k])}`, `${cap(w)} ${r.name}, ${q.name} rendum onnu dhaan, ${show(k, a[k])}`, `${w} ${r.name}, ${q.name} ரெண்டும் ஒண்ணு தான், ${show(k, a[k])}`)
             : `${c.say(en`${r.name} is ${amt} ${d > 0 ? 'above' : 'below'} ${q.name} in ${what} ${w}`, `${cap(w)} ${r.name} ${what}, ${q.name} vida ${amt} ${d > 0 ? 'adhigam' : 'kammi'}`, `${w} ${r.name} ${what}, ${q.name} விட ${amt} ${d > 0 ? 'அதிகம்' : 'கம்மி'}`)}`,
         rows: keys.filter((x) => val(a, x) || val(b, x)).map((x) => ({ art: x === 'each' ? 'ruler' : NAMES[x][3], t: x === 'each' ? c.say('Feet for a bore', 'Oru borekku adi', 'ஒரு போருக்கு அடி') : nameOf(c, x), s: `${r.name}: ${text(a, x)}, ${q.name}: ${text(b, x)}`, e: `${val(a, x) - val(b, x) < 0 ? '−' : '+'}${x === 'each' ? `${nf(Math.abs(each(a) - each(b)))} ft` : show(x, Math.abs(a[x] - b[x]))}` })),

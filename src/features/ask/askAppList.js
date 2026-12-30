@@ -1,0 +1,7 @@
+// The app's own subjects as questions to tap. In a file of its own without imports: askAnswers.js and askApp.js use each other, and in the
+// built app this list was still empty when askAnswers.js made its own from it (30 Dec 2026: "Did you mean" never offered them).
+export const APP_ASKABLE = {
+    plan: ['My plan', 'plan'], refer: ['My referral code', 'gift'], support: ['Call DrillRig', 'headphones'], company: ['My business details', 'building-2'], team: ['Who uses the app?', 'users'], approvals: ['Waiting for my OK', 'key'], backup: ['Is my data safe?', 'database-backup'], version: ['App version', 'book-open'], bin: ['Recycle bin', 'trash-2'], booklink: ['Booking requests', 'booking'],
+    vehicles: ['My vehicles', 'support'], meter: ['Compressor and service', 'compressor'], value: ['Value of my rigs', 'rig'], people: ['My staff list', 'hard-hat'], hours: ['Hours of drilling', 'clock'], rates: ['My rates', 'calculator'], bought: ['Bought this month', 'package'], toolinfo: ['How many bits?', 'drill'], billno: ['A bill by its number', 'receipt'], billcount: ['How many bills?', 'receipt'],
+    discount: ['Discount this month', 'indian-rupee'], bestmonth: ['Best month', 'bar-chart-3'], spendmonths: ['Expenses month by month', 'wallet'], smallbore: ['Shortest bore', 'drill'], rebore: ['Re-bore bills', 'drill'], custin: ['Customers in a village', 'map-pin'], hire: ['Rigs I hire', 'rig'], open: ['Open a page', 'list-checks'], about: ['About DrillRig', 'book-open'], cancelled: ['Cancelled bookings', 'booking']
+};

@@ -1,6 +1,7 @@
 // Chittu knows the app itself (owner, 30 Dec 2026): the plan, the rates, the vehicles, a bill by its number … src/features/ask/askApp.js
 import { describe, expect, it, vi } from 'vitest';
-import { APP_ANSWERS, APP_ASKABLE, APP_IDS, appSubject } from '../src/features/ask/askApp.js';
+import { APP_ANSWERS, APP_IDS, appSubject } from '../src/features/ask/askApp.js';
+import { APP_ASKABLE } from '../src/features/ask/askAppList.js';
 vi.mock('../src/features/bookings/bookingStore.js', async (real) => ({ ...await real(), seesBookings: () => true }));
 
 const ASKED = `
@@ -46,5 +47,15 @@ describe('the app itself', () => {
     });
     it('every subject has an answer, a name and a picture', () => {
         for (const id of APP_IDS) { expect([id, typeof APP_ANSWERS[id]]).toEqual([id, 'function']); expect([id, APP_ASKABLE[id]?.length]).toEqual([id, 2]); }
+    });
+});
+
+describe('words that belong to the question', () => {
+    it('"hammer life" and "bit life" leave no word over, others still do', async () => {
+        const { partsOf } = await import('../src/features/ask/askAnswers.js');
+        expect(partsOf({ id: 'hammers', rest: 'life' }, '2026-12-30').left).toEqual([]);
+        expect(partsOf({ id: 'bits', rest: 'life' }, '2026-12-30').left).toEqual([]);
+        expect(partsOf({ id: 'hammers', rest: 'life banana' }, '2026-12-30').left).toEqual(['“banana”']);
+        expect(partsOf({ id: 'cash', rest: 'life' }, '2026-12-30').left).toEqual(['“life”']);
     });
 });

@@ -8,7 +8,7 @@ const can = new Set([...src.slice(src.indexOf('const MOOD = {'), src.indexOf('co
 const MOODS = ['calm', 'happy', 'hello', 'listen', 'money', 'sorry', 'talk', 'think', 'worry', 'alert'];
 
 describe('what Chittu does', () => {
-    it('writes for a sum, walks for the rest', () => { expect([busyAct('due'), busyAct('profit'), busyAct('diesel'), busyAct('')]).toEqual(['write', 'write', 'pace', 'pace']); });
+    it('writes for a sum, thinks for the rest', () => { expect([busyAct('due'), busyAct('profit'), busyAct('diesel'), busyAct('')]).toEqual(['write', 'write', 'think', 'think']); });
     it('every movement is one the bird knows', () => {
         for (const m of ['write', 'pace', ...IDLE.map(([x]) => x)]) expect([m, can.has(m)]).toEqual([m, true]);
         for (const m of MOODS) for (const id of ['', 'thanks', 'water', 'due']) for (const n of [0, 1, 2]) { const a = feelAct(m, id, n); expect([m, a, can.has(a)]).toEqual([m, a, true]); }

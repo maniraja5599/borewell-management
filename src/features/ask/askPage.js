@@ -3,11 +3,12 @@
 //   • Opening it: Chittu says hello and what it noticed (askAnswers.noticed). "This is normal" keeps that quiet for 30 days.
 //   • The box writes questions by itself; the microphone is there while it is empty, the arrow once something is typed. While typing, whole questions come up in the language
 //     that is typed (askSuggest.js), and bills and people that fit (Find). After an answer, what people ask next is below.
+//   • While typing, each thing Chittu understood stands above the box as a green word. Then it looks, with the real thing beside it and its steps below (askActs.js).
 //   • Two questions in one sentence get two answers. What it understood is written on the answer; what it could not use too.
 //   • Chittu does its part to the end, then goes up and leaves the whole page to the answer. It comes back for the next question.
 //   • Not sure: it asks "Did you mean", and remembers the pick on this phone. "Not right?" tells us, without names or numbers.
 //   • It only reads. Nothing is saved, sent or deleted by an answer.
-import { visibleRigs } from '../../cloud/access.js';
+import { canSeeBills, visibleRigs } from '../../cloud/access.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { btn, el, openSheet } from '../../ui/sheet.js';
 import { lineBox, lineRow } from '../../ui/lineRow.js';
@@ -22,7 +23,7 @@ import { artOf, matchTopics, stepsText } from '../help/helpMatch.js';
 import { openTopic } from '../help/helpGuide.js';
 import { MORE_LANGS, needLang, phoneLangs } from './askMore.js';
 import { sayIn } from './askSay.js';
-import { ASKABLE, answer, mayAsk, nextAsks, noticed, offers, partsOf, peopleOf, placesOf } from './askAnswers.js';
+import { ASKABLE, answer, finals, live, mayAsk, nextAsks, noticed, offers, partsOf, peopleOf, placesOf } from './askAnswers.js';
 import { suggest } from './askSuggest.js';
 import { categories } from '../cash/cashMath.js';
 import { beQuiet, clearAsked, forget, noteAsked, readAsk, setLook, setVisits, teach } from './askStore.js';
@@ -33,17 +34,11 @@ import { paintButton } from './askStart.js';
 import { countAsk, sendCounts } from './askCount.js';
 import { makeStage, pic, wait } from './askStage.js';
 import { busyAct } from './acts.js';
+import { actOf, subjectOf } from './askActs.js';
 import { LOOKS, face, liveFace, lookNow } from './chittu.js';
 
 const KEEP_MS = 15 * 60e3; // the talk is still there when it is opened again within this time
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-/** What Chittu is doing while it looks, said in words. */
-const LOOKING = {
-    'Looking in your bills': ['due', 'work', 'got', 'depth', 'quotes', 'lastbill', 'gst', 'customers', 'price', 'summary', 'topbore', 'topcust', 'places', 'water'], 'Adding bills and expenses': ['profit', 'spent', 'topay', 'rigs', 'average'], 'Looking in the tank': ['diesel', 'dieselused', 'dieselrate'],
-    'Holding both side by side': ['compare'], 'Finding the reason': ['why'], 'Counting tank, pipes and bookings': ['enough'], 'Looking at your day': ['todo'],
-    'Counting the stock': ['pipes', 'pipesused', 'bits', 'hammers', 'stock'], 'Looking at your people': ['staff', 'salary', 'operators', 'agents', 'person', 'shops'], 'Counting the cash': ['cash'], 'Looking in the calendar': ['booking', 'panchang', 'papers', 'emi']
-};
-const lookingText = (id) => Object.entries(LOOKING).find(([, ids]) => ids.includes(id))?.[0] || 'Looking';
 let talk = { at: 0, turns: [], last: null }; // of this app start only: [{ q, u, a }]
 let open = null;
 
@@ -75,7 +70,7 @@ export function openAsk(app, { q = '' } = {}) {
     const drawChips = () => {
         const t = talk.turns[talk.turns.length - 1]; const next = t && t.u.sure && t.u.id ? nextAsks(app, t.u, t.a, today) : [];
         const said = new Set(next.map((x) => x.u.id));
-        chips.replaceChildren(...next.map((x) => el('button', { type: 'button', class: 'ask-chip is-next', 'data-next': x.u.id, text: x.text, onclick: () => ask(x.text, '', { ...t.u, ...x.u }) })), ...offers(app, hour, readAsk().asked, 7).filter((id) => !said.has(id) && id !== t?.u.id).slice(0, next.length ? 4 : 7).map((id) => chip(id)));
+        chips.replaceChildren(...next.map((x) => el('button', { type: 'button', class: 'ask-chip is-next', 'data-next': x.u.id, text: x.text, onclick: () => ask(x.text, '', { ...t.u, ...x.u }) })), ...offers(app, hour, readAsk().asked, 8).filter((id) => !said.has(id) && id !== t?.u.id).slice(0, next.length ? 4 : 8).map((id) => chip(id)));
         chips.scrollLeft = 0;
     };
     const chip = (id) => { const c = el('button', { type: 'button', class: 'ask-chip', 'data-ask': id, onclick: () => ask(ASKABLE[id][0], id) }, [pic(ASKABLE[id][1], 22), ASKABLE[id][0]]); return c; };
@@ -85,9 +80,11 @@ export function openAsk(app, { q = '' } = {}) {
     const drawHints = () => {
         const q = box.value.trim();
         hints.hidden = q.length < 2; chips.hidden = !hints.hidden;
-        if (hints.hidden) return;
+        if (hints.hidden) { stage.heard([]); return; }
         const know = facts(); const said = langOf(q, used());
         if (MORE_LANGS.includes(said) && !langs.includes(said)) { langs.push(said); needLang(said).then((ok) => { if (ok && box.value.trim()) drawHints(); }).catch((e) => noteError(e, 'ask hints')); }
+        const clear = read(q).filter((x) => x.sure && x.id && x.id !== 'open');
+        stage.heard([...new Map(clear.flatMap((x) => [subjectOf(x.id) ? { art: ASKABLE[x.id]?.[1], text: x.people?.length === 1 && x.id === 'person' ? x.people[0].name : subjectOf(x.id) } : null, ...partsOf(x, today).tags.map((t) => ({ text: t }))]).filter(Boolean).map((x) => [x.text, x])).values()].slice(0, 4));
         const asks = suggest(box.value, { used: used(), may: (id) => id === 'person' || (ASKABLE[id] ? mayAsk(app, id) : true), people: know.people, places: know.places, asked: readAsk().asked, max: 3 });
         const found = q.split(/\s+/).length <= 3 ? find().find(q) : [];
         // One of each kind first, people and bills before money lines: "ravi" shows the customer, not three expenses.
@@ -119,15 +116,14 @@ export function openAsk(app, { q = '' } = {}) {
         u = turns[0].u; const a = turns[0].a;
         const tags = turns.flatMap((t) => (t.u.sure ? partsOf(t.u, today).tags : []));
         b.mood('listen'); await wait(420); if (mine !== run) return;
-        b.mood(busyAct(u.sure ? u.id : ''));
-        if (tags.length) { dots.firstChild.textContent = [...new Set(tags)].slice(0, 3).join(', '); await wait(700); if (mine !== run) return; } // what it understood
-        dots.firstChild.textContent = u.sure ? lookingText(u.id) : 'Thinking'; await wait(1000); if (mine !== run) return;
         dots.remove();
+        const id1 = u.sure ? u.id : ''; const act = id1 && a.shut ? { kind: '' } : actOf(id1, a, { today, bills: canSeeBills() && id1 !== 'quotes' ? finals((app.history || []).filter(live), null).length : 0, art: ASKABLE[id1]?.[1], hit: u.people?.length === 1 ? u.people[0].name : '', names: facts().people.map((x) => x.name) });
+        await stage.look(act, [...new Set(tags)].slice(0, 3), busyAct(id1), () => mine === run); if (mine !== run) return;
         noteAsked(q, u.sure ? u.id : '', u.lang);
         for (const t of turns) countAsk({ topic: t.u.id || t.u.maybe?.[0], lang: t.u.lang, voice: spoken, miss: Boolean(t.a.choose || t.a.failed) });
-        for (const t of turns) { log.append(card(t)); if (t.u.sure && !t.a.none) talk.last = t.u; }
-        talk.turns = [...talk.turns, ...turns].slice(-12); talk.at = Date.now();
-        paintIcons(); down(); drawChips();
+        for (const t of turns) if (t.u.sure && !t.a.none) talk.last = t.u;
+        talk.turns = [...talk.turns, ...turns].slice(-12); talk.at = Date.now(); drawChips();
+        for (const t of turns) { const c = card(t); log.append(c); paintIcons(); down(); await stage.write(c); if (mine !== run) { if (t === turns[0] && turns[1]) c.after(card(turns[1])); return; } }
         stage.feel(a.mood, u.sure ? u.id : '');
     }
     /** Two meanings, or none: choices to tap, and things with these words in them. */
@@ -155,7 +151,8 @@ export function openAsk(app, { q = '' } = {}) {
     }
     function card(turn) {
         const { a, u, q } = turn;
-        const kids = [a.tags?.length ? el('p', { class: 'ask-tags', 'aria-label': 'What I understood' }, a.tags.map((t) => el('span', { text: t }))) : null, el('p', { class: 'ask-head', text: a.head }), a.s ? el('p', { class: 'ask-sub', text: a.s }) : null, a.rows?.length ? el('div', { class: 'ask-rows' }, a.rows.map((r) => rowOf(r, turn))) : null, a.note ? el('p', { class: 'ask-note', text: a.note }) : null, a.skipped ? el('p', { class: 'ask-note ask-skip', text: a.skipped }) : null];
+        const what = u.sure && !a.shut ? subjectOf(u.id) : '';
+        const kids = [el('header', { class: `ask-top${['worry', 'alert'].includes(a.mood) ? ' is-warn' : ''}` }, [what || a.tags?.length ? el('p', { class: 'ask-tags', 'aria-label': 'What I understood' }, [what ? el('b', {}, [pic(ASKABLE[u.id]?.[1] || 'sparkles', 24), what]) : null, ...(a.tags || []).map((t) => el('span', { text: t }))]) : null, el('p', { class: 'ask-head', text: a.head }), a.s ? el('p', { class: 'ask-sub', text: a.s }) : null]), a.rows?.length ? el('div', { class: 'ask-rows' }, a.rows.map((r) => rowOf(r, turn))) : null, a.note ? el('p', { class: 'ask-note', text: a.note }) : null, a.skipped ? el('p', { class: 'ask-note ask-skip', text: a.skipped }) : null];
         if (a.found?.length) kids.push(lineBox(a.found.map((it) => find().row(it, a.q)), 'ask-found'));
         if (a.picks) kids.push(el('div', { class: 'ask-picks' }, a.picks.map((p) => el('button', { type: 'button', class: 'ask-chip', text: p.text, onclick: () => ask(p.ask) }))));
         if (a.choose) kids.push(el('div', { class: 'ask-rows' }, [...a.choose.map((id) => el('button', { type: 'button', class: 'ask-r', 'data-pick': id, onclick: () => { if (a.key) { teach(a.key, id, q, a.word); shareWord(a.word, id, facts()); app.showToast?.('Chittu will remember this'); } ask(ASKABLE[id][0], id); } }, [pic(ASKABLE[id][1]), el('span', { class: 'ask-r-t' }, [el('span', { text: ASKABLE[id][0] })]), icon('chevron-right')])),
@@ -236,7 +233,7 @@ export function openAsk(app, { q = '' } = {}) {
         const mood = seen.find((x) => x.mood)?.mood || (night ? 'sleep' : 'calm');
         b.rest(mood); b.mood('hello', 3200);
     }
-    if (talk.turns.length) { stage.talk(); for (const t of talk.turns) log.append(...(t.more ? [] : [el('p', { class: 'ask-q', text: t.q })]), card(t)); b.mood('hello', 1600); setTimeout(down, 60); leaveSoon(); } else greet();
+    if (talk.turns.length) { stage.talk(); for (const t of talk.turns) log.append(...(t.more ? [] : [el('p', { class: 'ask-q', text: t.q })]), card(t)); b.mood('hello', 1600); setTimeout(down, 60); leaveSoon(); } else { greet(); stage.home(); }
     drawChips(); paintIcons(); freshWords(); sendCounts();
     open = { sheet, ask };
     if (q) ask(q);

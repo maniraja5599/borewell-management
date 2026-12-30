@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.151.0",
+        "date": "2026-12-30",
+        "headline": "Chittu shows what it is doing",
+        "items": [
+            {
+                "icon": "message-circle",
+                "title": "See Chittu at work",
+                "text": "Ask about diesel and the tank stands beside Chittu; ask about bills and it goes through the papers. The three steps below show what it reads, then the answer is written word by word."
+            },
+            {
+                "icon": "mic",
+                "title": "You see that it listens",
+                "text": "While you speak, Chittu shows Listening with moving bars. While you type, the words it understood turn green."
+            },
+            {
+                "icon": "smartphone",
+                "title": "The whole screen",
+                "text": "Ask DrillRig fills the phone now, with the sky of the morning, evening or night, and the common questions as big buttons with pictures."
+            }
+        ]
+    },
+    {
         "version": "2.150.0",
         "date": "2026-12-30",
         "headline": "Expenses by month, OB hammer, and a livelier Chittu",
