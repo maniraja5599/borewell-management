@@ -8,7 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { max: 2, prepare: false });
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-lang, x-sound', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
-const LANGS = ['ta', 'en', 'kn', 'hi', 'te', 'ml'];
+const LANGS = ['ta', 'en', 'kn', 'hi', 'te', 'ml', 'auto']; // auto = Google finds the language by itself (no code is sent)
 const SOUNDS = ['audio/mp4', 'audio/webm', 'audio/ogg'];
 const MOST = 1_500_000; // 15 s is about 60 KB; an iPhone may not follow the asked quality
 
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
                 model: 'gemini-transcribe-1',
                 input: [{ type: 'audio', data: base64(voice), mime_type: sound }],
-                generation_config: { transcription_config: { language_codes: [`${lang}-IN`] } }
+                generation_config: { transcription_config: lang === 'auto' ? {} : { language_codes: [`${lang}-IN`] } }
             }),
             signal: AbortSignal.timeout(18000)
         });

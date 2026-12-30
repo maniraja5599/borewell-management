@@ -33,7 +33,7 @@ beforeAll(async () => {
     for (const u of [ADM, A, B, OTHER]) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `${u.slice(-3)}@y.com`]);
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     for (const [u, name] of [[A, 'Murugan Borewells'], [B, 'Sri Borewells'], [OTHER, 'Third']]) {
-        await as(u); co[u] = (await rows(`select * from public.drillrig_my_company($1, 'RB')`, [name]))[0].company_id;
+        await as(u); co[u] = (await rows(`select * from public.drillrig_my_company($1, 'RB')`, [name]))[0].company_id; await db.query(`update drillrig.company set created_at = least(created_at, '2027-03-01') where id = $1`, [co[u]]); // joined before April 2027: half price, whatever day the test runs
         rig[u] = (await rows(`select id from drillrig.rig where company_id = $1`, [co[u]]))[0].id;
     }
     KEY = await rpc(ADM, 'drillrig_admin_bank_key');

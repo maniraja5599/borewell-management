@@ -408,7 +408,7 @@ async function overview() {
     const todo = [['tickets', 'headphones', 'Tickets to answer', oldest ? `The oldest: ${when(oldest)}` : 'What users wrote to you'], ['payments', 'wallet', 'Payments to check', 'Owners sent the UPI number'], ['referrals', 'phone-user', 'Referrals to check', 'Same phone on both sides'], ['testers', 'play-store', 'Play testers to add', 'They said Interested'], ['validity', 'clock', 'Plans to renew', 'Ended or ending in 7 days'], ['festivals', 'calendar-check', 'Festival days to check', 'No wish goes without your yes'], ['errors', 'wrench', 'App errors', 'What broke on phones']]
         .filter(([id]) => waiting[id]).map(([id, icon, title, sub]) => rowItem({ mono: icon, title, sub, side: [h('span', { class: 'todo-n', text: num(waiting[id]) })], onOpen: () => go(id) }));
     const todoCard = h('section', { class: 'td-part is-todo' }, [h('h2', { class: 'td-h', text: 'Waiting for you' }), h('div', { class: 'card td-list' }, rowsOf(todo, 'Nothing waiting. All done.'))]);
-    const top = await todayUi.todayTop(todoCard, matchMedia('(min-width: 1000px)').matches ? await stepsUi.stopCard(go) : null);
+    const top = await todayUi.todayTop(todoCard, matchMedia('(min-width: 1000px)').matches ? await stepsUi.stopCard(go) : null, usageUi.chartPart());
     const parts = top ? null : await usageUi.homeParts();
     const dayMsg = top ? null : await stepsUi.dayCard();
     if (mine !== goSeq) return;

@@ -67,11 +67,11 @@ await step('B6 two questions in one, tags, and what may come next', async () => 
     const hints = await app(() => document.querySelector('.ask-hints')?.innerText || ''); check('B6e typing: questions come', /diesel/i.test(hints), hints); await shot('b6');
     await app(() => { const x = document.getElementById('askText'); x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); x.blur(); }); await closeSheets();
 });
-await step('B7 the feeling first, then the answer has the room; back at the next question', async () => {
+await step('B7 Chittu stays on the edge of the card, the page behind stays in sight', async () => {
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]); await open();
-    const up = () => app(() => !!document.querySelector('.ask-scene.is-up, .is-up')); await ask('who has to pay'); check('B7 Chittu is there with the answer', !(await up()));
-    await wait(4800); check('B7b then it is up', await up()); await shot('b7');
-    await app(() => { document.getElementById('askText').value = 'today'; document.getElementById('askSend').click(); }); await wait(250); check('B7c it thinks in front of you again', !(await up())); await done(); await closeSheets();
+    const at = () => app(() => { const b = document.querySelector('.ask-scene .ask-bird').getBoundingClientRect(); const c = document.querySelector('.ask-sheet').getBoundingClientRect(); return { over: Math.round(c.top - b.top), top: Math.round(c.top), h: Math.round(c.height), share: c.height / innerHeight }; });
+    const a = await at(); await ask('who has to pay'); const b = await at(); check('B7 half of it over the edge, the card is small', b.over > 30 && b.over < 80 && b.share < 0.72 && b.top > 150, b); check('B7b nothing jumps: the card keeps its size', a.top === b.top && a.h === b.h, [a, b]); await shot('b7');
+    await app(() => { document.getElementById('askText').value = 'diesel left'; document.getElementById('askSend').click(); }); await wait(900); const prop = await app(() => { const x = document.querySelector('.ask-prop')?.getBoundingClientRect(); return x && [Math.round(x.top), Math.round(x.right), Math.round(document.querySelector('.ask-sheet').getBoundingClientRect().top - x.bottom)]; }); check('B7c the real thing stands beside it on the edge, whole', prop && prop[0] >= 0 && prop[1] <= await app(() => innerWidth) && Math.abs(prop[2]) < 6, prop); await shot('b7c'); await done(); await closeSheets();
 });
 await step('B8 its visit on Home', async () => {
     await closeSheets(); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);

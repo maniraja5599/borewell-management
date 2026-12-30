@@ -35,7 +35,7 @@ beforeAll(async () => {
         create schema net; create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ select 1::bigint $$;`);
     for (const [i, u] of [ADM, OWN, OTHER].entries()) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `u${i}@x.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    for (const f of ['0043_admin_business_details.sql', '0060_admin_bill_look.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
+    for (const f of ['0043_admin_business_details.sql', '0060_admin_bill_look.sql', '0091_admin_work_two_operators.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     await as(OTHER);
     otherCo = (await rows(`select * from public.drillrig_my_company('Other', 'OT')`))[0].company_id;
@@ -113,6 +113,14 @@ describe('0043 admin: one business in full', () => {
         expect(w.names.workers).toEqual({ w1: 'Murugan', w2: 'Selvam' });
         expect((await rpc('drillrig_admin_work', '$1, $2, null, 1, 1', [co, r1])).rows).toHaveLength(1);
         expect(await rpc('drillrig_admin_work', `$1, null, '2026-01'`, [co])).toMatchObject({ bills: 1, total: 1 });
+    });
+    it('0091: a bore of two operators is shared, half of its feet and hours each; the same person twice counts once', async () => {
+        const two = async (id) => { await db.query(`update drillrig.record set data = jsonb_set(data, '{work,operator2Id}', to_jsonb($3::text)) where company_id = $1 and kind = 'bill' and id = $2`, [co, 'b1', id]); await as(ADM); return (await rpc('drillrig_admin_work', '$1', [co])).operators; };
+        const one = await two(''); const all = one.reduce((s, o) => s + o.feet, 0);
+        const l = await two('w2'); const b1 = l.find((o) => o.name === 'Selvam');
+        expect(b1.bores).toBe(1); expect(l.reduce((s, o) => s + o.feet, 0)).toBe(all); expect(l.find((o) => o.name === 'Murugan')).toMatchObject({ bores: 2 });
+        expect(one.find((o) => o.name === 'Murugan').feet - l.find((o) => o.name === 'Murugan').feet).toBe(b1.feet); expect(b1.feet).toBeGreaterThan(0);
+        expect(await two('w1')).toEqual(one); await two('');
     });
     it('every opening is in the admin log', async () => {
         const a = (await rows(`select distinct action from drillrig.admin_log where company_id = $1 order by 1`, [co])).map((x) => x.action);

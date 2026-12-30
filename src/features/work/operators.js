@@ -11,7 +11,7 @@ import { readWorkers } from '../workers/workersUI.js';
 import { workerAvatar } from '../workers/workerLook.js';
 import { todayYmd } from '../workers/workersMath.js';
 import { shortDate } from '../tools/toolsMath.js';
-import { boreSpeed, operatorStats, speedTone, workDay } from './workMath.js';
+import { boreSpeed, operatorShare, operatorStats, speedTone, workDay } from './workMath.js';
 
 const nf = (n) => (Number(n) || 0).toLocaleString('en-IN');
 const STEP = 60; // rows drawn at a time
@@ -66,7 +66,8 @@ export function openOperator(app, id, { month = todayYmd().slice(0, 7), rig = 'a
             s ? el('div', { class: 'op-tiles' }, [[`${nf(s.feet)} ft`, bores(s.bores)], [s.perHr ? `${nf(s.perHr)} ft` : '–', 'per hour, average', speedTone({ hours: 1, perHr: s.perHr })]].map(([a, b, tone]) => el('div', { class: 'op-tile', 'data-speed': tone || null }, [el('strong', { text: a }), el('small', { text: b })]))) : null,
             list.length ? lineBox(list.slice(0, max).map((b) => {
                 const sp = boreSpeed(b.work, b.snapshot || {});
-                return lineRow({ art: 'clipboard-list', title: `${nf(sp.newFt)} ft · ${b.custName || 'Customer'}`, sub: [`#${b.billNo || ''}`, shortDate(workDay(b)), sp.hours ? `${nf(sp.hours)} hrs` : ''].filter(Boolean).join(' · '), end: speedEnd(sp.hours > 0 ? sp.perHr : null, sp.hours), cls: 'op-row', onclick: openBill ? () => openBill(b, render) : null });
+                const part = operatorShare(b.work, sp.newFt).find((x) => x.id === id);
+                return lineRow({ art: 'clipboard-list', title: `${nf(part ? part.feet : sp.newFt)} ft · ${b.custName || 'Customer'}`, sub: [`#${b.billNo || ''}`, shortDate(workDay(b)), sp.hours ? `${nf(sp.hours)} hrs` : '', part?.half ? `half of ${nf(sp.newFt)} ft` : ''].filter(Boolean).join(' · '), end: speedEnd(sp.hours > 0 ? sp.perHr : null, sp.hours), cls: 'op-row', onclick: openBill ? () => openBill(b, render) : null });
             }), 'op-list') : el('p', { class: 'tt-empty', text: month ? `No bores in ${monthName(month)}. Tap Change month to see the others.` : 'No bores yet.' }),
             list.length > max ? el('button', { type: 'button', class: 'lg-next', text: `Show more · ${list.length - max} left`, onclick: () => { max += STEP; render(); } }) : null
         ].filter(Boolean));

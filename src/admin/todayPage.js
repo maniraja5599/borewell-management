@@ -98,7 +98,7 @@ export function todayPages(ui) {
     const warm = () => { getDay(kept).catch(() => {}); getMore(kept); };
 
     /** The top of the first page. null = the server does not have 0062 yet (the page shows the older parts). */
-    async function todayTop(todoCard = null, stepsCard = null) {
+    async function todayTop(todoCard = null, stepsCard = null, cameCard = null) {
         const toStopped = wantsStopped();
         let span = toStopped ? 'today' : kept;
         let d; let more;
@@ -121,6 +121,7 @@ export function todayPages(ui) {
                 hero(d, more),
                 h('div', { class: 'td-grid' }, boxes(d).map(([pic, name, big, small, tab]) => h(tab ? 'button' : 'div', { class: 'card td-box', type: tab ? 'button' : null, 'data-box': pic, onclick: tab ? () => go(tab) : null }, [
                     h('span', { class: 'td-name' }, [slot3d('td-ic', pic, 24), name]), h('strong', { text: big }), h('small', { text: small })]))),
+                cameCard,
                 more?.chittu ? h('section', { class: 'td-part is-chittu' }, chittuCard(more.chittu)) : null,
                 todoCard,
                 part(NEW_IN[d.span], d.people, personRow, 'Nobody new', { note: first ? `${s(first, 'business', 'businesses')} made the first bill ever` : '' }),

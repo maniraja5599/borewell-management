@@ -69,7 +69,9 @@ export function suggest(text, { may = () => true, people = [], places = [], aske
     const toks = tokens(text).map((t) => t.s); const raw = String(text || '').trim();
     if (!toks.length || raw.length < 2) return [];
     const typing = !/\s$/.test(text); const letters = SCRIPTS.find(([, re]) => re.test(raw))?.[1]; // the letters that are typed: a sentence in others is no help
-    const fits = (t) => !letters || letters.test(t); const half = (w, t) => w.startsWith(t) || Boolean(letters && t.length > 2 && t.endsWith('a') && w.startsWith(t.slice(0, -1))); // "డీజ" is read "disa", the word goes on with "disil"
+    const fits = (t) => (letters ? letters.test(t) : !/[a-z]/i.test(raw) || !/[\u0900-\u0D7F]/.test(t)); // typed in English letters: nothing in others
+    const last = raw.toLowerCase().split(/\s+/).pop(); const spelt = (t) => (t.toLowerCase().split(/\s+/).some((w) => w.startsWith(last)) ? 1 : 0); // "die" is "diesel" before "this", which only sounds like it
+    const half = (w, t) => w.startsWith(t) || Boolean(letters && t.length > 2 && t.endsWith('a') && w.startsWith(t.slice(0, -1))); // "డీజ" is read "disa", the word goes on with "disil"
     const now = langOf(raw, used); const said = now === 'en' && MORE[used] ? used : now; const own = /[^\x00-\x7f]/.test(raw); const lang = MORE[said] ? (own ? said : `${said}-en`) : LANG[said] ?? 0; const tail = toks[toks.length - 1];
     // Each word that is written has to be in the sentence; the last one may be half typed.
     const fit = (s) => { let score = 0; let from = 0; for (let i = 0; i < toks.length; i++) { const lastOne = typing && i === toks.length - 1; const k = s.findIndex((w) => w === toks[i] || (lastOne && half(w, toks[i])) || (toks[i].length > 3 && w.startsWith(toks[i]))); if (k < 0) return -1; score += (k === i ? 3 : 1) + (k >= from ? 1 : 0); from = k; } return score / toks.length + (toks.length === s.length ? 0.4 : 0); };
@@ -77,7 +79,7 @@ export function suggest(text, { may = () => true, people = [], places = [], aske
     const often = new Map(); for (const x of asked) if (x.id) often.set(x.id, (often.get(x.id) || 0) + 1);
     for (const x of asked) if (x.id && may(x.id) && fits(x.q)) { const f = fit(tokens(x.q).map((t) => t.s)); if (f >= 0) put(x.q, x.id, f + 2.5); }
     const other = (l) => typeof l === 'string' && l.slice(0, 2) !== said; // Hindi, Kannada … only for who types in it
-    for (const x of all()) { if (!may(x.id) || other(x.lang) || !fits(x.text)) continue; const f = fit(x.s); if (f >= 0) put(x.text, x.id, f + (x.lang === lang ? 1.5 : lang === 0 && x.lang === 1 ? 0.8 : -2) - x.at * 0.1 + Math.min(1, (often.get(x.id) || 0) * 0.2)); }
+    for (const x of all()) { if (!may(x.id) || other(x.lang) || !fits(x.text)) continue; const f = fit(x.s); if (f >= 0) put(x.text, x.id, f + spelt(x.text) + (x.lang === lang ? 1.5 : lang === 0 && x.lang === 1 ? 0.8 : -2) - x.at * 0.1 + Math.min(1, (often.get(x.id) || 0) * 0.2)); }
     // A name that begins like the last word: what is asked about that person or place.
     if (tail.length >= 3) for (const x of [...people, ...places.map((p) => ({ ...p, kind: 'place' }))]) {
         const parts = tokens(x.name).map((t) => t.s); if (!parts.some((w) => w.startsWith(tail))) continue;

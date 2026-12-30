@@ -107,7 +107,7 @@ await step('P6 today', async () => {
     await pick('today'); await wait(400);
     const e = expectFor('today');
     const s = await screen();
-    check('P6 today: totals match, trend asks for a longer period (no one-bar chart)', s.billed === inr(e.s.billed) && /Choose 7 days/.test(s.trendNote) && s.trendBars === 0, { billed: s.billed, note: s.trendNote });
+    check('P6 today: totals match, trend asks for a longer period (no one-bar chart)', s.billed === inr(e.s.billed) && /7 days/.test(s.trendNote) && s.trendBars === 0, { billed: s.billed, note: s.trendNote });
 });
 
 await step('P7 custom', async () => {

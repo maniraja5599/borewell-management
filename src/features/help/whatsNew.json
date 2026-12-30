@@ -1,5 +1,32 @@
 [
     {
+        "version": "2.152.0",
+        "date": "2026-12-30",
+        "headline": "Chittu speaks the answer",
+        "items": [
+            {
+                "icon": "message-circle",
+                "title": "Hear the answer",
+                "text": "Ask by voice and Chittu says the answer aloud, with your phone's own voice. For a typed question, tap the speaker beside the answer. The switch Answer aloud is on Chittu's page."
+            },
+            {
+                "icon": "mic",
+                "title": "Speak any language",
+                "text": "You do not choose a language any more. Speak Tamil, English, Hindi, Kannada, Telugu or Malayalam, Chittu finds it. If it did not get you, it asks you to say it once more."
+            },
+            {
+                "icon": "sparkles",
+                "title": "Chittu in a small card",
+                "text": "It opens at the bottom and the page behind stays in sight. Many more questions to tap, and wrong spelling is understood better."
+            },
+            {
+                "icon": "users",
+                "title": "Two operators, half each",
+                "text": "When two operators drill one bore, its feet are shared between them, half each, in the operator list and in the Work report."
+            }
+        ]
+    },
+    {
         "version": "2.151.0",
         "date": "2026-12-30",
         "headline": "Chittu shows what it is doing",

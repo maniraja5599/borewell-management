@@ -1,10 +1,9 @@
 /* The things beside Chittu while it looks (features/ask/askProps.js, 30 Dec 2026). Only transform and opacity move. */
-.ask-prop { position: absolute; z-index: 1; right: 6px; bottom: 26px; width: 206px; height: 200px; animation: cp-propin .3s ease-out; }
+.ask-prop { position: absolute; z-index: 1; right: 8px; bottom: 58px; width: 206px; height: 200px; animation: cp-propin .3s ease-out; }
 @keyframes cp-propin { from { opacity: 0; transform: translateX(26px); } }
 .ask-prop > * { position: absolute; }
 .ask-prop .prop-sign { z-index: 60; top: 0; left: 50%; max-width: 100%; padding: 5px 14px; border-radius: 14px; background: #17503f; color: #fff; font: 800 15.5px/1.3 Inter, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); }
 .ask-prop svg { display: block; }
-.ask-scene.is-ngt .prop-sign { background: #ffd35c; color: #12281f; }
 
 .cp-pp { bottom: 8px; left: 10px; width: 54px; height: 72px; display: grid; gap: 4px; align-content: start; padding: 8px 7px; border-radius: 5px; background: #fff; box-shadow: 0 2px 6px #0f2a1d40; }
 .cp-pp u { height: 4px; border-radius: 2px; background: #c9d6cf; } .cp-pp u:first-child { width: 60%; background: #2f9a58; } .cp-pp u:last-child { width: 45%; justify-self: end; }

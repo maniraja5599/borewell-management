@@ -93,12 +93,12 @@ describe('operators', () => {
         expect(nextOperator(turn(['B', 'A']), next(), ['A', 'B'])).toBe('B');
         expect(nextOperator(turn('A', 'B', 'C', ['A', 'B']), next(), ['A', 'B', 'C'])).toBe('C');
     });
-    it('both are kept once each, the second alone becomes the first, both get the bore', () => {
+    it('both are kept once each, the second alone becomes the first, both get half of the bore', () => {
         expect(cleanWork({ operatorId: 'A', operator2Id: 'A' })).toMatchObject({ operatorId: 'A', operator2Id: null });
         expect(cleanWork({ operatorId: '', operator2Id: 'B' })).toMatchObject({ operatorId: 'B', operator2Id: null });
         expect(cleanWork({ operatorId: 'A', operator2Id: 'B', helperIds: ['B', 'C'] })).toMatchObject({ operator2Id: 'B', helperIds: ['C'] });
         const s = operatorStats(turn(['A', 'B']));
-        expect([s.get('A').feet, s.get('B').feet]).toEqual([600, 600]);
+        expect([s.get('A').feet, s.get('B').feet]).toEqual([300, 300]);
     });
 });
 

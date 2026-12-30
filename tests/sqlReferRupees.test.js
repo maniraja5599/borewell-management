@@ -58,7 +58,7 @@ beforeAll(async () => {
     for (const f of files) { await db.exec(read(f)); if (/^0058/.test(f)) await db.exec(read(f)); } // safe to run again
     await db.exec(`insert into drillrig.admin (user_id) values ('${ADMIN}'); update drillrig.reward_settings set min_paid = 0, max_rewards = 12`);
     await as(BIG);
-    big = (await one(`select * from public.drillrig_my_company('Sri Murugan Borewells', 'SM')`)).company_id;
+    big = (await one(`select * from public.drillrig_my_company('Sri Murugan Borewells', 'SM')`)).company_id; await db.query(`update drillrig.company set created_at = least(created_at, '2027-03-01') where id = $1`, [big]); // an early user, whatever day the test runs
     for (const n of [2, 3]) await rpc('drillrig_save_rig', 'p_company => $1, p_rig => null, p_name => $2, p_prefix => $3', [big, `Rig ${n}`, `R${n}`]);
     R = (await db.query(`select id from drillrig.rig where company_id = $1 order by created_at, id`, [big])).rows.map((x) => x.id);
     code = (await rewards(big)).code;
@@ -166,7 +166,7 @@ describe('0058 what to pay', () => {
         }
         expect(n).toBe(360);
         // What is left of the first year, missing days and hidden rigs: tests/sqlOneDate.test.js (SQL 0078).
-        await db.query(`update drillrig.company set created_at = now() where id = $1`, [big]);
+        await db.query(`update drillrig.company set created_at = least(now(), '2027-03-01') where id = $1`, [big]);
         await db.query(`update drillrig.plan_settings set month_inr = '{299}', year_inr = '{2499}'`);
         await db.query('update drillrig.coupon_use set settled_at = now() where company_id = $1', [big]);
         await setBalance(0);

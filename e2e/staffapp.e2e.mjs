@@ -87,7 +87,7 @@ await step('A9 Chittu: only the own days, salary and advance; two widths; no sig
     const plain = (t) => (t.match(/₹[\d,]+/) || [])[0]; // the first number
     for (const [l, q, re] of [['Hindi', 'मेरा कितना बाकी है', /[ऀ-ॿ]/], ['Kannada', 'ನನಗೆ ಎಷ್ಟು ಸಂಬಳ ಬಾಕಿ ಇದೆ', /[ಀ-೿]/], ['Telugu', 'నాకు ఇంకా ఎంత జీతం రావాలి', /[ఀ-౿]/], ['Malayalam', 'എനിക്ക് എത്ര ശമ്പളം ബാക്കി ഉണ്ട്', /[ഀ-ൿ]/]]) { const r = await ask(q); check(`A9e2 ${l}: the same balance, in the language`, re.test(r) && plain(r) === `₹${must.toLocaleString('en-IN')}`, r); }
     await shot('a9_more');
-    await shot('a9_ask'); await wait(4200); check('A9f Chittu goes up after its part', await app(() => document.querySelector('.ask-sheet').classList.contains('is-up'))); await shot('a9_up');
+    await shot('a9_ask'); check('A9f Chittu stands on the edge of the card', await app(() => { const b = document.querySelector('.ask-scene .ask-bird').getBoundingClientRect(); const c = document.querySelector('.ask-sheet').getBoundingClientRect(); return b.top < c.top - 30 && b.bottom > c.top; }));
     await p.setViewport({ width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(300);
     check('A9g 360 wide: nothing cut', !(await popupProblems('chittu 360')).length && !(await keyboardProblems('chittu 360')).length, [await popupProblems('chittu 360'), await keyboardProblems('chittu 360')]); await shot('a9_360');
     await p.setViewport({ width: 411, height: 914, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wait(300);

@@ -126,5 +126,13 @@ export function usagePages(ui) {
                 h('div', { class: 'card' }, rowsOf(newest.map((p) => rowItem({ name: nameOf(p), title: nameOf(p), sub: `${who(p)} · joined ${when(p.created_at)} · ${bills(p.bills)}`, side: contactBtns(p.phone, waText(p)), onOpen: () => personSheet(p) }))))])
         };
     }
-    return { usage, homeParts };
+    /** The 14 days on the Today page (owner 30 Dec 2026: "the yellow and green bars were good, bring them back"). It fills in when the numbers come, the page does not wait. */
+    function chartPart() {
+        const slot = h('div', { class: 'sb-slot' }, h('div', { class: 'card empty', text: 'Loading…' }));
+        const box = h('section', { class: 'td-part is-came' }, [h('div', { class: 'td-hrow' }, [h('h2', { class: 'td-h', text: 'People who came, 14 days' }),
+            h('button', { type: 'button', class: 'td-all', text: 'Open', 'aria-label': 'See who came', onclick: () => { rememberView('usage', { ...(view.usage || {}), tab: 'today', today: 'all' }); go('usage'); } })]), slot]);
+        load().then((d) => slot.replaceChildren(cameChart(d))).catch((e) => (/drillrig_admin_usage/.test(e?.message || '') ? box.remove() : slot.replaceChildren(h('div', { class: 'card empty', text: e.message }))));
+        return box;
+    }
+    return { usage, homeParts, chartPart };
 }

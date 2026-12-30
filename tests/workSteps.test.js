@@ -109,7 +109,9 @@ describe('what each operator drilled (owner, 25 Dec 2026)', () => {
         expect(operatorStats([b('1', '2026-12-01', 600, 'a', 2, {}, { drillingType: 'repair', oldBoreDepth: 400 })]).get('a').feet).toBe(200);
         expect(operatorStats([b('1', '2026-12-01', 600, 'a', 6, { deleted: true }), b('2', '2026-12-01', 600, '', 6), { id: '3' }, null]).size).toBe(0);
         const two = b('1', '2026-12-01', 600, 'a', 6); two.work.operator2Id = 'c';
-        expect(operatorStats([two]).get('c').feet).toBe(600);
+        expect(operatorStats([two]).get('c')).toMatchObject({ bores: 1, feet: 300, hours: 3, perHr: 100 }); // half each (owner, 30 Dec 2026)
+        const odd = b('1', '2026-12-01', 601, 'a', 6); odd.work.operator2Id = 'c';
+        expect([operatorStats([odd]).get('a').feet, operatorStats([odd]).get('c').feet]).toEqual([301, 300]);
         expect(operatorStats(null).size).toBe(0);
     });
 });

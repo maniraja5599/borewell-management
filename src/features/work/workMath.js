@@ -431,18 +431,24 @@ export const workDay = (b) => billDay(b);
 /**
  * What each operator drilled (owner, 25 Dec 2026): Map id → { bores, feet, hours, perHr, days, ids }. feet = new drilling;
  * perHr = the feet of bores with the hour meter over their hours, null without any. month 'YYYY-MM', '' = all.
- * Two operators on a bore: each gets the bore.
+ * Two operators on a bore: half of its feet and hours each (owner, 30 Dec 2026), so the operators add up to the feet of the rig.
  */
+export function operatorShare(work, feet = 0, hours = 0) {
+    const ids = [...new Set([work?.operatorId, work?.operator2Id].filter(Boolean))];
+    if (ids.length < 2) return ids.map((id) => ({ id, feet, hours, half: false }));
+    const first = Math.ceil(feet / 2); // an odd foot goes to the first one
+    return [{ id: ids[0], feet: first, hours: hours / 2, half: true }, { id: ids[1], feet: feet - first, hours: hours / 2, half: true }];
+}
 export function operatorStats(bills, { month = '', exceptId = null } = {}) {
     const out = new Map();
     for (const b of bills || []) {
         if (!ownWork(b) || b.deleted || b.id === exceptId || (month && !billDay(b).startsWith(month))) continue;
         const sp = boreSpeed(b.work, b.snapshot || {});
-        for (const id of new Set([b.work.operatorId, b.work.operator2Id].filter(Boolean))) {
+        for (const { id, feet, hours } of operatorShare(b.work, sp.newFt, sp.hours > 0 ? sp.hours : 0)) {
             if (!out.has(id)) out.set(id, { bores: 0, feet: 0, hours: 0, timedFt: 0, days: new Set(), ids: [] });
             const o = out.get(id);
-            o.bores += boreCount(b.snapshot); o.feet += sp.newFt; o.days.add(billDay(b)); o.ids.push(b.id);
-            if (sp.hours > 0) { o.hours += sp.hours; o.timedFt += sp.newFt; }
+            o.bores += boreCount(b.snapshot); o.feet += feet; o.days.add(billDay(b)); o.ids.push(b.id);
+            if (hours > 0) { o.hours += hours; o.timedFt += feet; }
         }
     }
     for (const [id, o] of out) out.set(id, { bores: o.bores, feet: o.feet, hours: Math.round(o.hours * 10) / 10, perHr: o.hours > 0 && o.timedFt > 0 ? Math.round(o.timedFt / o.hours) : null, days: o.days.size, ids: o.ids });

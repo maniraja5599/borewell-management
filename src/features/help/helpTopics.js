@@ -93,7 +93,7 @@ export const HELP_TOPICS = [
         more: [
             'The reading before the bore is the last one of this rig; only the owner changes it. Feet per hour: green from 80, orange 60 to 79, red under 60. Details › opens the Compressor page.',
             'The operator changes after every bore: the other one is chosen, and the page says who drilled the last bore. Somebody else, or both? Tap Change.',
-            'The feet and feet per hour count for the operator you choose, for a bore of two they count for both. Everybody\'s attendance is separate: Menu → Staff → Mark today.',
+            'The feet and feet per hour count for the operator you choose, a bore of two is shared, half each. Everybody\'s attendance is separate: Menu → Staff → Mark today.',
             'Work log → Operators: feet, bores and average feet per hour of each operator, for a month or all.',
             'Bit size: a bit you used before starts 0.5 mm smaller than at its last bore. Check it with − / +. A bigger size than last time is asked about, with the bill where you gave it.',
             'Change opens the bit list, biggest size first; Add new bit adds one.',
@@ -428,8 +428,8 @@ export const HELP_TOPICS = [
         ],
         more: [
             'Six languages: English, Tamil, Hindi, Kannada, Telugu and Malayalam. Type in your own letters or in English letters ("kitna diesel bacha hai"). The answer comes in the same language.',
-            'The first time you speak, it asks which language. Other shows all six again.',
-            'An iPhone hears only English and Hindi now. The other languages can be typed there.',
+            'You do not choose a language: speak any of the six, Chittu finds it. If it did not get you, it asks you to say it once more.',
+            'Ask by voice and Chittu answers aloud. The speaker on an answer reads it again; tap once more to stop. To keep it quiet: tap the face, then switch off Answer aloud.',
             'Ask again in short: "rig 2?" or "last month?" after an answer.',
             'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
             'It knows the app too: "my plan", "my vehicle numbers", "rate card", "bill number 25", "recycle bin", "open stock", "how to add a bit".',
@@ -443,8 +443,8 @@ export const HELP_TOPICS = [
             'Each person gets answers only about what they may see.'
         ],
         example: 'Ask "Rig 2 evlo adi?": Chittu says the bores and feet of Rig 2 this month, with the bills below. Then type "last month?".',
-        ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page'],
-        go: 'home', words: 'ask drillrig chittu bird ai question answer talk voice speak kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi'
+        ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page', 'Answer aloud'],
+        go: 'home', words: 'ask drillrig chittu bird ai question answer talk voice speak aloud read listen sound kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi'
     },
     {
         id: 'find', group: 'phone', icon: 'list-checks', title: 'Find anything',

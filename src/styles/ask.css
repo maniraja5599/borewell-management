@@ -3,60 +3,40 @@
 #headerDashboardBtn.is-chittu, #headerDashboardBtn.is-chittu:hover { width: 48px !important; height: 48px !important; min-width: 48px; min-height: 48px; margin: -4px 0; padding: 0 !important; border: 0; border-radius: 14px !important; background: none; box-shadow: none; }
 .ask-face { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-select: none; user-select: none; }
 
-/* The whole screen on a phone (owner, 30 Dec 2026), the sky goes on behind the title. A computer keeps a tall popup. */
-.ask-sheet { --s1: #bfe6f5; --s2: #fdf3d8; --sun: #ffd35c; --a: #a9d5b4; --b: #7dbd8e; --c: #5fa876; --far: #4f8d6b; --cl: #fff; --page: #f1f7f2; --ink: #12281f; --ink2: #33503f; height: 860px; }
-.ask-sheet.is-eve { --s1: #f6a66a; --s2: #ffe3b0; --sun: #ff7d4d; --a: #c99a78; --b: #94805f; --c: #6d7a55; --far: #7b5a4c; --cl: #ffe9d2; --ink2: #3d2a14; }
-.ask-sheet.is-ngt { --s1: #122a4a; --s2: #3c5f80; --sun: #f5efd6; --a: #2f5568; --b: #24485a; --c: #1f4a45; --far: #18344a; --cl: #4b6c8c; --ink: #fff; --ink2: #d5e3f0; }
-@media (max-width: 559px) {
-    .tm-overlay.ask-over { padding: 0 !important; }
-    .tt-sheet.ask-sheet { height: 100% !important; max-height: 100% !important; border-radius: 0 !important; padding-top: var(--safe-top, 0px); background: var(--s1); }
-    .tt-sheet.ask-sheet::before { display: none; }
-    html.kb-fit .tm-overlay.ask-over { padding-top: var(--kb-top) !important; }
-    html.kb-fit .tt-sheet.ask-sheet { height: calc(var(--kb-vh) + var(--kb-h)) !important; max-height: calc(var(--kb-vh) + var(--kb-h)) !important; }
-}
-.ask-sheet > .tt-head { position: relative; z-index: 3; min-height: 68px; margin-bottom: -1px; border: 0; background: var(--s1); padding: 8px 12px 6px 14px; }
-.ask-sheet > .tt-head h2 { color: var(--ink); font-size: 21px; } .ask-sheet > .tt-head p { color: var(--ink2); font-size: 14px; }
-.ask-sheet > .tt-head .tt-icon-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffffffd9; color: #12281f; } .ask-sheet > .tt-head .tt-icon-btn svg { width: 21px; height: 21px; }
-.ask-sheet.is-up > .tt-head, .ask-sheet.is-typing > .tt-head { box-shadow: 0 2px 10px rgba(18, 40, 31, .14); }
+/* A small card at the bottom (owner, 30 Dec 2026): Chittu stands on its edge, the page behind stays in sight. The card keeps one height, so nothing jumps while it answers. */
+.ask-sheet { --page: #f1f7f2; }
+.tm-overlay.ask-over { padding: 0 10px calc(10px + var(--safe-bottom, 0px)) !important; }
+.tt-sheet.ask-sheet { position: relative; height: clamp(440px, 68%, 640px) !important; max-height: calc(100% - 72px) !important; padding-top: 0; overflow: visible; border-radius: 24px !important; background: var(--page); }
+.tt-sheet.ask-sheet::before { display: none; }
+@media (max-width: 559px) { html.kb-fit .tt-sheet.ask-sheet { height: calc(var(--kb-vh) + var(--kb-h) - 78px) !important; max-height: 760px !important; } html.kb-fit .tm-overlay.ask-over { padding-bottom: 0 !important; } }
+.ask-sheet > .tt-head { position: relative; z-index: 3; min-height: 66px; border: 0; border-radius: 24px 24px 0 0; background: var(--page); padding: 8px 12px 6px 8px; gap: 8px; }
+.ask-sheet > .tt-head h2 { color: #12281f; font-size: 19px; } .ask-sheet > .tt-head p { color: #33503f; font-size: 13.5px; }
+.ask-sheet > .tt-head .tt-icon-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #12281f; } .ask-sheet > .tt-head .tt-icon-btn svg { width: 21px; height: 21px; }
 .ask-sheet > .tt-body { background: var(--page); padding: 0 0 14px; overflow-anchor: none; }
 .ask-sheet > .tt-body > .tt-msg { margin: 12px 14px 0; }
 .ask-sheet > .tt-body > .tt-content { gap: 0; }
 .ask-headface { flex: none; width: 52px; height: 52px; margin: -3px -2px -3px -4px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.ask-sheet > .tt-head .ask-headface { width: 106px; margin: 0; } /* the place where Chittu stands; a tap on it opens its page */
 
-/* the place it lives in; the sky goes with the hour */
-.ask-scene { position: relative; flex: none; height: 226px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; background: linear-gradient(var(--page), var(--page)) 0 100% / 100% 4px no-repeat, linear-gradient(var(--s1), var(--s2) 72%); transition: height .3s ease; }
-.ask-scene::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 18px; border-radius: 20px 20px 0 0; background: var(--page); } /* the page comes up over the field */
-.ask-scene > svg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 4px); }
-.ask-scene .sun { fill: var(--sun); } .ask-scene .st { fill: #fff; opacity: 0; } .ask-scene.is-ngt .st { opacity: .9; } .ask-scene .cl { fill: var(--cl); opacity: .85; }
-.ask-scene .h1 { fill: var(--a); } .ask-scene .h2 { fill: var(--b); } .ask-scene .h3 { fill: var(--c); } .ask-scene .fr { fill: var(--far); }
+/* Chittu and what it holds up stand on the edge of the card; nothing here takes a tap */
+.ask-scene { position: absolute; z-index: 4; left: 0; right: 0; top: -58px; height: 118px; pointer-events: none; }
 .ask-bird { position: relative; display: block; flex: none; margin-bottom: 6px; line-height: 0; }
-.ask-scene .ask-bird { margin-bottom: 14px; transform-origin: 50% 100%; }
+.ask-scene .ask-bird { position: absolute; left: 4px; bottom: 0; margin: 0; transform-origin: 50% 100%; filter: drop-shadow(0 6px 7px rgba(15, 35, 27, .24)); transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); }
+.ask-scene .ask-bird.is-pace { transform: translate(48px, -50px); } /* it walks up and down on the edge itself, never over the name */
 /* It listens (owner, 30 Dec 2026: "the sign was lost in the background"): rings around the bird and a white sign with moving bars */
-.ask-ear { position: absolute; z-index: 3; top: 14px; left: calc(50% + 34px); display: none; align-items: center; gap: 3px; height: 38px; padding: 0 14px 0 12px; border-radius: 19px 19px 19px 5px; background: #fff; box-shadow: 0 3px 10px rgba(15, 35, 27, .28); }
+.ask-ear { position: absolute; z-index: 3; top: 4px; left: 116px; display: none; align-items: center; gap: 3px; height: 38px; padding: 0 14px 0 12px; border-radius: 19px 19px 19px 5px; background: #fff; box-shadow: 0 3px 10px rgba(15, 35, 27, .28); }
 .ask-ear b { margin-left: 5px; font: 800 14.5px/1 Inter, sans-serif; color: #12381f; }
 .ask-ear i { width: 4px; height: 20px; border-radius: 2px; background: #15803d; transform: scaleY(.3); animation: askbar .7s ease-in-out infinite alternate; } .ask-ear i:nth-child(2) { animation-delay: -.5s; } .ask-ear i:nth-child(3) { animation-delay: -.25s; } .ask-ear i:nth-child(4) { animation-delay: -.6s; } .ask-ear i:nth-child(5) { animation-delay: -.1s; }
 @keyframes askbar { to { transform: scaleY(1); } }
-.ask-rings { position: absolute; left: 50%; bottom: 18px; width: 0; height: 0; display: none; } .ask-rings i { position: absolute; left: -70px; bottom: -14px; width: 140px; height: 140px; border: 5px solid #fff; border-radius: 50%; animation: askring 1.5s ease-out infinite; } .ask-rings i + i { animation-delay: .75s; }
-@keyframes askring { from { opacity: .95; transform: scale(.55); } to { opacity: 0; transform: scale(1.5); } }
-.ask-scene.is-ear .ask-ear { display: flex; } .ask-scene.is-ear .ask-rings { display: block; }
-.is-typing .ask-ear { top: 6px; }
-/* once you talk, it stays on top while the answers move under it */
-.ask-sheet.is-talk .ask-scene { position: sticky; top: 0; z-index: 2; height: 124px; }
-.ask-sheet.is-talk.is-work .ask-scene { height: 236px; }
-.ask-sheet.is-work .ask-bird { transform: translateX(-96px); }
-.ask-sheet.is-typing .ask-scene { height: 88px; } /* the keyboard is open: more room for the answer */
-/* Chittu has shown its part: it goes up and the answer has the whole page. The next question brings it back. */
-.ask-sheet .ask-scene { transition: height .46s cubic-bezier(.4, 0, .2, 1), opacity .3s ease; }
-.ask-sheet .ask-bird { transition: transform .46s cubic-bezier(.4, 0, .6, 1); }
-.ask-sheet.is-talk.is-up .ask-scene { height: 0; opacity: 0; }
-.ask-sheet.is-talk.is-up .ask-bird { transform: translateY(-120px); }
-@media (max-height: 520px) { /* a phone on its side: the answer needs the room, the face in the head is enough */
-    .ask-sheet .ask-scene { height: 120px; }
-    .ask-sheet.is-talk .ask-scene, .ask-sheet.is-typing .ask-scene { display: none; }
-}
+.ask-rings { position: absolute; left: 60px; bottom: 0; width: 0; height: 0; display: none; } .ask-rings i { position: absolute; left: -62px; bottom: -4px; width: 124px; height: 124px; border: 5px solid #2f9a58; border-radius: 50%; animation: askring 1.5s ease-out infinite; } .ask-rings i + i { animation-delay: .75s; }
+@keyframes askring { from { opacity: .95; transform: scale(.55); } to { opacity: 0; transform: scale(1.25); } }
+.is-hearing .ask-ear { display: flex; } .is-hearing .ask-rings { display: block; } /* only while the microphone is open */
+@media (min-width: 560px) { .tt-sheet.ask-sheet { margin-top: 96px; } } /* a computer: room above for what stands beside Chittu */
+@media (max-height: 520px) { .tt-sheet.ask-sheet { height: calc(100% - 64px) !important; } } /* a phone on its side */
 
 .ask-log { display: flex; flex-direction: column; gap: 10px; padding: 6px 14px 4px; }
-.ask-hi { margin: 0 2px 4px; text-align: left; font: 800 21px/1.3 Inter, sans-serif; color: #12281f; }
+.ask-hi { margin: 0 2px 2px; text-align: left; font: 800 17.5px/1.3 Inter, sans-serif; color: #12281f; }
+.ask-many { margin: 4px 2px -2px; font: 600 14px/1.35 Inter, sans-serif; color: #40594d; }
 .ask-hi.is-small { font-size: 16px; font-weight: 500; color: #3f5a4e; }
 .ask-q { align-self: flex-end; max-width: 86%; margin: 6px 0 0; padding: 10px 15px; border-radius: 18px 18px 5px 18px; background: #17503f; color: #fff; font: 600 16.5px/1.35 Inter, sans-serif; overflow-wrap: anywhere; }
 .ask-busy:not(.ask-a, .ask-do) { display: flex; align-items: center; gap: 6px; padding: 4px 2px; font: 600 15px/1.3 Inter, sans-serif; color: #3f5a4e; }
@@ -78,6 +58,10 @@
 @keyframes askup { from { opacity: 0; transform: translateY(14px); } }
 .ask-top { margin: 0 -14px; padding: 12px 14px 13px; background: #dff1e5; } .ask-top.is-warn { background: #ffedcf; }
 .ask-top .ask-sub { color: #33503f; }
+/* the speaker of an answer (askSpeak.js): a tap reads it aloud, green and moving while it speaks, a tap stops it */
+.ask-loud { float: right; width: 44px; height: 44px; margin: -4px -6px 2px 10px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: #fff; color: #14653a; box-shadow: 0 2px 6px rgba(18, 40, 31, .14); cursor: pointer; }
+.ask-loud svg { width: 21px; height: 21px; } .ask-loud .is-on { display: none; } .ask-loud[aria-pressed="true"] { background: #15803d; color: #fff; animation: askloud 1.2s infinite ease-in-out; } .ask-loud[aria-pressed="true"] .is-on { display: block; width: 16px; height: 16px; fill: currentColor; } .ask-loud[aria-pressed="true"] .is-off { display: none; }
+@keyframes askloud { 50% { box-shadow: 0 0 0 8px rgba(21, 128, 61, .18); } }
 .ask-head { margin: 0; font: 800 22px/1.28 Inter, sans-serif; color: #0f2a1d; overflow-wrap: anywhere; }
 .ask-sub { margin: 3px 0 0; font: 500 14.5px/1.4 Inter, sans-serif; color: #4b5f55; }
 .ask-note { margin: 8px 0 2px; font: 500 14.5px/1.45 Inter, sans-serif; color: #4b5f55; }
@@ -103,8 +87,8 @@ button.ask-r { cursor: pointer; } button.ask-r:active { background: #f1f7f3; }
 .ask-saw { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; }
 .ask-saw .ask-r { flex: 1; min-width: 0; border-top: 0; } .ask-saw .ask-wrong { flex: none; align-self: stretch; width: 78px; margin: 4px 0; padding: 0 8px; border-left: 1px solid #e6eee9; text-decoration: none; color: #14653a; font: 700 13.5px/1.3 Inter, sans-serif; }
 
-.ask-foot { flex: none; position: relative; padding: 10px 0 calc(12px + var(--safe-bottom, 0px)); background: var(--page); isolation: isolate; }
-.ask-foot::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 22px 22px 0 0; background: #fff; box-shadow: 0 -4px 16px rgba(18, 40, 31, .1); }
+.ask-foot { flex: none; position: relative; padding: 10px 0 12px; border-radius: 0 0 24px 24px; background: var(--page); isolation: isolate; }
+.ask-foot::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 22px 22px 24px 24px; background: #fff; box-shadow: 0 -4px 16px rgba(18, 40, 31, .1); }
 html.kb-fit .ask-foot { padding-bottom: 8px; } html.kb-fit .ask-hints { max-height: 196px; }
 html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no strip between the box and the keyboard */
 .ask-chips { display: flex; gap: 8px; padding: 0 14px 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -112,7 +96,7 @@ html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no 
 .ask-chips::-webkit-scrollbar { display: none; }
 /* nobody has asked yet: the questions are tiles on the page, two in a row */
 .ask-log .ask-chips:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 0 8px; overflow: visible; }
-.ask-log .ask-chips .ask-chip { min-height: 64px; justify-content: flex-start; gap: 10px; padding: 8px 10px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 3px 10px rgba(18, 40, 31, .09); font: 700 15.5px/1.25 Inter, sans-serif; text-align: left; white-space: normal; }
+.ask-log .ask-chips .ask-chip { min-height: 56px; justify-content: flex-start; gap: 9px; padding: 8px 10px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 3px 10px rgba(18, 40, 31, .09); font: 700 15.5px/1.25 Inter, sans-serif; text-align: left; white-space: normal; }
 .ask-log .ask-chip .ask-pic { width: 34px; } .ask-log .ask-chip .ask-pic svg { width: 34px; height: 34px; }
 .ask-log .ask-chip:active { background: #e6f2ea; }
 .ask-got { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 14px 9px; } .ask-got[hidden] { display: none; }
@@ -124,7 +108,7 @@ html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no 
 .ask-picks, .ask-why { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .ask-picks .ask-chip, .ask-why .ask-chip { padding: 0 16px; }
 .ask-chip.is-on { background: #17503f; border-color: #17503f; color: #fff; }
-.ask-hints { max-height: 236px; margin: 0 14px 8px; overflow-y: auto; border: 1px solid #dbe7df; border-radius: 14px; background: #fff; }
+.ask-hints { max-height: 210px; margin: 0 14px 8px; overflow-y: auto; border: 1px solid #dbe7df; border-radius: 14px; background: #fff; }
 .ask-hints .su-row { border-radius: 0; }
 .ask-hints .su-row + .su-row, .ask-all { border-top: 1px solid #e6eee9; }
 .ask-all { width: 100%; min-height: 44px; border: 0; border-top: 1px solid #e6eee9; background: none; color: #14653a; font: 700 14.5px/1 Inter, sans-serif; cursor: pointer; }
@@ -175,4 +159,5 @@ html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no 
 .cv-t b { font: 700 16px/1.28 Inter, sans-serif; } .cv-t small { font: 500 13.5px/1.35 Inter, sans-serif; color: #4b5f55; }
 .cv-x { flex: none; align-self: stretch; width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: #4b5f55; cursor: pointer; }
 .cv-x svg { width: 20px; height: 20px; }
-@media (prefers-reduced-motion: reduce) { .ask-a, .ask-got > span, .ask-ear i, .ask-rings i, .ask-busy i, .cv-bubble, .is-hearing .ask-send::after { animation: none; } .ask-sheet .ask-scene, .ask-sheet .ask-bird { transition: none; } }
+html.kb-fit.popup-open { background: #2b3330 !important; } /* Chrome with its address bar below: the strip between a popup and the keyboard was bright green */
+@media (prefers-reduced-motion: reduce) { .ask-scene .ask-bird { transition: none; } .ask-a, .ask-got > span, .ask-ear i, .ask-rings i, .ask-busy i, .cv-bubble, .is-hearing .ask-send::after { animation: none; } }

@@ -331,7 +331,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const link = (text, onclick, cls = '') => el('button', { type: 'button', class: `wk-link${cls}`, text, onclick });
         return [
             el('h3', { class: 'wk-title', text: many ? 'Which two drilled this bore?' : 'Who was the operator?' }),
-            el('p', { class: 'wk-sub', text: many ? 'Tap two. The feet of this bore count for both.' : ops.length ? 'Tap one. The feet of this bore count for them.' : 'No operator on this rig yet.' }),
+            el('p', { class: 'wk-sub', text: many ? 'Tap two. The feet of this bore are shared, half each.' : ops.length ? 'Tap one. The feet of this bore count for them.' : 'No operator on this rig yet.' }),
             opBox,
             ops.length > 2 ? (many ? link('Only one drilled this bore', () => { two = false; d.operator2Id = ''; render(); }, ' wk-optwo') : link('Two of them drilled this bore', () => { two = true; render(); }, ' wk-optwo')) : null,
             many ? foot([doneBtn(() => { if (picked.length === 1) sheet.say('Tap one more, or "Only one drilled this bore".'); else pickOperator(d.operatorId, d.operator2Id); })]) : null,

@@ -5,6 +5,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+function moveDay(day) {
+    const Real = Date; const now = new Real(); const [y, m, d] = day.split('-').map(Number);
+    const gap = new Real(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds()) - now;
+    globalThis.Date = class Date extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + gap); } static now() { return Real.now() + gap; } };
+}
+if (process.env.E2E_DAY) moveDay(process.env.E2E_DAY); // the test's own days too
 export const BASE = process.env.E2E_BASE || 'http://localhost:4173';
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,6 +56,8 @@ export async function startHarness(label, { android = false } = {}) {
             C.prototype[m] = function guarded(...a) { if (a.some((x) => x === null || x === undefined)) console.error(`"null" written on the screen: ${m}() on ${this.id || this.className || this.nodeName} ${String(new Error().stack).split('\n')[2] || ''}`); return f.apply(this, a); };
         }
     });
+    // E2E_DAY=2027-01-01: every suite as if today were that day (the hour stays), to try a new year or a month's end.
+    if (process.env.E2E_DAY) await p.evaluateOnNewDocument(moveDay, process.env.E2E_DAY);
     // "Work details before the next bill" (v2.98.0) would stop most suites' second bill: only work.e2e tests it.
     await p.evaluateOnNewDocument(() => { window.__e2eNoWorkGate = true; });
     // Like most phones: this computer has "less motion" on, which hid a broken style file from every suite (25 Dec 2026).

@@ -42,8 +42,8 @@ describe('work report', () => {
         expect(r.total.perHour).toBe(Math.round(1600 / 18)); // 89, not 3200 / 18
         expect(r.rigs.map((x) => [x.rigId, x.bores])).toEqual([['r1', 3], ['r2', 1]]);
         const [k, k2] = r.operators;
-        expect(k).toMatchObject({ id: 'op1', name: 'Kumar · OP-001', bores: 3, feet: 2400, hours: 18 });
-        expect(k2).toMatchObject({ id: 'op2', name: 'Kumar · OP-002', bores: 1, left: true, perHour: 100 });
+        expect(k).toMatchObject({ id: 'op1', name: 'Kumar · OP-001', bores: 3, feet: 2000, hours: 14 });
+        expect(k2).toMatchObject({ id: 'op2', name: 'Kumar · OP-002', bores: 1, feet: 400, hours: 4, left: true, perHour: 100 });
     });
 
     it('an operator who was deleted still shows', () => {

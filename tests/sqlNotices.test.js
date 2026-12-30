@@ -28,6 +28,7 @@ beforeAll(async () => {
     for (const [i, u] of [ADM, OWN, STAFF, QUIET, ALONE].entries()) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u, `n${i}@gmail.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
     await db.exec(readFileSync(new URL('0047_notice_only_me.sql', dir), 'utf8')); // safe to run again
+    await db.exec('update drillrig.festival set is_on = false'); // on a festival its own wish goes out too: tests/sqlFestivals.test.js
     await db.query(`insert into drillrig.admin (user_id) values ($1)`, [ADM]);
     for (const u of [ADM, OWN, QUIET]) { await as(u); co[u] = (await rows(`select * from public.drillrig_my_company('Biz', 'RB')`))[0].company_id; }
     await db.query(`insert into drillrig.member (company_id, user_id, role) values ($1, $2, 'manager')`, [co[OWN], STAFF]);

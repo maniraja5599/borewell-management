@@ -403,7 +403,7 @@ button.td-row + button.td-row { border-top: 1px solid #eef2f0; }
     .td-slot { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .td-hero { grid-column: span 3; align-self: stretch; } .td-hbars { height: 96px; }
     .td-grid { grid-column: span 3; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .td-part { grid-column: span 2; order: 2; } .td-part.is-chittu { order: 1; align-self: stretch; } .td-part.is-todo { order: 1; } .td-slot > .td-part:not([id]):not(.is-chittu):not(.is-todo):not(.is-steps) { order: 1; }
+    .td-part { grid-column: span 2; order: 2; } .td-part.is-chittu { order: 1; align-self: stretch; } .td-part.is-todo { order: 1; } .td-part.is-came { grid-column: 1 / -1; order: 0; } .td-slot > .td-part:not([id]):not(.is-came):not(.is-chittu):not(.is-todo):not(.is-steps) { order: 1; }
     .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ct-note { grid-column: 1 / -1; }
     .mn-groups .mt-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }

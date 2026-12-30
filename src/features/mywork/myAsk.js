@@ -8,6 +8,7 @@
 import { countHere, fits, forgive, hear, ideasIn, langOf, near, settle, smallWords, sound, tokens, toksHere, vote, weigh, within } from '../ask/askMath.js';
 import { before, dayName, daysBetween, monthPeriod, plusDays, timesIn } from '../ask/askTime.js';
 import { en, sayIn, speaks, whenIn } from '../ask/askSay.js';
+import { readDays } from '../ask/askSpell.js';
 import { inr } from '../../ui/ledger.js';
 import { shortDate } from '../tools/toolsMath.js';
 import { halfDays } from '../workers/attendanceMath.js';
@@ -297,7 +298,8 @@ export function notMarked(d, from, to, today) {
 }
 
 /** One question, from the sentence to the answer: { u, a }. */
-export function askMine(d, text, today, { last = null, id = '', family = false, staleDay = '' } = {}) {
+export function askMine(d, given, today, { last = null, id = '', family = false, staleDay = '' } = {}) {
+    const text = readDays(given);
     const u = id ? { id, lang: langOf(text), period: null, rest: [] } : readMine(text, today, last);
     const said = within(u.lang, () => ideasIn(toksHere(text)).ideas);
     if (['given', 'lastmoney', 'balance'].includes(u.id)) u.advance = id ? id === 'given' : said.has('advance') || Boolean(last?.advance && u.period && !said.size);

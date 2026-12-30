@@ -6,7 +6,7 @@
 //   per bit / hammer: feet in the period and in its life, mm wear bore by bore, cost per foot, warnings
 //   finished and sold lists: life used, cost, scrap amount
 import { boreCount, newFeet } from '../../core/bores.js';
-import { toolUsage, toolWarning, lastMm } from '../work/workMath.js';
+import { operatorShare, toolUsage, toolWarning, lastMm } from '../work/workMath.js';
 import { feetBefore } from '../tools/toolLife.js';
 import { KINDS, TOOL_KINDS, kindOf, toolName, shortDate } from '../tools/toolsMath.js';
 import { workerLabel } from '../workers/workersMath.js';
@@ -32,13 +32,13 @@ const perHour = (feetTimed, hours) => (hours > 0 ? Math.round(feetTimed / hours)
 function blank(extra = {}) {
     return { bores: 0, feet: 0, hours: 0, feetTimed: 0, timed: 0, withWork: 0, ...extra };
 }
-function add(acc, bill) {
-    const feet = drilledFeet(bill);
+function add(acc, bill, share = null) { // share = this operator's part of a bore of two
+    const feet = share ? share.feet : drilledFeet(bill);
     const bores = boreCount(bill.snapshot);
     acc.bores += bores;
     acc.feet += feet;
     if (bill.work) acc.withWork += bores;
-    const h = boreHours(bill.work);
+    const h = share?.half ? (boreHours(bill.work) === null ? null : boreHours(bill.work) / 2) : boreHours(bill.work);
     if (h !== null) { acc.hours += h; acc.feetTimed += feet; acc.timed += 1; }
 }
 function finish(acc) {
@@ -66,15 +66,16 @@ export function workReport({ invoices = [], allBills = [], tools = [], workers =
         const w = b.work;
         if (!w) continue;
         if (n(w.waterIn) > 0) water += 1;
-        // A second operator (rare) gets the bore too: both drilled it.
-        const who = [w.operatorId, w.operator2Id].filter(Boolean);
+        // Two operators on a bore: half of its feet and hours each (owner, 30 Dec 2026).
+        const who = operatorShare(w, drilledFeet(b));
         if (who.length > 1) shared += 1;
-        for (const id of new Set(who)) {
+        for (const part of who) {
+            const { id } = part;
             if (!ops.has(id)) {
                 const p = workerBy.get(id);
                 ops.set(id, blank({ id, name: p ? workerLabel(p) : 'Operator (removed)', left: p?.status === 'left' }));
             }
-            add(ops.get(id), b);
+            add(ops.get(id), b, part);
         }
     }
 

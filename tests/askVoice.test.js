@@ -1,7 +1,7 @@
 // Speaking to Chittu (src/features/ask/askVoice.js): how the voice service of the phone is used, what is said when it does not
 // work, and that a question written the way a phone writes a voice is understood.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAYS, TONGUES, byServer, heard, listen, nameOf, whyOf } from '../src/features/ask/askVoice.js';
+import { SAYS, TONGUES, byServer, heard, heardIn, listen, nameOf, whyOf } from '../src/features/ask/askVoice.js';
 import { understand } from '../src/features/ask/askMath.js';
 
 const piece = (...ways) => Object.assign(ways.map((transcript) => ({ transcript })), { isFinal: true });
@@ -48,6 +48,14 @@ describe('listening', () => {
         expect(o.end).toEqual([]); expect(o.ready).toEqual([true]); expect(byServer()).toBe(false); o.ear.drop();
         const n = run('ta'); rec.onerror({ error: 'service-not-allowed' }); await vi.advanceTimersByTimeAsync(1); expect(n.ready).toEqual([true]); n.ear.drop();
         expect(byServer()).toBe(true); // it said that it cannot: not tried again
+    });
+    it('no language known: it is recorded, Google finds the language; the phone\'s own service is not started', async () => {
+        vi.resetModules(); const v = await import('../src/features/ask/askVoice.js'); setup(); recorder(); rec = null; expect(v.canFind()).toBe(true); expect(v.hasOwn()).toBe(true);
+        const ready = []; const ear = v.listen({ lang: '', onReady: (s) => ready.push(s), onText() {}, onEnd() {} }); await vi.advanceTimersByTimeAsync(1); expect(rec).toBe(null); expect(ready).toEqual([true]); ear.drop();
+        setup(); expect(v.canFind()).toBe(false); // it cannot record
+    });
+    it('the language is seen from the letters; one or two English words say nothing', () => {
+        for (const [q, l] of [['டீசல் எவ்வளவு இருக்கு', 'ta'], ['इस महीने कितना', 'hi'], ['ఈ నెల ఎంత', 'te'], ['ಈ ತಿಂಗಳು', 'kn'], ['ഈ മാസം', 'ml'], ['How much diesel is left?', 'en'], ['rig 1 la டீசல்', 'ta'], ['cash', ''], ['diesel stock', ''], ['500', ''], ['', ''], [undefined, '']]) expect(heardIn(q), String(q)).toBe(l);
     });
     it('dropped: nothing comes any more', () => {
         const o = run(); rec.onresult({ results: [piece('cash')] }); o.ear.drop(); rec.onresult({ results: [piece('cash in hand')] }); rec.onend(); vi.advanceTimersByTime(20000);

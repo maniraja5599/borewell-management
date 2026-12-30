@@ -3,7 +3,8 @@
 // Builds questions from parts whose meaning is known (what, when, which rig, which village, how much) in English, Tanglish and
 // Tamil, with small words around them and typing mistakes, asks every one and compares ALL parts. Right = the question, the days,
 // the rig, the village and the limit are all right. Asked back = "Did you mean" (no harm). Wrong = something else was answered.
-import { learn, understandAll } from '../src/features/ask/askMath.js';
+import { learn, understandAll as plain } from '../src/features/ask/askMath.js';
+import { understandAny } from '../src/features/ask/askSpell.js';
 import { IDS_MORE, PACK_MORE } from '../src/features/ask/askModelMore.js';
 import { WHAT, know } from './ask-know.mjs';
 import { PARTS_MORE, WHAT_MORE } from './ask-know-more.mjs';
@@ -11,6 +12,7 @@ import { PARTS_MORE, WHAT_MORE } from './ask-know-more.mjs';
 const LANGS = process.argv.includes('more') ? Object.keys(WHAT_MORE) : Object.keys(WHAT_MORE).filter((l) => process.argv.includes(l));
 if (LANGS.length) learn(IDS_MORE, PACK_MORE, true);
 
+const understandAll = process.argv.includes('--any') ? understandAny : plain; // --any: with the second look at the spelling, as in the app
 const N = Number(process.argv[2]) || 10000;
 let seed = 20261229; const roll = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (l) => l[Math.floor(roll() * l.length)];
