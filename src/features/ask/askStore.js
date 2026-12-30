@@ -3,6 +3,7 @@
 //   asked:   [{ q, id, at }]   questions of the last 30 days (for "Asked before" and what is offered first)
 //   quiet:   { key: day }      "This is normal": not said again till that day
 //   look:    the colour of Chittu
+//   lang:    'hi' | 'kn' | 'te' | 'ml' when the last question was in it: its words are fetched at the start, and it wins when a sentence fits two
 //   visit:   { at, key, shut, off }  Chittu on the Home page: when, what it said, how often it was closed with ✕ in a row, switched off
 import { getAccess } from '../../cloud/access.js';
 import { storage } from '../../data/storage.js';
@@ -19,7 +20,7 @@ export function readAsk(now = Date.now()) {
     const mine = d && typeof d === 'object' && (d.user || '') === me() ? d : { look: d?.look }; // another person on this phone: only the colour stays
     const today = new Date(now).toISOString().slice(0, 10);
     return {
-        user: me(), look: mine.look || 'amber', visit: mine.visit && typeof mine.visit === 'object' ? mine.visit : {}, learned: list(mine.learned),
+        user: me(), look: mine.look || 'amber', lang: String(mine.lang || ''), visit: mine.visit && typeof mine.visit === 'object' ? mine.visit : {}, learned: list(mine.learned),
         asked: list(mine.asked).filter((x) => now - Number(x.at) < DAYS * 864e5),
         quiet: Object.fromEntries(Object.entries(mine.quiet || {}).filter(([, till]) => till >= today))
     };
@@ -28,7 +29,7 @@ const write = (d) => { try { storage.setRaw(KEY, JSON.stringify(d)); } catch { /
 const change = (fn) => { const d = readAsk(); fn(d); write(d); return d; };
 
 export const setLook = (look) => change((d) => { d.look = look; });
-export const noteAsked = (q, id) => change((d) => { d.asked = [...d.asked, { q: String(q).slice(0, 160), id, at: Date.now() }].slice(-MOST.asked); });
+export const noteAsked = (q, id, lang = '') => change((d) => { if (lang && lang !== 'en') d.lang = ['hi', 'kn', 'te', 'ml'].includes(lang) ? lang : ''; d.asked = [...d.asked, { q: String(q).slice(0, 160), id, at: Date.now() }].slice(-MOST.asked); });
 export const teach = (key, id, q, word = '') => (key ? change((d) => { d.learned = [...d.learned.filter((x) => x.key !== key), { key, id, q: String(q).slice(0, 160), ...(word ? { word } : {}) }].slice(-MOST.learned); }) : null);
 export const forget = (key) => change((d) => { d.learned = d.learned.filter((x) => x.key !== key); });
 export const clearAsked = () => change((d) => { d.asked = []; });

@@ -21,7 +21,7 @@ const done = async () => { await wait(300); for (let i = 0; i < 40 && await app(
 
 await step('V1 the language is asked once', async () => {
     await open(); const m = await app(() => { const r = document.getElementById('askSend').getBoundingClientRect(); return [r.width, r.height]; }); const s0 = await see(); check('V1 one button, the microphone, 44 px', m.join() === '44,44' && s0.one === 1 && s0.mode === 'mic', [m, s0]);
-    await mic(); let s = await see(); check('V1b it asks which language, nothing listens yet', /Which language will you speak\? Tamil English/.test(s.voice) && !s.ears && !s.hearing, s); await shot('v1');
+    await mic(); let s = await see(); check('V1b it asks which language, nothing listens yet', /Which language will you speak\? Tamil English Kannada Hindi Telugu Malayalam/.test(s.voice) && !s.ears && !s.hearing, s); await shot('v1');
     await app(() => document.querySelector('[data-tongue="ta"]').click()); await wait(200); s = await see(); check('V1c Tamil: it listens, the keyboard stays closed', s.hearing && s.on && s.lang === 'ta-IN' && s.focus !== 'askText' && /Speak, then tap OK/.test(s.voice) && s.mode === 'ok', s); await shot('v1c');
     const pr = await popupProblems('voice'); check('V1d nothing on top of a button', !pr.length, pr);
 });
@@ -42,7 +42,7 @@ await step('V4 when it does not work, it says why and typing works', async () =>
 await step('V4e iPhone: Tamil is not known there', async () => {
     await app(() => Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.', configurable: true }));
     await mic(); await app(() => document.querySelector('[data-tongue="ta"]').click()); await wait(150); await app(() => { const e = window.__ears.at(-1); e.onerror({ error: 'service-not-allowed' }); e.onend(); }); await wait(150);
-    const s = await see(); check('V4e it says so, offers English only, the questions stay', /iPhone cannot hear Tamil yet\. Speak in English, or type in Tamil\. English$/.test(s.voice) && s.chips && s.mode === 'mic', s); await shot('v4e');
+    const s = await see(); check('V4e it says so, offers English only, the questions stay', /iPhone cannot hear Tamil yet\. Speak in English, or type in Tamil\. English Other$/.test(s.voice) && s.chips && s.mode === 'mic', s); await shot('v4e');
     const pr = await popupProblems('tamil'); check('V4f nothing on top of a button', !pr.length, pr);
     await app(() => document.querySelector('[data-tongue="en"]').click()); await wait(200); const e = await see(); check('V4g one tap and it listens in English', e.hearing && e.lang === 'en-IN', e);
     await say('cash in hand'); await mic(); await wait(700); check('V4h and it answers', (await done()).id === 'cash'); await wait(3500); check('V4i the microphone is let go', await app(() => window.__ears.at(-1).gone));

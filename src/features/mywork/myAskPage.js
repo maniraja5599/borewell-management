@@ -1,12 +1,18 @@
 // Chittu on "My work" (owner, 29 Dec 2026): a popup where a staff person asks about their own days, salary and advance, in
-// English, Tanglish or Tamil. The bird, the sky and the box are the ones of Ask DrillRig (ask/askStage.js); what is asked and
+// English, Tanglish, Tamil, Hindi, Kannada, Telugu or Malayalam. The bird, the sky and the box are the ones of Ask DrillRig (ask/askStage.js); what is asked and
 // the sums are myAsk.js. It reads only what this page already shows. Nothing asked is kept, no signal needed (only speaking needs it: ask/askVoice.js).
 import { el, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { liveFace } from '../ask/chittu.js';
+import { langOf } from '../ask/askMath.js';
+import { MORE_LANGS, needSay, phoneLangs } from '../ask/askMore.js';
 import { makeStage, pic, wait } from '../ask/askStage.js';
-import { MINE, askMine, nextMine, offersMine } from './myAsk.js';
+import { MINE, askMine, learnMine, nextMine, offersMine } from './myAsk.js';
+
+let model = null;
+/** One of the four new languages: its sentences and what the staff part has learned come once, when it is asked in. */
+const needMine = (lang) => (MORE_LANGS.includes(lang) ? Promise.all([needSay(lang), model ||= import('./myModel.js').then((m) => { learnMine(m.IDS_MY, m.PACK_MY); return true; }).catch(() => { model = null; return false; })]) : null);
 
 /** get() = { data, today, family, name, staleDay } as the page has it now. go = { wrong, details, family }: opens it on the page. */
 export function openMyAsk({ get, go }) {
@@ -14,7 +20,7 @@ export function openMyAsk({ get, go }) {
     const first = get();
     const hour = new Date().getHours();
     const sheet = openSheet({ title: 'Chittu', sub: first.family ? `The days and salary of ${first.name}` : 'Your days, salary and advance', ic: 'search', onClose: () => { run++; stage.stop(); const f = after; after = null; f?.(); } });
-    const ideas = offersMine(first.data);
+    const ideas = offersMine(first.data); phoneLangs().forEach(needMine);
     const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q), clear: (q) => { try { const { data, today, family, staleDay } = get(); return Boolean(MINE[askMine(data, q, today, { last, family, staleDay }).u.id]); } catch { return false; } } });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     root.querySelector('.tt-tile.is-head')?.replaceWith(el('span', { class: 'ask-headface', 'aria-hidden': 'true' }, [liveFace()]));
@@ -45,10 +51,11 @@ export function openMyAsk({ get, go }) {
         if (!q) { box.focus(); return; }
         const mine = ++run;
         const dots = stage.take(q);
+        b.mood('listen');
+        await Promise.all([wait(420), Promise.race([needMine(langOf(q, last?.lang)), wait(4000)])]); if (mine !== run) return; // the sentences of a new language come once
         const { data, today, family, staleDay } = get();
         let r;
         try { r = askMine(data, q, today, { last, id, family, staleDay }); } catch (e) { noteError(e, 'my work ask'); r = { u: { id: '' }, a: { id: '', head: 'Sorry, I could not add this up. We have been told.', sub: '', rows: [], note: '', mood: 'sorry' } }; }
-        b.mood('listen'); await wait(420); if (mine !== run) return;
         b.mood('think'); dots.firstChild.textContent = /^(days|leave|holiday|unmarked|day|compare)$/.test(r.u.id) ? 'Counting the days' : /^(balance|salary|given|lastmoney|rate)$/.test(r.u.id) ? 'Adding the salary' : 'Thinking';
         await wait(1000); if (mine !== run) return;
         dots.remove(); log.append(card(r.a)); paintIcons(); down();

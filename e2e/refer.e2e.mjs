@@ -125,14 +125,14 @@ await step('R3 Home: refer line', async () => {
 
 await step('R4 the friend side, a code typed later, a rig that ended', async () => {
     answer = { ...base, me: { done: 0, left: 1000, each: 300, next_double: false }, balance: { now: 0, list: [] }, referrals: [],
-        referred_by: { name: 'Mani Borewells', status: 'pending', rupees: 150, days: 0, will_get: 0, bills: 5, need: 6, from: at(30), other_day: false, at: at(20) } };
+        referred_by: { name: 'Mani Borewells', status: 'pending', rupees: 150, days: 0, will_get: 0, bills: 5, need: 6, from: new Date(Date.now() + 1.5 * 864e5).toISOString(), other_day: false, at: at(20) } }; // two days still to go, on every day the test runs
     await as('owner', { paid: null, bills: 2 });
     await app(() => window.boreBillApp.switchTab('tab-home')); await wait(900);
     const h = await app(() => document.querySelector('.hm-refer')?.innerText.replace(/\s+/g, ' ') || '');
     check('R4a Home: my own joining gift first', /1 more bill Then you get ₹150 off your plan/.test(h), h);
     await app(() => window.boreBillApp.openRefer()); await wait(700);
     let t = await text();
-    check('R4b joined-through card: the same steps for my gift', /Your joining gift from Mani Borewells 1 more bill and \d+ days?, then you get ₹150 Joined with a code 20 Dec 2026 2 5 of 6 bills made 1 more to go 3 \d of 10 days with DrillRig Done on 30 Dec Mani Borewells gets ₹300 after you pay for your plan\. They see your business name, how many of the first 6 bills are done and if the plan is paid\. Nothing else\./.test(t)
+    check('R4b joined-through card: the same steps for my gift', /Your joining gift from Mani Borewells 1 more bill and \d+ days?, then you get ₹150 Joined with a code 20 Dec 2026 2 5 of 6 bills made 1 more to go 3 \d of 10 days with DrillRig Done on \d+ \w{3} Mani Borewells gets ₹300 after you pay for your plan\. They see your business name, how many of the first 6 bills are done and if the plan is paid\. Nothing else\./.test(t)
         && /For each friend You get ₹300/.test(t) && !/Your friends/.test(t) && !/My balance ₹0/.test(t), t.slice(0, 600));
     await sizes('gift');
     await close(); await wait(300);

@@ -46,7 +46,7 @@ await step('A3 the language of the question, and "and rig 2?"', async () => {
     const one = Number((await ask('rig 1?')).head.replace(/,/g, '').match(/(\d+) (ft|adi)/)?.[1]); a = await ask('rig 2?');
     const two = Number(a.head.replace(/,/g, '').match(/(\d+) (ft|adi)/)?.[1]);
     check('A3c the same question for each rig, the feet add up', a.id === 'work' && one > 0 && two > 0 && one + two === all, [one, two, all]);
-    a = await ask('डीज़ल कितना है'); check('A3d a language it does not read: says so, gives choices', /I am still learning your language/.test(a.text) && a.picks.length > 2, a.text); await shot('a3');
+    a = await ask('ਕਿੰਨਾ ਡੀਜ਼ਲ ਹੈ'); check('A3d a language it does not read: says so, gives choices', /I am still learning your language/.test(a.text) && a.picks.length > 2, a.text); await shot('a3');
 });
 await step('A4 not sure: asks, remembers the pick, forgets when told', async () => {
     if (!await app(() => !!document.getElementById('askText'))) await open();

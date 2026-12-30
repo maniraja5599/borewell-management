@@ -1,7 +1,7 @@
 // Speaking to Chittu (src/features/ask/askVoice.js): how the voice service of the phone is used, what is said when it does not
 // work, and that a question written the way a phone writes a voice is understood.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAYS, heard, listen, whyOf } from '../src/features/ask/askVoice.js';
+import { SAYS, TONGUES, heard, listen, nameOf, whyOf } from '../src/features/ask/askVoice.js';
 import { understand } from '../src/features/ask/askMath.js';
 
 const piece = (...ways) => Object.assign(ways.map((transcript) => ({ transcript })), { isFinal: true });
@@ -23,6 +23,7 @@ describe('listening', () => {
         rec.onresult({ results: [piece('டீசல்')] }); rec.onresult({ results: [piece('டீசல் எவ்வளவு')] }); rec.onend(); rec.onend();
         expect(o.text).toEqual(['டீசல்', 'டீசல் எவ்வளவு']); expect(o.end).toEqual([[['டீசல் எவ்வளவு'], '']]);
         run('en'); expect(rec.lang).toBe('en-IN');
+        for (const [k, name, code] of TONGUES) { run(k); expect(rec.lang).toBe(code); expect(code).toBe(`${k}-IN`); expect(nameOf(k)).toBe(name); }
     });
     it('stops by itself when the person is quiet, also when the phone never says that it ended', () => {
         const o = run(); rec.onresult({ results: [piece('cash')] }); vi.advanceTimersByTime(2600); expect(rec.did).toEqual(['start', 'stop']); expect(o.end).toEqual([]);
@@ -31,7 +32,7 @@ describe('listening', () => {
     });
     it('iPhone: Tamil is not known there, English with voice off says how to turn it on', () => {
         setup(Fake, true, 'Apple Computer, Inc.');
-        for (const [lang, why] of [['ta', 'tamil'], ['en', 'off']]) { const o = run(lang); rec.onerror({ error: 'service-not-allowed' }); rec.onend(); expect(o.end, lang).toEqual([[[], why]]); expect(SAYS[why]).toBeTruthy(); }
+        for (const [lang, why] of [['ta', 'apple'], ['te', 'apple'], ['en', 'off']]) { const o = run(lang); rec.onerror({ error: 'service-not-allowed' }); rec.onend(); expect(o.end, lang).toEqual([[[], why]]); expect(SAYS[why]).toBeTruthy(); }
     });
     it('iPhone: it is not cut with stop(), it ends by itself; if it does not, the microphone is let go', () => {
         setup(Fake, true, 'Apple Computer, Inc.');

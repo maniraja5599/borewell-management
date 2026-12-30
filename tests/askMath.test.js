@@ -93,7 +93,7 @@ describe('Ask DrillRig understands', () => {
         for (const [a, b] of [['bit', 'feet'], ['now', 'nov'], ['bill', 'feel']]) expect(sound(a)).not.toBe(sound(b));
     });
     it('tells the language', () => {
-        expect(['who has to pay', 'yaar tharanum', 'யார் தரணும்', 'డీజిల్ ఎంత', 'डीज़ल कितना'].map(langOf)).toEqual(['en', 'tl', 'ta', 'other', 'other']);
+        expect(['who has to pay', 'yaar tharanum', 'யார் தரணும்', 'డీజిల్ ఎంత', 'डीज़ल कितना'].map(langOf)).toEqual(['en', 'tl', 'ta', 'te', 'hi']);
     });
     it('hides names and numbers before a report', () => {
         const names = ['Murugan K', 'Attur'];

@@ -383,7 +383,7 @@ export const HELP_TOPICS = [
         more: [
             'A link works once, for 7 days, on one phone. New phone? Send a new link.',
             'A manager or office staff who signs in already needs no link: tap Choose, pick the name. They find My work in their Menu.',
-            'On that page they can tap Ask Chittu: "How much is my salary balance?". Chittu tells them only their own days, salary and advance, in English or Tamil.',
+            'On that page they can tap Ask Chittu: "How much is my salary balance?". Chittu tells them only their own days, salary and advance, in the language they ask in.',
             'Turn on "can say I came today" if you want. It counts only after you tap Right.',
             'Show my family on their page gives a second link: 2 phones at most, only to look. You see how many, and Stop closes them.',
             'Take the app back closes it on every phone at once. Attendance and money stay.'
@@ -412,17 +412,19 @@ export const HELP_TOPICS = [
     },
     {
         id: 'ask', group: 'phone', icon: 'sparkles', title: 'Ask DrillRig: Chittu answers',
-        short: 'Ask in English, Tamil or Tanglish. The answer comes from your own numbers.',
+        short: 'Ask in your language. The answer comes from your own numbers.',
         steps: [
             'Tap Chittu, the bird at the top right.',
-            'Tap a question, type your own, or tap the microphone, speak in Tamil or English, then tap OK.',
+            'Tap a question, type your own, or tap the microphone, speak, then tap OK.',
             'Tap a line of the answer to open that bill, person or page.',
             'Not sure what you mean? Chittu asks. Tap the right one: it is remembered.',
             'A wrong answer: tap Not right? and tell us.',
             'Tap the face next to the title to change the colour.'
         ],
         more: [
-            'An iPhone hears only English now. Tamil can be typed there.',
+            'Six languages: English, Tamil, Hindi, Kannada, Telugu and Malayalam. Type in your own letters or in English letters ("kitna diesel bacha hai"). The answer comes in the same language.',
+            'The first time you speak, it asks which language. Other shows all six again.',
+            'An iPhone hears only English and Hindi now. The other languages can be typed there.',
             'Ask again in short: "rig 2?" or "last month?" after an answer.',
             'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
             'If something was not entered, or a word could not be used, Chittu says so under the answer.',
@@ -435,7 +437,7 @@ export const HELP_TOPICS = [
         ],
         example: 'Ask "Rig 2 evlo adi?": Chittu says the bores and feet of Rig 2 this month, with the bills below. Then type "last month?".',
         ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page'],
-        go: 'home', words: 'ask drillrig chittu bird ai question answer talk voice speak kelu kelvi pesu assistant colour'
+        go: 'home', words: 'ask drillrig chittu bird ai question answer talk voice speak kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi'
     },
     {
         id: 'find', group: 'phone', icon: 'list-checks', title: 'Find anything',

@@ -49,6 +49,7 @@ import { sound, tokens } from './askMath.js';
 import { allTime, datesText, dayPeriod, daysBetween, monthPeriod, plusDays } from './askTime.js';
 import { WORDS } from './askWords.js';
 import { THINK } from './askThink.js';
+import { en, sayIn, speaks, whenIn } from './askSay.js';
 
 export const TOP = 5;
 export const nf = (n) => Math.round(Number(n) || 0).toLocaleString('en-IN');
@@ -57,14 +58,14 @@ export const join = (...a) => a.filter(Boolean).join(', ');
 
 /** Everything an answer needs. say(en, tl, ta) picks the language of the question. */
 export function makeCtx(app, u, today) {
-    const lang = u.lang === 'tl' || u.lang === 'ta' ? u.lang : 'en';
-    const say = (en, tl, ta) => (lang === 'en' ? en : lang === 'tl' ? tl ?? en : ta ?? tl ?? en);
+    const lang = u.lang === 'tl' || u.lang === 'ta' || speaks(u.lang) ? u.lang : 'en';
+    const say = sayIn(lang);
     const by = placed(u) ? u.places[0].name : ''; // "in Attur": only its bills
     const here = (l) => (by ? l.filter((b) => samePlace(b, by)) : l);
     const bills = here((app.history || []).filter(live));
     const rig = u.rig || null;
     const mine = rig ? bills.filter((b) => billRigId(b) === rig.id) : bills;
-    const when = (p) => p.label[lang];
+    const when = (p) => whenIn(lang, p);
     return { app, u, today, lang, say, bills, mine, rig, when, forRig: rig ? `${rig.name}: ` : '', defaultRig: billRigId({}), cash: readCash(), pre: here(advanceMoney(app)), place: by };
 }
 export const inside = (p) => (d) => { const x = String(d || '').slice(0, 10); return x >= p.from && x <= p.to; };
@@ -72,8 +73,8 @@ export const finals = (list, p) => list.filter((b) => isInvoice(b) && (!p || ins
 export const no = (c, en, tl, ta) => ({ head: c.say(en, tl, ta), mood: 'sorry', none: true });
 export const ownerOnly = (c) => no(c, 'Only the owner sees this.', 'Idhu owner-ku mattum theriyum.', 'இது ஓனருக்கு மட்டும் தெரியும்.');
 export const notGiven = (c) => no(c, 'Your owner has not opened this page for you.', 'Indha page-a owner ungalukku open pannala.', 'இந்த பக்கத்தை ஓனர் உங்களுக்கு திறக்கல.');
-const days = (c, n) => c.say(`${n} day${n === 1 ? '' : 's'}`, `${n} naal`, `${n} நாள்`);
-export const bores = (c, n) => c.say(`${nf(n)} bore${n === 1 ? '' : 's'}`, `${nf(n)} bore`, `${nf(n)} போர்`);
+const days = (c, n) => c.say(en`${n} day${n === 1 ? '' : 's'}`, `${n} naal`, `${n} நாள்`);
+export const bores = (c, n) => c.say(en`${nf(n)} bore${n === 1 ? '' : 's'}`, `${nf(n)} bore`, `${nf(n)} போர்`);
 const seeAll = (go) => ({ text: 'See all', go });
 
 // ------------------------------------------------------------------ money that comes, money that goes
@@ -85,15 +86,15 @@ function due(c) {
     const cut = l.minDays || l.maxDays || l.minAmt || l.maxAmt;
     const few = cut ? all.customers.filter((x) => (!l.minDays || x.days > l.minDays) && (!l.maxDays || x.days < l.maxDays) && (!l.minAmt || x.due > l.minAmt) && (!l.maxAmt || x.due < l.maxAmt)) : all.customers;
     const d = cut ? { ...all, customers: few, count: few.length, total: few.reduce((t, x) => t + x.due, 0), over90: few.filter((x) => x.days > 90).length } : all;
-    const of = join(c.rig?.name, c.place, p && say(`bills ${c.when(p)}`, `${c.when(p)} bill`, `${c.when(p)} பில்`));
+    const of = join(c.rig?.name, c.place, p && say(en`bills ${c.when(p)}`, `${c.when(p)} bill`, `${c.when(p)} பில்`));
     if (!d.count) return { head: cut && all.count ? say('Nobody like that has to pay you.', 'Appadi yaarum thara vendiyadhu illa.', 'அப்படி யாரும் தர வேண்டியது இல்ல.') : say('Nobody has to pay you.', 'Yaarum panam thara vendiyadhu illa.', 'யாரும் பணம் தர வேண்டியது இல்ல.'), s: of, mood: 'happy' };
     const most = u.ideas?.has('best'); const least = u.ideas?.has('least') && !most;
     const list = most ? [...d.customers].sort((a, b) => b.due - a.due) : least ? [...d.customers].sort((a, b) => a.due - b.due) : d.customers;
-    const x0 = list[0]; const sum = say(`${nf(d.count)} ${d.count === 1 ? 'person has' : 'people have'} to pay ${inr(d.total)}`, `${nf(d.count)} peru ${inr(d.total)} tharanum`, `${nf(d.count)} பேர் ${inr(d.total)} தரணும்`);
+    const x0 = list[0]; const sum = say(en`${nf(d.count)} ${d.count === 1 ? 'person has' : 'people have'} to pay ${inr(d.total)}`, `${nf(d.count)} peru ${inr(d.total)} tharanum`, `${nf(d.count)} பேர் ${inr(d.total)} தரணும்`);
     return {
-        head: (most || least) && d.count > 1 ? say(`${x0.name} has to pay the ${most ? 'most' : 'least'}, ${inr(x0.due)}`, `${x0.name} dhaan ${most ? 'adhigam' : 'kammi'} tharanum, ${inr(x0.due)}`, `${x0.name} தான் ${most ? 'அதிகம்' : 'கம்மி'} தரணும், ${inr(x0.due)}`) : sum, s: (most || least) && d.count > 1 ? join(of, sum) : of,
+        head: (most || least) && d.count > 1 ? say(en`${x0.name} has to pay the ${most ? 'most' : 'least'}, ${inr(x0.due)}`, `${x0.name} dhaan ${most ? 'adhigam' : 'kammi'} tharanum, ${inr(x0.due)}`, `${x0.name} தான் ${most ? 'அதிகம்' : 'கம்மி'} தரணும், ${inr(x0.due)}`) : sum, s: (most || least) && d.count > 1 ? join(of, sum) : of,
         rows: list.slice(0, TOP).map((x) => ({ art: 'users', t: join(x.name, x.place), s: join(days(c, x.days), x.bills > 1 ? `${x.bills} bills` : ''), e: inr(x.due), tone: x.days > 90 ? 'bad' : '', go: () => app.openDueCustomer?.(x) })),
-        note: d.over90 && !(l.minDays >= 90) ? say(`${d.over90} of them for more than 90 days.`, `Adhula ${d.over90} peru 90 naalukku mela.`, `அதுல ${d.over90} பேர் 90 நாளுக்கு மேல.`) : list.length > TOP && cut ? say(`And ${list.length - TOP} more.`, `Innum ${list.length - TOP} peru.`, `இன்னும் ${list.length - TOP} பேர்.`) : '',
+        note: d.over90 && !(l.minDays >= 90) ? say(en`${d.over90} of them for more than 90 days.`, `Adhula ${d.over90} peru 90 naalukku mela.`, `அதுல ${d.over90} பேர் 90 நாளுக்கு மேல.`) : list.length > TOP && cut ? say(en`And ${list.length - TOP} more.`, `Innum ${list.length - TOP} peru.`, `இன்னும் ${list.length - TOP} பேர்.`) : '',
         mood: d.over90 ? 'worry' : 'talk', acts: app.openDues && !cut && !c.place && !c.rig && !p ? [seeAll(() => app.openDues(d))] : []
     };
 }
@@ -102,7 +103,7 @@ function topay(c) {
     const parts = payParts(c.app);
     const total = parts.reduce((t, x) => t + x.amount, 0);
     if (!total) return { head: c.say('You have nothing to pay now.', 'Ippo neenga kudukka vendiyadhu edhuvum illa.', 'இப்போ நீங்க கொடுக்க வேண்டியது எதுவும் இல்ல.'), mood: 'happy' };
-    return { head: c.say(`You have to pay ${inr(total)}`, `Neenga ${inr(total)} kudukanum`, `நீங்க ${inr(total)} கொடுக்கணும்`), rows: parts.slice(0, 6).map((x) => ({ art: x.art, t: x.name, s: x.sub, e: inr(x.amount), go: x.open })), mood: 'talk', acts: [seeAll(() => openPay(c.app, parts))] };
+    return { head: c.say(en`You have to pay ${inr(total)}`, `Neenga ${inr(total)} kudukanum`, `நீங்க ${inr(total)} கொடுக்கணும்`), rows: parts.slice(0, 6).map((x) => ({ art: x.art, t: x.name, s: x.sub, e: inr(x.amount), go: x.open })), mood: 'talk', acts: [seeAll(() => openPay(c.app, parts))] };
 }
 function shops(c) {
     if (!canDealers() || !dealerMoney()) return notGiven(c);
@@ -110,7 +111,7 @@ function shops(c) {
     const list = booksNow(c.app).filter((b) => b.due > 0).map((b) => ({ ...b, days: dealerLedger(b, { today: c.today }).oldest?.days ?? null })).filter((b) => !min || (b.days !== null && b.days > min)).sort((a, b) => b.due - a.due);
     const total = list.reduce((t, b) => t + b.due, 0);
     if (!list.length) return { head: min ? c.say('No shop has been waiting that long.', 'Appadi pazhaya kadai baaki illa.', 'அப்படி பழைய கடை பாக்கி இல்ல.') : c.say('No shop has to be paid.', 'Endha kadaikum baaki illa.', 'எந்த கடைக்கும் பாக்கி இல்ல.'), mood: 'happy', acts: c.app.openDealers ? [{ text: 'Dealers', go: () => c.app.openDealers() }] : [] };
-    return { head: c.say(`You have to pay ${inr(total)} to ${list.length} shop${list.length === 1 ? '' : 's'}`, `${list.length} kadaiku ${inr(total)} kudukanum`, `${list.length} கடைக்கு ${inr(total)} கொடுக்கணும்`), rows: list.slice(0, TOP).map((b) => ({ art: 'store', t: join(b.name, b.place), s: b.days ? days(c, b.days) : '', e: inr(b.due), go: () => openDealer(c.app, b.key) })), mood: 'talk', acts: c.app.openDealers ? [seeAll(() => c.app.openDealers())] : [] };
+    return { head: c.say(en`You have to pay ${inr(total)} to ${list.length} shop${list.length === 1 ? '' : 's'}`, `${list.length} kadaiku ${inr(total)} kudukanum`, `${list.length} கடைக்கு ${inr(total)} கொடுக்கணும்`), rows: list.slice(0, TOP).map((b) => ({ art: 'store', t: join(b.name, b.place), s: b.days ? days(c, b.days) : '', e: inr(b.due), go: () => openDealer(c.app, b.key) })), mood: 'talk', acts: c.app.openDealers ? [seeAll(() => c.app.openDealers())] : [] };
 }
 const payMode = (x) => { const m = String(x.mode || '').toLowerCase(); return /upi|gpay|google|phone ?pe|paytm|online/.test(m) ? 'upi' : /bank|neft|imps|rtgs|cheque|transfer/.test(m) ? 'bank' : /cash/.test(m) ? 'cash' : 'other'; };
 const MODE = { upi: 'UPI', bank: 'Bank', cash: 'Cash', other: 'Other' };
@@ -127,11 +128,11 @@ function got(c) {
     const sum = cut ? add(list) : gotIn(all, on, c.rig?.id ?? null, c.defaultRig);
     const by = modes.length > 1 ? modes.map((m) => ({ m, v: add(list.filter(({ x }) => payMode(x) === m)), n: list.filter(({ x }) => payMode(x) === m).length })).sort((a, b) => b.v - a.v) : [];
     const one = modes.length === 1 ? `${MODE[modes[0]]} ` : '';
-    if (by.length && sum) return { head: c.say(`${by.map((x) => `${MODE[x.m]} ${inr(x.v)}`).join(', ')} ${c.when(p)}`, `${cap(c.when(p))}: ${by.map((x) => `${MODE[x.m]} ${inr(x.v)}`).join(', ')}`, `${c.when(p)}: ${by.map((x) => `${MODE[x.m]} ${inr(x.v)}`).join(', ')}`), s: join(c.rig?.name, c.place), rows: by.map((x) => ({ art: x.m === 'cash' ? 'wallet' : x.m === 'bank' ? 'landmark' : 'coins', t: MODE[x.m], s: `${x.n} payment${x.n === 1 ? '' : 's'}, ${Math.round((x.v / sum) * 100)}%`, e: inr(x.v) })), mood: 'money' };
+    if (by.length && sum) return { head: c.say(en`${by.map((x) => `${MODE[x.m]} ${inr(x.v)}`).join(', ')} ${c.when(p)}`, `${cap(c.when(p))}: ${by.map((x) => `${MODE[x.m]} ${inr(x.v)}`).join(', ')}`, `${c.when(p)}: ${by.map((x) => `${MODE[x.m]} ${inr(x.v)}`).join(', ')}`), s: join(c.rig?.name, c.place), rows: by.map((x) => ({ art: x.m === 'cash' ? 'wallet' : x.m === 'bank' ? 'landmark' : 'coins', t: MODE[x.m], s: `${x.n} payment${x.n === 1 ? '' : 's'}, ${Math.round((x.v / sum) * 100)}%`, e: inr(x.v) })), mood: 'money' };
     return {
-        head: sum ? c.say(`You got ${inr(sum)} ${one && `by ${one}`}${c.when(p)}`, `${cap(c.when(p))} ${one && `${one}la `}${inr(sum)} vandhurukku`, `${c.when(p)} ${one && `${one}ல `}${inr(sum)} வந்திருக்கு`) : c.say(`No ${one}money came ${c.when(p)}.`, `${cap(c.when(p))} ${one}panam varala.`, `${c.when(p)} ${one}பணம் வரல.`), s: join(c.rig?.name, c.place),
+        head: sum ? c.say(one ? en`You got ${inr(sum)} by ${one.trim()} ${c.when(p)}` : en`You got ${inr(sum)} ${c.when(p)}`, `${cap(c.when(p))} ${one && `${one}la `}${inr(sum)} vandhurukku`, `${c.when(p)} ${one && `${one}ல `}${inr(sum)} வந்திருக்கு`) : c.say(one ? en`No ${one.trim()} money came ${c.when(p)}.` : en`No money came ${c.when(p)}.`, `${cap(c.when(p))} ${one}panam varala.`, `${c.when(p)} ${one}பணம் வரல.`), s: join(c.rig?.name, c.place),
         rows: list.slice(0, TOP).map(({ b, x }) => ({ art: 'hand-coins', t: join(b.custName || 'No name', b.custLocation), s: join(x.date ? shortDate(String(x.date).slice(0, 10)) : '', x.mode), e: inr(x.amount), go: b.advanceOnly ? () => openBooking(c.app, b.bookingId) : () => c.app.openBillDetailModal(b.id) })),
-        note: list.length > TOP ? c.say(`And ${list.length - TOP} more payments.`, `Innum ${list.length - TOP} payment irukku.`, `இன்னும் ${list.length - TOP} பேமெண்ட் இருக்கு.`) : '', mood: sum ? 'money' : 'calm'
+        note: list.length > TOP ? c.say(en`And ${list.length - TOP} more payments.`, `Innum ${list.length - TOP} payment irukku.`, `இன்னும் ${list.length - TOP} பேமெண்ட் இருக்கு.`) : '', mood: sum ? 'money' : 'calm'
     };
 }
 /** Expenses (or diesel) that were not written for a part of the time: said with the number, so nobody takes it for the whole truth. */
@@ -143,8 +144,8 @@ export function gapNote(c, times, { diesel = false, topic = 'profit' } = {}) {
         const none = !all.some(inside(p)); if (!none && !days.some((d) => d < all[0])) continue;
         const [what, w, t] = diesel ? ['Diesel', 'Diesel', 'டீசல்'] : ['Expenses', 'Selavu', 'செலவு'];
         const end = diesel || topic !== 'profit' ? ['', '', ''] : [' So the profit looks higher than it was.', ' Adhanaala laabam unmaiya vida adhigama theriyum.', ' அதனால லாபம் உண்மைய விட அதிகமா தெரியும்.'];
-        return none ? c.say(`${what} ${diesel ? 'is' : 'are'} not entered ${c.when(p)}.${end[0]}`, `${cap(c.when(p))} ${w.toLowerCase()} entry podala.${end[1]}`, `${c.when(p)} ${t} என்ட்ரி போடல.${end[2]}`)
-            : c.say(`${what} ${diesel ? 'is' : 'are'} entered only from ${shortDate(all[0])}.${end[0]}`, `${w} entry ${shortDate(all[0])} lirundhu dhaan irukku.${end[1]}`, `${t} என்ட்ரி ${shortDate(all[0])}-ல இருந்து தான் இருக்கு.${end[2]}`);
+        return none ? c.say(en`${what} ${diesel ? 'is' : 'are'} not entered ${c.when(p)}.${end[0]}`, `${cap(c.when(p))} ${w.toLowerCase()} entry podala.${end[1]}`, `${c.when(p)} ${t} என்ட்ரி போடல.${end[2]}`)
+            : c.say(en`${what} ${diesel ? 'is' : 'are'} entered only from ${shortDate(all[0])}.${end[0]}`, `${w} entry ${shortDate(all[0])} lirundhu dhaan irukku.${end[1]}`, `${t} என்ட்ரி ${shortDate(all[0])}-ல இருந்து தான் இருக்கு.${end[2]}`);
     }
     return '';
 }
@@ -168,21 +169,21 @@ function spent(c) {
     if (!seesAllSpending()) {
         const mine = c.cash.filter((e) => e && !e.deleted && e.holderId === me().id && groupOf(e) && inside(p)(e.date)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
         const total = mine.reduce((t, e) => t + Math.round(Number(e.amount)), 0);
-        return { head: c.say(`You spent ${inr(total)} ${c.when(p)}`, `${cap(c.when(p))} neenga ${inr(total)} selavu panninga`, `${c.when(p)} நீங்க ${inr(total)} செலவு பண்ணீங்க`), rows: mine.slice(0, TOP).map((e) => ({ art: GROUP_ART[groupOf(e)], t: entryTitle(e), s: shortDate(e.date), e: inr(e.amount) })), note: c.say('Only what you paid.', 'Neenga kuduthadhu mattum.', 'நீங்க கொடுத்தது மட்டும்.'), mood: 'talk', acts: [open] };
+        return { head: c.say(en`You spent ${inr(total)} ${c.when(p)}`, `${cap(c.when(p))} neenga ${inr(total)} selavu panninga`, `${c.when(p)} நீங்க ${inr(total)} செலவு பண்ணீங்க`), rows: mine.slice(0, TOP).map((e) => ({ art: GROUP_ART[groupOf(e)], t: entryTitle(e), s: shortDate(e.date), e: inr(e.amount) })), note: c.say('Only what you paid.', 'Neenga kuduthadhu mattum.', 'நீங்க கொடுத்தது மட்டும்.'), mood: 'talk', acts: [open] };
     }
     const l = c.u.limit || {}; const kinds = c.u.kinds || []; const modes = c.u.modes || [];
     if (kinds.length || modes.length || l.minAmt || l.maxAmt) {
         const pick = c.cash.filter((e) => groupOf(e) && (!c.rig || e.rigId === c.rig.id) && (!kinds.length || kinds.some((k) => ofKind(e, k))) && (!modes.length || modes.includes(e.paidBy || 'cash')) && (!l.minAmt || e.amount > l.minAmt) && (!l.maxAmt || e.amount < l.maxAmt)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
         const what = [...new Set([...kinds.map((k) => k.name), ...modes.map((m) => MODE[m])])].join(', ') || c.say('Expenses', 'Selavu', 'செலவு');
         const row = (e) => ({ art: GROUP_ART[groupOf(e)], t: entryTitle(e), s: join(shortDate(e.date), rigById(e.rigId)?.name, e.note), e: inr(e.amount) });
-        if (c.u.ideas?.has('when') && !c.u.period) return pick.length ? { head: c.say(`${what}: last paid on ${shortDate(pick[0].date)}, ${inr(pick[0].amount)}`, `${what}: kadaisiya ${shortDate(pick[0].date)}, ${inr(pick[0].amount)}`, `${what}: கடைசியா ${shortDate(pick[0].date)}, ${inr(pick[0].amount)}`), rows: pick.slice(0, TOP).map(row), mood: 'talk', acts: [open] } : { head: c.say(`${what}: nothing is entered.`, `${what}: entry edhuvum illa.`, `${what}: என்ட்ரி எதுவும் இல்ல.`), mood: 'calm', acts: [open] };
+        if (c.u.ideas?.has('when') && !c.u.period) return pick.length ? { head: c.say(en`${what}: last paid on ${shortDate(pick[0].date)}, ${inr(pick[0].amount)}`, `${what}: kadaisiya ${shortDate(pick[0].date)}, ${inr(pick[0].amount)}`, `${what}: கடைசியா ${shortDate(pick[0].date)}, ${inr(pick[0].amount)}`), rows: pick.slice(0, TOP).map(row), mood: 'talk', acts: [open] } : { head: c.say(en`${what}: nothing is entered.`, `${what}: entry edhuvum illa.`, `${what}: என்ட்ரி எதுவும் இல்ல.`), mood: 'calm', acts: [open] };
         const list = pick.filter((e) => inside(p)(e.date)); const sum = list.reduce((t, e) => t + Math.round(Number(e.amount)), 0); const old = !list.length && !c.u.period && pick[0];
-        return { head: sum ? c.say(`${what}: ${inr(sum)} ${c.when(p)}`, `${what}: ${c.when(p)} ${inr(sum)}`, `${what}: ${c.when(p)} ${inr(sum)}`) : c.say(`${what}: nothing ${c.when(p)}.`, `${what}: ${c.when(p)} edhuvum illa.`, `${what}: ${c.when(p)} எதுவும் இல்ல.`), s: c.rig?.name, rows: list.slice(0, TOP).map(row), note: old ? c.say(`The last one: ${shortDate(old.date)}, ${inr(old.amount)}.`, `Kadaisiya: ${shortDate(old.date)}, ${inr(old.amount)}.`, `கடைசியா: ${shortDate(old.date)}, ${inr(old.amount)}.`) : list.length > TOP ? c.say(`And ${list.length - TOP} more.`, `Innum ${list.length - TOP}.`, `இன்னும் ${list.length - TOP}.`) : '', mood: 'talk', acts: [open] };
+        return { head: sum ? c.say(en`${what}: ${inr(sum)} ${c.when(p)}`, `${what}: ${c.when(p)} ${inr(sum)}`, `${what}: ${c.when(p)} ${inr(sum)}`) : c.say(en`${what}: nothing ${c.when(p)}.`, `${what}: ${c.when(p)} edhuvum illa.`, `${what}: ${c.when(p)} எதுவும் இல்ல.`), s: c.rig?.name, rows: list.slice(0, TOP).map(row), note: old ? c.say(en`The last one: ${shortDate(old.date)}, ${inr(old.amount)}.`, `Kadaisiya: ${shortDate(old.date)}, ${inr(old.amount)}.`, `கடைசியா: ${shortDate(old.date)}, ${inr(old.amount)}.`) : list.length > TOP ? c.say(en`And ${list.length - TOP} more.`, `Innum ${list.length - TOP}.`, `இன்னும் ${list.length - TOP}.`) : '', mood: 'talk', acts: [open] };
     }
     const x = spentIn(c, p); const top = c.u.ideas?.has('best') && x.groups[0];
-    if (top) return { head: c.say(`${top.label} is the most ${c.when(p)}, ${inr(top.amount)} of ${inr(x.total)}`, `${cap(c.when(p))} ${top.label} dhaan adhigam, ${inr(x.total)}-la ${inr(top.amount)}`, `${c.when(p)} ${top.label} தான் அதிகம், ${inr(x.total)}-ல ${inr(top.amount)}`), s: c.rig?.name, rows: x.groups.slice(0, 6).map((g) => ({ art: GROUP_ART[g.key], t: g.label, s: `${Math.round((g.amount / x.total) * 100)}%`, e: inr(g.amount) })), mood: 'talk', acts: [open] };
+    if (top) return { head: c.say(en`${top.label} is the most ${c.when(p)}, ${inr(top.amount)} of ${inr(x.total)}`, `${cap(c.when(p))} ${top.label} dhaan adhigam, ${inr(x.total)}-la ${inr(top.amount)}`, `${c.when(p)} ${top.label} தான் அதிகம், ${inr(x.total)}-ல ${inr(top.amount)}`), s: c.rig?.name, rows: x.groups.slice(0, 6).map((g) => ({ art: GROUP_ART[g.key], t: g.label, s: `${Math.round((g.amount / x.total) * 100)}%`, e: inr(g.amount) })), mood: 'talk', acts: [open] };
     return {
-        head: x.total ? c.say(`${inr(x.total)} spent ${c.when(p)}`, `${cap(c.when(p))} ${inr(x.total)} selavu`, `${c.when(p)} ${inr(x.total)} செலவு`) : c.say(`Nothing spent ${c.when(p)}.`, `${cap(c.when(p))} selavu edhuvum illa.`, `${c.when(p)} செலவு எதுவும் இல்ல.`), s: c.rig?.name,
+        head: x.total ? c.say(en`${inr(x.total)} spent ${c.when(p)}`, `${cap(c.when(p))} ${inr(x.total)} selavu`, `${c.when(p)} ${inr(x.total)} செலவு`) : c.say(en`Nothing spent ${c.when(p)}.`, `${cap(c.when(p))} selavu edhuvum illa.`, `${c.when(p)} செலவு எதுவும் இல்ல.`), s: c.rig?.name,
         rows: x.groups.slice(0, 6).map((g) => ({ art: GROUP_ART[g.key], t: g.label, s: x.total ? `${Math.round((g.amount / x.total) * 100)}%` : '', e: inr(g.amount) })), mood: 'talk', acts: [open]
     };
 }
@@ -194,11 +195,11 @@ function profit(c) {
     const w = short ? monthPeriod(p.from.slice(0, 7), c.today) : p;
     const t = moneyFor({ bills: c.bills, pre: c.pre, cash: c.cash, tools: readTools(), rig: c.rig?.id ?? null, defaultRig: c.defaultRig, on: inside(w) }); const l = c.u.limit || {};
     const line = (art, text, v) => (v ? { art, t: text, e: inr(v) } : null);
-    if (!t.billed && !t.spent) return { head: c.say(`No bill and no expense ${c.when(w)}.`, `${cap(c.when(w))} bill-um illa, selavum illa.`, `${c.when(w)} பில்லும் இல்ல, செலவும் இல்ல.`), s: c.rig?.name, mood: 'calm' };
+    if (!t.billed && !t.spent) return { head: c.say(en`No bill and no expense ${c.when(w)}.`, `${cap(c.when(w))} bill-um illa, selavum illa.`, `${c.when(w)} பில்லும் இல்ல, செலவும் இல்ல.`), s: c.rig?.name, mood: 'calm' };
     return {
-        head: t.profit >= 0 ? c.say(`Profit ${c.when(w)} is ${inr(t.profit)}`, `${cap(c.when(w))} laabam ${inr(t.profit)}`, `${c.when(w)} லாபம் ${inr(t.profit)}`) : c.say(`Loss ${c.when(w)} is ${inr(-t.profit)}`, `${cap(c.when(w))} nashtam ${inr(-t.profit)}`, `${c.when(w)} நஷ்டம் ${inr(-t.profit)}`), s: c.rig?.name,
+        head: t.profit >= 0 ? c.say(en`Profit ${c.when(w)} is ${inr(t.profit)}`, `${cap(c.when(w))} laabam ${inr(t.profit)}`, `${c.when(w)} லாபம் ${inr(t.profit)}`) : c.say(en`Loss ${c.when(w)} is ${inr(-t.profit)}`, `${cap(c.when(w))} nashtam ${inr(-t.profit)}`, `${c.when(w)} நஷ்டம் ${inr(-t.profit)}`), s: c.rig?.name,
         rows: [line('receipt', c.say('Billed', 'Bill potadhu', 'பில் போட்டது'), t.billed), line('file-text', 'GST', -t.gst), line('wallet', c.say('Spent', 'Selavu', 'செலவு'), -t.spent), line('store', c.say('Refunds', 'Refund', 'ரீஃபண்ட்'), t.refunds)].filter(Boolean),
-        note: l.minAmt || l.maxAmt ? ((l.minAmt ? t.profit > l.minAmt : t.profit < l.maxAmt) ? c.say(`Yes, ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Aama, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'}.`, `ஆமா, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'}.`) : c.say(`No, not ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Illa, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'} illa.`, `இல்ல, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'} இல்ல.`)) : notes(short ? c.say('Profit is counted by month.', 'Laabam maasa kanakku.', 'லாபம் மாச கணக்கு.') : '', gapNote(c, [w])), mood: t.profit >= 0 ? 'happy' : 'worry', acts: c.app.openMoney ? [{ text: 'Money page', go: () => c.app.openMoney() }] : []
+        note: l.minAmt || l.maxAmt ? ((l.minAmt ? t.profit > l.minAmt : t.profit < l.maxAmt) ? c.say(en`Yes, ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Aama, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'}.`, `ஆமா, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'}.`) : c.say(en`No, not ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Illa, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'} illa.`, `இல்ல, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'} இல்ல.`)) : notes(short ? c.say('Profit is counted by month.', 'Laabam maasa kanakku.', 'லாபம் மாச கணக்கு.') : '', gapNote(c, [w])), mood: t.profit >= 0 ? 'happy' : 'worry', acts: c.app.openMoney ? [{ text: 'Money page', go: () => c.app.openMoney() }] : []
     };
 }
 function gst(c) {
@@ -206,19 +207,19 @@ function gst(c) {
     const p = c.u.period && c.u.period.from <= c.today ? c.u.period : monthPeriod(c.today.slice(0, 7), c.today);
     const list = finals(c.mine, p).filter((b) => b.snapshot?.gstEnabled);
     const sum = list.reduce((t, b) => t + Math.round(Number(b.snapshot.gstAmount) || 0), 0);
-    return { head: list.length ? c.say(`GST ${c.when(p)} is ${inr(sum)}`, `${cap(c.when(p))} GST ${inr(sum)}`, `${c.when(p)} GST ${inr(sum)}`) : c.say(`No GST bill ${c.when(p)}.`, `${cap(c.when(p))} GST bill illa.`, `${c.when(p)} GST பில் இல்ல.`), s: list.length ? `${list.length} GST bill${list.length === 1 ? '' : 's'}` : '', rows: list.slice(0, TOP).map((b) => billRow(c, b, inr(b.snapshot.gstAmount))), mood: 'talk' };
+    return { head: list.length ? c.say(en`GST ${c.when(p)} is ${inr(sum)}`, `${cap(c.when(p))} GST ${inr(sum)}`, `${c.when(p)} GST ${inr(sum)}`) : c.say(en`No GST bill ${c.when(p)}.`, `${cap(c.when(p))} GST bill illa.`, `${c.when(p)} GST பில் இல்ல.`), s: list.length ? `${list.length} GST bill${list.length === 1 ? '' : 's'}` : '', rows: list.slice(0, TOP).map((b) => billRow(c, b, inr(b.snapshot.gstAmount))), mood: 'talk' };
 }
 function cashNow(c) {
     if (!can('expenses')) return notGiven(c);
     if (!isOwnerOrLocal()) {
         const m = cashMonth(c.cash, billsAndAdvances(c.app), me().id, c.today.slice(0, 7));
-        return { head: c.say(`Cash with you is ${inr(m.balance)}`, `Unga kaila ${inr(m.balance)} irukku`, `உங்க கையில ${inr(m.balance)} இருக்கு`), mood: 'money', acts: [{ text: 'Expenses', go: () => openCash(c.app) }] };
+        return { head: c.say(en`Cash with you is ${inr(m.balance)}`, `Unga kaila ${inr(m.balance)} irukku`, `உங்க கையில ${inr(m.balance)} இருக்கு`), mood: 'money', acts: [{ text: 'Expenses', go: () => openCash(c.app) }] };
     }
     const mine = (currentUser() || LOCAL_HOLDER).id;
     const hs = holders(c.cash, billsAndAdvances(c.app), null).filter((h) => h.balance !== 0 || h.id === mine);
     const total = hs.reduce((t, h) => t + h.balance, 0);
     if (!hs.length) return { head: c.say('No cash is entered yet.', 'Cash innum entry podala.', 'கேஷ் இன்னும் என்ட்ரி போடல.'), mood: 'calm', acts: [{ text: 'Expenses', go: () => openCash(c.app) }] };
-    return { head: c.say(`Cash in hand is ${inr(total)}`, `Kaila irukura cash ${inr(total)}`, `கையில இருக்கிற கேஷ் ${inr(total)}`), rows: hs.length === 1 && hs[0].id === mine ? [] : hs.slice(0, 6).map((h) => ({ art: 'wallet', t: h.id === mine ? c.say('With me', 'Enkitta', 'என்கிட்ட') : h.name, e: inr(h.balance), tone: h.balance < 0 ? 'bad' : '', go: () => openCash(c.app, { who: h.id }) })), mood: total < 0 ? 'alert' : 'money', acts: [{ text: 'Expenses', go: () => openCash(c.app) }] };
+    return { head: c.say(en`Cash in hand is ${inr(total)}`, `Kaila irukura cash ${inr(total)}`, `கையில இருக்கிற கேஷ் ${inr(total)}`), rows: hs.length === 1 && hs[0].id === mine ? [] : hs.slice(0, 6).map((h) => ({ art: 'wallet', t: h.id === mine ? c.say('With me', 'Enkitta', 'என்கிட்ட') : h.name, e: inr(h.balance), tone: h.balance < 0 ? 'bad' : '', go: () => openCash(c.app, { who: h.id }) })), mood: total < 0 ? 'alert' : 'money', acts: [{ text: 'Expenses', go: () => openCash(c.app) }] };
 }
 
 // ------------------------------------------------------------------ work
@@ -230,10 +231,10 @@ function work(c) {
     const l = c.u.limit || {}; const ft = (b) => Number(b.snapshot?.totalDepth) / boreCount(b.snapshot);
     const list = finals(c.mine, p).filter((b) => (!l.minFeet || ft(b) > l.minFeet) && (!l.maxFeet || ft(b) < l.maxFeet) && (!l.minAmt || totalOf(b) > l.minAmt) && (!l.maxAmt || totalOf(b) < l.maxAmt)).sort((a, b) => billDay(b).localeCompare(billDay(a)));
     const s = sums(list);
-    const head = s.bores ? c.say(`${bores(c, s.bores)} ${c.when(p)}, ${nf(s.feet)} ft`, `${cap(c.when(p))} ${bores(c, s.bores)}, ${nf(s.feet)} adi`, `${c.when(p)} ${bores(c, s.bores)}, ${nf(s.feet)} அடி`) : c.say(`No bore ${c.when(p)}.`, `${cap(c.when(p))} bore illa.`, `${c.when(p)} போர் இல்ல.`);
+    const head = s.bores ? c.say(en`${bores(c, s.bores)} ${c.when(p)}, ${nf(s.feet)} ft`, `${cap(c.when(p))} ${bores(c, s.bores)}, ${nf(s.feet)} adi`, `${c.when(p)} ${bores(c, s.bores)}, ${nf(s.feet)} அடி`) : c.say(en`No bore ${c.when(p)}.`, `${cap(c.when(p))} bore illa.`, `${c.when(p)} போர் இல்ல.`);
     const rigs = !c.rig && multiRig() && list.length > 1 ? visibleRigs().map((r) => ({ r, x: sums(list.filter((b) => billRigId(b) === r.id)) })).filter((y) => y.x.bores).sort((a, b) => b.x.feet - a.x.feet) : [];
     return {
-        head, s: join(c.rig?.name, c.place, s.billed ? c.say(`billed ${inr(s.billed)}`, `bill ${inr(s.billed)}`, `பில் ${inr(s.billed)}`) : ''),
+        head, s: join(c.rig?.name, c.place, s.billed ? c.say(en`billed ${inr(s.billed)}`, `bill ${inr(s.billed)}`, `பில் ${inr(s.billed)}`) : ''),
         rows: rigs.length > 1 ? rigs.slice(0, 6).map(({ r, x }) => ({ art: 'rig', t: r.name, s: bores(c, x.bores), e: `${nf(x.feet)} ft`, ask: `${r.name} ${c.u.period ? c.when(p) : ''} ${c.say('bores', 'bore', 'போர்')}` })) : list.slice(0, TOP).map((b) => billRow(c, b)),
         note: s.bores ? '' : c.say('Final bills are counted, not quotations.', 'Final bill mattum count aagum, quotation illa.', 'ஃபைனல் பில் மட்டும் கணக்கு, கொட்டேஷன் இல்ல.'), mood: s.bores ? 'happy' : 'calm', acts: [{ text: 'Bills', go: () => c.app.switchTab('tab-history') }]
     };
@@ -248,7 +249,7 @@ function operators(c) {
     if (!list.length) return { head: c.say('No operator is written on the bores yet.', 'Bore-la operator per innum podala.', 'போர்ல ஆபரேட்டர் பேரு இன்னும் போடல.'), note: c.say('Choose the operator in Work details after each bore.', 'Ovvoru bore mudinja piragu Work details-la operator-a select pannunga.', 'ஒவ்வொரு போர் முடிஞ்ச பிறகு Work details-ல ஆபரேட்டரை தேர்வு பண்ணுங்க.'), mood: 'calm' };
     const top = list[0];
     const time = p ? c.when(p) : c.say('till now', 'ithuvaraikum', 'இதுவரைக்கும்');
-    return { head: fast && top.perHr ? c.say(`${top.name} is the fastest, ${top.perHr} ft per hour`, `${top.name} dhaan vegam, oru mani nerathukku ${top.perHr} adi`, `${top.name} தான் வேகம், ஒரு மணி நேரத்துக்கு ${top.perHr} அடி`) : few ? c.say(`${top.name} drilled the least ${time}, ${nf(top.feet)} ft`, `${cap(time)} ${top.name} kammiya pottaru, ${nf(top.feet)} adi`, `${time} ${top.name} கம்மியா போட்டாரு, ${nf(top.feet)} அடி`) : c.say(`${top.name} drilled the most ${time}, ${nf(top.feet)} ft`, `${cap(time)} ${top.name} adhigama pottaru, ${nf(top.feet)} adi`, `${time} ${top.name} அதிகமா போட்டாரு, ${nf(top.feet)} அடி`), s: c.rig?.name,
+    return { head: fast && top.perHr ? c.say(en`${top.name} is the fastest, ${top.perHr} ft per hour`, `${top.name} dhaan vegam, oru mani nerathukku ${top.perHr} adi`, `${top.name} தான் வேகம், ஒரு மணி நேரத்துக்கு ${top.perHr} அடி`) : few ? c.say(en`${top.name} drilled the least ${time}, ${nf(top.feet)} ft`, `${cap(time)} ${top.name} kammiya pottaru, ${nf(top.feet)} adi`, `${time} ${top.name} கம்மியா போட்டாரு, ${nf(top.feet)} அடி`) : c.say(en`${top.name} drilled the most ${time}, ${nf(top.feet)} ft`, `${cap(time)} ${top.name} adhigama pottaru, ${nf(top.feet)} adi`, `${time} ${top.name} அதிகமா போட்டாரு, ${nf(top.feet)} அடி`), s: c.rig?.name,
         rows: list.slice(0, 6).map((o) => ({ art: 'hard-hat', t: o.name, s: join(bores(c, o.bores), o.perHr ? `${o.perHr} ft / hr` : ''), e: `${nf(o.feet)} ft`, go: () => openStaffPerson(c.app, o.id) })), mood: 'happy' };
 }
 function lastbill(c) {
@@ -256,7 +257,7 @@ function lastbill(c) {
     const b = [...c.mine].filter((x) => isInvoice(x)).sort((x, y) => billDay(y).localeCompare(billDay(x)) || String(y.createdAt || '').localeCompare(String(x.createdAt || '')))[0];
     if (!b) return { head: c.say('No final bill yet.', 'Final bill innum illa.', 'ஃபைனல் பில் இன்னும் இல்ல.'), mood: 'calm' };
     const d = dueOf(b);
-    return { head: c.say(`The last bill is ${join(b.custName || 'Direct bill', b.custLocation)}`, `Kadaisi bill ${join(b.custName || 'Direct bill', b.custLocation)}`, `கடைசி பில் ${join(b.custName || 'Direct bill', b.custLocation)}`), s: join(`#${b.billNo}`, shortDate(billDay(b)), c.rig?.name),
+    return { head: c.say(en`The last bill is ${join(b.custName || 'Direct bill', b.custLocation)}`, `Kadaisi bill ${join(b.custName || 'Direct bill', b.custLocation)}`, `கடைசி பில் ${join(b.custName || 'Direct bill', b.custLocation)}`), s: join(`#${b.billNo}`, shortDate(billDay(b)), c.rig?.name),
         rows: [{ art: 'ruler', t: c.say('Depth', 'Aazham', 'ஆழம்'), e: depthText(b.snapshot) || '0 ft' }, { art: 'receipt', t: c.say('Total', 'Motham', 'மொத்தம்'), e: inr(totalOf(b)) }, { art: 'hand-coins', t: c.say('To collect', 'Baaki', 'பாக்கி'), e: inr(d), tone: d ? 'bad' : 'good' }], mood: d ? 'talk' : 'happy', acts: [{ text: 'Open the bill', go: () => c.app.openBillDetailModal(b.id) }] };
 }
 function quotes(c) {
@@ -265,7 +266,7 @@ function quotes(c) {
     const list = c.mine.filter((b) => !isInvoice(b) && (c.u.period ? inside(c.u.period)(billDay(b)) : billDay(b) >= from)).sort((a, b) => billDay(b).localeCompare(billDay(a)));
     const sum = list.reduce((t, b) => t + totalOf(b), 0);
     const w = c.u.period ? c.when(c.u.period) : c.say('in the last 60 days', 'kadaisi 60 naalla', 'கடைசி 60 நாள்ல');
-    return { head: list.length ? c.say(`${list.length} quotation${list.length === 1 ? '' : 's'} not made into a bill ${w}`, `${cap(w)} ${list.length} quotation innum bill aagala`, `${w} ${list.length} கொட்டேஷன் இன்னும் பில் ஆகல`) : c.say(`No quotation ${w}.`, `${cap(w)} quotation illa.`, `${w} கொட்டேஷன் இல்ல.`), s: sum ? inr(sum) : '', rows: list.slice(0, TOP).map((b) => billRow(c, b)), mood: 'talk' };
+    return { head: list.length ? c.say(en`${list.length} quotation${list.length === 1 ? '' : 's'} not made into a bill ${w}`, `${cap(w)} ${list.length} quotation innum bill aagala`, `${w} ${list.length} கொட்டேஷன் இன்னும் பில் ஆகல`) : c.say(en`No quotation ${w}.`, `${cap(w)} quotation illa.`, `${w} கொட்டேஷன் இல்ல.`), s: sum ? inr(sum) : '', rows: list.slice(0, TOP).map((b) => billRow(c, b)), mood: 'talk' };
 }
 export const samePlace = (b, name) => sound(String(b.custLocation || '').replace(/\s+/g, '')) === sound(String(name).replace(/\s+/g, ''));
 function depth(c) {
@@ -278,10 +279,10 @@ function depth(c) {
         const by = new Map();
         for (const b of list) { const k = sound(b.custLocation.replace(/\s+/g, '')); by.set(k, [...(by.get(k) || []), b]); }
         const top = [...by.values()].sort((a, b) => b.length - a.length).slice(0, 6);
-        return { head: c.say(`Your bores are ${nf(avg(list))} ft deep on average`, `Unga bore sarasari ${nf(avg(list))} adi`, `உங்க போர் சராசரி ${nf(avg(list))} அடி`), rows: top.map((l) => ({ art: 'map-pin', t: l[0].custLocation, s: bores(c, l.length), e: `${nf(avg(l))} ft`, ask: `${l[0].custLocation} ${c.say('depth', 'aazham', 'ஆழம்')}` })), mood: 'talk' };
+        return { head: c.say(en`Your bores are ${nf(avg(list))} ft deep on average`, `Unga bore sarasari ${nf(avg(list))} adi`, `உங்க போர் சராசரி ${nf(avg(list))} அடி`), rows: top.map((l) => ({ art: 'map-pin', t: l[0].custLocation, s: bores(c, l.length), e: `${nf(avg(l))} ft`, ask: `${l[0].custLocation} ${c.say('depth', 'aazham', 'ஆழம்')}` })), mood: 'talk' };
     }
     const one = list.map((b) => Number(b.snapshot.totalDepth) / boreCount(b.snapshot));
-    return { head: c.say(`In ${list[0].custLocation} your bores went ${nf(avg(list))} ft`, `${list[0].custLocation}-la unga bore sarasari ${nf(avg(list))} adi`, `${list[0].custLocation}-ல உங்க போர் சராசரி ${nf(avg(list))} அடி`), s: c.say(`${bores(c, list.length)}, from ${nf(Math.min(...one))} to ${nf(Math.max(...one))} ft`, `${bores(c, list.length)}, ${nf(Math.min(...one))} mudhal ${nf(Math.max(...one))} adi varai`, `${bores(c, list.length)}, ${nf(Math.min(...one))} முதல் ${nf(Math.max(...one))} அடி வரை`), rows: list.sort((a, b) => billDay(b).localeCompare(billDay(a))).slice(0, TOP).map((b) => billRow(c, b, `${nf(b.snapshot.totalDepth)} ft`)), mood: 'talk', acts: [{ text: `Price for ${nf(avg(list))} ft`, ask: `${nf(avg(list))} ${c.say('feet price', 'adi evlo aagum', 'அடி எவ்வளவு ஆகும்')}` }] };
+    return { head: c.say(en`In ${list[0].custLocation} your bores went ${nf(avg(list))} ft`, `${list[0].custLocation}-la unga bore sarasari ${nf(avg(list))} adi`, `${list[0].custLocation}-ல உங்க போர் சராசரி ${nf(avg(list))} அடி`), s: c.say(en`${bores(c, list.length)}, from ${nf(Math.min(...one))} to ${nf(Math.max(...one))} ft`, `${bores(c, list.length)}, ${nf(Math.min(...one))} mudhal ${nf(Math.max(...one))} adi varai`, `${bores(c, list.length)}, ${nf(Math.min(...one))} முதல் ${nf(Math.max(...one))} அடி வரை`), rows: list.sort((a, b) => billDay(b).localeCompare(billDay(a))).slice(0, TOP).map((b) => billRow(c, b, `${nf(b.snapshot.totalDepth)} ft`)), mood: 'talk', acts: [{ text: `Price for ${nf(avg(list))} ft`, ask: `${nf(avg(list))} ${c.say('feet price', 'adi evlo aagum', 'அடி எவ்வளவு ஆகும்')}` }] };
 }
 /** Your own rates, the way New Bill counts them, without GST. */
 export function priceOf(rates, feet, casing = 0) {
@@ -302,9 +303,9 @@ function price(c) {
     const only = priceOf(rates, feet); const all = casing ? priceOf(rates, feet, casing) : only;
     const c7 = c.app.getCasing1ShortName?.() || '7"';
     return {
-        head: c.say(`${nf(feet)} ft comes to about ${inr(all)}`, `${nf(feet)} adikku sumaar ${inr(all)} aagum`, `${nf(feet)} அடிக்கு சுமார் ${inr(all)} ஆகும்`), s: near.length && !c.u.feet ? c.say(`the usual depth in ${near[0].custLocation}`, `${near[0].custLocation}-la vazhakamana aazham`, `${near[0].custLocation}-ல வழக்கமான ஆழம்`) : '',
-        rows: casing && all !== only ? [{ art: 'drill', t: c.say('Drilling', 'Bore', 'போர்'), s: `${nf(feet)} ft`, e: inr(only) }, { art: 'cylinder', t: c.say(`${c7} casing`, `${c7} casing`, `${c7} கேசிங்`), s: c.say(`${casing} ft, as you usually put`, `${casing} adi, neenga vazhakama podradhu`, `${casing} அடி, நீங்க வழக்கமா போடுறது`), e: inr(all - only) }] : [],
-        note: c.say(`From your rates now, without GST${casing ? '' : ' and casing'}.`, `Ippo irukura unga rate, GST${casing ? '' : ', casing'} illaama.`, `இப்போ இருக்கிற உங்க ரேட், GST${casing ? '' : ', கேசிங்'} இல்லாம.`), mood: 'talk', acts: [{ text: 'New Bill', go: () => c.app.switchTab('tab-bill') }]
+        head: c.say(en`${nf(feet)} ft comes to about ${inr(all)}`, `${nf(feet)} adikku sumaar ${inr(all)} aagum`, `${nf(feet)} அடிக்கு சுமார் ${inr(all)} ஆகும்`), s: near.length && !c.u.feet ? c.say(en`the usual depth in ${near[0].custLocation}`, `${near[0].custLocation}-la vazhakamana aazham`, `${near[0].custLocation}-ல வழக்கமான ஆழம்`) : '',
+        rows: casing && all !== only ? [{ art: 'drill', t: c.say('Drilling', 'Bore', 'போர்'), s: `${nf(feet)} ft`, e: inr(only) }, { art: 'cylinder', t: c.say(en`${c7} casing`, `${c7} casing`, `${c7} கேசிங்`), s: c.say(en`${casing} ft, as you usually put`, `${casing} adi, neenga vazhakama podradhu`, `${casing} அடி, நீங்க வழக்கமா போடுறது`), e: inr(all - only) }] : [],
+        note: c.say(en`From your rates now, without GST${casing ? '' : ' and casing'}.`, `Ippo irukura unga rate, GST${casing ? '' : ', casing'} illaama.`, `இப்போ இருக்கிற உங்க ரேட், GST${casing ? '' : ', கேசிங்'} இல்லாம.`), mood: 'talk', acts: [{ text: 'New Bill', go: () => c.app.switchTab('tab-bill') }]
     };
 }
 function booking(c) {
@@ -313,15 +314,15 @@ function booking(c) {
     const open = openList(c.app).filter((b) => (!c.rig || b.rigId === c.rig.id) && (!c.place || samePlace({ custLocation: b.village }, c.place)));
     const list = open.filter((b) => (p ? b.date && inside(p)(b.date) : true)).sort((a, b) => String(a.date || '9').localeCompare(String(b.date || '9')));
     const acts = c.app.openBookings ? [{ text: 'Bookings', go: () => c.app.openBookings() }] : [];
-    if (!list.length) return { head: p ? c.say(`No bore booked ${c.when(p)}.`, `${cap(c.when(p))} booking illa.`, `${c.when(p)} புக்கிங் இல்ல.`) : c.say('No bore is booked now.', 'Ippo booking edhuvum illa.', 'இப்போ புக்கிங் எதுவும் இல்ல.'), s: c.rig?.name, note: p && open.length ? c.say(`${open.length} booked for other days.`, `Vera naalukku ${open.length} irukku.`, `வேற நாளுக்கு ${open.length} இருக்கு.`) : '', mood: 'calm', acts };
-    return { head: p ? c.say(`${bores(c, list.length)} booked ${c.when(p)}`, `${cap(c.when(p))} ${bores(c, list.length)}`, `${c.when(p)} ${bores(c, list.length)}`) : c.say(`${bores(c, list.length)} booked`, `${bores(c, list.length)} booking irukku`, `${bores(c, list.length)} புக்கிங் இருக்கு`), s: join(c.rig?.name, c.place), rows: list.slice(0, 6).map((b) => ({ art: 'booking', t: titleOf(b), s: join(b.date ? dayText(b.date) : 'No date yet', lineOf(b, rigById(b.rigId)?.name)), e: advanceOf(b) > 0 ? inr(advanceOf(b)) : '', tone: b.date && b.date < c.today ? 'bad' : '', go: () => openBooking(c.app, b.id) })), mood: 'happy', acts };
+    if (!list.length) return { head: p ? c.say(en`No bore booked ${c.when(p)}.`, `${cap(c.when(p))} booking illa.`, `${c.when(p)} புக்கிங் இல்ல.`) : c.say('No bore is booked now.', 'Ippo booking edhuvum illa.', 'இப்போ புக்கிங் எதுவும் இல்ல.'), s: c.rig?.name, note: p && open.length ? c.say(en`${open.length} booked for other days.`, `Vera naalukku ${open.length} irukku.`, `வேற நாளுக்கு ${open.length} இருக்கு.`) : '', mood: 'calm', acts };
+    return { head: p ? c.say(en`${bores(c, list.length)} booked ${c.when(p)}`, `${cap(c.when(p))} ${bores(c, list.length)}`, `${c.when(p)} ${bores(c, list.length)}`) : c.say(en`${bores(c, list.length)} booked`, `${bores(c, list.length)} booking irukku`, `${bores(c, list.length)} புக்கிங் இருக்கு`), s: join(c.rig?.name, c.place), rows: list.slice(0, 6).map((b) => ({ art: 'booking', t: titleOf(b), s: join(b.date ? dayText(b.date) : 'No date yet', lineOf(b, rigById(b.rigId)?.name)), e: advanceOf(b) > 0 ? inr(advanceOf(b)) : '', tone: b.date && b.date < c.today ? 'bad' : '', go: () => openBooking(c.app, b.id) })), mood: 'happy', acts };
 }
 function customers(c) {
     if (!canSeeBills()) return notGiven(c);
     const list = (c.app.customers || []).filter((x) => x && !x.deleted);
     const p = c.u.period || monthPeriod(c.today.slice(0, 7), c.today);
     const fresh = list.filter((x) => x.createdAt && inside(p)(x.createdAt));
-    return { head: c.say(`You have ${nf(list.length)} customer${list.length === 1 ? '' : 's'}`, `Ungalukku ${nf(list.length)} customer irukkaanga`, `உங்களுக்கு ${nf(list.length)} கஸ்டமர் இருக்காங்க`), s: fresh.length ? c.say(`${fresh.length} new ${c.when(p)}`, `${cap(c.when(p))} pudhusa ${fresh.length}`, `${c.when(p)} புதுசா ${fresh.length}`) : c.u.period ? c.say(`No new one ${c.when(p)}`, `${cap(c.when(p))} pudhusa yaarum illa`, `${c.when(p)} புதுசா யாரும் இல்ல`) : '', rows: fresh.slice(-TOP).reverse().map((x) => ({ art: 'users', t: join(x.name, x.village), go: () => c.app.openCustomerDetailModal(x.id) })), mood: 'talk', acts: [{ text: 'Customers', go: () => c.app.switchTab('tab-customers') }] };
+    return { head: c.say(en`You have ${nf(list.length)} customer${list.length === 1 ? '' : 's'}`, `Ungalukku ${nf(list.length)} customer irukkaanga`, `உங்களுக்கு ${nf(list.length)} கஸ்டமர் இருக்காங்க`), s: fresh.length ? c.say(en`${fresh.length} new ${c.when(p)}`, `${cap(c.when(p))} pudhusa ${fresh.length}`, `${c.when(p)} புதுசா ${fresh.length}`) : c.u.period ? c.say(en`No new one ${c.when(p)}`, `${cap(c.when(p))} pudhusa yaarum illa`, `${c.when(p)} புதுசா யாரும் இல்ல`) : '', rows: fresh.slice(-TOP).reverse().map((x) => ({ art: 'users', t: join(x.name, x.village), go: () => c.app.openCustomerDetailModal(x.id) })), mood: 'talk', acts: [{ text: 'Customers', go: () => c.app.switchTab('tab-customers') }] };
 }
 
 // ------------------------------------------------------------------ stock
@@ -338,11 +339,11 @@ function diesel(c) {
     list.sort((a, b) => (a.lv.pct ?? 101) - (b.lv.pct ?? 101));
     const month = rigsOf(c).reduce((t, r) => t + (stockFor(c.app, r.id).d.litres || 0), 0);
     const open = { text: 'Diesel page', go: () => openDieselPage(c.app, { rigId: list[0]?.rigId ?? c.rig?.id ?? rigList()[0]?.id ?? null }) };
-    if (!list.length) return { head: c.say('I do not know the tank level yet.', 'Tank-la evlo irukku nu innum theriyala.', 'டேங்க்ல எவ்வளவு இருக்குன்னு இன்னும் தெரியல.'), s: month ? c.say(`${nf(month)} L filled this month`, `Intha maasam ${nf(month)} L pottadhu`, `இந்த மாசம் ${nf(month)} L போட்டது`) : '', note: c.say('Open the diesel page and tap Adjust once with the litres in the tank. After that I count it.', 'Diesel page-la Adjust thatti, tank-la irukura litre-a oru murai podunga. Apram naan kanakku pannuven.', 'Diesel page-ல Adjust தட்டி, டேங்க்ல இருக்கிற லிட்டரை ஒரு முறை போடுங்க. அப்புறம் நான் கணக்கு பண்ணுவேன்.'), mood: 'sorry', acts: [open] };
+    if (!list.length) return { head: c.say('I do not know the tank level yet.', 'Tank-la evlo irukku nu innum theriyala.', 'டேங்க்ல எவ்வளவு இருக்குன்னு இன்னும் தெரியல.'), s: month ? c.say(en`${nf(month)} L filled this month`, `Intha maasam ${nf(month)} L pottadhu`, `இந்த மாசம் ${nf(month)} L போட்டது`) : '', note: c.say('Open the diesel page and tap Adjust once with the litres in the tank. After that I count it.', 'Diesel page-la Adjust thatti, tank-la irukura litre-a oru murai podunga. Apram naan kanakku pannuven.', 'Diesel page-ல Adjust தட்டி, டேங்க்ல இருக்கிற லிட்டரை ஒரு முறை போடுங்க. அப்புறம் நான் கணக்கு பண்ணுவேன்.'), mood: 'sorry', acts: [open] };
     const t = list[0]; const low = list.filter((x) => x.lv.state === 'low');
     return {
-        head: c.say(`${vehLabel(t.v)} has about ${nf(t.lv.level)} L left`, `${vehLabel(t.v)}-la sumaar ${nf(t.lv.level)} L irukku`, `${vehLabel(t.v)}-ல சுமார் ${nf(t.lv.level)} L இருக்கு`),
-        rows: list.slice(0, 6).map(({ v, lv, rigId }) => ({ art: 'fuel', t: vehLabel(v), s: join(`${lv.pct}%`, Number.isFinite(lv.boresLeft) && lv.boresLeft !== null ? c.say(`enough for ${bores(c, lv.boresLeft)}`, `innum ${bores(c, lv.boresLeft)} podhum`, `இன்னும் ${bores(c, lv.boresLeft)} போதும்`) : ''), e: `${nf(lv.level)} L`, tone: lv.state === 'low' ? 'bad' : '', go: () => openDieselPage(c.app, { rigId }) })),
+        head: c.say(en`${vehLabel(t.v)} has about ${nf(t.lv.level)} L left`, `${vehLabel(t.v)}-la sumaar ${nf(t.lv.level)} L irukku`, `${vehLabel(t.v)}-ல சுமார் ${nf(t.lv.level)} L இருக்கு`),
+        rows: list.slice(0, 6).map(({ v, lv, rigId }) => ({ art: 'fuel', t: vehLabel(v), s: join(`${lv.pct}%`, Number.isFinite(lv.boresLeft) && lv.boresLeft !== null ? c.say(en`enough for ${bores(c, lv.boresLeft)}`, `innum ${bores(c, lv.boresLeft)} podhum`, `இன்னும் ${bores(c, lv.boresLeft)} போதும்`) : ''), e: `${nf(lv.level)} L`, tone: lv.state === 'low' ? 'bad' : '', go: () => openDieselPage(c.app, { rigId }) })),
         note: low.length ? c.say('Fill it soon.', 'Seekiram diesel podunga.', 'சீக்கிரம் டீசல் போடுங்க.') : '', mood: low.length ? 'alert' : 'happy', acts: [open]
     };
 }
@@ -357,11 +358,11 @@ function dieselused(c) {
     const ft = sums(finals(c.mine, p)).feet; const L = lit(fills);
     if (c.u.ideas?.has('when') && !c.u.period) {
         const l = c.cash.filter((e) => e && !e.deleted && e.type === 'diesel' && (!c.rig || e.rigId === c.rig.id)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        if (l.length) return { head: c.say(`Diesel was last filled on ${shortDate(l[0].date)}, ${nf(l[0].litres)} L`, `Diesel kadaisiya ${shortDate(l[0].date)}, ${nf(l[0].litres)} L`, `டீசல் கடைசியா ${shortDate(l[0].date)}, ${nf(l[0].litres)} L`), s: c.rig?.name, rows: l.slice(0, TOP).map((e) => ({ art: 'fuel', t: shortDate(e.date), s: join(rigById(e.rigId)?.name, e.bunk || ''), e: `${nf(e.litres)} L` })), mood: 'talk' };
+        if (l.length) return { head: c.say(en`Diesel was last filled on ${shortDate(l[0].date)}, ${nf(l[0].litres)} L`, `Diesel kadaisiya ${shortDate(l[0].date)}, ${nf(l[0].litres)} L`, `டீசல் கடைசியா ${shortDate(l[0].date)}, ${nf(l[0].litres)} L`), s: c.rig?.name, rows: l.slice(0, TOP).map((e) => ({ art: 'fuel', t: shortDate(e.date), s: join(rigById(e.rigId)?.name, e.bunk || ''), e: `${nf(e.litres)} L` })), mood: 'talk' };
     }
     const acts = [{ text: 'Diesel page', go: () => openDieselPage(c.app, { rigId: c.rig?.id ?? rigList()[0]?.id ?? null }) }];
-    if (!fills.length) return { head: c.say(`No diesel entered ${c.when(p)}.`, `${cap(c.when(p))} diesel entry illa.`, `${c.when(p)} டீசல் என்ட்ரி இல்ல.`), s: c.rig?.name, mood: 'calm', acts };
-    return { head: c.say(`${nf(L)} L of diesel ${c.when(p)}, ${inr(amt(fills))}`, `${cap(c.when(p))} diesel ${nf(L)} L, ${inr(amt(fills))}`, `${c.when(p)} டீசல் ${nf(L)} L, ${inr(amt(fills))}`), s: join(c.rig?.name, ft > 0 ? `${(L / ft).toFixed(2)} L / ft` : ''), rows: by.length > 1 ? by.sort((a, b) => lit(b.l) - lit(a.l)).slice(0, 6).map(({ r, l }) => ({ art: 'fuel', t: r.name, s: `${nf(lit(l))} L`, e: inr(amt(l)) })) : [...fills].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, TOP).map((e) => ({ art: 'fuel', t: shortDate(e.date), s: e.bunk || '', e: `${nf(e.litres)} L` })), mood: 'talk', acts };
+    if (!fills.length) return { head: c.say(en`No diesel entered ${c.when(p)}.`, `${cap(c.when(p))} diesel entry illa.`, `${c.when(p)} டீசல் என்ட்ரி இல்ல.`), s: c.rig?.name, mood: 'calm', acts };
+    return { head: c.say(en`${nf(L)} L of diesel ${c.when(p)}, ${inr(amt(fills))}`, `${cap(c.when(p))} diesel ${nf(L)} L, ${inr(amt(fills))}`, `${c.when(p)} டீசல் ${nf(L)} L, ${inr(amt(fills))}`), s: join(c.rig?.name, ft > 0 ? `${(L / ft).toFixed(2)} L / ft` : ''), rows: by.length > 1 ? by.sort((a, b) => lit(b.l) - lit(a.l)).slice(0, 6).map(({ r, l }) => ({ art: 'fuel', t: r.name, s: `${nf(lit(l))} L`, e: inr(amt(l)) })) : [...fills].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, TOP).map((e) => ({ art: 'fuel', t: shortDate(e.date), s: e.bunk || '', e: `${nf(e.litres)} L` })), mood: 'talk', acts };
 }
 function pipes(c) {
     if (!can('stock')) return notGiven(c);
@@ -373,14 +374,14 @@ function pipes(c) {
             if (c.u.pipe && !c.u.pipe.includes(k)) continue;
             if (!(k === 'pvc5' ? x.s.pvc5?.tracking : x.s.tracking)) continue;
             const ft = x.s[k]?.balance || 0; const n = Math.floor(Math.abs(ft) / (x.st.pipeFt || 20)); const low = x.low.some((w) => w.key === k);
-            rows.push({ k, ft, n: ft < 0 ? -n : n, low, art: 'cylinder', t: join(r.name, `${name[k]} ${c.say('pipes', 'pipe', 'பைப்')}`), s: low ? c.say('low', 'kammiya irukku', 'கம்மியா இருக்கு') : '', e: ft < 0 ? c.say(`short ${nf(-ft)} ft`, `${nf(-ft)} ft kammi`, `${nf(-ft)} ft கம்மி`) : c.say(`${nf(n)} pipes`, `${nf(n)} pipe`, `${nf(n)} பைப்`), tone: low || ft < 0 ? 'bad' : '', go: () => (k === 'pvc5' ? openFivePipes : openPipeStock)(c.app, { rigId: r.id }) });
+            rows.push({ k, ft, n: ft < 0 ? -n : n, low, art: 'cylinder', t: join(r.name, `${name[k]} ${c.say('pipes', 'pipe', 'பைப்')}`), s: low ? c.say('low', 'kammiya irukku', 'கம்மியா இருக்கு') : '', e: ft < 0 ? c.say(en`short ${nf(-ft)} ft`, `${nf(-ft)} ft kammi`, `${nf(-ft)} ft கம்மி`) : c.say(en`${nf(n)} pipes`, `${nf(n)} pipe`, `${nf(n)} பைப்`), tone: low || ft < 0 ? 'bad' : '', go: () => (k === 'pvc5' ? openFivePipes : openPipeStock)(c.app, { rigId: r.id }) });
         }
     }
     const open = { text: 'Pipe stock', go: () => openPipeStock(c.app, { rigId: c.rig?.id ?? rigList()[0]?.id }) };
     if (!rows.length) return { head: c.say('Your pipes are not counted yet.', 'Pipe innum count podala.', 'பைப் இன்னும் கணக்கு போடல.'), note: c.say('Put the count once. Each bill then takes its pipes from it.', 'Oru murai count podunga. Apram ovvoru bill-um adhula irundhu kazhikkum.', 'ஒரு முறை கணக்கு போடுங்க. அப்புறம் ஒவ்வொரு பில்லும் அதுல இருந்து கழிக்கும்.'), mood: 'calm', acts: [open] };
     const size = c.u.pipe && !c.u.pipe.includes('casing1') ? c.u.pipe.split(' ')[0] : 'casing1'; const main = rows.filter((x) => x.k === size); const total = main.reduce((t, x) => t + Math.max(0, x.n), 0); // a rig that is short takes nothing from the pipes of another
     const lows = rows.filter((x) => x.low);
-    return { head: c.say(`${nf(total)} pipes of ${name[size]} left`, `${name[size]} pipe ${nf(total)} irukku`, `${name[size]} பைப் ${nf(total)} இருக்கு`), rows: rows.sort((a, b) => Number(b.low) - Number(a.low)).slice(0, 8), note: rows.some((x) => x.ft < 0) ? c.say('Short: add the pipes you bought, or tap Adjust in Pipe stock.', 'Kammi: vaangina pipe-a podunga, illa Pipe stock-la Adjust thattunga.', 'கம்மி: வாங்கின பைப்பை போடுங்க, இல்ல Pipe stock-ல Adjust தட்டுங்க.') : lows.length ? c.say('Buy soon.', 'Seekiram vaangunga.', 'சீக்கிரம் வாங்குங்க.') : '', mood: lows.length ? 'alert' : 'happy', acts: [open] };
+    return { head: c.say(en`${nf(total)} pipes of ${name[size]} left`, `${name[size]} pipe ${nf(total)} irukku`, `${name[size]} பைப் ${nf(total)} இருக்கு`), rows: rows.sort((a, b) => Number(b.low) - Number(a.low)).slice(0, 8), note: rows.some((x) => x.ft < 0) ? c.say('Short: add the pipes you bought, or tap Adjust in Pipe stock.', 'Kammi: vaangina pipe-a podunga, illa Pipe stock-la Adjust thattunga.', 'கம்மி: வாங்கின பைப்பை போடுங்க, இல்ல Pipe stock-ல Adjust தட்டுங்க.') : lows.length ? c.say('Buy soon.', 'Seekiram vaangunga.', 'சீக்கிரம் வாங்குங்க.') : '', mood: lows.length ? 'alert' : 'happy', acts: [open] };
 }
 const activeTools = (c, kind) => { const ids = new Set(visibleRigs().map((r) => r.id)); return readTools().filter((t) => t && !t.deleted && t.tool === kind && (t.status || 'active') === 'active' && (!multiRig() || t.rigId === 'local' || ids.has(t.rigId)) && (!c.rig || t.rigId === c.rig.id)); };
 function bits(c) {
@@ -390,7 +391,7 @@ function bits(c) {
     const open = { text: 'Bits', go: () => openTools(c.app, { rigId: c.rig?.id, kind: 'bit' }) };
     if (!list.length) return { head: c.say('No bit in use is entered.', 'Use-la irukura bit entry illa.', 'யூஸ்ல இருக்கிற பிட் என்ட்ரி இல்ல.'), mood: 'calm', acts: [open] };
     const w = list[0]; const low = list.filter((x) => x.mm !== null && x.mm <= lim.bitWarnMm).length;
-    return { head: w.mm === null ? c.say(`${list.length} bits in use`, `${list.length} bit use-la irukku`, `${list.length} பிட் யூஸ்ல இருக்கு`) : list.length > 1 && list.every((x) => x.mm === w.mm) ? c.say(`All ${list.length} bits are ${w.mm} mm`, `${list.length} bit-um ${w.mm} mm`, `${list.length} பிட்டும் ${w.mm} mm`) : c.say(`The smallest bit is ${w.mm} mm`, `Rombha thenjadhu ${w.mm} mm`, `ரொம்ப தேஞ்சது ${w.mm} mm`), s: low ? c.say(`${low} at or below ${lim.bitWarnMm} mm: change soon`, `${low} bit ${lim.bitWarnMm} mm-ku keela, seekiram maathunga`, `${low} பிட் ${lim.bitWarnMm} mm-க்கு கீழ, சீக்கிரம் மாத்துங்க`) : '', rows: list.slice(0, 6).map(({ t, mm }) => ({ art: 'drill', t: toolName(t), s: rigById(t.rigId)?.name || '', e: mm === null ? '' : `${mm} mm`, tone: mm !== null && mm <= lim.bitWarnMm ? 'bad' : '', go: () => openTools(c.app, { kind: 'bit', rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
+    return { head: w.mm === null ? c.say(en`${list.length} bits in use`, `${list.length} bit use-la irukku`, `${list.length} பிட் யூஸ்ல இருக்கு`) : list.length > 1 && list.every((x) => x.mm === w.mm) ? c.say(en`All ${list.length} bits are ${w.mm} mm`, `${list.length} bit-um ${w.mm} mm`, `${list.length} பிட்டும் ${w.mm} mm`) : c.say(en`The smallest bit is ${w.mm} mm`, `Rombha thenjadhu ${w.mm} mm`, `ரொம்ப தேஞ்சது ${w.mm} mm`), s: low ? c.say(en`${low} at or below ${lim.bitWarnMm} mm: change soon`, `${low} bit ${lim.bitWarnMm} mm-ku keela, seekiram maathunga`, `${low} பிட் ${lim.bitWarnMm} mm-க்கு கீழ, சீக்கிரம் மாத்துங்க`) : '', rows: list.slice(0, 6).map(({ t, mm }) => ({ art: 'drill', t: toolName(t), s: rigById(t.rigId)?.name || '', e: mm === null ? '' : `${mm} mm`, tone: mm !== null && mm <= lim.bitWarnMm ? 'bad' : '', go: () => openTools(c.app, { kind: 'bit', rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
 }
 function hammers(c) {
     const stop = NO_STOCK(c); if (stop) return stop;
@@ -399,14 +400,14 @@ function hammers(c) {
     const open = { text: 'Hammers', go: () => openTools(c.app, { rigId: c.rig?.id, kind: 'hammer' }) };
     if (!list.length) return { head: c.say('No hammer in use is entered.', 'Use-la irukura hammer entry illa.', 'யூஸ்ல இருக்கிற ஹேமர் என்ட்ரி இல்ல.'), mood: 'calm', acts: [open] };
     const w = list[0]; const low = list.some((x) => x.i.warn);
-    return { head: c.say(`${toolName(w.t)} has ${nf(w.i.left)} ft left`, `${toolName(w.t)}-ku innum ${nf(w.i.left)} adi irukku`, `${toolName(w.t)}-க்கு இன்னும் ${nf(w.i.left)} அடி இருக்கு`), rows: list.slice(0, 6).map(({ t, i }) => ({ art: 'hammer', t: toolName(t), s: join(rigById(t.rigId)?.name, c.say(`drilled ${nf(i.used)} ft`, `${nf(i.used)} adi pottuchu`, `${nf(i.used)} அடி போட்டுச்சு`)), e: `${nf(i.left)} ft`, tone: i.warn ? 'bad' : '', go: () => openTools(c.app, { kind: 'hammer', rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
+    return { head: c.say(en`${toolName(w.t)} has ${nf(w.i.left)} ft left`, `${toolName(w.t)}-ku innum ${nf(w.i.left)} adi irukku`, `${toolName(w.t)}-க்கு இன்னும் ${nf(w.i.left)} அடி இருக்கு`), rows: list.slice(0, 6).map(({ t, i }) => ({ art: 'hammer', t: toolName(t), s: join(rigById(t.rigId)?.name, c.say(en`drilled ${nf(i.used)} ft`, `${nf(i.used)} adi pottuchu`, `${nf(i.used)} அடி போட்டுச்சு`)), e: `${nf(i.left)} ft`, tone: i.warn ? 'bad' : '', go: () => openTools(c.app, { kind: 'hammer', rigId: t.rigId, show: t.id }) })), mood: low ? 'alert' : 'happy', acts: [open] };
 }
 function stock(c) {
     if (!can('stock')) return notGiven(c);
     const t = stockTiles(c.app); const low = t.filter((x) => x.low);
     const acts = c.app.openStock ? [{ text: 'Stock', go: () => c.app.openStock() }] : [];
     if (!t.length) return { head: c.say('Nothing in stock is counted yet.', 'Stock innum count podala.', 'ஸ்டாக் இன்னும் கணக்கு போடல.'), mood: 'calm', acts };
-    return { head: low.length ? c.say(`${low.length} thing${low.length === 1 ? ' is' : 's are'} low`, `${low.length} kammiya irukku`, `${low.length} கம்மியா இருக்கு`) : c.say('Your stock is fine.', 'Stock ellam sariya irukku.', 'ஸ்டாக் எல்லாம் சரியா இருக்கு.'), rows: [...low, ...t.filter((x) => !x.low)].slice(0, 8).map((x) => ({ art: x.art, t: x.name, s: x.sub || '', e: x.value, tone: x.low ? 'bad' : '', go: x.open })), mood: low.length ? 'alert' : 'happy', acts };
+    return { head: low.length ? c.say(en`${low.length} thing${low.length === 1 ? ' is' : 's are'} low`, `${low.length} kammiya irukku`, `${low.length} கம்மியா இருக்கு`) : c.say('Your stock is fine.', 'Stock ellam sariya irukku.', 'ஸ்டாக் எல்லாம் சரியா இருக்கு.'), rows: [...low, ...t.filter((x) => !x.low)].slice(0, 8).map((x) => ({ art: x.art, t: x.name, s: x.sub || '', e: x.value, tone: x.low ? 'bad' : '', go: x.open })), mood: low.length ? 'alert' : 'happy', acts };
 }
 
 // ------------------------------------------------------------------ people
@@ -417,10 +418,10 @@ const askedLeave = (q) => /leav|absent|varala|varla|வரல|லீவ/i.test(q
 function staffDays(c, list) {
     const p = c.u.period || monthPeriod(c.today.slice(0, 7), c.today); const off = askedLeave(c.q); const att = readAttendance(); const few = c.u.ideas?.has('least') && !c.u.ideas?.has('best');
     const all = list.map((w) => { const t = ledger(w, att, [], { from: p.from, until: p.to < c.today ? p.to : c.today }); return { w, days: t.days, off: t.absent, half: t.half }; }).filter((x) => x.days || x.off || x.half).sort((a, b) => (few ? -1 : 1) * (off ? b.off - a.off || a.days - b.days : b.days - a.days));
-    const w = c.when(p); if (!all.length) return { head: c.say(`Attendance is not marked ${w}.`, `${cap(w)} attendance podala.`, `${w} வருகை போடல.`), mood: 'calm', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
+    const w = c.when(p); if (!all.length) return { head: c.say(en`Attendance is not marked ${w}.`, `${cap(w)} attendance podala.`, `${w} வருகை போடல.`), mood: 'calm', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
     const t = all[0]; const sum = all.reduce((n, x) => n + x.off, 0);
-    return { head: off ? (sum ? c.say(`${t.w.name}: ${days(c, t.off)} of leave ${w}${few ? '' : ', the most'}`, `${cap(w)} ${t.w.name} ${days(c, t.off)} leave${few ? '' : ', adhu dhaan adhigam'}`, `${w} ${t.w.name} ${days(c, t.off)} லீவ்${few ? '' : ', அது தான் அதிகம்'}`) : c.say(`Nobody was on leave ${w}.`, `${cap(w)} yaarum leave podala.`, `${w} யாரும் லீவ் போடல.`)) : c.say(`${t.w.name} worked ${days(c, t.days)} ${w}${few ? ', the least' : ', the most'}`, `${cap(w)} ${t.w.name} ${days(c, t.days)} vandhaar${few ? ', kammi' : ', adhigam'}`, `${w} ${t.w.name} ${days(c, t.days)} வந்தார்${few ? ', கம்மி' : ', அதிகம்'}`), s: c.rig?.name,
-        rows: all.slice(0, 8).map((x) => ({ art: 'hard-hat', t: x.w.name || 'No name', s: off ? c.say(`came ${days(c, x.days)}`, `${days(c, x.days)} vandhaar`, `${days(c, x.days)} வந்தார்`) : x.off ? c.say(`leave ${days(c, x.off)}`, `leave ${days(c, x.off)}`, `லீவ் ${days(c, x.off)}`) : '', e: days(c, off ? x.off : x.days), go: () => openStaffPerson(c.app, x.w.id) })), note: c.say('Only the days that are marked.', 'Mark panna naal mattum.', 'மார்க் பண்ணின நாள் மட்டும்.'), mood: 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
+    return { head: off ? (sum ? c.say(en`${t.w.name}: ${days(c, t.off)} of leave ${w}${few ? '' : ', the most'}`, `${cap(w)} ${t.w.name} ${days(c, t.off)} leave${few ? '' : ', adhu dhaan adhigam'}`, `${w} ${t.w.name} ${days(c, t.off)} லீவ்${few ? '' : ', அது தான் அதிகம்'}`) : c.say(en`Nobody was on leave ${w}.`, `${cap(w)} yaarum leave podala.`, `${w} யாரும் லீவ் போடல.`)) : c.say(en`${t.w.name} worked ${days(c, t.days)} ${w}${few ? ', the least' : ', the most'}`, `${cap(w)} ${t.w.name} ${days(c, t.days)} vandhaar${few ? ', kammi' : ', adhigam'}`, `${w} ${t.w.name} ${days(c, t.days)} வந்தார்${few ? ', கம்மி' : ', அதிகம்'}`), s: c.rig?.name,
+        rows: all.slice(0, 8).map((x) => ({ art: 'hard-hat', t: x.w.name || 'No name', s: off ? c.say(en`came ${days(c, x.days)}`, `${days(c, x.days)} vandhaar`, `${days(c, x.days)} வந்தார்`) : x.off ? c.say(en`leave ${days(c, x.off)}`, `leave ${days(c, x.off)}`, `லீவ் ${days(c, x.off)}`) : '', e: days(c, off ? x.off : x.days), go: () => openStaffPerson(c.app, x.w.id) })), note: c.say('Only the days that are marked.', 'Mark panna naal mattum.', 'மார்க் பண்ணின நாள் மட்டும்.'), mood: 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
 }
 function staff(c) {
     if (isAgent(c.app) || !can('workers')) return notGiven(c);
@@ -433,7 +434,7 @@ function staff(c) {
     const order = ['absent', 'half', 'present', 'holiday', ''];
     const rows = list.map((w) => ({ w, m: marks.get(w.id) || '' })).sort((a, b) => order.indexOf(a.m) - order.indexOf(b.m));
     const none = rows.every((r) => !r.m);
-    return { head: none ? c.say(`Attendance ${c.when(p)} is not marked yet.`, `${cap(c.when(p))} attendance innum podala.`, `${c.when(p)} வருகை இன்னும் போடல.`) : c.say(`${came} of ${list.length} came ${c.when(p)}`, `${cap(c.when(p))} ${list.length} perla ${came} peru vandhaanga`, `${c.when(p)} ${list.length} பேர்ல ${came} பேர் வந்தாங்க`), s: c.rig?.name, rows: none ? [] : rows.slice(0, 8).map(({ w, m }) => ({ art: 'hard-hat', t: w.name || 'No name', s: staffType(w.type).label, e: word[m], tone: m === 'absent' ? 'bad' : '', go: () => openStaffPerson(c.app, w.id) })), mood: none ? 'listen' : 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
+    return { head: none ? c.say(en`Attendance ${c.when(p)} is not marked yet.`, `${cap(c.when(p))} attendance innum podala.`, `${c.when(p)} வருகை இன்னும் போடல.`) : c.say(en`${came} of ${list.length} came ${c.when(p)}`, `${cap(c.when(p))} ${list.length} perla ${came} peru vandhaanga`, `${c.when(p)} ${list.length} பேர்ல ${came} பேர் வந்தாங்க`), s: c.rig?.name, rows: none ? [] : rows.slice(0, 8).map(({ w, m }) => ({ art: 'hard-hat', t: w.name || 'No name', s: staffType(w.type).label, e: word[m], tone: m === 'absent' ? 'bad' : '', go: () => openStaffPerson(c.app, w.id) })), mood: none ? 'listen' : 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
 }
 function salary(c) {
     if (isAgent(c.app) || !can('workers')) return notGiven(c);
@@ -444,13 +445,13 @@ function salary(c) {
         const add = (l) => Math.round(l.reduce((t, e) => t + Number(e.amount), 0)); const adv = out.filter((e) => e.type === 'advance'); const only = c.u.ideas?.has('advance') && !c.u.ideas?.has('salary'); const use = only ? adv : out;
         const who = [...new Set(use.map((e) => e.workerId))].map((id) => ({ w: ids.get(id), v: add(use.filter((e) => e.workerId === id)), id })).sort((a, b) => (c.u.ideas?.has('least') && !c.u.ideas?.has('best') ? a.v - b.v : b.v - a.v));
         const open = add(list.map((w) => ({ amount: Math.max(0, ledger(w, ...byWorker(readAttendance(), c.cash)(w.id)).balance) })));
-        return { head: only ? c.say(`${inr(add(adv))} advance given ${c.when(p)}`, `${cap(c.when(p))} ${inr(add(adv))} advance kuduthadhu`, `${c.when(p)} ${inr(add(adv))} அட்வான்ஸ் கொடுத்தது`) : c.say(`${inr(add(out))} paid to staff ${c.when(p)}`, `${cap(c.when(p))} staff-ku ${inr(add(out))} kuduthadhu`, `${c.when(p)} ஸ்டாஃப்க்கு ${inr(add(out))} கொடுத்தது`), s: only || !adv.length ? c.rig?.name : join(c.rig?.name, c.say(`${inr(add(adv))} of it as advance`, `adhula ${inr(add(adv))} advance`, `அதுல ${inr(add(adv))} அட்வான்ஸ்`)),
-            rows: who.slice(0, 6).map((x) => ({ art: 'hard-hat', t: x.w?.name || use.find((e) => e.workerId === x.id)?.workerName || 'Staff', s: x.w ? staffType(x.w.type).label : '', e: inr(x.v), go: x.w ? () => openStaffPerson(c.app, x.id) : null })), note: open ? c.say(`Still to pay now: ${inr(open)}.`, `Innum kudukka vendiyadhu: ${inr(open)}.`, `இன்னும் கொடுக்க வேண்டியது: ${inr(open)}.`) : c.say('No salary is open now.', 'Ippo sambala baaki illa.', 'இப்போ சம்பள பாக்கி இல்ல.'), mood: 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
+        return { head: only ? c.say(en`${inr(add(adv))} advance given ${c.when(p)}`, `${cap(c.when(p))} ${inr(add(adv))} advance kuduthadhu`, `${c.when(p)} ${inr(add(adv))} அட்வான்ஸ் கொடுத்தது`) : c.say(en`${inr(add(out))} paid to staff ${c.when(p)}`, `${cap(c.when(p))} staff-ku ${inr(add(out))} kuduthadhu`, `${c.when(p)} ஸ்டாஃப்க்கு ${inr(add(out))} கொடுத்தது`), s: only || !adv.length ? c.rig?.name : join(c.rig?.name, c.say(en`${inr(add(adv))} of it as advance`, `adhula ${inr(add(adv))} advance`, `அதுல ${inr(add(adv))} அட்வான்ஸ்`)),
+            rows: who.slice(0, 6).map((x) => ({ art: 'hard-hat', t: x.w?.name || use.find((e) => e.workerId === x.id)?.workerName || 'Staff', s: x.w ? staffType(x.w.type).label : '', e: inr(x.v), go: x.w ? () => openStaffPerson(c.app, x.id) : null })), note: open ? c.say(en`Still to pay now: ${inr(open)}.`, `Innum kudukka vendiyadhu: ${inr(open)}.`, `இன்னும் கொடுக்க வேண்டியது: ${inr(open)}.`) : c.say('No salary is open now.', 'Ippo sambala baaki illa.', 'இப்போ சம்பள பாக்கி இல்ல.'), mood: 'talk', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
     }
     const of = byWorker(readAttendance(), c.cash);
     const owed = list.map((w) => ({ w, bal: ledger(w, ...of(w.id)).balance })).filter((x) => x.bal > 0).sort((a, b) => b.bal - a.bal);
     const total = owed.reduce((t, x) => t + x.bal, 0);
-    return { head: total ? c.say(`${inr(total)} salary to pay, ${owed.length} ${owed.length === 1 ? 'person' : 'people'}`, `${owed.length} perukku ${inr(total)} sambalam kudukanum`, `${owed.length} பேருக்கு ${inr(total)} சம்பளம் கொடுக்கணும்`) : c.say('No salary has to be paid now.', 'Ippo sambala baaki illa.', 'இப்போ சம்பள பாக்கி இல்ல.'), s: c.rig?.name, rows: owed.slice(0, 6).map(({ w, bal }) => ({ art: 'hard-hat', t: w.name || 'No name', s: staffType(w.type).label, e: inr(bal), go: () => openStaffPerson(c.app, w.id) })), mood: total ? 'talk' : 'happy', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
+    return { head: total ? c.say(en`${inr(total)} salary to pay, ${owed.length} ${owed.length === 1 ? 'person' : 'people'}`, `${owed.length} perukku ${inr(total)} sambalam kudukanum`, `${owed.length} பேருக்கு ${inr(total)} சம்பளம் கொடுக்கணும்`) : c.say('No salary has to be paid now.', 'Ippo sambala baaki illa.', 'இப்போ சம்பள பாக்கி இல்ல.'), s: c.rig?.name, rows: owed.slice(0, 6).map(({ w, bal }) => ({ art: 'hard-hat', t: w.name || 'No name', s: staffType(w.type).label, e: inr(bal), go: () => openStaffPerson(c.app, w.id) })), mood: total ? 'talk' : 'happy', acts: [{ text: 'Staff', go: () => openStaff(c.app) }] };
 }
 function agents(c) {
     if (!agentsAllowed()) return notGiven(c);
@@ -458,7 +459,7 @@ function agents(c) {
     const we = all.filter((x) => x.l.weOwe > 0).sort((x, y) => y.l.weOwe - x.l.weOwe); const they = all.filter((x) => x.l.heOwes > 0).sort((x, y) => y.l.heOwes - x.l.heOwes);
     const w = we.reduce((t, x) => t + x.l.weOwe, 0); const h = they.reduce((t, x) => t + x.l.heOwes, 0);
     const row = (x, v, s) => ({ art: 'handshake', t: join(x.a.name, x.a.place), s, e: inr(v), go: () => c.app.openAgentAccount?.(x.a.id) });
-    return { head: w ? c.say(`${inr(w)} commission to give`, `${inr(w)} commission kudukanum`, `${inr(w)} கமிஷன் கொடுக்கணும்`) : c.say('No commission has to be given.', 'Commission baaki illa.', 'கமிஷன் பாக்கி இல்ல.'), s: h ? c.say(`Agents have to pay you ${inr(h)}`, `Agent unga kitta ${inr(h)} tharanum`, `ஏஜென்ட் உங்களுக்கு ${inr(h)} தரணும்`) : '', rows: [...we.slice(0, 4).map((x) => row(x, x.l.weOwe, c.say('to give', 'kudukanum', 'கொடுக்கணும்'))), ...they.slice(0, 4).map((x) => row(x, x.l.heOwes, c.say('to collect', 'varanum', 'வரணும்')))], mood: 'talk', acts: c.app.openAgentsList ? [{ text: 'Agents', go: () => c.app.openAgentsList() }] : [] };
+    return { head: w ? c.say(en`${inr(w)} commission to give`, `${inr(w)} commission kudukanum`, `${inr(w)} கமிஷன் கொடுக்கணும்`) : c.say('No commission has to be given.', 'Commission baaki illa.', 'கமிஷன் பாக்கி இல்ல.'), s: h ? c.say(en`Agents have to pay you ${inr(h)}`, `Agent unga kitta ${inr(h)} tharanum`, `ஏஜென்ட் உங்களுக்கு ${inr(h)} தரணும்`) : '', rows: [...we.slice(0, 4).map((x) => row(x, x.l.weOwe, c.say('to give', 'kudukanum', 'கொடுக்கணும்'))), ...they.slice(0, 4).map((x) => row(x, x.l.heOwes, c.say('to collect', 'varanum', 'வரணும்')))], mood: 'talk', acts: c.app.openAgentsList ? [{ text: 'Agents', go: () => c.app.openAgentsList() }] : [] };
 }
 /** The one named: customer, staff, dealer, agent, or a manager with cash. More than one = which one? */
 function person(c) {
@@ -466,7 +467,7 @@ function person(c) {
     const only = has('agent') ? 'agent' : has('shop') ? 'dealer' : has('salary', 'staff', 'advance', 'camein') ? 'staff' : has('cash', 'inhand') ? 'cash' : has('mustpay', 'due') && !has('me', 'whom') ? 'customer' : '';
     const kept = c.u.people.length > 1 && only ? c.u.people.filter((x) => x.kind === only) : []; // "Ravi has to pay": the customer, not the driver
     const list = kept.length ? kept : c.u.people;
-    if (list.length > 1) return { head: c.say('Which one?', 'Yaaru?', 'யாரு?'), rows: list.slice(0, 8).map((x) => ({ art: PERSON_ART[x.kind], t: join(x.name, x.place), s: PERSON_WORD[x.kind], one: x })), note: list.length > 8 ? c.say(`${list.length} have this name. Type the place too.`, `${list.length} peru irukkaanga. Oorum serthu type pannunga.`, `${list.length} பேர் இருக்காங்க. ஊரும் சேர்த்து டைப் பண்ணுங்க.`) : '', mood: 'listen' };
+    if (list.length > 1) return { head: c.say('Which one?', 'Yaaru?', 'யாரு?'), rows: list.slice(0, 8).map((x) => ({ art: PERSON_ART[x.kind], t: join(x.name, x.place), s: PERSON_WORD[x.kind], one: x })), note: list.length > 8 ? c.say(en`${list.length} have this name. Type the place too.`, `${list.length} peru irukkaanga. Oorum serthu type pannunga.`, `${list.length} பேர் இருக்காங்க. ஊரும் சேர்த்து டைப் பண்ணுங்க.`) : '', mood: 'listen' };
     const x = list[0];
     return x ? PERSON[x.kind](c, x) : no(c, 'I do not know this name.', 'Indha per theriyala.', 'இந்த பேர் தெரியல.');
 }
@@ -479,40 +480,40 @@ const PERSON = {
         const open = { text: 'Open', go: () => c.app.openCustomerDetailModal(x.id) };
         const bills = [...(a.matchingBills || [])].filter((b) => b && !b.deleted).sort((p, q) => billDay(q).localeCompare(billDay(p)));
         const tel = String(cust?.phone || '').replace(/\s+/g, ''); const has = (...i) => i.some((k) => c.u.ideas?.has(k)); const call = tel ? [{ text: 'Call', href: `tel:${tel}` }] : [];
-        if (has('phone')) return { head: tel ? `${x.name}: ${cust.phone}` : c.say(`${x.name} has no number here.`, `${x.name} number podala.`, `${x.name} நம்பர் போடல.`), s: x.place, mood: 'talk', acts: [...call, open] };
+        if (has('phone')) return { head: tel ? `${x.name}: ${cust.phone}` : c.say(en`${x.name} has no number here.`, `${x.name} number podala.`, `${x.name} நம்பர் போடல.`), s: x.place, mood: 'talk', acts: [...call, open] };
         const pays = (a.matchingBills || []).filter((b) => b && !b.deleted && isInvoice(b)).flatMap((b) => (Array.isArray(b.payments) ? b.payments : []).filter((y) => y && !y.agentCommission && Number(y.amount) > 0).map((y) => ({ b, y, day: String(y.date || '').slice(0, 10) || billDay(b) }))).filter((y) => !c.u.period || inside(c.u.period)(y.day)).sort((p, q) => q.day.localeCompare(p.day));
         if (has('when', 'paid', 'got', 'upi', 'cash', 'bank') && !has('mustpay')) {
             const w = c.u.period ? ` ${c.when(c.u.period)}` : ''; const due = a.totalPending; const rows = pays.slice(0, TOP).map(({ b, y, day }) => ({ art: 'hand-coins', t: shortDate(day), s: join(y.mode, `#${b.billNo}`), e: inr(y.amount), go: () => c.app.openBillDetailModal(b.id) }));
-            const s = due > 0 ? c.say(`Still to pay: ${inr(due)}`, `Innum tharanum: ${inr(due)}`, `இன்னும் தரணும்: ${inr(due)}`) : bills.length ? c.say('Everything is paid.', 'Ellaam kuduthachu.', 'எல்லாம் குடுத்தாச்சு.') : '';
-            return { head: pays.length ? c.say(`${x.name} last paid ${inr(pays[0].y.amount)} on ${shortDate(pays[0].day)}`, `${x.name} kadaisiya ${shortDate(pays[0].day)}, ${inr(pays[0].y.amount)} kuduthaar`, `${x.name} கடைசியா ${shortDate(pays[0].day)}, ${inr(pays[0].y.amount)} கொடுத்தார்`) : c.say(`No payment from ${x.name}${w}.`, `${x.name} kitta irundhu${w} panam varala.`, `${x.name} கிட்ட இருந்து${w} பணம் வரல.`), s: join(x.place, s), rows, mood: due > 0 ? 'talk' : 'happy', acts: [open, ...(due > 0 ? call : [])] };
+            const s = due > 0 ? c.say(en`Still to pay: ${inr(due)}`, `Innum tharanum: ${inr(due)}`, `இன்னும் தரணும்: ${inr(due)}`) : bills.length ? c.say('Everything is paid.', 'Ellaam kuduthachu.', 'எல்லாம் குடுத்தாச்சு.') : '';
+            return { head: pays.length ? c.say(en`${x.name} last paid ${inr(pays[0].y.amount)} on ${shortDate(pays[0].day)}`, `${x.name} kadaisiya ${shortDate(pays[0].day)}, ${inr(pays[0].y.amount)} kuduthaar`, `${x.name} கடைசியா ${shortDate(pays[0].day)}, ${inr(pays[0].y.amount)} கொடுத்தார்`) : c.say(w ? en`No payment from ${x.name} ${c.when(c.u.period)}.` : en`No payment from ${x.name}.`, `${x.name} kitta irundhu${w} panam varala.`, `${x.name} கிட்ட இருந்து${w} பணம் வரல.`), s: join(x.place, s), rows, mood: due > 0 ? 'talk' : 'happy', acts: [open, ...(due > 0 ? call : [])] };
         }
-        return { head: a.totalPending > 0 ? c.say(`${x.name} has to pay ${inr(a.totalPending)}`, `${x.name} ${inr(a.totalPending)} tharanum`, `${x.name} ${inr(a.totalPending)} தரணும்`) : bills.length ? c.say(`${x.name} has nothing to pay.`, `${x.name}-ku baaki illa.`, `${x.name}-க்கு பாக்கி இல்ல.`) : c.say(`${x.name} has no bill yet.`, `${x.name}-ku bill innum illa.`, `${x.name}-க்கு பில் இன்னும் இல்ல.`), s: x.place, rows: bills.slice(0, 4).map((b) => billRow(c, b, isInvoice(b) ? (dueOf(b) > 0 ? c.say(`${inr(dueOf(b))} due`, `${inr(dueOf(b))} baaki`, `${inr(dueOf(b))} பாக்கி`) : 'Paid') : 'Quotation')), mood: a.totalPending > 0 ? 'talk' : 'happy', acts: [open, ...(a.totalPending > 0 && tel ? [{ text: 'Call', href: `tel:${tel}` }] : [])] };
+        return { head: a.totalPending > 0 ? c.say(en`${x.name} has to pay ${inr(a.totalPending)}`, `${x.name} ${inr(a.totalPending)} tharanum`, `${x.name} ${inr(a.totalPending)} தரணும்`) : bills.length ? c.say(en`${x.name} has nothing to pay.`, `${x.name}-ku baaki illa.`, `${x.name}-க்கு பாக்கி இல்ல.`) : c.say(en`${x.name} has no bill yet.`, `${x.name}-ku bill innum illa.`, `${x.name}-க்கு பில் இன்னும் இல்ல.`), s: x.place, rows: bills.slice(0, 4).map((b) => billRow(c, b, isInvoice(b) ? (dueOf(b) > 0 ? c.say(en`${inr(dueOf(b))} due`, `${inr(dueOf(b))} baaki`, `${inr(dueOf(b))} பாக்கி`) : 'Paid') : 'Quotation')), mood: a.totalPending > 0 ? 'talk' : 'happy', acts: [open, ...(a.totalPending > 0 && tel ? [{ text: 'Call', href: `tel:${tel}` }] : [])] };
     },
     staff(c, x) {
         const w = readWorkers().find((k) => k?.id === x.id); const tel = String(w?.phone || '').replace(/\s+/g, '');
-        if (c.u.ideas?.has('phone')) return { head: tel ? `${x.name}: ${w.phone}` : c.say(`${x.name} has no number here.`, `${x.name} number podala.`, `${x.name} நம்பர் போடல.`), s: staffType(w.type).label, mood: 'talk', acts: [...(tel ? [{ text: 'Call', href: `tel:${tel}` }] : []), { text: 'Open', go: () => openStaffPerson(c.app, x.id) }] };
+        if (c.u.ideas?.has('phone')) return { head: tel ? `${x.name}: ${w.phone}` : c.say(en`${x.name} has no number here.`, `${x.name} number podala.`, `${x.name} நம்பர் போடல.`), s: staffType(w.type).label, mood: 'talk', acts: [...(tel ? [{ text: 'Call', href: `tel:${tel}` }] : []), { text: 'Open', go: () => openStaffPerson(c.app, x.id) }] };
         if (c.u.ideas?.has('camein') && !c.u.ideas?.has('salary')) {
             const p = c.u.period && c.u.period.from <= c.today ? c.u.period : monthPeriod(c.today.slice(0, 7), c.today); const acts = [{ text: 'Open', go: () => openStaffPerson(c.app, x.id) }];
-            if (p.k === 'day') { const m = marksOn(readAttendance(), p.from).get(x.id); return { head: m === 'present' ? c.say(`Yes, ${x.name} came ${c.when(p)}.`, `Aama, ${x.name} ${c.when(p)} vandhaar.`, `ஆமா, ${x.name} ${c.when(p)} வந்தார்.`) : m === 'half' ? c.say(`${x.name} came for half a day ${c.when(p)}.`, `${x.name} ${c.when(p)} arai naal vandhaar.`, `${x.name} ${c.when(p)} அரை நாள் வந்தார்.`) : m ? c.say(`No, ${x.name} did not come ${c.when(p)}.`, `Illa, ${x.name} ${c.when(p)} varala.`, `இல்ல, ${x.name} ${c.when(p)} வரல.`) : c.say(`${x.name} is not marked ${c.when(p)}.`, `${x.name}-ku ${c.when(p)} attendance podala.`, `${x.name}-க்கு ${c.when(p)} வருகை போடல.`), mood: 'talk', acts }; }
+            if (p.k === 'day') { const m = marksOn(readAttendance(), p.from).get(x.id); return { head: m === 'present' ? c.say(en`Yes, ${x.name} came ${c.when(p)}.`, `Aama, ${x.name} ${c.when(p)} vandhaar.`, `ஆமா, ${x.name} ${c.when(p)} வந்தார்.`) : m === 'half' ? c.say(en`${x.name} came for half a day ${c.when(p)}.`, `${x.name} ${c.when(p)} arai naal vandhaar.`, `${x.name} ${c.when(p)} அரை நாள் வந்தார்.`) : m ? c.say(en`No, ${x.name} did not come ${c.when(p)}.`, `Illa, ${x.name} ${c.when(p)} varala.`, `இல்ல, ${x.name} ${c.when(p)} வரல.`) : c.say(en`${x.name} is not marked ${c.when(p)}.`, `${x.name}-ku ${c.when(p)} attendance podala.`, `${x.name}-க்கு ${c.when(p)} வருகை போடல.`), mood: 'talk', acts }; }
             const t = ledger(w, readAttendance(), [], { from: p.from, until: p.to < c.today ? p.to : c.today });
-            return { head: askedLeave(c.q) ? c.say(`${x.name} was on leave ${days(c, t.absent)} ${c.when(p)}`, `${x.name} ${c.when(p)} ${days(c, t.absent)} leave`, `${x.name} ${c.when(p)} ${days(c, t.absent)} லீவ்`) : c.say(`${x.name} worked ${days(c, t.days)} ${c.when(p)}`, `${x.name} ${c.when(p)} ${days(c, t.days)} vandhaar`, `${x.name} ${c.when(p)} ${days(c, t.days)} வந்தார்`), s: join(c.say(`came ${days(c, t.days)}`, `${days(c, t.days)} vandhaar`, `${days(c, t.days)} வந்தார்`), c.say(`leave ${days(c, t.absent)}`, `leave ${days(c, t.absent)}`, `லீவ் ${days(c, t.absent)}`)), note: c.say('Only the days that are marked.', 'Mark panna naal mattum.', 'மார்க் பண்ணின நாள் மட்டும்.'), mood: 'talk', acts };
+            return { head: askedLeave(c.q) ? c.say(en`${x.name} was on leave ${days(c, t.absent)} ${c.when(p)}`, `${x.name} ${c.when(p)} ${days(c, t.absent)} leave`, `${x.name} ${c.when(p)} ${days(c, t.absent)} லீவ்`) : c.say(en`${x.name} worked ${days(c, t.days)} ${c.when(p)}`, `${x.name} ${c.when(p)} ${days(c, t.days)} vandhaar`, `${x.name} ${c.when(p)} ${days(c, t.days)} வந்தார்`), s: join(c.say(en`came ${days(c, t.days)}`, `${days(c, t.days)} vandhaar`, `${days(c, t.days)} வந்தார்`), c.say(en`leave ${days(c, t.absent)}`, `leave ${days(c, t.absent)}`, `லீவ் ${days(c, t.absent)}`)), note: c.say('Only the days that are marked.', 'Mark panna naal mattum.', 'மார்க் பண்ணின நாள் மட்டும்.'), mood: 'talk', acts };
         }
         const l = ledger(w, readAttendance(), c.cash); const m = ledger(w, readAttendance(), c.cash, { from: `${c.today.slice(0, 7)}-01`, until: c.today });
-        return { head: l.balance > 0 ? c.say(`${x.name} has to get ${inr(l.balance)}`, `${x.name}-ku ${inr(l.balance)} kudukanum`, `${x.name}-க்கு ${inr(l.balance)} கொடுக்கணும்`) : l.balance < 0 ? c.say(`${x.name} took ${inr(-l.balance)} more as advance`, `${x.name} ${inr(-l.balance)} advance adhigama vaangirukaar`, `${x.name} ${inr(-l.balance)} அட்வான்ஸ் அதிகமா வாங்கிருக்கார்`) : c.say(`${x.name}: nothing to pay.`, `${x.name}-ku baaki illa.`, `${x.name}-க்கு பாக்கி இல்ல.`), s: join(staffType(w?.type).label, rigById(w?.rigId)?.name), rows: [{ art: 'booking', t: c.say('Worked this month', 'Intha maasam vela', 'இந்த மாசம் வேலை'), e: days(c, m.days) }, { art: 'hand-coins', t: c.say('Taken this month', 'Intha maasam vaanginadhu', 'இந்த மாசம் வாங்கினது'), e: inr(m.advances + m.paid) }], mood: 'talk', acts: [{ text: 'Open', go: () => openStaffPerson(c.app, x.id) }] };
+        return { head: l.balance > 0 ? c.say(en`${x.name} has to get ${inr(l.balance)}`, `${x.name}-ku ${inr(l.balance)} kudukanum`, `${x.name}-க்கு ${inr(l.balance)} கொடுக்கணும்`) : l.balance < 0 ? c.say(en`${x.name} took ${inr(-l.balance)} more as advance`, `${x.name} ${inr(-l.balance)} advance adhigama vaangirukaar`, `${x.name} ${inr(-l.balance)} அட்வான்ஸ் அதிகமா வாங்கிருக்கார்`) : c.say(en`${x.name}: nothing to pay.`, `${x.name}-ku baaki illa.`, `${x.name}-க்கு பாக்கி இல்ல.`), s: join(staffType(w?.type).label, rigById(w?.rigId)?.name), rows: [{ art: 'booking', t: c.say('Worked this month', 'Intha maasam vela', 'இந்த மாசம் வேலை'), e: days(c, m.days) }, { art: 'hand-coins', t: c.say('Taken this month', 'Intha maasam vaanginadhu', 'இந்த மாசம் வாங்கினது'), e: inr(m.advances + m.paid) }], mood: 'talk', acts: [{ text: 'Open', go: () => openStaffPerson(c.app, x.id) }] };
     },
     dealer(c, x) {
         const b = booksNow(c.app).find((k) => k.key === x.id); const tel = String(b?.phone || '').replace(/\s+/g, '');
-        if (c.u.ideas?.has('phone')) return { head: tel ? `${x.name}: ${b.phone}` : c.say(`${x.name} has no number here.`, `${x.name} number podala.`, `${x.name} நம்பர் போடல.`), s: x.place, mood: 'talk', acts: [...(tel ? [{ text: 'Call', href: `tel:${tel}` }] : []), { text: 'Open', go: () => openDealer(c.app, x.id) }] };
-        if ((c.u.ideas?.has('when') || c.u.ideas?.has('paid')) && b && dealerMoney()) { const l = dealerLedger(b, { today: c.today }).lines.filter((y) => y.kind === 'pay'); if (l.length) return { head: c.say(`${x.name} was last paid ${inr(-l[0].effect)} on ${shortDate(l[0].date)}`, `${x.name}-ku kadaisiya ${shortDate(l[0].date)}, ${inr(-l[0].effect)} kuduthadhu`, `${x.name}-க்கு கடைசியா ${shortDate(l[0].date)}, ${inr(-l[0].effect)} கொடுத்தது`), s: b.due > 0 ? c.say(`Still to pay: ${inr(b.due)}`, `Innum kudukanum: ${inr(b.due)}`, `இன்னும் கொடுக்கணும்: ${inr(b.due)}`) : '', rows: l.slice(0, TOP).map((y) => ({ art: 'store', t: shortDate(y.date), e: inr(-y.effect) })), mood: 'talk', acts: [{ text: 'Open', go: () => openDealer(c.app, x.id) }] }; }
-        return { head: b?.due > 0 && dealerMoney() ? c.say(`You have to pay ${x.name} ${inr(b.due)}`, `${x.name}-ku ${inr(b.due)} kudukanum`, `${x.name}-க்கு ${inr(b.due)} கொடுக்கணும்`) : c.say(`Nothing to pay ${x.name}.`, `${x.name}-ku baaki illa.`, `${x.name}-க்கு பாக்கி இல்ல.`), s: x.place, mood: 'talk', acts: [{ text: 'Open', go: () => openDealer(c.app, x.id) }] };
+        if (c.u.ideas?.has('phone')) return { head: tel ? `${x.name}: ${b.phone}` : c.say(en`${x.name} has no number here.`, `${x.name} number podala.`, `${x.name} நம்பர் போடல.`), s: x.place, mood: 'talk', acts: [...(tel ? [{ text: 'Call', href: `tel:${tel}` }] : []), { text: 'Open', go: () => openDealer(c.app, x.id) }] };
+        if ((c.u.ideas?.has('when') || c.u.ideas?.has('paid')) && b && dealerMoney()) { const l = dealerLedger(b, { today: c.today }).lines.filter((y) => y.kind === 'pay'); if (l.length) return { head: c.say(en`${x.name} was last paid ${inr(-l[0].effect)} on ${shortDate(l[0].date)}`, `${x.name}-ku kadaisiya ${shortDate(l[0].date)}, ${inr(-l[0].effect)} kuduthadhu`, `${x.name}-க்கு கடைசியா ${shortDate(l[0].date)}, ${inr(-l[0].effect)} கொடுத்தது`), s: b.due > 0 ? c.say(en`Still to pay: ${inr(b.due)}`, `Innum kudukanum: ${inr(b.due)}`, `இன்னும் கொடுக்கணும்: ${inr(b.due)}`) : '', rows: l.slice(0, TOP).map((y) => ({ art: 'store', t: shortDate(y.date), e: inr(-y.effect) })), mood: 'talk', acts: [{ text: 'Open', go: () => openDealer(c.app, x.id) }] }; }
+        return { head: b?.due > 0 && dealerMoney() ? c.say(en`You have to pay ${x.name} ${inr(b.due)}`, `${x.name}-ku ${inr(b.due)} kudukanum`, `${x.name}-க்கு ${inr(b.due)} கொடுக்கணும்`) : c.say(en`Nothing to pay ${x.name}.`, `${x.name}-ku baaki illa.`, `${x.name}-க்கு பாக்கி இல்ல.`), s: x.place, mood: 'talk', acts: [{ text: 'Open', go: () => openDealer(c.app, x.id) }] };
     },
     agent(c, x) {
         const l = agentLedger(getAgents().find((k) => k.id === x.id), c.app.history || []);
-        return { head: l.weOwe > 0 ? c.say(`${inr(l.weOwe)} commission to give ${x.name}`, `${x.name}-ku ${inr(l.weOwe)} commission kudukanum`, `${x.name}-க்கு ${inr(l.weOwe)} கமிஷன் கொடுக்கணும்`) : l.heOwes > 0 ? c.say(`${x.name} has to pay ${inr(l.heOwes)}`, `${x.name} ${inr(l.heOwes)} tharanum`, `${x.name} ${inr(l.heOwes)} தரணும்`) : c.say(`${x.name}: all settled.`, `${x.name} kanakku mudinjadhu.`, `${x.name} கணக்கு முடிஞ்சது.`), s: x.place, mood: 'talk', acts: [{ text: 'Open', go: () => c.app.openAgentAccount?.(x.id) }] };
+        return { head: l.weOwe > 0 ? c.say(en`${inr(l.weOwe)} commission to give ${x.name}`, `${x.name}-ku ${inr(l.weOwe)} commission kudukanum`, `${x.name}-க்கு ${inr(l.weOwe)} கமிஷன் கொடுக்கணும்`) : l.heOwes > 0 ? c.say(en`${x.name} has to pay ${inr(l.heOwes)}`, `${x.name} ${inr(l.heOwes)} tharanum`, `${x.name} ${inr(l.heOwes)} தரணும்`) : c.say(en`${x.name}: all settled.`, `${x.name} kanakku mudinjadhu.`, `${x.name} கணக்கு முடிஞ்சது.`), s: x.place, mood: 'talk', acts: [{ text: 'Open', go: () => c.app.openAgentAccount?.(x.id) }] };
     },
     cash(c, x) {
         const h = holders(c.cash, billsAndAdvances(c.app), null).find((k) => k.id === x.id);
-        return { head: c.say(`${x.name} has ${inr(h?.balance)} cash`, `${x.name} kitta ${inr(h?.balance)} cash irukku`, `${x.name} கிட்ட ${inr(h?.balance)} கேஷ் இருக்கு`), mood: 'money', acts: [{ text: 'Open', go: () => openCash(c.app, { who: x.id }) }] };
+        return { head: c.say(en`${x.name} has ${inr(h?.balance)} cash`, `${x.name} kitta ${inr(h?.balance)} cash irukku`, `${x.name} கிட்ட ${inr(h?.balance)} கேஷ் இருக்கு`), mood: 'money', acts: [{ text: 'Open', go: () => openCash(c.app, { who: x.id }) }] };
     }
 };
 /** Every name this person may ask about: { kind, id, name, place }. */
@@ -543,19 +544,19 @@ function papers(c) {
     const acts = c.app.openPapers ? [{ text: 'Papers', go: () => c.app.openPapers() }] : [];
     if (!all.length) return { head: c.say('No paper dates are entered yet.', 'Papers date innum podala.', 'பேப்பர் தேதி இன்னும் போடல.'), mood: 'calm', acts };
     const x = all[0];
-    return { head: soon.length ? c.say(`${soon.length} paper${soon.length === 1 ? '' : 's'} to renew`, `${soon.length} paper renew pannanum`, `${soon.length} பேப்பர் புதுப்பிக்கணும்`) : c.say(`Next is ${x.paper.label}, ${shortDate(x.paper.till)}`, `Adutha ${x.paper.label}, ${shortDate(x.paper.till)}`, `அடுத்தது ${x.paper.label}, ${shortDate(x.paper.till)}`), rows: all.slice(0, TOP).map((p) => ({ art: 'file-text', t: p.paper.label, s: rigById(p.rigId)?.name || '', e: shortDate(p.paper.till), tone: p.state === 'ok' ? '' : 'bad', go: () => c.app.openPapers?.({ rigId: p.rigId }) })), mood: soon.length ? 'alert' : 'happy', acts };
+    return { head: soon.length ? c.say(en`${soon.length} paper${soon.length === 1 ? '' : 's'} to renew`, `${soon.length} paper renew pannanum`, `${soon.length} பேப்பர் புதுப்பிக்கணும்`) : c.say(en`Next is ${x.paper.label}, ${shortDate(x.paper.till)}`, `Adutha ${x.paper.label}, ${shortDate(x.paper.till)}`, `அடுத்தது ${x.paper.label}, ${shortDate(x.paper.till)}`), rows: all.slice(0, TOP).map((p) => ({ art: 'file-text', t: p.paper.label, s: rigById(p.rigId)?.name || '', e: shortDate(p.paper.till), tone: p.state === 'ok' ? '' : 'bad', go: () => c.app.openPapers?.({ rigId: p.rigId }) })), mood: soon.length ? 'alert' : 'happy', acts };
 }
 function emi(c) {
     if (!isOwnerOrLocal()) return ownerOnly(c);
     const list = payParts(c.app).filter((x) => x.key.startsWith('emi-'));
     const total = list.reduce((t, x) => t + x.amount, 0);
-    return { head: total ? c.say(`EMI to pay: ${inr(total)}`, `EMI ${inr(total)} kattanum`, `EMI ${inr(total)} கட்டணும்`) : c.say('No EMI has to be paid now.', 'Ippo EMI edhuvum kattavendiyadhu illa.', 'இப்போ EMI எதுவும் கட்ட வேண்டியது இல்ல.'), rows: list.map((x) => ({ art: x.art, t: x.name, s: x.sub, e: inr(x.amount), go: x.open })), mood: total ? 'talk' : 'happy' };
+    return { head: total ? c.say(en`EMI to pay: ${inr(total)}`, `EMI ${inr(total)} kattanum`, `EMI ${inr(total)} கட்டணும்`) : c.say('No EMI has to be paid now.', 'Ippo EMI edhuvum kattavendiyadhu illa.', 'இப்போ EMI எதுவும் கட்ட வேண்டியது இல்ல.'), rows: list.map((x) => ({ art: x.art, t: x.name, s: x.sub, e: inr(x.amount), go: x.open })), mood: total ? 'talk' : 'happy' };
 }
 function panchang(c) {
     const day = c.u.period?.k === 'day' ? c.u.period.from : c.today;
     const f = dayFacts(day); const w = c.when(dayPeriod(day, c.today));
     const text = (v) => (Array.isArray(v) ? v.join(', ') : String(v || ''));
-    return { head: c.say(`Nalla Neram ${w}: ${text(f.nalla)}`, `${cap(w)} nalla neram: ${text(f.nalla)}`, `${w} நல்ல நேரம்: ${text(f.nalla)}`), rows: [{ art: 'clock', t: c.say('Rahu Kalam', 'Raagu kaalam', 'ராகு காலம்'), e: f.rahu, tone: 'bad' }, { art: 'clock', t: c.say('Yamagandam', 'Yamagandam', 'எமகண்டம்'), e: f.yama, tone: 'bad' }, f.keel ? { art: 'drill', t: c.say('Keel Nokku day', 'Keel nokku naal', 'கீழ் நோக்கு நாள்'), s: f.keel.text, tone: 'good' } : null].filter(Boolean), mood: 'talk', acts: c.app.openBookings ? [{ text: 'Calendar', go: () => c.app.openBookings({ view: 'cal' }) }] : [] };
+    return { head: c.say(en`Nalla Neram ${w}: ${text(f.nalla)}`, `${cap(w)} nalla neram: ${text(f.nalla)}`, `${w} நல்ல நேரம்: ${text(f.nalla)}`), rows: [{ art: 'clock', t: c.say('Rahu Kalam', 'Raagu kaalam', 'ராகு காலம்'), e: f.rahu, tone: 'bad' }, { art: 'clock', t: c.say('Yamagandam', 'Yamagandam', 'எமகண்டம்'), e: f.yama, tone: 'bad' }, f.keel ? { art: 'drill', t: c.say('Keel Nokku day', 'Keel nokku naal', 'கீழ் நோக்கு நாள்'), s: f.keel.text, tone: 'good' } : null].filter(Boolean), mood: 'talk', acts: c.app.openBookings ? [{ text: 'Calendar', go: () => c.app.openBookings({ view: 'cal' }) }] : [] };
 }
 function howto(c) {
     const t = matchTopics(c.q, 3);
@@ -568,7 +569,7 @@ function summary(c) {
     const g = gotIn(c.pre.length ? [...c.bills, ...c.pre] : c.bills, inside(p), c.rig?.id ?? null, c.defaultRig);
     const sp = seesAllSpending() && can('expenses') ? spentIn(c, p).total : null;
     const again = (w) => `${c.rig ? `${c.rig.name} ` : ''}${c.when(p)} ${w}`;
-    return { head: c.say(`${cap(c.when(p))}: ${bores(c, s.bores)}, ${nf(s.feet)} ft`, `${cap(c.when(p))} ${bores(c, s.bores)}, ${nf(s.feet)} adi`, `${c.when(p)} ${bores(c, s.bores)}, ${nf(s.feet)} அடி`), s: c.rig?.name, rows: [
+    return { head: c.say(en`${cap(c.when(p))}: ${bores(c, s.bores)}, ${nf(s.feet)} ft`, `${cap(c.when(p))} ${bores(c, s.bores)}, ${nf(s.feet)} adi`, `${c.when(p)} ${bores(c, s.bores)}, ${nf(s.feet)} அடி`), s: c.rig?.name, rows: [
         { art: 'receipt', t: c.say('Billed', 'Bill potadhu', 'பில் போட்டது'), e: inr(s.billed), ask: again(c.say('bores', 'bore', 'போர்')) }, { art: 'hand-coins', t: c.say('Got', 'Vandhadhu', 'வந்தது'), e: inr(g), tone: g ? 'good' : '', ask: again(c.say('collection', 'vasool', 'வசூல்')) },
         ...(sp === null ? [] : [{ art: 'wallet', t: c.say('Spent', 'Selavu', 'செலவு'), e: inr(sp), ask: again(c.say('expenses', 'selavu', 'செலவு')) }, { art: 'coins', t: c.say('Got minus spent', 'Selavu pona meedhi', 'செலவு போன மீதி'), e: inr(g - sp), tone: g - sp < 0 ? 'bad' : '' }])], mood: s.bores || g ? 'happy' : 'calm' };
 }
@@ -618,7 +619,7 @@ export function answer(app, u, q, today) {
     const a = (ANSWERS[u.id] || THINK[u.id])(c);
     const { tags, left } = partsOf(u, today);
     const plainTime = tags.length === 1 && u.period && ['day', 'month'].includes(u.period.k); // "today" is already in the answer
-    const skipped = left.length && !a.none ? c.say(`I did not use: ${left.join(', ')}.`, `Idha paakala: ${left.join(', ')}.`, `இதை பாக்கல: ${left.join(', ')}.`) : '';
+    const skipped = left.length && !a.none ? c.say(en`I did not use: ${left.join(', ')}.`, `Idha paakala: ${left.join(', ')}.`, `இதை பாக்கல: ${left.join(', ')}.`) : '';
     return { id: u.id, lang: c.lang, tags: plainTime || a.none ? [] : tags, skipped, ...a };
 }
 

@@ -93,10 +93,11 @@ html.kb-fit .tt-sheet.ask-sheet { height: calc(var(--kb-vh) + var(--kb-h) - 12px
 .is-hearing .ask-send::after { content: ''; position: absolute; inset: 0; border: 2px solid #15803d; border-radius: 50%; pointer-events: none; animation: askear 1.3s ease-out infinite; }
 .is-hearing .ask-box { border-color: #15803d; box-shadow: 0 0 0 3px #cdeed9; }
 @keyframes askear { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.5); } }
-.ask-voice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px 8px; }
+.ask-voice { display: grid; gap: 8px; padding: 0 14px 10px; }
 .ask-voice[hidden] { display: none; }
-.ask-voice p { flex: 1; min-width: 0; margin: 0; font: 600 15px/1.35 Inter, sans-serif; color: #12281f; }
-.ask-tongues { flex: none; display: flex; gap: 6px; } .ask-tongues .ask-chip { padding: 0 13px; }
+.ask-voice p { margin: 0; font: 600 15px/1.35 Inter, sans-serif; color: #12281f; }
+.ask-tongues { display: flex; gap: 8px; } .ask-tongues .ask-chip { padding: 0 14px; justify-content: center; }
+.ask-tongues.is-all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .ask-tongues.is-all .ask-chip { padding: 0 4px; }
 
 /* Chittu's own page and "Tell DrillRig" */
 .ask-lbl { margin: 4px 2px -4px; font: 700 15px/1.35 Inter, sans-serif; color: #334155; }

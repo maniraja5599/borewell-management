@@ -1,9 +1,15 @@
-// The big exam of Ask DrillRig: node scripts/ask-exam.mjs [how many = 10000] [--list]
+// The big exam of Ask DrillRig: node scripts/ask-exam.mjs [how many = 10000] [--list] [more | hi | kn | te | ml]
+// more = Hindi, Kannada, Telugu and Malayalam, in their own letters and in English letters; hi = only Hindi.
 // Builds questions from parts whose meaning is known (what, when, which rig, which village, how much) in English, Tanglish and
 // Tamil, with small words around them and typing mistakes, asks every one and compares ALL parts. Right = the question, the days,
 // the rig, the village and the limit are all right. Asked back = "Did you mean" (no harm). Wrong = something else was answered.
-import { understandAll } from '../src/features/ask/askMath.js';
+import { learn, understandAll } from '../src/features/ask/askMath.js';
+import { IDS_MORE, PACK_MORE } from '../src/features/ask/askModelMore.js';
 import { WHAT, know } from './ask-know.mjs';
+import { PARTS_MORE, WHAT_MORE } from './ask-know-more.mjs';
+
+const LANGS = process.argv.includes('more') ? Object.keys(WHAT_MORE) : Object.keys(WHAT_MORE).filter((l) => process.argv.includes(l));
+if (LANGS.length) learn(IDS_MORE, PACK_MORE, true);
 
 const N = Number(process.argv[2]) || 10000;
 let seed = 20261229; const roll = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -27,23 +33,24 @@ const slip = (q) => { const w = q.split(' '); const at = w.map((x, i) => [x, i])
 
 const seen = new Set(); const score = { right: 0, back: 0, told: 0, wrong: 0 }; const by = {}; const bad = []; const backs = [];
 for (let tries = 0; seen.size < N && tries < N * 30; tries++) {
-    const [id, en, tl, ta, may, must] = pick(WHAT); const L = pick([0, 1, 1, 2]);
-    const want = { id, from: '', to: '', rig: '', place: '', limit: {} }; const bits = [pick([en, tl, ta][L])]; const say = (x) => { if (L && roll() < 0.6) bits.unshift(x); else bits.push(x); };
-    if (may.includes('t') && (must || roll() < 0.4)) { const list = must === 'T' ? TIME.filter(([, d]) => !(d.from === d.to) && d.from !== '2026-12-28' && d.from !== '2026-12-05' && d.from !== '2026-12-21' && d.from !== '2026-12-20') : TIME; const [w, d] = pick(list); say(w[L]); Object.assign(want, d); }
-    if (may.includes('r') && roll() < 0.35) { const [w, r] = pick(RIG); say(w[L]); want.rig = r; } else if (may.includes('p') && (must === 'p' || roll() < 0.35)) { const v = pick(VILLAGE); say(v[L]); want.place = v[3]; }
-    if (may.includes('a') && roll() < 0.35) { const l = pick(LIMIT); say(l[L]); want.limit = l[3]; }
-    let q = [pick(BEFORE[L]), ...bits, pick(AFTER[L])].filter(Boolean).join(' '); const typo = roll() < 0.15; if (typo) q = slip(q);
+    const lang = LANGS.length ? pick(LANGS) : ''; const M = PARTS_MORE[lang]; const eng = M ? pick([0, 1]) : 0; // English letters
+    const [id, en, tl, ta, may, must] = M ? ((x) => [x[0], x[1], x[2], [], x[3], x[4]])(pick(WHAT_MORE[lang])) : pick(WHAT); const L = M ? eng : pick([0, 1, 1, 2]);
+    const want = { id, from: '', to: '', rig: '', place: '', limit: {} }; const bits = [pick([en, tl, ta][L])]; const say = (x) => { if ((M || L) && roll() < (M ? 0.85 : 0.6)) bits.unshift(x); else bits.push(x); };
+    if (may.includes('t') && (must || roll() < 0.4)) { const list = must === 'T' ? TIME.filter(([, d]) => !(d.from === d.to) && d.from !== '2026-12-28' && d.from !== '2026-12-05' && d.from !== '2026-12-21' && d.from !== '2026-12-20') : TIME; const [w, d] = pick(list); say(M ? pick(M.time[TIME.findIndex((x) => x[1] === d)][L]) : w[L]); Object.assign(want, d); }
+    if (may.includes('r') && roll() < 0.35) { const n = Math.floor(roll() * RIG.length); const [w, r] = RIG[n]; say(M ? pick(M.rig[n][L]) : w[L]); want.rig = r; } else if (may.includes('p') && (must === 'p' || roll() < 0.35)) { const n = Math.floor(roll() * VILLAGE.length); const v = VILLAGE[n]; say(M ? pick(M.village[n][L]) : v[L]); want.place = v[3]; }
+    if (may.includes('a') && roll() < 0.35) { const n = Math.floor(roll() * LIMIT.length); const l = LIMIT[n]; say(M ? pick(M.limit[n][L]) : l[L]); want.limit = l[3]; }
+    let q = [pick(M ? M.before[L] : BEFORE[L]), ...bits, pick(M ? M.after[L] : AFTER[L])].filter(Boolean).join(' '); const typo = roll() < 0.15; if (typo) q = slip(q);
     if (seen.has(q)) continue; seen.add(q);
     const us = understandAll(q, know); const u = us[0]; const miss = [];
     if (us.length > 1) miss.push(`${us.length} questions`);
     if (u.sure && u.id !== id) miss.push(`${id}→${u.id}`);
-    if (want.from && u.period?.from !== want.from) miss.push(`from ${u.period?.from}`); if (want.to && u.period?.to !== want.to) miss.push(`to ${u.period?.to}`); if (!want.from && u.period && !['compare', 'enough', 'why', 'booking'].includes(id)) miss.push(`a time nobody said ${u.period.from}`);
+    if (want.from && u.period?.from !== want.from) miss.push(`from ${u.period?.from}`); if (want.to && u.period?.to !== want.to) miss.push(`to ${u.period?.to}`); if (!want.from && u.period && !['compare', 'enough', 'why', 'booking', ...(M ? ['todo', 'panchang', 'summary'] : [])].includes(id)) miss.push(`a time nobody said ${u.period.from}`);
     if ((u.rig?.id || '') !== want.rig) miss.push(`rig ${u.rig?.id}`); if ((u.places[0]?.name || '') !== want.place) miss.push(`place ${u.places[0]?.name}`); if (u.people.length) miss.push(`person ${u.people[0].name}`);
     if (JSON.stringify(u.limit) !== JSON.stringify(want.limit)) miss.push(`limit ${JSON.stringify(u.limit)}`);
-    const r = !u.sure ? 'back' : miss.length ? (u.rest ? 'told' : 'wrong') : 'right'; score[r]++; const b = (by[id] ||= { right: 0, back: 0, told: 0, wrong: 0 }); b[r]++;
-    if (r === 'wrong') bad.push(`${q}  [${miss.join(', ')}${typo ? ', typo' : ''}]`); if (r === 'back') backs.push(`${id}: ${q}  [${u.maybe}]${typo ? ' typo' : ''}`);
+    const r = !u.sure ? 'back' : miss.length ? (u.rest ? 'told' : 'wrong') : 'right'; score[r]++; const b = (by[M ? `${lang} ${id}` : id] ||= { right: 0, back: 0, told: 0, wrong: 0 }); b[r]++;
+    if (r === 'wrong') bad.push(`${lang ? `${lang} ` : ''}${q}  [${miss.join(', ')}${typo ? ', typo' : ''}]`); if (r === 'back') backs.push(`${lang ? `${lang} ` : ''}${id}: ${q}  [${u.maybe}]${typo ? ' typo' : ''}`);
 }
 const n = seen.size; const pc = (x) => `${(x / n * 100).toFixed(2)}%`;
 console.log(`${n} questions: right ${score.right} (${pc(score.right)}), asked back ${score.back} (${pc(score.back)}), a word not used and said so ${score.told} (${pc(score.told)}), wrong ${score.wrong} (${pc(score.wrong)})`);
-if (process.argv.includes('--list')) { console.log(Object.entries(by).map(([k, v]) => `${k} ${v.right}/${v.back}/${v.wrong}`).join('  ')); const some = (l, k) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / k)) === 0).slice(0, k).join('\n'); console.log(`--- wrong\n${some(bad, 45)}\n--- asked back\n${some(backs, 40)}`); }
+if (process.argv.includes('--list')) { console.log(Object.entries(by).map(([k, v]) => `${k} ${v.right}/${v.back}/${v.wrong}`).join('  ')); const some = (l, k) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / k)) === 0).slice(0, k).join('\n'); console.log(`--- wrong\n${some(bad, LANGS.length ? 90 : 45)}\n--- asked back\n${some(backs, 40)}`); }
 if (score.wrong / n > 0.01) process.exitCode = 1;

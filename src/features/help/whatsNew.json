@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.149.0",
+        "date": "2026-12-30",
+        "headline": "Chittu knows six languages",
+        "items": [
+            {
+                "icon": "message-circle",
+                "title": "Ask in your language",
+                "text": "English, Tamil, Hindi, Kannada, Telugu or Malayalam, in your own letters or in English letters. Chittu answers in the same language. By voice too: tap the microphone and pick the language. An iPhone hears only English and Hindi now."
+            },
+            {
+                "icon": "users",
+                "title": "Your staff too",
+                "text": "On their My work page your staff can ask about their own days, salary and advance in these languages."
+            }
+        ]
+    },
+    {
         "version": "2.148.0",
         "date": "2026-12-30",
         "headline": "Speak to Chittu",

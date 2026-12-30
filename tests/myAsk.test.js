@@ -1,6 +1,7 @@
 // Chittu on a staff person's own page: what is understood, and that every number is right (src/features/mywork/myAsk.js).
-import { describe, expect, it } from 'vitest';
-import { askMine, notMarked, offersMine } from '../src/features/mywork/myAsk.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { askMine, learnMine, notMarked, offersMine } from '../src/features/mywork/myAsk.js';
+import { IDS_MY, PACK_MY } from '../src/features/mywork/myModel.js';
 
 const T = '2026-12-29';
 const day = (n) => { const d = new Date(`${T}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -219,8 +220,7 @@ Kumar evlo vanginan
 anbu balance
 ravi attendance
 xyz salary
-kumar joined
-मेरी सैलरी कितनी है`,
+kumar joined`,
 };
 describe('what is asked', () => {
     for (const [id, list] of Object.entries(ASKED)) it(id || 'asks back', () => { for (const q of list.split('\n')) expect([q, askMine(base(), q, T).u.id]).toEqual([q, id]); });
@@ -253,4 +253,18 @@ describe('never wrong', () => {
     it('no signal is said on every answer', () => { for (const q of ['salary balance', 'days worked', 'leave']) expect(say(q, base(), { staleDay: 'yesterday' }).note).toMatch(/No signal. This is from yesterday/); });
     it('a family phone hears the name and cannot send', () => { const o = { family: true }; expect(say('salary balance', base(), o).head).toMatch(/^Ramu still gets/); expect(say('my salary is wrong', base(), o)).toMatchObject({ act: '' }); expect(say('days', base(), o).head).not.toMatch(/you/i); });
     it('paid by the month', () => { const d = base({ worker: { ...base().worker, wages: [{ from: day(-70), perMonth: 31000 }] } }); expect(say('oru naal sambalam', d).head).toContain('31,000'); expect(say('oru naal sambalam', d).note).toContain('1,000'); });
+});
+
+/* Hindi, Kannada, Telugu, Malayalam (owner, 30 Dec 2026): in their own letters and in English letters. */
+const MORE = {
+    hi: { balance: ['मेरा कितना बाकी है', 'mujhe kitna milega'], salary: ['इस महीने की मेरी सैलरी', 'mera is mahine ka salary kitna hai'], days: ['इस महीने मैंने कितने दिन काम किया', 'maine kitne din kaam kiya'], given: ['मैंने कितना एडवांस लिया', 'maine kitna advance liya'], leave: ['मेरी कितनी छुट्टी हुई', 'meri kitni chutti hui'], lastmoney: ['मुझे पिछली बार पैसा कब मिला', 'mujhe last paisa kab mila'], unmarked: ['किस दिन की हाजिरी नहीं लगी', 'kis din ki hajiri mark nahi hai'], rate: ['मेरी एक दिन की मजदूरी कितनी है', 'meri ek din ki salary kitni hai'], day: ['कल मैं काम पर आया था क्या', 'kal ki meri hajiri lagi kya'], compare: ['पिछले महीने से इस महीने कितना ज्यादा', 'is mahine aur pichle mahine ka fark'], joined: ['मैं कब से काम कर रहा हूं', 'maine kab join kiya'], wrong: ['मेरी हाजिरी गलत है', 'meri salary galat hai'], shop: ['आज का मुनाफा कितना है', 'diesel kitna bacha hai'], '': ['कुमार की सैलरी कितनी है'] },
+    kn: { balance: ['ನನಗೆ ಎಷ್ಟು ಸಂಬಳ ಬಾಕಿ ಇದೆ', 'nanage eshtu baki ide'], salary: ['ಈ ತಿಂಗಳು ನನ್ನ ಸಂಬಳ ಎಷ್ಟು', 'ee tingalu nanna sambala eshtu'], days: ['ಈ ತಿಂಗಳು ಎಷ್ಟು ದಿನ ಕೆಲಸ ಮಾಡಿದ್ದೀನಿ', 'naanu eshtu dina kelasa madidini'], given: ['ನಾನು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದೀನಿ', 'eshtu advance tagondidini'], leave: ['ಎಷ್ಟು ರಜೆ ತಗೊಂಡಿದ್ದೀನಿ', 'nanna raje eshtu'], lastmoney: ['ಕೊನೆಯ ಸಲ ದುಡ್ಡು ಯಾವಾಗ ಕೊಟ್ಟರು', 'last advance yavaga tagonde'], unmarked: ['ಯಾವ ದಿನ ಮಾರ್ಕ್ ಆಗಿಲ್ಲ', 'yava dina mark agilla'], rate: ['ನನ್ನ ಒಂದು ದಿನದ ಸಂಬಳ ಎಷ್ಟು', 'ondu dinada sambala eshtu'], day: ['ನಿನ್ನೆ ನಾನು ಕೆಲಸಕ್ಕೆ ಬಂದಿದ್ದೆನಾ', 'ninne nanna hajari ide'], compare: ['ಹೋದ ತಿಂಗಳಿಗಿಂತ ಈ ತಿಂಗಳು ಜಾಸ್ತಿನಾ', 'hoda tingalu ee tingalu vyatyasa'], joined: ['ನಾನು ಯಾವಾಗ ಕೆಲಸಕ್ಕೆ ಸೇರಿದೆ', 'naanu yavaga seridde'], wrong: ['ನನ್ನ ಸಂಬಳ ತಪ್ಪಾಗಿದೆ', 'nanna hajari tappagide'], shop: ['ಇವತ್ತಿನ ಲಾಭ ಎಷ್ಟು', 'diesel eshtu ide'], '': ['ಕುಮಾರ್ ಸಂಬಳ ಎಷ್ಟು'] },
+    te: { balance: ['నాకు ఇంకా ఎంత జీతం రావాలి', 'naku entha baki undi'], salary: ['ఈ నెల నా జీతం ఎంత', 'ee nela na jeetham entha'], days: ['ఈ నెల ఎన్ని రోజులు పని చేశాను', 'nenu enni rojulu pani chesanu'], given: ['నేను ఎంత అడ్వాన్స్ తీసుకున్నాను', 'entha advance teesukunnanu'], leave: ['ఎన్ని సెలవులు తీసుకున్నాను', 'na leaves enni'], lastmoney: ['చివరిసారి డబ్బు ఎప్పుడు ఇచ్చారు', 'last advance eppudu teesukunnanu'], unmarked: ['ఏ రోజు మార్క్ కాలేదు', 'ye roju mark kaledu'], rate: ['నా ఒక రోజు జీతం ఎంత', 'na roju kooli entha'], day: ['నిన్న నేను పనికి వచ్చానా', 'ninna na hajaru padinda'], compare: ['పోయిన నెల కంటే ఈ నెల ఎక్కువా', 'poyina nela ee nela teda'], joined: ['నేను ఎప్పుడు చేరాను', 'nenu eppudu join ayyanu'], wrong: ['నా జీతం తప్పుగా ఉంది', 'na hajaru tappu undi'], shop: ['ఈ రోజు లాభం ఎంత', 'diesel entha undi'], '': ['కుమార్ జీతం ఎంత'] },
+    ml: { balance: ['എനിക്ക് എത്ര ശമ്പളം ബാക്കി ഉണ്ട്', 'enikku ethra baki undu'], salary: ['ഈ മാസം എന്റെ ശമ്പളം എത്ര', 'ee masam ente shambalam ethra'], days: ['ഈ മാസം ഞാൻ എത്ര ദിവസം പണി ചെയ്തു', 'njan ethra divasam pani cheythu'], given: ['ഞാൻ എത്ര അഡ്വാൻസ് വാങ്ങി', 'njan ethra advance vangi'], leave: ['ഞാൻ എത്ര ലീവ് എടുത്തു', 'ente leave ethra'], lastmoney: ['അവസാനം പൈസ കിട്ടിയത് എപ്പോൾ', 'last advance eppo vangi'], unmarked: ['ഏത് ദിവസം മാർക്ക് ചെയ്തിട്ടില്ല', 'ethu divasam mark cheythittilla'], rate: ['എന്റെ ഒരു ദിവസത്തെ കൂലി എത്ര', 'oru divasathe kooli ethra'], day: ['ഇന്നലെ ഞാൻ പണിക്ക് വന്നോ', 'innale ente hajar undo'], compare: ['കഴിഞ്ഞ മാസത്തേക്കാൾ ഈ മാസം കൂടുതലാണോ', 'kazhinja masavum ee masavum vyathyasam'], joined: ['ഞാൻ എപ്പോഴാണ് ജോലിക്ക് ചേർന്നത്', 'njan eppo join cheythu'], wrong: ['എന്റെ ശമ്പളം തെറ്റാണ്', 'ente hajar thettanu'], shop: ['ഇന്നത്തെ ലാഭം എത്ര', 'diesel ethra undu'], '': ['കുമാറിന്റെ ശമ്പളം എത്ര'] }
+};
+describe('Hindi, Kannada, Telugu and Malayalam', () => {
+    beforeAll(() => learnMine(IDS_MY, PACK_MY));
+    for (const [lang, list] of Object.entries(MORE)) it(lang, () => { for (const [id, qs] of Object.entries(list)) for (const q of qs) { const { u } = askMine(base(), q, T, { last: { lang } }); expect([q, u.lang, u.id]).toEqual([q, lang, id]); } });
+    it('the numbers are the same as in English', () => { for (const [q, en1] of [['मेरा कितना बाकी है', 'my salary balance'], ['ನಾನು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದೀನಿ', 'how much advance did I take'], ['ఈ నెల నా జీతం ఎంత', 'my salary this month'], ['ഈ മാസം ഞാൻ എത്ര ദിവസം പണി ചെയ്തു', 'how many days did I work this month']]) { const n = (t) => t.match(/[\d,½]+/g); expect([q, n(say(q).head)]).toEqual([q, n(say(en1).head)]); } });
+    it('without its trained part it still answers the plain ones', () => { learnMine([], ''); for (const [lang, q] of [['hi', 'मेरा कितना बाकी है'], ['kn', 'ನನಗೆ ಎಷ್ಟು ಸಂಬಳ ಬಾಕಿ ಇದೆ'], ['te', 'నాకు ఇంకా ఎంత జీతం రావాలి'], ['ml', 'എനിക്ക് എത്ര ശമ്പളം ബാക്കി ഉണ്ട്']]) expect([q, askMine(base(), q, T, { last: { lang } }).u.id]).toEqual([q, 'balance']); learnMine(IDS_MY, PACK_MY); });
 });

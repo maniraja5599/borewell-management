@@ -5,18 +5,50 @@
 //   4. how it is asked turns the question: "why", "against last month", "per foot", "enough?", "above 50,000", "only UPI"
 //   5. A second opinion, trained with more than a thousand real ways of asking (askModel.js, scripts/ask-train.mjs), looks at the
 //      same words. Both agree = the answer. They do not = it asks. So a wrong answer is rarer than with either alone.
+//   7. Hindi, Kannada, Telugu and Malayalam (askLangs.js) go the same way with their own words and their own second opinion
+//      (askModelMore.js); a sentence in English, Tanglish or Tamil never sees them.
 //   6. understandAll: "diesel and pipes left" is two questions, "Murugan and Ravi" two people
 // It never guesses a number: a question it is not sure of is asked back.
 import { SMALL, TANGLISH, WORDS } from './askWords.js';
 import { timesIn } from './askTime.js';
 import { IDS, PACK } from './askModel.js';
+import { MORE as LANGS, SAY_MORE } from './askLangs.js';
 export { dayName, dayPeriod, monthPeriod, plusDays, plusMonths } from './askTime.js';
 
 // ------------------------------------------------------------------ how a word sounds
 const TA = { க: 'k', ங: 'n', ச: 's', ஞ: 'n', ட: 't', ண: 'n', த: 't', ந: 'n', ப: 'p', ம: 'm', ய: 'y', ர: 'r', ல: 'l', வ: 'v', ழ: 'l', ள: 'l', ற: 'r', ன: 'n', ஜ: 's', ஷ: 's', ஸ: 's', ஹ: 'h', ஶ: 's', ஃ: 'f' }; // ஃ = ஃப, the f of "ப்ராஃபிட்"
 const TA_SIGN = { 'ா': 'a', 'ி': 'i', 'ீ': 'i', 'ு': 'u', 'ூ': 'u', 'ெ': 'e', 'ே': 'e', 'ை': 'ai', 'ொ': 'o', 'ோ': 'o', 'ௌ': 'au' };
 const TA_VOWEL = { அ: 'a', ஆ: 'a', இ: 'i', ஈ: 'i', உ: 'u', ஊ: 'u', எ: 'e', ஏ: 'e', ஐ: 'ai', ஒ: 'o', ஓ: 'o', ஔ: 'au', ஃ: '' };
+// Hindi, Kannada, Telugu and Malayalam letters stand in the same order: one list by the place in their block.
+const CONS = 'k kh g gh n ch ch j jh n t th d dh n t th d dh n n p ph b bh m y r r l l zh v sh sh s h'.split(' '); // from 0x15
+const VOWEL = { 5: 'a', 6: 'a', 7: 'i', 8: 'i', 9: 'u', 10: 'u', 11: 'ri', 13: 'e', 14: 'e', 15: 'e', 16: 'ai', 17: 'o', 18: 'o', 19: 'o', 20: 'au', 114: 'e' };
+const SIGN = { 62: 'a', 63: 'i', 64: 'i', 65: 'u', 66: 'u', 67: 'ri', 69: 'e', 70: 'e', 71: 'e', 72: 'ai', 73: 'o', 74: 'o', 75: 'o', 76: 'au', 87: 'au' };
+const EXTRA = { 9: { 88: 'k', 89: 'kh', 90: 'g', 91: 'j', 92: 'd', 93: 'dh', 94: 'f', 95: 'y' }, 12: { 88: 's', 89: 'j', 90: 'r', 94: 'f' } }; // 0x09.. Hindi, 0x0C.. Telugu and Kannada
+const CHILLU = { 122: 'n', 123: 'n', 124: 'r', 125: 'l', 126: 'l', 127: 'k', 78: 'r' }; // Malayalam letters without a vowel
+const INDIC = /[\u0900-\u097f\u0c00-\u0d7f]/;
+function indic(word) {
+    const w = String(word).normalize('NFC').replace(/റ്റ/g, 'ട്ട').replace(/(?:ന്|ൻ്?)റ/g, 'ന്ട'); const segs = []; let hindi = false; let malayalam = false;
+    const put = (c, v, own = false) => segs.push({ c, v, own }); // own: the "a" that is not written
+    for (const ch of w) {
+        const code = ch.codePointAt(0); const at = code & 0x7f; const block = code >> 7; const last = segs[segs.length - 1];
+        if (!INDIC.test(ch)) { put(ch, ''); continue; }
+        hindi ||= block === 0x12; malayalam ||= block === 0x1a;
+        const c = (malayalam && CHILLU[at]) || (at >= 21 && at <= 57 ? CONS[at - 21] : EXTRA[code >> 8]?.[at]);
+        if (malayalam && CHILLU[at]) put(c, ''); else if (c) put(c, 'a', true); else if (VOWEL[at]) put('', VOWEL[at]);
+        else if (SIGN[at] && last) Object.assign(last, { v: SIGN[at], own: false }); else if (at === 77 && last) Object.assign(last, { v: '', own: false, cut: true });
+        else if (at === 1 || at === 2) put('~', ''); else if (at >= 102 && at <= 111) put(String(at - 102), '');
+    }
+    segs.forEach((s, i) => { if (s.c === '~') s.c = /^(p|ph|b|bh|m)$/.test(segs[i + 1]?.c || '') || (!segs[i + 1] && !hindi) ? 'm' : 'n'; });
+    const end = segs[segs.length - 1];
+    if (malayalam && end?.cut) end.v = 'u'; // ഇന്ന് = innu
+    if (hindi && segs.length > 1) { // कितना is said kitna: an "a" that is not written falls away at the end and between two vowels
+        if (end.own) end.v = '';
+        for (let i = segs.length - 2; i > 0; i--) if (segs[i].own && segs[i - 1].v && segs[i + 1].c && segs[i + 1].v) segs[i].v = '';
+    }
+    return segs.map((s) => s.c + s.v).join('');
+}
 function latin(word) {
+    if (INDIC.test(word)) return indic(word);
     const w = String(word).normalize('NFC').replace(/ற்ற/g, 'த்த').replace(/ட்ச|க்ஷ/g, 'க்ஸ').replace(/ஃப/g, 'ஃ');
     let out = '';
     for (let i = 0; i < w.length; i++) {
@@ -29,7 +61,7 @@ function latin(word) {
     return out;
 }
 /** Words that would sound like another one ("food" and "foot", "kaami" = show and "kammi" = less). */
-const SAY = new Map(Object.entries({ food: 'fud', rent: 'rennt', rents: 'rennt', kaami: 'katu', kami: 'katu', kaaminga: 'katu', kaminga: 'katu', காமி: 'katu', காமிங்க: 'katu', காட்டு: 'katu', bata: 'patta', tea: 'teea', nalla: 'nalxa', nallaa: 'nalxa', நல்ல: 'nalxa', நல்லா: 'nalxa', yenda: 'yen', ஏன்டா: 'yen', but: 'but', our: 'ourr', net: 'nett', boss: 'bosss', varatha: 'varala', varaatha: 'varala', varadha: 'varala', varaadha: 'varala', வராத: 'varala', selvu: 'selav', selvau: 'selav', seavu: 'selav', sun: 'sunn', sat: 'satt', bank: 'bankk' }));
+const SAY = new Map(Object.entries({ food: 'fud', rent: 'rennt', rents: 'rennt', kaami: 'katu', kami: 'katu', kaaminga: 'katu', kaminga: 'katu', காமி: 'katu', காமிங்க: 'katu', காட்டு: 'katu', bata: 'patta', tea: 'teea', nalla: 'nalxa', nallaa: 'nalxa', நல்ல: 'nalxa', நல்லா: 'nalxa', yenda: 'yen', ஏன்டா: 'yen', but: 'but', our: 'ourr', net: 'nett', boss: 'bosss', varatha: 'varala', varaatha: 'varala', varadha: 'varala', varaadha: 'varala', வராத: 'varala', selvu: 'selav', selvau: 'selav', seavu: 'selav', sun: 'sunn', sat: 'satt', bank: 'bankk', ...Object.fromEntries(Object.entries(SAY_MORE).map(([w, s]) => [w.normalize('NFC'), s])) }));
 /** One word as it sounds. The same for Tamil and English letters; long and short, hard and soft letters are one. */
 export function sound(word) {
     const own = SAY.get(String(word || '').toLowerCase().normalize('NFC'));
@@ -43,23 +75,54 @@ export function sound(word) {
     return s.length > 3 ? s.replace(/u$/, '') : s;
 }
 
-export const SCRIPTS = [['ta', /[஀-௿]/], ['other', /[ऀ-௿ఀ-ൿ؀-ۿ]/]];
+export const SCRIPTS = [['ta', /[஀-௿]/], ...Object.entries(LANGS).map(([k, m]) => [k, m.script]), ['other', /[ঀ-௿؀-ۿ]/]];
 const tanglish = new Set(TANGLISH.split(/\s+/));
-/** 'en', 'tl' (Tamil in English letters), 'ta', or 'other' for a script it does not read yet. */
-export function langOf(text) {
+const MARKS = Object.entries(LANGS).map(([k, m]) => { const all = new Set(m.marks.split(/\s+/)); const weak = new Set(m.weak.split(/\s+/)); return [k, (w) => (weak.has(w) ? 0.6 : all.has(w) || m.stem.test(w) ? 1 : 0), new Set(m.shared.split(/\s+/))]; });
+/** 'en', 'tl' (Tamil in English letters), 'ta', 'hi', 'kn', 'te', 'ml' (their own letters or English letters), or 'other' for a script it does not read yet. */
+export function langOf(text, used = '') { // used: the language this person asked in before; it wins when a sentence fits two
     const t = String(text || '').toLowerCase();
     for (const [k, re] of SCRIPTS) if (re.test(t)) return k;
-    return t.split(/[^a-z]+/).some((w) => tanglish.has(w)) ? 'tl' : 'en';
+    const words = t.split(/[^a-z]+/); const ours = words.filter((w) => tanglish.has(w));
+    let best = ''; let most = 0; let tl = ours.length;
+    for (const [k, points, shared] of MARKS) {
+        let n = words.reduce((sum, w) => sum + points(w), 0); if (k === 'te' && used !== 'ml' && /\benth?a(\s+(v?undi|ayy?in|vach|avut|avt|padu|ivva|katta|raa?va|migil|mandi)|\s*\??\s*$)/.test(t)) n++; // "diesel entha" is Telugu, "entha rig" Tamil
+        if (n && k === used) n++;
+        if (n > most) { best = k; most = n; tl = ours.reduce((sum, w) => sum + (shared.has(w) ? 0 : points(w) ? 1 : 1.5), 0); } // "adi" is a foot in both, "romba" only Tamil
+    }
+    return most >= 1 && most > tl ? best : ours.length ? 'tl' : 'en';
 }
 const MULT = [[/^(k|thousands?|aayira|aayira\S*|ayira\S*|ஆயிர\S*)$/i, 1e3], [/^(lakhs?|lacs?|laks?h?|latcha\S*|latcham|லட்ச\S*|இலட்ச\S*)$/i, 1e5]];
 // A depth said in words, the way a phone writes a voice: "அறுநூறு அடி", "ஆயிரத்து இருநூறு அடி" (only before feet: "ஆயிரம் பேர்" stays).
 const HUNDRED = [['தொள்ளாயிரம்', 900], ['எண்ணூறு', 800], ['எழுநூறு', 700], ['அறுநூறு', 600], ['ஆறுநூறு', 600], ['ஐநூறு', 500], ['ஐந்நூறு', 500], ['ஐஞ்ஞூறு', 500], ['நானூறு', 400], ['நாநூறு', 400], ['முந்நூறு', 300], ['முன்னூறு', 300], ['இருநூறு', 200], ['இரநூறு', 200], ['நூறு', 100]];
 const SAID = new RegExp(`(^|\\s)(?:(ஆயிரம்)|(ஆயிரத்து)?\\s*(${HUNDRED.map(([w]) => w).join('|')}))(?=\\s*(?:அடி|feet|ft|பீட்|ஃபீட்))`, 'gu');
 const saidFeet = (text) => text.replace(SAID, (all, gap, just, over, h) => `${gap}${just ? 1000 : (over ? 1000 : 0) + HUNDRED.find(([w]) => w === h)[1]}`);
+/** "पचास हजार", "सात सौ फुट", "ఏడు వందల అడుగులు", "ഇരുനൂറ് അടി": a number said in words, before a thousand, a lakh or feet. */
+const bigOf = (w) => { const s = sound(w); return D.big.get(s) || (/^laks/.test(s) ? 1e5 : /^(savir|ayir)/.test(s) ? 1e3 : 0); };
+function saidMore(text) {
+    if (!D.big) return text;
+    const w = text.replace(/([\u0d23\u0d28\u0d30\u0d32\u0d33])\u0d4d\u200d/g, (all, c) => ({ ണ: 'ൺ', ന: 'ൻ', ര: 'ർ', ല: 'ൽ', ള: 'ൾ' }[c])).replace(/[०-९౦-౯೦-೯൦-൯]/g, (c) => String((c.codePointAt(0) & 0x7f) - 102)).split(/\s+/).filter(Boolean);
+    const s = w.map((x) => sound(x)); const feet = (i) => D.feet.has(s[i]); const out = [];
+    for (let i = 0; i < w.length; i++) {
+        let v = 0; let j = i;
+        for (;;) {
+            const n = /^\d+$/.test(w[j] || '') ? Number(w[j]) : D.count[s[j]] || D.tens.get(s[j]) || 0; const next = w[j + 1] ? bigOf(w[j + 1]) : 0;
+            if (n && next) { v += n * next; j += 2; } else if (n && n < 10 && D.hundred.has(s[j + 1])) { v += n * 100; j += 2; } else if (D.said.has(s[j]) && (j > i || feet(j + 1) || (w[j + 1] && D.tens.get(s[j + 1]) && feet(j + 2)))) { v += D.said.get(s[j]); j++; }
+            else if (w[j] && bigOf(w[j]) && !v && (feet(j + 1) || D.said.has(s[j + 1]) || D.hundred.has(s[j + 2]))) { v += bigOf(w[j]); j++; } else if (D.hundred.has(s[j]) && !v && feet(j + 1)) { v += 100; j++; } else if (v && v % 100 === 0 && D.tens.get(s[j])) { v += D.tens.get(s[j]); j++; } else break;
+        }
+        if (v) { out.push(String(v)); i = j - 1; } else out.push(D.split ? w[i].replace(D.split, ' $1') : w[i]);
+    }
+    return out.join(' ');
+}
 /** "50k", "1.5 lakh", "2 aayiram" become the number; "1-15 dec" and "25-12-2026" are written the way the days are read. */
-const plain = (text) => saidFeet(String(text || '').normalize('NFC')).replace(/(\d),(?=\d{2,3}\b)/g, '$1')
-    .replace(/(\d+(?:\.\d+)?)\s*([\p{L}\p{M}]+)/gu, (all, n, w) => { const m = MULT.find(([re]) => re.test(w)); return m ? `${Math.round(Number(n) * m[1])} ` : all; })
+const plain = (text) => saidMore(saidFeet(String(text || '').normalize('NFC'))).replace(/(\d),(?=\d{2,3}\b)/g, '$1')
+    .replace(/(\d+(?:\.\d+)?)\s*([\p{L}\p{M}]+)/gu, (all, n, w) => { const m = MULT.find(([re]) => re.test(w))?.[1] || (D.big ? bigOf(w) : 0); return m ? `${Math.round(Number(n) * m)} ` : all; })
     .replace(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{4}|\d{2})\b/g, '$1/$2/$3').replace(/\b(\d{1,2})\s*[-–]\s*(\d{1,2})\b/g, '$1 to $2').replace(/(\p{L})[-–](\d)/gu, '$1 $2').replace(/\s[-–]\s/g, ' to ');
+/** Read with the words of one language (the staff page does it too, mywork/myAsk.js). */
+export function within(lang, fn) { const was = D; D = dictOf(lang); try { return fn(); } finally { D = was; } }
+/** The words of a sentence, and how a word is read, in the language of now. */
+export const countHere = () => D.count;
+export const hear = (w) => D.say?.[w.toLowerCase()] || sound(w);
+export const toksHere = (text) => tokens(text).map((t) => { const s = D.say?.[t.raw.toLowerCase()]; return s ? { ...t, s } : t; });
 /** "Rig-2la 700ft" → [{ raw, s }]. A number and the letters after it are two words. */
 export function tokens(text) {
     return plain(text).replace(/(\d)(?=[^\d\s./-])/g, '$1 ').replace(/([^\d\s./-])(?=\d)/g, '$1 ').replace(/['’`]/g, '')
@@ -67,11 +130,13 @@ export function tokens(text) {
 }
 
 // ------------------------------------------------------------------ words → ideas
-const TERMS = Object.entries(WORDS).flatMap(([idea, list]) => list.split(',').map((w) => w.trim()).filter(Boolean).map((w) => ({ idea, open: w.endsWith('*'), parts: w.replace('*', '').split(/\s+/).map(sound) })))
-    .sort((a, b) => b.parts.length - a.parts.length);
+const termsOf = (words, say = sound) => Object.entries(words).flatMap(([idea, list]) => list.split(',').map((w) => w.trim()).filter(Boolean).map((w) => ({ idea, open: w.endsWith('*'), parts: w.replace('*', '').split(/[\s\u200c]+/).map((x) => say(x)).filter(Boolean) })));
+const TERMS = termsOf(WORDS).sort((a, b) => b.parts.length - a.parts.length);
 export const smallWords = new Set(SMALL.split(/\s+/).map(sound));
 /** Endings that Tamil hangs on a word: Murugan-uku, rig-la, bill-oda. */
 const TAIL = /^(u?k|u?ku|uke|kita?|ita|ota|uta|ot|in|a|al|il|la|le|lam|num|um|s|e|ka|ana|ay|yai|tan|inta|irunt|lirunt|atu|ala|yum|yil|yai|vum|kavatu|avatu|kum|kalai|nka)$/;
+/** The words of the language that is being read: BASE holds English, Tanglish and Tamil. Changed only inside understand(). */
+let D = null;
 export const near = (a, b) => { // one letter more, less or other, or two that changed places
     if (Math.abs(a.length - b.length) > 1) return false;
     if (a.length === b.length) { const at = [...a].findIndex((c, i) => c !== b[i]); if (at >= 0 && a[at] === b[at + 1] && a[at + 1] === b[at] && a.slice(at + 2) === b.slice(at + 2)) return true; }
@@ -83,38 +148,41 @@ export const near = (a, b) => { // one letter more, less or other, or two that c
     }
     return bad + (a.length - i) + (b.length - j) <= 1;
 };
-export const fits = (tok, part, open) => tok === part || (open && tok.startsWith(part)) || (part.length > 3 && tok.length > part.length && tok.startsWith(part) && TAIL.test(tok.slice(part.length)));
+export const fits = (tok, part, open) => tok === part || (open && tok.startsWith(part)) || (part.length > 3 && tok.length > part.length && tok.startsWith(part) && D.tail.test(tok.slice(part.length)));
 /** { ideas: idea → its first place, marks: place → { idea, n words }, used }. Longer sayings first; a word is used once. */
-export function ideasIn(toks, used = new Set()) {
+export function ideasIn(toks, used = new Set(), named = []) { // named: the words that are a name of this business; only a word that is written the same goes before it
     const ideas = new Map();
     const marks = [];
     const put = (term, i) => { if (!ideas.has(term.idea)) ideas.set(term.idea, i); marks[i] = { idea: term.idea, n: term.parts.length }; term.parts.forEach((_, k) => used.add(i + k)); };
     const walk = (same) => {
-        for (const term of TERMS) for (let i = 0; i + term.parts.length <= toks.length; i++) {
+        for (const term of D.terms) for (let i = 0; i + term.parts.length <= toks.length; i++) {
             if (term.parts.some((p, k) => used.has(i + k) || !same(toks[i + k].s, p, term.open && k === term.parts.length - 1))) continue;
             put(term, i);
         }
     };
     walk((t, p) => t === p);
+    if (D.plain) toks.forEach((t, i) => { if (D.plain.has(t.s)) used.add(i); });
+    const held = named.filter((i) => !used.has(i)); held.forEach((i) => used.add(i)); // "സേലത്ത്" is Salem, not an expense
     walk(fits);
-    toks.forEach((t, i) => { if (smallWords.has(t.s)) used.add(i); });
+    toks.forEach((t, i) => { if (D.small.has(t.s) || (D.little?.some((x) => t.s.startsWith(x)) && !used.has(i))) used.add(i); });
+    held.forEach((i) => used.delete(i));
     return { ideas, marks, used };
 }
 /** Words nobody knew: one letter wrong is forgiven. Only after the names were tried. */
 export function forgive(toks, ideas, used) {
     toks.forEach((t, i) => {
         if (used.has(i) || t.s.length < 4 || (t.s.length < 5 && t.raw.length < 6)) return;
-        const hit = TERMS.find((x) => x.parts.length === 1 && x.parts[0].length > 4 && x.idea !== 'enough' && x.parts[0][0] === t.s[0] && near(t.s, x.parts[0])); // "pogum" is not "podhum"
+        const hit = D.terms.find((x) => x.parts.length === 1 && x.parts[0].length > 4 && x.idea !== 'enough' && x.parts[0][0] === t.s[0] && near(t.s, x.parts[0])); // "pogum" is not "podhum"
         if (hit) { if (!ideas.has(hit.idea)) ideas.set(hit.idea, i); used.add(i); }
     });
 }
 
-const TIMES = TERMS.filter((x) => x.parts.length === 1 && x.parts[0].length > 4 && /^(p_|m\d|wd\d)/.test(x.idea));
+const timesOf = (terms) => terms.filter((x) => x.parts.length === 1 && x.parts[0].length > 4 && /^(p_|m\d|wd\d)/.test(x.idea));
 /** "decmeber", "monady", "yesterdy": a time with one letter wrong is still that time. Not when it is a name this phone knows. */
 function forgiveTime(toks, ideas, marks, used, know) {
     toks.forEach((t, i) => {
         if (used.has(i) || t.s.length < 4 || (t.s.length < 5 && t.raw.length < 6) || /\d/.test(t.s)) return;
-        const hit = TIMES.find((x) => x.parts[0][0] === t.s[0] && near(t.s, x.parts[0]));
+        const hit = D.times.find((x) => x.parts[0][0] === t.s[0] && near(t.s, x.parts[0]));
         if (!hit || [...(know.people || []), ...(know.places || []), ...(know.kinds || [])].some((x) => tokens(x.name).some((p) => p.s === t.s || (p.s.length > 3 && fits(t.s, p.s, false))))) return;
         if (!ideas.has(hit.idea)) ideas.set(hit.idea, i); marks[i] = { idea: hit.idea, n: 1 }; used.add(i);
     });
@@ -127,18 +195,36 @@ const MORE = set('more greater older longer higher bigger deeper'); const LESS =
 const OLD = set('old pazhaya palaya பழைய');
 const UNITS = [['days', set('day days naal naalu நாள் நாளுக்கு naalukku'), 1], ['days', set('week weeks vaaram வாரம்'), 7], ['days', set('month months maasam masam மாசம் மாதம்'), 30], ['days', set('year years varusham வருஷம்'), 365], ['feet', set('feet foot ft adi அடி அடிக்கு'), 1], ['amt', set('rs rupees rupee rooba roobai ரூபாய் inr'), 1]];
 const COUNT = Object.fromEntries('one:1 two:2 three:3 four:4 five:5 six:6 seven:7 eight:8 nine:9 ten:10 oru:1 onnu:1 rendu:2 irandu:2 moonu:3 moondru:3 naalu:4 anju:5 ainthu:5 aaru:6 ezhu:7 yezhu:7 ettu:8 onbathu:9 pathu:10 ஒரு:1 ரெண்டு:2 இரண்டு:2 மூணு:3 மூன்று:3 நாலு:4 நான்கு:4 அஞ்சு:5 ஐந்து:5 ஆறு:6 ஏழு:7 எட்டு:8 பத்து:10'.split(' ').map((x) => x.split(':')).map(([w, n]) => [sound(w), Number(n)]));
+const FEET = new Set(WORDS.feet.split(',').map((w) => sound(w.trim())));
+const BASE = { terms: TERMS, small: smallWords, tail: TAIL, times: timesOf(TERMS), over: OVER, under: UNDER, old: OLD, units: UNITS, count: COUNT, feet: FEET, inch: set('inch inches in இன்ச் இஞ்ச்') };
+D = BASE;
+const DICT = {}; const pairs = (t) => (t || '').split(/\s+/).filter(Boolean).map((x) => { const at = x.lastIndexOf(':'); return [sound(x.slice(0, at)), Number(x.slice(at + 1))]; }); const join = (a, t) => new Set([...set(t || ''), ...a]);
+/** The words of one of the new languages: its own first, English and the trade words after them. Made once, when it is needed. */
+function dictOf(lang) {
+    const m = LANGS[lang]; if (!m) return BASE;
+    if (DICT[lang]) return DICT[lang];
+    const say = Object.fromEntries(m.say.split(' ').map((x) => x.split(':'))); const said = (w) => say[w] || sound(w); // words of one language that would sound alike
+    const own = termsOf(m.words, said); const mine = new Set(own.filter((x) => x.parts.length === 1).map((x) => x.parts[0])); const small = new Set(m.small.replace(/\S+\*/g, '').split(/\s+/).filter(Boolean).map(said));
+    // "hai" is no hello in Hindi: a word of the language itself is never read as English or Tanglish.
+    const terms = [...own, ...TERMS.filter((x) => x.parts.length > 1 || (!mine.has(x.parts[0]) && !small.has(x.parts[0])))].sort((a, b) => b.parts.length - a.parts.length);
+    return (DICT[lang] = {
+        terms, say, own: mine, plain: small, small: new Set([...small, ...smallWords]), little: (m.small.match(/\S+(?=\*)/g) || []).map(sound), tail: m.tail, times: timesOf(terms), over: join(OVER, m.over), under: join(UNDER, m.under), old: join(OLD, m.old),
+        units: [...m.units.map(([k, w, n]) => [k, set(w), n || 1]), ...UNITS], count: { ...COUNT, ...Object.fromEntries(pairs(m.count)) }, feet: join(FEET, m.words.feet.split(',').join(' ')), inch: join(BASE.inch, m.inch),
+        big: new Map(pairs(m.big)), tens: new Map(pairs(m.tens)), said: new Map(pairs(m.said)), hundred: set(m.hundred), split: m.split, future: set(m.future || ''), cash: m.cash
+    });
+}
 /** { minAmt, maxAmt, minDays, maxDays, minFeet, maxFeet } of the sentence; the words of it are taken. */
 export function limitsIn(toks, used = new Set()) {
     const out = {};
     const s = (i) => toks[i]?.s || ''; const is = (l, i) => l.has(s(i)) || [...l].some((p) => p.length > 3 && fits(s(i), p, false));
     toks.forEach((t, i) => {
-        const unit = UNITS.find(([, l]) => is(l, i + 1));
-        const n = /^\d+$/.test(t.s) ? Number(t.s) : unit?.[0] === 'days' ? COUNT[t.s] || 0 : 0; if (!n) return;
+        const unit = D.units.find(([, l]) => is(l, i + 1));
+        const n = /^\d+$/.test(t.s) ? Number(t.s) : unit?.[0] === 'days' ? D.count[t.s] || 0 : 0; if (!n) return;
         let up = 0; const took = [i]; // 1 = more than, -1 = less than
-        if (OVER.has(s(i - 1)) || UNDER.has(s(i - 1))) { up = OVER.has(s(i - 1)) ? 1 : -1; took.push(i - 1); }
+        if (D.over.has(s(i - 1)) || D.under.has(s(i - 1))) { up = D.over.has(s(i - 1)) ? 1 : -1; took.push(i - 1); }
         else if (s(i - 1) === THAN && (MORE.has(s(i - 2)) || LESS.has(s(i - 2)))) { up = MORE.has(s(i - 2)) ? 1 : -1; took.push(i - 1, i - 2); }
-        const after = [i + 1, i + 2, i + 3].slice(0, unit ? 3 : 2).find((j) => OVER.has(s(j)) || UNDER.has(s(j)) || (unit && OLD.has(s(j))));
-        if (!up && after && (after - 1 === i || !/^\d+$/.test(s(after - 1)))) { up = UNDER.has(s(after)) ? -1 : 1; took.push(after); }
+        const after = [i + 1, i + 2, i + 3].slice(0, unit ? 3 : 2).find((j) => D.over.has(s(j)) || D.under.has(s(j)) || (unit && D.old.has(s(j))));
+        if (!up && after && (after - 1 === i || !/^\d+$/.test(s(after - 1)))) { up = D.under.has(s(after)) ? -1 : 1; took.push(after); }
         if (!up || (!unit && n < 100)) return;
         const kind = unit?.[0] || 'amt';
         out[`${up > 0 ? 'min' : 'max'}${{ days: 'Days', feet: 'Feet', amt: 'Amt' }[kind]}`] = n * (unit?.[2] || 1);
@@ -149,7 +235,7 @@ export function limitsIn(toks, used = new Set()) {
 }
 
 /** The day, week, month or year a sentence is about, or null. used: places taken by it are added. */
-export const periodIn = (toks, ideas, today, used = new Set()) => timesIn(toks, ideasIn(toks).marks, today, used, { count: COUNT }).period;
+export const periodIn = (toks, ideas, today, used = new Set()) => timesIn(toks, ideasIn(toks).marks, today, used, { count: D.count }).period;
 
 // ------------------------------------------------------------------ rig, feet, names, places
 /** rigs: [{ id, name }]. "rig 2" = the rig named so, else the second one. */
@@ -184,8 +270,7 @@ export function rigsIn(toks, marks, rigs, used = new Set()) {
 const ORDER = [1, 2, 3].reduce((o, n) => ({ ...o, [n]: WORDS[`n${n}`].split(',').map((w) => sound(w.trim())).filter((w) => w.length > 5) }), {});
 const byNumber = (rigs, n) => rigs.find((r) => tokens(r.name).some((t) => t.s === String(n))) || rigs[n - 1] || null;
 const WORDS_OF_RIG = new Set(['rik', 'riks']);
-const FEET = new Set(WORDS.feet.split(',').map((w) => sound(w.trim())));
-const isFeet = (s) => FEET.has(s) || [...FEET].some((f) => f.length > 2 && s.startsWith(f) && TAIL.test(s.slice(f.length)));
+const isFeet = (s) => D.feet.has(s) || [...D.feet].some((f) => f.length > 2 && s.startsWith(f) && D.tail.test(s.slice(f.length)));
 /** "700 adi", "700ft": the feet, 20 to 3,000. A lone number that size counts too when nothing else took it. */
 export function feetIn(toks, used = new Set()) {
     const ok = (n) => n >= 20 && n <= 3000;
@@ -207,12 +292,12 @@ export function namesIn(toks, list, used = new Set(), others = []) { // others: 
     if (!free.length) return { hits: [], places: [] };
     const out = [];
     // "சேலத்துல" is Salem: the -am a place loses, and across the two scripts the letters without a, e, i, o, u.
-    for (const t of free) { const m = /^(.{2,}?)atu(l|la|k|ku|kum|lirunt)?$/.exec(t.s); t.am = m ? `${m[1]}am` : ''; t.bare = /[஀-௿]/.test(t.raw) ? bare(t.am || t.s) : ''; }
+    for (const t of free) { const m = (D.big ? /^(.{2,}?)atu?(l|la|il|ile|inu?|k|ku|kum|lirunt)?$/ : /^(.{2,}?)atu(l|la|k|ku|kum|lirunt)?$/).exec(t.s); t.am = m ? `${m[1]}am` : ''; t.bare = /[ऀ-ൿ]/.test(t.raw) ? bare(t.am || t.s) : ''; }
     const theirs = new Set(others.map((x) => sound(x.name))); const other = (t) => theirs.has(t.s) || theirs.has(t.am) || [...theirs].some((p) => t.bare.length > 2 && bare(p) === t.bare && p[0] === t.s[0]) || [...theirs].some((p) => p.length > 3 && fits(t.s, p, false));
     const like = (t, p) => t.am === p || (t.bare.length > 2 && p[0] === t.s[0] && (bare(p) === t.bare || (bare(p).length > 3 && t.bare.startsWith(bare(p)) && t.bare.length - bare(p).length < 2)));
     for (const item of list) {
         const parts = [...new Set(String(item.name || '').split(/[^\p{L}\p{M}\p{N}]+/u).map(sound))].filter((s) => s.length > 2 && !NAME_SMALL.has(s));
-        const where = parts.map((p) => free.find((t) => t.s === p || (p.length > 3 && fits(t.s, p, false)) || (t.raw.length > 4 && p.length > t.s.length + 1 && p.startsWith(t.s) && String(item.name).toLowerCase().split(/[^\p{L}\p{M}]+/u).some((w) => w.startsWith(t.raw.toLowerCase())) && !TERMS.some((x) => x.parts.length === 1 && x.parts[0] === t.s)) /* "venkat" */ || (!(others.length && other(t)) && ((p.length > 5 && near(t.s, p) && !TERMS.some((x) => x.parts.length === 1 && x.parts[0].length > 3 && x.parts[0] !== p && near(t.s, x.parts[0]))) || like(t, p))))?.i).filter((i) => i !== undefined);
+        const where = parts.map((p) => free.find((t) => t.s === p || (p.length > 3 && fits(t.s, p, false)) || (t.raw.length > 4 && p.length > t.s.length + 1 && p.startsWith(t.s) && String(item.name).toLowerCase().split(/[^\p{L}\p{M}]+/u).some((w) => w.startsWith(t.raw.toLowerCase())) && !D.terms.some((x) => x.parts.length === 1 && x.parts[0] === t.s)) /* "venkat" */ || (!(others.length && other(t)) && ((p.length > 5 && near(t.s, p) && !D.terms.some((x) => x.parts.length === 1 && x.parts[0].length > 3 && x.parts[0] !== p && near(t.s, x.parts[0]))) || like(t, p))))?.i).filter((i) => i !== undefined);
         const one = parts.length > 1 ? free.find((t) => t.s === sound(String(item.name).replace(/[^\p{L}\p{M}]+/gu, ''))) : null; // "ரவிகுமார்" for Ravi Kumar: a voice is written together
         if (one) { out.push({ item, n: parts.length, whole: true, where: [one.i] }); continue; }
         if (where.length) out.push({ item, n: new Set(where).size, whole: where.length === parts.length, where });
@@ -267,17 +352,21 @@ export function signs({ toks, ideas, marks, slots, names, first }) {
     f.add(toks.length < 3 ? 'n:s' : toks.length < 8 ? 'n:m' : 'n:l');
     return [...f];
 }
-let names = IDS; let WEIGHT = new Map();
+let names = IDS; let WEIGHT = new Map(); let namesMore = []; let WEIGHT_MORE = new Map(); // MORE = Hindi, Kannada, Telugu, Malayalam: comes when it is asked in (askMore.js)
 /** The trained part: which question, and what every sign says for it. scripts/ask-train.mjs puts in its own to examine it. */
-export function learn(ids, pack) { names = ids; WEIGHT = new Map(pack.split('\n').filter(Boolean).map((l) => { const [f, w] = l.split('\t'); return [f, w.split(',').map((x) => { const [k, v] = x.split(':'); return [Number(k), Number(v) / 10]; })]; })); }
+export const weigh = (pack) => new Map(pack.split('\n').filter(Boolean).map((l) => { const [f, w] = l.split('\t'); return [f, w.split(',').map((x) => { const [k, v] = x.split(':'); return [Number(k), Number(v) / 10]; })]; }));
+export function learn(ids, pack, more = false) { if (more) { namesMore = ids; WEIGHT_MORE = weigh(pack); } else { names = ids; WEIGHT = weigh(pack); } }
 learn(IDS, PACK);
 /** The second opinion: [{ id, p }], likeliest first; p is between 0 and 1. [] before it is trained. */
-export function opinion(seen) {
-    if (!WEIGHT.size) return [];
-    const s = names.map(() => 0);
-    for (const f of seen) for (const [k, v] of WEIGHT.get(f) || []) s[k] += v;
+export function opinion(seen, lang = '') { // lang: one of the new languages has its own
+    const W = LANGS[lang] ? WEIGHT_MORE : WEIGHT; const ids = LANGS[lang] ? namesMore : names;
+    return W.size ? vote(ids, W, seen) : [];
+}
+export function vote(ids, W, seen) {
+    const s = ids.map(() => 0);
+    for (const f of seen) for (const [k, v] of W.get(f) || []) s[k] += v;
     const top = Math.max(...s); const e = s.map((v) => Math.exp(v - top)); const all = e.reduce((a, b) => a + b, 0);
-    return e.map((v, k) => ({ id: names[k], p: v / all })).sort((a, b) => b.p - a.p);
+    return e.map((v, k) => ({ id: ids[k], p: v / all })).sort((a, b) => b.p - a.p);
 }
 /** How sure it has to be: alone (take), when the rules say the same (same), when the rules say another thing that it finds possible
  *  (agree); every word nobody knew asks for more (more). Found by examining with questions that were kept back. */
@@ -303,18 +392,22 @@ const KINDS = { x_food: 'Food', x_service: 'Service & spares', x_tyre: 'Tyres', 
  * know = { today, rigs, people: [{ name, kind, id }], places: [{ name }], kinds: [{ name }], learned: [{ key, id, word }], last: the one before }.
  */
 export function understand(text, know = {}) {
+    const lang = langOf(text, know.used);
+    return within(lang, () => read(text, know, lang));
+}
+function read(text, know, lang) {
     const today = know.today;
     text = String(text || '').replace(/\bdid\b(.*?)\bcollect\b/i, 'did$1collected'); // "how much did rig 1 collect" is money that came, "to collect" is money to come
     text = text.replace(/\b(whom?|which customers?)\b[^.?]*?\bcollect\b(\s+(money|cash|payments?|dues))?(\s+from)?/i, 'who has to pay me');
-    const toks = tokens(text);
-    const lang = langOf(text);
+    const toks = toksHere(text);
     const used = new Set();
     const limit = limitsIn(toks, used);
-    const { ideas, marks } = ideasIn(toks, used);
+    const { ideas, marks } = ideasIn(toks, used, D.big ? namesIn(toks, [...(know.places || []), ...(know.people || [])], used).places : []);
+    settle(toks, ideas, marks, used);
     const cmp = ideas.has('cmp');
     const pipe = pipeIn(toks, ideas, marks, used);
     forgiveTime(toks, ideas, marks, used, know);
-    let { period, vs, up } = timesIn(toks, marks, today, used, { cmp, count: COUNT, rigs: (know.rigs || []).length });
+    let { period, vs, up } = timesIn(toks, marks, today, used, { cmp, count: D.count, rigs: (know.rigs || []).length });
     const rigs = know.rigs || [];
     const more = rigsIn(toks, marks, rigs, used);
     const rig = more[0] || rigIn(toks, ideas, rigs, used, marks);
@@ -345,7 +438,7 @@ export function understand(text, know = {}) {
     const seen = signs({ toks, ideas, marks, slots, names: new Set([...who.places, ...second.places, ...where.places]), first: list[0]?.id });
     const key = keyOf(toks, ideas);
     const left = toks.filter((t, i) => !used.has(i) && !/^(x+|\d)$/.test(t.s) && !(who.hits.length && NAME_SMALL.has(t.s)));
-    const modes = [ideas.has('upi') ? 'upi' : '', ideas.has('bank') ? 'bank' : '', toks.some((t) => /^(cash|கேஷ்|ரொக்கம்|rokkam)/i.test(t.raw)) && !ideas.has('inhand') ? 'cash' : ''].filter(Boolean);
+    const modes = [ideas.has('upi') ? 'upi' : '', ideas.has('bank') ? 'bank' : '', toks.some((t) => /^(cash|கேஷ்|ரொக்கம்|rokkam)/i.test(t.raw) || D.cash?.test(t.raw)) && !ideas.has('inhand') ? 'cash' : ''].filter(Boolean);
     const out = {
         lang, period, vs, up, rig: more.length > 1 ? null : rig, rigs: more.length > 1 ? more : [], feet, people: who.hits, also: second.hits, apart, places: where.hits, limit, modes, kinds, pipe, ideas, seen, short: toks.length < 3, key, rest: left.map((t) => t.raw).join(' '), need: list[0]?.need || [],
         id: list[0]?.id || '', topic: '', sure: false, maybe: list.length ? list.slice(0, 3).map((x) => x.id) : ideas.has('left') || ideas.has('money') ? ['cash', 'due', 'diesel', 'pipes'] : [] // "what is the balance": of what?
@@ -357,7 +450,7 @@ export function understand(text, know = {}) {
     // "And rig 2?", "last month?", "only UPI?", "why?": the same question again with the new part.
     const only = [...ideas.keys()].filter((k) => !TWIST.test(k) && !(k === 'cash' && modes.includes('cash') && ['got', 'spent'].includes(last?.id)));
     const changed = rig || more.length > 1 || period || feet || where.hits.length || kinds.length || pipe || (modes.length && ['got', 'spent', 'person'].includes(last?.topic || last?.id)) || Object.keys(limit).length || ['why', 'cmp', 'avg', 'perbore', 'perfoot', 'when', 'phone', 'paid', 'least', 'enough'].some((k) => ideas.has(k));
-    const lost = (period || vs) && NO_TIME.includes(last?.topic || last?.id); // "shop dues", then "today": a new question
+    const lost = ((period || vs) && NO_TIME.includes(last?.topic || last?.id)) || (feet && list[0]?.id === 'price' && last?.id !== 'price'); // "shop dues", then "today": a new question; "700 feet" is a price
     if (last?.id && !only.length && !left.length && changed && !lost && toks.length <= 8 && !['hello', 'thanks', 'whoru', 'howto'].includes(last.id)) {
         if (last.people?.length === 1 && !who.hits.length && (last.id === 'person')) return turn({ ...out, id: 'person', people: last.people, sure: true, again: true });
         if (last.id !== 'person' && !who.hits.length) {
@@ -370,7 +463,22 @@ export function understand(text, know = {}) {
         const word = left[0].s; const hit = (know.learned || []).find((x) => x.word && x.word === word);
         if (hit) return turn({ ...out, id: hit.id, sure: true, taught: true });
     }
-    return both(turn(out), opinion(seen));
+    return both(turn(out), opinion(seen, lang));
+}
+/** What the new languages say in another way: "कल" is yesterday and tomorrow, "క్రితం నెల" last month, "बाकी" of diesel is what is left. */
+export function settle(toks, ideas, marks, used) {
+    if (!D.big) return;
+    const turnTo = (i, idea) => { const was = marks[i]?.idea; if (was && !marks.some((m, j) => j !== i && m?.idea === was)) ideas.delete(was); marks[i] = { idea, n: marks[i]?.n || 1 }; if (!ideas.has(idea)) ideas.set(idea, i); used.add(i); };
+    const coming = ['booking', 'enough', 'todo', 'p_next', 'mustpay'].some((k) => ideas.has(k)) || toks.some((t) => D.future.has(t.s));
+    toks.forEach((t, i) => {
+        const k = marks[i]?.idea; const n = (j) => /^\d+$/.test(toks[j]?.s || '');
+        if (k === 'p_kal') turnTo(i, coming ? 'p_tom' : 'p_yest'); else if (k === 'p_parso') turnTo(i, coming ? 'p_after' : 'p_before2');
+        else if (k === 'p_since' && n(i - 1) && n(i + 1)) turnTo(i, 'p_to'); // 5 से 12 दिसंबर
+        else if (k === 'p_ago' && /^p_(week|month|year)$/.test(marks[i + 1]?.idea || '') && !n(i - 1)) turnTo(i, 'p_last');
+        else if (t.s === 'kolam' && /^p_(this|last|next)$/.test(marks[i - 1]?.idea || '')) turnTo(i, 'p_year'); // ഈ കൊല്ലം; alone it is the town
+    });
+    if (ideas.has('profit') && ideas.has('got') && !/^[ck]ol+ec|^va[sr]u?[lv]|^pirivu|कलेक्शन|वसूल|उगाही|ಕಲೆಕ್ಷನ್|ವಸೂಲಿ|కలెక్షన్|వసూలు|കളക്ഷൻ|വരവ്|പിരിവ്/i.test(toks[ideas.get('got')]?.raw || '')) { marks[ideas.get('got')] = null; ideas.delete('got'); } // "లాభం ఎంత వచ్చింది": how much profit came
+    if (ideas.has('due') && ['diesel', 'pipe', 'stock', 'bit', 'hammer'].some((k) => ideas.has(k)) && !['shop', 'customer', 'who', 'staff', 'mustpay', 'tocome', 'whom'].some((k) => ideas.has(k))) turnTo(ideas.get('due'), 'left');
 }
 const NO_TIME = ['shops', 'topay', 'emi', 'agents', 'papers', 'depth', 'price', 'bank', 'cash', 'bits', 'hammers', 'stock', 'lastbill', 'todo'];
 const ASPECT = ['compare', 'why', 'average', 'enough']; // found by a word that says it: "why", "per foot"
@@ -407,8 +515,7 @@ function turn(u, keep = '', picked = false) {
 }
 /** 7", 10" or 5" pipe, when pipes are asked about. */
 function pipeIn(toks, ideas, marks, used) {
-    const INCH = set('inch inches in இன்ச் இஞ்ச்');
-    const got = toks.flatMap((t, i) => (/^(5|7|10)$/.test(t.s) && (INCH.has(toks[i + 1]?.s) || (ideas.has('pipe') && (marks[i + 1]?.idea === 'pipe' || marks[i - 1]?.idea === 'pipe'))) ? [[t.s, i]] : []));
+    const got = toks.flatMap((t, i) => (/^(5|7|10)$/.test(t.s) && (D.inch.has(toks[i + 1]?.s) || (ideas.has('pipe') && (marks[i + 1]?.idea === 'pipe' || marks[i - 1]?.idea === 'pipe'))) ? [[t.s, i]] : []));
     if (!got.length) return '';
     got.forEach(([, i]) => used.add(i));
     return [...new Set(got.map(([n]) => ({ 5: 'pvc5', 7: 'casing1', 10: 'casing2' }[n])))].join(' ');
@@ -430,7 +537,7 @@ export function understandAll(text, know = {}) {
     if (whole.taught || whole.again || whole.lang === 'other') return [whole];
     if (whole.id === 'person' && (whole.apart || whole.also.length === 1)) return parts((whole.apart || [whole.people, whole.also]).map((people) => ({ ...whole, people, also: [], apart: null })));
     if (['howto', 'compare', 'why', 'rigs', 'places', 'water', 'person', 'enough', 'topbore', 'todo', 'panchang'].includes(whole.id) || whole.vs || whole.modes.length > 1) return [whole];
-    const said = String(text || '').split(CUT).map((t) => t.trim()).filter(Boolean);
+    const more = LANGS[whole.lang]?.cut; const said = String(text || '').split(CUT).flatMap((t) => (more ? ` ${t} `.split(new RegExp(more.source, 'i')) : [t])).map((t) => t.trim()).filter(Boolean);
     if (said.length > 1) {
         let last = know.last; const got = [];
         for (const t of said) { const u = understand(t, { ...know, last }); got.push(u); if (u.sure) last = u; }

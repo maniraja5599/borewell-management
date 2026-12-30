@@ -3,12 +3,12 @@
 //   • The box writes a question by itself, letter by letter; Enter on the empty box asks the one it shows.
 //   • One round button (owner, 30 Dec 2026): the microphone while the box is empty, OK while speaking, the arrow once something is typed.
 //   • Chittu does its part to the end, then goes up and the answer has the whole page. The next question brings it back.
-//   • Speaking: Tamil or English (asked once), the words come into the box. OK asks them; a tap on the words changes them.
+//   • Speaking: in one of six languages (asked once; two are a tap away, all under Other), the words come into the box. OK asks them; a tap on the words changes them.
 import { el, input } from '../../ui/sheet.js';
 import { icon } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { SCENE, bird } from './chittu.js';
-import { SAYS, TONGUES, listen, setTongue, tongue } from './askVoice.js';
+import { SAYS, TONGUES, listen, nameOf, setTongue, tongue, twoTongues } from './askVoice.js';
 
 const SHOW_MS = 3600; // how long a feeling is shown after an answer
 const FOLD_MS = 480; // Chittu going up (ask.css, .is-up)
@@ -71,19 +71,20 @@ export function makeStage(sheet, { hour, label, idea, onAsk, clear = () => true 
 
     // ---- speaking
     const hush = () => { ear?.drop(); ear = null; ok = false; root.classList.remove('is-hearing'); voice.hidden = true; button(); };
-    const tongues = (now, only = '') => el('div', { class: 'ask-tongues', role: 'group', 'aria-label': 'I speak' }, TONGUES.filter(([k]) => !only || k === only).map(([k, name]) => el('button', { type: 'button', class: `ask-chip${k === now ? ' is-on' : ''}`, 'data-tongue': k, 'aria-pressed': String(k === now), text: name, onclick: () => { setTongue(k); speak(); } })));
-    const tell = (text, now, pick = true, only = '') => { voice.replaceChildren(...[el('p', { text }), pick ? tongues(now, only) : null].filter(Boolean)); voice.hidden = false; hints.hidden = true; chips.hidden = true; };
+    const askTongue = () => { box.value = ''; said = false; hush(); b.mood('calm'); tell('Which language will you speak?', tongue(), TONGUES.map(([k]) => k)); };
+    const tongues = (now, list) => el('div', { class: `ask-tongues${list.length > 2 ? ' is-all' : ''}`, role: 'group', 'aria-label': 'I speak' }, [...list.map((k) => el('button', { type: 'button', class: `ask-chip${k === now ? ' is-on' : ''}`, 'data-tongue': k, 'aria-pressed': String(k === now), text: nameOf(k), onclick: () => { setTongue(k); speak(); } })), list.length > 2 ? null : el('button', { type: 'button', class: 'ask-chip', 'data-tongue': 'more', text: 'Other', onclick: askTongue })]);
+    const tell = (text, now, list = twoTongues()) => { voice.replaceChildren(...[el('p', { text }), list.length ? tongues(now, list) : null].filter(Boolean)); voice.hidden = false; hints.hidden = true; chips.hidden = true; };
     function speak() {
         box.value = ''; said = false; hush(); box.blur();
         const now = tongue();
-        if (!now) { tell('Which language will you speak?', ''); return; }
+        if (!now) { askTongue(); return; }
         root.classList.add('is-hearing'); fold(false); clearTimeout(foldT); b.mood('listen');
         box.placeholder = 'Speak now'; at = 0; rest = 0;
         tell('Speak, then tap OK', now);
         ear = listen({ lang: now, onText: (t) => { box.value = t; box.scrollLeft = box.scrollWidth; }, onEnd: (guesses, why) => {
             const send = ok; ear = null; box.value = ''; hush();
             if (!box.isConnected) return;
-            if (why) { b.mood('calm'); tell(SAYS[why], now, ['quiet', 'lang', 'tamil'].includes(why), why === 'tamil' ? 'en' : ''); chips.hidden = false; return; }
+            if (why) { b.mood('calm'); tell(SAYS[why].replaceAll('{}', nameOf(now)), now, why === 'apple' ? ['en'] : ['quiet', 'lang'].includes(why) ? twoTongues() : []); chips.hidden = false; return; }
             const words = (guesses.find((g) => clear(g)) || guesses[0]).slice(0, 160); // the guess Chittu knows, else the best one
             if (send) { chips.hidden = false; onAsk(words); return; }
             box.value = words; box.scrollLeft = box.scrollWidth; said = true; button(); // it stopped by itself: the person says OK

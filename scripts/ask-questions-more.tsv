@@ -1,0 +1,3235 @@
+hi	due	आज किस-किस पार्टी से पैसा लेना बाकी है
+hi	due	कस्टमर का कुल कितना उधार बाकी है
+hi	due	पिछले महीने का किसका पेमेंट अभी नहीं आया
+hi	due	बकाया पैसा किसके ऊपर सबसे ज्यादा है
+hi	due	मुझे लोगों से कितना पैसा वसूलना है
+hi	due	kis customer ka kitna paisa due hai
+hi	due	pichhle 3 mahine ka total baki batao
+hi	due	abhi market se kitna payment aana baki hai
+hi	topay	मुझे अभी किस-किस को पैसा देना बाकी है
+hi	topay	मेरा कुल कितना उधार चढ़ा हुआ है
+hi	topay	इस हफ्ते किसका पेमेंट चुकाना है
+hi	topay	मेरे ऊपर लोगों का कितना बाकी चल रहा है
+hi	topay	आज किन लोगों को पैसे देने हैं
+hi	topay	mujhe total kitna paisa dena baki hai
+hi	topay	mera pending payment kisko dena hai
+hi	topay	april ka mera kitna baki bacha hai dene ko
+hi	shops	डीजल बंक का अभी कितना बिल बाकी है
+hi	shops	दुकान वालों को कुल कितना पैसा देना है
+hi	shops	डीलर का पिछला हिसाब कितना बकाया है
+hi	shops	स्पेयर पार्ट्स की दुकान पर कितना उधार है
+hi	shops	पिछले महीने का बंक का पेमेंट हुआ क्या
+hi	shops	diesel bunk wala kitna paisa mangta hai
+hi	shops	dealer ka baki hisab batao
+hi	shops	pipe wale dukan ka kitna due hai
+hi	got	आज टोटल कितना पैसा आया
+hi	got	कल UPI से कितना कलेक्शन हुआ
+hi	got	इस हफ्ते कैश में कितना पेमेंट मिला
+hi	got	पिछले महीने की कुल वसूली कितनी हुई
+hi	got	मार्च में कस्टमर से कितना पैसा आया
+hi	got	aaj ka collection kitna hua
+hi	got	is mahine UPI aur cash se kitna mila
+hi	got	pichhle 3 mahine mein kitna payment receive hua
+hi	spent	आज का कुल खर्चा कितना हुआ
+hi	spent	पिछले महीने टायर और सर्विस पर कितना गया
+hi	spent	इस हफ्ते खाने-पीने में कितना खर्च हुआ
+hi	spent	पिछले 3 महीने में सबसे बड़ा खर्चा कौन सा था
+hi	spent	कल रिपेयरिंग में कितना पैसा लगा
+hi	spent	is mahine total kharcha kitna hua
+hi	spent	pichhle hafte tyre aur service ka kharcha batao
+hi	spent	sabse bada kharcha kaunsa tha pichhle mahine
+hi	profit	इस महीने कितना प्रॉफिट हुआ
+hi	profit	कल के काम में फायदा हुआ या नुकसान
+hi	profit	पिछले महीने कुल कितनी बचत हुई
+hi	profit	मई में लॉस हुआ था या मुनाफा
+hi	profit	पिछले 3 महीने का नेट प्रॉफिट बताओ
+hi	profit	aaj ka profit kitna bacha
+hi	profit	is hafte munafa hua ya nuksan
+hi	profit	pichhle mahine ka total profit dikhao
+hi	work	आज कितने बोर किए गए
+hi	work	इस हफ्ते टोटल कितने फीट ड्रिलिंग हुई
+hi	work	पिछले महीने कितने बिल बने
+hi	work	कल कितने फीट बोर चला
+hi	work	जनवरी में कुल कितने बोर हुए थे
+hi	work	is mahine kitne bore hue total
+hi	work	pichhle 3 mahine mein kitne feet bore kiya
+hi	work	aaj ke kitne bill bane hain
+hi	compare	पिछले महीने के मुकाबले इस महीने काम कैसा है
+hi	compare	इस हफ्ते की कमाई पिछले हफ्ते से बेहतर है क्या
+hi	compare	मार्च और अप्रैल का प्रॉफिट तुलना करके बताओ
+hi	compare	पिछले महीने से इस बार खर्चा ज्यादा हुआ क्या
+hi	compare	इस साल काम पिछले साल से अच्छा चल रहा है क्या
+hi	compare	is mahine ka kam pichhle mahine se better hai kya
+hi	compare	pichhle mahine aur is mahine mein kitna farak hai
+hi	compare	june ke mukable july kaisa raha
+hi	why	इस महीने प्रॉफिट इतना कम क्यों है
+hi	why	पिछले महीने के मुकाबले खर्चा अचानक क्यों बढ़ा
+hi	why	कल के काम में नुकसान क्यों हुआ
+hi	why	इस हफ्ते कमाई कम क्यों आ रही है
+hi	why	फरवरी में पैसा कम क्यों बचा
+hi	why	is mahine kharcha zyada kyun ho gaya
+hi	why	profit itna kam kyun aa raha hai
+hi	why	pichhle hafte bachat kam kyun hui
+hi	average	एक फीट बोर करने में औसतन कितना खर्चा आता है
+hi	average	एक बोर पर एवरेज कितना प्रॉफिट बचता है
+hi	average	पिछले महीने हर फीट पर कितनी कमाई हुई
+hi	average	इस हफ्ते एक बोर का औसत खर्च कितना पड़ा
+hi	average	औसतन एक फीट का मुनाफा कितना चल रहा है
+hi	average	ek feet par average kharcha kitna hai
+hi	average	ek bore mein average kitna profit milta hai
+hi	average	pichhle 3 mahine ka per foot kharcha batao
+hi	enough	कल के बोर के लिए डीजल काफी है क्या
+hi	enough	अभी जितने पाइप पड़े हैं वो कल के काम में चल जाएंगे क्या
+hi	enough	अगले बोर के लिए सामान कम तो नहीं पड़ेगा
+hi	enough	क्या टैंक का डीजल आज के बोर के लिए पूरा है
+hi	enough	इस हफ्ते के काम के लिए केसिंग पाइप बचे हैं या मंगाने पड़ेंगे
+hi	enough	kal ke kaam mein diesel poora padega kya
+hi	enough	agle bore ke liye pipe kam to nahi padenge
+hi	enough	kya itna diesel kal ke kaam ko chal jayega
+hi	todo	आज का सबसे जरूरी काम क्या है
+hi	todo	आज मुझे क्या-क्या निपटाना है
+hi	todo	आज की प्रायोरिटी लिस्ट बताओ
+hi	todo	आज सुबह पहले क्या काम करना है
+hi	todo	आज के लिए कोई पेंडिंग काम बचा है क्या
+hi	todo	aaj sabse pehle kaunsa kaam niptana hai
+hi	todo	aaj mujhe kya karna chahiye
+hi	todo	aaj ke important kaam batao
+hi	diesel	अभी रिग के टैंक में कितना डीजल बचा है
+hi	diesel	टैंक में फिलहाल कितने लीटर डीजल है
+hi	diesel	इस रिग का डीजल लेवल कितना है अभी
+hi	diesel	टैंक में कितना डीजल बाकी है दिखाओ
+hi	diesel	अभी के टाइम टोटल कितना डीजल पड़ा है
+hi	diesel	abhi tank mein kitna diesel bacha hai
+hi	diesel	rig ke tank ka diesel batao
+hi	diesel	kitna litre diesel hai abhi tank mein
+hi	dieselused	आज कितना लीटर डीजल लगा
+hi	dieselused	पिछली बार डीजल कब भरवाया था
+hi	dieselused	पिछले महीने कुल कितना डीजल खर्च हुआ
+hi	dieselused	इस हफ्ते टैंक में कितना डीजल डलवाया गया
+hi	dieselused	कल कितने लीटर डीजल जला
+hi	dieselused	last time diesel kab dala tha rig mein
+hi	dieselused	is mahine kitna diesel use hua
+hi	dieselused	pichhle 3 mahine mein kitna diesel bhara
+hi	dieselrate	आज डीजल का रेट क्या चल रहा है
+hi	dieselrate	एक लीटर डीजल कितने का पड़ रहा है
+hi	dieselrate	पिछली बार किस भाव में डीजल भरवाया था
+hi	dieselrate	अभी डीजल का भाव कितना है
+hi	dieselrate	इस महीने डीजल प्रति लीटर किस रेट में मिला
+hi	dieselrate	abhi diesel ka rate kitna chal raha hai
+hi	dieselrate	diesel per litre kitne ka hai abhi
+hi	dieselrate	pichhle mahine diesel kis rate mein liya tha
+hi	pipes	अभी कितने केसिंग पाइप बचे हैं
+hi	pipes	7 इंच का पाइप स्टॉक में कितना पड़ा है
+hi	pipes	गोदाम में अभी कुल कितने पाइप हैं
+hi	pipes	6 इंच वाला पाइप कितना बाकी है
+hi	pipes	फिलहाल केसिंग पाइप कितने पीस रखे हैं
+hi	pipes	abhi 7 inch ke kitne pipe bache hain
+hi	pipes	casing pipe ka stock batao
+hi	pipes	godam mein kitne pipe pade hain abhi
+hi	pipesused	इस हफ्ते कितने केसिंग पाइप लगे
+hi	pipesused	पिछले महीने कुल कितने पाइप इस्तेमाल हुए
+hi	pipesused	कल के बोर में कितने पाइप उतरे
+hi	pipesused	पिछले 3 महीने में 7 इंच के कितने पाइप लगे
+hi	pipesused	अप्रैल में कुल कितने पाइप खर्च हुए
+hi	pipesused	is mahine kitne pipe use hue
+hi	pipesused	kal kitne casing pipe lage the
+hi	pipesused	pichhle hafte total kitne pipe kharch hue
+hi	bits	अभी रिग में कौन से साइज का बिट लगा है
+hi	bits	ड्रिल बिट में अभी कितनी लाइफ बची है
+hi	bits	इस बिट को अब कब बदलना पड़ेगा
+hi	bits	हमारे पास कौन-कौन से साइज के बिट हैं
+hi	bits	बिट कितना घिस चुका है अभी
+hi	bits	drill bit ka size kya hai abhi
+hi	bits	bit ki life kitni bachi hai
+hi	bits	ye bit aur kitna chalega
+hi	hammers	इस हैमर ने अब तक कितने फीट बोर किया है
+hi	hammers	हैमर कुल कितने फीट चल चुका है
+hi	hammers	पिछले महीने हैमर से कितने फीट ड्रिलिंग हुई
+hi	hammers	नया हैमर लगाने के बाद से कितने फीट चला
+hi	hammers	हैमर की टोटल रीडिंग कितने फीट है
+hi	hammers	hammer ne ab tak kitne feet drill kiya
+hi	hammers	is hammer ki total feet reading batao
+hi	hammers	pichhle 3 mahine mein hammer kitna chala
+hi	stock	अभी स्टोर में क्या-क्या स्टॉक बचा है
+hi	stock	गोदाम का पूरा स्टॉक चेक करके बताओ
+hi	stock	मेरे पास अभी कौन सा सामान कितनी गिनती में है
+hi	stock	स्टॉक में क्या चीज खत्म होने वाली है
+hi	stock	अभी के टोटल स्टॉक की लिस्ट दिखाओ
+hi	stock	abhi stock mein kya kya bacha hai
+hi	stock	poora stock summary dikhao
+hi	stock	saman ka current stock batao
+hi	cash	मेरे हाथ में अभी कितना कैश है
+hi	cash	मैनेजर के पास कुल कितना रोकड़ा पड़ा है
+hi	cash	अभी गल्ले में कितना नकद पैसा है
+hi	cash	ड्राइवर के पास कितना कैश बचा है अभी
+hi	cash	आज अभी हमारे हाथ में टोटल कैश कितना है
+hi	cash	mere paas abhi cash kitna pada hai
+hi	cash	manager ke paas kitna cash rakha hai
+hi	cash	total cash in hand batao abhi
+hi	staff	आज काम पर कौन-कौन आया है
+hi	staff	कल कौन स्टाफ छुट्टी पर था
+hi	staff	इस हफ्ते किस-किस की हाजिरी लगी है
+hi	staff	आज कितने आदमी ड्यूटी पर आए
+hi	staff	पिछले महीने सबसे ज्यादा छुट्टी किसने ली
+hi	staff	aaj kaun kaun kaam pe aaya
+hi	staff	kal kisne chhutti li thi
+hi	staff	is hafte ka attendance dikhao
+hi	salary	स्टाफ की कुल कितनी सैलरी देनी बाकी है
+hi	salary	इस महीने किसको कितना एडवांस दिया है
+hi	salary	ड्राइवर और हेल्पर की पगार कितनी बची है
+hi	salary	पिछले महीने की तनख्वाह सबकी दे दी क्या
+hi	salary	किस स्टाफ का सबसे ज्यादा एडवांस चढ़ा है
+hi	salary	staff ki salary kitni deni hai
+hi	salary	is mahine kisko kitna advance diya
+hi	salary	helper ki pagar kitni baki hai
+hi	operators	किस ऑपरेटर ने इस महीने सबसे ज्यादा फीट बोर किया
+hi	operators	सबसे तेज काम करने वाला ड्रिलर कौन है
+hi	operators	पिछले महीने किस ऑपरेटर का काम सबसे बढ़िया था
+hi	operators	सबसे ज्यादा बोर किस ड्रिलर ने निकाले हैं
+hi	operators	पिछले 3 महीने में नंबर वन ऑपरेटर कौन रहा
+hi	operators	sabse zyada drill kis operator ne kiya
+hi	operators	sabse fast driller kaun hai hamara
+hi	operators	pichhle mahine kis operator ne top kiya
+hi	rigs	इस महीने किस रिग ने सबसे ज्यादा कमाई की
+hi	rigs	कौन सी रिग ने सबसे ज्यादा फीट ड्रिलिंग की
+hi	rigs	पिछले महीने किस गाड़ी का काम सबसे ज्यादा रहा
+hi	rigs	दोनों में से कौन सी रिग ज्यादा प्रॉफिट दे रही है
+hi	rigs	पिछले 3 महीने में टॉप रिग कौन सी रही
+hi	rigs	kaunsi rig ne sabse zyada kamai ki
+hi	rigs	kis rig ne zyada feet bore kiya is mahine
+hi	rigs	pichhle mahine best rig kaunsi thi
+hi	booking	कल का बोर कहां पर बुक है
+hi	booking	इस हफ्ते आगे कौन-कौन सी बुकिंग हैं
+hi	booking	अगले 3 दिन में कितने बोर की बुकिंग है
+hi	booking	परसों किस पार्टी के यहां जाना है
+hi	booking	आगे की सारी पेंडिंग बुकिंग दिखाओ
+hi	booking	kal ka bore kahan hai
+hi	booking	is hafte kitni booking hai
+hi	booking	next booking list dikhao
+hi	depth	इस इलाके में आमतौर पर कितने फीट पर बोर होता है
+hi	depth	इधर एवरेज गहराई कितनी जाती है
+hi	depth	हमारे काम की औसत डेप्थ कितनी रहती है
+hi	depth	आमतौर पर पानी के लिए कितना गहरा खोदना पड़ता है
+hi	depth	पिछले 3 महीने के बोर की औसत गहराई क्या रही
+hi	depth	idhar average depth kitni jaati hai
+hi	depth	aam taur par kitne feet bore hota hai
+hi	depth	is area mein usual depth kya hai
+hi	price	700 फीट का बोर कितने में पड़ेगा
+hi	price	500 फीट बोर कराने का क्या खर्चा आएगा
+hi	price	800 फीट की ड्रिलिंग का कुल रेट कितना बनता है
+hi	price	400 फीट बोर और केसिंग का अंदाजन बिल कितना होगा
+hi	price	600 फीट बोर के लिए कस्टमर को क्या रेट बताऊं
+hi	price	700 feet bore ka kitna paisa lagega
+hi	price	500 feet bore ka price kya hoga
+hi	price	650 feet ke liye rate estimate batao
+hi	topbore	अब तक का सबसे बड़ा बिल कौन सा था
+hi	topbore	पिछले महीने का सबसे गहरा बोर कितने फीट का था
+hi	topbore	इस साल सबसे ज्यादा फीट वाला बोर कौन सा रहा
+hi	topbore	सबसे बड़ा अमाउंट वाला बिल दिखाओ
+hi	topbore	पिछले 3 महीने में सबसे महंगा बोर कौन सा था
+hi	topbore	is saal ka sabse bada bill kitne ka tha
+hi	topbore	ab tak ka sabse gehra bore kitne feet ka tha
+hi	topbore	pichhle mahine ka top bore dikhao
+hi	topcust	मेरा सबसे अच्छा कस्टमर कौन है
+hi	topcust	किस पार्टी ने मुझे सबसे ज्यादा काम दिया है
+hi	topcust	पिछले 3 महीने में सबसे बड़ा ग्राहक कौन रहा
+hi	topcust	किस कस्टमर के सबसे ज्यादा बोर किए हमने
+hi	topcust	इस साल सबसे ज्यादा बिजनेस किस पार्टी से मिला
+hi	topcust	sabse badhiya customer kaun hai apna
+hi	topcust	sabse zyada kaam kis party ne diya
+hi	topcust	top customer kaun raha pichhle mahine
+hi	places	किस गांव में हमने सबसे ज्यादा बोर किए हैं
+hi	places	सबसे ज्यादा उधार किस गांव में अटका है
+hi	places	कौन से गांव में पानी सबसे अच्छा निकलता है
+hi	places	पिछले महीने किस गांव से ज्यादा काम मिला
+hi	places	किस गांव में सबसे ज्यादा बोर सूखे गए
+hi	places	kis gaav mein sabse zyada bore hue
+hi	places	kaunse gaav mein sabse zyada due baki hai
+hi	places	kis gaav mein paani accha milta hai
+hi	water	इस महीने कितने बोर में पानी निकला
+hi	water	पिछले 3 महीने में कितने बोर सूखे गए
+hi	water	कल के बोर में पानी लगा या नहीं
+hi	water	पिछले महीने कितने ड्राई बोर हुए थे
+hi	water	अब तक कुल कितने सफल बोर में पानी आया
+hi	water	pichhle 3 mahine mein kitne bore mein paani laga
+hi	water	pichhle mahine kitne dry bore hue
+hi	water	kitne bore sookhe gaye is saal
+hi	lastbill	आखिरी बिल कौन सा बना था
+hi	lastbill	सबसे लेटेस्ट बिल दिखाओ
+hi	lastbill	पिछला वाला बिल कितने का था
+hi	lastbill	अभी लास्ट बिल किसके नाम कटा है
+hi	lastbill	जो आखिरी बिल बनाया था वो खोलो
+hi	lastbill	last bill kaunsa tha
+hi	lastbill	ekdum naya wala bill dikhana
+hi	lastbill	pichhla bill kitne ka bana tha
+hi	quotes	अभी कितने कोटेशन ओपन हैं
+hi	quotes	इस हफ्ते कितने कोटेशन भेजे गए
+hi	quotes	पेंडिंग कोटेशन कितने पड़े हैं अभी
+hi	quotes	पिछले महीने दिए हुए कितने कोटेशन अभी फाइनल नहीं हुए
+hi	quotes	सारे चालू कोटेशन की लिस्ट दिखाओ
+hi	quotes	total open quotes kitne chal rahe hain
+hi	quotes	pending quotes kitne bache hain
+hi	quotes	is mahine kitne quotation diye
+hi	papers	रिग का इंश्योरेंस कब खत्म हो रहा है
+hi	papers	इस गाड़ी का FC कब रिन्यू कराना है
+hi	papers	परमिट की एक्सपायरी डेट कब की है
+hi	papers	कौन-कौन से कागज इस महीने रिन्यू कराने हैं
+hi	papers	गाड़ी के पेपर्स कब तक वैलिड हैं
+hi	papers	rig ka insurance kab khatam hoga
+hi	papers	FC aur permit kab renew karana hai
+hi	papers	kaunse papers expire hone wale hain
+hi	emi	लोन की अगली EMI कब देनी है
+hi	emi	इस महीने कितनी किस्त भरनी बाकी है
+hi	emi	बैंक वाली किस्त की तारीख कब की है
+hi	emi	रिग के लोन की कुल कितनी EMI बची हैं
+hi	emi	आज कोई किस्त कटने वाली है क्या
+hi	emi	agli EMI kab deni hai
+hi	emi	is mahine loan ki kist kitni hai
+hi	emi	rig ki kitni EMI baki hain abhi
+hi	agents	एजेंट का कुल कितना कमीशन देना बाकी है
+hi	agents	इस महीने दलालों को कितना कमीशन दिया
+hi	agents	पिछले महीने किस एजेंट का कमीशन बना है
+hi	agents	बोर दिलाने वालों का कितना पैसा बकाया है
+hi	agents	एजेंट कमीशन का पेंडिंग हिसाब बताओ
+hi	agents	agent ko kitna commission dena hai
+hi	agents	is mahine kitna commission bana agents ka
+hi	agents	broker ka pending commission batao
+hi	customers	मेरे पास कुल कितने कस्टमर हैं
+hi	customers	ऐप में अभी कितने ग्राहक जुड़े हैं
+hi	customers	इस महीने कितने नए कस्टमर आए
+hi	customers	पिछले 3 महीने में कुल कितने नए ग्राहक जुड़े
+hi	customers	टोटल पार्टी की गिनती कितनी है
+hi	customers	app mein kitne customer add hain
+hi	customers	is mahine kitne naye customer jude
+hi	customers	customer count kitna hai abhi
+hi	gst	इस महीने कुल कितना GST बना
+hi	gst	पिछले महीने का GST अमाउंट बताओ
+hi	gst	पिछले 3 महीने में टोटल कितना GST कटा
+hi	gst	मार्च में GST बिल का कितना टैक्स हुआ
+hi	gst	इस हफ्ते का GST कितना हुआ है
+hi	gst	june mein total GST kitna bana
+hi	gst	pichhle mahine kitna GST bana tha
+hi	gst	pichhle 3 mahine ka total GST dikhao
+hi	summary	आज का धंधा कैसा रहा
+hi	summary	इस महीने की पूरी रिपोर्ट बताओ
+hi	summary	कल का पूरा हिसाब-किताब दिखाओ
+hi	summary	इस हफ्ते बिजनेस कैसा चल रहा है
+hi	summary	अप्रैल की ओवरऑल रिपोर्ट दो
+hi	summary	aaj ke din ka dhandha kaisa chala
+hi	summary	is mahine ki report dikhao
+hi	summary	pichhle hafte ka poora hisab batao
+hi	panchang	आज का पंचांग क्या है
+hi	panchang	आज राहुकाल कब से कब तक है
+hi	panchang	आज काम शुरू करने का शुभ मुहूर्त कब है
+hi	panchang	कल कोई अच्छा समय है क्या बोर लगाने के लिए
+hi	panchang	आज का चौघड़िया बताओ
+hi	panchang	aaj ka panchangam batao
+hi	panchang	aaj rahu kaal kab hai
+hi	panchang	aaj shubh muhurat kab ka hai
+hi	howto	नया बिल कैसे बनाना है ऐप में
+hi	howto	गलत एंट्री को डिलीट कैसे करें
+hi	howto	व्हाट्सएप पर कस्टमर को बिल कैसे भेजें
+hi	howto	ऐप में ड्रिलिंग का रेट कैसे बदलें
+hi	howto	पुराना बिल एडिट कैसे करते हैं
+hi	howto	app mein naya bill kaise add karun
+hi	howto	entry hatani ho to kaise delete karun
+hi	howto	customer ko bill kaise send karun
+hi	hello	नमस्ते भाई
+hi	hello	हेलो कैसे हो
+hi	hello	राम राम जी
+hi	hello	सुप्रभात क्या हाल है
+hi	hello	अरे नमस्कार
+hi	hello	hi bhai sab badhiya
+hi	hello	hello kya haal hai
+hi	hello	namaskar ji
+hi	thanks	बहुत बहुत धन्यवाद भाई
+hi	thanks	शुक्रिया बताने के लिए
+hi	thanks	थैंक यू यार बढ़िया काम किया
+hi	thanks	जानकारी के लिए धन्यवाद
+hi	thanks	सही हिसाब बताया धन्यवाद
+hi	thanks	thank you bhai
+hi	thanks	shukriya madad ke liye
+hi	thanks	thanks yaar
+hi	none	आज मौसम कैसा रहेगा बारिश होगी क्या
+hi	none	कल के क्रिकेट मैच में कौन जीता
+hi	none	इस हफ्ते कौन सी नई फिल्म आई है
+hi	none	आज की ताजा खबरें क्या हैं
+hi	none	चुनाव में किसकी सरकार बनेगी
+hi	none	aaj mausam kaisa hai
+hi	none	aaj ka cricket match kab hai
+hi	none	aaj ki breaking news kya hai
+kn	due	ಇನ್ನೂ ಯಾರ್ಯಾರಿಂದ ದುಡ್ಡು ಬರಬೇಕು ಹೇಳಿ
+kn	due	ಕಸ್ಟಮರ್ಸ್ ಹತ್ರ ಎಷ್ಟು ಬಾಕಿ ಇದೆ
+kn	due	ಕಳೆದ ತಿಂಗಳು ಹಾಕಿದ ಬೋರ್ ಬಾಕಿ ಯಾರದು ಇದೆ
+kn	due	ಈ ತಿಂಗಳು ಪಾರ್ಟಿಗಳಿಂದ ಎಷ್ಟು ಪೇಮೆಂಟ್ ಬರಬೇಕು
+kn	due	ಮೂರು ತಿಂಗಳಿಂದ ಬಿಲ್ ದುಡ್ಡು ಕೊಡದೇ ಇರೋರು ಯಾರು
+kn	due	customer baki eshtide ivattu
+kn	due	innu yaaru bore bill kottilla last month du
+kn	due	party galinda barbekagiro total amount eshtu
+kn	topay	ನಾನು ಹೊರಗಡೆ ಯಾರಿಗೆಲ್ಲ ದುಡ್ಡು ಕೊಡಬೇಕು
+kn	topay	ಬೇರೆಯವರಿಗೆ ನಾನು ಒಟ್ಟು ಎಷ್ಟು ಬಾಕಿ ಕೊಡಬೇಕು
+kn	topay	ಈ ವಾರ ಯಾರಿಗೆ ಪೇಮೆಂಟ್ ಮಾಡೋದು ಬಾಕಿ ಇದೆ
+kn	topay	ನನ್ನ ಮೇಲೆ ಒಟ್ಟು ಎಷ್ಟು ಪೇಯಬಲ್ ಬಾಕಿ ಇದೆ
+kn	topay	ಕಳೆದ ತಿಂಗಳಿಂದ ಯಾರಿಗೆ ಹಣ ಕೊಡೋದು ಉಳಿದಿದೆ
+kn	topay	naanu yaarige ella duddu kodbeku
+kn	topay	total kodbekagiro baki eshtide ee vaara
+kn	topay	bere avrige naanu eshtu payment madbeku
+kn	shops	ಡೀಸೆಲ್ ಬಂಕಿಗೆ ಎಷ್ಟು ದುಡ್ಡು ಕೊಡಬೇಕು
+kn	shops	ಪೈಪ್ ಡೀಲರ್ ಹತ್ರ ಎಷ್ಟು ಬಾಕಿ ಇದೆ
+kn	shops	ಯಾವ ಯಾವ ಅಂಗಡಿಗೆ ಎಷ್ಟು ಪೇಮೆಂಟ್ ಬಾಕಿ ಇದೆ
+kn	shops	ಹಾರ್ಡ್‌ವೇರ್ ಶಾಪ್ ಬಾಕಿ ಈ ತಿಂಗಳು ಎಷ್ಟಿದೆ
+kn	shops	ಸ್ಪೇರ್ ಪಾರ್ಟ್ಸ್ ಡೀಲರ್‌ಗೆ ಕಳೆದ ತಿಂಗಳ ಬಾಕಿ ಎಷ್ಟಿದೆ
+kn	shops	diesel bunk ge eshtu baki kodbeku
+kn	shops	pipe dealer hthra namdu eshtu balance ide
+kn	shops	yaava angadige eshtu duddu kodbeku last month du
+kn	got	ಇವತ್ತು ಎಷ್ಟು ಕಲೆಕ್ಷನ್ ಆಯ್ತು
+kn	got	ನಿನ್ನೆ ಯುಪಿಐ ಇಂದ ಎಷ್ಟು ದುಡ್ಡು ಬಂತು
+kn	got	ಈ ವಾರ ಕ್ಯಾಶ್ ಮೂಲಕ ಎಷ್ಟು ಪೇಮೆಂಟ್ ರಿಸೀವ್ ಆಯ್ತು
+kn	got	ಕಳೆದ ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಹಣ ವಸೂಲಿ ಆಯ್ತು
+kn	got	ಈ ತಿಂಗಳು ಫೋನ್‌ಪೇ ಗೂಗಲ್‌ಪೇ ನಲ್ಲಿ ಎಷ್ಟು ಬಂತು
+kn	got	ivattu total collection eshtu aaytu
+kn	got	ninne UPI inda eshtu payment bantu
+kn	got	last month cash alli eshtu duddu vasooli aaytu
+kn	spent	ಇವತ್ತು ಒಟ್ಟು ಎಷ್ಟು ಖರ್ಚಾಯ್ತು
+kn	spent	ಈ ವಾರ ಊಟಕ್ಕೆ ಎಷ್ಟು ಖರ್ಚು ಮಾಡಿದೀವಿ
+kn	spent	ಕಳೆದ ತಿಂಗಳು ಟೈರ್ ಮತ್ತೆ ಸರ್ವೀಸ್‌ಗೆ ಎಷ್ಟಾಯ್ತು
+kn	spent	ಈ ತಿಂಗಳು ಯಾವುದಕ್ಕೆ ಜಾಸ್ತಿ ಖರ್ಚಾಗಿದೆ
+kn	spent	ಮಾರ್ಚ್ ತಿಂಗಳಲ್ಲಿ ರಿಪೇರಿಗೆ ಎಷ್ಟು ದುಡ್ಡು ಹೋಯ್ತು
+kn	spent	ninne ella seri eshtu kharchu aaytu
+kn	spent	ee tingalu jaasti kharchu yaavudakke aagide
+kn	spent	last month tyre service ge eshtu duddu hoytu
+kn	profit	ಈ ತಿಂಗಳು ಎಷ್ಟು ಲಾಭ ಬಂತು
+kn	profit	ಕಳೆದ ತಿಂಗಳು ಲಾಭನಾ ಅಥವಾ ನಷ್ಟನಾ
+kn	profit	ಇವತ್ತು ನೆಟ್ ಪ್ರಾಫಿಟ್ ಎಷ್ಟಿದೆ
+kn	profit	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಒಟ್ಟು ಎಷ್ಟು ಲಾಭ ಆಗಿದೆ
+kn	profit	ಏಪ್ರಿಲ್ ತಿಂಗಳ ಲಾಸ್ ಅಥವಾ ಪ್ರಾಫಿಟ್ ಹೇಳಿ
+kn	profit	ee tingalu profit eshtu ide
+kn	profit	last month laabha na athva loss aagidya
+kn	profit	ee vaara net laabha eshtu bantu
+kn	work	ಇವತ್ತು ಎಷ್ಟು ಬೋರ್ ಹಾಕಿದೀವಿ
+kn	work	ನಿನ್ನೆ ಒಟ್ಟು ಎಷ್ಟು ಅಡಿ ಡ್ರಿಲ್ ಆಯ್ತು
+kn	work	ಈ ವಾರ ಎಷ್ಟು ಬಿಲ್ ಆಗಿದೆ
+kn	work	ಕಳೆದ ತಿಂಗಳು ಎಷ್ಟು ಫೀಟ್ ಬೋರ್ ಕೊರೆದಿದೀವಿ
+kn	work	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಒಟ್ಟು ಎಷ್ಟು ಬೋರ್‌ವೆಲ್ ಮಾಡಿದೀವಿ
+kn	work	ivattu eshtu bore aagide
+kn	work	ee vaara total eshtu feet drill madidivi
+kn	work	last month eshtu bill aaytu
+kn	compare	ಕಳೆದ ತಿಂಗಳಿಗೆ ಹೋಲಿಸಿದರೆ ಈ ತಿಂಗಳು ಹೇಗಿದೆ
+kn	compare	ಹೋದ ತಿಂಗಳಿಗಿಂತ ಈ ತಿಂಗಳು ಕೆಲಸ ಜಾಸ್ತಿ ಆಗಿದ್ಯಾ
+kn	compare	ಕಳೆದ ವಾರಕ್ಕಿಂತ ಈ ವಾರ ಬಿಸಿನೆಸ್ ಚೆನ್ನಾಗಿ ನಡೀತಿದ್ಯಾ
+kn	compare	ಮೇ ತಿಂಗಳು ಮತ್ತೆ ಜೂನ್ ತಿಂಗಳು ಕಂಪೇರ್ ಮಾಡಿ ಹೇಳಿ
+kn	compare	ಹೋದ ತಿಂಗಳಿಗಿಂತ ಈ ತಿಂಗಳು ಲಾಭ ಜಾಸ್ತಿ ಇದ್ಯಾ ಕಡಿಮೆ ಇದ್ಯಾ
+kn	compare	last month ginta ee month better ideya
+kn	compare	hoda vaarakkinta ee vaara kelsa jaasti aagidya
+kn	compare	ee tingalu mattu kaleda tingalu compare madi torsi
+kn	why	ಈ ತಿಂಗಳು ಲಾಭ ಯಾಕೆ ಕಡಿಮೆ ಆಯ್ತು
+kn	why	ಕಳೆದ ತಿಂಗಳಿಗಿಂತ ಖರ್ಚು ಯಾಕೆ ಜಾಸ್ತಿ ಆಗ್ತಿದೆ
+kn	why	ಈ ವಾರ ಮಾರ್ಜಿನ್ ಯಾಕೆ ಇಳಿದಿದೆ
+kn	why	ನಿನ್ನೆ ರಿಗ್ ಖರ್ಚು ಯಾಕೆ ಅಷ್ಟು ಬಂತು
+kn	why	ಮೂರು ತಿಂಗಳಿಂದ ಪ್ರಾಫಿಟ್ ಯಾಕೆ ಕಮ್ಮಿ ಆಗ್ತಾ ಇದೆ
+kn	why	ee tingalu profit yaake kammi aaytu
+kn	why	last month ginta kharchu yaake jaasti aagide
+kn	why	ivattu cost yaake jasthi bandide
+kn	average	ಒಂದು ಅಡಿಗೆ ನಮಗೆ ಎಷ್ಟು ಖರ್ಚು ಬೀಳ್ತಿದೆ
+kn	average	ಒಂದು ಬೋರಿಗೆ ಸರಾಸರಿ ಎಷ್ಟು ಲಾಭ ಸಿಗ್ತಿದೆ
+kn	average	ಕಳೆದ ತಿಂಗಳು ಪರ್ ಫೀಟ್ ಖರ್ಚು ಎಷ್ಟಾಯ್ತು
+kn	average	ಈ ತಿಂಗಳು ಒಂದು ಬೋರಿಗೆ ಆವರೇಜ್ ಎಷ್ಟು ದುಡ್ಡು ಖರ್ಚಾಗ್ತಿದೆ
+kn	average	ಒಂದು ಅಡಿ ಡ್ರಿಲ್ ಮಾಡೋಕೆ ಲಾಭ ಎಷ್ಟು ಉಳಿತಿದೆ
+kn	average	ondu feet ge average kharchu eshtu beeltide
+kn	average	one bore ge profit eshtu uliyutte ee month
+kn	average	last month per foot expense eshtu aaytu
+kn	enough	ನಾಳಿನ ಬೋರಿಗೆ ಡೀಸೆಲ್ ಸಾಕಾಗುತ್ತಾ
+kn	enough	ನಮ್ಮ ಹತ್ರ ಇರೋ ಪೈಪ್ ನಾಳೆ ಕೆಲಸಕ್ಕೆ ಸಾಕಾ
+kn	enough	ಈ ವಾರಕ್ಕೆ ಇನ್ನೂ ಡೀಸೆಲ್ ತರಿಸ್ಬೇಕಾ ಅಥವಾ ಇರೋದೇ ಸಾಕಾ
+kn	enough	ನಾಳೆ ಡ್ರಿಲ್ಲಿಂಗ್‌ಗೆ ಕೇಸಿಂಗ್ ಪೈಪ್ ಸ್ಟಾಕ್ ಸಾಕಾಗುತ್ತಾ
+kn	enough	ಇರೋ ಡೀಸೆಲ್‌ನಲ್ಲಿ ಇವತ್ತಿನ ಬೋರ್ ಮುಗಿಯುತ್ತಾ
+kn	enough	naale bore ge diesel saakagutta
+kn	enough	iro pipe naale kelsakke saaka
+kn	enough	ee vaara bore galige casing pipe saakagutta
+kn	todo	ಇವತ್ತು ಮುಖ್ಯವಾಗಿ ಏನು ಮಾಡಬೇಕು
+kn	todo	ಇವತ್ತಿನ ಅರ್ಜೆಂಟ್ ಕೆಲಸಗಳು ಯಾವ್ಯಾವು ಇವೆ
+kn	todo	ನಾನು ಇವತ್ತು ಮೊದಲು ಯಾವುದರ ಮೇಲೆ ಗಮನ ಕೊಡಬೇಕು
+kn	todo	ಇವತ್ತು ಪೆಂಡಿಂಗ್ ಇರೋ ಇಂಪಾರ್ಟೆಂಟ್ ಕೆಲಸ ತೋರ್ಸಿ
+kn	todo	ಈ ವಾರ ನಾನು ತಪ್ಪದೆ ಮಾಡ್ಬೇಕಾಗಿರೋ ಕೆಲಸ ಯಾವುದು
+kn	todo	ivattu mukhyavagi enu madbeku
+kn	todo	ivattina urgent kelsa yaavdu ide
+kn	todo	naanu ivattu first enu nodbeku
+kn	diesel	ಈಗ ರಿಗ್ ಟ್ಯಾಂಕ್‌ನಲ್ಲಿ ಎಷ್ಟು ಡೀಸೆಲ್ ಇದೆ
+kn	diesel	ಸದ್ಯಕ್ಕೆ ಗಾಡಿಯಲ್ಲಿ ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ಉಳಿದಿದೆ
+kn	diesel	ಟ್ಯಾಂಕ್ ಒಳಗೆ ಈಗ ಎಷ್ಟು ಡೀಸೆಲ್ ಬಾಕಿ ಇದೆ
+kn	diesel	ಇವತ್ತು ಬೆಳಿಗ್ಗೆ ರಿಗ್ ಟ್ಯಾಂಕ್‌ನಲ್ಲಿ ಡೀಸೆಲ್ ಲೆವೆಲ್ ಎಷ್ಟಿತ್ತು
+kn	diesel	ಡೀಸೆಲ್ ಟ್ಯಾಂಕ್‌ನಲ್ಲಿ ಈಗ ಎಷ್ಟು ಬಾಕಿ ಉಳಿದಿದೆ
+kn	diesel	eega rig tank alli eshtu diesel ide
+kn	diesel	tank olage eshtu litre diesel ulidide
+kn	diesel	ivattu morning tank nalli diesel eshtittu
+kn	dieselused	ಇವತ್ತು ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ಖರ್ಚಾಯ್ತು
+kn	dieselused	ಕೊನೆಯದಾಗಿ ಡೀಸೆಲ್ ಯಾವಾಗ ಹಾಕಿಸಿದ್ವಿ
+kn	dieselused	ಈ ವಾರ ರಿಗ್‌ಗೆ ಒಟ್ಟು ಎಷ್ಟು ಡೀಸೆಲ್ ತುಂಬಿಸಿದೀವಿ
+kn	dieselused	ಕಳೆದ ತಿಂಗಳು ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ಬಳಕೆ ಆಯ್ತು
+kn	dieselused	ನಿನ್ನೆ ಗಾಡಿಗೆ ಎಷ್ಟು ರೂಪಾಯಿ ಡೀಸೆಲ್ ಹೊಡಿಸಿದ್ವಿ
+kn	dieselused	ivattu eshtu litre diesel kharchaytu
+kn	dieselused	last time diesel yaavaga haakidvi
+kn	dieselused	last month total eshtu diesel tumbisidvi
+kn	dieselrate	ಇವತ್ತು ಡೀಸೆಲ್ ರೇಟ್ ಲೀಟರ್‌ಗೆ ಎಷ್ಟಿದೆ
+kn	dieselrate	ಕಳೆದ ಸಾರಿ ಹಾಕಿಸಿದಾಗ ಡೀಸೆಲ್ ಬೆಲೆ ಎಷ್ಟಿತ್ತು
+kn	dieselrate	ಈ ತಿಂಗಳು ಡೀಸೆಲ್ ಲೀಟರ್‌ಗೆ ಎಷ್ಟು ದರ ಬಿದ್ದಿದೆ
+kn	dieselrate	ಡೀಸೆಲ್ ಒಂದು ಲೀಟರ್ ರೇಟ್ ಈಗ ಎಷ್ಟು
+kn	dieselrate	ಜುಲೈ ತಿಂಗಳಲ್ಲಿ ಡೀಸೆಲ್ ರೇಟ್ ಎಷ್ಟು ಇತ್ತು
+kn	dieselrate	ivattu diesel rate litre ge eshtide
+kn	dieselrate	ondu litre diesel price eega eshtu
+kn	dieselrate	last time diesel rate eshtu bittu
+kn	pipes	ನಮ್ಮ ಹತ್ರ ಎಷ್ಟು ಕೇಸಿಂಗ್ ಪೈಪ್ ಉಳಿದಿದೆ
+kn	pipes	7 ಇಂಚು ಪೈಪ್ ಸ್ಟಾಕ್ ಈಗ ಎಷ್ಟಿದೆ
+kn	pipes	5 ಇಂಚು ಕೇಸಿಂಗ್ ಪೈಪ್ ಎಷ್ಟು ಪೀಸ್ ಇವೆ
+kn	pipes	ಗೋಡೌನ್‌ನಲ್ಲಿ ಈಗ ಎಷ್ಟು ಪೈಪ್ ಬಾಕಿ ಇವೆ
+kn	pipes	ಗಾಡಿಯಲ್ಲಿ ಈಗ ಎಷ್ಟು ಲೆಂತ್ ಪೈಪ್ ಇದೆ
+kn	pipes	7 inch casing pipe stock eshtide
+kn	pipes	eega eshtu pipe piece ulidide
+kn	pipes	5 inch pipe eshtu ide gadiyalli
+kn	pipesused	ಇವತ್ತು ಎಷ್ಟು ಪೈಪ್ ಹಾಕಿದ್ವಿ
+kn	pipesused	ಈ ವಾರ ಒಟ್ಟು ಎಷ್ಟು ಕೇಸಿಂಗ್ ಪೈಪ್ ಖರ್ಚಾಯ್ತು
+kn	pipesused	ಕಳೆದ ತಿಂಗಳು ಎಷ್ಟು ಪೈಪ್ ಬಳಸಿದೀವಿ
+kn	pipesused	ನಿನ್ನೆ ಬೋರಿಗೆ ಎಷ್ಟು ಅಡಿ ಪೈಪ್ ಹೋಯ್ತು
+kn	pipesused	ಆಗಸ್ಟ್ ತಿಂಗಳಲ್ಲಿ ಎಷ್ಟು 7 ಇಂಚು ಪೈಪ್ ಯೂಸ್ ಆಯ್ತು
+kn	pipesused	ivattu eshtu casing pipe hoytu
+kn	pipesused	ee vaara total eshtu pipe use madidvi
+kn	pipesused	last month eshtu pipe kharchaytu
+kn	bits	ಈಗ ರಿಗ್‌ನಲ್ಲಿ ಯಾವ ಸೈಜ್ ಬಿಟ್ ಇದೆ
+kn	bits	ಡ್ರಿಲ್ ಬಿಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ಎಷ್ಟು ಲೈಫ್ ಉಳಿದಿದೆ
+kn	bits	ಆರೂವರೆ ಇಂಚು ಬಿಟ್ ಇನ್ನು ಎಷ್ಟು ಅಡಿ ಓಡುತ್ತೆ
+kn	bits	ಈ ಬಿಟ್ ಇಲ್ಲಿವರೆಗೆ ಎಷ್ಟು ಫೀಟ್ ಕೊರೆದಿದೆ
+kn	bits	ಬಿಟ್ ಬಟನ್ಸ್ ಸವೆದಿದ್ಯಾ ಚೆಕ್ ಮಾಡಿ ಹೇಳಿ
+kn	bits	eega rig nalli yaava size bit ide
+kn	bits	drill bit life innu eshtu ulidide
+kn	bits	ee bit innu eshtu feet odutte
+kn	hammers	ಹ್ಯಾಮರ್ ಇಲ್ಲಿವರೆಗೆ ಎಷ್ಟು ಅಡಿ ಡ್ರಿಲ್ ಮಾಡಿದೆ
+kn	hammers	ಈಗಿರೋ ಹ್ಯಾಮರ್ ಎಷ್ಟು ಫೀಟ್ ಓಡಿದೆ
+kn	hammers	ಈ ತಿಂಗಳು ಹ್ಯಾಮರ್ ಮೇಲೆ ಎಷ್ಟು ಅಡಿ ಬೋರ್ ಬಿದ್ದಿದೆ
+kn	hammers	ಹೊಸ ಹ್ಯಾಮರ್ ಹಾಕಿದಾಗಿನಿಂದ ಎಷ್ಟು ಫೀಟ್ ಆಗಿದೆ
+kn	hammers	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಹ್ಯಾಮರ್ ಎಷ್ಟು ಕೆಲಸ ಮಾಡಿದೆ
+kn	hammers	hammer eega eshtu feet drill madide
+kn	hammers	hosa hammer haakidmele eshtu adi odide
+kn	hammers	last 3 months alli hammer eshtu feet aagide
+kn	stock	ಈಗ ನಮ್ಮ ಹತ್ರ ಏನೇನು ಸ್ಟಾಕ್ ಇದೆ
+kn	stock	ಗೋಡೌನ್‌ನಲ್ಲಿ ಇರೋ ಸಾಮಾನುಗಳ ಲಿಸ್ಟ್ ತೋರ್ಸಿ
+kn	stock	ಸದ್ಯಕ್ಕೆ ರಿಗ್‌ನಲ್ಲಿ ಯಾವ ಯಾವ ಮೆಟೀರಿಯಲ್ ಬಾಕಿ ಇದೆ
+kn	stock	ಇವತ್ತು ಟೋಟಲ್ ಸ್ಟಾಕ್ ಎಷ್ಟಿದೆ ನೋಡಿ ಹೇಳಿ
+kn	stock	ಯಾವ ಐಟಂ ಸ್ಟಾಕ್ ಖಾಲಿ ಆಗ್ತಾ ಇದೆ
+kn	stock	eega nam hthra enenu stock ide
+kn	stock	godown stock list torsi ivattu
+kn	stock	yaava item stock khali aagta ide
+kn	cash	ಈಗ ನನ್ನ ಕೈಯಲ್ಲಿ ಎಷ್ಟು ಕ್ಯಾಶ್ ಇದೆ
+kn	cash	ಮ್ಯಾನೇಜರ್ ಹತ್ರ ಈಗ ಎಷ್ಟು ದುಡ್ಡು ಇದೆ
+kn	cash	ಆಫೀಸ್‌ನಲ್ಲಿ ಇವತ್ತು ಕ್ಯಾಶ್ ಬ್ಯಾಲೆನ್ಸ್ ಎಷ್ಟಿದೆ
+kn	cash	ಕೈಯಲ್ಲಿ ರೆಡಿ ಕ್ಯಾಶ್ ಎಷ್ಟು ಉಳಿದಿದೆ ಹೇಳಿ
+kn	cash	ಡ್ರೈವರ್ ಹತ್ರ ಖರ್ಚಿಗೆ ಕೊಟ್ಟ ದುಡ್ಡು ಎಷ್ಟು ಮಿಕ್ಕಿದೆ
+kn	cash	eega nan kaiyalli eshtu cash ide
+kn	cash	manager hthra cash balance eshtide
+kn	cash	office alli ready cash eshtu ulidide ivattu
+kn	staff	ಇವತ್ತು ಕೆಲಸಕ್ಕೆ ಯಾರ್ಯಾರು ಬಂದಿದ್ದಾರೆ
+kn	staff	ನಿನ್ನೆ ಯಾರು ರಜೆ ತಗೊಂಡಿದ್ರು
+kn	staff	ಈ ವಾರ ಸ್ಟಾಫ್ ಅಟೆಂಡೆನ್ಸ್ ತೋರ್ಸಿ
+kn	staff	ಇವತ್ತು ಡ್ರಿಲ್ಲಿಂಗ್ ಟೀಮ್‌ನಲ್ಲಿ ಎಷ್ಟು ಜನ ಹಾಜರಿದ್ದಾರೆ
+kn	staff	ಕಳೆದ ತಿಂಗಳು ಯಾರು ಜಾಸ್ತಿ ಲೀವ್ ಹಾಕಿದಾರೆ
+kn	staff	ivattu kelsakke yaaru bandidare
+kn	staff	ninne yaaru leave togondu idru
+kn	staff	ee vaara staff attendance torsi
+kn	salary	ಕೆಲಸದವರಿಗೆ ಈ ತಿಂಗಳು ಎಷ್ಟು ಸಂಬಳ ಕೊಡಬೇಕು
+kn	salary	ಸ್ಟಾಫ್‌ಗೆ ಇಲ್ಲಿವರೆಗೆ ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ಕೊಟ್ಟಿದೀವಿ
+kn	salary	ಕಳೆದ ತಿಂಗಳ ಸಂಬಳ ಯಾರಿಗೆ ಇನ್ನೂ ಬಾಕಿ ಇದೆ
+kn	salary	ಹೆಲ್ಪರ್ಸ್ ಮತ್ತೆ ಡ್ರೈವರ್‌ಗಳ ಸ್ಯಾಲರಿ ಟೋಟಲ್ ಎಷ್ಟಾಗುತ್ತೆ
+kn	salary	ಈ ವಾರ ಯಾವ ಸ್ಟಾಫ್ ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದಾರೆ
+kn	salary	staff ge ee tingalu eshtu salary kodbeku
+kn	salary	workers ge kottiro advance eshtide
+kn	salary	last month sambala yaarige innu baki ide
+kn	operators	ಯಾವ ಆಪರೇಟರ್ ಜಾಸ್ತಿ ಅಡಿ ಡ್ರಿಲ್ ಮಾಡಿದ್ದಾರೆ
+kn	operators	ಈ ತಿಂಗಳು ಯಾರು ಫಾಸ್ಟ್ ಆಗಿ ಬೋರ್ ಕೊರೆದಿದ್ದಾರೆ
+kn	operators	ಕಳೆದ ತಿಂಗಳು ಬೆಸ್ಟ್ ಡ್ರಿಲ್ಲರ್ ಯಾರು
+kn	operators	ಈ ವಾರ ಯಾವ ಆಪರೇಟರ್ ಜಾಸ್ತಿ ಬೋರ್ ಮುಗಿಸಿದ್ದಾರೆ
+kn	operators	ಮೂರು ತಿಂಗಳಲ್ಲಿ ಹೆಚ್ಚು ಕೆಲಸ ಮಾಡಿದ ಡ್ರಿಲ್ಲರ್ ಯಾರು
+kn	operators	yaava operator jaasti feet drill madidare
+kn	operators	ee month fastest driller yaaru
+kn	operators	last month yaava operator jaasti bore madidru
+kn	rigs	ಯಾವ ರಿಗ್ ಜಾಸ್ತಿ ಬೋರ್ ಹಾಕಿದೆ
+kn	rigs	ಈ ತಿಂಗಳು ಯಾವ ಗಾಡಿ ಜಾಸ್ತಿ ದುಡ್ಡು ತಂದಿದೆ
+kn	rigs	ಕಳೆದ ತಿಂಗಳು ಯಾವ ರಿಗ್ ಜಾಸ್ತಿ ಫೀಟ್ ಓಡಿದೆ
+kn	rigs	ಎರಡು ರಿಗ್‌ನಲ್ಲಿ ಯಾವುದು ಚೆನ್ನಾಗಿ ದುಡೀತಿದೆ
+kn	rigs	ಈ ವರ್ಷ ಹೆಚ್ಚು ಕಲೆಕ್ಷನ್ ಕೊಟ್ಟ ರಿಗ್ ಯಾವುದು
+kn	rigs	yaava rig jaasti kelsa madide ee month
+kn	rigs	last month yaava rig jaasti earn madide
+kn	rigs	yaava gadi jaasti feet drill madide ee vaara
+kn	booking	ನಾಳೆ ಬೋರ್ ಎಲ್ಲಿ ಹಾಕೋದಿದೆ
+kn	booking	ಮುಂದಿನ ಬುಕಿಂಗ್ಸ್ ಯಾವ್ಯಾವು ಇವೆ
+kn	booking	ಈ ವಾರ ಎಷ್ಟು ಬೋರ್ ಬುಕ್ ಆಗಿದೆ
+kn	booking	ನಾಡಿದ್ದು ಯಾರ ಬುಕಿಂಗ್ ಫಿಕ್ಸ್ ಆಗಿದೆ
+kn	booking	ಅಡ್ವಾನ್ಸ್ ಕೊಟ್ಟಿರೋ ನೆಕ್ಸ್ಟ್ ಬೋರ್ ಬುಕಿಂಗ್ ತೋರ್ಸಿ
+kn	booking	naale bore elli haakodide
+kn	booking	next bookings enive torsi
+kn	booking	ee vaara eshtu bore book aagide
+kn	depth	ಈ ಏರಿಯಾದಲ್ಲಿ ಸಾಮಾನ್ಯವಾಗಿ ಎಷ್ಟು ಅಡಿ ಆಳ ಹೋಗುತ್ತೆ
+kn	depth	ಆ ಊರಿನ ಕಡೆ ಆವರೇಜ್ ಡೆಪ್ತ್ ಎಷ್ಟು ಬರುತ್ತೆ
+kn	depth	ಪಕ್ಕದ ಹಳ್ಳಿಯಲ್ಲಿ ಎಷ್ಟು ಫೀಟ್‌ಗೆ ಬೋರ್ ಹೋಗೋದು
+kn	depth	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ನಮ್ಮ ಸರಾಸರಿ ಬೋರ್ ಆಳ ಎಷ್ಟಿತ್ತು
+kn	depth	ಇಲ್ಲಿ ನೀರು ಸಿಗೋಕೆ ಸಾಮಾನ್ಯವಾಗಿ ಎಷ್ಟು ಅಡಿ ಕೊರಿಬೇಕಾಗುತ್ತೆ
+kn	depth	ee area dalli usual depth eshtu barutte
+kn	depth	aa ooru kade average eshtu feet bore hogutte
+kn	depth	illi normal agi eshtu adi bore haakbeku
+kn	price	700 ಅಡಿ ಬೋರಿಗೆ ಎಷ್ಟು ಖರ್ಚಾಗುತ್ತೆ
+kn	price	500 ಫೀಟ್ ಬೋರ್ ಹಾಕಿಸೋಕೆ ರೇಟ್ ಎಷ್ಟಾಗುತ್ತೆ
+kn	price	1000 ಅಡಿ ಡ್ರಿಲ್ ಮಾಡಿದ್ರೆ ಎಷ್ಟು ಬಿಲ್ ಬರುತ್ತೆ
+kn	price	800 ಫೀಟ್ ಬೋರ್‌ವೆಲ್ ಕಂಪ್ಲೀಟ್ ಪ್ರೈಸ್ ಎಷ್ಟು ಹೇಳಿ
+kn	price	ಕೇಸಿಂಗ್ ಪೈಪ್ ಸೇರಿ 600 ಅಡಿಗೆ ಎಷ್ಟು ರೇಟ್ ಆಗುತ್ತೆ
+kn	price	700 feet bore ge eshtu cost aagutte
+kn	price	500 feet bore price eshtu barutte
+kn	price	900 adi drilling mattu pipe seri rate eshtu
+kn	topbore	ಈ ತಿಂಗಳು ಅತ್ಯಂತ ದೊಡ್ಡ ಬಿಲ್ ಯಾವುದು
+kn	topbore	ಇಲ್ಲಿವರೆಗೆ ನಾವು ಹಾಕಿದ ಅತಿ ಆಳವಾದ ಬೋರ್ ಯಾವುದು
+kn	topbore	ಕಳೆದ ತಿಂಗಳ ಹೈಯೆಸ್ಟ್ ಅಮೌಂಟ್ ಬೋರ್ ತೋರ್ಸಿ
+kn	topbore	ಈ ವರ್ಷದ ಅತಿ ದೊಡ್ಡ ಬೋರ್‌ವೆಲ್ ಕೆಲಸ ಯಾವುದು
+kn	topbore	ನಿನ್ನೆ ಮತ್ತೆ ಇವತ್ತಿನಲ್ಲಿ ಜಾಸ್ತಿ ಅಡಿ ಹೋದ ಬೋರ್ ಯಾವುದು
+kn	topbore	ee tingalu biggest bill yaavdu
+kn	topbore	iduvargu haakida deepest bore yaavdu
+kn	topbore	last month highest amount bore torsi
+kn	topcust	ನಮಗೆ ಜಾಸ್ತಿ ಕೆಲಸ ಕೊಟ್ಟ ಬೆಸ್ಟ್ ಕಸ್ಟಮರ್ ಯಾರು
+kn	topcust	ಈ ವರ್ಷ ಯಾರು ಅತಿ ಹೆಚ್ಚು ಬೋರ್ ಹಾಕಿಸಿದ್ದಾರೆ
+kn	topcust	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ನಮ್ಮ ಟಾಪ್ ಪಾರ್ಟಿ ಯಾರು
+kn	topcust	ರೆಗ್ಯುಲರ್ ಆಗಿ ನಮಗೆ ಬೋರ್ ಕೊಡೋ ಗ್ರಾಹಕರು ಯಾರು
+kn	topcust	ಜಾಸ್ತಿ ಬಿಸಿನೆಸ್ ಕೊಟ್ಟಿರೋ ಕಸ್ಟಮರ್ ಹೆಸರು ಹೇಳಿ
+kn	topcust	namge jaasti kelsa kotta customer yaaru
+kn	topcust	best party yaaru ee month alli
+kn	topcust	last 3 months alli yaaru jaasti bore haakisidare
+kn	places	ಯಾವ ಊರಲ್ಲಿ ಜಾಸ್ತಿ ಬೋರ್ ಹಾಕಿದೀವಿ
+kn	places	ಯಾವ ಏರಿಯಾದಲ್ಲಿ ನಮಗೆ ಜಾಸ್ತಿ ಬಾಕಿ ಬರೋದಿದೆ
+kn	places	ಯಾವ ಹಳ್ಳಿಯಲ್ಲಿ ನೀರು ಚೆನ್ನಾಗಿ ಬಿದ್ದಿದೆ
+kn	places	ಕಳೆದ ತಿಂಗಳು ಯಾವ ಊರಿಂದ ಜಾಸ್ತಿ ಆರ್ಡರ್ ಬಂತು
+kn	places	ಯಾವ ಕಡೆ ಬೋರ್ ಹಾಕಿದ್ರೆ ಜಾಸ್ತಿ ನೀರು ಸಿಗ್ತಿದೆ
+kn	places	yaava ooralli jaasti bore madidivi
+kn	places	yaava area dalli jaasti baki ide
+kn	places	yaava halliyalli neeru chennagi bandide
+kn	water	ಈ ತಿಂಗಳು ಎಷ್ಟು ಬೋರಲ್ಲಿ ನೀರು ಬಂತು
+kn	water	ಕಳೆದ ತಿಂಗಳು ಎಷ್ಟು ಬೋರ್ ಡ್ರೈ ಆಯ್ತು
+kn	water	ಈ ವಾರ ಹಾಕಿದ್ರಲ್ಲಿ ಎಷ್ಟು ಬೋರ್ ಫೇಲ್ ಆಯ್ತು
+kn	water	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ನೀರು ಬಿದ್ದ ಬೋರ್ ಎಷ್ಟು
+kn	water	ಸೆಪ್ಟೆಂಬರ್ ತಿಂಗಳಲ್ಲಿ ಎಷ್ಟು ಡ್ರೈ ಬೋರ್ ಆಗಿದೆ
+kn	water	ee month eshtu bore alli neeru bantu
+kn	water	last month eshtu dry bore aaytu
+kn	water	ee vaara eshtu bore success aagide
+kn	lastbill	ಕೊನೆಯ ಬಿಲ್ ತೋರ್ಸಿ
+kn	lastbill	ಇವತ್ತು ಹಾಕಿದ ಲಾಸ್ಟ್ ಬಿಲ್ ಎಷ್ಟು
+kn	lastbill	ಕಳೆದ ಸಾರಿ ಮಾಡಿದ ಬಿಲ್ ಡೀಟೇಲ್ಸ್ ಕೊಡಿ
+kn	lastbill	ನಿನ್ನೆ ಕೊನೆಗೆ ಹಾಕಿದ ಬಿಲ್ ಯಾವುದು
+kn	lastbill	ಈಗ ತಾನೇ ರೆಡಿ ಮಾಡಿದ ಲಾಸ್ಟ್ ಬಿಲ್ ಓಪನ್ ಮಾಡಿ
+kn	lastbill	last bill details torsi
+kn	lastbill	kone bill eshtu aagide
+kn	lastbill	ninne haakida last bill yaavdu
+kn	quotes	ಇನ್ನೂ ಓಪನ್ ಇರೋ ಕೊಟೇಶನ್ ಎಷ್ಟಿವೆ
+kn	quotes	ಪೆಂಡಿಂಗ್ ಕೊಟೇಶನ್ ಲಿಸ್ಟ್ ತೋರ್ಸಿ
+kn	quotes	ಈ ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಕೊಟೇಶನ್ ಕೊಟ್ಟಿದೀವಿ
+kn	quotes	ಕಳೆದ ವಾರ ಕಳಿಸಿದ ಕೊಟೇಶನ್‌ಗಳಲ್ಲಿ ಎಷ್ಟು ಕನ್ಫರ್ಮ್ ಆಗಿಲ್ಲ
+kn	quotes	ಕಸ್ಟಮರ್‌ಗೆ ಕೊಟ್ಟಿರೋ ಓಪನ್ ಎಸ್ಟಿಮೇಟ್ ಎಷ್ಟಿವೆ
+kn	quotes	open quotations eshtive torsi
+kn	quotes	ee month eshtu quotation kottidivi
+kn	quotes	pending quotation list kodi
+kn	papers	ರಿಗ್ ಇನ್ಶೂರೆನ್ಸ್ ಯಾವಾಗ ಮುಗಿಯುತ್ತೆ
+kn	papers	ಗಾಡಿ ಎಫ್‌ಸಿ ಯಾವ ತಿಂಗಳಲ್ಲಿ ರಿನ್ಯೂ ಮಾಡ್ಬೇಕು
+kn	papers	ಪರ್ಮಿಟ್ ಡೇಟ್ ಮುಗಿಯೋಕೆ ಇನ್ನು ಎಷ್ಟು ದಿನ ಇದೆ
+kn	papers	ಯಾವ ಯಾವ ಪೇಪರ್ಸ್ ರಿನ್ಯೂವಲ್ ಬಾಕಿ ಇದೆ
+kn	papers	ಪೊಲ್ಯೂಷನ್ ಸರ್ಟಿಫಿಕೇಟ್ ಮತ್ತೆ ಟ್ಯಾಕ್ಸ್ ಯಾವಾಗ ಎಂಡ್ ಆಗುತ್ತೆ
+kn	papers	rig insurance yaavaga mugiyutte
+kn	papers	gadi FC mattu permit renewal yaavaga ide
+kn	papers	yaava papers renew madbeku ee month
+kn	emi	ನೆಕ್ಸ್ಟ್ ಇಎಂಐ ಯಾವಾಗ ಕಟ್ಟಬೇಕು
+kn	emi	ಈ ತಿಂಗಳು ರಿಗ್ ಲೋನ್ ಕಂತು ಎಷ್ಟು ಕಟ್ಟೋದಿದೆ
+kn	emi	ಫೈನಾನ್ಸ್ ಇಎಂಐ ಡೇಟ್ ಹತ್ತಿರ ಬಂದಿದ್ಯಾ
+kn	emi	ಗಾಡಿ ಸಾಲದ ಕಂತು ಎಷ್ಟು ಬಾಕಿ ಇದೆ
+kn	emi	ನವೆಂಬರ್ ತಿಂಗಳ ಲೋನ್ ಇಎಂಐ ಎಷ್ಟು
+kn	emi	next EMI yaavaga kattbeku
+kn	emi	ee month loan kanthu eshtide
+kn	emi	rig finance EMI date yaavaga ide
+kn	agents	ಏಜೆಂಟ್‌ಗಳಿಗೆ ಎಷ್ಟು ಕಮಿಷನ್ ಕೊಡಬೇಕು
+kn	agents	ಈ ತಿಂಗಳು ಬ್ರೋಕರ್ ಕಮಿಷನ್ ಎಷ್ಟು ಬಾಕಿ ಇದೆ
+kn	agents	ಕಳೆದ ತಿಂಗಳು ಏಜೆಂಟ್ ಕಮಿಷನ್ ಎಷ್ಟು ಕೊಟ್ಟಿದ್ವಿ
+kn	agents	ಯಾವ ಏಜೆಂಟ್‌ಗೆ ಇನ್ನೂ ಕಮಿಷನ್ ಕೊಡೋದಿದೆ
+kn	agents	ಈ ವಾರ ಬೋರ್ ಕೊಡಿಸಿದ ಏಜೆಂಟ್‌ಗೆ ಎಷ್ಟು ಕಮಿಷನ್ ಬರುತ್ತೆ
+kn	agents	agent galige eshtu commission kodbeku
+kn	agents	last month broker commission eshtu kottidvi
+kn	agents	yaava agent ge commission baki ide
+kn	customers	ನಮ್ಮ ಹತ್ರ ಒಟ್ಟು ಎಷ್ಟು ಕಸ್ಟಮರ್ಸ್ ಇದ್ದಾರೆ
+kn	customers	ಈ ತಿಂಗಳು ಎಷ್ಟು ಹೊಸ ಗ್ರಾಹಕರು ಸೇರಿದ್ದಾರೆ
+kn	customers	ಕಳೆದ ತಿಂಗಳು ಟೋಟಲ್ ಪಾರ್ಟಿಗಳು ಎಷ್ಟು ಇದ್ರು
+kn	customers	ನಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇರೋ ಒಟ್ಟು ಕಸ್ಟಮರ್ ಸಂಖ್ಯೆ ಎಷ್ಟು
+kn	customers	ಈ ವರ್ಷ ಎಷ್ಟು ಜನ ಹೊಸ ಕಸ್ಟಮರ್ ಬಂದಿದ್ದಾರೆ
+kn	customers	nam hthra total eshtu customers iddare
+kn	customers	ee month eshtu hosa customer bandidare
+kn	customers	total party list alli eshtu jana iddare
+kn	gst	ಈ ತಿಂಗಳು ಜಿಎಸ್‌ಟಿ ಎಷ್ಟು ಕಟ್ಟಬೇಕು
+kn	gst	ಕಳೆದ ತಿಂಗಳ ಜಿಎಸ್‌ಟಿ ಅಮೌಂಟ್ ಎಷ್ಟಾಯ್ತು
+kn	gst	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಒಟ್ಟು ಜಿಎಸ್‌ಟಿ ಎಷ್ಟಿದೆ
+kn	gst	ಅಕ್ಟೋಬರ್ ತಿಂಗಳ ಜಿಎಸ್‌ಟಿ ಲೆಕ್ಕ ಕೊಡಿ
+kn	gst	ಈ ವಾರ ಬಿಲ್‌ಗಳಲ್ಲಿ ಎಷ್ಟು ಜಿಎಸ್‌ಟಿ ಸೇರಿದೆ
+kn	gst	ee tingalu GST amount eshtide
+kn	gst	last month GST eshtu aagide
+kn	gst	last 3 months total GST lekka torsi
+kn	summary	ಇವತ್ತು ಬಿಸಿನೆಸ್ ಹೇಗಿದೆ ಹೇಳಿ
+kn	summary	ಈ ತಿಂಗಳ ಫುಲ್ ರಿಪೋರ್ಟ್ ಕೊಡಿ
+kn	summary	ಇವತ್ತಿನ ಟೋಟಲ್ ಬಿಸಿನೆಸ್ ಸಮ್ಮರಿ ತೋರ್ಸಿ
+kn	summary	ಕಳೆದ ತಿಂಗಳು ವ್ಯವಹಾರ ಹೇಗೆ ನಡೀತು
+kn	summary	ಡಿಸೆಂಬರ್ ತಿಂಗಳ ಪೂರ್ತಿ ಲೆಕ್ಕಪತ್ರ ಕೊಡಿ
+kn	summary	ivattu business hegide heli
+kn	summary	ee month full report torsi
+kn	summary	last month vyavahara hege naditu
+kn	panchang	ಇವತ್ತು ಒಳ್ಳೆ ಸಮಯ ಯಾವಾಗ ಇದೆ
+kn	panchang	ಇವತ್ತಿನ ರಾಹುಕಾಲ ಯಾವ ಟೈಮ್
+kn	panchang	ಇವತ್ತು ಪಂಚಾಂಗ ನೋಡಿ ಹೇಳಿ
+kn	panchang	ನಾಳೆ ಬೋರ್ ಶುರು ಮಾಡೋಕೆ ಶುಭ ಮುಹೂರ್ತ ಯಾವಾಗ
+kn	panchang	ಇವತ್ತು ಗುಳಿಕ ಕಾಲ ಮತ್ತೆ ಯಮಗಂಡ ಯಾವಾಗ
+kn	panchang	ivattu rahu kalam yaava time
+kn	panchang	ivattu olle samaya yaavaga ide
+kn	panchang	ivattina panchangam heli
+kn	howto	ಆಪ್‌ನಲ್ಲಿ ಹೊಸ ಬಿಲ್ ಹಾಕೋದು ಹೇಗೆ
+kn	howto	ತಪ್ಪಾಗಿ ಎಂಟ್ರಿ ಮಾಡಿದ್ರೆ ಡಿಲೀಟ್ ಮಾಡೋದು ಹೇಗೆ
+kn	howto	ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಬಿಲ್ ಕಳಿಸೋದು ಹೇಗೆ
+kn	howto	ಪರ್ ಫೀಟ್ ರೇಟ್ ಚೇಂಜ್ ಮಾಡೋದು ಹೇಗೆ
+kn	howto	ಹೊಸ ಪೇಮೆಂಟ್ ಎಂಟ್ರಿ ಸೇವ್ ಮಾಡೋದು ಹೇಗೆ ಹೇಳಿ
+kn	howto	app alli hosa bill haakodu hege
+kn	howto	wrong entry delete madodu hege
+kn	howto	per foot rate change madodu hege
+kn	hello	ನಮಸ್ಕಾರ ಹೇಗಿದ್ದೀರಾ
+kn	hello	ಗುಡ್ ಮಾರ್ನಿಂಗ್
+kn	hello	ಹಲೋ ಇದ್ದೀರಾ
+kn	hello	ಶುಭೋದಯ ಏನು ಸಮಾಚಾರ
+kn	hello	ಹಾಯ್ ನಮಸ್ತೆ
+kn	hello	namaskara hegiddira
+kn	hello	good morning bro
+kn	hello	hi hello
+kn	thanks	ತುಂಬಾ ಧನ್ಯವಾದಗಳು
+kn	thanks	ಥ್ಯಾಂಕ್ಸ್ ಸಹಾಯ ಮಾಡಿದ್ದಕ್ಕೆ
+kn	thanks	ಬಹಳ ಥ್ಯಾಂಕ್ಸ್ ಚೆನ್ನಾಗಿ ಹೇಳಿದ್ರಿ
+kn	thanks	ಸರಿ ಥ್ಯಾಂಕ್ ಯೂ
+kn	thanks	ಮಾಹಿತಿ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ ಥ್ಯಾಂಕ್ಸ್
+kn	thanks	tumba thanks
+kn	thanks	thank you so much
+kn	thanks	sari thanks heliddakke
+kn	none	ಇವತ್ತು ಮಳೆ ಬರುತ್ತಾ
+kn	none	ಕ್ರಿಕೆಟ್ ಮ್ಯಾಚ್ ಸ್ಕೋರ್ ಎಷ್ಟಾಯ್ತು
+kn	none	ಹೊಸ ಕನ್ನಡ ಸಿನಿಮಾ ಯಾವುದು ರಿಲೀಸ್ ಆಗಿದೆ
+kn	none	ಇವತ್ತಿನ ಮುಖ್ಯ ನ್ಯೂಸ್ ಏನು
+kn	none	ಚುನಾವಣೆ ರಿಸಲ್ಟ್ ಏನಾಯ್ತು
+kn	none	ivattu male barutta weather hegide
+kn	none	cricket match yaaru geddru
+kn	none	hosa film yaavdu chennagide
+te	due	ఎవరెవరు నాకు బాకీ ఉన్నారు?
+te	due	కస్టమర్ల దగ్గర నుంచి మొత్తం ఎంత డబ్బు రావాలి?
+te	due	ఇంకా బిల్ కట్టని కస్టమర్లు ఎవరు?
+te	due	గత నెల బోర్ల బాకీలు ఇంకా ఎంత మిగిలి ఉన్నాయి?
+te	due	లాస్ట్ మూడు నెలల్లో పెండింగ్ ఉన్న కస్టమర్ బ్యాలెన్స్ చూపించు
+te	due	customer daggara nundi inka entha due ravali?
+te	due	evaru evaru bore bill inka kattaledu?
+te	due	last month pending balance list chupinchu
+te	topay	నేను బయట వాళ్లకి మొత్తం ఎంత కట్టాలి?
+te	topay	ఈ వారం నేను ఎవరికెవరికి డబ్బులు ఇవ్వాలి?
+te	topay	నా మీద మొత్తం అప్పు ఎంత పెండింగ్ ఉంది?
+te	topay	వేరే వాళ్లకు ఇవ్వాల్సిన బ్యాలెన్స్ ఎంత ఉంది?
+te	topay	గత నెల నుంచి నేను కట్టాల్సినవి ఏమైనా మిగిలాయా?
+te	topay	nenu bayata entha pay cheyali?
+te	topay	ee nela nenu evariki dabbulu ivvali?
+te	topay	motham pending payables entha undi?
+te	shops	షాపు వాళ్లకి నేను ఎంత బాకీ ఉన్నాను?
+te	shops	డీజిల్ బంక్ దగ్గర నా బ్యాలెన్స్ ఎంత ఉంది?
+te	shops	స్పేర్ పార్ట్స్ డీలర్ కి ఎంత కట్టాలి?
+te	shops	పైప్ షాపులో గత నెల బిల్ ఇంకా ఎంత మిగిలి ఉంది?
+te	shops	ఏ ఏ షాపుల్లో ఎంత బకాయి ఉందో చెప్పు
+te	shops	diesel bunk lo naa baki entha undi?
+te	shops	dealer ki pipes bill entha kattali?
+te	shops	shop vallaki motham due entha undi?
+te	got	ఈరోజు కలెక్షన్ ఎంత వచ్చింది?
+te	got	నిన్న యూపీఐ లో ఎంత డబ్బు పడింది?
+te	got	ఈ వారం క్యాష్ రూపంలో ఎంత వసూలైంది?
+te	got	గత నెల మొత్తం రిసీవ్ అయిన అమౌంట్ ఎంత?
+te	got	మే నెలలో కస్టమర్ల దగ్గర నుంచి ఎంత పేమెంట్ వచ్చింది?
+te	got	ee roju collection entha vachindi?
+te	got	last week UPI lo entha payment paddadi?
+te	got	ee nela cash collection motham entha?
+te	spent	ఈ వారం మొత్తం ఖర్చు ఎంత అయింది?
+te	spent	నిన్న భోజనం ఖర్చు ఎంత పడింది?
+te	spent	ఈ నెల టైర్లు, సర్వీస్ ఖర్చు ఎంతైంది?
+te	spent	గత మూడు నెలల్లో పెద్ద ఖర్చు దేనికి అయింది?
+te	spent	మార్చి నెలలో రిపేర్ల మీద ఎంత ఖర్చు చేశాం?
+te	spent	ninna motham kharchu entha aindi?
+te	spent	ee nela tyre service expense entha?
+te	spent	last month lo pedda kharchu edhi?
+te	profit	ఈ నెల లాభం వచ్చిందా లేక నష్టమా?
+te	profit	గత మూడు నెలల్లో మొత్తం ప్రాఫిట్ ఎంత?
+te	profit	జూన్ నెలలో ఖర్చులు పోగా ఎంత లాభం మిగిలింది?
+te	profit	ఈ వారం పని మీద ఎంత లాభం వచ్చింది?
+te	profit	నిన్నటి బోర్లలో ఎంత గిట్టుబాటు అయింది?
+te	profit	ee nela profit entha vachindi?
+te	profit	last month loss aindaa profit aindaa?
+te	profit	last 3 months net profit cheppu
+te	work	ఈ వారం ఎన్ని బోర్లు వేశాం?
+te	work	ఈరోజు మొత్తం ఎన్ని అడుగులు డ్రిల్ చేశాం?
+te	work	గత నెల ఎన్ని బిల్లులు చేశాం?
+te	work	నిన్న ఎన్ని బోర్లు పూర్తయ్యాయి?
+te	work	ఏప్రిల్ నెలలో మొత్తం ఎన్ని ఫీట్లు పని జరిగింది?
+te	work	ee month enni bores vesam?
+te	work	ninna motham enni feet drilling aindi?
+te	work	last week enni bills vesaru?
+te	compare	గత నెల కన్నా ఈ నెల వ్యాపారం బాగుందా?
+te	compare	ఈ నెల లాభం లాస్ట్ మంత్ కంటే ఎక్కువా తక్కువా?
+te	compare	ఆగస్టు కన్నా సెప్టెంబర్ లో ఖర్చులు పెరిగాయా?
+te	compare	గత వారం తో పోలిస్తే ఈ వారం బోర్లు ఎక్కువ పడ్డాయా?
+te	compare	లాస్ట్ ఇయర్ ఈ నెలతో పోలిస్తే ఇప్పుడు పని ఎలా ఉంది?
+te	compare	last month kanna ee month better ga unda?
+te	compare	ee nela profit last month tho compare cheyi
+te	compare	poyina nela kante ee nela kharchulu ekkuva ayyaya?
+te	why	ఈ నెల లాభం ఎందుకు తగ్గింది?
+te	why	గత వారం ఖర్చులు ఎందుకు అంత పెరిగాయి?
+te	why	ఈసారి నష్టం రావడానికి కారణం ఏంటి?
+te	why	బండి సర్వీస్ ఖర్చు ఎందుకు ఎక్కువ పడింది?
+te	why	డీజిల్ బిల్ ఎందుకు ఇంత ఎక్కువైంది?
+te	why	ee nela profit enduku taggindi?
+te	why	kharchulu enduku intha ekkuva avtunnayi?
+te	why	ee month loss ravadaniki reason enti?
+te	average	ఒక అడుగుకి సగటున ఎంత ఖర్చు పడుతోంది?
+te	average	ఒక బోర్ కి ఆవరేజ్ లాభం ఎంత మిగులుతోంది?
+te	average	గత నెల ఒక్కో ఫీట్ కి ఎంత మిగిలింది?
+te	average	ఒక్క బోర్ వేయడానికి మామూలుగా ఎంత ఖర్చు అవుతుంది?
+te	average	గత మూడు నెలల్లో ఒక ఫీట్ కి ఆవరేజ్ ఖర్చు ఎంత అయింది?
+te	average	oka feet ki average kharchu entha?
+te	average	oka bore ki enni dabbulu migulutunnai?
+te	average	last month per foot profit entha vachindi?
+te	enough	రేపటి బోర్ కి ట్యాంక్ లో డీజిల్ సరిపోతుందా?
+te	enough	ఈ వారం పనులకు మన దగ్గర ఉన్న పైపులు చాలతాయా?
+te	enough	రేపటి వర్క్ కి 7 ఇంచ్ పైపులు సరిపోతాయా?
+te	enough	నాలుగు బోర్లు వేయడానికి డీజిల్ సరిపోతుందా లేదా?
+te	enough	ఈరోజు రాత్రి డ్రిల్లింగ్ కి స్టాక్ లో పైపులు చాలతాయా?
+te	enough	repu bore ki diesel saripothunda?
+te	enough	ee week work ki pipes chalataya?
+te	enough	next bore ki 7 inch pipes saripothaya leda?
+te	todo	ఈరోజు ముఖ్యమైన పనులు ఏమున్నాయి?
+te	todo	ఈరోజు నేను ముందు ఏం చేయాలి?
+te	todo	ఈరోజు ఫాలో అప్ చేయాల్సినవి ఏమైనా ఉన్నాయా?
+te	todo	రేపటికి అర్జెంట్ గా చేయాల్సిన పని ఏంటి?
+te	todo	ఈ వారం మిస్ కాకూడని పనులు చెప్పు
+te	todo	ee roju important pani em undi?
+te	todo	ee roju nenu em cheyali?
+te	todo	urgent ga ivvala chudalsinavi enti?
+te	diesel	రిగ్ ట్యాంక్ లో ఇప్పుడు ఎంత డీజిల్ ఉంది?
+te	diesel	బండిలో ఎంత లీటర్ల డీజిల్ మిగిలి ఉంది?
+te	diesel	రెండో రిగ్ లో డీజిల్ లెవెల్ ఎంత ఉంది?
+te	diesel	ఇప్పుడు మన దగ్గర డీజిల్ ఎంత నిల్వ ఉంది?
+te	diesel	ట్యాంక్ ఖాళీ అయిందా లేక డీజిల్ ఉందా?
+te	diesel	rig tank lo ippudu entha diesel undi?
+te	diesel	bandi lo enni litres diesel migilindi?
+te	diesel	tank lo diesel inka entha undi chupinchu
+te	dieselused	ఈ వారం మొత్తం ఎంత డీజిల్ పోయించాం?
+te	dieselused	నిన్న ఎన్ని లీటర్ల డీజిల్ ఖర్చయింది?
+te	dieselused	చివరిసారి డీజిల్ ఎప్పుడు కొట్టించాం?
+te	dieselused	గత నెల రిగ్ కి ఎంత డీజిల్ వాడాం?
+te	dieselused	జూలై నెలలో మొత్తం డీజిల్ ఎన్ని లీటర్లు పోశాం?
+te	dieselused	ninna enni litres diesel vadaru?
+te	dieselused	last time diesel eppudu kottincham?
+te	dieselused	ee month motham entha diesel fill chesam?
+te	dieselrate	ఈరోజు లీటర్ డీజిల్ రేట్ ఎంత?
+te	dieselrate	నిన్న డీజిల్ ఎంత రేట్ కి పోయించాం?
+te	dieselrate	ఇప్పుడు డీజిల్ లీటర్ ధర ఎంత నడుస్తోంది?
+te	dieselrate	గత నెల లీటర్ డీజిల్ కి ఎంత పడింది?
+te	dieselrate	ఈ వారం డీజిల్ రేట్ ఏమైనా పెరిగిందా?
+te	dieselrate	ee roju diesel rate entha litre ki?
+te	dieselrate	ninna diesel entha rate ki teesukunnam?
+te	dieselrate	ippudu diesel price per litre entha undi?
+te	pipes	ఇప్పుడు మన దగ్గర ఎన్ని కేసింగ్ పైపులు ఉన్నాయి?
+te	pipes	7 ఇంచ్ పైప్ స్టాక్ ఎంత మిగిలి ఉంది?
+te	pipes	5 ఇంచ్ పైపులు ఎన్ని ఉన్నాయి గోడౌన్ లో?
+te	pipes	బండి మీద ఇప్పుడు ఎన్ని పైపులు ఉన్నాయి?
+te	pipes	మిగిలి ఉన్న కేసింగ్ పైపుల లెక్క చెప్పు
+te	pipes	7 inch casing pipes enni migilayi?
+te	pipes	ippudu stock lo enni pipes unnayi?
+te	pipes	bandi meeda enni casing pipes unnayi?
+te	pipesused	గత నెల ఎన్ని పైపులు వాడాం?
+te	pipesused	ఈ వారం మొత్తం ఎన్ని కేసింగ్ పైపులు దించాం?
+te	pipesused	నిన్నటి బోర్ లో ఎన్ని పైపులు వెళ్లాయి?
+te	pipesused	గత మూడు నెలల్లో 7 ఇంచ్ పైపులు ఎన్ని అయిపోయాయి?
+te	pipesused	ఆగస్టు నెలలో ఎన్ని పైపులు ఖర్చయ్యాయి?
+te	pipesused	ninna bore lo enni pipes vadam?
+te	pipesused	ee month enni casing pipes use chesam?
+te	pipesused	last 3 months lo enni 7 inch pipes ayipoyayi?
+te	bits	ఇప్పుడు రిగ్ లో ఉన్న డ్రిల్ బిట్ సైజ్ ఎంత?
+te	bits	బిట్ లైఫ్ ఇంకా ఎంత మిగిలి ఉంది?
+te	bits	ఇప్పుడున్న బిట్ తో ఇంకా ఎన్ని అడుగులు వేయొచ్చు?
+te	bits	గత నెల వేసిన కొత్త బిట్ ఎలా ఉంది?
+te	bits	బిట్ అరిగిపోయిందా లేక ఇంకా నడుస్తుందా?
+te	bits	ippudu unna drill bit size entha?
+te	bits	bit life inka entha migilindi?
+te	bits	ee bit tho inka enni feet veyochu?
+te	hammers	ఈ హ్యామర్ ఇప్పటివరకు ఎన్ని అడుగులు డ్రిల్ చేసింది?
+te	hammers	గత నెల హ్యామర్ మీద ఎన్ని ఫీట్లు పడ్డాయి?
+te	hammers	మన దగ్గర ఉన్న కొత్త హ్యామర్ ఎన్ని అడుగులు నడిచింది?
+te	hammers	రిగ్ హ్యామర్ వాడకం మొత్తం ఎంత అయింది?
+te	hammers	గత మూడు నెలల్లో హ్యామర్ ఎన్ని ఫీట్లు కొట్టింది?
+te	hammers	ee hammer enni feet drill chesindi?
+te	hammers	last month hammer enni feet nadichindi?
+te	hammers	hammer usage total feet cheppu
+te	stock	ఇప్పుడు మన దగ్గర స్టాక్ లో ఏమేమి ఉన్నాయి?
+te	stock	గోడౌన్ లో మిగిలి ఉన్న సామాన్లు చూపించు
+te	stock	మొత్తం స్టాక్ లిస్ట్ ఒకసారి చెప్పు
+te	stock	ఈరోజు బండిలో ఏమేమి మెటీరియల్ ఉంది?
+te	stock	అయిపోయిన స్టాక్ ఐటమ్స్ ఏమైనా ఉన్నాయా?
+te	stock	ippudu stock lo ememi unnayi?
+te	stock	godown stock list chupinchu
+te	stock	motham em material available ga undi?
+te	cash	ఇప్పుడు చేతిలో క్యాష్ ఎంత ఉంది?
+te	cash	మేనేజర్ దగ్గర ఎంత క్యాష్ ఉందో చెప్పు
+te	cash	నా దగ్గర ఉన్న నగదు బ్యాలెన్స్ ఎంత?
+te	cash	డ్రైవర్ చేతికి ఇచ్చిన క్యాష్ లో ఇంకా ఎంత మిగిలింది?
+te	cash	ఈరోజు ఉదయం క్యాష్ బాక్స్ లో ఎంత ఉంది?
+te	cash	naa chetilo ippudu cash entha undi?
+te	cash	manager daggara entha cash migilindi?
+te	cash	cash in hand balance cheppu
+te	staff	ఈరోజు పనికి ఎవరెవరు వచ్చారు?
+te	staff	నిన్న ఎవరు సెలవు తీసుకున్నారు?
+te	staff	ఈ వారం స్టాఫ్ అటెండెన్స్ చూపించు
+te	staff	ఈరోజు బండికి ఎంతమంది మనుషులు రాలేదు?
+te	staff	గత నెల ఎవరు ఎక్కువ లీవ్ లు పెట్టారు?
+te	staff	ee roju paniki evaru evaru vacharu?
+te	staff	ninna evaru leave teesukunnaru?
+te	staff	ee week staff attendance chupinchu
+te	salary	స్టాఫ్ కి ఈ నెల జీతాలు ఎంత ఇవ్వాలి?
+te	salary	గత నెల వర్కర్లకి అడ్వాన్స్ ఎంత ఇచ్చాం?
+te	salary	ఇంకా ఎవరి జీతం పెండింగ్ ఉంది?
+te	salary	ఈ నెల మొత్తం జీతాల బిల్ ఎంత అవుతుంది?
+te	salary	ఒక హెల్పర్ కి ఎంత అడ్వాన్స్ పడింది ఈ వారం?
+te	salary	ee nela staff salary entha ivvali?
+te	salary	evariki entha advance icham ee month?
+te	salary	workers ki pending jeetham entha undi?
+te	operators	ఈ నెల ఏ ఆపరేటర్ ఎక్కువ అడుగులు వేశాడు?
+te	operators	అందరిలో ఫాస్ట్ గా డ్రిల్ చేసే డ్రిల్లర్ ఎవరు?
+te	operators	గత మూడు నెలల్లో ఎక్కువ బోర్లు వేసిన ఆపరేటర్ ఎవరు?
+te	operators	గత నెల ఆపరేటర్ల పనితీరు ఎలా ఉంది?
+te	operators	ఏ డ్రిల్లర్ స్పీడ్ గా పని పూర్తి చేస్తాడు?
+te	operators	ee month eh operator ekkuva feet vesadu?
+te	operators	fastest driller evaru mana daggara?
+te	operators	last 3 months lo top operator evaru?
+te	rigs	ఈ నెల ఏ రిగ్ ఎక్కువ డబ్బు సంపాదించింది?
+te	rigs	ఏ బండి ఎక్కువ అడుగులు డ్రిల్ చేసింది గత నెల?
+te	rigs	మన రిగ్గుల్లో ఏది ఎక్కువ బోర్లు వేసింది ఈ వారం?
+te	rigs	అక్టోబర్ నెలలో ఏ మిషన్ ఎక్కువ రన్నింగ్ అయింది?
+te	rigs	రెండో రిగ్ కంటే మొదటి రిగ్ ఎక్కువ సంపాదించిందా?
+te	rigs	ee month eh rig ekkuva earn chesindi?
+te	rigs	last month eh bandi ekkuva feet drill chesindi?
+te	rigs	mana rigs lo top rig edhi?
+te	booking	రేపటి బోర్ ఎక్కడ ఉంది?
+te	booking	ఈ వారం ఎన్ని బోర్లు బుక్ అయ్యాయి?
+te	booking	తర్వాతి బుకింగ్స్ లిస్ట్ చూపించు
+te	booking	వచ్చే వారం ఏ రోజు ఖాళీగా ఉంది?
+te	booking	ఈ నెల అడ్వాన్స్ తీసుకున్న బుకింగ్స్ ఎప్పుడు ఉన్నాయి?
+te	booking	repati bore ekkada undi?
+te	booking	ee week bookings enni unnayi?
+te	booking	next bookings list cheppu
+te	depth	మామూలుగా బోర్లు ఎన్ని అడుగుల లోతు దాకా పోతాయి?
+te	depth	ఈ సీజన్ లో ఆవరేజ్ డెప్త్ ఎంత వస్తోంది?
+te	depth	గత మూడు నెలల్లో సగటున ఎన్ని ఫీట్లు వేశాం?
+te	depth	సాధారణంగా ఈ ప్రాంతంలో బోర్ ఎంత లోతు పోతుంది?
+te	depth	గత నెల వేసిన బోర్ల ఆవరేజ్ లోతు ఎంత?
+te	depth	mamuluga bore entha depth pothundi?
+te	depth	ee area lo average enni feet veyalsi vastundi?
+te	depth	last 3 months average bore depth entha?
+te	price	700 అడుగుల బోర్ కి ఎంత ఖర్చు అవుతుంది?
+te	price	500 ఫీట్ల బోర్ రేట్ ఎంత పడుతుంది?
+te	price	300 అడుగులు డ్రిల్ చేస్తే బిల్ ఎంత వేయాలి?
+te	price	1000 అడుగుల బోర్ కి పైప్స్ తో కలిపి ఎంత అవుతుంది?
+te	price	400 ఫీట్ల బోర్ కి ఎస్టిమేట్ ప్రైస్ చెప్పు
+te	price	700 feet bore ki entha cost avutundi?
+te	price	600 feet bore rate entha padutundi?
+te	price	450 feet bore ki bill entha cheppali?
+te	topbore	ఇప్పటివరకు మనం వేసిన పెద్ద బిల్ బోర్ ఏది?
+te	topbore	ఈ నెలలో అన్నిటికంటే ఎక్కువ లోతు వేసిన బోర్ ఏది?
+te	topbore	గత మూడు నెలల్లో పెద్ద బిల్ ఎంత వచ్చింది?
+te	topbore	ఈ సంవత్సరం మనం వేసిన లోతైన బోర్ ఎన్ని అడుగులు?
+te	topbore	గత నెలలో ఎక్కువ అమౌంట్ వచ్చిన బిల్ చూపించు
+te	topbore	ee month biggest bill bore edhi?
+te	topbore	ippati varaku deepest bore enni feet?
+te	topbore	last month lo pedda bill entha vachindi?
+te	topcust	మనకి ఎక్కువ పని ఇచ్చిన బెస్ట్ కస్టమర్ ఎవరు?
+te	topcust	ఈ సంవత్సరం ఎక్కువ బోర్లు వేయించుకున్న కస్టమర్ ఎవరు?
+te	topcust	గత మూడు నెలల్లో టాప్ కస్టమర్ ఎవరో చెప్పు
+te	topcust	మళ్లీ మళ్లీ మనకే కాల్ చేసే కస్టమర్ ఎవరు?
+te	topcust	ఎక్కువ బిల్ ఇచ్చిన కస్టమర్ ఎవరు?
+te	topcust	manaki ekkuva work ichina best customer evaru?
+te	topcust	ee year top customer evaru?
+te	topcust	last 3 months lo ekkuva bores ichina customer evaru?
+te	places	ఏ ఊర్లో మనం ఎక్కువ బోర్లు వేశాం?
+te	places	ఏ ఊరి కస్టమర్ల దగ్గర ఎక్కువ బాకీ ఉంది?
+te	places	ఏ ఊర్లో నీళ్లు బాగా పడ్డాయి?
+te	places	గత నెల ఎక్కువ వర్క్ ఏ ఊరి నుంచి వచ్చింది?
+te	places	ఈ సంవత్సరం ఏ ఊర్లో ఎక్కువ డ్రై బోర్లు పడ్డాయి?
+te	places	eh oorlo manam ekkuva bores vesam?
+te	places	ekkuva dues eh oorlo unnayi?
+te	places	eh oorlo water baga paddadi?
+te	water	ఈ నెల ఎన్ని బోర్లలో నీళ్లు పడ్డాయి?
+te	water	గత నెల ఎన్ని డ్రై బోర్లు అయ్యాయి?
+te	water	ఈ వారం వేసిన బోర్లలో ఎన్నింటిలో నీళ్లు వచ్చాయి?
+te	water	గత మూడు నెలల్లో ఎన్ని ఫెయిల్ బోర్లు పడ్డాయి?
+te	water	మే నెలలో సక్సెస్ అయిన బోర్లు ఎన్ని?
+te	water	ee month enni bores lo water vachindi?
+te	water	last month enni dry bores paddayi?
+te	water	ee week enni bores fail ayyayi?
+te	lastbill	చివరిసారి వేసిన బిల్ చూపించు
+te	lastbill	లాస్ట్ బిల్ ఎంత అమౌంట్ కి వేశాం?
+te	lastbill	ఇందాక వేసిన బిల్ ఎక్కడ ఉంది?
+te	lastbill	అన్నింటికంటే చివరి బిల్ డీటెయిల్స్ చెప్పు
+te	lastbill	నిన్న వేసిన చివరి బిల్ ఓపెన్ చెయ్యి
+te	lastbill	last bill chupinchu
+te	lastbill	chivariga vesina bill entha?
+te	lastbill	latest bill details open cheyi
+te	quotes	ఇంకా ఓపెన్ లో ఉన్న కొటేషన్లు ఎన్ని?
+te	quotes	ఈ వారం ఎన్ని కొటేషన్లు ఇచ్చాం?
+te	quotes	పెండింగ్ కొటేషన్ల లిస్ట్ చూపించు
+te	quotes	గత నెల ఇచ్చిన ఎస్టిమేట్లలో ఇంకా కన్ఫర్మ్ కానివి ఎన్ని?
+te	quotes	ఈరోజు ఇచ్చిన కొటేషన్ ఉందా?
+te	quotes	open quotations enni unnayi?
+te	quotes	ee week enni quotations icham?
+te	quotes	pending estimates list chupinchu
+te	papers	రిగ్ ఇన్సూరెన్స్ ఎప్పుడు అయిపోతుంది?
+te	papers	బండి ఎఫ్‌సీ రెన్యువల్ డేట్ ఎప్పుడు ఉంది?
+te	papers	పర్మిట్ ఇంకా ఎన్ని రోజుల్లో అయిపోతుంది?
+te	papers	ఈ నెల ఏ పేపర్లు రెన్యువల్ చేయించాలి?
+te	papers	రెండో రిగ్ టాక్స్, ఇన్సూరెన్స్ ఎప్పుడో చెప్పు
+te	papers	rig insurance eppudu expire avutundi?
+te	papers	bandi FC renewal eppudu cheyinchali?
+te	papers	ee month em papers renew cheyali?
+te	emi	ఈ నెల బండి ఈఎంఐ ఎంత కట్టాలి?
+te	emi	తర్వాతి లోన్ వాయిదా డేట్ ఎప్పుడు ఉంది?
+te	emi	రిగ్ లోన్ కిస్తీ ఇంకా ఎన్ని నెలలు కట్టాలి?
+te	emi	ఈ వారం ఏదైనా ఈఎంఐ కట్టాలా?
+te	emi	గత నెల లోన్ వాయిదా కట్టేశామా లేదా?
+te	emi	next EMI date eppudu undi?
+te	emi	ee month loan EMI entha kattali?
+te	emi	rig loan kisti pending unda?
+te	agents	ఏజెంట్లకి ఎంత కమిషన్ ఇవ్వాలి?
+te	agents	ఈ నెల బ్రోకర్ కమిషన్ ఎంత పెండింగ్ ఉంది?
+te	agents	గత నెల పని తెచ్చిన ఏజెంట్ కి ఎంత కట్టాలి?
+te	agents	ఇంకా ఎవరెవరి కమిషన్ బాకీ ఉందో చెప్పు
+te	agents	ఈ వారం ఏజెంట్ కమిషన్ ఎంత పడింది?
+te	agents	agents ki entha commission ivvali?
+te	agents	ee month broker commission pending entha?
+te	agents	commission balance list chupinchu
+te	customers	నా దగ్గర మొత్తం ఎంతమంది కస్టమర్లు ఉన్నారు?
+te	customers	ఈ నెల కొత్తగా ఎంతమంది కస్టమర్లు యాడ్ అయ్యారు?
+te	customers	యాప్ లో ఎంతమంది కస్టమర్లు సేవ్ అయ్యారు?
+te	customers	గత మూడు నెలల్లో ఎంతమంది కొత్త కస్టమర్లు వచ్చారు?
+te	customers	ఇప్పటివరకు మొత్తం కస్టమర్లు ఎంతమంది?
+te	customers	naa daggara motham entha mandi customers unnaru?
+te	customers	ee month kotha customers entha mandi vacharu?
+te	customers	total customers count cheppu
+te	gst	ఈ నెల జీఎస్టీ ఎంత అయింది?
+te	gst	గత నెల మొత్తం జీఎస్టీ అమౌంట్ ఎంత?
+te	gst	ఈ వారం బిల్లుల్లో జీఎస్టీ ఎంత వేశాం?
+te	gst	గత మూడు నెలల జీఎస్టీ టోటల్ చెప్పు
+te	gst	సెప్టెంబర్ నెల జీఎస్టీ రిపోర్ట్ చూపించు
+te	gst	ee month GST amount entha?
+te	gst	last 3 months total GST entha vachindi?
+te	gst	last month GST report chupinchu
+te	summary	ఈరోజు బిజినెస్ ఎలా ఉంది?
+te	summary	ఈ నెల మొత్తం రిపోర్ట్ చూపించు
+te	summary	నిన్నటి వ్యాపారం పరిస్థితి ఎలా నడిచింది?
+te	summary	ఈ వారం బిజినెస్ సమ్మరీ చెప్పు
+te	summary	జనవరి నెల ఓవరాల్ రిపోర్ట్ ఇవ్వు
+te	summary	ee roju business ela undi?
+te	summary	ee month report chupinchu
+te	summary	ee week overall summary cheppu
+te	panchang	ఈరోజు మంచి సమయం ఎప్పుడు ఉంది?
+te	panchang	ఈరోజు రాహు కాలం ఎప్పటి నుంచి ఎప్పటి వరకు?
+te	panchang	ఈరోజు పంచాంగం ఒకసారి చెప్పు
+te	panchang	రేపు బోర్ మొదలు పెట్టడానికి శుభ ముహూర్తం ఉందా?
+te	panchang	ఈరోజు తిథి, నక్షత్రం ఏంటో చెప్పు
+te	panchang	ee roju manchi time eppudu?
+te	panchang	ivvala rahu kalam eppudu undi?
+te	panchang	ee roju panchangam cheppu
+te	howto	యాప్ లో కొత్త బిల్ ఎలా యాడ్ చేయాలి?
+te	howto	తప్పుగా వేసిన ఎంట్రీని ఎలా డిలీట్ చేయాలి?
+te	howto	కస్టమర్ కి వాట్సాప్ లో బిల్ ఎలా పంపాలి?
+te	howto	బోర్ రేట్ ఎలా మార్చుకోవాలి?
+te	howto	కొత్త బుకింగ్ ఎక్కడ ఎంటర్ చేయాలి?
+te	howto	app lo bill ela add cheyali?
+te	howto	wrong entry ela delete cheyali?
+te	howto	rate ela change cheyali ee app lo?
+te	hello	నమస్కారం
+te	hello	హలో, బాగున్నారా?
+te	hello	గుడ్ మార్నింగ్
+te	hello	ఏంటి సంగతులు?
+te	hello	హాయ్, ఉన్నారా?
+te	hello	namaskaram
+te	hello	hello ela unnaru
+te	hello	hi good morning
+te	thanks	ధన్యవాదాలు
+te	thanks	థాంక్స్, చాలా బాగుంది
+te	thanks	బాగా చెప్పావు, థాంక్యూ
+te	thanks	చాలు, చాలా హెల్ప్ అయింది
+te	thanks	సరే థాంక్స్
+te	thanks	chala thanks
+te	thanks	thank you chala help aindi
+te	thanks	baga cheppav thanks
+te	none	ఈరోజు వర్షం పడుతుందా?
+te	none	క్రికెట్ మ్యాచ్ స్కోర్ ఎంత అయింది?
+te	none	ఈ వారం కొత్త సినిమాలు ఏమైనా వచ్చాయా?
+te	none	ఈరోజు ముఖ్యమైన న్యూస్ ఏంటి?
+te	none	ఈరోజు గోల్డ్ రేట్ ఎంత ఉంది?
+te	none	ee roju weather ela undi?
+te	none	cricket match evaru gelicharu?
+te	none	kotha cinema reviews cheppu
+ml	due	ആരൊക്കെയാണ് ഇനി പൈസ തരാനുള്ളത്?
+ml	due	കസ്റ്റമേഴ്സിന്റെ കയ്യിൽ നിന്ന് എത്ര ബാലൻസ് കിട്ടാനുണ്ട്?
+ml	due	കഴിഞ്ഞ മാസത്തെ ബില്ലിൽ ആർക്കാണ് കടം ബാക്കി ഉള്ളത്?
+ml	due	മൊത്തം എത്ര രൂപയാണ് ഇനി പിരിഞ്ഞു വരാനുള്ളത്?
+ml	due	ഈ ആഴ്ച കസ്റ്റമേഴ്സിന്റെ കയ്യിൽ നിന്ന് എത്ര ബിൽ ഡ്യൂ കിട്ടാനുണ്ട്?
+ml	due	ethra cash ineem customer tharan und?
+ml	due	arokkeya bill balance adakkan ullath?
+ml	due	last monthile pending due ethraya?
+ml	topay	ഞാൻ ഇനി ആർക്കൊക്കെയാണ് പൈസ കൊടുക്കാനുള്ളത്?
+ml	topay	മൊത്തത്തിൽ എത്ര രൂപ മറ്റുള്ളവർക്ക് കൊടുത്തു തീർക്കാനുണ്ട്?
+ml	topay	കഴിഞ്ഞ മാസം മുതൽ ഞാൻ കൊടുക്കാനുള്ള ബാക്കി എത്രയാണ്?
+ml	topay	ഇന്ന് ആർക്കെങ്കിലും പേയ്മെന്റ് കൊടുക്കാനുണ്ടോ?
+ml	topay	എന്റെ ഭാഗത്ത് നിന്ന് ആകെ എത്ര രൂപയാണ് ഇനി കൊടുക്കാനുള്ളത്?
+ml	topay	njan ini aarkokkeya paisa kodukkan ullath?
+ml	topay	motham ethra amount bakki kodukkan und?
+ml	topay	aarkengilum payment pending undo inn?
+ml	shops	കടകളിൽ എത്ര രൂപ കൊടുക്കാനുണ്ട്?
+ml	shops	ഡീസൽ ബങ്കിൽ ഇനി എത്ര പറ്റു ബാക്കി ഉണ്ട്?
+ml	shops	പൈപ്പ് ഡീലർക്ക് എത്ര പൈസ കൊടുക്കണം?
+ml	shops	കഴിഞ്ഞ മാസത്തെ സ്പെയർ പാർട്സ് കടയിലെ ബാലൻസ് എത്ര?
+ml	shops	എല്ലാ കടകളിലും കൂടി എത്ര ബിൽ തീർക്കാനുണ്ട്?
+ml	shops	diesel bunkil ethra balance kodukkan und?
+ml	shops	pipe dealerku ini ethra kodukkan bakkiya?
+ml	shops	ella kadakalilum koodi ethra pattu und?
+ml	got	ഇന്ന് ആകെ എത്ര കളക്ഷൻ കിട്ടി?
+ml	got	ഇന്നലെ യുപിഐ വഴി എത്ര പൈസ വന്നു?
+ml	got	കഴിഞ്ഞ മാസം കസ്റ്റമേഴ്സിന്റെ കയ്യിൽ നിന്ന് എത്ര രൂപ പിരിഞ്ഞു കിട്ടി?
+ml	got	ഈ ആഴ്ച ക്യാഷായിട്ട് കിട്ടിയ പൈസ എത്രയാണ്?
+ml	got	ജനുവരി മാസത്തിൽ ആകെ എത്ര രൂപയാണ് കിട്ടിയത്?
+ml	got	inn ethra collection kitti?
+ml	got	last week UPI vazhi ethra paisa vannu?
+ml	got	kazhinja masam cash aayi kittiya amount ethraya?
+ml	spent	ഇന്ന് മൊത്തം എത്ര രൂപ ചെലവായി?
+ml	spent	കഴിഞ്ഞ മാസം ടയറിന് എത്ര പൈസ പോയി?
+ml	spent	ഈ ആഴ്ച വണ്ടിയുടെ സർവീസിന് എത്ര ചെലവ് വന്നു?
+ml	spent	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ ഏറ്റവും വലിയ ചെലവ് ഏതാണ്?
+ml	spent	ഇന്നലെ സ്റ്റാഫിന്റെ ഫുഡിന് എത്ര രൂപയായി?
+ml	spent	innale motham ethra chilavayi?
+ml	spent	ee masam tyre service chilavu ethraya?
+ml	spent	last 3 monthsil ettavum kooduthal chilavu enthina?
+ml	profit	കഴിഞ്ഞ മാസം ലാഭമാണോ നഷ്ടമാണോ?
+ml	profit	ഈ ആഴ്ച ബിസിനസ്സിൽ എത്ര രൂപ ലാഭം കിട്ടി?
+ml	profit	കഴിഞ്ഞ മൂന്ന് മാസത്തെ ആകെ ലാഭം എത്രയാണ്?
+ml	profit	ഏപ്രിൽ മാസത്തിൽ നമുക്ക് നഷ്ടം വല്ലതും ഉണ്ടായോ?
+ml	profit	ഇന്നലെ എത്ര രൂപയാണ് ലാഭമായിട്ട് ബാക്കി വന്നത്?
+ml	profit	ee masam profit ethraya?
+ml	profit	kazhinja masam labhamano nashtamano?
+ml	profit	last 3 months net profit ethra kitti?
+ml	work	ഇന്ന് എത്ര ബോർ അടിച്ചു?
+ml	work	കഴിഞ്ഞ മാസം മൊത്തം എത്ര അടി ഡ്രിൽ ചെയ്തു?
+ml	work	ഈ ആഴ്ച എത്ര ബില്ലാണ് എഴുതിയത്?
+ml	work	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ എത്ര ബോർ വർക്ക് കഴിഞ്ഞു?
+ml	work	ഇന്നലെ എത്ര ഫീറ്റ് അടിച്ചു എന്ന് പറയാമോ?
+ml	work	ee week ethra bore adichu?
+ml	work	last month motham ethra feet drill cheythu?
+ml	work	innu ethra bill generate cheythu?
+ml	compare	കഴിഞ്ഞ മാസത്തെക്കാളും ഈ മാസം പണി കൂടുതലാണോ?
+ml	compare	ഈ മാസവും കഴിഞ്ഞ മാസവും തമ്മിൽ നോക്കുമ്പോൾ ഏതാണ് നല്ലത്?
+ml	compare	കഴിഞ്ഞ ആഴ്ചയേക്കാൾ ഈ ആഴ്ച കളക്ഷൻ കൂടിയോ?
+ml	compare	മെയ് മാസവും ജൂൺ മാസവും വെച്ച് നോക്കുമ്പോൾ ലാഭം കൂടിയോ കുറഞ്ഞോ?
+ml	compare	കഴിഞ്ഞ മാസത്തെ അപേക്ഷിച്ച് ഈ മാസം ചെലവ് കുറവാണോ?
+ml	compare	last monthinekkal ee masam business better aano?
+ml	compare	ee masavum kazhinja masavum compare cheythaal engane und?
+ml	compare	last weekinekkal ee week collection koodiyo?
+ml	why	ഈ മാസം ലാഭം കുറയാൻ കാരണം എന്താ?
+ml	why	കഴിഞ്ഞ മാസത്തേക്കാൾ ചെലവ് എന്താ ഇത്ര കൂടിയത്?
+ml	why	എന്തുകൊണ്ടാണ് കയ്യിൽ പൈസ നിൽക്കാത്തത്?
+ml	why	ഈ ആഴ്ച നഷ്ടം വരാൻ എന്താണ് കാര്യം?
+ml	why	ഡീസൽ ചെലവ് ഇത്ര കൂടിയതിന്റെ കാരണം എന്താ?
+ml	why	ee masam profit kurayan reason entha?
+ml	why	chilavu entha ithra koodiyath?
+ml	why	last monthinekkal labham kuravanu, enthukonda?
+ml	average	ഒരു അടി അടിക്കാൻ ശരാശരി എത്ര ചെലവാകുന്നുണ്ട്?
+ml	average	ഒരു ബോറിന് നമുക്ക് സാധാരണ എത്ര രൂപ ലാഭം കിട്ടും?
+ml	average	കഴിഞ്ഞ മാസം ഒരു ഫീറ്റിന്റെ ചെലവ് എത്രയാണ് വീണത്?
+ml	average	ആവറേജായിട്ട് ഒരു ബോർ അടിക്കാൻ എത്ര രൂപയാകും?
+ml	average	ഈ മാസം ഒരു ബോറിൽ നിന്നുള്ള ശരാശരി ലാഭം എത്ര?
+ml	average	oru feetinu average ethra chilavu varunnund?
+ml	average	oru bore adichal normally ethra profit kittum?
+ml	average	last month per foot expense ethrayayi?
+ml	enough	നാളത്തെ വർക്കിന് ഇപ്പോഴുള്ള ഡീസൽ തികയുമോ?
+ml	enough	നാളെ അടിക്കാനുള്ള ബോറിന് ഇപ്പോഴുള്ള പൈപ്പ് തികയുമോ?
+ml	enough	ഈ ആഴ്ചത്തെ പണിക്ക് കയ്യിലുള്ള പൈപ്പുകൾ മതിയാകുമോ?
+ml	enough	അടുത്ത ബോറിന് ഇപ്പോൾ റിഗിലുള്ള ഡീസൽ മതിയോ?
+ml	enough	നാളെ രാവിലെ പോകാൻ സാധനങ്ങൾ ഒക്കെ തികയുമോ?
+ml	enough	nalathe panikk ee diesel mathiyakumo?
+ml	enough	adutha borinu ippozhathe pipe stock thikayumo?
+ml	enough	ee weekinte workinu diesel mathiyano?
+ml	todo	ഇന്ന് ഞാൻ എന്തൊക്കെയാണ് പ്രധാനമായി ചെയ്യേണ്ടത്?
+ml	todo	ഇന്നത്തെ അത്യാവശ്യമുള്ള കാര്യങ്ങൾ എന്തൊക്കെയാ?
+ml	todo	ഇന്ന് എന്തെങ്കിലും പ്രധാന പണികൾ ബാക്കിയുണ്ടോ?
+ml	todo	രാവിലെ ഇന്ന് ആദ്യം എന്താ നോക്കേണ്ടത്?
+ml	todo	ഇന്നത്തേക്ക് പെൻഡിംഗ് കിടക്കുന്ന ഇംപോർട്ടന്റ് കാര്യങ്ങൾ പറയാമോ?
+ml	todo	inn entha cheyyendath important aayi?
+ml	todo	innathe urgent karyangal enthekkeya?
+ml	todo	today enthenkilum main work pending undo?
+ml	diesel	ഇപ്പോൾ റിഗിന്റെ ടാങ്കിൽ എത്ര ലിറ്റർ ഡീസൽ ഉണ്ട്?
+ml	diesel	നമ്മുടെ വണ്ടിയിൽ ഇനി എത്ര ഡീസൽ ബാക്കിയുണ്ട്?
+ml	diesel	ആകെ എത്ര ലിറ്റർ ഡീസലാണ് ഇപ്പോൾ ടാങ്കിൽ ഉള്ളത്?
+ml	diesel	മെയിൻ റിഗിൽ ഇനി ഡീസൽ എത്രയുണ്ട്?
+ml	diesel	ഇപ്പോൾ ബാരലിൽ ബാക്കി ഡീസൽ എത്രയുണ്ടെന്ന് പറയാമോ?
+ml	diesel	rig tankil ippo ethra litre diesel und?
+ml	diesel	vandiyil bakki ethra diesel und ippo?
+ml	diesel	motham ethra diesel irippund ippo?
+ml	dieselused	കഴിഞ്ഞ മാസം എത്ര ലിറ്റർ ഡീസൽ അടിച്ചു?
+ml	dieselused	ഈ ആഴ്ച റിഗിൽ എത്ര ഡീസൽ ചെലവായി?
+ml	dieselused	അവസാനമായി എപ്പോഴാണ് ഡീസൽ ഫിൽ ചെയ്തത്?
+ml	dieselused	ഇന്നലെ എത്ര ലിറ്റർ ഡീസലാണ് ഉപയോഗിച്ചത്?
+ml	dieselused	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ ആകെ എത്ര ഡീസൽ വാങ്ങി?
+ml	dieselused	last month ethra litre diesel use cheythu?
+ml	dieselused	eppozha last time diesel fill cheythath?
+ml	dieselused	innale ethra diesel adichu rigil?
+ml	dieselrate	ഇന്നത്തെ ഡീസൽ റേറ്റ് എത്രയാണ്?
+ml	dieselrate	ഒരു ലിറ്റർ ഡീസലിന് ഇപ്പോൾ എത്ര രൂപയായി?
+ml	dieselrate	കഴിഞ്ഞ തവണ അടിച്ചപ്പോൾ ഡീസൽ ലിറ്ററിന് എത്രയായിരുന്നു?
+ml	dieselrate	ഈ മാസത്തെ ഡീസൽ വില എത്രയാണ്?
+ml	dieselrate	ഡീസൽ ലിറ്ററിന് ഇന്ന് എത്ര റേറ്റ് ഉണ്ട്?
+ml	dieselrate	innathe diesel rate ethraya?
+ml	dieselrate	per litre diesel ippo ethra price und?
+ml	dieselrate	last time eduthappo diesel rate ethrayayirunnu?
+ml	pipes	ഇപ്പോൾ എത്ര കേസിംഗ് പൈപ്പ് ബാക്കിയുണ്ട്?
+ml	pipes	ഏഴിഞ്ച് പൈപ്പ് എത്ര എണ്ണം സ്റ്റോക്ക് ഉണ്ട്?
+ml	pipes	ഗോഡൗണിൽ എത്ര പൈപ്പ് ഇനി ബാക്കി കിടപ്പുണ്ട്?
+ml	pipes	അഞ്ചിഞ്ചിന്റെ പൈപ്പ് എത്രയുണ്ട് കയ്യിൽ?
+ml	pipes	വണ്ടിയിൽ കേറ്റി വെച്ച പൈപ്പ് എത്ര എണ്ണമുണ്ട്?
+ml	pipes	7 inch casing pipe ethra stock und?
+ml	pipes	ippo ethra pipe bakki und kayyil?
+ml	pipes	5 inch pipe ethra ennam irippund?
+ml	pipesused	കഴിഞ്ഞ മാസം എത്ര പൈപ്പ് ഉപയോഗിച്ചു?
+ml	pipesused	ഈ ആഴ്ച ബോർ അടിക്കാൻ എത്ര കേസിംഗ് പൈപ്പ് പോയി?
+ml	pipesused	ഇന്നലെ എത്ര പൈപ്പാണ് ഇറക്കിയത്?
+ml	pipesused	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ ആകെ എത്ര പൈപ്പ് ചെലവായി?
+ml	pipesused	ആഗസ്റ്റ് മാസത്തിൽ എത്ര ഏഴിഞ്ച് പൈപ്പ് ഉപയോഗിച്ചു?
+ml	pipesused	last month ethra casing pipe use cheythu?
+ml	pipesused	ee week ethra pipe poyi?
+ml	pipesused	innale ethra pipe irakki boril?
+ml	bits	നമ്മൾ ഇപ്പോൾ ഇടുന്ന ഡ്രിൽ ബിറ്റിന്റെ സൈസ് എത്രയാണ്?
+ml	bits	ബിറ്റിന് ഇനി എത്ര ലൈഫ് ബാക്കിയുണ്ട്?
+ml	bits	ആറര ഇഞ്ച് ബിറ്റ് ഇനി എത്ര അടി കൂടി ഓടും?
+ml	bits	ഇപ്പോഴത്തെ ബിറ്റ് മാറ്റാറായോ?
+ml	bits	റിഗിൽ വെച്ചിരിക്കുന്ന ബിറ്റിന്റെ കണ്ടീഷൻ എങ്ങനെയാണ്?
+ml	bits	ippozhathe drill bitinte size ethraya?
+ml	bits	bitinu ini ethra life bakki und?
+ml	bits	bit maataraayo atho kurachukoodi odumo?
+ml	hammers	നമ്മുടെ ഹാമർ ഇതുവരെ എത്ര അടി അടിച്ചു?
+ml	hammers	പുതിയ ഹാമർ വെച്ചിട്ട് എത്ര ഫീറ്റ് ഡ്രിൽ ചെയ്തു?
+ml	hammers	ഈ മാസം ഹാമർ എത്ര അടി ഓടി?
+ml	hammers	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ ഹാമർ മൊത്തം എത്ര ഫീറ്റ് പോയി?
+ml	hammers	ഇപ്പോഴത്തെ ഹാമറിന്റെ ആകെ റണ്ണിംഗ് എത്ര അടിയായി?
+ml	hammers	hammer ithuvare ethra feet adichu?
+ml	hammers	ee masam hammer ethra adi drill cheythu?
+ml	hammers	puthiya hammer vechitt ethra feet odi?
+ml	stock	ഇപ്പോൾ നമ്മുടെ കയ്യിൽ എന്തൊക്കെയാണ് സ്റ്റോക്കുള്ളത്?
+ml	stock	ഗോഡൗണിൽ ബാക്കിയുള്ള സാധനങ്ങളുടെ ലിസ്റ്റ് പറയാമോ?
+ml	stock	ഈ ആഴ്ചത്തെ സ്റ്റോക്കിൽ ഇനി എന്തൊക്കെയാണ് ബാക്കിയുള്ളത്?
+ml	stock	സ്പെയർ പാർട്സ് എന്തൊക്കെയാ ഇപ്പോൾ സ്റ്റോക്കിൽ ഉള്ളത്?
+ml	stock	വണ്ടിയിലുള്ള മൊത്തം സ്റ്റോക്ക് ഒന്ന് കാണിക്കാമോ?
+ml	stock	ippo enthekkeya stockil ullath?
+ml	stock	godownil ethokke items ippo available aanu?
+ml	stock	spare parts entha bakki stock ullath?
+ml	cash	ഇപ്പോൾ എന്റെ കയ്യിൽ എത്ര ക്യാഷ് ഉണ്ട്?
+ml	cash	മാനേജരുടെ കയ്യിൽ എത്ര രൂപ ബാക്കി ഉണ്ട്?
+ml	cash	ഇന്നത്തേക്ക് കയ്യിലുള്ള ആകെ ബാലൻസ് എത്രയാണ്?
+ml	cash	ഓഫീസിൽ ക്യാഷ് ബോക്സിൽ എത്ര പൈസയുണ്ട്?
+ml	cash	ഡ്രൈവറുടെ കയ്യിൽ കൊടുത്ത ചെലവ് പൈസയിൽ എത്ര ബാക്കിയുണ്ട്?
+ml	cash	ippo ente kayyil ethra cash und?
+ml	cash	managerude kayyil ethra paisa bakki und?
+ml	cash	cash in hand total ethraya ippo?
+ml	staff	ഇന്ന് ആരൊക്കെയാണ് പണിക്ക് വന്നത്?
+ml	staff	ഇന്നലെ ആരാണ് ലീവ് എടുത്തത്?
+ml	staff	ഈ ആഴ്ചത്തെ സ്റ്റാഫിന്റെ അറ്റൻഡൻസ് എങ്ങനെയുണ്ട്?
+ml	staff	കഴിഞ്ഞ മാസം ആരാണ് കൂടുതൽ ദിവസം ആബ്സെന്റായത്?
+ml	staff	ഇന്ന് എത്ര സ്റ്റാഫുണ്ട് ഡ്യൂട്ടിക്ക്?
+ml	staff	inn arokkeya panikku vannath?
+ml	staff	innale aara leave eduthath?
+ml	staff	last monthile staff attendance engane und?
+ml	salary	സ്റ്റാഫിന് ഈ മാസം എത്ര രൂപ ശമ്പളം കൊടുക്കാനുണ്ട്?
+ml	salary	ഡ്രൈവർക്കും ഹെൽപ്പർമാർക്കും കൂടി എത്ര അഡ്വാൻസ് കൊടുത്തു?
+ml	salary	കഴിഞ്ഞ മാസത്തെ ശമ്പളം ആർക്കെങ്കിലും കൊടുക്കാൻ ബാക്കിയുണ്ടോ?
+ml	salary	ഈ ആഴ്ച സ്റ്റാഫിന് കൊടുത്ത ആകെ അഡ്വാൻസ് എത്രയാണ്?
+ml	salary	എല്ലാവരുടെയും സാലറി കൂടി ഈ മാസം എത്ര രൂപയാകും?
+ml	salary	staffinu ee masam ethra salary kodukkan und?
+ml	salary	driverkkum helperkkum ethra advance koduthu?
+ml	salary	last month salary aarkengilum pending undo?
+ml	operators	ഈ മാസം ഏറ്റവും കൂടുതൽ അടി അടിച്ച ഓപ്പറേറ്റർ ആരാണ്?
+ml	operators	നമ്മുടെ ഡ്രില്ലർമാരിൽ ആരാണ് ഏറ്റവും സ്പീഡിൽ പണി തീർക്കുന്നത്?
+ml	operators	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ കൂടുതൽ ബോർ ചെയ്ത ഓപ്പറേറ്റർ ആര്?
+ml	operators	ഇന്നലെ ഏറ്റവും കൂടുതൽ ഫീറ്റ് ഡ്രിൽ ചെയ്ത ഡ്രില്ലർ ആരായിരുന്നു?
+ml	operators	ഒക്ടോബർ മാസത്തിൽ ബെസ്റ്റ് പെർഫോമൻസ് തന്ന ഓപ്പറേറ്റർ ആരാ?
+ml	operators	ee masam ettavum kooduthal adi adicha operator aara?
+ml	operators	ethu driller aanu fast aayi pani cheyyunnath?
+ml	operators	last 3 monthsil top operator aara?
+ml	rigs	കഴിഞ്ഞ മാസം ഏത് റിഗാണ് ഏറ്റവും കൂടുതൽ ബോർ അടിച്ചത്?
+ml	rigs	നമ്മുടെ ഏത് വണ്ടിയാണ് ഈ മാസം കൂടുതൽ പൈസ ഉണ്ടാക്കിയത്?
+ml	rigs	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ കൂടുതൽ അടി ഓടിയ റിഗ് ഏതാണ്?
+ml	rigs	ഈ ആഴ്ച കൂടുതൽ ബില്ലായ റിഗ് ഏതാണെന്ന് പറയാമോ?
+ml	rigs	രണ്ട് വണ്ടികളിൽ ഏതാണ് ഇപ്പോൾ നല്ല റണ്ണിംഗ് ഉള്ളത്?
+ml	rigs	ethu rig aanu ee masam ettavum kooduthal earn cheythath?
+ml	rigs	last month kooduthal feet adicha rig etha?
+ml	rigs	namude randu rigil ethanu kooduthal pani nadakkunnath?
+ml	booking	നാളത്തെ ബോർ എവിടെയാണ്?
+ml	booking	ഈ ആഴ്ച ആരൊക്കെയാണ് ബോർ ബുക്ക് ചെയ്തിരിക്കുന്നത്?
+ml	booking	അടുത്തതായി നമ്മുടെ കയ്യിലുള്ള ബുക്കിംഗുകൾ ഏതൊക്കെയാണ്?
+ml	booking	കഴിഞ്ഞ ദിവസങ്ങളിൽ എത്ര പുതിയ ബുക്കിംഗ് വന്നിട്ടുണ്ട്?
+ml	booking	അടുത്ത തിങ്കളാഴ്ച വണ്ടി എങ്ങോട്ടാണ് പോകാനുള്ളത്?
+ml	booking	nalathe bore evideya?
+ml	booking	ee week ethra booking und?
+ml	booking	next weekinte bookings onnu parayamo?
+ml	depth	ആ ഏരിയയിൽ സാധാരണ എത്ര അടി വരെ പോകും?
+ml	depth	ഇവിടെയുള്ള മണ്ണിൽ ശരാശരി ഡെപ്ത് എത്രയാണ് വരുന്നത്?
+ml	depth	ആ ഭാഗത്ത് അടിച്ച ബോറുകൾക്കൊക്കെ ആവറേജ് എത്ര ഫീറ്റ് പോയി?
+ml	depth	ഈ വില്ലേജിൽ സാധാരണ എത്ര അടിയാണ് ബോർ പോകുന്നത്?
+ml	depth	കഴിഞ്ഞ മാസം അടിച്ച ബോറുകളുടെ ശരാശരി ആഴം എത്രയാണ്?
+ml	depth	aa area-il usually ethra feet pokum?
+ml	depth	aa placil average depth ethraya varunnath?
+ml	depth	ee bhagath sadharana ethra adi bore adikkendi varum?
+ml	price	എഴുനൂറ് അടി ബോർ അടിക്കാൻ എത്ര രൂപയാകും?
+ml	price	അഞ്ഞൂറ് അടിയുടെ ഒരു ബോറിന് എത്രയാണ് റേറ്റ്?
+ml	price	മുന്നൂറ്റി അമ്പത് അടിക്ക് പൈപ്പടക്കം ഏകദേശം എത്ര ചെലവാകും?
+ml	price	ആയിരം അടി ബോറിന് എത്ര ചാർജ് വരും?
+ml	price	നാനൂറ് അടി അടിച്ചാൽ ബിൽ എത്ര വരും?
+ml	price	700 feet bore adichal ethra cost varum?
+ml	price	500 feetinu motham ethra rate aakum?
+ml	price	800 adi boreinu pipe adakkam ethra price varum?
+ml	topbore	ഇതുവരെ എഴുതിയതിൽ ഏറ്റവും വലിയ ബിൽ ഏതാണ്?
+ml	topbore	കഴിഞ്ഞ മാസം അടിച്ചതിൽ ഏറ്റവും ആഴമുള്ള ബോർ ഏതായിരുന്നു?
+ml	topbore	ഈ വർഷത്തെ ഏറ്റവും കൂടിയ ഫീറ്റ് പോയ ബോർ ഏത്?
+ml	topbore	മാർച്ച് മാസത്തിൽ വന്ന ഏറ്റവും വലിയ ബിൽ എത്ര രൂപയുടേതാണ്?
+ml	topbore	ഡിസംബർ മാസത്തിൽ ഏറ്റവും വലിയ ബോർ ഏതായിരുന്നു?
+ml	topbore	ettavum valiya bill ethanu ithuvare?
+ml	topbore	last month adichathil deepest bore ethayirunnu?
+ml	topbore	ee kollam kooduthal feet poya bore etha?
+ml	topcust	നമുക്ക് ഏറ്റവും കൂടുതൽ വർക്ക് തരുന്ന കസ്റ്റമർ ആരാണ്?
+ml	topcust	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ ഏറ്റവും കൂടുതൽ ബോർ തന്നത് ആരാണ്?
+ml	topcust	നമ്മുടെ ബെസ്റ്റ് കസ്റ്റമർ ആരാണെന്ന് പറയാമോ?
+ml	topcust	ഈ വർഷം കൂടുതൽ ബിസിനസ് തന്ന കക്ഷി ആര്?
+ml	topcust	സ്ഥിരമായി നമ്മളെ വിളിക്കുന്ന ടോപ് കസ്റ്റമർ ആരൊക്കെയാ?
+ml	topcust	namukk ettavum kooduthal work thanna customer aara?
+ml	topcust	last 3 monthsil best customer aarayirunnu?
+ml	topcust	ee varsham kooduthal bore adicha party aara?
+ml	places	ഏത് വില്ലേജിലാണ് നമ്മൾ ഏറ്റവും കൂടുതൽ ബോർ അടിച്ചത്?
+ml	places	ഏത് പ്രദേശത്താണ് ഇപ്പോൾ ഏറ്റവും കൂടുതൽ ഡ്യൂ കിടക്കുന്നത്?
+ml	places	കഴിഞ്ഞ മാസം കൂടുതൽ ബോർ വർക്ക് കിട്ടിയ ഏരിയ ഏതാ?
+ml	places	എവിടെ അടിച്ച ബോറുകളിലാണ് ഏറ്റവും കൂടുതൽ വെള്ളം കിട്ടിയത്?
+ml	places	പണി കൂടുതൽ ഉള്ള സ്ഥലം ഏതാണെന്ന് പറയാമോ?
+ml	places	ethu villageila ettavum kooduthal bore adichath?
+ml	places	ethu placila kooduthal due pending ullath?
+ml	places	kooduthal vellam kittunna area etha?
+ml	water	ഈ മാസം അടിച്ചതിൽ എത്ര ബോറിൽ വെള്ളം കിട്ടി?
+ml	water	കഴിഞ്ഞ മാസം എത്ര ഡ്രൈ ബോർ ഉണ്ടായി?
+ml	water	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ എത്ര ബോറിലാണ് വെള്ളം കാണാതിരുന്നത്?
+ml	water	ആകെ അടിച്ചതിൽ എത്ര എണ്ണം സക്സസായി വെള്ളം വന്നു?
+ml	water	ഈ ആഴ്ച വല്ല ഡ്രൈ ബോറും അടിച്ചോ?
+ml	water	ee masam ethra boril vellam vannu?
+ml	water	last month ethra dry bore undayi?
+ml	water	ee week vella dry bore adicho?
+ml	lastbill	അവസാനമായി എഴുതിയ ബിൽ ഏതാണ്?
+ml	lastbill	ലാസ്റ്റ് അടിച്ച ബോറിന്റെ ബിൽ ഒന്ന് കാണിക്കാമോ?
+ml	lastbill	ഇന്നലെ അവസാനം ഇട്ട ബിൽ എത്ര രൂപയുടേതാണ്?
+ml	lastbill	തൊട്ടു മുന്നേ ഉണ്ടാക്കിയ ബില്ലിന്റെ ഡീറ്റെയിൽസ് എന്തൊക്കെയാണ്?
+ml	lastbill	നമ്മുടെ ലാസ്റ്റ് ബിൽ എപ്പോഴാണ് ചെയ്തത്?
+ml	lastbill	last bill onnu kaanikkamo?
+ml	lastbill	avasanam adicha bilinte amount ethraya?
+ml	lastbill	ettavum last generate cheytha bill etha?
+ml	quotes	ഇപ്പോൾ എത്ര കൊട്ടേഷനാണ് ഓപ്പണായി കിടക്കുന്നത്?
+ml	quotes	കഴിഞ്ഞ ആഴ്ച അയച്ചതിൽ എത്ര കൊട്ടേഷൻ കൺഫേം ആയിട്ടില്ല?
+ml	quotes	നമ്മുടെ പെൻഡിംഗ് കൊട്ടേഷനുകൾ ഏതൊക്കെയാ?
+ml	quotes	ഈ മാസം ആകെ എത്ര കൊട്ടേഷൻ കൊടുത്തു?
+ml	quotes	ക്ലോസ് ചെയ്യാത്ത കൊട്ടേഷനുകളുടെ ലിസ്റ്റ് കാണിക്കാമോ?
+ml	quotes	ippo ethra quotation open und?
+ml	quotes	pending quotes ethokkeya ullath?
+ml	quotes	ee masam motham ethra quotation ayachu?
+ml	papers	വണ്ടിയുടെ ഇൻഷുറൻസ് എന്നാണ് കഴിയുന്നത്?
+ml	papers	റിഗിന്റെ എഫ്സി തീരാൻ ഇനി എത്ര ദിവസം ബാക്കിയുണ്ട്?
+ml	papers	പെർമിറ്റ് പുതുക്കാൻ സമയമായോ?
+ml	papers	അടുത്ത മാസം ഏതൊക്കെ വണ്ടിയുടെ പേപ്പറുകളാണ് റിന്യൂ ചെയ്യാനുള്ളത്?
+ml	papers	നമ്മുടെ വണ്ടിയുടെ എല്ലാ പേപ്പറുകളും വാലിഡാണോ?
+ml	papers	riginte insurance enna expiry?
+ml	papers	FC renew cheyyan samayam aayo?
+ml	papers	adutha masam ethokke permit expiry varunnund?
+ml	emi	വണ്ടിയുടെ അടുത്ത ഇഎംഐ എന്നാണ് അടയ്ക്കേണ്ടത്?
+ml	emi	ഈ മാസം എത്ര രൂപ ലോൺ അടവ് കൊടുക്കാനുണ്ട്?
+ml	emi	കഴിഞ്ഞ മാസത്തെ ഇഎംഐ അടച്ചു കഴിഞ്ഞോ?
+ml	emi	അടുത്ത ആഴ്ച ഏതെങ്കിലും ലോൺ തവണ വരുന്നുണ്ടോ?
+ml	emi	ഇനി ആകെ എത്ര രൂപയാണ് ഇഎംഐ ഇനത്തിൽ തീർക്കാനുള്ളത്?
+ml	emi	next EMI date enna?
+ml	emi	ee masam ethra loan EMI adakkan und?
+ml	emi	adutha aazhcha vella instalment pending undo?
+ml	agents	ഏജന്റുമാർക്ക് എത്ര രൂപ കമ്മീഷൻ കൊടുക്കാനുണ്ട്?
+ml	agents	കഴിഞ്ഞ മാസത്തെ വർക്കിന്റെ കമ്മീഷൻ കൊടുത്തു തീർത്തോ?
+ml	agents	ഈ ആഴ്ച ബ്രോക്കർക്ക് എത്ര കമ്മീഷനാണ് ബാക്കി ഉള്ളത്?
+ml	agents	ഏജന്റ് വഴി കിട്ടിയ ബോറുകളുടെ കമ്മീഷൻ എത്രയാകും?
+ml	agents	കമ്മീഷൻ പെൻഡിംഗ് കിടക്കുന്നത് എത്ര രൂപയാണ്?
+ml	agents	agentsinu ethra commission kodukkan bakki und?
+ml	agents	last month commission motham ethrayayi?
+ml	agents	broker commission pending ethra und ippo?
+ml	customers	നമുക്ക് ആകെ എത്ര കസ്റ്റമേഴ്സ് ഉണ്ട്?
+ml	customers	ഈ മാസം എത്ര പുതിയ കസ്റ്റമേഴ്സ് വന്നു?
+ml	customers	കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ പുതുതായി ചേർന്ന പാർട്ടികൾ എത്രയാണ്?
+ml	customers	മൊത്തം കസ്റ്റമർ ലിസ്റ്റിൽ എത്ര പേരുണ്ട്?
+ml	customers	ഈ വർഷം നമ്മൾ എത്ര കസ്റ്റമേഴ്സിന് പണി ചെയ്തു കൊടുത്തു?
+ml	customers	namukk aake ethra customers und?
+ml	customers	ee masam ethra puthiya customer vannu?
+ml	customers	total customer count ethraya?
+ml	gst	കഴിഞ്ഞ മാസം ആകെ എത്ര രൂപ ജിഎസ്ടി വന്നു?
+ml	gst	ഈ ആഴ്ചത്തെ ബില്ലുകളിൽ എത്ര ജിഎസ്ടി ഉണ്ട്?
+ml	gst	കഴിഞ്ഞ മൂന്ന് മാസത്തെ ജിഎസ്ടി ടോട്ടൽ എത്രയാണ്?
+ml	gst	ഇന്നത്തെ ബില്ലിന്റെ ജിഎസ്ടി എത്രയാകുമെന്ന് പറയാമോ?
+ml	gst	നവംബർ മാസത്തിൽ ജിഎസ്ടി അടയ്ക്കാനുള്ള എമൗണ്ട് എത്രയാ?
+ml	gst	last month GST amount ethrayayi?
+ml	gst	ee weekinte GST total ethra?
+ml	gst	last 3 months motham GST ethra und?
+ml	summary	ഇന്ന് ബിസിനസ്സ് എങ്ങനെയുണ്ട്?
+ml	summary	ഈ മാസത്തെ മൊത്തം റിപ്പോർട്ട് ഒന്ന് പറയാമോ?
+ml	summary	ഇന്നത്തെ ഫുൾ റിപ്പോർട്ട് ഒന്ന് തരാമോ?
+ml	summary	കഴിഞ്ഞ ആഴ്ച നമ്മുടെ ബിസിനസ്സ് എങ്ങനെയായിരുന്നു?
+ml	summary	ഈ മാസം ഇതുവരെയുള്ള ഓവറോൾ സമ്മറി എന്താണ്?
+ml	summary	innu business engane und?
+ml	summary	innathe full report onnu tharamo?
+ml	summary	ee masathe overall summary parayamo?
+ml	panchang	ഇന്നത്തെ നല്ല സമയം എപ്പോഴാണ്?
+ml	panchang	ഇന്ന് രാഹുകാലം എത്ര മണി മുതലാണ്?
+ml	panchang	ഇന്നത്തെ പഞ്ചാംഗം ഒന്ന് പറയാമോ?
+ml	panchang	നാളെ രാവിലെ നല്ല മുഹൂർത്തം വല്ലതും ഉണ്ടോ?
+ml	panchang	ഇന്ന് ഗുളികകാലം എപ്പോഴാണ് തുടങ്ങുന്നത്?
+ml	panchang	innathe nalla samayam eppozha?
+ml	panchang	inn rahu kalam ethra mani muthalanu?
+ml	panchang	innathe panchangam onnu parayamo?
+ml	howto	ഈ ആപ്പിൽ പുതിയ ബിൽ എങ്ങനെയാണ് ചേർക്കുന്നത്?
+ml	howto	തെറ്റായി ഇട്ട ഒരു എൻട്രി എങ്ങനെ ഡിലീറ്റ് ചെയ്യും?
+ml	howto	കസ്റ്റമർക്ക് വാട്സാപ്പിൽ ബിൽ എങ്ങനെയാണ് അയക്കുന്നത്?
+ml	howto	അടി ഒന്നിന്റെ റേറ്റ് ഇതിൽ എങ്ങനെയാണ് മാറ്റേണ്ടത്?
+ml	howto	പുതിയ കസ്റ്റമറെ എങ്ങനെ ആഡ് ചെയ്യാം?
+ml	howto	bill enganeya ee appil add cheyyunnath?
+ml	howto	oru entry delete cheyyan entha cheyyendath?
+ml	howto	rate change cheyyan engane?
+ml	hello	ഹലോ, സുഖമാണോ?
+ml	hello	നമസ്കാരം, എങ്ങനെയുണ്ട് വിശേഷം?
+ml	hello	ഹായ്, അവിടെ കാര്യങ്ങളൊക്കെ നന്നായി പോകുന്നോ?
+ml	hello	ഗുഡ് മോർണിംഗ്, ഇന്ന് എന്തൊക്കെയാ?
+ml	hello	ഹലോ, ഗുഡ് ഈവനിംഗ്
+ml	hello	hi, sugamano?
+ml	hello	hello, good morning
+ml	hello	namaskaram, engane und?
+ml	thanks	വളരെ നന്ദി, സഹായിച്ചതിന്
+ml	thanks	താങ്ക്യൂ കേട്ടോ, നല്ല ഉപകാരമായി
+ml	thanks	ശരി, താങ്ക്സ്, ഞാൻ നോക്കിക്കോളാം
+ml	thanks	ഇപ്പോൾ എല്ലാം ക്ലിയറായി, നന്ദി
+ml	thanks	പെട്ടെന്ന് പറഞ്ഞു തന്നതിന് താങ്ക്യൂ
+ml	thanks	thanks, valare upakaramayi
+ml	thanks	thank you, ippo clear aayi
+ml	thanks	valare nandi, shari
+ml	none	ഇന്ന് ഇവിടെ മഴ പെയ്യുമോ?
+ml	none	ഇന്നത്തെ ക്രിക്കറ്റ് കളി ആരാണ് ജയിച്ചത്?
+ml	none	പുതിയ മലയാളം സിനിമ ഏതൊക്കെയാണ് ഇപ്പോൾ തിയേറ്ററിൽ ഉള്ളത്?
+ml	none	ഇന്നത്തെ നാട്ടിലെ പ്രധാന വാർത്തകൾ എന്തൊക്കെയാ?
+ml	none	അടുത്ത തിരഞ്ഞെടുപ്പിൽ ഏത് പാർട്ടിയാണ് ജയിക്കുക?
+ml	none	inn mazha peyyumo ivide?
+ml	none	cricket match score ethraya ippo?
+ml	none	puthiya cinema ethanu nallath?
+hi	due	किससे पैसा लेना है
+hi	due	पार्टी उधारी कितनी बाकी
+hi	due	बकाया लिस्ट दिखाओ
+hi	due	अक्टूबर के किस कस्टमर ने अभी पैसे नहीं दिए
+hi	due	सब ग्राहकों की कुल लेनदारी कितनी निकलती है
+hi	due	kiska due baki
+hi	due	customer udhari list
+hi	due	party pe kitna atka hai
+hi	due	is hafte ka kiska payment ruka pada hai
+hi	due	total kitni vasooli baki chal rahi abhi
+hi	topay	किसको पैसा देना
+hi	topay	मेरी देनदारी कितनी
+hi	topay	बाहर कितना चुकाना है
+hi	topay	पिछले हफ्ते से किसका पैसा देना अटका है
+hi	topay	आज मुझे टोटल कितना पेमेंट निपटाना है
+hi	topay	kisko kitna dena
+hi	topay	mujhe kitna dena baki
+hi	topay	karza kitna chadha hai
+hi	topay	is mahine kiska payment pending hai dene ko
+hi	topay	mere upar total kitna hisab baki chal raha abhi
+hi	shops	बंक वाला हिसाब
+hi	shops	दुकान का बकाया
+hi	shops	डीलर को कितना देना
+hi	shops	हार्डवेयर दुकान पर पिछले महीने का कितना बाकी है
+hi	shops	डीजल पंप और स्पेयर पार्ट्स का कुल उधार बताओ
+hi	shops	dukan ka baki
+hi	shops	pump wala hisab
+hi	shops	dealer ka kitna due hai
+hi	shops	pipe shop pe kitna paisa chadha hua hai
+hi	shops	pichhle hafte ke bunk ka bill baki hai kya
+hi	got	आज कितना आया
+hi	got	कल की वसूली
+hi	got	कैश कितना मिला आज
+hi	got	पिछले हफ्ते ऑनलाइन यूपीआई से कितने पैसे आए
+hi	got	फरवरी में कुल कितनी उगाही हुई पार्टी से
+hi	got	aaj kitna mila
+hi	got	UPI collection batao
+hi	got	kal cash kitna aaya
+hi	got	is hafte total kitna vasool hua
+hi	got	pichhle mahine bank mein kitna payment aaya
+hi	spent	आज का खर्चा
+hi	spent	खाने पर कितना गया
+hi	spent	कल का टोटल खर्च
+hi	spent	इस महीने गाड़ी की सर्विसिंग में कितना लगा
+hi	spent	पिछले हफ्ते सबसे मोटा खर्चा किस चीज पर हुआ
+hi	spent	kal ka kharcha
+hi	spent	tyre kharch batao
+hi	spent	is mahine repairing mein kitna gaya
+hi	spent	pichhle 3 mahine ka total kharcha dikhao
+hi	spent	aaj khane peene aur chhote kharche kitne hue
+hi	profit	आज कितना बचा
+hi	profit	कल का मुनाफा
+hi	profit	इस हफ्ते फायदा कितना
+hi	profit	जुलाई में काम से कुल कितना नफा हुआ
+hi	profit	आज के बोर में घाटा हुआ या बचत
+hi	profit	aaj profit kitna
+hi	profit	is mahine bachat
+hi	profit	kal faida hua ya ghata
+hi	profit	pichhle hafte net profit kitna nikla
+hi	profit	is saal ab tak kitna munafa kamaya
+hi	work	आज कितने बोर
+hi	work	कल कितने फीट
+hi	work	इस महीने की खुदाई
+hi	work	पिछले हफ्ते टोटल कितने बिल काटे गए
+hi	work	अगस्त में कुल कितनी ड्रिलिंग हुई हमारी
+hi	work	kitne bore hue
+hi	work	aaj kitne feet
+hi	work	kal kitne bill kate
+hi	work	pichhle hafte kitne bore kiye total
+hi	work	is saal ab tak kitne feet drilling hui
+hi	compare	कल से आज कैसा
+hi	compare	पिछले महीने से तुलना
+hi	compare	काम बढ़ा या घटा
+hi	compare	जनवरी के मुकाबले फरवरी में कमाई कैसी रही
+hi	compare	इस हफ्ते का खर्चा पिछले हफ्ते से कम है क्या
+hi	compare	pichhle hafte se better
+hi	compare	is hafte vs pichhla
+hi	compare	kamai badhi kya is mahine
+hi	compare	march aur april ke kaam mein kya farak hai
+hi	compare	is saal profit pichhle saal se zyada hai kya
+hi	why	खर्चा क्यों बढ़ा
+hi	why	बचत कम क्यों
+hi	why	आज घाटा कैसे
+hi	why	इस महीने प्रॉफिट अचानक से नीचे क्यों गिरा
+hi	why	पिछले हफ्ते कमाई इतनी कम क्यों रही
+hi	why	profit kam kyun
+hi	why	loss kyun hua
+hi	why	kharcha kaise badh gaya
+hi	why	pichhle mahine bachat kyun nahi hui
+hi	why	aaj ka kaam ghate mein kyun gaya
+hi	average	एक बोर का खर्च
+hi	average	प्रति फीट बचत
+hi	average	एक बोर की कमाई
+hi	average	पिछले महीने एक फीट ड्रिलिंग का औसत खर्च क्या पड़ा
+hi	average	एक बोर पर औसतन कितना मुनाफा बच रहा है
+hi	average	per foot kharcha
+hi	average	ek bore profit
+hi	average	average per feet kamai
+hi	average	is mahine ek bore ka average kharch kya aaya
+hi	average	pichhle 3 mahine mein per foot bachat kitni rahi
+hi	enough	डीजल चल जाएगा
+hi	enough	कल पाइप पूरे पड़ेंगे
+hi	enough	सामान काफी है क्या
+hi	enough	आज के बोर के लिए टैंक में डीजल पूरा है ना
+hi	enough	कल की गाड़ी के लिए केसिंग पाइप कम तो नहीं हैं
+hi	enough	diesel poora padega
+hi	enough	pipe bache hain kal
+hi	enough	aaj diesel chalega kya
+hi	enough	agle bore ke liye casing pipe kafi hain na
+hi	enough	itna maal kal ke kaam mein poora ho jayega kya
+hi	todo	आज क्या करना
+hi	todo	जरूरी काम बताओ
+hi	todo	आज के पेंडिंग काम
+hi	todo	आज दिन भर में सबसे पहले क्या निपटाना जरूरी है
+hi	todo	आज कोई खास काम छूटा तो नहीं है
+hi	todo	aaj ka kaam
+hi	todo	urgent kya hai
+hi	todo	aaj ki list dikhao
+hi	todo	sabse zaroori kaam kaunsa hai aaj ka
+hi	todo	aaj subah kya kya dekhna zaroori hai
+hi	diesel	टंकी में डीजल
+hi	diesel	डीजल कितना बचा
+hi	diesel	अभी डीजल लेवल
+hi	diesel	गाड़ी के टैंक में फिलहाल कितने लीटर डीजल है
+hi	diesel	इस वक्त रिग में कितना डीजल बाकी पड़ा है
+hi	diesel	diesel kitna bacha
+hi	diesel	tank mein diesel
+hi	diesel	abhi kitna litre hai
+hi	diesel	rig ki tanki mein abhi diesel kitna pada hai
+hi	diesel	is time tank ka diesel level dikhana
+hi	dieselused	डीजल कब भरवाया
+hi	dieselused	कल कितना डीजल
+hi	dieselused	आज डीजल खर्च
+hi	dieselused	पिछले हफ्ते रिग में टोटल कितने लीटर डीजल डला
+hi	dieselused	अप्रैल के महीने में कितना डीजल फूंका गया
+hi	dieselused	kitna diesel laga
+hi	dieselused	last kab bhara
+hi	dieselused	aaj diesel kitna kharch hua
+hi	dieselused	pichhle hafte kitne litre diesel dalwaya tha
+hi	dieselused	is mahine gaadi ne kitna diesel piya
+hi	dieselrate	डीजल का भाव
+hi	dieselrate	डीजल रेट आज
+hi	dieselrate	लीटर कितने का
+hi	dieselrate	कल पंप पर डीजल किस रेट से लिया था
+hi	dieselrate	इस हफ्ते डीजल का भाव बढ़ा या घटा है
+hi	dieselrate	diesel rate kya
+hi	dieselrate	aaj diesel bhav
+hi	dieselrate	ek litre kitne ka mila
+hi	dieselrate	kal kis rate pe diesel bhara tha
+hi	dieselrate	pichhle hafte diesel ka rate kya chal raha tha
+hi	pipes	कितने पाइप बचे
+hi	pipes	7 इंच पाइप
+hi	pipes	केसिंग कितना पड़ा
+hi	pipes	अभी गोदाम में 6 इंच के कितने पाइप रखे हैं
+hi	pipes	फिलहाल हमारे पास कुल कितने केसिंग पाइप बचे हुए हैं
+hi	pipes	kitne pipe bache
+hi	pipes	6 inch stock
+hi	pipes	7 inch casing kitna hai
+hi	pipes	godam mein abhi kitne pipe pade hain
+hi	pipes	total casing pipe abhi kitne piece hain
+hi	pipesused	कितने पाइप लगे
+hi	pipesused	कल केसिंग खर्च
+hi	pipesused	आज पाइप उतरे
+hi	pipesused	इस हफ्ते बोर में 7 इंच के कितने पाइप लगे
+hi	pipesused	पिछले महीने 6 इंच वाले कितने केसिंग इस्तेमाल हुए
+hi	pipesused	kitne pipe lage
+hi	pipesused	aaj casing kitna
+hi	pipesused	is hafte kitne pipe utre
+hi	pipesused	pichhle 3 mahine mein kitne casing pipe lage
+hi	pipesused	may mein total kitne pipe use kiye gaye
+hi	bits	बिट का साइज
+hi	bits	बिट कितना बचा
+hi	bits	कौन सा बिट
+hi	bits	नया बिट कब डालना पड़ेगा रिग में
+hi	bits	अभी स्टोर में किस-किस साइज के ड्रिल बिट पड़े हैं
+hi	bits	bit size kya
+hi	bits	bit life batao
+hi	bits	rig mein kaunsa bit laga hai
+hi	bits	ye drill bit aur kitne bore nikalega
+hi	bits	hamare paas kaun kaunse bit pade hain
+hi	hammers	हैमर कितने फीट
+hi	hammers	हैमर रीडिंग बताओ
+hi	hammers	हैमर कितना चला
+hi	hammers	इस हफ्ते हैमर ने कितने फीट काम किया
+hi	hammers	रिग वाले हैमर की टोटल खुदाई कितनी हो गई
+hi	hammers	hammer kitna chala
+hi	hammers	hammer feet batao
+hi	hammers	is mahine hammer se kitna drill hua
+hi	hammers	naya hammer lagne ke baad kitne feet gaya
+hi	hammers	pichhle hafte hammer ki reading kitni badhi
+hi	stock	पूरा स्टॉक बताओ
+hi	stock	गोदाम का सामान
+hi	stock	क्या खत्म हुआ
+hi	stock	अभी स्टोर में कौन-कौन सा सामान कम पड़ रहा है
+hi	stock	आज के हिसाब से पूरा इन्वेंटरी स्टॉक दिखाओ
+hi	stock	stock dikhao
+hi	stock	godam mein kya
+hi	stock	kya saman khatam hone wala hai
+hi	stock	store mein abhi kya kya maal pada hai
+hi	stock	poora saman list aur ginti batao
+hi	cash	हाथ में कैश
+hi	cash	गल्ले में कितना
+hi	cash	रोकड़ा कितना बचा
+hi	cash	मुनीम के पास अभी कुल कितना नकद रखा है
+hi	cash	ड्राइवर के हाथ में आज कितना कैश पड़ा है
+hi	cash	cash kitna hai
+hi	cash	galla batao
+hi	cash	mere haath mein kitna nakad hai
+hi	cash	manager ke paas abhi kitna rokda bacha hai
+hi	cash	sabke paas milake total cash kitna pada abhi
+hi	staff	कौन आया आज
+hi	staff	किसकी छुट्टी है
+hi	staff	आज की हाजिरी
+hi	staff	कल गाड़ी पर कौन-कौन लड़के काम पर थे
+hi	staff	इस महीने किस स्टाफ ने सबसे कम छुट्टी ली
+hi	staff	aaj attendance kya
+hi	staff	kaun chhutti pe
+hi	staff	aaj kitne bande duty pe hain
+hi	staff	kal kaun kaun kaam pe nahi aaya tha
+hi	staff	is hafte sab staff roz aaye kya
+hi	salary	पगार कितनी बाकी
+hi	salary	एडवांस किसको दिया
+hi	salary	स्टाफ की सैलरी
+hi	salary	इस महीने ड्राइवर और हेल्पर ने कितना एडवांस लिया
+hi	salary	पिछले महीने की तनख्वाह किस-किस को देनी बची है
+hi	salary	salary kitni baki
+hi	salary	kisko advance diya
+hi	salary	driver ki pagar kitni banti hai
+hi	salary	is mahine staff ne kitna advance liya
+hi	salary	pichhle mahine ki tankhwah sabko mil gayi kya
+hi	operators	बेस्ट ऑपरेटर कौन
+hi	operators	सबसे तेज ड्रिलर
+hi	operators	टॉप ड्रिलर कौन
+hi	operators	इस हफ्ते किस ऑपरेटर ने सबसे बढ़िया काम किया
+hi	operators	पिछले महीने सबसे ज्यादा बोर किस ड्रिलर ने किए
+hi	operators	top operator kaun
+hi	operators	sabse fast kaun
+hi	operators	kis driller ne zyada feet kiya
+hi	operators	pichhle 3 mahine mein best operator kaun raha
+hi	operators	is hafte sabse zyada bore kis operator ne nikale
+hi	rigs	कौन सी रिग टॉप
+hi	rigs	टॉप गाड़ी बताओ
+hi	rigs	किस रिग ने कमाया
+hi	rigs	पिछले हफ्ते किस रिग से सबसे ज्यादा फीट बोर हुआ
+hi	rigs	इस साल कौन सी गाड़ी सबसे ज्यादा फायदे में रही
+hi	rigs	best rig kaunsi
+hi	rigs	top gadi batao
+hi	rigs	kis rig ne zyada kamai ki is hafte
+hi	rigs	kaunsi machine zyada bore kar rahi hai
+hi	rigs	pichhle 3 mahine mein kis rig ka kaam sabse zyada tha
+hi	booking	कल बोर कहां
+hi	booking	आगे की बुकिंग
+hi	booking	आज कितनी बुकिंग
+hi	booking	इस हफ्ते के लिए कौन-कौन से बोर बुक हैं
+hi	booking	अगले हफ्ते तक कितने नए ऑर्डर लगे हैं
+hi	booking	kal kahan bore
+hi	booking	booking list dikhao
+hi	booking	parso kahan jana hai kaam pe
+hi	booking	aage ki saari booking batao
+hi	booking	is mahine abhi kitni booking baki hai
+hi	depth	औसत गहराई कितनी
+hi	depth	कितना गहरा जाता
+hi	depth	एवरेज डेप्थ बताओ
+hi	depth	हमारे बोर आमतौर पर कितनी गहराई तक जाते हैं
+hi	depth	पिछले महीने बोरों की औसत गहराई कितने फीट रही
+hi	depth	average depth kya
+hi	depth	kitne feet average
+hi	depth	aam taur par kitna gehra khodna padta hai
+hi	depth	is mahine average kitne feet bore ho raha hai
+hi	depth	pichhle 6 mahine ki usual depth kya rahi
+hi	price	900 फीट रेट
+hi	price	300 फीट बोर रेट
+hi	price	400 फीट का कितना
+hi	price	450 फीट बोर और पाइप का कुल कितना बनेगा
+hi	price	900 फीट खुदाई के लिए ग्राहक को क्या एस्टीमेट दूं
+hi	price	550 feet rate
+hi	price	800 feet estimate
+hi	price	350 feet bore kitne mein padega
+hi	price	750 feet drilling aur casing ka kya kharch aayega
+hi	price	1000 feet ke liye customer ko kya price bolun
+hi	topbore	सबसे गहरा बोर
+hi	topbore	सबसे बड़ा बिल
+hi	topbore	हाईएस्ट फीट बोर
+hi	topbore	इस महीने का सबसे ज्यादा रकम वाला बिल दिखाओ
+hi	topbore	अब तक का सबसे महंगा बोर कौन सा किया हमने
+hi	topbore	sabse gehra bore
+hi	topbore	sabse bada bill
+hi	topbore	is mahine ka top bore kaunsa tha
+hi	topbore	ab tak sabse zyada feet kaunsa bore gaya
+hi	topbore	pichhle saal ka sabse bada bill kitne ka bana
+hi	topcust	सबसे बड़ा ग्राहक
+hi	topcust	बेस्ट पार्टी कौन
+hi	topcust	टॉप कस्टमर बताओ
+hi	topcust	इस महीने किस कस्टमर ने सबसे ज्यादा बोर करवाए
+hi	topcust	अब तक सबसे ज्यादा पैसा किस पार्टी से आया काम में
+hi	topcust	top customer kaun
+hi	topcust	best party batao
+hi	topcust	sabse zyada bore kisne karwaye
+hi	topcust	is saal ka sabse bada customer kaun raha
+hi	topcust	kis party ne pichhle 6 mahine mein zyada kaam diya
+hi	places	ज्यादा बोर किस गांव
+hi	places	कहां उधार अटका
+hi	places	पानी किस गांव
+hi	places	इस महीने किस गांव में सबसे ज्यादा बोर लगे
+hi	places	किस गांव में हमारे बोर सबसे ज्यादा सूखे निकले
+hi	places	zyada bore kis gaav
+hi	places	kahan due atka
+hi	places	kis gaav mein sabse zyada kaam mila is saal
+hi	places	kaunse gaav mein paani jaldi lagta hai
+hi	places	pichhle mahine kis gaav mein zyada bore hue
+hi	water	कितने में पानी
+hi	water	सूखे बोर कितने
+hi	water	आज पानी निकला
+hi	water	इस हफ्ते कुल कितने बोर में पानी आया
+hi	water	पिछले 6 महीने में कितने ड्राई बोर निकले हैं
+hi	water	kitne mein paani
+hi	water	dry bore kitne
+hi	water	aaj ke bore mein paani laga kya
+hi	water	is mahine kitne bore sookhe gaye
+hi	water	ab tak total kitne bore successful rahe paani ke
+hi	lastbill	आखिरी बिल दिखाओ
+hi	lastbill	पिछला बिल कितना
+hi	lastbill	ताजा बिल खोलो
+hi	lastbill	अभी थोड़ी देर पहले जो बिल बनाया वो दिखाना
+hi	lastbill	कल का सबसे आखिरी बिल किस पार्टी का बना था
+hi	lastbill	last bill dikhao
+hi	lastbill	pichhla bill kitna
+hi	lastbill	abhi wala bill kiske naam hai
+hi	lastbill	sabse latest bill ka amount batao
+hi	lastbill	aakhri baar bill kab aur kitne ka kata tha
+hi	quotes	ओपन कोटेशन कितने
+hi	quotes	पेंडिंग कोट दिखाओ
+hi	quotes	कोटेशन लिस्ट बताओ
+hi	quotes	आज कितने कस्टमर को नए कोटेशन भेजे हैं
+hi	quotes	पिछले हफ्ते दिए कोटेशन में से कितने अभी बाकी हैं
+hi	quotes	open quotes kitne
+hi	quotes	pending quotation batao
+hi	quotes	is hafte kitne quote bheje
+hi	quotes	kaun kaunse quotation abhi final nahi hue
+hi	quotes	pichhle mahine ke kitne quote abhi pade hain
+hi	papers	इंश्योरेंस कब खत्म
+hi	papers	कागज रिन्यूअल बताओ
+hi	papers	परमिट डेट क्या
+hi	papers	अगली बार गाड़ी की फिटनेस कब करवानी है
+hi	papers	इस महीने किस रिग के कागज की तारीख निकलने वाली है
+hi	papers	insurance kab khatam
+hi	papers	FC renewal date
+hi	papers	permit kab expire hoga gaadi ka
+hi	papers	is mahine kaunse papers renew karane hain
+hi	papers	dono rig ke kagaz kab tak valid hain
+hi	emi	अगली किस्त कब
+hi	emi	कितनी EMI बाकी
+hi	emi	लोन किस्त बताओ
+hi	emi	इस महीने गाड़ी की किस्त कितने तारीख को कटेगी
+hi	emi	बैंक का लोन खत्म होने में कितनी EMI और बची हैं
+hi	emi	agli kist kab
+hi	emi	kitni EMI baki
+hi	emi	is mahine loan ki EMI kitni hai
+hi	emi	kal koi kist katne wali hai kya bank se
+hi	emi	rig loan ki next EMI date batao
+hi	agents	एजेंट कमीशन कितना
+hi	agents	दलाल की दलाली
+hi	agents	ब्रोकर हिसाब बताओ
+hi	agents	इस हफ्ते एजेंटों को कुल कितना कमीशन दिया है
+hi	agents	पिछले 3 महीने में दलालों का कितना पैसा बना
+hi	agents	agent commission batao
+hi	agents	broker ka baki
+hi	agents	dalal ko kitna dena bacha hai
+hi	agents	is mahine agents ko kitna commission diya
+hi	agents	pichhle mahine kis agent ka commission sabse zyada bana
+hi	customers	कुल कितने ग्राहक
+hi	customers	टोटल कस्टमर बताओ
+hi	customers	नए ग्राहक कितने
+hi	customers	इस हफ्ते ऐप में कितने नए कस्टमर जुड़े
+hi	customers	हमारे पास कुल कितनी पार्टियों का नंबर सेव है
+hi	customers	total customer kitne
+hi	customers	naye customer batao
+hi	customers	is hafte kitne naye grahak aaye
+hi	customers	pichhle mahine kitni nayi party judi app mein
+hi	customers	abhi total kitne customers ka data hai
+hi	gst	इस महीने GST
+hi	gst	कितना GST कटा
+hi	gst	टोटल टैक्स बताओ
+hi	gst	पिछले हफ्ते के बिलों में कुल कितना GST बना
+hi	gst	जुलाई महीने का पूरा GST हिसाब दिखाओ
+hi	gst	is mahine GST
+hi	gst	total GST batao
+hi	gst	pichhle hafte kitna GST kata
+hi	gst	april aur may ka total GST kitna bana
+hi	gst	is saal ab tak kitna GST jama hua
+hi	summary	आज की रिपोर्ट
+hi	summary	धंधा कैसा आज
+hi	summary	पूरे महीने का हाल
+hi	summary	पिछले हफ्ते का काम-धंधा कैसा चला पूरा बताओ
+hi	summary	आज दिन भर का सारा लेखा-जोखा दिखा दो
+hi	summary	aaj ki report
+hi	summary	dhandha kaisa chal
+hi	summary	kal ka poora hisab batao
+hi	summary	is hafte ka business summary dikhana
+hi	summary	march mahine ki poori report do
+hi	panchang	आज राहुकाल कब
+hi	panchang	शुभ समय बताओ
+hi	panchang	आज का पंचांग
+hi	panchang	कल नया बोर शुरू करने का अच्छा मुहूर्त कब है
+hi	panchang	आज किस टाइम पर काम शुरू करना बढ़िया रहेगा
+hi	panchang	aaj shubh muhurat
+hi	panchang	rahu kalam kab
+hi	panchang	kal ka panchangam dikhao
+hi	panchang	aaj ka choghadiya kab acha hai
+hi	panchang	subah bhoomi pujan ke liye sahi time kya hai
+hi	howto	बिल कैसे बनाएं
+hi	howto	एंट्री कैसे हटाएं
+hi	howto	रेट कैसे बदलें
+hi	howto	ऐप से कस्टमर को व्हाट्सएप पर कोटेशन कैसे भेजें
+hi	howto	डीजल का खर्चा ऐप में कहां से चढ़ाना है
+hi	howto	bill kaise banau
+hi	howto	entry delete kaise
+hi	howto	app mein rate change kaise karun
+hi	howto	purana bill edit karna ho to kaise kare
+hi	howto	whatsapp pe bill pdf kaise send karun
+hi	hello	प्रणाम भाई
+hi	hello	नमस्ते सर जी
+hi	hello	क्या हाल भाई
+hi	hello	जय श्री राम भाई बढ़िया हो
+hi	hello	गुड मॉर्निंग भाई कैसे हो आज
+hi	hello	kaise ho bhai
+hi	hello	hello bhai
+hi	hello	kya haal chaal
+hi	hello	good morning bhai sab theek
+hi	hello	namaste bhaiya kaise ho
+hi	thanks	बहुत शुक्रिया भाई
+hi	thanks	धन्यवाद जी
+hi	thanks	बढ़िया बताया यार
+hi	thanks	मस्त काम कर दिया भाई थैंक्स
+hi	thanks	टाइम पर हिसाब देने के लिए शुक्रिया
+hi	thanks	thanks bhai
+hi	thanks	shukriya ji
+hi	thanks	bahut shukriya
+hi	thanks	badhiya madad ki bhai thank you
+hi	thanks	sahi jaankari di bhai thanks a lot
+hi	none	आज बारिश होगी
+hi	none	मैच कौन जीता
+hi	none	सोने का भाव
+hi	none	कल मौसम साफ रहेगा या आंधी आएगी
+hi	none	नई वाली मूवी का गाना कैसा है
+hi	none	match score kya
+hi	none	aaj barish hogi
+hi	none	sone ka bhav kya hai aaj
+hi	none	kal kaunsi film release ho rahi
+hi	none	desh ki taaza khabar kya chal rahi
+kn	due	ಕಸ್ಟಮರ್ ಬಾಕಿ ಎಷ್ಟಿದೆ
+kn	due	ಯಾರ ಹತ್ರ ಇನ್ನೂ ಹಣ ಬಾಕಿ ಇದೆ
+kn	due	ಕಳೆದ ವಾರದ ಬೋರ್ ದುಡ್ಡು ಯಾರು ಕೊಟ್ಟಿಲ್ಲ
+kn	due	ಒಟ್ಟು ಬರಬೇಕಾದ ಬಾಕಿ ತೋರ್ಸು
+kn	due	ಜನವರಿ ತಿಂಗಳ ಪಾರ್ಟಿ ಬಾಕಿ ಲಿಸ್ಟ್ ಕೊಡಿ
+kn	due	party baki eshtide
+kn	due	yaryaru innu bill kododu ide
+kn	due	last 3 months customer due torsi
+kn	due	ivattu yaaru baki kodtini andidru
+kn	due	pending bore due list
+kn	topay	ನಾನು ಕೊಡಬೇಕಾದ ಬಾಕಿ ಎಷ್ಟು
+kn	topay	ಹೊರಗಿನವರಿಗೆ ಎಷ್ಟು ದುಡ್ಡು ಕೊಡೋದಿದೆ
+kn	topay	ಈ ವಾರ ಯಾರಿಗೆಲ್ಲಾ ಹಣ ಕೊಡಬೇಕು
+kn	topay	ಒಟ್ಟು ನನ್ನ ಮೇಲಿರೋ ಸಾಲ ಬಾಕಿ ಎಷ್ಟಿದೆ
+kn	topay	ಬೇರೆ ಪಾರ್ಟಿ ಬಾಕಿ ತೋರ್ಸು
+kn	topay	naanu yaarige baki kodbeku
+kn	topay	total payable eshtide
+kn	topay	bereyavrige kodo duddu eshtu ulidide
+kn	topay	last week inda yaarige payment baki ide
+kn	topay	naanu kodo baki list
+kn	shops	ಬಂಕ್ ಬಾಕಿ ಎಷ್ಟಿದೆ
+kn	shops	ಪೈಪ್ ಡೀಲರ್‌ಗೆ ಎಷ್ಟು ದುಡ್ಡು ಕೊಡಬೇಕು
+kn	shops	ಸ್ಪೇರ್ಸ್ ಅಂಗಡಿ ಬಾಕಿ ತೋರ್ಸು
+kn	shops	ಕಳೆದ ತಿಂಗಳು ಅಂಗಡಿಗಳ ಬಾಕಿ ಎಷ್ಟು ಉಳಿದಿದೆ
+kn	shops	ಹಾರ್ಡ್‌ವೇರ್ ಶಾಪ್ ಬಿಲ್ ಇನ್ನೂ ಎಷ್ಟು ಕೊಡೋದಿದೆ
+kn	shops	dealer baki eshtide
+kn	shops	bunk ge eshtu duddu kodbeku last month du
+kn	shops	pipe shop payment yaavaga madbeku eshtide
+kn	shops	workshop mattu spares angadi baki torsi
+kn	shops	shop dues list
+kn	got	ಇವತ್ತು ಎಷ್ಟು ದುಡ್ಡು ಬಂತು
+kn	got	ಈ ವಾರ ಯುಪಿಐ ಇಂದ ಎಷ್ಟು ಕಲೆಕ್ಷನ್ ಆಯ್ತು
+kn	got	ಫೆಬ್ರವರಿ ತಿಂಗಳಲ್ಲಿ ಒಟ್ಟು ಎಷ್ಟು ಹಣ ಜಮಾ ಆಯ್ತು
+kn	got	ಕ್ಯಾಶ್ ಮೂಲಕ ನಿನ್ನೆ ಎಷ್ಟು ವಸೂಲಿ ಆಯ್ತು
+kn	got	ಈ ತಿಂಗಳ ಟೋಟಲ್ ಕಲೆಕ್ಷನ್
+kn	got	ivattu collection eshtu
+kn	got	kaleda vaara phonepe inda eshtu bantu
+kn	got	last 3 months total vasooli eshtu aaytu
+kn	got	ninne bank ge eshtu jama aagide
+kn	got	ee week cash collection
+kn	spent	ಇವತ್ತು ಖರ್ಚು ಎಷ್ಟಾಯ್ತು
+kn	spent	ಈ ತಿಂಗಳು ಜಾಸ್ತಿ ಖರ್ಚು ಯಾವುದಕ್ಕೆ ಆಗಿದೆ
+kn	spent	ಕಳೆದ ವಾರ ಊಟ ತಿಂಡಿಗೆ ಎಷ್ಟು ದುಡ್ಡು ಹೋಯ್ತು
+kn	spent	ನಿನ್ನೆ ಗಾಡಿ ಸರ್ವಿಸ್ ಮತ್ತೆ ಆಯಿಲ್‌ಗೆ ಎಷ್ಟು ಬಿಲ್ ಆಯ್ತು
+kn	spent	ಮೇ ತಿಂಗಳ ಟೋಟಲ್ ಖರ್ಚು
+kn	spent	ivattina kharchu eshtu
+kn	spent	ee vaara biggest expense yaavudu torsi
+kn	spent	last month food mattu repair kharchu eshtaytu
+kn	spent	ninne tyre puncture ge eshtu kottidvi
+kn	spent	ee month total expense
+kn	profit	ಈ ವಾರ ಲಾಭ ಎಷ್ಟು
+kn	profit	ಕಳೆದ ತಿಂಗಳು ನಮಗೆ ಲಾಭನಾ ನಷ್ಟನಾ
+kn	profit	ಏಪ್ರಿಲ್ ತಿಂಗಳಲ್ಲಿ ನೆಟ್ ಲಾಭ ಎಷ್ಟಾಯ್ತು
+kn	profit	ಕಳೆದ ಮೂರು ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಲಾಭ ಉಳಿದಿದೆ
+kn	profit	ನಿನ್ನೆ ಪ್ರಾಫಿಟ್ ಎಷ್ಟು ಬಂತು
+kn	profit	ee vaara profit eshtu
+kn	profit	last month loss aagidya profit aagidya
+kn	profit	ninne bore galinda net labha eshtaytu
+kn	profit	last 3 months total profit torsi
+kn	profit	ivattu labha eshtide
+kn	work	ನಿನ್ನೆ ಎಷ್ಟು ಬೋರ್ ಆಯ್ತು
+kn	work	ಈ ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಅಡಿ ಕೊರೆದಿದೀವಿ
+kn	work	ಕಳೆದ ವಾರ ಎಷ್ಟು ಬಿಲ್ ಮಾಡಿದೀವಿ
+kn	work	ಜೂನ್ ತಿಂಗಳಲ್ಲಿ ಎಷ್ಟು ಬೋರ್ ಕೆಲಸ ಮುಗೀತು
+kn	work	ಈ ವಾರದ ಟೋಟಲ್ ಫೀಟ್
+kn	work	ee month eshtu bore
+kn	work	last week total eshtu bills madidvi
+kn	work	ninne dina eshtu feet drilling aaytu
+kn	work	last 3 months alli eshtu bore hakidivi
+kn	work	ivattu eshtu feet
+kn	compare	ಹೋದ ತಿಂಗಳಿಗಿಂತ ಜಾಸ್ತಿನಾ
+kn	compare	ಕಳೆದ ವಾರಕ್ಕಿಂತ ಈ ವಾರ ಕಲೆಕ್ಷನ್ ಜಾಸ್ತಿ ಇದ್ಯಾ
+kn	compare	ಹೋದ ತಿಂಗಳಿಗೆ ಹೋಲಿಸಿದ್ರೆ ಈ ತಿಂಗಳು ಕೆಲಸ ಕಡಿಮೆನಾ
+kn	compare	ಈ ತಿಂಗಳು ಬೋರ್ ಸಂಖ್ಯೆ ಹೋದ ತಿಂಗಳಿಗಿಂತ ಜಾಸ್ತಿನಾ
+kn	compare	ಹೋದ ತಿಂಗಳಿಗಿಂತ ಪರವಾಗಿಲ್ವಾ
+kn	compare	last month ginta better
+kn	compare	ee vaara mattu kaleda vaara compare madu
+kn	compare	hoda tingalu profit ginta ee tingalu jaastina
+kn	compare	last month kinta ee month kharchu kammi idya
+kn	compare	last vs this month
+kn	why	ಖರ್ಚು ಯಾಕೆ ಜಾಸ್ತಿ ಆಯ್ತು
+kn	why	ಈ ತಿಂಗಳು ಲಾಭ ಯಾಕೆ ಕಡಿಮೆ ಬಂದಿದೆ
+kn	why	ಕಳೆದ ತಿಂಗಳು ದುಡ್ಡು ಯಾಕೆ ಉಳೀಲಿಲ್ಲ
+kn	why	ಮಾರ್ಜಿನ್ ಯಾಕೆ ಇಷ್ಟು ಕಡಿಮೆ ಆಯ್ತು
+kn	why	ಲಾಭ ಯಾಕೆ ಇಳೀತು
+kn	why	kharchu yaake jaasti
+kn	why	ee month profit yaake kammi bandide
+kn	why	last week margin yaake drop aaytu
+kn	why	ee tingalu expense yaake hechagide heli
+kn	why	labha yaake kammi
+kn	average	ಒಂದು ಬೋರಿಗೆ ಎಷ್ಟು ಖರ್ಚು
+kn	average	ಒಂದು ಅಡಿ ಕೊರೆಯೋಕೆ ಆವರೇಜ್ ಎಷ್ಟು ಬೀಳುತ್ತೆ
+kn	average	ಈ ತಿಂಗಳು ಪರ್ ಬೋರ್ ಲಾಭ ಎಷ್ಟು ಸಿಗ್ತಿದೆ
+kn	average	ಒಂದು ಫೀಟ್‌ಗೆ ನಮಗೆ ಎಷ್ಟು ಉಳಿಯುತ್ತೆ
+kn	average	ಒಂದು ಬೋರ್ ಆವರೇಜ್ ಪ್ರಾಫಿಟ್
+kn	average	per feet kharchu eshtu
+kn	average	one bore ge average expense eshtu aagtide
+kn	average	last month per foot profit eshtu ulitu
+kn	average	ondu bore inda average eshtu labha barutte
+kn	average	per bore margin eshtu
+kn	enough	ಡೀಸೆಲ್ ನಾಳೆಗೆ ಸಾಕಾ
+kn	enough	ನಾಳಿನ ಎರಡು ಬೋರಿಗೆ ಇರೋ ಪೈಪ್ ಸಾಕಾಗುತ್ತಾ
+kn	enough	ಸ್ಟಾಕ್ ಇರೋ ಕೇಸಿಂಗ್ ಪೈಪ್ ಈ ವಾರಕ್ಕೆ ಸಾಕಾ
+kn	enough	ಇವತ್ತಿನ ಕೆಲಸ ಮುಗಿಯೋಕೆ ಟ್ಯಾಂಕ್ ಡೀಸೆಲ್ ಸಾಕಲ್ವಾ
+kn	enough	ನಾಳೆಗೆ ಪೈಪ್ ಸಾಕಾಗುತ್ತಾ
+kn	enough	diesel naalege saaka
+kn	enough	iro pipe stock ee week bore galige saakagutta
+kn	enough	naale morning bore ge diesel saaku alva
+kn	enough	next bore ge bit mattu pipe saaka
+kn	enough	pipe naalege saakagutta
+kn	todo	ಇವತ್ತು ಏನು ಕೆಲಸ ಇದೆ
+kn	todo	ಇವತ್ತು ಅರ್ಜೆಂಟಾಗಿ ಮಾಡಬೇಕಾದ ಕೆಲಸ ಯಾವುದು
+kn	todo	ಇವತ್ತಿನ ಮುಖ್ಯವಾದ ಪೆಂಡಿಂಗ್ ಕೆಲಸಗಳು ತೋರ್ಸಿ
+kn	todo	ಬೆಳಿಗ್ಗೆ ಎದ್ದ ತಕ್ಷಣ ನಾನು ಏನು ನೋಡಬೇಕು
+kn	todo	ಇವತ್ತಿನ ಟಾಸ್ಕ್ ತೋರ್ಸು
+kn	todo	ivattu enu madbeku
+kn	todo	ivattina important works list torsi
+kn	todo	today priority enide app alli
+kn	todo	ivattu first yaava kelsa mugisbeku
+kn	todo	ivattina pending work
+kn	diesel	ಡೀಸೆಲ್ ಎಷ್ಟಿದೆ ಈಗ
+kn	diesel	ಎರಡೂ ರಿಗ್ ಟ್ಯಾಂಕ್‌ಗಳಲ್ಲಿ ಈಗ ಎಷ್ಟು ಡೀಸೆಲ್ ಬಾಕಿ ಇದೆ
+kn	diesel	ಡ್ರಮ್‌ನಲ್ಲಿ ಇನ್ನೂ ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ಉಳಿದಿದೆ
+kn	diesel	ಗಾಡಿ ಟ್ಯಾಂಕ್‌ನಲ್ಲಿ ಡೀಸೆಲ್ ಫುಲ್ ಇದ್ಯಾ ಎಷ್ಟಿದೆ
+kn	diesel	ಟ್ಯಾಂಕ್ ಡೀಸೆಲ್ ಲೆವೆಲ್
+kn	diesel	diesel eshtide eega
+kn	diesel	rig tank nalli eega eshtu litre diesel ide
+kn	diesel	barrel alli innu eshtu diesel ulidide
+kn	diesel	gadi tank diesel balance torsi
+kn	diesel	diesel balance eega
+kn	dieselused	ನಿನ್ನೆ ಎಷ್ಟು ಡೀಸೆಲ್ ಹಾಕಿದ್ವಿ
+kn	dieselused	ಈ ವಾರ ಒಟ್ಟು ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ಖರ್ಚಾಯ್ತು
+kn	dieselused	ಜುಲೈ ತಿಂಗಳಲ್ಲಿ ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ತುಂಬಿಸಿದ್ವಿ
+kn	dieselused	ಕೊನೆ ಸಾರಿ ಎಷ್ಟು ಲೀಟರ್ ಡೀಸೆಲ್ ತುಂಬಿಸಿದ್ವಿ
+kn	dieselused	ಈ ತಿಂಗಳು ಡೀಸೆಲ್ ಖರ್ಚು
+kn	dieselused	last diesel yaavaga tumbisidvi
+kn	dieselused	ee vaara total eshtu litre diesel use aaytu
+kn	dieselused	ninne bore ge eshtu diesel kharchaytu
+kn	dieselused	last month eshtu litre diesel kharchaytu
+kn	dieselused	ee week diesel filled
+kn	dieselrate	ಡೀಸೆಲ್ ರೇಟ್ ಎಷ್ಟಿದೆ
+kn	dieselrate	ಲೀಟರ್ ಡೀಸೆಲ್‌ಗೆ ಎಷ್ಟು ರೂಪಾಯಿ ಬೀಳ್ತಿದೆ
+kn	dieselrate	ಕಳೆದ ತಿಂಗಳು ಡೀಸೆಲ್ ದರ ಎಷ್ಟಿತ್ತು
+kn	dieselrate	ನಿನ್ನೆ ಬಂಕ್‌ನಲ್ಲಿ ಡೀಸೆಲ್ ರೇಟ್ ಎಷ್ಟು ಹಾಕಿದ್ರು
+kn	dieselrate	ಇವತ್ತಿನ ಡೀಸೆಲ್ ಬೆಲೆ
+kn	dieselrate	diesel rate eshtide
+kn	dieselrate	last bill alli diesel per litre eshtu biddide
+kn	dieselrate	kaleda vaara diesel price eshtittu
+kn	dieselrate	bunk nalli ivattu litre diesel rate enide
+kn	dieselrate	diesel litre price
+kn	pipes	ಎಷ್ಟು ಪೈಪ್ ಇದೆ
+kn	pipes	7 ಇಂಚು ಕೇಸಿಂಗ್ ಪೈಪ್ ಇನ್ನೂ ಎಷ್ಟಿವೆ
+kn	pipes	10 ಇಂಚು ಪೈಪ್ ಸ್ಟಾಕ್ ಎಷ್ಟು ಬಾಕಿ ಇದೆ
+kn	pipes	ಗೋಡೌನ್ ಮತ್ತೆ ಗಾಡಿಯಲ್ಲಿ ಒಟ್ಟು ಎಷ್ಟು ಪೈಪ್ ಉಳಿದಿವೆ
+kn	pipes	ಕೇಸಿಂಗ್ ಪೈಪ್ ಸ್ಟಾಕ್
+kn	pipes	7 inch pipe eshtide
+kn	pipes	eega namma hatra total eshtu casing pipe ide
+kn	pipes	gadi mele eshtu pipe piece ulidide
+kn	pipes	heavy gauge casing pipe stock torsi
+kn	pipes	pipe stock list
+kn	pipesused	ನಿನ್ನೆ ಎಷ್ಟು ಪೈಪ್ ಹೋಯ್ತು
+kn	pipesused	ಈ ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಕೇಸಿಂಗ್ ಪೈಪ್ ಹಾಕಿದೀವಿ
+kn	pipesused	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಎಷ್ಟು ಪೈಪ್ ಖಾಲಿ ಆಯ್ತು
+kn	pipesused	ಹೋದ ವಾರ 7 ಇಂಚು ಪೈಪ್ ಎಷ್ಟು ಯೂಸ್ ಆಯ್ತು
+kn	pipesused	ivattu eshtu pipe use aaytu
+kn	pipesused	kaleda vaara total eshtu casing pipe kharchaytu
+kn	pipesused	last 3 months alli eshtu 7 inch pipe haakidvi
+kn	pipesused	ninne bore galige eshtu pipe biddide
+kn	pipesused	ee week pipe used
+kn	bits	ಬಿಟ್ ಲೈಫ್ ಎಷ್ಟಿದೆ
+kn	bits	ಈ ಬಿಟ್ ಇನ್ನೂ ಎಷ್ಟು ಬೋರ್ ತಡೆಯುತ್ತೆ
+kn	bits	ಗಾಡಿಯಲ್ಲಿ ಈಗ ಯಾವ ಸೈಜ್ ಬಿಟ್ ಹಾಕಿದ್ದಾರೆ
+kn	bits	ಆರೂವರೆ ಇಂಚು ಬಿಟ್ ಕಂಡೀಶನ್ ಹೇಗಿದೆ ಎಷ್ಟು ಉಳಿದಿದೆ
+kn	bits	ಬಿಟ್ ಸೈಜ್ ಯಾವುದು
+kn	bits	bit life eshtide
+kn	bits	6.5 inch bit innu eshtu feet drill madutte
+kn	bits	eega rig mele yaava size bit ide
+kn	bits	hosa bit haakidmele innu eshtu life ulidide
+kn	bits	bit condition hegide
+kn	hammers	ಹ್ಯಾಮರ್ ಎಷ್ಟು ಓಡಿದೆ
+kn	hammers	ಈ ಹ್ಯಾಮರ್ ಒಟ್ಟು ಎಷ್ಟು ಫೀಟ್ ಕೊರೆದಿದೆ
+kn	hammers	ಕಳೆದ ತಿಂಗಳು ಹಾಕಿದ ಹ್ಯಾಮರ್ ಎಷ್ಟು ಅಡಿ ಆಗಿದೆ
+kn	hammers	ರಿಗ್‌ನಲ್ಲಿರೋ ಹ್ಯಾಮರ್ ಟೋಟಲ್ ರನ್ನಿಂಗ್ ಎಷ್ಟು ಫೀಟ್
+kn	hammers	ಹ್ಯಾಮರ್ ಫೀಟ್ ತೋರ್ಸು
+kn	hammers	hammer total feet
+kn	hammers	eega iruva hammer illivarege eshtu adi drill madide
+kn	hammers	kaleda tingalu inda ee hammer eshtu feet odide
+kn	hammers	old hammer eshtu feet koredide torsi
+kn	hammers	hammer running feet
+kn	stock	ಸ್ಟಾಕ್ ಏನಿದೆ ಈಗ
+kn	stock	ಗೋಡೌನ್‌ನಲ್ಲಿ ಈಗ ಯಾವ ಯಾವ ಮೆಟೀರಿಯಲ್ ಇದೆ
+kn	stock	ಆಯಿಲ್ ಗ್ರೀಸ್ ಫೋಮ್ ಸ್ಟಾಕ್ ಎಷ್ಟಿದೆ ನೋಡು
+kn	stock	ಕಡಿಮೆ ಆಗಿರೋ ಸಾಮಾನುಗಳ ಲಿಸ್ಟ್ ಕೊಡಿ
+kn	stock	ಗೋಡೌನ್ ಸ್ಟಾಕ್ ತೋರ್ಸು
+kn	stock	stock list torsu
+kn	stock	godown nalli eega yaava samanugalu ulidive
+kn	stock	grease foam mattu spares stock enide
+kn	stock	store alli yaava material kammi ide
+kn	stock	current stock check
+kn	cash	ಕೈಯಲ್ಲಿ ಎಷ್ಟು ಕ್ಯಾಶ್ ಇದೆ
+kn	cash	ಮ್ಯಾನೇಜರ್ ಹತ್ರ ಈಗ ಎಷ್ಟು ರೊಕ್ಕ ಇದೆ
+kn	cash	ಆಫೀಸ್ ಡ್ರಾಯರ್‌ನಲ್ಲಿ ಬ್ಯಾಲೆನ್ಸ್ ಕ್ಯಾಶ್ ಎಷ್ಟಿದೆ
+kn	cash	ಗಾಡಿ ಸೂಪರ್‌ವೈಸರ್ ಹತ್ರ ಎಷ್ಟು ಕ್ಯಾಶ್ ಉಳಿದಿದೆ
+kn	cash	ಟೋಟಲ್ ಕ್ಯಾಶ್ ಬ್ಯಾಲೆನ್ಸ್
+kn	cash	manager hatra cash eshtide
+kn	cash	eega office nalli total cash balance eshtide
+kn	cash	supervisor kaiyalli kharchige kotta cash eshtu ulidide
+kn	cash	nan hatra iruva cash balance torsi
+kn	cash	cash in hand
+kn	staff	ಇವತ್ತು ಯಾರು ಬಂದಿದ್ದಾರೆ
+kn	staff	ಯಾರು ಯಾರು ಇವತ್ತು ರಜೆ ಹಾಕಿದ್ದಾರೆ
+kn	staff	ಈ ವಾರ ಯಾವ ಹುಡುಗರು ಕೆಲಸಕ್ಕೆ ಬಂದಿಲ್ಲ
+kn	staff	ನಿನ್ನೆ ಗಾಡಿಯಲ್ಲಿ ಎಷ್ಟು ಜನ ಸ್ಟಾಫ್ ಇದ್ರು
+kn	staff	ಇವತ್ತಿನ ಅಟೆಂಡೆನ್ಸ್ ತೋರ್ಸು
+kn	staff	ivattu yaaru leave
+kn	staff	ee vaara yaaru yaaru absent aagidare
+kn	staff	ninne kelsakke eshtu jana staff bandidru
+kn	staff	ee month yaaru jaasti raja hakidare
+kn	staff	today staff attendance
+kn	salary	ಸಂಬಳ ಎಷ್ಟು ಕೊಡಬೇಕು
+kn	salary	ಹುಡುಗರಿಗೆ ಈ ತಿಂಗಳು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ಹೋಗಿದೆ
+kn	salary	ಯಾರಿಗೆಲ್ಲಾ ಸಂಬಳ ಬಾಕಿ ಇದೆ ಇನ್ನೂ
+kn	salary	ಕಳೆದ ತಿಂಗಳ ಸ್ಟಾಫ್ ಪಗಾರ ಲಿಸ್ಟ್ ತೋರ್ಸಿ
+kn	salary	ಸ್ಟಾಫ್ ಅಡ್ವಾನ್ಸ್ ಲಿಸ್ಟ್
+kn	salary	staff salary eshtu
+kn	salary	ee month yaaru yaaru advance togondidare
+kn	salary	kelsadavrige innu eshtu sambala kodbeku
+kn	salary	last month driver mattu helper pay balance torsi
+kn	salary	staff advance balance
+kn	operators	ಟಾಪ್ ಆಪರೇಟರ್ ಯಾರು
+kn	operators	ಈ ತಿಂಗಳು ಯಾವ ಡ್ರಿಲ್ಲರ್ ಜಾಸ್ತಿ ಬೋರ್ ಹಾಕಿದ್ದಾರೆ
+kn	operators	ಬೇಗ ಕೆಲಸ ಮುಗಿಸೋ ಫಾಸ್ಟ್ ಆಪರೇಟರ್ ಯಾರು
+kn	operators	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಯಾರು ಜಾಸ್ತಿ ಅಡಿ ಕೊರೆದಿದ್ದಾರೆ
+kn	operators	ಬೆಸ್ಟ್ ಆಪರೇಟರ್ ಯಾರು
+kn	operators	fast driller yaaru
+kn	operators	ee month yaava operator jaasti bore madidare
+kn	operators	last 3 months alli best driller performance torsi
+kn	operators	yaava operator dina jaasti feet drill madtare
+kn	operators	top driller list
+kn	rigs	ಯಾವ ರಿಗ್ ಬೆಸ್ಟ್
+kn	rigs	ಈ ತಿಂಗಳು ಯಾವ ಗಾಡಿ ಜಾಸ್ತಿ ಬೋರ್ ಹಾಕಿದೆ
+kn	rigs	ಯಾವ ರಿಗ್‌ನಿಂದ ಜಾಸ್ತಿ ದುಡ್ಡು ಬಂದಿದೆ
+kn	rigs	ಕಳೆದ ಮೂರು ತಿಂಗಳಲ್ಲಿ ಯಾವ ರಿಗ್ ಜಾಸ್ತಿ ಫೀಟ್ ಓಡಿದೆ
+kn	rigs	ಟಾಪ್ ಅರ್ನಿಂಗ್ ರಿಗ್
+kn	rigs	yaava rig best
+kn	rigs	ee month yaava rig jaasti kelsa madide
+kn	rigs	kaleda tingalu yaava gadi jaasti collection madide
+kn	rigs	eradu rig nalli jaasti feet drill madiddu yaavudu
+kn	rigs	highest earning rig
+kn	booking	ನಾಳೆ ಬೋರ್ ಎಲ್ಲಿದೆ
+kn	booking	ಈ ವಾರಕ್ಕೆ ಎಷ್ಟು ಹೊಸ ಬುಕಿಂಗ್ ಬಂದಿವೆ
+kn	booking	ಮುಂದಿನ ವಾರದ ಬುಕಿಂಗ್ ಶೆಡ್ಯೂಲ್ ತೋರ್ಸಿ
+kn	booking	ಯಾರು ಯಾರು ಅಡ್ವಾನ್ಸ್ ಕೊಟ್ಟು ಬೋರ್ ಬುಕ್ ಮಾಡಿದ್ದಾರೆ
+kn	booking	ನೆಕ್ಸ್ಟ್ ಬುಕಿಂಗ್ಸ್ ತೋರ್ಸು
+kn	booking	naale bore ellide
+kn	booking	ee vaara total eshtu bore booking aagide
+kn	booking	next week ge confirm aagiro bookings list kodu
+kn	booking	advance kottiro upcoming bore galu yaavuvu
+kn	booking	tomorrow booking details
+kn	depth	ಸಾಮಾನ್ಯ ಆಳ ಎಷ್ಟು
+kn	depth	ಆ ಏರಿಯಾದಲ್ಲಿ ಮಾಮೂಲಾಗಿ ಎಷ್ಟು ಫೀಟ್‌ಗೆ ನೀರು ಸಿಗುತ್ತೆ
+kn	depth	ಈ ಭಾಗದಲ್ಲಿ ಬೋರ್ ಆವರೇಜ್ ಎಷ್ಟು ಅಡಿ ಹೋಗುತ್ತೆ
+kn	depth	ನಮಗೆ ಹೆಚ್ಚಾಗಿ ಎಷ್ಟು ಫೀಟ್ ಆಳದ ಬೋರ್ ಬರುತ್ತೆ
+kn	depth	ಆವರೇಜ್ ಬೋರ್ ಡೆಪ್ತ್
+kn	depth	average depth eshtu
+kn	depth	aa halli side alli mamoolagi eshtu feet bore hogutte
+kn	depth	ee area dalli usual aagi eshtu adi drill madbekagutte
+kn	depth	normal depth range enu barutte ee kade
+kn	depth	usual bore depth
+kn	price	600 ಅಡಿ ರೇಟ್ ಎಷ್ಟು
+kn	price	1000 ಫೀಟ್ ಬೋರ್ ಹಾಕಿಸೋಕೆ ಪಾರ್ಟಿಗೆ ಎಷ್ಟು ಬಿಲ್ ಆಗುತ್ತೆ
+kn	price	450 ಅಡಿ ಬೋರಿಗೆ ಪೈಪ್ ಸಮೇತ ಎಷ್ಟು ರೇಟ್ ಬೀಳುತ್ತೆ
+kn	price	900 ಫೀಟ್ ಡ್ರಿಲ್ಲಿಂಗ್ ರೇಟ್ ಎಷ್ಟಾಗುತ್ತೆ ಹೇಳಿ
+kn	price	750 ಫೀಟ್ ಬೋರ್ ಪ್ರೈಸ್
+kn	price	600 feet bore cost
+kn	price	1000 feet bore hakisoke party ge eshtu bill barutte
+kn	price	350 adi bore ge full rate eshtu agutte
+kn	price	850 feet drilling mattu casing estimate eshtu
+kn	price	900 feet bore rate
+kn	topbore	ಹೈಯೆಸ್ಟ್ ಬಿಲ್ ಯಾವುದು
+kn	topbore	ಈ ತಿಂಗಳು ಹಾಕಿದ ಅತಿ ಆಳದ ಬೋರ್ ಎಷ್ಟು ಫೀಟ್
+kn	topbore	ಕಳೆದ ವರ್ಷದಲ್ಲಿ ಅತಿ ದೊಡ್ಡ ಬಿಲ್ ಎಷ್ಟಾಗಿತ್ತು
+kn	topbore	ಈ ವಾರ ಜಾಸ್ತಿ ಅಮೌಂಟ್ ಬಂದಿರೋ ಬೋರ್ ತೋರ್ಸಿ
+kn	topbore	ಡೀಪೆಸ್ಟ್ ಬೋರ್ ಯಾವುದು
+kn	topbore	biggest bill yaavudu
+kn	topbore	ee month alli highest feet hogiro bore yaavudu
+kn	topbore	illivarege namma biggest bore amount eshtide
+kn	topbore	last 3 months alli deepest bore eshtu feet aagide
+kn	topbore	highest bill bore
+kn	topcust	ಬೆಸ್ಟ್ ಕಸ್ಟಮರ್ ಯಾರು
+kn	topcust	ನಮಗೆ ಪದೇ ಪದೇ ಬೋರ್ ಕೊಡೋ ಪಾರ್ಟಿ ಯಾರು
+kn	topcust	ಈ ವರ್ಷ ಅತಿ ಹೆಚ್ಚು ಬೋರ್ ಹಾಕಿಸಿದ ಕಸ್ಟಮರ್ ಯಾರು
+kn	topcust	ಜಾಸ್ತಿ ಬಿಲ್ ಕಟ್ಟಿರೋ ಟಾಪ್ ಗಿರಾಕಿ ತೋರ್ಸಿ
+kn	topcust	ಟಾಪ್ ಪಾರ್ಟಿ ಯಾರು
+kn	topcust	top customer yaaru
+kn	topcust	ee varsha namge jaasti bore kotta party yaaru
+kn	topcust	highest business kottiro customer hesaru torsi
+kn	topcust	repeat aagi kelsa kodo best party yaaru
+kn	topcust	best party list
+kn	places	ಯಾವ ಊರಲ್ಲಿ ಜಾಸ್ತಿ ಬಾಕಿ
+kn	places	ಯಾವ ಏರಿಯಾದಲ್ಲಿ ನಮಗೆ ಜಾಸ್ತಿ ನೀರು ಸಿಗ್ತಿದೆ
+kn	places	ಈ ತಿಂಗಳು ಯಾವ ಹಳ್ಳಿ ಕಡೆ ಜಾಸ್ತಿ ಕೆಲಸ ಸಿಕ್ಕಿದೆ
+kn	places	ಯಾವ ಸೈಡ್‌ನಿಂದ ಪೇಮೆಂಟ್ ಸರಿಯಾಗಿ ಬರ್ತಿಲ್ಲ
+kn	places	ಜಾಸ್ತಿ ಬೋರ್ ಯಾವ ಹಳ್ಳಿ
+kn	places	yaava ooru jaasti bore
+kn	places	yaava village alli dry bore kammi water jaasti ide
+kn	places	last 3 months alli yaava area inda jaasti work bantu
+kn	places	yaava halli party galinda due jaasti ulidide
+kn	places	best water area yaavudu
+kn	water	ಎಷ್ಟು ಬೋರಲ್ಲಿ ನೀರು ಬಂತು
+kn	water	ಈ ತಿಂಗಳು ಎಷ್ಟು ಬೋರ್ ಫೇಲ್ ಆಯ್ತು
+kn	water	ಕಳೆದ ವಾರ ಹಾಕಿದ್ರಲ್ಲಿ ಎಷ್ಟು ಸಕ್ಸಸ್ ಬೋರ್ ಇವೆ
+kn	water	ಆಗಸ್ಟ್ ತಿಂಗಳಲ್ಲಿ ನೀರು ಬಿದ್ದ ಬೋರ್ ಎಷ್ಟು ಡ್ರೈ ಎಷ್ಟು
+kn	water	ಎಷ್ಟು ಡ್ರೈ ಬೋರ್ ಆಯ್ತು
+kn	water	eshtu bore water bantu
+kn	water	ee month total eshtu dry bore aagide
+kn	water	last week hakida bore galalli eshtu success aaytu
+kn	water	last 3 months alli fail bore count eshtu
+kn	water	water vs dry count
+kn	lastbill	ಲಾಸ್ಟ್ ಬಿಲ್ ತೋರ್ಸು
+kn	lastbill	ಈಗ ತಾನೇ ಮಾಡಿದ ಬಿಲ್ ಅಮೌಂಟ್ ಎಷ್ಟಿದೆ
+kn	lastbill	ಕೊನೆಯ ಬೋರ್ ಬಿಲ್ ಕಾಪಿ ಓಪನ್ ಮಾಡು
+kn	lastbill	ನಿನ್ನೆ ಕೊನೆಗೆ ಹಾಕಿದ ಬಿಲ್ ಯಾವ ಪಾರ್ಟಿದು
+kn	lastbill	ಕೊನೆ ಬಿಲ್ ಡೀಟೇಲ್ಸ್
+kn	lastbill	last bill torsi
+kn	lastbill	konege madida bore bill amount eshtide
+kn	lastbill	recent bill yaava party hesaralli ide
+kn	lastbill	last bill summary open madu
+kn	lastbill	latest bill details
+kn	quotes	ಓಪನ್ ಕೊಟೇಶನ್ ಎಷ್ಟಿವೆ
+kn	quotes	ಈ ವಾರ ಎಷ್ಟು ಜನಕ್ಕೆ ಎಸ್ಟಿಮೇಟ್ ಕಳಿಸಿದೀವಿ
+kn	quotes	ಕಳೆದ ತಿಂಗಳು ಕಳಿಸಿದ ಕೊಟೇಶನ್‌ಗಳಲ್ಲಿ ಇನ್ನೂ ಎಷ್ಟು ಪೆಂಡಿಂಗ್ ಇವೆ
+kn	quotes	ಕನ್ಫರ್ಮ್ ಆಗದೆ ಇರೋ ಕೊಟೇಶನ್ ಲಿಸ್ಟ್ ತೋರ್ಸಿ
+kn	quotes	ಪೆಂಡಿಂಗ್ ಕೊಟೇಶನ್ ಎಷ್ಟು
+kn	quotes	open quotes eshtide
+kn	quotes	ee vaara eshtu quotation send madidvi
+kn	quotes	innu confirm aagade iro estimates torsi
+kn	quotes	last month kottiro quotation status enide
+kn	quotes	pending quotes list
+kn	papers	ಇನ್ಶೂರೆನ್ಸ್ ಯಾವಾಗ ಮುಗಿಯುತ್ತೆ
+kn	papers	ಗಾಡಿ ಪರ್ಮಿಟ್ ಮತ್ತೆ ಟ್ಯಾಕ್ಸ್ ಡೇಟ್ ಯಾವಾಗ ಎಂಡ್ ಆಗುತ್ತೆ
+kn	papers	ಈ ತಿಂಗಳು ಯಾವ್ಯಾವ ರಿಗ್ ಪೇಪರ್ಸ್ ರಿನ್ಯೂವಲ್ ಇದೆ
+kn	papers	ಎರಡನೇ ಗಾಡಿ ಎಫ್‌ಸಿ ಎಕ್ಸ್‌ಪೈರಿ ಡೇಟ್ ಯಾವಾಗ
+kn	papers	ಪೇಪರ್ಸ್ ರಿನ್ಯೂವಲ್ ಲಿಸ್ಟ್
+kn	papers	rig insurance expiry yaavaga
+kn	papers	permit mattu road tax date mugiyodu yaavaga
+kn	papers	next month yaava vehicle papers renew madbeku
+kn	papers	gadi FC mattu emission certificate validity torsi
+kn	papers	vehicle papers status
+kn	emi	ನೆಕ್ಸ್ಟ್ ಇಎಂಐ ಯಾವಾಗ
+kn	emi	ಈ ತಿಂಗಳು ಗಾಡಿ ಲೋನ್ ಕಂತು ಎಷ್ಟು ಕಟ್ಟಬೇಕು
+kn	emi	ಫೈನಾನ್ಸ್ ಬಾಕಿ ಕಂತುಗಳು ಇನ್ನೂ ಎಷ್ಟಿವೆ
+kn	emi	ರಿಗ್ ಲೋನ್ ಇಎಂಐ ಡೇಟ್ ಯಾವ ತಾರೀಖು ಇದೆ
+kn	emi	ಇಎಂಐ ಡೀಟೇಲ್ಸ್ ತೋರ್ಸು
+kn	emi	emi date yaavaga
+kn	emi	ee month finance kantu eshtu kattbeku
+kn	emi	rig loan emi innu eshtu tingalu ulidide
+kn	emi	bank loan instalment next week idya
+kn	emi	next emi amount
+kn	agents	ಏಜೆಂಟ್ ಕಮಿಷನ್ ಎಷ್ಟಿದೆ
+kn	agents	ಬ್ರೋಕರ್‌ಗಳಿಗೆ ಈ ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಕಮಿಷನ್ ಕೊಟ್ಟಿದೀವಿ
+kn	agents	ಯಾವ ಯಾವ ಏಜೆಂಟ್ ಕಮಿಷನ್ ಇನ್ನೂ ಬಾಕಿ ಇದೆ
+kn	agents	ನಿನ್ನೆ ಬೋರ್ ತಂದ ಬ್ರೋಕರ್‌ಗೆ ಎಷ್ಟು ಕಮಿಷನ್ ಕೊಡಬೇಕು
+kn	agents	ಬ್ರೋಕರ್ ಬಾಕಿ ತೋರ್ಸು
+kn	agents	agent commission baki
+kn	agents	ee vaara broker galige eshtu commission kottidvi
+kn	agents	yaava agent ge innu commission duddu kodbeku
+kn	agents	last month total broker commission eshtaytu
+kn	agents	pending agent commission
+kn	customers	ಒಟ್ಟು ಕಸ್ಟಮರ್ಸ್ ಎಷ್ಟಿದ್ದಾರೆ
+kn	customers	ಈ ವಾರ ಎಷ್ಟು ಹೊಸ ಪಾರ್ಟಿಗಳು ಆಡ್ ಆಗಿದ್ದಾರೆ
+kn	customers	ಕಳೆದ ತಿಂಗಳು ಎಷ್ಟು ಹೊಸ ಗ್ರಾಹಕರು ಬಂದ್ರು
+kn	customers	ನಮ್ಮ ಆ್ಯಪ್‌ನಲ್ಲಿ ಟೋಟಲ್ ಎಷ್ಟು ಕಸ್ಟಮರ್ ನಂಬರ್ ಇವೆ
+kn	customers	ಕಸ್ಟಮರ್ ಲಿಸ್ಟ್ ಸಂಖ್ಯೆ
+kn	customers	total customers eshtidare
+kn	customers	ee vaara eshtu hosa party add aagidare
+kn	customers	last 3 months alli new customers eshtu bandru
+kn	customers	namma database alli eshtu jana party iddare
+kn	customers	customer count torsi
+kn	gst	ಜಿಎಸ್‌ಟಿ ಎಷ್ಟಾಗಿದೆ
+kn	gst	ಈ ತಿಂಗಳು ಒಟ್ಟು ಎಷ್ಟು ಜಿಎಸ್‌ಟಿ ಬಿಲ್ ಆಗಿದೆ
+kn	gst	ಕಳೆದ ತಿಂಗಳು ನಾವು ಕಟ್ಟಬೇಕಾದ ಜಿಎಸ್‌ಟಿ ಅಮೌಂಟ್ ಎಷ್ಟು
+kn	gst	ಜುಲೈ ತಿಂಗಳ ಟ್ಯಾಕ್ಸ್ ಜಿಎಸ್‌ಟಿ ಡೀಟೇಲ್ಸ್ ಕೊಡಿ
+kn	gst	ಈ ವಾರದ ಜಿಎಸ್‌ಟಿ
+kn	gst	ee month gst eshtu
+kn	gst	last month total gst tax eshtu biddide
+kn	gst	kaleda 3 months gst amount torsi
+kn	gst	ee quarter alli eshtu gst kattbeku
+kn	gst	total gst amount
+kn	summary	ಇವತ್ತಿನ ರಿಪೋರ್ಟ್ ಕೊಡು
+kn	summary	ಈ ವಾರ ಬಿಸಿನೆಸ್ ಒಟ್ಟಾರೆ ಹೇಗೆ ನಡೀತಿದೆ
+kn	summary	ಕಳೆದ ತಿಂಗಳ ಕಂಪ್ಲೀಟ್ ಬಿಸಿನೆಸ್ ಸಮ್ಮರಿ ತೋರ್ಸಿ
+kn	summary	ಇವತ್ತು ಬೆಳಿಗ್ಗೆಯಿಂದ ಇಲ್ಲಿವರೆಗಿನ ಟೋಟಲ್ ಲೆಕ್ಕ ಕೊಡಿ
+kn	summary	ತಿಂಗಳ ಸಮ್ಮರಿ ತೋರ್ಸು
+kn	summary	ivattina report torsu
+kn	summary	ee month business full summary kodu
+kn	summary	last week vyavahara hegittu heli
+kn	summary	ee vaara overall report enide
+kn	summary	today business status
+kn	panchang	ಇವತ್ತು ಒಳ್ಳೆ ಟೈಮ್ ಯಾವಾಗ
+kn	panchang	ರಾಹುಕಾಲ ಯಾವಾಗ ಇದೆ
+kn	panchang	ಇವತ್ತಿನ ತಿಥಿ ನಕ್ಷತ್ರ ಏನು ಹೇಳಿ
+kn	panchang	ಗಾಡಿ ಪೂಜೆ ಮಾಡೋಕೆ ಇವತ್ತು ಶುಭ ಮುಹೂರ್ತ ಯಾವಾಗ
+kn	panchang	ಇವತ್ತಿನ ಪಂಚಾಂಗ
+kn	panchang	ivattu rahu kala
+kn	panchang	pooje madoke today good time yaavaga ide
+kn	panchang	ivattina thithi mattu nakshatra enu
+kn	panchang	naale shubha samaya yaavaga ide heli
+kn	panchang	today panchangam heli
+kn	howto	ಬಿಲ್ ಡಿಲೀಟ್ ಮಾಡೋದು ಹೇಗೆ
+kn	howto	ಆ್ಯಪ್‌ನಲ್ಲಿ ಫೀಟ್ ರೇಟ್ ಚೇಂಜ್ ಮಾಡೋದು ಹೇಗೆ
+kn	howto	ತಪ್ಪಾಗಿ ಹಾಕಿದ ಖರ್ಚಿನ ಎಂಟ್ರಿ ಎಡಿಟ್ ಮಾಡೋದು ಹೇಗೆ
+kn	howto	ಹೊಸ ಸ್ಟಾಫ್ ಹೆಸರು ಆ್ಯಪ್‌ಗೆ ಸೇರಿಸೋದು ಹೇಗೆ
+kn	howto	ರೇಟ್ ಬದಲಾಯಿಸೋದು ಹೇಗೆ
+kn	howto	entry delete madodu hege
+kn	howto	bill copy whatsapp alli share madodu hege
+kn	howto	hosa expense entry app alli hakodu hege
+kn	howto	bore rate update madodu elli ide
+kn	howto	bill edit hege
+kn	hello	ನಮಸ್ಕಾರ ಬ್ರೋ
+kn	hello	ಏನಪ್ಪಾ ಸಮಾಚಾರ ಹೇಗಿದ್ದೀಯಾ
+kn	hello	ಶುಭ ಸಂಜೆ ಎಲ್ಲಾ ಹೇಗಿದೆ
+kn	hello	ಹಲೋ ಏನ್ ಮಾಡ್ತಿದೀರಾ ಬ್ರೋ
+kn	hello	ನಮಸ್ತೆ ಏನ್ ನಡೀತಿದೆ
+kn	hello	namaskara sir
+kn	hello	hey good evening en samachara
+kn	hello	hello hegiddira ella ok na
+kn	hello	hi bro morning
+kn	hello	namaste en naditide eega
+kn	thanks	ತುಂಬಾ ಥ್ಯಾಂಕ್ಸ್
+kn	thanks	ಧನ್ಯವಾದಗಳು ಬ್ರೋ
+kn	thanks	ಸರಿ ತುಂಬಾ ಉಪಕಾರ ಆಯ್ತು
+kn	thanks	ಓಕೆ ಥ್ಯಾಂಕ್ಸ್ ಮಾಹಿತಿಗೆ
+kn	thanks	ಥ್ಯಾಂಕ್ ಯೂ ಸರ್
+kn	thanks	thanks bro
+kn	thanks	tumba thanks idu bega kottiddakke
+kn	thanks	ok thank you sir help madiddakke
+kn	thanks	sari thanks idu tumba help aaytu
+kn	thanks	ok thank you so much bro
+kn	none	ಕ್ರಿಕೆಟ್ ಸ್ಕೋರ್ ಏನಾಯ್ತು
+kn	none	ಇವತ್ತಿನ ಮುಖ್ಯ ಸುದ್ದಿ ಏನು
+kn	none	ನಾಳೆ ಮಳೆ ಬರೋ ಚಾನ್ಸ್ ಇದ್ಯಾ
+kn	none	ಎಲೆಕ್ಷನ್ ನ್ಯೂಸ್ ಏನ್ ಆಗ್ತಿದೆ
+kn	none	ಹೊಸ ಹಾಡು ಯಾವುದಿದೆ
+kn	none	ivattu news alli enu vishesha ide
+kn	none	naale weather hegide bisilu irutta
+kn	none	politics news en naditide eega
+kn	none	gold rate eshtide
+te	due	రావాల్సిన బాకీలు ఎంత?
+te	due	పెండింగ్ బిల్లులు చూపించు
+te	due	ఇంకా ఎంతమంది కస్టమర్లు పైసలు ఇవ్వాల్సి ఉంది?
+te	due	లాస్ట్ మంత్ బోర్ల డబ్బులు ఎవరెవరు కట్టాలి?
+te	due	ఈ వారం రావాల్సిన కస్టమర్ బ్యాలెన్స్ మొత్తం ఎంత?
+te	due	evaru naaku ivvali?
+te	due	pending dues entha?
+te	due	last 3 months bore bill balance evaridi undi?
+te	due	inka dabbulu rani bills anni chupinchu
+te	due	customers nundi motham entha due ravali?
+te	topay	నేను ఎంత కట్టాలి?
+te	topay	ఇవ్వాల్సిన బాకీలు చూడు
+te	topay	బయట వాళ్లకి నేను ఇవ్వాల్సిన డబ్బులు ఎంత ఉన్నాయి?
+te	topay	ఈ నెలలో మనం ఎవరికి పేమెంట్ చేయాలి?
+te	topay	కిందటి నెల నుంచి కట్టాల్సిన బ్యాలెన్స్ ఎంత ఉంది?
+te	topay	evariki dabbulu ivvali?
+te	topay	naa pending payables?
+te	topay	ee week lo bayata vallaki entha kattali?
+te	topay	nen inka evariki paisalu ivvalsindi undi?
+te	topay	last month nundi nenu kattalsina appu entha?
+te	shops	బంక్ బాకీ ఎంత?
+te	shops	షాపుల బాకీ చూపించు
+te	shops	పైపుల డీలర్ కి ఈ నెల ఎంత కట్టాలి?
+te	shops	మెకానిక్ షాపులో మన ఖాతా ఎంత ఉంది?
+te	shops	హార్డ్‌వేర్ షాపు, వెల్డింగ్ షాపు బాకీలు మొత్తం ఎంత?
+te	shops	diesel bunk balance entha?
+te	shops	pipe dealer ki entha?
+te	shops	spare parts shop lo inka entha kattali?
+te	shops	bunk lo last month baki inka unda?
+te	shops	shops anni kalipi motham entha due undi?
+te	got	ఈరోజు కలెక్షన్ ఎంత?
+te	got	క్యాష్ కలెక్షన్ ఎంత?
+te	got	నిన్న ఫోన్‌పే లో ఎంత డబ్బులు పడ్డాయి?
+te	got	ఈ వారం కస్టమర్ల నుంచి వచ్చిన పేమెంట్ ఎంత?
+te	got	లాస్ట్ త్రీ మంత్స్ లో మొత్తం ఎంత కలెక్షన్ అయింది?
+te	got	today collection entha?
+te	got	ninna entha paddadi?
+te	got	ee month cash lo entha payment teeskunnam?
+te	got	April lo UPI dwara entha dabbulu paddayi?
+te	got	ee week motham bill collection entha aindi?
+te	spent	నిన్న ఖర్చు ఎంత?
+te	spent	ఈరోజు ఖర్చులు చూపించు
+te	spent	ఈ నెల టైర్ల మీద ఎంత ఖర్చు అయింది?
+te	spent	గత వారం బండి సర్వీసింగ్ కి ఎంత పెట్టాం?
+te	spent	ఫిబ్రవరి నెలలో మొత్తం ఖర్చులు ఎంతున్నాయి?
+te	spent	today kharchu entha?
+te	spent	ee week expenses?
+te	spent	ninna spare parts ki entha ayindi?
+te	spent	ee month lo pedda expense deniki aindi?
+te	spent	last 3 months lo rig repair kharchu entha?
+te	profit	ఈరోజు లాభం ఎంత?
+te	profit	లాభమా నష్టమా చెప్పు
+te	profit	లాస్ట్ మంత్ మొత్తం ఖర్చులు పోను ఎంత మిగిలింది?
+te	profit	ఈ వారం బోర్లలో మనకి ఎంత లాభం వచ్చింది?
+te	profit	మే నెలలో నెట్ ప్రాఫిట్ ఎంత ఉందో చూడు
+te	profit	ninna profit entha?
+te	profit	ee week laabham?
+te	profit	last 3 months lo loss vachinda profit vachinda?
+te	profit	kharchulu anni poga ee month entha migilindi?
+te	profit	January lo net profit entha undi?
+te	work	ఈరోజు ఎన్ని బోర్లు?
+te	work	మొత్తం ఫీట్లు ఎంత?
+te	work	ఈ నెలలో ఇప్పటివరకు ఎన్ని బిల్లులు వేశాం?
+te	work	లాస్ట్ మంత్ మొత్తం ఎన్ని అడుగులు డ్రిల్లింగ్ అయింది?
+te	work	జనవరి నెలలో మనం వేసిన బోర్లు ఎన్ని?
+te	work	today enni feet?
+te	work	ee month enni bores?
+te	work	last week lo motham enni bills vesam?
+te	work	last 3 months lo enni bores complete ayyayi?
+te	work	ninna pani motham enni adugulu jarigindi?
+te	compare	లాస్ట్ మంత్ బెటరా?
+te	compare	పోయిన నెలతో పోల్చు
+te	compare	గత నెల కంటే ఈ నెల కలెక్షన్ పెరిగిందా?
+te	compare	కిందటి వారంతో చూస్తే ఈ వారం పని ఎక్కువా తక్కువా?
+te	compare	పోయిన నెలతో పోలిస్తే ఈ నెల బోర్లు ఎక్కువ పడ్డాయా?
+te	compare	last month vs now?
+te	compare	poyina nela better ah?
+te	compare	last week kante ee week work tagginda periginda?
+te	compare	mundu nela tho polisthe ee month profit ela undi?
+te	compare	last month kante ee nela diesel ekkuva ayinda?
+te	why	లాభం ఎందుకు తగ్గింది?
+te	why	ఖర్చు ఎందుకు పెరిగింది?
+te	why	పోయిన నెల కంటే ఈ నెల డబ్బులు ఎందుకు తక్కువ మిగిలాయి?
+te	why	ఈ వారం ఖర్చులు ఇంత ఎక్కువ ఎందుకు అయ్యాయి?
+te	why	బోర్లు ఎక్కువ వేసినా ప్రాఫిట్ ఎందుకు రాలేదు?
+te	why	loss enduku vachindi?
+te	why	kharchu enduku ekkuva?
+te	why	ee week profit enduku intha takkuva aindi?
+te	why	last month nunchi expenses enduku perugutunnayi?
+te	why	ee month dabbulu enduku migalaledu?
+te	average	అడుగుకి ఖర్చు ఎంత?
+te	average	బోర్ కి సగటు లాభం?
+te	average	ఒక బోర్ వేస్తే సుమారు ఎంత లాభం వస్తోంది?
+te	average	ఈ నెల ఒక అడుగు డ్రిల్లింగ్ కి ఎంత పడింది?
+te	average	ఒక్కో బోర్ కి యావరేజ్ గా ఎంత ఖర్చు అవుతోంది?
+te	average	per foot kharchu entha?
+te	average	oka bore average profit?
+te	average	oka adugu drill cheyadaniki entha padutundi?
+te	average	last month oka bore ki avg expense entha aindi?
+te	average	per bore manaki avg ga entha migulutundi?
+te	enough	రేపటికి డీజిల్ చాలునా?
+te	enough	పైపులు సరిపోతాయా చూడు
+te	enough	ఈ వారం బోర్లకి ఉన్న స్టాక్ సరిపోతుందా?
+te	enough	రేపటి పని కోసం బండిలో డీజిల్ చాలుతుందా?
+te	enough	మళ్ళీ తెప్పించకుండా ఈ పైపులు రెండు రోజులు వస్తాయా?
+te	enough	repatiki pipes saripothaya?
+te	enough	diesel chalutunda repatiki?
+te	enough	next week works ki mana stock saripotunda?
+te	enough	ee night drilling ki diesel tank lo saripodda?
+te	enough	ee week antha run cheyadaniki diesel saripodda?
+te	todo	ఈరోజు పనులు ఏంటి?
+te	todo	ముఖ్యమైన పని చూపించు
+te	todo	ఈరోజు అర్జెంట్ గా చేయాల్సిన పనులు ఏమున్నాయి?
+te	todo	ఇవాళ ఎవరికి ఫోన్ చేసి అడగాలి?
+te	todo	ఈరోజు పేమెంట్లు, రెన్యువల్స్ ఏమైనా పెండింగ్ ఉన్నాయా?
+te	todo	today em cheyali?
+te	todo	urgent pani emundi?
+te	todo	ee roju nenu choodalsina mukhyamaina panulu enti?
+te	todo	today follow up cheyalsina pending list ivvu
+te	todo	ee roju first em pani complete cheyali?
+te	diesel	బండిలో డీజిల్ ఎంత?
+te	diesel	ట్యాంక్ లో ఎంత ఉంది?
+te	diesel	రెండో రిగ్ లో ఇప్పుడు ఎన్ని లీటర్ల డీజిల్ ఉంది?
+te	diesel	క్యాన్లలో, ట్యాంక్ లో కలిపి మొత్తం డీజిల్ ఎంత ఉంది?
+te	diesel	ఇప్పుడున్న బండిలో డీజిల్ ఇంకా ఎంత మిగిలి ఉందో చెప్పు
+te	diesel	tank lo diesel entha?
+te	diesel	diesel balance entha?
+te	diesel	rig tank lo ippudu enni litres diesel undi?
+te	diesel	mana daggara spare diesel cans lo entha undi?
+te	diesel	first bandi lo diesel inka entha migili undi?
+te	dieselused	నిన్న డీజిల్ ఎంత పోశాం?
+te	dieselused	లాస్ట్ ఎప్పుడు కొట్టించాం?
+te	dieselused	ఈ వారం రిగ్ లో ఎన్ని లీటర్ల డీజిల్ పట్టింది?
+te	dieselused	లాస్ట్ మంత్ మొత్తం ఎన్ని లీటర్ల డీజిల్ ఖర్చయింది?
+te	dieselused	బండికి చివరిసారి డీజిల్ ఎప్పుడు ఫిల్ చేశారు?
+te	dieselused	ninna enni litres?
+te	dieselused	last diesel eppudu?
+te	dieselused	ee week bandi ki entha diesel poyincham?
+te	dieselused	last 3 months lo total enni litres diesel vadaru?
+te	dieselused	September lo enni litres diesel fill chesam?
+te	dieselrate	డీజిల్ రేటు ఎంత?
+te	dieselrate	లీటర్ ఎంత ఉంది?
+te	dieselrate	ఈరోజు బంక్ లో డీజిల్ లీటర్ ధర ఎంత?
+te	dieselrate	నిన్న కొట్టించిన డీజిల్ లీటర్ కి ఎంత పడింది?
+te	dieselrate	ఇప్పుడు డీజిల్ రేటు ఎంత నడుస్తుందో చెప్పు
+te	dieselrate	diesel rate entha?
+te	dieselrate	litre entha padindi?
+te	dieselrate	ninna diesel litre ki enni rupayalu vesaru?
+te	dieselrate	ee week bunk lo diesel price entha undi?
+te	dieselrate	ippudu oka litre diesel rate entha?
+te	pipes	పైపులు ఎన్ని ఉన్నాయి?
+te	pipes	7 ఇంచ్ పైప్ స్టాక్?
+te	pipes	గోడౌన్ లో ఇంకా ఎన్ని కేసింగ్ పైపులు మిగిలాయి?
+te	pipes	ఇప్పుడు మన దగ్గర 5 ఇంచ్ పైపులు ఎన్ని ఉన్నాయి?
+te	pipes	రిగ్ మీద ఇంకా ఎన్ని పైపులు బ్యాలెన్స్ ఉన్నాయి?
+te	pipes	enni pipes unnayi?
+te	pipes	7 inch pipes stock?
+te	pipes	godown lo ippudu enni casing pipes migilayi?
+te	pipes	bandi paina enni pipes balance unnayi?
+te	pipes	5 inch PVC pipes ippudu enni unnai?
+te	pipesused	నిన్న ఎన్ని పైపులు?
+te	pipesused	వాడిన పైపులు ఎన్ని?
+te	pipesused	ఈ నెలలో ఇప్పటివరకు ఎన్ని కేసింగ్ పైపులు వేశాం?
+te	pipesused	లాస్ట్ మంత్ మొత్తం ఎన్ని 7 ఇంచ్ పైపులు దిగాయి?
+te	pipesused	గత మూడు నెలల్లో ఎన్ని పైపులు ఖర్చయ్యాయి?
+te	pipesused	ninna enni pipes vesam?
+te	pipesused	ee week pipes used?
+te	pipesused	last month lo enni casing pipes digayi?
+te	pipesused	ee month motham enni 7 inch pipes vadam?
+te	pipesused	November lo enni pipes karchu ayyayi?
+te	bits	బిట్ సైజు ఎంత?
+te	bits	బిట్ లైఫ్ ఎంత?
+te	bits	ఇప్పుడు బండిలో వాడుతున్న డ్రిల్ బిట్ సైజు ఎంత?
+te	bits	ఈ బిట్ ఇంకా ఎన్ని బోర్ల వరకు వస్తుంది?
+te	bits	బటన్ బిట్ ఇంకా ఎన్ని అడుగులు పోయేలా ఉంది?
+te	bits	bit size entha?
+te	bits	bit life entha undi?
+te	bits	ee drill bit tho inka enni feet veyochu?
+te	bits	ippudu rig ki unna bit size enti?
+te	bits	button bit inka enni bores ki panikostundi?
+te	hammers	హ్యామర్ రన్నింగ్ ఎంత?
+te	hammers	హ్యామర్ ఎన్ని అడుగులు?
+te	hammers	ఈ హ్యామర్ తో ఇప్పటిదాకా మొత్తం ఎన్ని ఫీట్లు వేశాం?
+te	hammers	ఈ నెల కొత్త హ్యామర్ ఎన్ని అడుగులు తిరిగింది?
+te	hammers	హ్యామర్ వాడి ఎంత లోతు డ్రిల్లింగ్ అయింది?
+te	hammers	hammer enni feet?
+te	hammers	hammer usage entha?
+te	hammers	ee hammer ippativaraku motham enni adugulu vesindi?
+te	hammers	ee month hammer enni feet drill chesindi?
+te	hammers	second rig hammer usage total entha aindi?
+te	stock	స్టాక్ ఏముంది?
+te	stock	గోడౌన్ సామాన్లు చూడు
+te	stock	ఇప్పుడు మన దగ్గర ఏ ఏ ఐటమ్స్ స్టాక్ లో ఉన్నాయి?
+te	stock	గ్రీజు, ఆయిల్, స్పేర్లు ఇంకా ఎంత స్టాక్ ఉంది?
+te	stock	ఏదైనా మెటీరియల్ స్టాక్ లో అయిపోయిందా చూడు
+te	stock	stock list chupinchu
+te	stock	em material undi?
+te	stock	godown lo ippudu em em stock undi?
+te	stock	oil grease spare parts stock entha migilindi?
+te	stock	stock lo emaina items takkuva unnaya?
+te	cash	చేతిలో క్యాష్ ఎంత?
+te	cash	మేనేజర్ దగ్గర ఎంత?
+te	cash	ఇప్పుడు ఆఫీసు కౌంటర్ లో క్యాష్ బ్యాలెన్స్ ఎంత ఉంది?
+te	cash	నా దగ్గర ఇవాళ ఎంత క్యాష్ ఉంది?
+te	cash	సూపర్వైజర్ చేతిలో ఇప్పుడు ఎంత క్యాష్ ఉంది?
+te	cash	cash in hand entha?
+te	cash	manager daggara cash?
+te	cash	ippudu naa daggara motham cash entha undi?
+te	cash	office lo cash balance ippudu entha undi?
+te	cash	supervisor chetilo unna cash entha?
+te	staff	ఈరోజు ఎవరు వచ్చారు?
+te	staff	ఎంతమంది లీవ్ పెట్టారు?
+te	staff	ఈ వారం పనికి డుమ్మా కొట్టిన వాళ్ళు ఎవరు?
+te	staff	నిన్న బండి మీద ఎంతమంది హెల్పర్లు పని చేశారు?
+te	staff	ఈరోజు డ్యూటీకి రాని స్టాఫ్ ఎవరెవరు ఉన్నారు?
+te	staff	today evaru raledu?
+te	staff	staff attendance chupinchu
+te	staff	ee roju duty ki enthamandi workers vacharu?
+te	staff	ee week lo evaru leave lo unnaru?
+te	staff	ninna rig meeda evarevaru paniki vacharu?
+te	salary	జీతాలు ఎంత ఇవ్వాలి?
+te	salary	అడ్వాన్స్ ఎంత ఇచ్చాం?
+te	salary	ఈ నెల ఆపరేటర్లకి, హెల్పర్లకి ఇవ్వాల్సిన జీతం ఎంత?
+te	salary	ఈ వారం మనుషులకి ఎంత అడ్వాన్స్ ఇచ్చామో చూడు
+te	salary	వర్కర్ల జీతాల్లో ఇంకా ఎంత పెండింగ్ బ్యాలెన్స్ ఉంది?
+te	salary	jeetham entha ivvali?
+te	salary	staff advance entha?
+te	salary	ee month workers ki salary motham entha kattali?
+te	salary	last week helpers ki entha advance icham?
+te	salary	staff ki ivvalsina pending salary entha undi?
+te	operators	టాప్ ఆపరేటర్ ఎవరు?
+te	operators	ఫాస్ట్ డ్రిల్లర్ ఎవరు?
+te	operators	ఈ వారం అన్నిటికంటే ఎక్కువ బోర్లు వేసిన డ్రిల్లర్ ఎవరు?
+te	operators	లాస్ట్ మంత్ లో ఎక్కువ ఫీట్లు కొట్టిన ఆపరేటర్ ఎవరు?
+te	operators	అందరిలో స్పీడ్ గా డ్రిల్ చేసే ఆపరేటర్ ఎవరు?
+te	operators	best operator evaru?
+te	operators	fast driller evaru?
+te	operators	ee week ekkuva bores vesina operator evaru?
+te	operators	last 3 months lo top driller evaro cheppu
+te	operators	ee month evaru ekkuva adugulu vesaaru?
+te	rigs	ఏ రిగ్ బెస్ట్?
+te	rigs	ఎక్కువ తిరిగిన బండి?
+te	rigs	లాస్ట్ మంత్ ఏ బండి మీద ఎక్కువ కలెక్షన్ వచ్చింది?
+te	rigs	ఈ వారం ఏ రిగ్ ఎక్కువ అడుగులు డ్రిల్ చేసింది?
+te	rigs	గత మూడు నెలల్లో ఏ మిషన్ ఎక్కువ లాభం తెచ్చింది?
+te	rigs	eh rig best?
+te	rigs	top earning bandi?
+te	rigs	ee month eh rig ekkuva feet drill chesindi?
+te	rigs	last week lo eh bandi ekkuva dabbulu sampadinchindi?
+te	rigs	last 3 months lo eh machine ekkuva run aindi?
+te	booking	రేపు బోర్ ఎక్కడ?
+te	booking	నెక్స్ట్ బుకింగ్స్ చెప్పు
+te	booking	ఎల్లుండి మనకి ఏమైనా బోర్ బుకింగ్స్ ఉన్నాయా?
+te	booking	ఈ నెలలో అడ్వాన్స్ కట్టిన బుకింగ్స్ లిస్ట్ చూపించు
+te	booking	వచ్చే వారం ఎన్ని బోర్లు బుక్ అయి ఉన్నాయి?
+te	booking	repu bore ekkada?
+te	booking	upcoming bookings chupinchu
+te	booking	ee week lo enni kotha bookings vachayi?
+te	booking	ellundi ekkada bore veyali booking unda?
+te	booking	next 3 days lo unna bore bookings cheppu
+te	depth	సగటు లోతు ఎంత?
+te	depth	యావరేజ్ ఫీట్లు ఎంత?
+te	depth	ఈ మధ్య బోర్లు సరాసరి ఎన్ని అడుగులు పోతున్నాయి?
+te	depth	ఈ నెల వేసిన బోర్లలో యావరేజ్ డెప్త్ ఎంత ఉంది?
+te	depth	ఎప్పుడూ బోర్లు సుమారు ఎంత లోతు వెళ్తున్నాయి?
+te	depth	average depth entha?
+te	depth	mamuluga enni feet?
+te	depth	ee month bores avg ga enni adugulu pothunnayi?
+te	depth	last month bore average depth entha vachindi?
+te	depth	sadharanamga bore enni feet veltundi?
+te	price	500 ఫీట్లకి ఎంత?
+te	price	800 అడుగుల రేటు?
+te	price	650 అడుగుల బోర్ కేసింగ్ తో కలిపి ఎంత అవుతుంది?
+te	price	900 ఫీట్లు డ్రిల్లింగ్ చేయడానికి రేటు ఎంత వేయాలి?
+te	price	400 అడుగుల బోర్ వేస్తే మొత్తం బిల్ ఎంత పడుతుంది?
+te	price	500 feet cost?
+te	price	800 feet ki entha?
+te	price	750 feet bore ki pipes tho kalipi entha padutundi?
+te	price	450 adugulu bore veyadaniki rate entha avutundi?
+te	price	1200 feet bore total estimate entha veskovali?
+te	topbore	పెద్ద బిల్ ఏది?
+te	topbore	లోతైన బోర్ ఏది?
+te	topbore	ఇప్పటివరకు వేసిన వాటిలో అన్నిటికంటే లోతు ఎక్కువ పోయిన బోర్ ఏది?
+te	topbore	ఈ నెలలో పెద్ద అమౌంట్ వచ్చిన బిల్ ఏదో చూపించు
+te	topbore	గత మూడు నెలల్లో మనం వేసిన పెద్ద బోర్ ఏది?
+te	topbore	biggest bill edi?
+te	topbore	deepest bore edi?
+te	topbore	last 3 months lo highest feet vesina bore edi?
+te	topbore	ee month lo pedda bill entha vachindi?
+te	topbore	ippativaraku manam vesina ekkuva lothu bore edi?
+te	topcust	టాప్ కస్టమర్ ఎవరు?
+te	topcust	బెస్ట్ పార్టీ ఎవరు?
+te	topcust	ఈ ఏడాది మనకి ఎక్కువ బోర్లు ఇప్పించిన కస్టమర్ ఎవరు?
+te	topcust	లాస్ట్ మంత్ లో ఎక్కువ బిజినెస్ ఇచ్చిన కస్టమర్ ఎవరు?
+te	topcust	మన దగ్గర ఎక్కువ బిల్లులు చేయించిన బెస్ట్ కస్టమర్ చూపించు
+te	topcust	top customer evaru?
+te	topcust	best party evaru?
+te	topcust	ee month manaki ekkuva bores ichina customer evaru?
+te	topcust	ekkuva dabbulu ichina top customer peru cheppu
+te	topcust	last 3 months lo ekkuva work ichindi evaru?
+te	places	ఎక్కువ బోర్లు ఏ ఊరు?
+te	places	నీళ్లు పడే ఊరు?
+te	places	ఏ ఊర్లో బోర్ల బాకీలు ఎక్కువ పెండింగ్ లో ఉన్నాయి?
+te	places	ఈ నెలలో ఏ ఏరియా నుంచి ఎక్కువ బుకింగ్స్ వచ్చాయి?
+te	places	ఏ ఊర్లో వేసిన బోర్లలో ఎక్కువగా నీళ్లు పడ్డాయి?
+te	places	ekkuva bores eh ooru?
+te	places	water ekkuva eh area?
+te	places	eh oorlo mana pending dues ekkuva unnayi?
+te	places	last 3 months lo eh oori nunchi ekkuva work vachindi?
+te	places	ee month ekkuva bores eh oorlo vesam?
+te	water	నీళ్లు ఎన్నిటిలో పడ్డాయి?
+te	water	డ్రై బోర్లు ఎన్ని?
+te	water	ఈ వారం వేసిన బోర్లలో ఎన్ని సక్సెస్ అయ్యాయి?
+te	water	లాస్ట్ మంత్ లో నీళ్లు రాకుండా ఫెయిల్ అయిన బోర్లు ఎన్ని?
+te	water	గత మూడు నెలల్లో ఎన్ని బోర్లలో మంచి నీళ్లు పడ్డాయి?
+te	water	enni success bores?
+te	water	dry bores enni?
+te	water	ee month enni borullo neellu paddayi?
+te	water	last month enni bores fail ayyayi?
+te	water	ee week lo water vachina bores enni?
+te	lastbill	చివరి బిల్ చూపించు
+te	lastbill	లాస్ట్ బిల్ ఎంత?
+te	lastbill	కస్టమర్ కి నిన్న వేసిన చివరి బిల్ ఓపెన్ చెయ్యి
+te	lastbill	ఇప్పుడే క్రియేట్ చేసిన బిల్ అమౌంట్ ఎంత అయింది?
+te	lastbill	ఆఖరిగా వేసిన బోర్ బిల్ వివరాలు చూపించు
+te	lastbill	last bill entha?
+te	lastbill	chivari bill open cheyi
+te	lastbill	ippude vesina bill details chupinchu
+te	lastbill	ninna last ga vesina bore bill ekkada undi?
+te	lastbill	akhari bill amount entha vachindi?
+te	quotes	ఓపెన్ కొటేషన్లు ఎన్ని?
+te	quotes	ఎస్టిమేట్లు ఎన్ని ఇచ్చాం?
+te	quotes	ఈ నెల ఇచ్చిన కొటేషన్లలో ఇంకా ఎన్ని పెండింగ్ ఉన్నాయి?
+te	quotes	కన్ఫర్మ్ కాని ఎస్టిమేట్లు అన్నీ ఒకసారి చూపించు
+te	quotes	గత వారం కస్టమర్లకి ఎన్ని కొటేషన్లు పంపాం?
+te	quotes	open quotes enni?
+te	quotes	pending estimates chupinchu
+te	quotes	ee month enni quotations icham?
+te	quotes	inka confirm kani estimates enni unnayi?
+te	quotes	last week pampina quotations list ivvu
+te	papers	ఇన్సూరెన్స్ ఎప్పుడు ముగుస్తుంది?
+te	papers	రిగ్ పేపర్స్ చెక్?
+te	papers	మొదటి బండి పర్మిట్, పొల్యూషన్ డేట్లు ఎప్పుడు ఉన్నాయి?
+te	papers	ఈ నెలలో ఏ రిగ్ ఎఫ్‌సీ రెన్యువల్ చేయించాలి?
+te	papers	బండి టాక్స్, ఇన్సూరెన్స్ గడువు ఇంకా ఎన్ని రోజులు ఉంది?
+te	papers	FC date eppudu?
+te	papers	insurance expiry eppudu?
+te	papers	ee month lo eh bandi permit renew cheyali?
+te	papers	rig papers renewal dates anni chupinchu
+te	papers	first rig tax and fitness eppudu ayipotundi?
+te	emi	ఈఎంఐ ఎప్పుడు కట్టాలి?
+te	emi	లోన్ కిస్తీ ఎంత?
+te	emi	ఈ నెల బండి లోన్ ఈఎంఐ ఏ తారీఖున కట్ అవుతుంది?
+te	emi	రిగ్ ఫైనాన్స్ కిస్తీలు ఇంకా ఎన్ని బాకీ ఉన్నాయి?
+te	emi	వచ్చే వారం కట్టాల్సిన లోన్ ఇన్‌స్టాల్‌మెంట్ ఎంత ఉంది?
+te	emi	next EMI entha?
+te	emi	loan kisthi eppudu?
+te	emi	ee month rig loan EMI eh date ki kattali?
+te	emi	inka enni months EMI balance undi?
+te	emi	bandi finance instalment date eppudu vachindi?
+te	agents	ఏజెంట్ కమిషన్ ఎంత?
+te	agents	బ్రోకర్ బాకీ చూపించు
+te	agents	ఈ వారం బ్రోకర్లకి కమిషన్ ఎంత కట్టాల్సి ఉంది?
+te	agents	లాస్ట్ మంత్ ఏజెంట్లకి మొత్తం ఎంత కమిషన్ ఇచ్చాం?
+te	agents	పెండింగ్ లో ఉన్న ఏజెంట్ కమిషన్ బిల్లులు చూడు
+te	agents	agent commission entha?
+te	agents	broker ki entha ivvali?
+te	agents	ee week agents ki pending commission entha undi?
+te	agents	last month brokers ki motham entha commission kattam?
+te	agents	inka evarevariki commission balance undi?
+te	customers	మొత్తం కస్టమర్లు ఎంతమంది?
+te	customers	కొత్త కస్టమర్లు ఎంతమంది?
+te	customers	ఈ నెలలో మనకి ఎంతమంది కొత్త కస్టమర్లు వచ్చారు?
+te	customers	లాస్ట్ త్రీ మంత్స్ లో యాడ్ అయిన కస్టమర్లు ఎంతమంది?
+te	customers	యాప్ లో సేవ్ అయిన టోటల్ కస్టమర్లు ఎంతమంది?
+te	customers	motham customers enthamandi?
+te	customers	new customers count?
+te	customers	ee month kothaga enthamandi customers add ayyaru?
+te	customers	last 3 months lo total enthamandi customers vacharu?
+te	customers	mana app lo unna customer list count cheppu
+te	gst	జీఎస్టీ ఎంత అయింది?
+te	gst	ఈ నెల జీఎస్టీ?
+te	gst	లాస్ట్ మంత్ బిల్లుల మీద మొత్తం జీఎస్టీ ఎంత పడింది?
+te	gst	ఈ క్వార్టర్ లో మనం కట్టాల్సిన జీఎస్టీ అమౌంట్ ఎంత?
+te	gst	నిన్న వేసిన బిల్లులో జీఎస్టీ ఎంత యాడ్ అయింది?
+te	gst	total GST entha?
+te	gst	ee week GST?
+te	gst	last month bills lo GST motham entha vesam?
+te	gst	ee month lo katte GST amount entha undi?
+te	gst	last 3 months GST total chupinchu
+te	summary	ఈరోజు రిపోర్ట్ చూపించు
+te	summary	నెల సమ్మరీ చెప్పు
+te	summary	ఈరోజు మొత్తం బిజినెస్ రిపోర్ట్ ఒకసారి చెప్పు
+te	summary	ఈ వారం మన వ్యాపారం ఎలా నడిచిందో చూపించు
+te	summary	లాస్ట్ మంత్ టోటల్ బిజినెస్ సమ్మరీ పంపించు
+te	summary	today report ivvu
+te	summary	business ela undi?
+te	summary	ee week motham business summary chupinchu
+te	summary	last month business report oka sari cheppu
+te	summary	ee roju nadichina vyaparam summary enti?
+te	panchang	ఈరోజు రాహుకాలం ఎప్పుడు?
+te	panchang	మంచి సమయం చెప్పు
+te	panchang	ఈరోజు కొత్త బోర్ మొదలుపెట్టడానికి శుభముహూర్తం ఎప్పుడుంది?
+te	panchang	ఇవాళ వర్జ్యం టైం ఏంటి?
+te	panchang	రేపు ఉదయం మంచి టైం ఎప్పుడు ఉందో చూడు
+te	panchang	today manchi time?
+te	panchang	rahu kalam eppudu?
+te	panchang	ee roju bore start cheyadaniki subha muhurtham eppudu?
+te	panchang	ee roju durmuhurtham eppudu undi?
+te	panchang	repu panchangam lo manchi ganta eppudu undi?
+te	howto	బిల్ ఎలా డిలీట్?
+te	howto	రేటు ఎలా మార్చాలి?
+te	howto	డీజిల్ ఖర్చు యాప్ లో ఎక్కడ ఎంట్రీ చేయాలి?
+te	howto	తప్పుగా పడిన ఎంట్రీని ఎలా ఎడిట్ చేసుకోవాలి?
+te	howto	కస్టమర్ బిల్ పిడిఎఫ్ గా ఎలా షేర్ చేయాలి?
+te	howto	entry ela delete?
+te	howto	rate ela marchali?
+te	howto	app lo kotha booking ela add cheyali?
+te	howto	kotha customer details app lo ela save cheyali?
+te	howto	bore bill edit cheyali ante em cheyali?
+te	hello	హలో బాగున్నారా?
+te	hello	హాయ్ అండీ
+te	hello	ఏం చేస్తున్నారు, అంతా మంచేనా?
+te	hello	నమస్తే, అంతా బాగానే ఉందా?
+te	hello	హలో, ఒక చిన్న విషయం అడగాలి
+te	hello	hi anna
+te	hello	namaskaram andi
+te	hello	good morning, antha manchidena?
+te	hello	hello bro, em nadustondi?
+te	hello	hey, bagunnara?
+te	thanks	చాలా థాంక్స్ అండీ
+te	thanks	మంచిది థాంక్స్
+te	thanks	మీరు చెప్పిన లెక్కలు బాగా అర్థమయ్యాయి, థాంక్స్
+te	thanks	థాంక్యూ, చాలా హెల్ప్ అయింది
+te	thanks	సూపర్ చెప్పారు, థాంక్స్ అండీ
+te	thanks	thank you bro
+te	thanks	ok thanks, baga help chesav
+te	thanks	super info, thank you
+te	thanks	okay andi, thanks
+te	none	క్రికెట్ స్కోర్ ఎంత?
+te	none	నిన్నటి మ్యాచ్ ఎవరు గెలిచారు?
+te	none	ఈరోజు ముఖ్యమైన వార్తలు ఏంటి?
+te	none	బంగారం ధర ఎంత ఉంది?
+te	none	match evaru gelicharu?
+te	none	hero kotha cinema eppudu?
+te	none	CM speech today emanna unda?
+te	none	IPL match eppudu start?
+te	none	train timings cheppagalava?
+ml	due	ഇനി എത്ര പിരിയാൻ ഉണ്ട്?
+ml	due	കസ്റ്റമർ ഡ്യൂ എത്രയാ?
+ml	due	കഴിഞ്ഞ മാസത്തെ ബിൽ കാശ് ആരൊക്കെ തരാനുണ്ട്?
+ml	due	പൈസ കിട്ടാനുള്ള പാർട്ടികൾ ഏതൊക്കെയാ?
+ml	due	ഇതുവരെ വരാത്ത ബാലൻസ് എത്ര?
+ml	due	ini kittanulla cash ethra?
+ml	due	aarokke paisa tharanund?
+ml	due	ee masam bill balance ethra kittan baki?
+ml	due	customer due list onnu parayo?
+ml	due	bore adichittu cash tharathavar aarokke?
+ml	topay	ഇനി എത്ര കൊടുക്കാൻ ഉണ്ട്?
+ml	topay	പുറത്തു കൊടുക്കാനുള്ള മൊത്തം കടം എത്രയാ?
+ml	topay	ഞാൻ ഇനി ആർക്കൊക്കെ കാശ് തരാനുണ്ട്?
+ml	topay	എന്റെ കയ്യിന്ന് പോവാനുള്ള ബാലൻസ് എത്ര?
+ml	topay	ബാക്കിയുള്ള പേയ്മെന്റ് എത്രയാ?
+ml	topay	ini kodukkanulla balance ethra?
+ml	topay	njan aarkokke paisa kodukkanund?
+ml	topay	pending payment ethra baki?
+ml	topay	enikk purathu ethra kadam und?
+ml	topay	ee azhcha kodukkanulla cash ethrayayi?
+ml	shops	ടയർ കടയിൽ എത്ര രൂപ കൊടുക്കാനുണ്ട്?
+ml	shops	സ്പെയർ കടയിൽ എത്ര ബാലൻസ് കൊടുക്കണം?
+ml	shops	പൈപ്പ് ഡീലർ ബാലൻസ്?
+ml	shops	ഏതൊക്കെ കടയിലാ പറ്റ് ഉള്ളത്?
+ml	shops	ഡീസൽ ബങ്കിലെ കടം എത്രയായി?
+ml	shops	bunkil ethra kodukkan baki?
+ml	shops	pipe kadayil balance ethra?
+ml	shops	spare parts dealerinte payment ethra pending und?
+ml	shops	workshopil nammal ethra paisa kodukkan und?
+ml	shops	diesel bunk pattu ethra?
+ml	got	ഇന്നത്തെ കളക്ഷൻ എത്രയാ?
+ml	got	ഇന്നലെ ഗൂഗിൾ പേ വഴി എത്ര വന്നു?
+ml	got	ഈ മാസം കയ്യിൽ കിട്ടിയ കാശ് എത്ര?
+ml	got	യുപിഐ കളക്ഷൻ എത്ര?
+ml	got	ജനുവരിയിൽ ആകെ എത്ര പൈസ പിരിഞ്ഞു കിട്ടി?
+ml	got	innale kittiya cash ethra?
+ml	got	ee masam motham collection ethrayayi?
+ml	got	cash aayittu inn ethra kitti?
+ml	got	last month UPI collection ethra?
+ml	got	ee week vannath ethra?
+ml	spent	ഇന്നത്തെ ചെലവ് എത്രയാ?
+ml	spent	ഈ ആഴ്ച വണ്ടി സർവീസിന് എത്രയായി?
+ml	spent	ഈ ആഴ്ച വണ്ടി പണിക്ക് എത്ര രൂപയായി?
+ml	spent	ഇന്നലെ ഫുഡ് ചെലവ്?
+ml	spent	മാർച്ചിൽ ടയറിനും പണിക്കും കൂടി എത്ര ചെലവായി?
+ml	spent	innale chilavu ethra?
+ml	spent	ee masam tyre chilavu ethrayayi?
+ml	spent	last week serviceinu ethra paisa poyi?
+ml	spent	biggest expense etha?
+ml	spent	kazhinja masam motham chilavu ethra?
+ml	profit	ഈ ആഴ്ച ലാഭം എത്രയാ?
+ml	profit	കഴിഞ്ഞ മാസം നഷ്ടമായിരുന്നോ?
+ml	profit	ഫെബ്രുവരിയിലെ നെറ്റ് ലാഭം എത്ര കിട്ടി?
+ml	profit	ഈ ആഴ്ച ബോറിൽ നിന്ന് എത്ര മിച്ചം കിട്ടി?
+ml	profit	ഇന്നത്തെ പ്രോഫിറ്റ് എത്ര?
+ml	profit	ee masam labham undo?
+ml	profit	last month profit ethra kitti?
+ml	profit	ee year motham profit or loss?
+ml	profit	kazhinja week micham ethra vannu?
+ml	profit	last 3 months net profit ethra?
+ml	work	ഇന്നലെ എത്ര ബോർ അടിച്ചു?
+ml	work	ഈ ആഴ്ച മൊത്തം എത്ര അടി പോയി?
+ml	work	ഈ മാസം എത്ര ബിൽ ഇട്ടു?
+ml	work	ഇന്നത്തെ വർക്ക് എത്രയാ?
+ml	work	ഏപ്രിൽ മാസത്തിൽ ആകെ എത്ര ഫീറ്റ് അടിച്ചു?
+ml	work	inn ethra feet adichu?
+ml	work	ee masam ethra bore kazhinju?
+ml	work	last week ethra bill ittu?
+ml	work	innale ethra bore?
+ml	work	ee weekil motham ethra feet drill cheythu?
+ml	compare	കഴിഞ്ഞ മാസത്തേക്കാൾ ഈ മാസം ഭേദമാണോ?
+ml	compare	ലാസ്റ്റ് മാസവും ഇതും നോക്കുമ്പോൾ ലാഭം കൂടിയോ?
+ml	compare	ഈ ആഴ്ച വർക്ക് കുറഞ്ഞോ കഴിഞ്ഞ ആഴ്ചയേക്കാൾ?
+ml	compare	ഇപ്രാവശ്യം ചെലവ് കൂടിയോ?
+ml	compare	കഴിഞ്ഞ കൊല്ലത്തെക്കാൾ ഈ കൊല്ലം മെച്ചമാണോ?
+ml	compare	last monthinekkal better aano?
+ml	compare	ee masam collection last monthekkal koodiyo?
+ml	compare	kazhinja masathekkal ee masam bore kooduthal adicho?
+ml	compare	last week vs this week?
+ml	compare	munnathe masathekkal ee masam chilavu koodiyittundo?
+ml	why	എന്താ ഈ മാസം ലാഭം കുറഞ്ഞത്?
+ml	why	ചെലവ് കൂടാൻ കാരണം എന്താ?
+ml	why	ഈ ആഴ്ച വരവിനേക്കാൾ ചെലവ് കൂടിയതെന്താ?
+ml	why	ലാഭം കുറയാൻ എന്താ കാരണം?
+ml	why	ഇപ്രാവശ്യം ഇത്രയും ചെലവ് കയറിയത് എങ്ങനെയാ?
+ml	why	chilavu ithra koodiyath entha?
+ml	why	ee masam chilavu koodan entha reason?
+ml	why	paisa kayyil nilkkathath entha?
+ml	why	why loss this month?
+ml	why	last monthinekkal profit kuranjath entha?
+ml	average	ഒരു ബോറിൽ നിന്ന് ശരാശരി എത്ര രൂപ കിട്ടും?
+ml	average	ഒരടിക്ക് എത്ര രൂപ ലാഭം കിട്ടുന്നുണ്ട്?
+ml	average	ഒരു അടിക്ക് ആവറേജ് ചെലവ്?
+ml	average	സാധാരണ ഒരു ബോർ അടിച്ചാൽ എത്ര മിച്ചം കിട്ടും?
+ml	average	ഒരടി ഡ്രിൽ ചെയ്യാൻ നമുക്ക് എത്ര ചിലവാകും?
+ml	average	oru feetinu ethra chilavu varum?
+ml	average	per bore average profit ethra?
+ml	average	one feet profit?
+ml	average	oru boreinte avg profit ethra?
+ml	average	per foot average expense?
+ml	enough	നാളത്തെ പണിക്ക് ഡീസൽ തികയുമോ?
+ml	enough	ഈ റിഗിലെ പൈപ്പ് നാളെ മതിയാവുമോ?
+ml	enough	നാളെക്ക് പൈപ്പ് ഉണ്ടോ?
+ml	enough	അടുത്ത ബോറിനുള്ള സാധനങ്ങൾ കയ്യിലുണ്ടോ?
+ml	enough	ഈ ആഴ്ചത്തേക്ക് സ്റ്റോക്ക് മതിയോ?
+ml	enough	nalathekk diesel mathiyavumo?
+ml	enough	ee weekinu casing pipe thikayumo?
+ml	enough	nalathe boreinu stock okke mathiyo?
+ml	enough	vandiyilulla diesel nale kazhiyumo?
+ml	enough	pipes mathiyo nalathekk?
+ml	todo	ഇന്ന് പ്രധാനമായിട്ട് എന്താ ചെയ്യാനുള്ളത്?
+ml	todo	ഇന്നത്തെ അത്യാവശ്യം പണികൾ എന്തൊക്കെയാ?
+ml	todo	ഇനി എന്താ ചെയ്യേണ്ടത്?
+ml	todo	ഇന്ന് മറക്കാതെ നോക്കേണ്ട കാര്യങ്ങൾ ഉണ്ടോ?
+ml	todo	ഇന്നത്തെ ടാസ്ക് എന്താ?
+ml	todo	inn aadyam cheyyendath entha?
+ml	todo	inn important work enthellam?
+ml	todo	inn njan entha nokkendath?
+ml	todo	today priority tasks?
+ml	todo	innu marakkathe cheyyanulla karyangal parayo?
+ml	diesel	ടാങ്കിൽ എത്ര ഡീസൽ ഉണ്ട്?
+ml	diesel	ഇപ്പൊ എത്ര ലിറ്റർ ഡീസൽ കാണും റിഗിൽ?
+ml	diesel	വണ്ടിയിൽ ഡീസൽ എത്രയുണ്ട്?
+ml	diesel	രണ്ടാമത്തെ റിഗിൽ ഇപ്പോൾ എത്ര ഡീസൽ ബാക്കിയുണ്ട്?
+ml	diesel	ടാങ്കിലെ ഡീസൽ ലെവൽ എത്രയാ?
+ml	diesel	tankil ippo ethra diesel?
+ml	diesel	second rigil ethra litre diesel und?
+ml	diesel	vandi tankil ippo ethra fuel und?
+ml	diesel	diesel balance ethra tankil?
+ml	diesel	rig tank diesel level ethraya?
+ml	dieselused	അവസാനം എപ്പോഴാ ഡീസൽ അടിച്ചത്?
+ml	dieselused	ഈ മാസം ആകെ എത്ര ലിറ്റർ ഡീസൽ പോയി?
+ml	dieselused	ഇന്നത്തെ ഡീസൽ ചെലവ് എത്ര ലിറ്റർ?
+ml	dieselused	ലാസ്റ്റ് ഡീസൽ എന്നാ അടിച്ചേ?
+ml	dieselused	ജൂലൈ മാസത്തിൽ എത്ര ഡീസൽ നിറച്ചു?
+ml	dieselused	ee masam ethra diesel adichu?
+ml	dieselused	last diesel enna fill cheythe?
+ml	dieselused	innale ethra litre diesel poyi?
+ml	dieselused	kazhinja week diesel ethra use cheythu?
+ml	dieselused	last diesel adichath enna?
+ml	dieselrate	ഇപ്പൊ ഡീസൽ ലിറ്ററിന് എത്രയാ?
+ml	dieselrate	ഒരു ലിറ്റർ ഡീസലിന് ഇപ്പൊ എത്ര രൂപയാ?
+ml	dieselrate	ഡീസൽ റേറ്റ് എത്ര?
+ml	dieselrate	മെയ് മാസത്തിൽ ഡീസൽ വില എത്രയായിരുന്നു?
+ml	dieselrate	ഇപ്പോഴത്തെ ഡീസൽ റേറ്റ് എത്രയാ?
+ml	dieselrate	diesel rate ippo ethraya?
+ml	dieselrate	oru litre dieselinu ethra roopa?
+ml	dieselrate	kazhinja billil diesel price ethrayayirunnu?
+ml	dieselrate	today diesel rate?
+ml	dieselrate	bunkil ippo dieselinu ethra rate?
+ml	pipes	ഏഴിഞ്ചിന്റെ പൈപ്പ് എത്രയെണ്ണം ബാക്കിയുണ്ട്?
+ml	pipes	ആകെ എത്ര കേസിംഗ് പൈപ്പ് ഇപ്പൊ ഉണ്ട്?
+ml	pipes	പൈപ്പ് സ്റ്റോക്ക് എത്ര?
+ml	pipes	ആറിഞ്ച് കേസിംഗ് കയ്യിൽ എത്രയുണ്ട്?
+ml	pipes	ഇപ്പൊ എത്ര പൈപ്പ് ഉണ്ട്?
+ml	pipes	7 inch pipe ethra ennam und?
+ml	pipes	casing pipe stock ethra baki?
+ml	pipes	6 inch pipe stock ethra?
+ml	pipes	5 inch casing ethra ennam baki und?
+ml	pipes	pipe balance ethra?
+ml	pipesused	ഈ മാസം എത്ര കേസിംഗ് പൈപ്പ് ഉപയോഗിച്ചു?
+ml	pipesused	കഴിഞ്ഞ ആഴ്ച എത്ര ഏഴിഞ്ച് പൈപ്പ് ഇറക്കി?
+ml	pipesused	ഇന്നലെ എത്ര പൈപ്പ് പോയി?
+ml	pipesused	സെപ്റ്റംബറിൽ ആകെ എത്ര പൈപ്പ് ചെലവായി?
+ml	pipesused	ഈ ആഴ്ചത്തെ പൈപ്പ് ഉപയോഗം?
+ml	pipesused	ee masam ethra pipe poyi?
+ml	pipesused	last week ethra casing irakki?
+ml	pipesused	kazhinja masam 5 inch pipe ethra poyi?
+ml	pipesused	last 3 months ethra 7 inch pipe use cheythu?
+ml	pipesused	ee week pipe used?
+ml	bits	ബിറ്റ് സൈസ് എത്രയാ?
+ml	bits	ഇപ്പോഴത്തെ ഡ്രിൽ ബിറ്റ് ഇനി എത്ര ബോർ ഓടും?
+ml	bits	ബിറ്റിന് ഇനി എത്ര ലൈഫ് ഉണ്ട്?
+ml	bits	ആറര ബിറ്റ് മാറാൻ ആയോ?
+ml	bits	പുതിയ ബിറ്റ് ഇട്ടിട്ട് ഇതുവരെ എത്ര ഫീറ്റ് അടിച്ചു?
+ml	bits	bit life ethra baki und?
+ml	bits	new bitinte size ethra?
+ml	bits	ee bit ini ethra feet odum?
+ml	bits	bit condition engane und?
+ml	bits	ee bit ini ethra bore adikkum?
+ml	hammers	ഇന്നലെ ഹാമർ എത്ര അടി ഓടി?
+ml	hammers	ഈ ആഴ്ച ഹാമർ എത്ര അടി ഓടി?
+ml	hammers	ഹാമർ ടോട്ടൽ ഫീറ്റ്?
+ml	hammers	കഴിഞ്ഞ മാസം ഹാമർ എത്ര അടി പോയി?
+ml	hammers	പുതിയ ഹാമർ ഇട്ടിട്ട് എത്ര ഫീറ്റ് അടിച്ചു?
+ml	hammers	hammer ethra feet adichu?
+ml	hammers	ee masam hammer ethra adi odi?
+ml	hammers	hammer total feet ethrayayi?
+ml	hammers	last week hammer drilling ethra feet?
+ml	hammers	hammer mileage ethra?
+ml	stock	ഇപ്പോൾ എന്തൊക്കെ സാധനം സ്റ്റോക്കുണ്ട്?
+ml	stock	ഗോഡൗണിൽ ഇപ്പൊ എന്താ ഉള്ളത്?
+ml	stock	കയ്യിലുള്ള സാധനങ്ങൾ എന്തൊക്കെ?
+ml	stock	റിഗിൽ ഉള്ള സ്പെയർസ് ലിസ്റ്റ് കാണിക്കാമോ?
+ml	stock	മൊത്തം സ്റ്റോക്ക് ലിസ്റ്റ്?
+ml	stock	ippo enthellam stock und?
+ml	stock	godownil entha okke baki ullath?
+ml	stock	vandiyilulla saadhanangalude stock parayo?
+ml	stock	current stock details?
+ml	stock	oilum spareum stock ethra und?
+ml	cash	കയ്യിൽ ഇപ്പൊ എത്ര കാശുണ്ട്?
+ml	cash	മാനേജറുടെ കയ്യിൽ എത്ര രൂപ ബാക്കിയുണ്ട്?
+ml	cash	ഇപ്പോൾ ക്യാഷ് ബാലൻസ് എത്ര?
+ml	cash	ഇന്ന് ഓഫീസിൽ എത്ര ക്യാഷ് ഇരിപ്പുണ്ട്?
+ml	cash	കയ്യിലെ ക്യാഷ് എത്രയാ?
+ml	cash	kayyil cash ethra?
+ml	cash	managerude kayyil ippo ethra paisa und?
+ml	cash	cash in hand ethrayayi?
+ml	cash	driverude kayyil baki cash ethra und?
+ml	cash	office kayyil ippo ethra cash und?
+ml	staff	ഇന്നലെ പണിക്ക് വരാത്തത് ആരാ?
+ml	staff	ഇന്നലെ ആരൊക്കെയാ ലീവ് എടുത്തത്?
+ml	staff	ഇന്നത്തെ അറ്റൻഡൻസ്?
+ml	staff	ഈ ആഴ്ച മുഴുവൻ പണിക്ക് വന്നവർ ആരാ?
+ml	staff	സ്റ്റാഫ് ആരെങ്കിലും ഇന്ന് ആബ്സെന്റ് ആണോ?
+ml	staff	inn full staff vannittundo?
+ml	staff	inn aara leave?
+ml	staff	last week ettavum kooduthal leave eduthath aara?
+ml	staff	today staff attendance?
+ml	staff	ee masam aarokke regular aayi vannittund?
+ml	salary	സ്റ്റാഫിന് ഇനി എത്ര ശമ്പളം കൊടുക്കാനുണ്ട്?
+ml	salary	ഈ മാസം ആരൊക്കെ എത്ര അഡ്വാൻസ് വാങ്ങി?
+ml	salary	ശമ്പളം ബാക്കി എത്ര?
+ml	salary	കഴിഞ്ഞ മാസത്തെ സാലറി എല്ലാവർക്കും കൊടുത്തു തീർത്തോ?
+ml	salary	ആർക്കൊക്കെ ശമ്പളം കൊടുത്തു?
+ml	salary	salary ethra kodukkanund?
+ml	salary	ee masam staff advance ethra kondupoyi?
+ml	salary	aarkokke salary kodukkan baki und?
+ml	salary	driverkku advance ethra koduthu?
+ml	salary	staff salary pending?
+ml	operators	ഏറ്റവും കൂടുതൽ ബോർ അടിച്ച ഓപ്പറേറ്റർ ആരാ?
+ml	operators	ഈ മാസം ഏത് ഡ്രില്ലറാ വേഗത്തിൽ പണി തീർത്തത്?
+ml	operators	ബെസ്റ്റ് ഓപ്പറേറ്റർ ആരാ?
+ml	operators	കഴിഞ്ഞ ആഴ്ച കൂടുതൽ ഫീറ്റ് അടിച്ച ഡ്രില്ലർ ആരാ?
+ml	operators	ഫാസ്റ്റ് ആയിട്ട് അടിക്കുന്ന ഓപ്പറേറ്റർ ഏതാ?
+ml	operators	fastest driller aara?
+ml	operators	ee masam top operator aara?
+ml	operators	last 3 months kooduthal bore adicha driller aara?
+ml	operators	fastest operator etha?
+ml	operators	ee weekil ettavum kooduthal feet adicha operator aara?
+ml	rigs	ഏത് റിഗിലാ ഈ മാസം കൂടുതൽ പൈസ കിട്ടിയത്?
+ml	rigs	കഴിഞ്ഞ മാസം ഏറ്റവും കൂടുതൽ ഓടിയ റിഗ് ഏതാ?
+ml	rigs	ടോപ് റിഗ് ഏതാ?
+ml	rigs	ഈ വർഷം കൂടുതൽ ഫീറ്റ് അടിച്ച വണ്ടി ഏതാ?
+ml	rigs	ഏത് വണ്ടിയാ കൂടുതൽ വരുമാനം ഉണ്ടാക്കിയത്?
+ml	rigs	ethu rig aanu kooduthal earn cheythe?
+ml	rigs	ee masam best rig etha?
+ml	rigs	kooduthal bore adicha rig?
+ml	rigs	last month top earning rig etha?
+ml	rigs	ee year top performing rig etha?
+ml	booking	നാളെ എവിടെയാ ബോർ അടിക്കാനുള്ളത്?
+ml	booking	അടുത്ത ബുക്കിംഗുകൾ ഏതൊക്കെയാ?
+ml	booking	ഈ ആഴ്ച എത്ര പുതിയ ബുക്കിംഗ് വന്നിട്ടുണ്ട്?
+ml	booking	നാളത്തെ വർക്ക് എവിടെ?
+ml	booking	അടുത്ത ആഴ്ചത്തെ ഓർഡറുകൾ ഒന്ന് പറയൂ?
+ml	booking	nale bore evideya?
+ml	booking	adutha bookings ethokkeya?
+ml	booking	ee week ethra bore book aayittund?
+ml	booking	next week vandi evideya pokunnath?
+ml	booking	upcoming bookings list onnu parayamo?
+ml	depth	സാധാരണ അവിടെ എത്ര അടി വരെ പോകാറുണ്ട്?
+ml	depth	ആ ഏരിയയിൽ ആവറേജ് ഡെപ്ത് എത്രയാ?
+ml	depth	അവിടെയൊക്കെ എത്ര ഫീറ്റ് കിട്ടും?
+ml	depth	ആവറേജ് ആഴം എത്രയാ?
+ml	depth	നമ്മൾ അടിക്കുന്ന ബോറുകൾക്ക് നോർമലി എത്ര ഫീറ്റ് വരും?
+ml	depth	normally oru bore ethra feet pokum?
+ml	depth	average bore depth ethraya?
+ml	depth	ee kollam boresinte average depth ethra?
+ml	depth	common depth ethra?
+ml	depth	ee masam adicha boreukalkk avg ethra feet poyi?
+ml	price	അറുനൂറ് അടി അടിക്കാൻ എത്രയാവും?
+ml	price	നാനൂറ് അടി ബോറിന് എത്ര ചാർജ് വരും?
+ml	price	800 അടി റേറ്റ്?
+ml	price	ഒരു എഴുന്നൂറ്റമ്പത് ഫീറ്റ് ബോർ അടിച്ചാൽ എത്ര ബില്ലാകും?
+ml	price	ഇപ്പോൾ അഞ്ഞൂറടിക്ക് എത്ര റേറ്റ് ആവും?
+ml	price	600 feet bore cost?
+ml	price	750 adi bore adichal ethra paisa aakum?
+ml	price	300 feetinu ethra rate varum?
+ml	price	900 feet price?
+ml	price	450 feet adichal bill ethra varum?
+ml	topbore	ഇതുവരെ ഇട്ടതിൽ ഏറ്റവും വലിയ ബിൽ ഏതാ?
+ml	topbore	ഈ മാസം അടിച്ചതിൽ ഏറ്റവും ആഴം കൂടിയ ബോർ ഏതാ?
+ml	topbore	ഏറ്റവും വലിയ ബിൽ?
+ml	topbore	കഴിഞ്ഞ മാസത്തെ ടോപ് ബോർ എത്ര ഫീറ്റാ?
+ml	topbore	ഇന്നേവരെ അടിച്ചതിൽ കൂടുതൽ ഫീറ്റ് പോയ ബോർ ഏതാ?
+ml	topbore	biggest bill etha?
+ml	topbore	ee masam ettavum deep bore ethayirunnu?
+ml	topbore	deepest bore ethra feet?
+ml	topbore	last month highest bill aayath ethu boreinu?
+ml	topbore	ee year ettavum valiya bill etha?
+ml	topcust	കഴിഞ്ഞ കൊല്ലം കൂടുതൽ ബിൽ തന്ന പാർട്ടി ആരാ?
+ml	topcust	നമുക്ക് ഏറ്റവും കൂടുതൽ പൈസ തന്ന പാർട്ടി ആരാ?
+ml	topcust	ടോപ് കസ്റ്റമർ ആരാ?
+ml	topcust	ഈ വർഷം കൂടുതൽ ബോർ തന്നത് ആരാ?
+ml	topcust	സ്ഥിരമായിട്ട് വർക്ക് തരുന്ന നല്ല കസ്റ്റമർ ആരാ?
+ml	topcust	frequent customer aara?
+ml	topcust	ettavum kooduthal bill thanna customer aara?
+ml	topcust	top customer etha?
+ml	topcust	ee year namukk kooduthal bore thanna party aara?
+ml	topcust	last 6 monthsil most work thanna customer aara?
+ml	places	ഏത് ഏരിയയിലാ കൂടുതൽ ലാഭം കിട്ടുന്നത്?
+ml	places	കഴിഞ്ഞ മാസം കൂടുതൽ ബോർ അടിച്ചത് ഏത് ഭാഗത്താ?
+ml	places	ഏത് സ്ഥലത്താ ഡ്രൈ ബോർ കൂടുതൽ വരുന്നത്?
+ml	places	കൂടുതൽ ബോറുള്ള സ്ഥലം?
+ml	places	പൈസ പിരിയാൻ കൂടുതൽ ഉള്ള ഏരിയ ഏതാ?
+ml	places	ethu placila kooduthal bore?
+ml	places	kooduthal dry bore varunna area etha?
+ml	places	ethu villageila nalla work kittunnath?
+ml	places	ee year most bores adicha area etha?
+ml	places	kooduthal pending cash ulla place?
+ml	water	ഈ മാസം എത്ര ബോറിൽ വെള്ളം കിട്ടി?
+ml	water	കഴിഞ്ഞ ആഴ്ച ഡ്രൈ ബോർ വല്ലതും ഉണ്ടായിരുന്നോ?
+ml	water	എത്ര ഡ്രൈ ബോർ?
+ml	water	ഇന്ന് അടിച്ച ബോറിൽ വെള്ളം കണ്ടോ?
+ml	water	ജൂണിൽ എത്ര ബോർ വെള്ളം കിട്ടാതെ പോയി?
+ml	water	ethra boril vellam kitti?
+ml	water	ee masam ethra dry bore undayi?
+ml	water	water kittiya bores ethra?
+ml	water	last 3 monthsil ethra dry aayi?
+ml	water	innale adicha boreil vellam vanno?
+ml	lastbill	അവസാനം ഇട്ട ബിൽ എത്ര രൂപയുടേതാ?
+ml	lastbill	ഇന്നലത്തെ ലാസ്റ്റ് ബിൽ ഒന്ന് കാണിക്കൂ?
+ml	lastbill	ലാസ്റ്റ് ബിൽ എത്ര?
+ml	lastbill	ഏറ്റവും അവസാനം ചെയ്ത ബോറിന്റെ ബിൽ എടുക്കൂ?
+ml	lastbill	തൊട്ടുമുമ്പ് ഇട്ട ബിൽ വിവരം തരാമോ?
+ml	lastbill	last bill ethra?
+ml	lastbill	avasanam itta bill details parayo?
+ml	lastbill	latest bill amount ethraya?
+ml	lastbill	last bill copy?
+ml	lastbill	innale ettavum avasanam adicha borinte bill ethra?
+ml	quotes	എത്ര കൊട്ടേഷൻ ഇനി കൺഫേം ആകാനുണ്ട്?
+ml	quotes	ഈ ആഴ്ച കൊടുത്ത കൊട്ടേഷനുകൾ ഏതൊക്കെയാ?
+ml	quotes	പെൻഡിങ് കൊട്ടേഷൻ എത്ര?
+ml	quotes	ഇന്നലെ എത്ര കൊട്ടേഷൻ കൊടുത്തു?
+ml	quotes	കഴിഞ്ഞ മാസം എത്ര കൊട്ടേഷൻ അയച്ചു?
+ml	quotes	open quotes ethra?
+ml	quotes	ee week ethra quotation koduthu?
+ml	quotes	confirm aavatha quotations ethokkeya?
+ml	quotes	total pending quotes?
+ml	quotes	last month kodutha quotationil ethra baki und?
+ml	papers	വണ്ടിയുടെ ഇൻഷുറൻസ് എന്നാ കഴിയുന്നത്?
+ml	papers	പെർമിറ്റ് പുതുക്കാൻ ആയ വണ്ടി ഏതാ?
+ml	papers	എഫ്സി ഡേറ്റ് എന്നാ?
+ml	papers	ഈ മാസം ഏതൊക്കെ പേപ്പർ റിന്യൂ ചെയ്യാനുണ്ട്?
+ml	papers	റിഗ് ഇൻഷുറൻസ് എക്സ്പയറി?
+ml	papers	insurance enna theerum?
+ml	papers	FC renew cheyyanulla time aayo?
+ml	papers	ethokke rig papers expire aavan aayi?
+ml	papers	permit expiry date?
+ml	papers	adutha masam insurance renew cheyyanulla vandi etha?
+ml	emi	വണ്ടിയുടെ ഇഎംഐ എന്നാ അടയ്ക്കേണ്ടത്?
+ml	emi	ഈ മാസത്തെ ലോൺ തവണ അടച്ചോ?
+ml	emi	ഇഎംഐ ബാക്കി എത്ര മാസം?
+ml	emi	ഇനി എത്ര ഇഎംഐ കൂടി അടയ്ക്കാൻ ബാക്കിയുണ്ട്?
+ml	emi	ഇഎംഐ എത്ര രൂപയാ?
+ml	emi	EMI adakkan time aayo?
+ml	emi	ee masathe EMI adachu kazhinjo?
+ml	emi	loan EMI ethra roopa adakkan und?
+ml	emi	EMI due date?
+ml	emi	ee azhcha valla loan instalment varunnundo?
+ml	agents	ഇന്നലെ ഏജന്റിന് എത്ര കമ്മീഷൻ കൊടുത്തു?
+ml	agents	ഈ മാസം ആകെ എത്ര കമ്മീഷൻ കൊടുത്തു?
+ml	agents	ഏജന്റ് കമ്മീഷൻ ബാക്കി?
+ml	agents	ബ്രോക്കർമാർക്ക് ഇനി എത്ര പൈസ കൊടുക്കാനുണ്ട്?
+ml	agents	കഴിഞ്ഞ ആഴ്ചത്തെ ഏജന്റ് കമ്മീഷൻ എത്രയായി?
+ml	agents	agent commission ethra?
+ml	agents	ee masam agentinokke ethra commission koduthu?
+ml	agents	commission balance ethra kodukkan baki?
+ml	agents	broker commission pending?
+ml	agents	last 3 monthsil agent commission motham ethrayayi?
+ml	customers	കഴിഞ്ഞ മാസം എത്ര പുതിയ കസ്റ്റമർ വന്നു?
+ml	customers	ടോട്ടൽ കസ്റ്റമേഴ്സ് എത്ര?
+ml	customers	ഈ വർഷം പുതിയതായി എത്ര പാർട്ടികൾ വന്നു?
+ml	customers	ആകെ എത്ര പേർക്ക് ഇതുവരെ ബോർ അടിച്ചു കൊടുത്തു?
+ml	customers	nammude customers ethra perund?
+ml	customers	ee masam new customers ethra vannu?
+ml	customers	nammude total customer listil ethra perund?
+ml	customers	new customers count?
+ml	customers	last year motham ethra customers undayirunnu?
+ml	gst	ഈ മാസത്തെ ജിഎസ്ടി എത്രയാ?
+ml	gst	കഴിഞ്ഞ മാസം ജിഎസ്ടി എത്ര അടച്ചു?
+ml	gst	ഇന്നത്തെ ജിഎസ്ടി എത്ര?
+ml	gst	ഈ വർഷം ആകെ എത്ര ജിഎസ്ടി തുക വന്നു?
+ml	gst	മെയ് മാസത്തിലെ ജിഎസ്ടി?
+ml	gst	ee masam GST ethra?
+ml	gst	this year GST motham ethra?
+ml	gst	ee week billsinte GST ethra varum?
+ml	gst	total GST ethra?
+ml	gst	kazhinja masam GST motham ethra adachu?
+ml	summary	ഈ മാസം കച്ചവടം എങ്ങനെയുണ്ട്?
+ml	summary	ഇന്നലത്തെ ഫുൾ റിപ്പോർട്ട് ഒന്ന് തരൂ?
+ml	summary	ഇന്നത്തെ ബിസിനസ്സ് സമ്മറി?
+ml	summary	ഈ ആഴ്ചത്തെ പണിയും വരവും ഒക്കെ എങ്ങനെയുണ്ട്?
+ml	summary	മാസ റിപ്പോർട്ട് കാണിക്കൂ?
+ml	summary	today business engane?
+ml	summary	ee masam business report onnu parayo?
+ml	summary	last week summary tharamo?
+ml	summary	ee month status?
+ml	summary	innale motham workum cashum engane undayirunnu?
+ml	panchang	ഇന്ന് നല്ല സമയം എപ്പോഴാ?
+ml	panchang	നാളത്തെ രാഹുകാലം എത്ര മണിക്കാ?
+ml	panchang	ഇന്നത്തെ നക്ഷത്രം ഏതാ?
+ml	panchang	ഇന്ന് വണ്ടി ഇറക്കാൻ നല്ല മുഹൂർത്തം ഉണ്ടോ?
+ml	panchang	ഇന്നത്തെ പഞ്ചാംഗം നോക്കൂ?
+ml	panchang	inn nalla samayam eppozha?
+ml	panchang	inn rahu kalam eppol?
+ml	panchang	nale panchangam engane und?
+ml	panchang	today nakshatram etha?
+ml	panchang	inn rahu kalam thudangunna time ethra?
+ml	howto	പഴയ എൻട്രി എങ്ങനെയാ ഡിലീറ്റ് ചെയ്യുന്നത്?
+ml	howto	റേറ്റ് മാറ്റുന്നത് എങ്ങനെയാ?
+ml	howto	പുതിയ സ്റ്റാഫിനെ ഇതിൽ എങ്ങനെയാ ചേർക്കുക?
+ml	howto	ഡീസൽ അടിച്ചത് എവിടെയാ എൻട്രി ഇടേണ്ടത്?
+ml	howto	ബിൽ ഷെയർ ചെയ്യാൻ?
+ml	howto	bill engane delete cheyyum?
+ml	howto	appil rate enganeya change cheyyunnath?
+ml	howto	new customer add cheyyan entha cheyyendath?
+ml	howto	entry edit cheyyunnath engane?
+ml	howto	new bore booking ivide engane add cheyyam?
+ml	hello	നമസ്കാരം, എന്തൊക്കെയാ വിശേഷം?
+ml	hello	ഹായ്, സുഖമല്ലേ?
+ml	hello	ഗുഡ് ഈവനിംഗ്!
+ml	hello	എന്തൊക്കെയുണ്ട് ഇന്ന്?
+ml	hello	ഹലോ, പണിക്ക് റെഡിയാണോ?
+ml	hello	hi, sukhamano?
+ml	hello	good morning bro
+ml	hello	namaskaram, ellam ok alle?
+ml	hello	hey, entha vishesham?
+ml	hello	hello, good afternoon
+ml	thanks	ഒരുപാട് നന്ദി കേട്ടോ
+ml	thanks	ശരി, താങ്ക്സ്!
+ml	thanks	വളരെ ഉപകാരം, നന്ദി
+ml	thanks	ഓക്കെ, നന്ദിയുണ്ട്!
+ml	thanks	സഹായിച്ചതിന് വലിയ നന്ദി
+ml	thanks	thanks ketto!
+ml	thanks	valare upakaram, thanks
+ml	thanks	ok thanks bro
+ml	thanks	nandi und tto
+ml	thanks	super, valare nandi
+ml	none	ഇന്നത്തെ ക്രിക്കറ്റ് കളി ആര് ജയിക്കും?
+ml	none	നാളെ മഴയുണ്ടോ?
+ml	none	ഇന്നത്തെ പ്രധാന വാർത്തകൾ എന്തൊക്കെയാ?
+ml	none	ഇലക്ഷൻ റിസൾട്ട് എന്തായി?
+ml	none	ഈ ആഴ്ച ഏതാ നല്ല സിനിമ?
+ml	none	inn cricket match ethra manikka?
+ml	none	nale mazha undo?
+ml	none	latest malayalam news parayo?
+ml	none	politicsil ippo entha nadakkunnath?
+ml	none	new movie review?

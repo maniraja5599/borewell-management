@@ -1,5 +1,5 @@
-// Ask DrillRig (owner, 29 Dec 2026, "Chittu ok than all ok"): Chittu at the top right of every page. Ask in English, Tanglish or
-// Tamil, typed or spoken (askVoice.js); the answer comes from the numbers on this phone, without signal too.
+// Ask DrillRig (owner, 29 Dec 2026, "Chittu ok than all ok"): Chittu at the top right of every page. Ask in English, Tamil, Hindi, Kannada,
+// Telugu or Malayalam (their own letters or English letters), typed or spoken (askVoice.js); the answer comes from the numbers on this phone, without signal too.
 //   • Opening it: Chittu says hello and what it noticed (askAnswers.noticed). "This is normal" keeps that quiet for 30 days.
 //   • The box writes questions by itself; the microphone is there while it is empty, the arrow once something is typed. While typing, whole questions come up in the language
 //     that is typed (askSuggest.js), and bills and people that fit (Find). After an answer, what people ask next is below.
@@ -15,7 +15,9 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { finder } from '../find/findPage.js';
 import { MAX, failText, letters } from '../support/ticketMath.js';
 import { sendTicket } from '../support/support.js';
-import { hideNames, understand, understandAll } from './askMath.js';
+import { hideNames, langOf, understand, understandAll } from './askMath.js';
+import { MORE_LANGS, needLang, phoneLangs } from './askMore.js';
+import { sayIn } from './askSay.js';
 import { ASKABLE, answer, mayAsk, nextAsks, noticed, offers, partsOf, peopleOf, placesOf } from './askAnswers.js';
 import { suggest } from './askSuggest.js';
 import { categories } from '../cash/cashMath.js';
@@ -45,6 +47,9 @@ export function openAsk(app, { q = '' } = {}) {
     if (Date.now() - talk.at > KEEP_MS) talk = { at: 0, turns: [], last: null };
     let know = null; // names and places are read once, at the first question
     const facts = () => (know ||= { today, rigs: visibleRigs().map((r) => ({ id: r.id, name: r.name })), people: peopleOf(app), places: placesOf(app), kinds: categories(app.brand).filter((k) => k.key !== 'other').map((k) => ({ name: k.label })) });
+    const langs = [...new Set([readAsk().lang, ...phoneLangs()])].filter((l) => MORE_LANGS.includes(l)); // here before the first question
+    langs.forEach((l) => needLang(l));
+    const used = () => readAsk().lang;
     let hunt = null;
     const find = () => (hunt ||= finder(app, () => sheet.close()));
     let run = 0; let after = null;
@@ -75,8 +80,9 @@ export function openAsk(app, { q = '' } = {}) {
         const q = box.value.trim();
         hints.hidden = q.length < 2; chips.hidden = !hints.hidden;
         if (hints.hidden) return;
-        const know = facts();
-        const asks = suggest(box.value, { may: (id) => id === 'person' || (ASKABLE[id] ? mayAsk(app, id) : true), people: know.people, places: know.places, asked: readAsk().asked, max: 3 });
+        const know = facts(); const said = langOf(q, used());
+        if (MORE_LANGS.includes(said) && !langs.includes(said)) { langs.push(said); needLang(said).then((ok) => { if (ok && box.value.trim()) drawHints(); }).catch((e) => noteError(e, 'ask hints')); }
+        const asks = suggest(box.value, { used: used(), may: (id) => id === 'person' || (ASKABLE[id] ? mayAsk(app, id) : true), people: know.people, places: know.places, asked: readAsk().asked, max: 3 });
         const found = q.split(/\s+/).length <= 3 ? find().find(q) : [];
         // One of each kind first, people and bills before money lines: "ravi" shows the customer, not three expenses.
         const FIRST = ['customer', 'bill', 'staff', 'booking', 'dealer', 'agent', 'rig', 'bit', 'hammer', 'expense'];
@@ -91,18 +97,19 @@ export function openAsk(app, { q = '' } = {}) {
     box.addEventListener('input', () => { clearTimeout(hintT); hintT = setTimeout(() => { try { drawHints(); } catch (e) { hints.hidden = true; noteError(e, 'ask hints'); } }, 90); });
 
     // ---- one question
-    const read = (q) => understandAll(q, { ...facts(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
+    const read = (q) => understandAll(q, { ...facts(), used: used(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
     async function ask(q, id = '', made = null) { // made = already understood (a button under an answer)
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
         clearTimeout(hintT);
         const dots = stage.take(q);
+        await Promise.race([needLang(langOf(q, used())), new Promise((r) => setTimeout(r, 4000))]); if (mine !== run) return; // weak signal: it goes on with what is here
         let turns = []; let u;
         try {
             const list = made ? [{ ...made, sure: true, rest: '' }] : id ? [{ ...understand(q, { today, rigs: [], people: [], places: [] }), id, topic: id === 'why' ? 'profit' : id === 'compare' || id === 'average' ? 'summary' : '', rest: '', sure: true }] : read(q);
             turns = list.map((x, i) => { u = x; return { q, u: x, a: x.sure && x.id ? answer(app, x, q, today) : unsure(x, q), more: i > 0 }; });
-        } catch (e) { noteError(e, `ask ${u?.id || ''}`); u ||= { lang: 'en', id: '' }; turns = [{ q, u, a: { head: 'Sorry, I could not add this up. We have been told.', mood: 'sorry' } }]; }
+        } catch (e) { noteError(e, `ask ${u?.id || ''}`); u ||= { lang: 'en', id: '' }; turns = [{ q, u, a: { head: sayIn(u.lang)('Sorry, I could not add this up. We have been told.'), mood: 'sorry' } }]; }
         u = turns[0].u; const a = turns[0].a;
         const tags = turns.flatMap((t) => (t.u.sure ? partsOf(t.u, today).tags : []));
         b.mood('listen'); await wait(420); if (mine !== run) return;
@@ -110,7 +117,7 @@ export function openAsk(app, { q = '' } = {}) {
         if (tags.length) { dots.firstChild.textContent = [...new Set(tags)].slice(0, 3).join(', '); await wait(700); if (mine !== run) return; } // what it understood
         dots.firstChild.textContent = u.sure ? lookingText(u.id) : 'Thinking'; await wait(1000); if (mine !== run) return;
         dots.remove();
-        noteAsked(q, u.sure ? u.id : '');
+        noteAsked(q, u.sure ? u.id : '', u.lang);
         for (const t of turns) { log.append(card(t)); if (t.u.sure && !t.a.none) talk.last = t.u; }
         talk.turns = [...talk.turns, ...turns].slice(-12); talk.at = Date.now();
         paintIcons(); down(); drawChips();
@@ -118,12 +125,12 @@ export function openAsk(app, { q = '' } = {}) {
     }
     /** Two meanings, or none: choices to tap, and things with these words in them. */
     function unsure(u, q) {
-        const ta = u.lang === 'ta'; const tl = u.lang === 'tl';
+        const say = sayIn(u.lang);
         const found = (u.rest || q) && u.lang !== 'other' ? find().find(u.rest || q).filter((g) => g.kind !== 'page').flatMap((g) => g.items.slice(0, 3)).slice(0, 4) : [];
         const like = u.maybe.filter((id) => ASKABLE[id] && mayAsk(app, id, u.topic));
-        if (u.lang === 'other') return { head: 'I read English and Tamil now. I am still learning your language.', note: 'Please ask in English or Tamil, or tap one of these.', mood: 'sorry', choose: offers(app, hour, [], 4), key: '' };
-        if (found.length && !like.length) return { head: ta ? 'இது கிடைச்சது' : tl ? 'Idhu kidaichadhu' : 'I found these', found, q: u.rest || q, mood: 'happy', key: '' };
-        return { head: like.length > 1 || (like.length && u.key) ? (ta ? 'எதை கேக்குறீங்க?' : tl ? 'Edha kekkuringa?' : 'Did you mean this?') : (ta ? 'சரியா புரியல. இதுல எது?' : tl ? 'Sariya puriyala. Idhula edhu?' : 'I did not understand. Is it one of these?'), choose: [...new Set([...like, ...offers(app, hour, [], 6)])].slice(0, 4), found, q: u.rest || q, key: u.key, word: oneWord(u.rest), mood: 'think' };
+        if (u.lang === 'other') return { head: 'I am still learning your language.', note: 'Please ask in English, Tamil, Hindi, Kannada, Telugu or Malayalam, or tap one of these.', mood: 'sorry', choose: offers(app, hour, [], 4), key: '' };
+        if (found.length && !like.length) return { head: say('I found these', 'Idhu kidaichadhu', 'இது கிடைச்சது'), found, q: u.rest || q, mood: 'happy', key: '' };
+        return { head: like.length > 1 || (like.length && u.key) ? say('Did you mean this?', 'Edha kekkuringa?', 'எதை கேக்குறீங்க?') : say('I did not understand. Is it one of these?', 'Sariya puriyala. Idhula edhu?', 'சரியா புரியல. இதுல எது?'), choose: [...new Set([...like, ...offers(app, hour, [], 6)])].slice(0, 4), found, q: u.rest || q, key: u.key, word: oneWord(u.rest), mood: 'think' };
     }
 
     // ---- the answer

@@ -1,0 +1,2388 @@
+hi	balance	मेरा कितना पैसा बाकी है
+hi	balance	अभी मेरी कितनी तनख्वाह बची है
+hi	balance	सारा हिसाब बराबर हो गया क्या
+hi	balance	मुझे और कितना मिलना बाकी है
+hi	balance	मेरा बैलेंस कितना बचा है
+hi	balance	अब मेरे कितने पैसे निकलते हैं
+hi	balance	mera kitna paisa baki hai
+hi	balance	abhi meri kitni salary bachi hai
+hi	balance	mera hisab clear ho gaya kya
+hi	balance	mujhe aur kitna milna baki hai
+hi	balance	mera balance kitna dikha raha hai
+hi	balance	ab mere kitne paise nikalte hain
+hi	salary	इस महीने मेरी कितनी पगार बनी
+hi	salary	पिछले महीने की सैलरी कितनी थी
+hi	salary	मैंने इस महीने कितना कमाया
+hi	salary	इस महीने का मेरा पूरा वेतन कितना है
+hi	salary	पिछले महीने मेरी कुल कमाई कितनी थी
+hi	salary	अब तक मेरी कितनी तनख्वाह बनी है
+hi	salary	is mahine meri kitni salary bani
+hi	salary	pichle mahine ki pagar kitni thi
+hi	salary	maine is mahine kitna kamaya
+hi	salary	is mahine ka mera total vetan kitna hai
+hi	salary	pichle mahine meri kamai kitni hui thi
+hi	salary	abhi tak meri kitni pagar bani hai
+hi	days	इस महीने मैंने कितने दिन काम किया
+hi	days	पिछले महीने मेरी कितनी हाजिरी लगी थी
+hi	days	इस महीने मेरे कितने दिन पूरे हुए
+hi	days	पिछले महीने मैंने कुल कितने दिन ड्यूटी की
+hi	days	अभी तक मेरी कितनी हाजिरी बनी है
+hi	days	इस महीने कितने दिन बोरिंग पर गया मैं
+hi	days	is mahine maine kitne din kaam kiya
+hi	days	pichle mahine meri kitni hajri lagi thi
+hi	days	is mahine mere kitne din jude hain
+hi	days	pichle mahine maine kitne din duty ki
+hi	days	abhi tak meri kitni attendance bani hai
+hi	days	is mahine kitne din rig pe kaam kiya maine
+hi	given	मैंने कितना एडवांस लिया है
+hi	given	इस महीने मुझे कितना पैसा मिला है
+hi	given	अभी तक मैंने कुल कितना खर्चा उठाया
+hi	given	इस महीने मेरे हाथ में कितना आया
+hi	given	मैंने अब तक कितना एडवांस ले रखा है
+hi	given	इस महीने मुझे क्या क्या पैसे मिले
+hi	given	maine kitna advance liya hai
+hi	given	is mahine mujhe kitna paisa mila hai
+hi	given	abhi tak maine kitna kharcha uthaya
+hi	given	is mahine mujhe kitne paise diye gaye
+hi	given	maine total kitna advance le liya
+hi	given	is mahine mere paas kitne paise aaye
+hi	leave	मैंने कितनी छुट्टी ली है
+hi	leave	मैं किस किस दिन काम पर नहीं था
+hi	leave	इस महीने मेरी कितनी नागा लगी है
+hi	leave	कौन कौन सी तारीख को मैं छुट्टी पर था
+hi	leave	पिछले महीने मैंने कितनी छुट्टियाँ ली थीं
+hi	leave	किस दिन मेरी गैरहाजिरी लगी है
+hi	leave	maine kitni chhutti li hai
+hi	leave	main kis kis din absent tha
+hi	leave	is mahine maine kitne leave liye hain
+hi	leave	kaun kaun si tarikh ko main kaam pe nahi tha
+hi	leave	pichle mahine meri kitni naga lagi thi
+hi	leave	kis din meri chhutti chadhi hai
+hi	lastmoney	मुझे आखिरी बार पैसा कब मिला था
+hi	lastmoney	मैंने पिछला एडवांस कब लिया था
+hi	lastmoney	लास्ट टाइम मुझे पैसे किस तारीख को मिले
+hi	lastmoney	अभी हाल में मैंने एडवांस कब उठाया था
+hi	lastmoney	पिछली बार मेरी तनख्वाह कब मिली थी
+hi	lastmoney	आखिरी एडवांस किस दिन लिया था मैंने
+hi	lastmoney	mujhe last time paisa kab mila tha
+hi	lastmoney	maine aakhri advance kab liya tha
+hi	lastmoney	pichli baar mujhe paise kis tarikh ko mile
+hi	lastmoney	last advance maine kab uthaya tha
+hi	lastmoney	mujhe pichli baar salary kab mili thi
+hi	lastmoney	aakhri baar kharcha kab liya tha maine
+hi	unmarked	किस दिन की हाजिरी नहीं लगी है
+hi	unmarked	मेरी कौन सी तारीख की अटेंडेंस छूटी है
+hi	unmarked	कौन से दिन अभी तक चढ़े नहीं हैं
+hi	unmarked	मेरी हाजिरी किस दिन की खाली दिख रही है
+hi	unmarked	कौन सी तारीख का काम लिखा नहीं गया
+hi	unmarked	मेरी कौन कौन से दिन की हाजिरी बाकी है
+hi	unmarked	kis din ki hajri nahi lagi hai
+hi	unmarked	meri kaun si tarikh ki attendance missing hai
+hi	unmarked	kaun se din abhi tak mark nahi hue
+hi	unmarked	meri kis din ki hazri khali padi hai
+hi	unmarked	kaun si date ka kaam chadha nahi hai
+hi	unmarked	meri kaun kaun se din ki attendance baki hai
+hi	rate	मेरी एक दिन की मजदूरी कितनी है
+hi	rate	मेरा रोज का रेट क्या लगा है
+hi	rate	एक दिन काम करने का कितना मिलता है मुझे
+hi	rate	मेरी दिहाड़ी कितनी तय है
+hi	rate	मेरा प्रतिदिन का हिसाब क्या है
+hi	rate	मुझे एक दिन का कितना पैसा बनता है
+hi	rate	meri ek din ki majduri kitni hai
+hi	rate	mera daily rate kya laga hai
+hi	rate	ek din kaam ka kitna milta hai mujhe
+hi	rate	meri dihadi kitni chal rahi hai
+hi	rate	mera ek din ka hisab kitna hai
+hi	rate	ek din ki meri salary kitni banti hai
+hi	day	क्या मैंने कल काम किया था
+hi	day	आज की मेरी हाजिरी लगी क्या
+hi	day	क्या आज मैं काम पर चढ़ा हूँ
+hi	day	कल की मेरी अटेंडेंस लग गई क्या
+hi	day	आज मेरी ड्यूटी दर्ज हुई कि नहीं
+hi	day	क्या कल की मेरी दिहाड़ी जुड़ी है
+hi	day	kya maine kal kaam kiya tha
+hi	day	aaj ki meri hajri lagi kya
+hi	day	kya aaj meri attendance mark hui
+hi	day	kal main kaam pe tha kya
+hi	day	aaj ki meri duty chadhi hai ya nahi
+hi	day	kya kal ki meri dihadi judi hai
+hi	compare	इस महीने और पिछले महीने में क्या फर्क है
+hi	compare	पिछले महीने से इस बार कितना ज्यादा काम हुआ
+hi	compare	मेरी इस महीने की पगार पिछले महीने से कैसी है
+hi	compare	पिछले महीने के मुकाबले इस महीने कितने दिन बने
+hi	compare	पहले वाले महीने से इस महीने कितना कम ज्यादा है
+hi	compare	पिछले महीने से इस महीने मेरी कमाई बढ़ी या घटी
+hi	compare	is mahine aur pichle mahine mein kya farak hai
+hi	compare	pichle mahine se is mahine kitna zyada kaam hua
+hi	compare	meri is mahine ki salary pichle mahine se kam hai ya zyada
+hi	compare	pichle mahine ke hisab se is baar kitne din bane
+hi	compare	last month se is month meri kamai badhi kya
+hi	compare	pichle mahine se is baar advance zyada liya kya maine
+hi	joined	मैंने काम कब शुरू किया था
+hi	joined	मैं इस गाड़ी पर कब से जुड़ा हूँ
+hi	joined	मेरी जॉइनिंग की तारीख क्या है
+hi	joined	मैंने यहाँ पहली बार काम कब किया था
+hi	joined	मुझे इस काम पर आए कितने दिन हो गए
+hi	joined	मेरा हिसाब किस तारीख से चालू हुआ है
+hi	joined	maine kaam kab shuru kiya tha
+hi	joined	main kab join hua tha
+hi	joined	meri joining date kya hai
+hi	joined	maine yahan pehli baar kaam kab kiya tha
+hi	joined	mujhe is rig pe aaye kab se ho gaya
+hi	joined	mera hisab kis tarikh se chalu hua hai
+hi	wrong	मेरे काम के दिन गलत लिखे हैं
+hi	wrong	मेरी तनख्वाह सही नहीं बनी है
+hi	wrong	मेरा हिसाब गड़बड़ दिख रहा है
+hi	wrong	मेरी सैलरी कम कैसे आ रही है
+hi	wrong	मेरी हाजिरी में गलती हो गई है
+hi	wrong	मेरा पैसा ठीक से नहीं जुड़ा है
+hi	wrong	mere kaam ke din galat dikha raha hai
+hi	wrong	meri salary sahi nahi bani hai
+hi	wrong	mera hisab galat lag raha hai
+hi	wrong	mere din kam kaise jude hain
+hi	wrong	meri attendance mein galti hai
+hi	wrong	mera paisa theek se nahi joda gaya
+kn	balance	ನನಗೆ ಇನ್ನೂ ಎಷ್ಟು ಬಾಕಿ ಬರಬೇಕು?
+kn	balance	ನನ್ನ ಬ್ಯಾಲೆನ್ಸ್ ಎಷ್ಟು ಉಳಿದಿದೆ?
+kn	balance	ನನ್ನ ಹಳೆ ಬಾಕಿ ಎಲ್ಲಾ ಸೆಟ್ಲ್ ಆಯ್ತಾ?
+kn	balance	ನನಗೆ ಬರಬೇಕಾದ ಸಂಬಳ ಇನ್ನೂ ಎಷ್ಟಿದೆ?
+kn	balance	ಅಡ್ವಾನ್ಸ್ ಕಳೆದು ನನಗೆ ಇನ್ನೆಷ್ಟು ಸಿಗಬೇಕು?
+kn	balance	ನನ್ನ ಪೂರ್ತಿ ಲೆಕ್ಕ ಚುಕ್ತಾ ಆಗಿದೆಯಾ?
+kn	balance	nanage innu eshtu baki barabeku?
+kn	balance	nanna balance eshtu ulidide?
+kn	balance	nanna sambala ella settle aayta?
+kn	balance	advance cut maadi nanage inneshtu sigutte?
+kn	balance	nanna kelsa duddu innu eshtu kodbeku?
+kn	balance	nanna hana ella clear aagideya?
+kn	salary	ಈ ತಿಂಗಳು ನನ್ನ ಸಂಬಳ ಎಷ್ಟು ಆಯ್ತು?
+kn	salary	ಹೋದ ತಿಂಗಳ ನನ್ನ ಪಗಾರ ಎಷ್ಟಿತ್ತು?
+kn	salary	ಈ ತಿಂಗಳಲ್ಲಿ ನಾನು ಎಷ್ಟು ದುಡ್ಡು ದುಡಿದಿದ್ದೀನಿ?
+kn	salary	ನನ್ನ ತಿಂಗಳ ಸಂಬಳದ ಲೆಕ್ಕ ತೋರಿಸು
+kn	salary	ಹೋದ ತಿಂಗಳು ನನಗೆ ಎಷ್ಟು ಸ್ಯಾಲರಿ ಬಂತು?
+kn	salary	ಇಲ್ಲಿವರೆಗೆ ಈ ತಿಂಗಳು ನನ್ನ ಸಂಪಾದನೆ ಎಷ್ಟು?
+kn	salary	ee tingalu nanna salary eshtu aaytu?
+kn	salary	hoda tingala nanna pagaar eshtu?
+kn	salary	ee month naanu eshtu duddu dudididdini?
+kn	salary	nanna ee tingala sambala torisu
+kn	salary	last month nanage eshtu salary bantu?
+kn	salary	illivarege nanna earning eshtu aagide?
+kn	days	ಈ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ದಿನ ಕೆಲಸ ಮಾಡಿದ್ದೀನಿ?
+kn	days	ಹೋದ ತಿಂಗಳು ನನ್ನ ಹಾಜರಿ ಎಷ್ಟು ದಿನ ಇತ್ತು?
+kn	days	ಈ ತಿಂಗಳಲ್ಲಿ ನನ್ನ ಒಟ್ಟು ದಿನ ಎಷ್ಟಾಯ್ತು?
+kn	days	ಹೋದ ತಿಂಗಳು ಎಷ್ಟು ದಿನ ಡ್ಯೂಟಿ ಮಾಡಿದ್ದೀನಿ?
+kn	days	ಈ ವಾರ ನಾನು ಎಷ್ಟು ದಿನ ಬೋರ್‌ವೆಲ್ ಕೆಲಸಕ್ಕೆ ಬಂದೆ?
+kn	days	ನನ್ನ ಒಟ್ಟು ಕೆಲಸದ ದಿನಗಳು ಎಷ್ಟು?
+kn	days	ee tingalu naanu eshtu dina kelsa maadiddini?
+kn	days	hoda tingalu nanna duty eshtu dina ittu?
+kn	days	ee month nanna total days eshtu aaytu?
+kn	days	last month eshtu dina work maadide?
+kn	days	ee tingalalli naanu eshtu dina haajari idde?
+kn	days	nanna total working days eshtu?
+kn	given	ಈ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದೀನಿ?
+kn	given	ನನಗೆ ಇಲ್ಲಿವರೆಗೆ ಎಷ್ಟು ದುಡ್ಡು ಕೊಟ್ಟಿದ್ದಾರೆ?
+kn	given	ನನ್ನ ಹೆಸರಲ್ಲಿ ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ಬರೆದಿದೆ?
+kn	given	ಈ ತಿಂಗಳು ನನ್ನ ಕೈಗೆ ಬಂದ ಹಣ ಎಷ್ಟು?
+kn	given	ಹೋದ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ಪಡೆದಿದ್ದೆ?
+kn	given	ನನಗೆ ಖರ್ಚಿಗೆ ಕೊಟ್ಟ ದುಡ್ಡು ಒಟ್ಟು ಎಷ್ಟು?
+kn	given	ee tingalu naanu eshtu advance tagondiddini?
+kn	given	nanage ee month eshtu duddu kottiddare?
+kn	given	nanna hesaralli eshtu advance ide?
+kn	given	naanu tagonda hana total eshtu aaytu?
+kn	given	last month nanage eshtu cash kottidru?
+kn	given	ee tingalu nanna advance amount eshtu?
+kn	leave	ಈ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ದಿನ ರಜೆ ಹಾಕಿದ್ದೀನಿ?
+kn	leave	ನಾನು ಯಾವ ಯಾವ ದಿನ ಕೆಲಸಕ್ಕೆ ಬಂದಿರಲಿಲ್ಲ?
+kn	leave	ಹೋದ ತಿಂಗಳು ನನ್ನ ಲೀವ್ ಎಷ್ಟಿತ್ತು?
+kn	leave	ಈ ತಿಂಗಳಲ್ಲಿ ನಾನು ಎಷ್ಟು ದಿನ ಆಬ್ಸೆಂಟ್ ಆದೆ?
+kn	leave	ನಾನು ತಗೊಂಡ ರಜೆ ದಿನಗಳ ಲಿಸ್ಟ್ ತೋರಿಸು
+kn	leave	ನಾನು ಕೆಲಸ ತಪ್ಪಿಸಿದ ದಿನಗಳು ಯಾವುವು?
+kn	leave	ee tingalu naanu eshtu dina leave haakiddini?
+kn	leave	naanu yaav yaav dina kelsakke bandirlilla?
+kn	leave	hoda tingalu nanna raje eshtu dina ittu?
+kn	leave	ee month naanu eshtu days absent aade?
+kn	leave	nanna leave date gala list torisu
+kn	leave	naanu duty tappisida dina yaavudu?
+kn	lastmoney	ನನಗೆ ಕೊನೆಯದಾಗಿ ದುಡ್ಡು ಸಿಕ್ಕಿದ್ದು ಯಾವಾಗ?
+kn	lastmoney	ನಾನು ಲಾಸ್ಟ್ ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದು ಯಾವ ದಿನ?
+kn	lastmoney	ಕೊನೆ ಸಲ ನನಗೆ ಪಗಾರ ಬಂದಿದ್ದು ಯಾವಾಗ?
+kn	lastmoney	ಹಿಂದಿನ ಸಾರಿ ನನ್ನ ಕೈಗೆ ಹಣ ಕೊಟ್ಟ ತಾರೀಖು ಯಾವುದು?
+kn	lastmoney	ನಾನು ಈಚೆಗೆ ಯಾವಾಗ ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡೆ?
+kn	lastmoney	ಲಾಸ್ಟ್ ಟೈಮ್ ನನಗೆ ಎಷ್ಟು ದುಡ್ಡು ಯಾವಾಗ ಬಂತು?
+kn	lastmoney	nanage last time duddu bandiddu yaavaga?
+kn	lastmoney	naanu last advance tagondiddu yaav date ge?
+kn	lastmoney	kone sala nanage salary sikkiddu yaavaga?
+kn	lastmoney	naanu koneyadaagi advance yaavaga togondu?
+kn	lastmoney	last payment nanage yaav dina aaytu?
+kn	lastmoney	ee madhye nanage hana kottiddu yaavaga?
+kn	unmarked	ನನ್ನ ಹಾಜರಿ ಯಾವ ಯಾವ ದಿನ ಮಾರ್ಕ್ ಆಗಿಲ್ಲ?
+kn	unmarked	ಯಾವ ದಿನದ ನನ್ನ ಅಟೆಂಡೆನ್ಸ್ ಮಿಸ್ ಆಗಿದೆ?
+kn	unmarked	ಇನ್ನೂ ಎಂಟ್ರಿ ಆಗದೆ ಇರುವ ನನ್ನ ದಿನಗಳು ಯಾವುವು?
+kn	unmarked	ನನ್ನ ಕೆಲಸದ ಲೆಕ್ಕದಲ್ಲಿ ಖಾಲಿ ಬಿಟ್ಟ ದಿನ ಯಾವುದು?
+kn	unmarked	ಯಾವ ದಿನಕ್ಕೆ ನನ್ನ ಹಾಜರಿ ಹಾಕಿಲ್ಲ?
+kn	unmarked	ಮಾರ್ಕ್ ಮಾಡದೇ ಇರೋ ನನ್ನ ದಿನಗಳನ್ನ ತೋರಿಸು
+kn	unmarked	nanna attendance yaav yaav dina mark aagilla?
+kn	unmarked	yaav dinada nanna haajari miss aagide?
+kn	unmarked	innu entry aagade iro nanna days yaavuvu?
+kn	unmarked	nanna work list alli yaav date blank ide?
+kn	unmarked	yaav dinakke nanna attendance haakilla?
+kn	unmarked	mark aagde iro nanna dina torisu
+kn	rate	ನನಗೆ ಒಂದು ದಿನದ ಕೂಲಿ ಎಷ್ಟು?
+kn	rate	ನನ್ನ ದಿನಗೂಲಿ ರೇಟ್ ಎಷ್ಟಿದೆ?
+kn	rate	ನಾನು ಒಂದು ದಿನ ಕೆಲಸ ಮಾಡಿದ್ರೆ ಎಷ್ಟು ಸಿಗುತ್ತೆ?
+kn	rate	ನನ್ನ ಒಂದು ದಿನದ ಸಂಬಳ ಎಷ್ಟು ಫಿಕ್ಸ್ ಆಗಿದೆ?
+kn	rate	ಈಗ ನನ್ನ ಪರ್ ಡೇ ರೇಟ್ ಎಷ್ಟು?
+kn	rate	ದಿನಕ್ಕೆ ನನಗೆ ಎಷ್ಟು ಪಗಾರ ಕೊಡ್ತಾರೆ?
+kn	rate	nanage ondu dinada kooli eshtu?
+kn	rate	nanna daily rate eshtu ide?
+kn	rate	naanu ondu dina kelsa maadidre eshtu sigutte?
+kn	rate	nanna per day salary eshtu fix aagide?
+kn	rate	eega nanna one day wage eshtu?
+kn	rate	dinakke nanage eshtu duddu kodtare?
+kn	day	ಇವತ್ತು ನನ್ನ ಹಾಜರಿ ಮಾರ್ಕ್ ಆಗಿದೆಯಾ?
+kn	day	ನಿನ್ನೆ ನಾನು ಕೆಲಸ ಮಾಡಿದ್ದೀನಾ ಅಂತ ನೋಡು
+kn	day	ಇಂದಿನ ನನ್ನ ಅಟೆಂಡೆನ್ಸ್ ಹಾಕಿದ್ದಾರಾ?
+kn	day	ನಿನ್ನೆ ನನ್ನ ಡ್ಯೂಟಿ ಎಂಟ್ರಿ ಆಗಿದೆಯಾ?
+kn	day	ಇವತ್ತು ನಾನು ಕೆಲಸಕ್ಕೆ ಬಂದಿದ್ದು ಸೇರಿದೆಯಾ?
+kn	day	ನಿನ್ನೆ ನಾನು ಬೋರ್‌ವೆಲ್ ಕೆಲಸದಲ್ಲಿದ್ದೆನಾ?
+kn	day	ivattu nanna attendance mark aagideya?
+kn	day	ninne naanu kelsa maadiddina check maadu
+kn	day	indina nanna haajari haakiddara?
+kn	day	ninne nanna duty entry aagideya?
+kn	day	ivattu naanu work ge bandiddu serideya?
+kn	day	ninne nanna attendance present ideya?
+kn	compare	ಈ ತಿಂಗಳು ಹೋದ ತಿಂಗಳಿಗಿಂತ ಎಷ್ಟು ಜಾಸ್ತಿ ದುಡಿದಿದ್ದೀನಿ?
+kn	compare	ಹೋದ ತಿಂಗಳಿಗೂ ಈ ತಿಂಗಳಿಗೂ ನನ್ನ ಸಂಬಳದಲ್ಲಿ ಎಷ್ಟು ವ್ಯತ್ಯಾಸ ಇದೆ?
+kn	compare	ಲಾಸ್ಟ್ ಮಂತ್ ಗಿಂತ ಈ ತಿಂಗಳು ನನ್ನ ದಿನ ಜಾಸ್ತಿನಾ ಕಮ್ಮಿನಾ?
+kn	compare	ಹೋದ ತಿಂಗಳ ಲೆಕ್ಕದ ಜೊತೆ ಈ ತಿಂಗಳನ್ನ ಹೋಲಿಸಿ ತೋರಿಸು
+kn	compare	ಕಳೆದ ತಿಂಗಳಿಗಿಂತ ಈ ಸಲ ನನಗೆ ಎಷ್ಟು ಕಡಿಮೆ ಅಡ್ವಾನ್ಸ್ ಆಗಿದೆ?
+kn	compare	ಹೋದ ತಿಂಗಳು ಮತ್ತು ಈ ತಿಂಗಳ ನನ್ನ ದುಡಿಮೆ ವ್ಯತ್ಯಾಸ ಎಷ್ಟು?
+kn	compare	ee tingalu hoda tingaliginta eshtu jaasti dudididdini?
+kn	compare	last month gu ee month gu nanna salary difference eshtu?
+kn	compare	hoda tingaliginta ee tingalu nanna days jaastina kammina?
+kn	compare	last month jote ee month nanna work compare maadu
+kn	compare	kaleda tingaliginta ee sala nanage advance kammi na?
+kn	compare	hoda tingalu mattu ee tingala nanna sambala yaavudu jaasti?
+kn	joined	ನಾನು ಈ ಗಾಡಿಯಲ್ಲಿ ಕೆಲಸಕ್ಕೆ ಸೇರಿದ್ದು ಯಾವಾಗ?
+kn	joined	ನನ್ನ ಮೊದಲನೇ ಕೆಲಸದ ದಿನ ಯಾವುದು?
+kn	joined	ನಾನು ಡ್ಯೂಟಿಗೆ ಜಾಯಿನ್ ಆದ ತಾರೀಖು ಯಾವಾಗ?
+kn	joined	ನಾನು ಇಲ್ಲಿ ಕೆಲಸ ಶುರು ಮಾಡಿದ್ದು ಎಷ್ಟನೇ ತಾರೀಖು?
+kn	joined	ನನ್ನ ಜಾಯಿನಿಂಗ್ ಡೇಟ್ ಯಾವುದಿದೆ?
+kn	joined	ನಾನು ಈ ಬೋರ್‌ವೆಲ್ ಕೆಲಸಕ್ಕೆ ಬಂದು ಎಷ್ಟು ದಿನ ಆಯ್ತು?
+kn	joined	naanu ee kelsakke seriddu yaavaga?
+kn	joined	nanna first working day yaavudu?
+kn	joined	naanu duty ge join aada date yaavaga?
+kn	joined	naanu illi kelsa shuru maadiddu eshtane tareekhu?
+kn	joined	nanna joining date yaavudu ide?
+kn	joined	naanu borewell rig ge bandu eshtu tingalu aaytu?
+kn	wrong	ನನ್ನ ಕೆಲಸದ ದಿನಗಳು ತಪ್ಪಾಗಿ ತೋರಿಸ್ತಿದೆ
+kn	wrong	ನನ್ನ ಸಂಬಳದ ಲೆಕ್ಕ ಸರಿಯಾಗಿಲ್ಲ
+kn	wrong	ನಾನು ಬಂದಿದ್ದ ದಿನಾನೂ ಇಲ್ಲಿ ಆಬ್ಸೆಂಟ್ ಅಂತ ಇದೆ
+kn	wrong	ನನ್ನ ಅಡ್ವಾನ್ಸ್ ಅಮೌಂಟ್ ರಾಂಗ್ ಆಗಿ ಎಂಟ್ರಿ ಆಗಿದೆ
+kn	wrong	ನನ್ನ ಒಟ್ಟು ದಿನ ಕಮ್ಮಿ ತೋರಿಸ್ತಿದೆ ಯಾಕೆ?
+kn	wrong	ನನ್ನ ಪಗಾರ ಲೆಕ್ಕದಲ್ಲಿ ಏನೋ ಮಿಸ್ಟೇಕ್ ಆಗಿದೆ
+kn	wrong	nanna kelsada dinagalu tappu toristide
+kn	wrong	nanna salary lekka sariyagilla
+kn	wrong	naanu bandidda dinanu illi absent anta ide
+kn	wrong	nanna advance amount wrong aagi entry aagide
+kn	wrong	nanna total days kammi toristide yaake?
+kn	wrong	nanna pagaar calculation alli eno mistake aagide
+te	balance	నాకు ఇంకా ఎంత జీతం రావాలి
+te	balance	నా బ్యాలెన్స్ ఎంత ఉంది
+te	balance	నా లెక్క మొత్తం సెటిల్ అయిందా
+te	balance	ఇంకా నాకు రావాల్సిన డబ్బులు ఎన్ని
+te	balance	అడ్వాన్స్ తీసేసి నాకు ఇంకా ఎంత వస్తుంది
+te	balance	నా పాత బాకీ ఏమైనా ఉందా
+te	balance	naku inka entha salary ravali
+te	balance	na balance entha undi
+te	balance	na lekkalu anni settle ayyaya
+te	balance	inka naku entha dabbu ivvali
+te	balance	advance cut chesi naku inka entha ostadi
+te	balance	na pata baki motham clear ayinda
+te	salary	ఈ నెల నా జీతం ఎంత అయింది
+te	salary	పోయిన నెల నా జీతం ఎంత
+te	salary	నేను ఇప్పటివరకు ఎంత సంపాదించాను
+te	salary	ఈ నెల నాకు మొత్తం జీతం ఎంత వస్తుంది
+te	salary	లాస్ట్ మంత్ నా శాలరీ ఎంత పడింది
+te	salary	ఈ నెలలో నా పని డబ్బులు ఎన్ని అయ్యాయి
+te	salary	ee nela na salary entha aindi
+te	salary	poyina nela na jeetham entha
+te	salary	nenu ee nela entha sampadincha
+te	salary	last month naku motham entha salary vachindi
+te	salary	ee month na pani dabbulu enni ayyay
+te	salary	na ee nela salary chupinchu
+te	days	ఈ నెల నేను ఎన్ని రోజులు పని చేశాను
+te	days	పోయిన నెల నా పని రోజులు ఎన్ని
+te	days	ఇప్పటివరకు నాకు ఎన్ని డ్యూటీలు పడ్డాయి
+te	days	ఈ నెలలో నేను మొత్తం ఎన్ని రోజులు వెళ్ళాను
+te	days	లాస్ట్ మంత్ ఎన్ని రోజులు డ్యూటీ చేశాను
+te	days	ఈ నెల నా హాజరు ఎన్ని రోజులు ఉంది
+te	days	ee nela nenu enni rojulu pani chesa
+te	days	poyina nela enni days work chesa
+te	days	ippativaraku naku enni duties padday
+te	days	last month na pani rojulu enni
+te	days	ee month motham enni days present unna
+te	days	na ee nela attendance enni rojulu
+te	given	నేను ఎంత అడ్వాన్స్ తీసుకున్నాను
+te	given	ఈ నెల నాకు ఎంత డబ్బు ఇచ్చారు
+te	given	ఇప్పటివరకు నేను ఎన్ని పైసలు తీసుకున్నాను
+te	given	ఈ నెలలో నా అడ్వాన్స్ మొత్తం ఎంత
+te	given	నాకు ఖర్చులకు ఎంత ఇచ్చారు
+te	given	పోయిన నెల నేను ఎంత అడ్వాన్స్ తీసుకున్నా
+te	given	nenu entha advance teesukunna
+te	given	ee nela naku enni dabbulu icharu
+te	given	ippativaraku nenu entha money teesukunna
+te	given	ee month na advance motham entha
+te	given	karchulaku naku entha icharu ee nela
+te	given	poyina nela nenu entha advance teskunna
+te	leave	నేను ఈ నెల ఎన్ని రోజులు సెలవు పెట్టాను
+te	leave	నేను ఏ ఏ రోజుల్లో పనికి రాలేదు
+te	leave	పోయిన నెల నేను ఎన్ని లీవ్లు తీసుకున్నా
+te	leave	ఈ నెల నా ఆబ్సెంట్ రోజులు ఎన్ని
+te	leave	నేను రాలేని తేదీలు ఏవి
+te	leave	ఇప్పటివరకు నేను ఎన్ని రోజులు గైర్హాజరు అయ్యాను
+te	leave	ee nela nenu enni rojulu leave petta
+te	leave	nenu ye ye rojullo paniki raledu
+te	leave	poyina nela enni leaves teesukunna
+te	leave	ee month na absent days enni
+te	leave	nenu rani dates evi chupinchu
+te	leave	ippativaraku enni rojulu selavu teeskunna
+te	lastmoney	నాకు చివరిసారిగా డబ్బులు ఎప్పుడు ఇచ్చారు
+te	lastmoney	నేను లాస్ట్ టైం అడ్వాన్స్ ఎప్పుడు తీసుకున్నాను
+te	lastmoney	మొన్న నాకు ఎంత అడ్వాన్స్ ఇచ్చారు
+te	lastmoney	నాకు ఆఖరిసారి పైసలు ఎప్పుడు వచ్చాయి
+te	lastmoney	లాస్ట్ సారి నేను డబ్బులు ఏ తేదీన తీసుకున్నా
+te	lastmoney	చివరి అడ్వాన్స్ నాకు ఎప్పుడు పడింది
+te	lastmoney	naku last time dabbulu eppudu icharu
+te	lastmoney	nenu chivariga advance eppudu teesukunna
+te	lastmoney	naku akhari sari money eppudu vachindi
+te	lastmoney	last advance nenu ye date ki teskunna
+te	lastmoney	monna naku advance eppudu padindi
+te	lastmoney	chivara sari naku entha icharu eppudu
+te	unmarked	ఏ ఏ రోజులు ఇంకా మార్క్ చేయలేదు
+te	unmarked	నా అటెండెన్స్ ఏ రోజుల్లో మిస్ అయింది
+te	unmarked	ఇంకా పడని హాజరు రోజులు ఏవి
+te	unmarked	ఈ నెల ఏ తేదీల్లో నా పని ఎక్కలేదు
+te	unmarked	నా హాజరు ఇంకా వేయని రోజులు ఎన్ని
+te	unmarked	ఏ రోజు అటెండెన్స్ ఖాళీగా ఉంది
+te	unmarked	ye ye rojulu inka mark cheyaledu
+te	unmarked	na attendance ye days lo miss aindi
+te	unmarked	inka padani hajari rojulu evi
+te	unmarked	ee nela ye dates ki na pani raledu
+te	unmarked	na attendance veyani rojulu enni unnay
+te	unmarked	ye roju na attendance blank ga undi
+te	rate	నా ఒక రోజు కూలి ఎంత
+te	rate	నాకు రోజుకి ఎంత జీతం వస్తుంది
+te	rate	నా డెయిలీ రేటు ఎంత ఉంది
+te	rate	ఒక్క రోజు పనికి నాకు ఎంత ఇస్తారు
+te	rate	నా రోజువారీ బత్తా ఎంత
+te	rate	ప్రస్తుతం నా ఒక్క రోజు జీతం ఎంత
+te	rate	na oka roju kooli entha
+te	rate	naku rojuki entha salary vastadi
+te	rate	na daily rate entha undi
+te	rate	okka roju paniki naku entha istaru
+te	rate	na per day pay entha
+te	rate	ippudu na oka roju jeetham entha
+te	day	నిన్న నేను పని చేశానా
+te	day	ఈరోజు నా అటెండెన్స్ వేశారా
+te	day	ఈరోజు నేను డ్యూటీలో ఉన్నానా
+te	day	నిన్నటి నా హాజరు పడిందా లేదా
+te	day	ఈరోజు నా పని మార్క్ అయిందా
+te	day	నిన్న నేను పనికి వచ్చానా
+te	day	ninna nenu pani chesana
+te	day	ee roju na attendance vesara
+te	day	today nenu duty lo unnana
+te	day	ninnati na hajari padinda leda
+te	day	eeroju na pani mark ainda
+te	day	ninna nenu paniki vachana
+te	compare	పోయిన నెలతో పోలిస్తే ఈ నెల నా జీతం ఎలా ఉంది
+te	compare	లాస్ట్ మంత్ కంటే ఈ నెల ఎక్కువ రోజులు పని చేశానా
+te	compare	ఈ నెలకి పోయిన నెలకి నా అడ్వాన్స్ తేడా ఎంత
+te	compare	పోయిన నెల కంటే ఈ నెల నాకు ఎక్కువ డబ్బులు వచ్చాయా
+te	compare	గత నెలతో పోలిస్తే ఈ నెల నా లీవ్లు ఎక్కువా తక్కువా
+te	compare	పోయిన నెల కంటే ఈ నెల నా బ్యాలెన్స్ ఎంతుంది
+te	compare	poyina nelatho poliste ee nela na salary ela undi
+te	compare	last month kante ee nela ekkuva days pani chesana
+te	compare	ee nelaki last month ki na advance teda entha
+te	compare	poyina nela kante ee month naku ekkuva dabbu vachinda
+te	compare	last month tho chuste ee month na leaves ekkuva takkuva
+te	compare	poyina nela kante ee nela na pani rojulu ekkuva unnaya
+te	joined	నేను పనికి ఎప్పుడు జాయిన్ అయ్యాను
+te	joined	నేను మొదటిసారి పనిలో ఎప్పుడు చేరాను
+te	joined	నా జాయినింగ్ డేట్ ఏంటి
+te	joined	నేను ఈ రిగ్ మీద ఎప్పటి నుండి పని చేస్తున్నాను
+te	joined	నా మొదటి పని రోజు ఏ తేదీ
+te	joined	నేను చేరి ఎన్ని రోజులు అవుతోంది
+te	joined	nenu paniki eppudu join ayya
+te	joined	nenu modati sari work lo eppudu chera
+te	joined	na joining date enti
+te	joined	nenu ee rig meeda eppati nundi pani chestunna
+te	joined	na first working day ye date
+te	joined	nenu join ayyi enni rojulu aindi
+te	wrong	నా పని రోజులు తప్పుగా ఉన్నాయి
+te	wrong	నా జీతం లెక్క కరెక్ట్ గా లేదు
+te	wrong	నా అటెండెన్స్ తక్కువగా చూపిస్తోంది
+te	wrong	ఈ నెల నా జీతం తప్పుగా పడింది
+te	wrong	నేను చేసిన రోజుల కంటే తక్కువ ఉన్నాయి
+te	wrong	నా అడ్వాన్స్ లెక్కలో తేడా ఉంది
+te	wrong	na pani rojulu tappuga unnay
+te	wrong	na salary lekka correct ga ledu
+te	wrong	na attendance takkuva ga chupistondi
+te	wrong	ee nela na jeetham wrong ga padindi
+te	wrong	nenu chesina days kante takkuva unnay
+te	wrong	na advance calculation lo teda undi
+ml	balance	എനിക്ക് ഇനി എത്ര ശമ്പളം കിട്ടാനുണ്ട്
+ml	balance	എന്റെ ബാലൻസ് എത്രയാ
+ml	balance	എന്റെ കണക്കെല്ലാം തീർന്നോ
+ml	balance	ഇനി എനിക്ക് എത്ര രൂപ തരാനുണ്ട്
+ml	balance	ഈ മാസത്തെ ബാക്കി പൈസ എത്രയുണ്ട്
+ml	balance	ശമ്പളത്തിന്റെ ബാലൻസ് കാണിക്കാമോ
+ml	balance	enikku ini ethra balance kittanundu
+ml	balance	ente kanakku ellam clear aayo
+ml	balance	ini ethra salary kittum enikku
+ml	balance	ente baaki paisa ethraya
+ml	balance	ee masathe balance ethra undu
+ml	balance	ellam settle aayo enikku ini kittanundo
+ml	salary	ഈ മാസം എനിക്ക് എത്ര ശമ്പളം കിട്ടി
+ml	salary	കഴിഞ്ഞ മാസത്തെ എന്റെ കൂലി എത്രയാ
+ml	salary	ഈ മാസം ഞാൻ ആകെ എത്ര സമ്പാദിച്ചു
+ml	salary	എന്റെ ഈ മാസത്തെ സാലറി എത്രയായി
+ml	salary	കഴിഞ്ഞ മാസം എനിക്ക് എത്ര രൂപയായി
+ml	salary	ഇതുവരെ ഈ മാസം എന്റെ ശമ്പളം എത്രയായി
+ml	salary	ee masam ente salary ethraya
+ml	salary	kazhinja masam enikku ethra kooli aayi
+ml	salary	ee masam njan ethra sambadichu
+ml	salary	kazhinja masathe ente salary ethra
+ml	salary	ithuvare ee masam enikku ethra paisa aayi
+ml	salary	ente ee masathe shambalam ethra aayi
+ml	days	ഈ മാസം ഞാൻ എത്ര ദിവസം പണിക്ക് പോയി
+ml	days	കഴിഞ്ഞ മാസം ഞാൻ എത്ര ദിവസം പണിയെടുത്തു
+ml	days	ഈ മാസം എന്റെ ഹാജർ എത്ര ദിവസമായി
+ml	days	ഞാൻ ആകെ എത്ര ദിവസം ഡ്യൂട്ടി ചെയ്തു
+ml	days	കഴിഞ്ഞ മാസത്തെ എന്റെ പണി ദിവസങ്ങൾ എത്രയാ
+ml	days	ഈ മാസം ഇതുവരെ ഞാൻ എത്ര ദിവസം വന്നു
+ml	days	ee masam njan ethra divasam panikku poyi
+ml	days	kazhinja masam njan ethra divasam pani eduthu
+ml	days	ee masam ente attendance ethra day aayi
+ml	days	kazhinja masathe ente pani divasam ethra
+ml	days	ithuvare njan ethra divasam vannu
+ml	days	ee masam enikku ethra working days undu
+ml	given	ഞാൻ ഇതുവരെ എത്ര അഡ്വാൻസ് വാങ്ങി
+ml	given	ഈ മാസം എനിക്ക് എത്ര പൈസ തന്നു
+ml	given	ഞാൻ എത്ര രൂപ അഡ്വാൻസ് എടുത്തിട്ടുണ്ട്
+ml	given	ഈ മാസം എനിക്ക് ആകെ എത്ര കാശ് കിട്ടി
+ml	given	കഴിഞ്ഞ മാസം ഞാൻ എത്ര അഡ്വാൻസ് മേടിച്ചു
+ml	given	ഇതുവരെ എനിക്ക് എത്ര കാശ് തന്നിട്ടുണ്ട്
+ml	given	njan ethra advance medichu
+ml	given	ee masam enikku ethra paisa thannu
+ml	given	njan ithuvare ethra advance eduthittundu
+ml	given	kazhinja masam enikku ethra cash thannu
+ml	given	ee masam njan vaangiya advance ethra
+ml	given	enikku aake ethra roopa thannittundu
+ml	leave	ഈ മാസം ഞാൻ എത്ര ദിവസം ലീവ് എടുത്തു
+ml	leave	ഏതൊക്കെ ദിവസമാ ഞാൻ പണിക്ക് വരാതിരുന്നത്
+ml	leave	കഴിഞ്ഞ മാസം എനിക്ക് എത്ര ലീവ് ഉണ്ടായിരുന്നു
+ml	leave	ഞാൻ ആബ്സന്റ് ആയ ദിവസങ്ങൾ ഏതൊക്കെയാ
+ml	leave	ഈ മാസം എത്ര ദിവസം ഞാൻ മുടക്കി
+ml	leave	കഴിഞ്ഞ മാസം ഞാൻ ഏതൊക്കെ തീയതിയിൽ ലീവായിരുന്നു
+ml	leave	ee masam njan ethra leave eduthu
+ml	leave	njan ethokke divasam panikku varanjathu
+ml	leave	kazhinja masam enikku ethra divasam leave aayirunnu
+ml	leave	njan absent aaya dates ethokke aanu
+ml	leave	ee masam njan ethra divasam mudakki
+ml	leave	ethokke divasam aanu njan leave eduthathu
+ml	lastmoney	എനിക്ക് അവസാനമായി പൈസ കിട്ടിയത് എന്നാ
+ml	lastmoney	ഞാൻ അവസാനമായി അഡ്വാൻസ് വാങ്ങിയത് എന്നാ
+ml	lastmoney	ലാസ്റ്റ് ആയി എനിക്ക് കാശ് തന്ന തീയതി ഏതാ
+ml	lastmoney	എനിക്ക് ശമ്പളം അവസാനം കിട്ടിയത് എപ്പോഴാ
+ml	lastmoney	ഈ അടുത്ത് എന്നാ ഞാൻ അഡ്വാൻസ് എടുത്തത്
+ml	lastmoney	അവസാനത്തെ പൈസ എനിക്ക് എന്നാ കിട്ടിയത്
+ml	lastmoney	enikku last aayi paisa kittiyathu enna
+ml	lastmoney	njan avasanam advance vaangiyathu eppozha
+ml	lastmoney	last salary enikku enna kittiyathu
+ml	lastmoney	enikku avasanamayi cash thanna date etha
+ml	lastmoney	njan last advance edutha divasam etha
+ml	lastmoney	eppozha enikku last paisa thannathu
+ml	unmarked	എന്റെ ഏതൊക്കെ ദിവസങ്ങളാ മാർക്ക് ചെയ്യാത്തത്
+ml	unmarked	എന്റെ ഹാജർ ഏതൊക്കെ ദിവസമാ മിസ്സ് ആയത്
+ml	unmarked	പണിക്ക് പോയ ഏത് ദിവസമാ രേഖപ്പെടുത്താത്തത്
+ml	unmarked	എന്റെ അറ്റൻഡൻസ് ഇടാത്ത ദിവസങ്ങൾ ഏതാ
+ml	unmarked	മാർക്ക് ചെയ്യാൻ ബാക്കിയുള്ള എന്റെ ദിവസങ്ങൾ ഏതൊക്കെയാ
+ml	unmarked	ഏത് ദിവസത്തെ എന്റെ പണിയാ ചേർക്കാത്തത്
+ml	unmarked	ente ethokke divasam aanu mark cheyyathathu
+ml	unmarked	ente attendance evideyokke miss aayittundu
+ml	unmarked	mark aakatha ente working days ethokke
+ml	unmarked	ente hajer idatha divasangal etha
+ml	unmarked	ethokke dates il ente attendance missing aanu
+ml	unmarked	njan pani edutha ethu divasama cherkaathathu
+ml	rate	എനിക്ക് ഒരു ദിവസത്തെ കൂലി എത്രയാ
+ml	rate	എന്റെ ഒരു ദിവസത്തെ ശമ്പളം എത്ര രൂപയാ
+ml	rate	എനിക്ക് ദിവസം എത്ര വെച്ചാ തരുന്നത്
+ml	rate	എന്റെ ഡെയ്ലി റേറ്റ് എത്രയാ
+ml	rate	ഒരു ദിവസത്തെ എന്റെ പണിക്കൂലി എത്രയാ
+ml	rate	ഇപ്പോൾ എനിക്ക് ദിവസം എത്ര കിട്ടും
+ml	rate	enikku oru divasathe kooli ethraya
+ml	rate	ente daily rate ethra roopa aanu
+ml	rate	enikku divasam ethra vecha tharunnathu
+ml	rate	oru divasathe ente salary ethra
+ml	rate	ente one day wage ethraya ippo
+ml	rate	divasakkooli enikku ethra kittum
+ml	day	ഇന്നലെ ഞാൻ പണിക്ക് പോയിരുന്നോ
+ml	day	ഇന്നത്തെ എന്റെ ഹാജർ മാർക്ക് ചെയ്തോ
+ml	day	ഇന്ന് ഞാൻ ഡ്യൂട്ടിക്ക് ഉണ്ടായിരുന്നോ
+ml	day	ഇന്നലത്തെ എന്റെ അറ്റൻഡൻസ് ഇട്ടിട്ടുണ്ടോ
+ml	day	ഇന്നത്തെ എന്റെ പണി ഇതിൽ ചേർത്തോ
+ml	day	ഇന്ന് ഞാൻ പണിയെടുത്തോ എന്ന് നോക്കാമോ
+ml	day	innale njan panikku poyirunno
+ml	day	innathe ente attendance mark cheytho
+ml	day	innu njan pani edutho
+ml	day	innalathe ente hajer ittittundo
+ml	day	innathe ente duty ithil chertho
+ml	day	innale njan work cheytho ennu nokkamo
+ml	compare	കഴിഞ്ഞ മാസവും ഈ മാസവും തമ്മിൽ എത്ര വ്യത്യാസമുണ്ട്
+ml	compare	കഴിഞ്ഞ മാസത്തേക്കാൾ ഈ മാസം എനിക്ക് പണി കൂടുതലാണോ
+ml	compare	ഈ മാസവും കഴിഞ്ഞ മാസവും എന്റെ ശമ്പളം എത്ര വ്യത്യാസമുണ്ട്
+ml	compare	കഴിഞ്ഞ മാസമാണോ ഈ മാസമാണോ എനിക്ക് കൂടുതൽ കിട്ടിയത്
+ml	compare	ഈ മാസവും കഴിഞ്ഞ മാസവും എന്റെ ദിവസങ്ങൾ എങ്ങനെ ഉണ്ട്
+ml	compare	കഴിഞ്ഞ മാസത്തെ അപേക്ഷിച്ച് ഈ മാസം എനിക്ക് അഡ്വാൻസ് കൂടുതലാണോ
+ml	compare	ee masavum kazhinja masavum thammil ethra vyathyasam undu
+ml	compare	kazhinja masathekkal ee masam enikku kooli kooduthal aano
+ml	compare	ee masathe salary yum kazhinja masathe salary yum compare cheyyamo
+ml	compare	kazhinja masam aano ee masam aano njan kooduthal pani eduthathu
+ml	compare	ee masavum last month um ente kanakku engane undu
+ml	compare	kazhinja masam pole thanne aano ee masavum enikku kittiyathu
+ml	joined	ഞാൻ എന്നാ ഇവിടെ പണിക്ക് കയറിയത്
+ml	joined	എന്റെ ജോയിനിങ് തീയതി ഏതാ
+ml	joined	ഞാൻ ആദ്യമായി പണി തുടങ്ങിയത് എപ്പോഴാ
+ml	joined	ഈ വണ്ടിയിൽ ഞാൻ പണിക്ക് വന്നിട്ട് എത്ര നാളായി
+ml	joined	എന്നുമുതലാണ് ഞാൻ ഇവിടെ പണിയെടുക്കുന്നത്
+ml	joined	എന്റെ ആദ്യത്തെ പണി ദിവസം എന്നായിരുന്നു
+ml	joined	njan enna ivide panikku kayariyathu
+ml	joined	ente joining date etha
+ml	joined	njan aadyamayi pani thudangiyathu eppozha
+ml	joined	ennu muthal aanu njan ee rig il pani edukkunnathu
+ml	joined	njan join cheytha divasam etha
+ml	joined	ivide pani thudangiyittu ethra naal aayi
+ml	wrong	എന്റെ പണി ദിവസങ്ങൾ ഇതിൽ തെറ്റാണല്ലോ
+ml	wrong	എന്റെ ശമ്പളം കണക്കുകൂട്ടിയത് ശരിയല്ല
+ml	wrong	ഞാൻ പോയ ദിവസങ്ങളെല്ലാം ഇതിൽ കാണിക്കുന്നില്ല
+ml	wrong	എന്റെ കൂലി കുറഞ്ഞു പോയി ഇത് തെറ്റാ
+ml	wrong	എന്റെ അഡ്വാൻസ് തുക ഇതിൽ തെറ്റായിട്ടാ കിടക്കുന്നത്
+ml	wrong	ഈ കണക്കിൽ എന്റെ ദിവസങ്ങൾ കുറവാണല്ലോ
+ml	wrong	ente pani divasangal ithil thettaanallo
+ml	wrong	ente salary kanakku shariyalla
+ml	wrong	njan pani edutha days ithil kuravanallo
+ml	wrong	ente kooli thetti kidakkunnu
+ml	wrong	ente attendance ithil thettayitta kanikkunnathu
+ml	wrong	salary amount correct alla ente kanakkil
+hi	balance	मेरा कितना बाकी है
+hi	balance	अब तक का बाकि पैसा बताओ
+hi	balance	सब चुकता होगया क्या मेरा
+hi	balance	मुजे अभी कितना मिलेगा और
+hi	balance	mera kitna baki bacha h
+hi	balance	hisab clear hua kya mera
+hi	balance	abhi aur kitna milna mujhe
+hi	balance	meri baki selry kitni h
+hi	salary	इस महीने की सैलरी कितनी बनी
+hi	salary	पिचले महीने मे कितना कमाया मैने
+hi	salary	मेरी पगार बता दो इस बार
+hi	salary	अब तक कितना पैसा बना मेरा
+hi	salary	is mahine kitna bana mera
+hi	salary	pichle month ki salry kitni meri
+hi	salary	abhi tak ki kamai kitni hui
+hi	salary	meri tankha kitni bani h
+hi	days	कितने दिन काम किया मैने
+hi	days	पिचले महिने की हाजरी कितनी मेरी
+hi	days	मेरी ड्यूटी कितने दिन लगी
+hi	days	टोटल दिन बताओ मेरे इस महिने
+hi	days	is mahine kitne din kam kiya
+hi	days	pichhle mahine meri hazri kitni
+hi	days	total kitne dn duty ki maine
+hi	days	mere kaam k din batao
+hi	given	मैने कितना एडवांस लिया है
+hi	given	इस महीने कितना पैसा मिला मुजे
+hi	given	मेरा खर्चा कितना चढ़ा है
+hi	given	कितने पैसे उठाए मैने अभी तक
+hi	given	maine kitna advans liya h
+hi	given	is mahine mujhe kya mila
+hi	given	ab tak kitna kharcha liya maine
+hi	given	mere naam pe kitna paisa chada
+hi	leave	मेरी कितनी छुट्टी हुई इस महीने
+hi	leave	किस दिन काम पे नही था मै
+hi	leave	नागा कितना हुआ मेरा बताओ
+hi	leave	मै कौनसे दिन छुटी पे था
+hi	leave	kitni chhutti li maine is mahine
+hi	leave	kis kis din absent tha mai
+hi	leave	mere naga wale din batao
+hi	leave	konse din leave pe tha mai
+hi	lastmoney	आखिरी बार पैसा कब मिला मुजे
+hi	lastmoney	मैने लास्ट एडवांस कब लिया था
+hi	lastmoney	पिछली बार खर्चा कब उठाया मैने
+hi	lastmoney	लास्ट पेमेंट की तारीख क्या मेरी
+hi	lastmoney	last bar paise kab mile mujhe
+hi	lastmoney	maine aakhri advans kab liya
+hi	lastmoney	pichli baar kharcha kab liya tha
+hi	lastmoney	last payment kab aaya mera
+hi	unmarked	कौनसा दिन नही लगा मेरा
+hi	unmarked	मेरी किस दिन की हाजरी छूटी
+hi	unmarked	अटेंडेंस कहा खाली है मेरी
+hi	unmarked	किस तारीख की हाजरी बाकी मेरी
+hi	unmarked	meri konsi hajri nahi lagi h
+hi	unmarked	kis din ka kaam chhoota mera
+hi	unmarked	attendance missing h kya meri
+hi	unmarked	konse din mark nahi hue mere
+hi	rate	मेरी एक दिन की दिहाड़ी कितनी
+hi	rate	रोज का क्या रेट मिलता मुजे
+hi	rate	मेरा पर डे कितना पैसा बनता
+hi	rate	एक दिन के कितने मिलते मुजे
+hi	rate	meri ek din ki dihadi kitni
+hi	rate	roj ka rate kya h mera
+hi	rate	par day kitna milta h mujhe
+hi	rate	ek din ka hisab kya mera
+hi	day	आज की हाजरी लगी क्या मेरी
+hi	day	कल मैने काम किया था क्या
+hi	day	आज की ड्यूटी चढ़ी क्या मेरी
+hi	day	कल का चढ़ा क्या मेरा
+hi	day	aaj ki meri hazri lagi kya
+hi	day	kal mai kaam pe tha kya
+hi	day	today attendance mark hui meri
+hi	day	kal ki duty chadi kya meri
+hi	compare	इस और पिचले महिने मे फर्क
+hi	compare	पिछले महीने से ज्यादा बना क्या
+hi	compare	पिचला और ये महिना मिला के दिखाओ
+hi	compare	इस बार काम कम हुआ क्या पिचले से
+hi	compare	is mahine aur pichle me fark kya
+hi	compare	pichle month se jyada kamaya kya
+hi	compare	is bar vs pichle bar hisab mera
+hi	compare	pichle mahine se kam din h kya
+hi	joined	कब से लगा हु काम पे मै
+hi	joined	मेरी जॉइनिंग कब की है
+hi	joined	काम किस तारीख को चालू किया मैने
+hi	joined	पहला दिन कब था मेरा
+hi	joined	mai kab join kiya tha
+hi	joined	meri joining date kya h
+hi	joined	kab se kaam shuru kiya maine
+hi	joined	pahla din konsa tha mera
+hi	wrong	मेरे दिन गलत लिखे है
+hi	wrong	सैलरी सही नही बनी मेरी
+hi	wrong	मेरा हिसाब गड़बड़ लग रा है
+hi	wrong	पूरे दिन नही दिख रहे मेरे
+hi	wrong	mere din galat chadhe h
+hi	wrong	meri salary sahi nahi h
+hi	wrong	hisab me galti h mere
+hi	wrong	kam din dikha rha h mera
+kn	balance	ನನ್ ಬಾಕಿ ಇನ್ನ ಎಷ್ಟೈತೆ
+kn	balance	ಸ್ಯಾಲರಿ ಎಷ್ಟು ಸಿಗ್ಬೇಕು ನಂಗೆ
+kn	balance	ಎಲ್ಲ ಲೆಕ್ಕ ಚುಕ್ತಾ ಆಯ್ತಾ ನಂದು
+kn	balance	ಕೈಗೆ ಬರೋದು ಎಷ್ಟು ಉಳ್ದಿದೆ
+kn	balance	nan balance estu barbeku
+kn	balance	inna est duddu baki ide nange
+kn	balance	ella settle aita nandu
+kn	balance	pagara baki est aite
+kn	salary	ಈ ತಿಂಗ್ಳು ಸ್ಯಾಲರಿ ಎಷ್ಟಾಯ್ತು
+kn	salary	ಹೋದ್ ತಿಂಗಳ ಪಗಾರ್ ಎಷ್ಟು ನಂದು
+kn	salary	ಈ ತಿಂಗಳು ನನ್ ಸಂಪಾದನೆ ಎಷ್ಟು
+kn	salary	ಒಟ್ಟು ಎಷ್ಟು ದುಡ್ದಿದೀನಿ ಈ ತಿಂಗ್ಳಲ್ಲಿ
+kn	salary	e tinglu nan salary est aitu
+kn	salary	hod tinglu pagara estu bandide
+kn	salary	nan total salary estu e month
+kn	salary	last month estu dudde nanu
+kn	days	ಈ ತಿಂಗ್ಳು ಎಷ್ಟ್ ದಿನ ಕೆಲ್ಸ ಮಾಡ್ದೆ
+kn	days	ಹೋದ್ ತಿಂಗಳು ನನ್ ಡ್ಯೂಟಿ ಎಷ್ಟು ದಿನ
+kn	days	ಎಷ್ಟು ದಿನ ಹಾಜರ್ ಇದ್ದೆ ಈ ತಿಂಗ್ಳು
+kn	days	ಹೋದ್ ತಿಂಗಳ ಕೆಲ್ಸದ ದಿನ ಎಷ್ಟ್
+kn	days	e month estu dina kelsa madide
+kn	days	hod tinglu nan days estu
+kn	days	estu dina duty aitu e tinglu
+kn	days	last month est dina bandidde kelsake
+kn	given	ಅಡ್ವಾನ್ಸ್ ಎಷ್ಟು ತಗೊಂಡೆ ನಾನು
+kn	given	ಈ ತಿಂಗ್ಳು ಎಷ್ಟು ದುಡ್ಡು ಕೊಟ್ಟಿದ್ದೀರಿ ನಂಗೆ
+kn	given	ನನ್ ಕೈಗೆ ಇಲ್ಲಿವರ್ಗು ಎಷ್ಟ್ ಬಂತು
+kn	given	ಅಡ್ವಾನ್ಸ್ ಮತ್ತೆ ಖರ್ಚಿಗೆ ಎಷ್ಟ್ ತಗೊಂಡಿದೀನಿ
+kn	given	advance estu tagondidini
+kn	given	e tinglu nanige est duddu kottidira
+kn	given	est money bandide nange e month
+kn	given	nan advanc estu aitu total
+kn	leave	ಎಷ್ಟ್ ದಿನ ರಜಾ ಹಾಕಿದೀನಿ ನಾನು
+kn	leave	ಯಾವ್ ಯಾವ್ ದಿನ ಗೈರು ಆಗಿದ್ದೆ
+kn	leave	ಈ ತಿಂಗ್ಳು ನನ್ ಲೀವ್ ಎಷ್ಟು ದಿನ
+kn	leave	ನಾನು ಯಾವಾಗ ಕೆಲ್ಸಕ್ಕೆ ಬಂದಿರಲಿಲ್ಲ
+kn	leave	estu dina leave hakde nanu
+kn	leave	yav yav dina absent agidde
+kn	leave	e month nan raje est dina
+kn	leave	kelsakke bandilla yav date ge nanu
+kn	lastmoney	ಕೊನೆ ಸಲ ದುಡ್ಡು ತಗೊಂಡಿದ್ದು ಯಾವಾಗ
+kn	lastmoney	ಲಾಸ್ಟ್ ಅಡ್ವಾನ್ಸ್ ಯಾವ್ ತಾರೀಖ್ ತಗೊಂಡೆ
+kn	lastmoney	ಮೊನ್ನೆ ದುಡ್ಡು ಕೊಟ್ಟಿದ್ದು ಯಾವತ್ತು ನಂಗೆ
+kn	lastmoney	ಕಡೆ ಬಾರಿ ಕೈಗೆ ಕಾಸು ಬಂದಿದ್ದು ಯಾವಾಗ
+kn	lastmoney	last time duddu yavaga tagonde
+kn	lastmoney	kone sala advance bandiddu yavag
+kn	lastmoney	last money kottiddu yav date nange
+kn	lastmoney	yavaga tagonde nanu last advanc
+kn	unmarked	ಯಾವ್ ದಿನದ ಹಾಜರಿ ಹಾಕಿಲ್ಲ ನಂದು
+kn	unmarked	ನನ್ ಅಟೆಂಡೆನ್ಸ್ ಮಿಸ್ ಆಗಿರೋ ದಿನ ಯಾವ್ದು
+kn	unmarked	ಎಷ್ಟೋ ದಿನ ಇನ್ನ ಮಾರ್ಕ್ ಮಾಡಿಲ್ಲ ಅಲ್ವಾ ನಂದು
+kn	unmarked	ಯಾವ್ ಯಾವ್ ಡೇಟ್ ಗೆ ಕೆಲ್ಸ ಬರ್ದಿಲ್ಲ ನಂದು
+kn	unmarked	yav dina nan attendance mark madilla
+kn	unmarked	nan hajari miss agiro days yavdu
+kn	unmarked	yav date kelsa entry agilla nandu
+kn	unmarked	unmarked days yavdu ide nandu
+kn	rate	ನಂಗೆ ಒಂದು ದಿನದ ಕೂಲಿ ಎಷ್ಟು
+kn	rate	ಡೈಲಿ ರೇಟ್ ಎಷ್ಟೈತೆ ನಂದು
+kn	rate	ಒಂದ್ ದಿನ ಡ್ಯೂಟಿಗೆ ಎಷ್ಟ್ ಕೊಡ್ತೀರಿ ನಂಗೆ
+kn	rate	ನನ್ ದಿನದ ಪಗಾರ್ ಎಷ್ಟು ಬೀಳುತ್ತೆ
+kn	rate	ondu dina kuli estu nange
+kn	rate	nan daily rate estu ide
+kn	rate	one day salary estu sigutte nange
+kn	rate	dina pagara estu nandu
+kn	day	ಇವತ್ತು ನನ್ ಹಾಜರಿ ಬಿದ್ದಿದ್ಯಾ
+kn	day	ನೆನ್ನೆ ಕೆಲ್ಸ ಮಾಡ್ದೆ ಅಲ್ವಾ ನಾನು
+kn	day	ಇವತ್ತಿನ ಡ್ಯೂಟಿ ಮಾರ್ಕ್ ಆಯ್ತಾ ನಂದು
+kn	day	ನೆನ್ನೆದು ಅಟೆಂಡೆನ್ಸ್ ಹಾಕಿದ್ದೀರಾ ಇಲ್ವಾ ನಂದು
+kn	day	nenne kelsa madidna nanu
+kn	day	ivattu nan attendance mark aita
+kn	day	today duty hakidira nandu
+kn	day	nenne kelsa mark agidya nandu
+kn	compare	ಹೋದ್ ತಿಂಗ್ಳಿಗಿಂತ ಈ ತಿಂಗ್ಳು ಹೆಂಗೈತೆ ನಂದು
+kn	compare	ಲಾಸ್ಟ್ ಮಂತ್ ಗೂ ಈ ಮಂತ್ ಗೂ ಎಷ್ಟು ವ್ಯತ್ಯಾಸ ನಂದು
+kn	compare	ಹೋದ್ ತಿಂಗಳು ಜಾಸ್ತಿನಾ ಈ ತಿಂಗಳು ಜಾಸ್ತಿನಾ ನಂಗೆ
+kn	compare	ಎರಡು ತಿಂಗಳ ನನ್ ಲೆಕ್ಕ ಹೋಲ್ಸಿ ತೋರ್ಸು
+kn	compare	hod tinglu gu e tinglu gu estu difference nandu
+kn	compare	last month vs this month nan salary
+kn	compare	hod tingliginta e month nan kelsa jastina
+kn	compare	e tinglu last month compare madu nandu
+kn	joined	ನಾನ್ ಕೆಲ್ಸಕ್ಕೆ ಸೇರಿದ್ದು ಯಾವಾಗ
+kn	joined	ಫಸ್ಟ್ ಡ್ಯೂಟಿ ಶುರು ಮಾಡಿದ್ ದಿನ ಯಾವ್ದು ನಂದು
+kn	joined	ಈ ಗಾಡಿಲಿ ಜಾಯಿನ್ ಆದ್ ತಾರೀಖ್ ಯಾವ್ದು
+kn	joined	ನಾನು ಕೆಲ್ಸಕ್ಕೆ ಬಂದಿದ್ದು ಎಷ್ಟನೇ ತಾರೀಖು
+kn	joined	nan kelsakke seriddu yavaga
+kn	joined	join ad date yavdu nandu
+kn	joined	yavagininda kelsa madta idini
+kn	joined	nan first day yavaga start aitu
+kn	wrong	ನನ್ ದಿನದ ಲೆಕ್ಕ ತಪ್ಪೈತೆ ನೋಡು
+kn	wrong	ಸ್ಯಾಲರಿ ಸರಿಯಾಗಿಲ್ಲ ಕಡಿಮೆ ತೋರ್ಸ್ತಿದೆ ನಂದು
+kn	wrong	ನಾನ್ ಮಾಡಿದ್ ದಿನ ಇನ್ನೂ ಜಾಸ್ತಿ ಇತ್ತು
+kn	wrong	ಪಗಾರದಲ್ಲಿ ಮೋಸ ಆಗಿದೆ ನನ್ ಲೆಕ್ಕ ಸರಿ ಇಲ್ಲ
+kn	wrong	nan days wrong ide nodi
+kn	wrong	salary saryagilla kammi bandide nange
+kn	wrong	nan kelsa madid dina tappu ide
+kn	wrong	lekka correct illa nan pagara
+te	balance	నాకు ఇంకా ఎంత రావాల
+te	balance	నా బాకీ ఎంతుంది ఇంక
+te	balance	అంతా సెటిల్ అయిందా లేదా
+te	balance	జీతం ఇంకెంత బ్యాలెన్స్ ఉంది
+te	balance	naku inka entha ravalii
+te	balance	na blance enta undi
+te	balance	antha settle ayndaa inka undaa
+te	balance	inka enta ravali nakku
+te	salary	ఈ నెల నా జీతం ఎంతైంది
+te	salary	కిందటి నెల సంపాదన ఎంత
+te	salary	నా సాలరీ ఎంత పడింది ఈ మంత్
+te	salary	పోయిన నెల ఎంత వచ్చింది నాకు
+te	salary	e nela na salry entha aindi
+te	salary	last mnth na pay entha
+te	salary	ee month nen entha sampadinchina
+te	salary	poyna nela salary entha vachindi
+te	days	ఈ నెల ఎన్ని రోజులు పని చేసినా
+te	days	కిందటి నెల నా డ్యూటీ ఎన్నీ రోజులు
+te	days	పోయిన నెల మొత్తం ఎన్ని దినాలు చేసిన
+te	days	ఈ మంత్ నా పని రోజులెన్ని
+te	days	ee nela enni rojulu work chesa
+te	days	last month enni days chesna
+te	days	poyina nela na duty days enni
+te	days	ee mnth enni dinalu pani chesaa
+te	given	ఈ నెల ఎంత అడ్వాన్స్ తీస్కున్నా
+te	given	నాకు ఇప్పటివరకు ఎంత డబ్బులిచ్చారు
+te	given	నేను తీసుకున్న అడ్వాన్సు ఎంత
+te	given	ఈ మంత్ నా చేతికి ఎంత వచ్చింది
+te	given	e month entha advnce tiskunna
+te	given	naku ee nela entha dabbulu icharu
+te	given	nen teeskunna advance enta
+te	given	ee nela nak entha icharu chetiki
+te	leave	ఎన్ని రోజులు లీవ్ పెట్టినా
+te	leave	ఏ ఏ రోజుల్లో రాలేదు నేను
+te	leave	నా సెలవులు ఎన్ని ఈ నెల
+te	leave	ఏ తారీకుల్లో పనికి పోలే
+te	leave	enni rojulu leave teskunna
+te	leave	e e rojulo raledu nen
+te	leave	na absent days enni ee nela
+te	leave	ae date la paniki poledu
+te	lastmoney	లాస్ట్ టైం డబ్బులు ఎప్పుడు తీసుకున్నా
+te	lastmoney	చివరిసారి అడ్వాన్స్ ఎప్పుడు ఇచ్చిర్రు
+te	lastmoney	మొన్న అడ్వాన్స్ ఏ తారీకున తీస్కున్నా
+te	lastmoney	నాకు లాస్ట్ జీతం ఎప్పుడు పడింది
+te	lastmoney	last tym dabbul eppudu icharu
+te	lastmoney	chivari sari advnce epudu tiskunna
+te	lastmoney	last paisal epdu teeskuna
+te	lastmoney	monna advance e date ku padindi
+te	unmarked	ఏ రోజులు మార్క్ చెయ్యలే ఇంకా
+te	unmarked	నా అటెండెన్స్ ఎక్కడ మిస్ అయింది
+te	unmarked	ఏ తారీకుల పని వెయ్యలేదు
+te	unmarked	పడిన రోజుల్లో ఏవి పడలేదు
+te	unmarked	e days mark cheyale inka
+te	unmarked	na attendence ekkada missing undi
+te	unmarked	ae rojulu entry veyaledu
+te	unmarked	na hazari e roju padale
+te	rate	నాకు ఒక రోజు కూలీ ఎంత
+te	rate	రోజుకి ఎంత రేటు నాది
+te	rate	నా డైలీ జీతం ఎంత పడుతుంది
+te	rate	ఒక్క దినం పని చేస్తే ఎంత ఇస్తారు
+te	rate	naku oka roju kooli entha
+te	rate	day rate enta undi nadi
+te	rate	okka dinaniki entha istaru naku
+te	rate	na daily pay entha padtadi
+te	day	ఈరోజు నా అటెండెన్స్ పడిందా
+te	day	ఇయ్యాల నా పని మార్క్ అయ్యిందా
+te	day	నిన్నటి డ్యూటీ పడిందా లేదా
+te	day	ninna nen paniki vachana
+te	day	eroju na attendence mark aynda
+te	day	iyala work chesnaa leda
+te	day	ninnati duty padinda app lo
+te	compare	ఈ నెల పోయిన నెల కంటే ఎక్కువా
+te	compare	కిందటి నెలకి ఈ నెలకి తేడా ఎంత
+te	compare	లాస్ట్ మంత్ కన్నా తక్కువ పని చేసానా
+te	compare	ఈ రెండు నెలల్లో ఏది ఎక్కువ వచ్చింది
+te	compare	ee nela last mnth kante ekkuva
+te	compare	poyina nela ee nela teda entha
+te	compare	last mnth vs this mnth na salry entha
+te	compare	rendu nelallo eppudu ekkuva vachindi
+te	joined	నేను పనికి ఎప్పుడు జాయిన్ అయినా
+te	joined	నా పని ఏ తారీకున మొదలైంది
+te	joined	ఎప్పటి నుండి రిగ్ మీద ఉన్నాను
+te	joined	నేను స్టార్ట్ చేసిన డేట్ ఎంత
+te	joined	nen eppudu join ayna
+te	joined	na pani e date ku start aindi
+te	joined	epudu vachina nen rig meedaki
+te	joined	na joining date entha undi
+te	wrong	నా రోజులు ఎందుకు తప్పు పడ్డాయి
+te	wrong	జీతం లెక్క సరిగా లేదు ఏంది
+te	wrong	అడ్వాన్స్ ఎక్కువ చూపిస్తుంది ఎందుకు
+te	wrong	నా డబ్బులు తక్కువ వేశారు కదా
+te	wrong	na days enduku tappu padayyi
+te	wrong	salry enduku takkuva undi
+te	wrong	nen chesina rojulu takkuva unnayi endi
+te	wrong	na lekka sariga ledu enduku
+ml	balance	എനിക്ക് ഇനി എത്ര ബാക്കി കിട്ടാനൊണ്ട്
+ml	balance	എന്റെ കണക്ക് എല്ലാം തീർന്നോ
+ml	balance	ബാകി ശമ്പളം എത്ര
+ml	balance	എനിക്ക് കിട്ടാനുള്ള പൈസ എത്രയാ
+ml	balance	enik ini ethra balnce kittan und
+ml	balance	ente kanak ellam clear aayo
+ml	balance	baki paisa ethra und kittan
+ml	balance	salary ellam theerno atho baki undo
+ml	salary	ഈ മാസം എന്റെ ശമ്പളം എത്രയായി
+ml	salary	കഴിഞ്ഞ മാസത്തെ കൂലി എത്ര കിട്ടി
+ml	salary	എനിക്ക് ഈ മാസത്തിൽ എത്ര ആയി
+ml	salary	കഴിഞ്ഞ മാസം എത്ര രൂപ ഞാൻ ഉണ്ടാക്കി
+ml	salary	ee masam ente salary ethra aayi
+ml	salary	kazhinja masathe kooli ethra
+ml	salary	ee month enik ethra kittum
+ml	salary	last month salary total ethra aayirunu
+ml	days	ഈ മാസം ഞാൻ എത്ര ദിവസം പണി ചെയ്തു
+ml	days	കഴിഞ്ഞ മാസം എത്ര ഡ്യൂട്ടി ഉണ്ടായിരുനു
+ml	days	എന്റെ ഈ മാസത്തെ പണി ദിവസം എത്രയാ
+ml	days	കഴിഞ്ഞ മാസം ആകെ എത്ര ദിവസം പോയി
+ml	days	ee masam njan ethra divsam pani cheythu
+ml	days	last month ethra days work cheythu
+ml	days	ente ee masathe duty ethraya
+ml	days	kazhinja masam aake ethra divasam poyi
+ml	given	ഞാൻ എത്ര അഡ്വാൻസ് എടുത്തു
+ml	given	ഇതുവരെ ഞാൻ വാങ്ങിയ കാശ് എത്രയാ
+ml	given	ഈ മാസത്തെ അഡ്വാൻസ് എത്രയായി
+ml	given	njan ethra advance eduthu
+ml	given	ee masam enik ethra paisa thannu
+ml	given	ithuvare vangiya cash ethra
+ml	given	ee month advnce total ethraya
+ml	leave	ഈ മാസം ഞാൻ എത്ര ലീവ് എടുത്തു
+ml	leave	ഏതൊക്കെ ദിവസം ഞാൻ പണിക് വന്നില്ല
+ml	leave	എന്റെ ആബ്സെന്റ് ദിവസങ്ങൾ ഏതാ
+ml	leave	കഴിഞ്ഞ മാസം എത്ര ദിവസം മുടങ്ങി
+ml	leave	ethokke divasam njan panik vannilla
+ml	leave	ente absent days ethokkeya
+ml	leave	kazhinja masam ethra divsm leav aayirunu
+ml	lastmoney	അവസാനമായി ഞാൻ എന്നാ പൈസ വാങ്ങിയത്
+ml	lastmoney	കഴിഞ്ഞ തവണ അഡ്വാൻസ് എടുത്തത് എന്നാ
+ml	lastmoney	എനിക്ക് ലാസ്റ്റ് കാശ് കിട്ടിയ ദിവസം ഏതാ
+ml	lastmoney	ഞാൻ എന്നാ അവസാനം പൈസ എടുത്തേ
+ml	lastmoney	last enik paisa kittiyath enna
+ml	lastmoney	avasanam njan advance eduthath epozha
+ml	lastmoney	kash vangiya last date etha
+ml	lastmoney	last tym money thannath enna
+ml	unmarked	ഏതൊക്കെ ദിവസത്തെ ഹാജർ മാർക്ക് ചെയ്തിട്ടില്ല
+ml	unmarked	എന്റെ അറ്റൻഡൻസ് കാണാത്ത ദിവസങ്ങൾ ഏതാ
+ml	unmarked	ഇനി എഴുതാൻ ബാക്കിയുള്ള ദിവസം ഏതൊക്കെയാ
+ml	unmarked	ഏതു ദിവസത്തെ പണി ആപ്പിൽ ഇട്ടിട്ടില്ല
+ml	unmarked	ethokke divasam mark cheythitilla
+ml	unmarked	ente attendance missing aaya days etha
+ml	unmarked	hazhar idatha divasam ethokkeya
+ml	unmarked	ethu day duty appil kayatittilla
+ml	rate	എന്റെ ഒരു ദിവസത്തെ കൂലി എത്രയാ
+ml	rate	ഒരു ഡ്യൂട്ടിക്ക് എനിക്ക് എത്ര കിട്ടും
+ml	rate	എന്റെ ദിവസക്കൂലി ഇപ്പോ എത്ര വെച്ചാ
+ml	rate	ഒരു ദിവസത്തെ ശമ്പളം എത്ര
+ml	rate	ente oru divasathe kooli ethraya
+ml	rate	one day rate ethra enik
+ml	rate	divasakooli ippo ethra vecha kittune
+ml	rate	oru dutyk enik ethra salary
+ml	day	ഇന്നലെ ഞാൻ പണിക് പോയോ
+ml	day	ഇന്നത്തെ എന്റെ അറ്റൻഡൻസ് മാർക്ക് ചെയ്തോ
+ml	day	ഇന്ന് എനിക്ക് ഡ്യൂട്ടി ഇട്ടിട്ടുണ്ടോ
+ml	day	ഇന്നലെ എന്റെ ഹാജർ ഉണ്ടോ
+ml	day	innale njan panik poyittundo
+ml	day	innu enik duty ittitundo
+ml	day	innale ente hazhar undo appil
+ml	compare	കഴിഞ്ഞ മാസത്തെക്കാൾ ഈ മാസം എങ്ങനെയുണ്ട്
+ml	compare	ഈ മാസവും കഴിഞ്ഞ മാസവും തമ്മിൽ എത്ര വ്യത്യാസം ഉണ്ട്
+ml	compare	കഴിഞ്ഞ മാസത്തേക്കാൾ കുറവാണോ ഈ മാസം
+ml	compare	കഴിഞ്ഞ മാസത്തെക്കാളും ഈ മാസം കൂടുതലാണോ
+ml	compare	last month vachu nokumbol ee masam engane
+ml	compare	ee masavum kazhinja masavum thammil diff ethra
+ml	compare	kazhinja masathekal kooduthal aano ee month
+ml	compare	last month vs ee masam salary ethra vyathyasam
+ml	joined	ഞാൻ എന്നാ പണിക് ചേർന്നത്
+ml	joined	എന്റെ ജോയിനിംഗ് ഡേറ്റ് എന്നാ
+ml	joined	ആദ്യമായി ഞാൻ വണ്ടിയിൽ കേറിയത് എന്നാ
+ml	joined	ഞാൻ പണി തുടങ്ങിയ ദിവസം ഏതാ
+ml	joined	njan enna panik chernnath
+ml	joined	aadyam njan work thudangiyath epozha
+ml	joined	eppozha njan riggil vannath
+ml	wrong	എന്റെ പണി ദിവസം തെറ്റാണല്ലോ
+ml	wrong	ശമ്പള കണക് ശരിയല്ല
+ml	wrong	എന്റെ ദിവസം കുറവാണല്ലോ കാണിക്കുന്നത്
+ml	wrong	എന്റെ ശമ്പളം കറക്റ്റ് അല്ല
+ml	wrong	ente work days thetta kanikunne
+ml	wrong	salary kanak shariyalla
+ml	wrong	days koravannallo enik kittiyath
+ml	wrong	ee salary correct allallo
+hi	balance	ज़रा बताइए मेरा अभी कितना पैसा मिलना बाकी है
+hi	balance	मेरा पूरा हिसाब साफ हो गया या अभी कुछ बकाया है
+hi	balance	एडवांस काटने के बाद अब मुझे हाथ में कितने पैसे मिलेंगे
+hi	balance	पिछले महीने का मेरा कोई पैसा अभी तक रुका तो नहीं है
+hi	balance	आज तक का मेरा कुल कितना बैलेंस बचा हुआ है
+hi	balance	Mera sara hisab barabar ho gaya hai kya ya kuch milna baki hai
+hi	balance	Dekhna to mere khate mein abhi kitna balance nikal raha hai
+hi	balance	Sab kaat peet kar meri kitni tankhwah abhi bachi hui hai
+hi	balance	Kya mera pichhla sara paisa chukta ho gaya hai
+hi	balance	Mujhe abhi aur kitne rupaye lene baki hain zara bataiye
+hi	salary	इस महीने मेरी कुल कितनी सैलरी बनी है ज़रा बता दीजिए
+hi	salary	पिछले महीने मैंने कुल कितने रुपये कमाए थे
+hi	salary	अब तक इस महीने की मेरी कमाई कितनी हो गई है
+hi	salary	मेरे काम के हिसाब से इस महीने की पूरी पगार कितनी बनती है
+hi	salary	पिछले महीने मेरी पूरी तनख्वाह कितनी बनी थी कृपया दिखाइए
+hi	salary	Is mahine ka mera kul paisa abhi tak kitna bana hai
+hi	salary	Pichhle mahine ki meri poori salary kitni hui thi zara bataiye
+hi	salary	Maine is mahine mein kitni kamai kar li hai dekh kar bataiye
+hi	salary	Pichhle mahine mujhe kaam ke kitne rupaye mile the
+hi	salary	Is mahine ki meri banti hui tankhwah abhi kitni dikh rahi hai
+hi	days	इस महीने मैंने कुल कितने दिन काम किया है ज़रा बताइए
+hi	days	पिछले महीने मेरी कुल कितनी हाजिरी लगी थी
+hi	days	अब तक इस महीने मेरे कितने दिन का काम चढ़ा हुआ है
+hi	days	ज़रा देखना तो मैंने पिछले महीने कितने दिन बोरवेल पर काम किया था
+hi	days	इस महीने आज तक मेरे काम के कितने दिन पूरे हुए हैं
+hi	days	Is mahine meri kul kitni hajiri chadh chuki hai bataiye
+hi	days	Pichhle mahine maine kitne din duty ki thi zara dekhna to
+hi	days	Abhi tak is mahine mein mere kaam ke kitne din gine gaye hain
+hi	days	Pichhle mahine mere kul kitne din ka kaam likha hua hai
+hi	days	Is mahine maine rig par ab tak kitne din kaam kiya hai
+hi	given	इस महीने मैंने अब तक कितना एडवांस लिया है ज़रा बताइए
+hi	given	मुझे इस महीने कुल कितने पैसे दिए गए हैं
+hi	given	मेरा इस महीने का पूरा खर्चा मिलाकर कितना हुआ है
+hi	given	पिछले महीने मैंने बीच में कितने रुपये लिए थे
+hi	given	ज़रा दिखाइए इस महीने मुझे कब-कब और कितना पैसा मिला है
+hi	given	Is mahine mein mujhe abhi tak kya kya paisa diya gaya hai
+hi	given	Maine is mahine kharche ke liye kitna advance uthaya hai
+hi	given	Pichhle mahine mera liya hua kul advance kitna tha bataiye
+hi	given	Ab tak mere naam par kitna paisa chadha hua hai zara dekhiye
+hi	given	Is mahine mujhe beech beech mein kitne rupaye mile hain
+hi	leave	इस महीने मैंने कुल कितनी छुट्टियाँ ली हैं ज़रा बताइए
+hi	leave	पिछले महीने मैं किस-किस तारीख को काम पर नहीं था
+hi	leave	इस महीने मेरी कितनी लीव लगी हुई है कृपया देख कर बताइए
+hi	leave	मैं इस महीने कौन-कौन से दिन गैरहाजिर रहा हूँ
+hi	leave	मेरी पिछले महीने की कुल छुट्टियाँ कितनी थीं
+hi	leave	Main is mahine mein kis kis din kaam par nahi gaya tha
+hi	leave	Pichhle mahine meri kul kitni chhuttiyan likhi hui hain
+hi	leave	Is mahine meri kitni absent lagi hai zara dekh kar bataiye
+hi	leave	Pichhle mahine main kaun kaun si tarikh ko chhutti par tha
+hi	leave	Ab tak is mahine mein maine kitne din ki leave li hai
+hi	lastmoney	मैंने आखिरी बार एडवांस किस तारीख को लिया था
+hi	lastmoney	मुझे पिछली बार पैसे कब मिले थे ज़रा बताइए
+hi	lastmoney	मेरा आखिरी बार का खर्चा किस दिन लिखा हुआ है
+hi	lastmoney	अभी हाल में मैंने किस दिन रुपये लिए थे कृपया दिखाइए
+hi	lastmoney	पिछली बार मुझे सैलरी का पैसा किस तारीख को मिला था
+hi	lastmoney	Mera aakhiri advance kis din ka chadha hua hai bataiye
+hi	lastmoney	Mujhe sabse last mein paise kab diye gaye the
+hi	lastmoney	Maine pichhli baar kharche ke paise kis tarikh ko liye the
+hi	lastmoney	Pichhli baar mere khate mein paisa kab aaya tha zara dekhiye
+hi	lastmoney	Aakhiri baar mujhe tankhwah ya advance kab mila tha
+hi	unmarked	इस महीने कौन-कौन से दिन की मेरी हाजिरी अभी तक नहीं लगी है
+hi	unmarked	मेरी किस तारीख की हाजिरी छूट गई है ज़रा बताइए
+hi	unmarked	किन दिनों में मेरा काम लिखा हुआ नहीं दिख रहा है
+hi	unmarked	ज़रा देखना तो इस महीने किस दिन की मेरी एंट्री बाकी रह गई है
+hi	unmarked	पिछले महीने मेरी कोई हाजिरी बिना लिखे तो नहीं छूटी थी
+hi	unmarked	Kaun si tarikh ki meri attendance abhi tak khali padi hai
+hi	unmarked	Is mahine kin dino mein meri hajiri nahi bhari gayi hai
+hi	unmarked	Dekhna to mera kaun sa din abhi tak bina likhe chhoota hai
+hi	unmarked	Kya aaj ya kal ki meri koi entry abhi tak baki reh gayi hai
+hi	unmarked	Pichhle mahine kisi din ki meri hajiri chhooti to nahi thi
+hi	rate	मेरी एक दिन की दिहाड़ी अभी कितनी लग रही है
+hi	rate	एक दिन काम करने का मेरा कितना पैसा तय है ज़रा बताइए
+hi	rate	मेरा रोज का रेट कितना है कृपया देख कर बताइए
+hi	rate	इस महीने मुझे हर दिन के हिसाब से कितना रुपया मिल रहा है
+hi	rate	मेरी रोज की मजदूरी कितनी लिखी हुई है
+hi	rate	Mujhe ek din ki kitni mazdoori milti hai zara bataiye
+hi	rate	Mera rozana ka rate kya chal raha hai dekh kar bataiye
+hi	rate	Ek din ki meri kamai kitne rupaye likhi hui hai
+hi	rate	Is mahine meri dihadi kis hisab se lag rahi hai
+hi	rate	Mere ek din ke kaam ka kitna paisa banta hai
+hi	day	क्या कल की मेरी हाजिरी लग गई है ज़रा बताइए
+hi	day	मैंने कल काम किया था वह इसमें चढ़ा है या नहीं
+hi	day	आज की मेरी हाजिरी अभी तक लगी है या नहीं
+hi	day	क्या मैं कल ड्यूटी पर था कृपया देख कर बताइए
+hi	day	आज का मेरा काम इसमें दर्ज हो गया है क्या
+hi	day	Kya aaj ki meri attendance lag chuki hai zara dekhiye
+hi	day	Kal main kaam par aaya tha kya meri hajiri lagi hai
+hi	day	Aaj ka mera din ismein likha gaya hai ya abhi baki hai
+hi	day	Kya kal ki meri duty ismein chadh gayi hai bataiye
+hi	day	Zara bataiye aaj meri hajiri bhari gayi hai ya nahi
+hi	compare	पिछले महीने के मुकाबले इस महीने मेरा काम कैसा रहा है
+hi	compare	इस महीने मेरी सैलरी पिछले महीने से ज्यादा बनी है या कम
+hi	compare	पिछले महीने और इस महीने के मेरे काम के दिनों में कितना फर्क है
+hi	compare	क्या इस महीने मैंने पिछले महीने से ज्यादा एडवांस लिया है
+hi	compare	पिछले महीने से इस महीने मेरी कमाई कितनी बढ़ी या घटी है
+hi	compare	Is mahine aur pichhle mahine ki meri hajiri mein kitna antar hai
+hi	compare	Kya pichhle mahine ke mukable is mahine mujhe kam paisa mila hai
+hi	compare	Pichhle mahine se is mahine maine kitne zyada din kaam kiya hai
+hi	compare	Dono mahino ki meri tankhwah mein kitna farak dikh raha hai
+hi	compare	Is mahine ka mera kharcha pichhle mahine se zyada hai ya kam
+hi	joined	मैंने यहाँ काम करना किस तारीख को शुरू किया था
+hi	joined	मेरी नौकरी शुरू हुए आज कितना समय हो गया है
+hi	joined	मैं इस काम पर सबसे पहले किस दिन जुड़ा था ज़रा बताइए
+hi	joined	मेरी जॉइनिंग की तारीख क्या लिखी हुई है
+hi	joined	मैं कब से इस गाड़ी पर काम कर रहा हूँ कृपया बताइए
+hi	joined	Main is rig par kaun se mahine se kaam kar raha hoon
+hi	joined	Mera kaam shuru karne ki tarikh ismein kya likhi hai
+hi	joined	Mujhe yahan kaam karte hue kul kitne mahine ho gaye hain
+hi	joined	Maine pehli baar kis din se duty shuru ki thi zara bataiye
+hi	joined	Meri joining ko aaj kitna waqt beet chuka hai
+hi	wrong	मेरे काम के दिन इसमें गलत क्यों लिखे हुए हैं
+hi	wrong	मेरी सैलरी इतनी कम कैसे दिख रही है क्या हिसाब गलत जुड़ा है
+hi	wrong	मैं उस दिन भी काम पर था फिर भी मेरी छुट्टी कैसे लग गई
+hi	wrong	मेरा एडवांस ज्यादा कैसे लिखा हुआ है मैंने तो इतना पैसा नहीं लिया था
+hi	wrong	मेरी तनख्वाह का जोड़ गलत क्यों आ रहा है ज़रा फिर से चेक करिए
+hi	wrong	Mere hisab mein din kam kyon dikha raha hai yeh galat hai
+hi	wrong	Meri salary barabar nahi judi hai ismein galti kaise ho gayi
+hi	wrong	Maine jis din kaam kiya tha us din meri chhutti kyon dikh rahi hai
+hi	wrong	Mere naam par itna zyada advance kaise likh diya gaya hai
+hi	wrong	Meri dihadi ka paisa sahi se nahi bana hai isko kaise theek karun
+kn	balance	ನನಗೆ ಇನ್ನೂ ಎಷ್ಟು ಸಂಬಳ ಬರಬೇಕು ಅಂತ ಸ್ವಲ್ಪ ತೋರಿಸಪ್ಪ.
+kn	balance	ನನ್ನ ಹಳೆಯ ಬ್ಯಾಲೆನ್ಸ್ ಎಲ್ಲಾ ಸೇರಿ ಇನ್ನೂ ಎಷ್ಟು ಹಣ ಸಿಗಬೇಕು ಹೇಳಿ.
+kn	balance	ನನ್ನ ಲೆಕ್ಕವೆಲ್ಲಾ ಪೂರ್ತಿ ಸೆಟಲ್ ಆಗಿದೆಯಾ ಅಥವಾ ಇನ್ನೂ ಬಾಕಿ ಇದೆಯಾ ನೋಡು.
+kn	balance	ಅಡ್ವಾನ್ಸ್ ಎಲ್ಲಾ ಕಳೆದು ನನ್ನ ಕೈಗೆ ಇನ್ನೂ ಎಷ್ಟು ದುಡ್ಡು ಬರಬೇಕಾಗಿದೆ?
+kn	balance	ಈ ತಿಂಗಳ ತನಕ ನನ್ನ ಬಾಕಿ ಸಂಬಳ ಎಷ್ಟು ನಿಂತಿದೆ ಅಂತ ಹೇಳಪ್ಪ.
+kn	balance	Nanage innu eshtu salary barabeku antha swalpa helappa.
+kn	balance	Nanna balance hana ella seri innu eshtu kodabekagide nodu.
+kn	balance	Nanna lekka ella poorthi settle agideya athva innu baki ideya?
+kn	balance	Advance ella kaledu nanage innu eshtu duddu sigabeku heli.
+kn	balance	Ee tingala konege nanna baki hana eshtu ulidide antha torisu.
+kn	salary	ಈ ತಿಂಗಳು ನನಗೆ ಒಟ್ಟು ಎಷ್ಟು ಸಂಬಳ ಆಗಿದೆ ಅಂತ ನೋಡಿ ಹೇಳಿ.
+kn	salary	ಹೋದ ತಿಂಗಳು ನಾನು ಕೆಲಸ ಮಾಡಿದ್ದಕ್ಕೆ ಎಷ್ಟು ಸಂಬಳ ಬಂತು?
+kn	salary	ಈ ತಿಂಗಳಲ್ಲಿ ಇಲ್ಲಿಯವರೆಗೆ ನಾನು ಎಷ್ಟು ದುಡ್ಡು ದುಡಿದಿದ್ದೀನಿ ಹೇಳಪ್ಪ.
+kn	salary	ನನ್ನ ಕಳೆದ ತಿಂಗಳ ಪೂರ್ತಿ ಸಂಬಳ ಎಷ್ಟು ಆಗಿತ್ತು ಅಂತ ಸ್ವಲ್ಪ ತೋರಿಸು.
+kn	salary	ಈ ತಿಂಗಳು ನನ್ನ ಖಾತೆಗೆ ಎಷ್ಟು ಸಂಬಳ ಜಮಾ ಆಗಿದೆ ನೋಡು.
+kn	salary	Ee tingalu nanage ottu eshtu salary agide antha heli.
+kn	salary	Hoda tingalu naanu kelasa madidakke eshtu sambala bandittu?
+kn	salary	Ee tingalalli illiyavarege naanu eshtu duddu dudididdini nodappa.
+kn	salary	Nanna hoda tingala poorthi salary eshtu agittu antha torisu.
+kn	salary	Ee tingalu nanage bandiro ottu sambala eshtu antha swalpa helu.
+kn	days	ಈ ತಿಂಗಳು ನಾನು ಒಟ್ಟು ಎಷ್ಟು ದಿನ ಕೆಲಸ ಮಾಡಿದ್ದೀನಿ ಹೇಳಪ್ಪ.
+kn	days	ಹೋದ ತಿಂಗಳಲ್ಲಿ ನಾನು ಬೋರ್‌ವೆಲ್ ಗಾಡಿಯಲ್ಲಿ ಎಷ್ಟು ದಿನ ಡ್ಯೂಟಿ ಮಾಡಿದ್ದೀನಿ?
+kn	days	ಇಲ್ಲಿಯವರೆಗೆ ಈ ತಿಂಗಳಲ್ಲಿ ನನ್ನ ಕೆಲಸದ ದಿನಗಳು ಎಷ್ಟು ಆಗಿವೆ ನೋಡಿ ಹೇಳಿ.
+kn	days	ಕಳೆದ ತಿಂಗಳು ನಾನು ಪೂರ್ತಿ ಎಷ್ಟು ದಿನ ಹಾಜರಾಗಿದ್ದೆ ಅಂತ ತೋರಿಸು.
+kn	days	ಈ ತಿಂಗಳು ನನ್ನ ಹಾಜರಾತಿ ಎಷ್ಟು ದಿನ ಬಿದ್ದಿದೆ ಅಂತ ಸ್ವಲ್ಪ ನೋಡು.
+kn	days	Ee tingalu naanu ottu eshtu dina kelasa madiddini antha helappa.
+kn	days	Hoda tingalalli naanu borewell gaadiyalli eshtu dina kelasa madidde?
+kn	days	Illiyavarege ee tingalalli nanna duty dinagalu eshtu agive heli.
+kn	days	Kaleda tingalu naanu eshtu dina hajaragidde antha swalpa torisu.
+kn	days	Ee tingalu nanna attendance eshtu dina biddide antha nodi helu.
+kn	given	ಈ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದೀನಿ ಅಂತ ಸ್ವಲ್ಪ ಹೇಳಿ.
+kn	given	ಇಲ್ಲಿಯವರೆಗೆ ನನಗೆ ಕೈಗೆ ಎಷ್ಟು ಹಣ ಕೊಟ್ಟಿದ್ದಾರೆ ನೋಡಿ ಹೇಳಪ್ಪ.
+kn	given	ನಾನು ಈ ತಿಂಗಳಲ್ಲಿ ಎಷ್ಟು ಸಲ ಅಡ್ವಾನ್ಸ್ ದುಡ್ಡು ತಗೊಂಡಿದ್ದೀನಿ?
+kn	given	ಹೋದ ತಿಂಗಳು ನನಗೆ ಕೊಟ್ಟಿದ್ದ ಒಟ್ಟು ಅಡ್ವಾನ್ಸ್ ಎಷ್ಟು ಆಗಿತ್ತು ತೋರಿಸು.
+kn	given	ಈ ತಿಂಗಳಲ್ಲಿ ನಾನು ಖರ್ಚಿಗೆ ಅಂತ ಎಷ್ಟು ಹಣ ಪಡೆದಿದ್ದೀನಿ ಹೇಳು.
+kn	given	Ee tingalu naanu eshtu advance tagondiddini antha swalpa helappa.
+kn	given	Illiyavarege nanage kaige eshtu hana kottiddare antha nodi heli.
+kn	given	Naanu ee tingalalli ottu eshtu duddu advance padediddini?
+kn	given	Hoda tingalu nanage kottidda advance hana eshtu agittu torisu.
+kn	given	Ee tingalu nanna karchige antha eshtu rupayi kottiddare helu.
+kn	leave	ಈ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ದಿನ ರಜೆ ತಗೊಂಡಿದ್ದೀನಿ ಅಂತ ಹೇಳಪ್ಪ.
+kn	leave	ನಾನು ಈ ತಿಂಗಳಲ್ಲಿ ಯಾವ ಯಾವ ದಿನ ಕೆಲಸಕ್ಕೆ ಬಂದಿರಲಿಲ್ಲ ತೋರಿಸು.
+kn	leave	ಹೋದ ತಿಂಗಳು ನಾನು ಒಟ್ಟು ಎಷ್ಟು ದಿನ ಲೀವ್ ಹಾಕಿದ್ದೆ ನೋಡಿ ಹೇಳಿ.
+kn	leave	ಈ ತಿಂಗಳು ನಾನು ಗೈರುಹಾಜರಾದ ದಿನಗಳು ಯಾವುವು ಅಂತ ಸ್ವಲ್ಪ ನೋಡು.
+kn	leave	ನಾನು ಊರಿಗೆ ಹೋಗಿದ್ದಾಗ ಎಷ್ಟು ದಿನ ಕೆಲಸಕ್ಕೆ ರಜೆ ಹಾಕಿದ್ದೆ ಹೇಳಿ.
+kn	leave	Ee tingalu naanu eshtu dina leave tagondiddini antha helappa.
+kn	leave	Naanu ee tingalalli yava yava dina kelasakke bandiralilla torisu.
+kn	leave	Hoda tingalu naanu ottu eshtu dina raje hakidde antha nodi heli.
+kn	leave	Ee tingalalli naanu absent agiro dinagalu yavuvu antha helu.
+kn	leave	Naanu oorige hogiddaga eshtu dina leave hakidde antha nodappa.
+kn	lastmoney	ನನಗೆ ಕೊನೆಯ ಸಲ ಹಣ ಯಾವಾಗ ಸಿಕ್ಕಿತ್ತು ಅಂತ ಸ್ವಲ್ಪ ಹೇಳಿ.
+kn	lastmoney	ನಾನು ಕಡೆಯದಾಗಿ ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದು ಯಾವ ತಾರೀಖಿಗೆ ನೋಡಿ ಹೇಳಪ್ಪ.
+kn	lastmoney	ಹೋದ ಸಲ ನನಗೆ ದುಡ್ಡು ಕೊಟ್ಟಿದ್ದು ಯಾವ ದಿನ ಅಂತ ತೋರಿಸು.
+kn	lastmoney	ನನ್ನ ಕೈಗೆ ಕೊನೆಯ ಸಾರಿ ಸಂಬಳದ ಹಣ ಬಂದಿದ್ದು ಯಾವತ್ತು?
+kn	lastmoney	ನಾನು ಕೊನೆಯದಾಗಿ ಅಡ್ವಾನ್ಸ್ ಹಣ ಪಡೆದಿದ್ದು ಯಾವ ದಿನ ಅಂತ ಹೇಳಪ್ಪ.
+kn	lastmoney	Nanage koneya sala hana yavaga sikkittu antha swalpa helappa.
+kn	lastmoney	Naanu kadeyadagi advance tagondiddu yava tarikhige antha nodi heli.
+kn	lastmoney	Hoda sala nanage duddu kottiddu yava dina antha torisu.
+kn	lastmoney	Nanna kaige koneya sari salary hana bandiddu yavattu?
+kn	lastmoney	Naanu last time advance tagondiddu yavaga antha swalpa nodu.
+kn	unmarked	ಈ ತಿಂಗಳಲ್ಲಿ ನನ್ನ ಹಾಜರಾತಿ ಯಾವ ದಿನಗಳಿಗೆ ಇನ್ನೂ ಬಿದ್ದಿಲ್ಲ ಹೇಳಿ.
+kn	unmarked	ನಾನು ಕೆಲಸಕ್ಕೆ ಹೋದ್ರೂ ಯಾವ ದಿನಗಳ ಅಟೆಂಡೆನ್ಸ್ ಮಿಸ್ ಆಗಿದೆ ನೋಡಪ್ಪ.
+kn	unmarked	ಯಾವ ಯಾವ ತಾರೀಖಿನ ನನ್ನ ಕೆಲಸದ ಲೆಕ್ಕ ಇನ್ನೂ ಗುರುತು ಮಾಡಿಲ್ಲ ತೋರಿಸು.
+kn	unmarked	ಈ ತಿಂಗಳು ನನ್ನ ಹಾಜರಾತಿ ಹಾಕದೇ ಇರುವ ದಿನಗಳು ಯಾವುವು?
+kn	unmarked	ನಾನು ಡ್ಯೂಟಿ ಮಾಡಿರೋ ದಿನಗಳಲ್ಲಿ ಯಾವ ದಿನದ ಅಟೆಂಡೆನ್ಸ್ ಖಾಲಿ ಇದೆ ಹೇಳು.
+kn	unmarked	Ee tingalalli nanna attendance yava dinagalige innu mark agilla heli.
+kn	unmarked	Naanu kelasakke hodru yava dina nanna hajaraati miss agide nodappa.
+kn	unmarked	Yava yava tarikhina nanna kelasa innu mark madilla antha torisu.
+kn	unmarked	Ee tingalu nanna attendance hakade iruva dinagalu yavuvu?
+kn	unmarked	Naanu duty madiro dinagalalli yava dinada lekka khali ide helu.
+kn	rate	ನನಗೆ ಒಂದು ದಿನದ ಕೂಲಿ ಎಷ್ಟು ಕೊಡ್ತಾ ಇದ್ದಾರೆ ಅಂತ ಹೇಳಪ್ಪ.
+kn	rate	ಬೋರ್‌ವೆಲ್ ಕೆಲಸದಲ್ಲಿ ನನ್ನ ದಿನಗೂಲಿ ರೇಟ್ ಎಷ್ಟು ನಿಗದಿಯಾಗಿದೆ ನೋಡಿ ಹೇಳಿ.
+kn	rate	ಒಂದು ದಿನ ಡ್ಯೂಟಿ ಮಾಡಿದ್ರೆ ನನಗೆ ಎಷ್ಟು ರೂಪಾಯಿ ಸಂಬಳ ಸಿಗುತ್ತೆ?
+kn	rate	ಈಗ ನನ್ನ ಒಂದು ದಿನದ ವೇತನ ಎಷ್ಟು ನಡೀತಾ ಇದೆ ಅಂತ ತೋರಿಸು.
+kn	rate	ದಿನಕ್ಕೆ ನನಗೆ ಎಷ್ಟು ದುಡ್ಡು ಲೆಕ್ಕ ಹಾಕ್ತಾ ಇದ್ದಾರೆ ಸ್ವಲ್ಪ ನೋಡಪ್ಪ.
+kn	rate	Nanage ondu dinada kooli eshtu kodta iddare antha helappa.
+kn	rate	Borewell kelasadalli nanna dinagooli rate eshtu ide antha nodi heli.
+kn	rate	Ondu dina duty madidre nanage eshtu rupayi salary sigutte?
+kn	rate	Eega nanna ondu dinada sambala eshtu nadita ide antha torisu.
+kn	rate	Dinakke nanage eshtu duddu lekka hakta iddare swalpa nodu.
+kn	day	ಇವತ್ತು ನನ್ನ ಹಾಜರಾತಿ ಹಾಕಿದ್ದಾರಾ ಇಲ್ಲವಾ ಅಂತ ಸ್ವಲ್ಪ ನೋಡಿ ಹೇಳಿ.
+kn	day	ನಿನ್ನೆ ನಾನು ಕೆಲಸ ಮಾಡಿದ್ದು ಲೆಕ್ಕಕ್ಕೆ ಸೇರಿದೆಯಾ ಇಲ್ಲವಾ ಹೇಳಪ್ಪ.
+kn	day	ಇವತ್ತಿನ ನನ್ನ ಡ್ಯೂಟಿ ಅಟೆಂಡೆನ್ಸ್ ಬಿದ್ದಿದೆಯಾ ಅಂತ ತೋರಿಸು.
+kn	day	ನಾನು ನಿನ್ನೆ ಕೆಲಸಕ್ಕೆ ಹೋಗಿದ್ದೆ ಅದು ಹಾಜರಾತಿಯಲ್ಲಿ ಬಂದಿದೆಯಾ?
+kn	day	ಇವತ್ತು ನಾನು ಕೆಲಸಕ್ಕೆ ಬಂದಿರೋದು ಆಪ್‌ನಲ್ಲಿ ಗುರುತಾಗಿದೆಯಾ ನೋಡು.
+kn	day	Ivattu nanna attendance hakiddara illava antha swalpa nodi heli.
+kn	day	Ninne naanu kelasa madiddu lekkakke serideya illava helappa.
+kn	day	Ivattina nanna duty attendance mark agideya antha torisu.
+kn	day	Naanu ninne kelasakke hogidde adu attendance nalli bandideya?
+kn	day	Ivattu naanu kelasa madiddu app nalli guruthu agideya nodu.
+kn	compare	ಹೋದ ತಿಂಗಳಿಗೂ ಈ ತಿಂಗಳಿಗೂ ನನ್ನ ಸಂಬಳದಲ್ಲಿ ಎಷ್ಟು ವ್ಯತ್ಯಾಸ ಇದೆ ಹೇಳಿ.
+kn	compare	ಕಳೆದ ತಿಂಗಳಿಗಿಂತ ಈ ತಿಂಗಳು ನಾನು ಎಷ್ಟು ದಿನ ಹೆಚ್ಚು ಅಥವಾ ಕಡಿಮೆ ಕೆಲಸ ಮಾಡಿದ್ದೀನಿ?
+kn	compare	ಹೋದ ತಿಂಗಳ ಲೆಕ್ಕಕ್ಕೆ ಹೋಲಿಸಿದ್ರೆ ಈ ತಿಂಗಳ ನನ್ನ ದುಡಿಮೆ ಹೇಗಿದೆ ತೋರಿಸಪ್ಪ.
+kn	compare	ಕಳೆದ ತಿಂಗಳು ಬಂದಿದ್ದ ಸಂಬಳಕ್ಕೂ ಈ ತಿಂಗಳ ಸಂಬಳಕ್ಕೂ ಎಷ್ಟು ಹೆಚ್ಚು ಕಡಿಮೆ ಆಗಿದೆ?
+kn	compare	ಹೋದ ತಿಂಗಳು ತಗೊಂಡಿದ್ದ ಅಡ್ವಾನ್ಸ್‌ಗಿಂತ ಈ ತಿಂಗಳು ಜಾಸ್ತಿ ತಗೊಂಡಿದ್ದೀನಾ ನೋಡು.
+kn	compare	Hoda tingaligu ee tingaligu nanna salary yalli eshtu vyatyasa ide heli.
+kn	compare	Kaleda tingaliginta ee tingalu naanu eshtu dina jasti athva kadime kelasa madiddini?
+kn	compare	Hoda tingala lekkakke holisidre ee tingala nanna kelasa hegide torisappa.
+kn	compare	Kaleda tingalu bandidda sambalakku ee tingala sambalakku eshtu difference ide?
+kn	compare	Hoda tingaliginta ee tingalu naanu advance jasti tagondiddina nodu.
+kn	joined	ನಾನು ಈ ಬೋರ್‌ವೆಲ್ ಗಾಡಿಯಲ್ಲಿ ಕೆಲಸಕ್ಕೆ ಸೇರಿದ್ದು ಯಾವ ತಾರೀಖಿಗೆ ಹೇಳಿ.
+kn	joined	ನಾನು ಮೊದಲು ಡ್ಯೂಟಿಗೆ ಬಂದ ದಿನ ಯಾವುದು ಅಂತ ಸ್ವಲ್ಪ ನೋಡಿ ಹೇಳಪ್ಪ.
+kn	joined	ನಾನು ಕೆಲಸಕ್ಕೆ ಜಾಯಿನ್ ಆಗಿ ಎಷ್ಟು ತಿಂಗಳು ಅಥವಾ ವರ್ಷ ಆಯ್ತು ತೋರಿಸು.
+kn	joined	ನನ್ನ ಮೊದಲನೇ ದಿನದ ಹಾಜರಾತಿ ಯಾವ ತಾರೀಖಿನಿಂದ ಶುರುವಾಗಿದೆ?
+kn	joined	ನಾನು ಈ ಕೆಲಸ ಶುರು ಮಾಡಿದ ದಿನಾಂಕ ಯಾವುದು ಅಂತ ಆಪ್‌ನಲ್ಲಿ ನೋಡು.
+kn	joined	Naanu ee borewell gaadiyalli kelasakke seriddu yava tarikhige heli.
+kn	joined	Naanu modalu duty ge banda dina yavudu antha swalpa nodi helappa.
+kn	joined	Naanu kelasakke join agi eshtu tingalu athva varsha aytu torisu.
+kn	joined	Nanna modalane dinada attendance yava tarikhinda shuru agide?
+kn	joined	Naanu ee kelasa shuru madida dina yavudu antha swalpa nodu.
+kn	wrong	ನಾನು ಮಾಡಿರೋ ಕೆಲಸದ ದಿನಗಳು ಇಲ್ಲಿ ತಪ್ಪಾಗಿ ತೋರಿಸ್ತಾ ಇದೆ ಅಂತ ಅನಿಸ್ತಿದೆ.
+kn	wrong	ನನ್ನ ಸಂಬಳದ ಲೆಕ್ಕ ಸರಿಯಾಗಿ ಬಂದಿಲ್ಲ ಸ್ವಲ್ಪ ಕಡಿಮೆ ತೋರಿಸ್ತಾ ಇದೆ ನೋಡಿ.
+kn	wrong	ನಾನು ಹೆಚ್ಚು ದಿನ ಡ್ಯೂಟಿ ಮಾಡಿದ್ದೀನಿ ಆದ್ರೆ ಇಲ್ಲಿ ಕಡಿಮೆ ದಿನ ಬಿದ್ದಿದೆ ಯಾಕೆ?
+kn	wrong	ನನ್ನ ಅಡ್ವಾನ್ಸ್ ಮತ್ತೆ ಸಂಬಳದ ಲೆಕ್ಕದಲ್ಲಿ ಏನೋ ತಪ್ಪು ಆಗಿದೆ ಅನ್ಸುತ್ತೆ.
+kn	wrong	ಈ ತಿಂಗಳ ನನ್ನ ಸಂಬಳದ ಮೊತ್ತ ಸರಿ ಇಲ್ಲ ದಯವಿಟ್ಟು ಮತ್ತೆ ಸರಿ ನೋಡಿ ಹೇಳಿ.
+kn	wrong	Naanu madiro kelasada dinagalu illi tappagi torista ide antha anistide.
+kn	wrong	Nanna salary lekka sariyagi bandilla swalpa kadime torista ide nodi.
+kn	wrong	Naanu jasti dina duty madiddini adre illi kadime dina biddide yake?
+kn	wrong	Nanna advance matte sambalada lekkadalli eno tappu agide ansutte.
+kn	wrong	Ee tingala nanna salary amount sari illa dayavittu matte nodi heli.
+te	balance	నాకు ఇంకా ఎంత జీతం రావాలి చెప్పు.
+te	balance	నా బ్యాలెన్స్ మొత్తం ఎంత ఉందో ఒకసారి చూపించు.
+te	balance	అడ్వాన్స్ అంతా పోనూ నాకు ఇంకా ఎంత డబ్బులు వస్తాయి?
+te	balance	నా పాత లెక్క అంతా క్లియర్ అయిందా లేక ఇంకా బ్యాలెన్స్ ఉందా?
+te	balance	నాకు రావాల్సిన మిగతా సాలరీ ఎంత ఉందో చెప్పండి.
+te	balance	Naaku inka entha jeetham raavaalo cheppandi.
+te	balance	Naa balance motham entha undo okasaari chupinchu.
+te	balance	Naa lekka antha settle ayyinda leka inka dabbulu raavaala?
+te	balance	Advance antha teeseyaga naaku inka entha salary migili undi?
+te	balance	Naa chethiki inka entha paisalu raavaalo konchem chusi cheppu.
+te	salary	ఈ నెల నాకు మొత్తం ఎంత జీతం అయింది?
+te	salary	పోయిన నెల నేను ఎంత సంపాదించానో ఒకసారి చూడు.
+te	salary	ఈ నెలలో ఇప్పటివరకు నా సాలరీ ఎంత పడిందో చెప్పు.
+te	salary	గత నెల నా జీతం మొత్తం ఎంత కట్టారో చెప్పండి.
+te	salary	ఈ నెల నా పనిని బట్టి ఎంత డబ్బులు అయ్యాయి?
+te	salary	Ee nela naaku motham entha salary ayyindo cheppu.
+te	salary	Poyina nela nenu entha sampaadinchano okasaari chupinchandi.
+te	salary	Ee nelalo ippativaraku naa jeetham entha ayyindi?
+te	salary	Gatha nela naa work ki motham entha dabbulu ayyayo chudu.
+te	salary	Ee nela naa salary lekka motham entha ochindo cheppandi.
+te	days	ఈ నెలలో నేను ఎన్ని రోజులు పనికి వచ్చాను?
+te	days	పోయిన నెల నేను మొత్తం ఎన్ని రోజులు బోర్ బండి మీద పని చేశాను?
+te	days	ఈ నెల ఇప్పటివరకు నా పని రోజులు ఎన్ని అయ్యాయి చెప్పు.
+te	days	గత నెలలో నా హాజరు ఎన్ని రోజులు పడిందో ఒకసారి చూడండి.
+te	days	ఈ నెలలో నేను కష్టపడ్డ రోజులు మొత్తం ఎన్ని ఉన్నాయో చెప్పు.
+te	days	Ee nelalo nenu enni rojulu paniki vachano cheppandi.
+te	days	Poyina nela nenu motham enni rojulu pani chesanu?
+te	days	Ee nela ippativaraku naa duty rojulu enni ayyayo chupinchu.
+te	days	Gatha nelalo naaku enni rojulu attendance padindo okasaari chudu.
+te	days	Ee nela motham meeda nenu enni rojulu work chesano cheppu.
+te	given	ఈ నెలలో నేను ఎంత అడ్వాన్స్ తీసుకున్నానో చెప్పు.
+te	given	ఇప్పటివరకు నాకు చేతికి ఎంత డబ్బులు ఇచ్చారు?
+te	given	ఈ నెల నా పేరు మీద ఎంత పైసలు తీసుకున్నానో ఒకసారి చూపించు.
+te	given	నాకు ఈ నెలలో ఇచ్చిన అడ్వాన్స్ మొత్తం ఎంత అయిందో చెప్పండి.
+te	given	పోయిన నెల నేను ఎంత అడ్వాన్స్ తీసుకున్నానో ఒకసారి చూడండి.
+te	given	Ee nelalo nenu entha advance teesukunnano cheppu.
+te	given	Ippativaraku naaku chethiki entha dabbulu icharo chupinchandi.
+te	given	Ee nela naaku motham entha paisalu andayo okasaari chudu.
+te	given	Nenu ee nelalo teesukunna advance antha kalipi entha ayyindi?
+te	given	Poyina nela naaku enni sarlu entha advance icharo cheppandi.
+te	leave	ఈ నెలలో నేను ఎన్ని రోజులు సెలవు పెట్టాను?
+te	leave	నేను ఏ ఏ తేదీల్లో పనికి రాలేదో ఒకసారి చెప్పు.
+te	leave	పోయిన నెల నేను ఎన్ని రోజులు లీవ్ తీసుకున్నానో చూడండి.
+te	leave	ఈ నెలలో నేను ఆబ్సెంట్ అయిన రోజులు ఏవో చూపించు.
+te	leave	నేను బండి దగ్గరికి రాని రోజులు ఎన్ని ఉన్నాయో చెప్పండి.
+te	leave	Ee nelalo nenu enni rojulu leave pettano cheppandi.
+te	leave	Nenu ye ye rojullo paniki raaledo okasaari chupinchu.
+te	leave	Poyina nela nenu enni rojulu selavu teesukunnano chudu.
+te	leave	Ee nelalo nenu absent ayina tedilu yento cheppu.
+te	leave	Nenu ee nela enni rojulu duty ki raaledo konchem chusi cheppandi.
+te	lastmoney	నేను చివరిసారిగా ఎప్పుడు డబ్బులు తీసుకున్నాను?
+te	lastmoney	నాకు మొన్న అడ్వాన్స్ ఏ రోజున ఇచ్చారో చెప్పు.
+te	lastmoney	నేను ఆఖరిసారిగా అడ్వాన్స్ ఎప్పుడు తీసుకున్నానో ఒకసారి చూడండి.
+te	lastmoney	నాకు చివరగా పైసలు ఏ తేదీన ఇచ్చారో చూపించు.
+te	lastmoney	పోయినసారి నేను చేతికి డబ్బులు ఎప్పుడు తీసుకున్నానో చెప్పండి.
+te	lastmoney	Nenu chivarisaariga eppudu dabbulu teesukunnano cheppu.
+te	lastmoney	Naaku last time advance ye rojuna icharo okasaari chudu.
+te	lastmoney	Nenu aakharisaari advance eppudu teesukunnano chupinchandi.
+te	lastmoney	Naaku chivaraga paisalu ye tedina andayo cheppandi.
+te	lastmoney	Monna nenu last advance eppudu teesukunnano konchem chudu.
+te	unmarked	ఏ ఏ రోజులకు నా హాజరు ఇంకా వేయలేదో చెప్పు.
+te	unmarked	ఈ నెలలో నా పని రోజుల్లో ఏవి మార్క్ చేయకుండా మిగిలిపోయాయి?
+te	unmarked	నా అటెండెన్స్ ఎక్కడెక్కడ మిస్ అయిందో ఒకసారి చూపించు.
+te	unmarked	ఇంకా రాయని నా పని రోజులు ఏమున్నాయో చెప్పండి.
+te	unmarked	ఏ తేదీల్లో నా పేరు మీద హాజరు పడలేదో ఒకసారి చూడండి.
+te	unmarked	Ye ye rojulaku naa attendance inka veyaledo cheppandi.
+te	unmarked	Ee nelalo naa pani rojulu yevi mark cheyakunda unnayo chudu.
+te	unmarked	Naa haajaru ekkada miss ayyindo okasaari chupinchu.
+te	unmarked	Inka raayakunda unna naa duty rojulu yento cheppu.
+te	unmarked	Ye tedillo naa attendance padaledo konchem chusi cheppandi.
+te	rate	నాకు ఒక రోజు కూలీ ఎంత పడుతోంది చెప్పు.
+te	rate	రోజుకు నా జీతం ఎంత లెక్క కడుతున్నారో చూడండి.
+te	rate	నాకు దినసరి రేటు ఎంత ఉందో ఒకసారి చూపించు.
+te	rate	ఒక రోజు పని చేస్తే నాకు ఎంత డబ్బులు వస్తాయో చెప్పండి.
+te	rate	నా రోజువారీ బత్తా లేక కూలీ ఎంత రాసి ఉంది?
+te	rate	Naaku oka roju kooli entha paduthundo cheppandi.
+te	rate	Rojuku naa jeetham entha lekka kaduthunnaro okasaari chudu.
+te	rate	Naa per day rate entha undo konchem chupinchu.
+te	rate	Oka roju pani cheste naaku entha dabbulu vasthayo cheppu.
+te	rate	Naa rojuvaari salary entha raasi undo okasaari chupinchandi.
+te	day	నేను నిన్న పనికి వచ్చానా లేదా ఒకసారి చెప్పు.
+te	day	ఈ రోజు నా హాజరు పడిందా లేదో చూడండి.
+te	day	నిన్న నేను బోర్ బండి మీద పని చేశానని రాశారా?
+te	day	ఈ రోజు నా అటెండెన్స్ మార్క్ అయిందా లేదా చెప్పు.
+te	day	నిన్నటి నా పని లెక్కలో పడిందో లేదో చూపించు.
+te	day	Nenu ninna paniki vachana leda okasaari cheppu.
+te	day	Ee roju naa attendance padinda ledo chusi cheppandi.
+te	day	Ninna nenu duty chesinattu raasara leda okasaari chudu.
+te	day	Ivala naa haajaru mark ayyinda leda chupinchu.
+te	day	Ninna nenu pani chesana leka leave pettana okasaari cheppandi.
+te	compare	పోయిన నెలతో చూస్తే ఈ నెల నా జీతం ఎలా ఉంది చెప్పు.
+te	compare	గత నెల కంటే ఈ నెల నేను ఎక్కువ రోజులు పని చేశానా?
+te	compare	పోయిన నెలకి ఈ నెలకి నా సంపాదనలో తేడా ఎంత ఉందో చూడండి.
+te	compare	గత నెల అడ్వాన్స్ తో పోలిస్తే ఈ నెల ఎంత తీసుకున్నాను?
+te	compare	పోయిన నెల కన్నా ఈ నెల నాకు పని తగ్గిందా లేక పెరిగిందా చెప్పు.
+te	compare	Poyina nelatho polisthe ee nela naa salary ela undo cheppandi.
+te	compare	Gatha nela kante ee nela nenu ekkuva rojulu pani chesana?
+te	compare	Poyina nelaki ee nelaki naa dabbulu lo teda entha undo chudu.
+te	compare	Last month tho chuste ee nela naa duty rojulu ela unnayo chupinchu.
+te	compare	Poyina nela kanna ee nela nenu takkuva advance teesukunnana cheppu.
+te	joined	నేను ఈ బోర్ బండి పనిలో ఎప్పుడు చేరాను చెప్పు.
+te	joined	నేను మొదటగా పనికి వచ్చిన తేదీ ఏదో ఒకసారి చూడండి.
+te	joined	నేను ఇక్కడ జాయిన్ అయి ఎన్ని రోజులు అయిందో చూపించు.
+te	joined	నా మొదటి పని రోజు ఏ తేదీన ఉందో చెప్పండి.
+te	joined	నేను ఏ నెలలో ఈ పనిలోకి వచ్చానో నాకు గుర్తు రావట్లేదు చెప్పు.
+te	joined	Nenu ee pani lo eppudu cherano okasaari cheppandi.
+te	joined	Nenu modataga bore bandi meediki vachina tedi yento chudu.
+te	joined	Nenu ikkada join ayi enni nelalu ayyindo chupinchu.
+te	joined	Naa first duty roju ye tedina undo cheppu.
+te	joined	Nenu ye roju nunchi ee work lo join ayyano okasaari chusi cheppandi.
+te	wrong	నా పని రోజులు తప్పుగా పడ్డాయి ఒకసారి సరిగ్గా చూడండి.
+te	wrong	ఈ నెల నా జీతం లెక్క సరిగ్గా లేనట్టు ఉంది చెప్పు.
+te	wrong	నేను పని చేసిన రోజులు తక్కువ రాశారు ఎందుకో చూపించు.
+te	wrong	నా అడ్వాన్స్ లెక్కలో ఏదో తప్పు ఉందేమో ఒకసారి చెక్ చేయండి.
+te	wrong	నాకు రావాల్సిన సాలరీ తక్కువ చూపిస్తోంది ఎందుకో చెప్పండి.
+te	wrong	Naa pani rojulu thappuga paddayi okasaari sarigga chudandi.
+te	wrong	Ee nela naa jeetham lekka sarigga lenattu undi cheppu.
+te	wrong	Nenu pani chesina rojulu takkuva raasaru enduko chupinchu.
+te	wrong	Naa salary calculation thappuga chupisthondi okasaari check cheyandi.
+te	wrong	Naa advance lekkalo edo mistake unnatlu undi konchem chusi cheppandi.
+ml	balance	എനിക്ക് ഇനി എത്ര രൂപ കൂടി കിട്ടാൻ ബാക്കിയുണ്ട് എന്ന് ഒന്ന് നോക്കി പറയാമോ
+ml	balance	എന്റെ ഈ മാസത്തെ കണക്കെല്ലാം തീർന്നോ അതോ ഇനിയും പൈസ കിട്ടാനുണ്ടോ
+ml	balance	എനിക്ക് കിട്ടാനുള്ള ബാക്കി ശമ്പളം എത്രയാണെന്ന് ഒന്ന് കാണിച്ചു തരാമോ
+ml	balance	ഞാൻ ഇതുവരെ വാങ്ങിയതൊക്കെ കഴിഞ്ഞിട്ട് ഇനി എനിക്ക് എത്ര രൂപ ബാക്കി തരാനുണ്ട്
+ml	balance	എന്റെ ബാലൻസ് പൈസ എത്രയുണ്ടെന്ന് ഒന്ന് നോക്കി പറഞ്ഞു തരൂ
+ml	balance	Enikku ini ethra roopa koodi kittan baakki undennu onnu nokki parayamo
+ml	balance	Ente ee masathe kanakku ellam theerno atho iniyum paisa kittanundo
+ml	balance	Enikku kittanulla baakki salary ippo ethra aayennu onnu paranju tharamo
+ml	balance	Njan munne vaangiya advance kazhinjittu ini enikku ethra kittanundu
+ml	balance	Ente balance paisa muzhuvanum settle aayo illayo ennu onnu nokkatte
+ml	salary	ഈ മാസം എനിക്ക് ആകെ എത്ര രൂപ ശമ്പളം ആയിട്ടുണ്ട് എന്ന് ഒന്ന് പറഞ്ഞു തരാമോ
+ml	salary	കഴിഞ്ഞ മാസം എനിക്ക് എത്ര രൂപയാണ് ആകെ ശമ്പളം കിട്ടിയത് എന്ന് നോക്കട്ടെ
+ml	salary	ഈ മാസത്തെ പണിക്ക് എനിക്ക് ഇതുവരെ എത്ര രൂപയായിട്ടുണ്ട് എന്ന് ഒന്ന് പറയൂ
+ml	salary	കഴിഞ്ഞ മാസം ഞാൻ പണിയെടുത്തതിന്റെ മുഴുവൻ സാലറി എത്രയായിരുന്നു
+ml	salary	ഈ മാസം എനിക്ക് കിട്ടേണ്ട ആകെ ശമ്പളം എത്ര രൂപയാണെന്ന് കാണിച്ചു തരാമോ
+ml	salary	Ee masam enikku aake ethra roopa salary aayittundu ennu onnu parayamo
+ml	salary	Kazhinja masam enikku aake ethra roopa shambalam kitti ennu nokkatte
+ml	salary	Ee masathe panikku enikku ithuvare ethra paisa aayennu onnu nokki parayoo
+ml	salary	Kazhinja masam njan paniyeduthathinte aake salary ethra roopa aayirunnu
+ml	salary	Ee masam enikku kittenda muzhuvan shambalam ethrayanu ennu paranju tharamo
+ml	days	ഈ മാസം ഞാൻ ആകെ എത്ര ദിവസം പണിക്ക് വന്നിട്ടുണ്ട് എന്ന് ഒന്ന് നോക്കാമോ
+ml	days	കഴിഞ്ഞ മാസം ഞാൻ എത്ര ദിവസം ബോർവെൽ പണിക്ക് പോയിട്ടുണ്ട് എന്ന് പറയൂ
+ml	days	ഈ മാസത്തിൽ ഇതുവരെ എന്റെ എത്ര ദിവസത്തെ പണി ഇതിൽ ചേർത്തിട്ടുണ്ട്
+ml	days	കഴിഞ്ഞ മാസം ആകെ എത്ര ദിവസം ഞാൻ ജോലി ചെയ്തു എന്ന് ഒന്ന് കാണിച്ചു തരാമോ
+ml	days	ഈ മാസം എനിക്ക് എത്ര ഹാജർ ആയിട്ടുണ്ട് എന്ന് ഒന്ന് നോക്കി പറഞ്ഞു തരൂ
+ml	days	Ee masam njan aake ethra divasam panikku vannittundu ennu onnu nokkamo
+ml	days	Kazhinja masam njan ethra divasam joli cheythu ennu onnu paranju tharamo
+ml	days	Ee masathil ithuvare ente ethra divasathe pani ithil cherthittundu
+ml	days	Kazhinja masam enikku aake ethra divasam duty undayirunnu ennu nokkatte
+ml	days	Ee masam njan ethra divasam borewell panikku poyi ennu onnu parayoo
+ml	given	ഈ മാസം ഞാൻ ആകെ എത്ര രൂപ അഡ്വാൻസ് വാങ്ങിയിട്ടുണ്ട് എന്ന് ഒന്ന് നോക്കാമോ
+ml	given	എനിക്ക് ഈ മാസത്തിൽ ഇതുവരെ എത്ര രൂപ കൈയിൽ തന്നിട്ടുണ്ട് എന്ന് പറഞ്ഞു തരാമോ
+ml	given	ഞാൻ ഇതുവരെ വാങ്ങിയ പൈസ എത്രയൊക്കെയാണെന്ന് ഒന്ന് കാണിച്ചു തരൂ
+ml	given	ഈ മാസം ഞാൻ ഇടയ്ക്ക് വാങ്ങിയ അഡ്വാൻസ് തുക എത്രയായിട്ടുണ്ട് എന്ന് നോക്കട്ടെ
+ml	given	എനിക്ക് ഈ മാസം ആകെ എത്ര പൈസ തന്നു കഴിഞ്ഞു എന്ന് ഒന്ന് പറയൂ
+ml	given	Ee masam njan aake ethra roopa advance vaangiyittundu ennu onnu nokkamo
+ml	given	Enikku ee masathil ithuvare ethra paisa thannittundu ennu paranju tharamo
+ml	given	Njan ithuvare edutha advance thuka aake ethrayaanu ennu onnu nokkatte
+ml	given	Ee masam njan idaykku vaangiya paisa ellam koodi ethra aayittundu
+ml	given	Enikku ee masam aake ethra roopa thannu kazhinju ennu onnu parayoo
+ml	leave	ഈ മാസം ഞാൻ എത്ര ദിവസം ലീവ് എടുത്തിട്ടുണ്ട് എന്ന് ഒന്ന് നോക്കി പറയാമോ
+ml	leave	ഞാൻ ഏതൊക്കെ ദിവസങ്ങളിലാണ് പണിക്ക് വരാതെ നിന്നത് എന്ന് കാണിച്ചു തരാമോ
+ml	leave	കഴിഞ്ഞ മാസം എനിക്ക് എത്ര ദിവസം പണി മുടങ്ങിയിട്ടുണ്ട് എന്ന് ഒന്ന് നോക്കട്ടെ
+ml	leave	ഈ മാസത്തിൽ ഞാൻ പണിക്ക് പോകാത്ത ദിവസങ്ങൾ ഏതൊക്കെയാണെന്ന് പറയൂ
+ml	leave	എന്റെ ഈ മാസത്തെ ലീവ് ആകെ എത്ര ദിവസമായിട്ടുണ്ട് എന്ന് ഒന്ന് പറഞ്ഞു തരൂ
+ml	leave	Ee masam njan ethra divasam leave eduthittundu ennu onnu nokki parayamo
+ml	leave	Njan ethokke divasangalilanu panikku varathe ninnathu ennu kanichu tharamo
+ml	leave	Kazhinja masam enikku ethra divasam pani mudangiyittundu ennu nokkatte
+ml	leave	Ee masathil njan jolikku pokatha divasangal ethokkeyanu ennu onnu parayoo
+ml	leave	Ente ee masathe leave aake ethra divasam aayittundu ennu paranju tharamo
+ml	lastmoney	ഞാൻ അവസാനമായിട്ട് എന്നാണ് അഡ്വാൻസ് വാങ്ങിയത് എന്ന് ഒന്ന് നോക്കാമോ
+ml	lastmoney	എനിക്ക് ഒടുവിലായിട്ട് ഏതു ദിവസമാണ് പൈസ തന്നത് എന്ന് പറഞ്ഞു തരാമോ
+ml	lastmoney	ഞാൻ ഏറ്റവും അവസാനം കൈയിൽ പൈസ വാങ്ങിയ തീയതി ഏതാണെന്ന് ഒന്ന് പറയൂ
+ml	lastmoney	കഴിഞ്ഞ പ്രാവശ്യം ഞാൻ അഡ്വാൻസ് എടുത്തത് എന്നായിരുന്നു എന്ന് ഒന്ന് നോക്കട്ടെ
+ml	lastmoney	എനിക്ക് അവസാനമായിട്ട് ശമ്പളമോ അഡ്വാൻസോ കിട്ടിയത് ഏതു ദിവസമാണെന്ന് കാണിച്ചു തരാമോ
+ml	lastmoney	Njan avasanamayittu ennanu advance vaangiyathu ennu onnu nokkamo
+ml	lastmoney	Enikku oduvilayittu ethu divasamanu paisa thannathu ennu paranju tharamo
+ml	lastmoney	Njan ettavum avasanam kaiyil paisa vaangiya date ethanu ennu onnu parayoo
+ml	lastmoney	Kazhinja pravashyam njan advance eduthathu ennayirunnu ennu onnu nokkatte
+ml	lastmoney	Enikku avasanamayittu paisa kittiyathu ethu thiyathiyanu ennu kanichu tharamo
+ml	unmarked	എന്റെ ഹാജർ രേഖപ്പെടുത്താതെ വിട്ടുപോയ ദിവസങ്ങൾ ഏതൊക്കെയാണെന്ന് നോക്കാമോ
+ml	unmarked	ഏതൊക്കെ ദിവസത്തെ എന്റെ പണിയാണ് ഇതുവരെ ഇതിൽ ചേർക്കാതെ കിടക്കുന്നത്
+ml	unmarked	എനിക്ക് ഹാജർ മാർക്ക് ചെയ്യാത്ത ദിവസങ്ങൾ വല്ലതും ഉണ്ടോ എന്ന് ഒന്ന് കാണിച്ചു തരാമോ
+ml	unmarked	എന്റെ അറ്റൻഡൻസ് ഇടാൻ വിട്ടുപോയ ദിവസങ്ങൾ ഏതൊക്കെയാണെന്ന് ഒന്ന് പറയൂ
+ml	unmarked	ഞാൻ പണിക്ക് വന്നിട്ടും ഇതിൽ കണക്കിൽ കാണിക്കാത്ത ദിവസങ്ങൾ ഏതൊക്കെയാണെന്ന് നോക്കട്ടെ
+ml	unmarked	Ente attendance mark cheyyathe vittupoya divasangal ethokkeyanu ennu nokkamo
+ml	unmarked	Ethokke divasathe ente paniyanu ithuvare ithil cherkkathe kidakkunnathu
+ml	unmarked	Enikku hajar idatha divasangal vallathum undo ennu onnu kanichu tharamo
+ml	unmarked	Ente attendance missing aaya divasangal ethokkeyanu ennu onnu parayoo
+ml	unmarked	Njan panikku vannittum ithil mark cheyyathe kidakkunna divasangal ethokkeyanu
+ml	rate	എനിക്ക് ഒരു ദിവസത്തെ പണിക്ക് എത്ര രൂപയാണ് കൂലി എന്ന് ഒന്ന് പറഞ്ഞു തരാമോ
+ml	rate	എന്റെ ഇപ്പോഴത്തെ ഒരു ദിവസത്തെ ശമ്പളം എത്രയാണെന്ന് ഒന്ന് നോക്കട്ടെ
+ml	rate	എനിക്ക് ദിവസക്കൂലി എത്ര രൂപയാണ് ഇതിൽ വെച്ചിരിക്കുന്നത് എന്ന് കാണിച്ചു തരാമോ
+ml	rate	എന്റെ ഒരു ദിവസത്തെ റേറ്റ് എത്ര രൂപയാണെന്ന് ഒന്ന് നോക്കി പറയൂ
+ml	rate	ഒരു ദിവസം ബോർവെൽ പണിക്ക് പോയാൽ എനിക്ക് എത്ര രൂപയാണ് കിട്ടുക
+ml	rate	Enikku oru divasathe panikku ethra roopayanu kooli ennu onnu paranju tharamo
+ml	rate	Ente ippozhathe oru divasathe salary ethrayanu ennu onnu nokkatte
+ml	rate	Enikku oru divasathe rate ethra roopayanu ithil vechirikkunnathu
+ml	rate	Ente divasakkooli ethra roopayanu ennu onnu nokki parayoo
+ml	rate	Oru divasam joli cheythal enikku ethra roopa kittum ennu kanichu tharamo
+ml	day	ഇന്നത്തെ എന്റെ പണി ഇതിൽ ഹാജർ ഇട്ടിട്ടുണ്ടോ എന്ന് ഒന്ന് നോക്കി പറയാമോ
+ml	day	ഇന്നലെ ഞാൻ പണിക്ക് പോയത് ഇതിൽ ചേർത്തിട്ടുണ്ടോ എന്ന് ഒന്ന് നോക്കട്ടെ
+ml	day	ഇന്നത്തെ എന്റെ അറ്റൻഡൻസ് മാർക്ക് ചെയ്തിട്ടുണ്ടോ എന്ന് കാണിച്ചു തരാമോ
+ml	day	ഇന്നലെ ഞാൻ ജോലി ചെയ്തതായിട്ട് ഇതിൽ കാണിക്കുന്നുണ്ടോ എന്ന് ഒന്ന് പറയൂ
+ml	day	ഇന്ന് ഞാൻ പണിക്ക് വന്നത് ഇതിൽ രേഖപ്പെടുത്തിയിട്ടുണ്ടോ എന്ന് നോക്കി തരാമോ
+ml	day	Innathe ente pani ithil mark cheythittundo ennu onnu nokki parayamo
+ml	day	Innale njan panikku poyathu ithil cherthittundo ennu onnu nokkatte
+ml	day	Innathe ente attendance ithil vannittundo ennu kanichu tharamo
+ml	day	Innale njan joli cheythathayittu ithil kanikkunnundo ennu onnu parayoo
+ml	day	Innu njan panikku vannathu ithil mark aayittundo ennu nokki tharamo
+ml	compare	കഴിഞ്ഞ മാസത്തെക്കാൾ ഈ മാസം എനിക്ക് പണി കൂടുതലാണോ കുറവാണോ എന്ന് നോക്കാമോ
+ml	compare	ഈ മാസത്തെ ശമ്പളവും കഴിഞ്ഞ മാസത്തെ ശമ്പളവും തമ്മിൽ എത്ര വ്യത്യാസമുണ്ട് എന്ന് പറയൂ
+ml	compare	കഴിഞ്ഞ മാസം കിട്ടിയ അത്രയും പൈസ ഈ മാസം എനിക്ക് ആയിട്ടുണ്ടോ എന്ന് ഒന്ന് നോക്കട്ടെ
+ml	compare	കഴിഞ്ഞ മാസവും ഈ മാസവും ഞാൻ പണിക്ക് പോയ ദിവസങ്ങൾ തമ്മിൽ ഒന്ന് ഒത്തു നോക്കാമോ
+ml	compare	കഴിഞ്ഞ മാസത്തെക്കാൾ കൂടുതൽ അഡ്വാൻസ് ഞാൻ ഈ മാസം വാങ്ങിയിട്ടുണ്ടോ എന്ന് പറഞ്ഞു തരാമോ
+ml	compare	Kazhinja masathekkal ee masam enikku pani kooduthalano kuravano ennu nokkamo
+ml	compare	Ee masathe salaryum kazhinja masathe salaryum thammil ethra vyathyasam undu
+ml	compare	Kazhinja masam kittiya athrayum paisa ee masam enikku aayittundo ennu nokkatte
+ml	compare	Kazhinja masavum ee masavum njan paniyedutha divasangal thammil onnu nokkamo
+ml	compare	Kazhinja masathekkal kooduthal advance njan ee masam vaangiyittundo ennu parayoo
+ml	joined	ഞാൻ ഏതു ദിവസമാണ് ഈ പണിക്ക് ആദ്യമായിട്ട് ചേർന്നത് എന്ന് ഒന്ന് നോക്കാമോ
+ml	joined	ഞാൻ ഈ ബോർവെൽ വണ്ടിയിൽ പണി തുടങ്ങിയിട്ട് എത്ര കാലമായി എന്ന് പറഞ്ഞു തരാമോ
+ml	joined	ഞാൻ ആദ്യമായിട്ട് ജോലിക്ക് കയറിയ തീയതി ഏതാണെന്ന് ഒന്ന് നോക്കട്ടെ
+ml	joined	എന്നുമുതലാണ് ഞാൻ ഈ പണിക്ക് വരാൻ തുടങ്ങിയത് എന്ന് കാണിച്ചു തരാമോ
+ml	joined	ഞാൻ ഈ ജോലിയിൽ ചേർന്ന ദിവസം ഏതാണെന്ന് ഒന്ന് നോക്കി പറയൂ
+ml	joined	Njan ethu divasamanu ee panikku aadyamayittu chernnathu ennu onnu nokkamo
+ml	joined	Njan ee borewell vandiyil pani thudangiyittu ethra kaalam aayi ennu parayamo
+ml	joined	Njan aadyamayittu jolikku kayariya date ethanu ennu onnu nokkatte
+ml	joined	Ennumuthalanu njan ee panikku varan thudangiyathu ennu kanichu tharamo
+ml	joined	Njan ee joliyil join cheytha divasam ethanu ennu onnu nokki parayoo
+ml	wrong	ഇതിൽ കാണിക്കുന്ന എന്റെ പണി ദിവസങ്ങളുടെ എണ്ണം തെറ്റാണല്ലോ എന്ന് ഒന്ന് നോക്കാമോ
+ml	wrong	എന്റെ ഈ മാസത്തെ ശമ്പളം കൂട്ടിയതിൽ എന്തോ തെറ്റുണ്ട് എന്ന് തോന്നുന്നു
+ml	wrong	ഞാൻ പണിക്ക് വന്ന ദിവസങ്ങൾ ഇതിൽ കുറവായിട്ടാണല്ലോ കാണിക്കുന്നത്
+ml	wrong	എന്റെ സാലറി കണക്കുകൂട്ടിയത് ശരിയല്ല എന്ന് തോന്നുന്നു ഒന്ന് പരിശോധിക്കാമോ
+ml	wrong	ഞാൻ വാങ്ങാത്ത അഡ്വാൻസ് പൈസ ഇതിൽ എഴുതി വെച്ചിരിക്കുന്നത് എന്താണെന്ന് നോക്കാമോ
+ml	wrong	Ithil kanikkunna ente pani divasangalude ennam thettanallo ennu onnu nokkamo
+ml	wrong	Ente ee masathe salary koottiyathil entho thettundu ennu thonnunnu
+ml	wrong	Njan panikku vanna divasangal ithil kuravayittanallo kanikkunnathu
+ml	wrong	Ente shambalam kanakku koottiyathu shariyalla ennu thonnunnu onnu nokkamo
+ml	wrong	Njan vaangatha advance paisa ithil cherthirikkunnathu enthanu ennu nokkamo
+hi	balance	मेरा कितना बैलेंस बाकी है अभी
+hi	balance	मेरी टोटल सैलरी कितनी मिलनी बाकी है
+hi	balance	सब हिसाब क्लियर हो गया क्या मेरा
+hi	balance	एडवांस काट के मेरे कितने पैसे बचे हैं
+hi	balance	अभी मुझे और कितना पेमेंट मिलेगा
+hi	balance	mera kitna balance bacha hai abhi
+hi	balance	advance kat ke kitni salary milegi mujhe
+hi	balance	kya mera pura hisab settle ho gaya
+hi	balance	mere kitne paise pending hain
+hi	balance	abhi aur kitna payment milna baki hai
+hi	salary	इस महीने मेरी कितनी सैलरी बनी
+hi	salary	पिछले महीने मैंने टोटल कितना कमाया
+hi	salary	इस मंथ की मेरी इनकम कितनी हुई है
+hi	salary	लास्ट मंथ की मेरी पूरी सैलरी कितनी थी
+hi	salary	अभी तक मेरी टोटल कमाई कितनी हुई
+hi	salary	is month meri kitni salary bani hai
+hi	salary	last month maine total kitna earn kiya
+hi	salary	is mahine ki meri earning kitni hui
+hi	salary	pichle month ki meri salary kitni thi
+hi	salary	abhi tak mera total kitna paisa bana
+hi	days	पिछले महीने मेरी टोटल ड्यूटी कितने दिन की थी
+hi	days	इस मंथ में मेरे कितने वर्किंग डेज़ हुए
+hi	days	लास्ट मंथ कितने दिन रिग पर ड्यूटी की मैंने
+hi	days	अभी तक टोटल कितने दिन की हाजिरी लगी मेरी
+hi	days	is month maine kitne days work kiya
+hi	days	last month meri total kitne din duty thi
+hi	days	is mahine mere kitne working days hue
+hi	days	pichle month kitne din kaam kiya maine
+hi	days	abhi tak kitne din ki attendance hui meri
+hi	given	मैंने इस महीने कितना एडवांस लिया है
+hi	given	मुझे इस मंथ में टोटल कितने पैसे मिले
+hi	given	अभी तक मेरे नाम पर कितना कैश दिया गया
+hi	given	इस महीने मेरे अकाउंट में कितना पेमेंट आया
+hi	given	मैंने टोटल कितना अमाउंट उठा लिया है अभी तक
+hi	given	is month maine kitna advance liya hai
+hi	given	mujhe is mahine total kitna paisa mila
+hi	given	abhi tak kitna cash liya maine
+hi	given	is month mere account me kitna payment aaya
+hi	given	maine total kitna advance utha liya hai
+hi	leave	मैंने इस महीने कितनी लीव ली है
+hi	leave	मैं किस-किस दिन एब्सेंट था
+hi	leave	मेरी टोटल कितनी छुट्टी हुई इस मंथ में
+hi	leave	कौन-कौन सी डेट को मैं ड्यूटी पर नहीं था
+hi	leave	पिछले महीने मैंने कितने दिन ऑफ लिया था
+hi	leave	is month maine kitni leave li hai
+hi	leave	main kis kis date ko absent tha
+hi	leave	meri total kitni chutti hui is month
+hi	leave	kaun kaun se din main duty pe nahi tha
+hi	leave	last month maine kitne din off liya tha
+hi	lastmoney	मुझे लास्ट टाइम पैसे कब मिले थे
+hi	lastmoney	मैंने आखिरी बार एडवांस किस डेट को लिया था
+hi	lastmoney	मेरा पिछला पेमेंट कब आया था
+hi	lastmoney	लास्ट टाइम मैंने कैश कब उठाया था
+hi	lastmoney	सबसे आखिरी बार मुझे सैलरी कब मिली थी
+hi	lastmoney	mujhe last time paise kab mile the
+hi	lastmoney	maine last advance kis date ko liya tha
+hi	lastmoney	mera pichla payment kab aaya tha
+hi	lastmoney	last time maine cash kab uthaya tha
+hi	lastmoney	sabse aakhri baar mujhe salary kab mili thi
+hi	unmarked	कौन से दिन की अटेंडेंस मार्क नहीं हुई मेरी
+hi	unmarked	मेरी किस-किस डेट की हाजिरी मिसिंग है
+hi	unmarked	अभी तक कौन से दिन का रिकॉर्ड अपडेट नहीं हुआ
+hi	unmarked	किस दिन की ड्यूटी पेंडिंग दिखा रहा है ऐप में
+hi	unmarked	मेरी कौन सी तारीख की एंट्री खाली है
+hi	unmarked	kaun se din ki attendance mark nahi hui meri
+hi	unmarked	meri kis kis date ki hajiri missing hai
+hi	unmarked	kaun si date ka record update nahi hua abhi
+hi	unmarked	kis din ki duty pending dikha raha hai
+hi	unmarked	meri kaun si date ki entry blank hai
+hi	rate	मेरा एक दिन का रेट क्या है
+hi	rate	मुझे पर डे की कितनी दिहाड़ी मिलती है
+hi	rate	मेरी रोज़ की सैलरी कितनी फिक्स है
+hi	rate	एक दिन की ड्यूटी का मेरा कितना चार्ज है
+hi	rate	मेरा डेली वेज कितना लगा है ऐप में
+hi	rate	mera per day rate kya hai
+hi	rate	mujhe ek din ki kitni salary milti hai
+hi	rate	meri daily wage kitni fix hai
+hi	rate	ek din ki duty ka kitna paisa milta hai mujhe
+hi	rate	mera one day ka rate kitna laga hai app me
+hi	day	क्या आज की मेरी अटेंडेंस मार्क हो गई
+hi	day	कल मैंने काम किया था क्या ऐप में
+hi	day	आज मेरी ड्यूटी लगी है या नहीं
+hi	day	यस्टरडे की मेरी हाजिरी अपडेट हुई क्या
+hi	day	आज का मेरा प्रेजेंट मार्क हुआ क्या
+hi	day	kya aaj ki meri attendance mark ho gayi
+hi	day	kal maine work kiya tha kya app me
+hi	day	aaj meri duty lagi hai ya nahi
+hi	day	yesterday ki meri hajiri update hui kya
+hi	day	aaj ka mera present mark hua kya
+hi	compare	इस महीने का काम पिछले महीने से कैसा है
+hi	compare	लास्ट मंथ के हिसाब से इस मंथ मेरी सैलरी कम है क्या
+hi	compare	पिछले महीने से इस महीने कितने दिन ज्यादा काम किया मैंने
+hi	compare	दिस मंथ और लास्ट मंथ का मेरा बैलेंस कम्पेयर करो
+hi	compare	पिछले महीने के मुकाबले इस बार कितना एडवांस ज्यादा लिया
+hi	compare	is month aur last month ki meri salary compare karo
+hi	compare	pichle month se is month kitne days jyada work kiya
+hi	compare	last month ke hisab se is baar earning kam hai kya
+hi	compare	is month vs last month mera balance kaisa hai
+hi	compare	pichle mahine se is baar kitna advance jyada liya maine
+hi	joined	मैंने काम कब जॉइन किया था
+hi	joined	मेरी जॉइनिंग डेट क्या है इस रिग पर
+hi	joined	किस तारीख से मेरी ड्यूटी शुरू हुई थी
+hi	joined	मैंने फर्स्ट टाइम काम कब स्टार्ट किया था
+hi	joined	मुझे यहां काम करते हुए कब से टाइम हो गया
+hi	joined	maine kaam kab join kiya tha
+hi	joined	kis date se meri duty start hui thi
+hi	joined	maine first time work kab start kiya tha
+hi	joined	meri shuruat wali date kya hai app me
+hi	wrong	मेरी सैलरी गलत दिख रही है ऐप में
+hi	wrong	मेरे काम के दिन कम क्यों दिखा रहा है
+hi	wrong	मेरा अटेंडेंस काउंट सही नहीं है
+hi	wrong	इस महीने का मेरा बैलेंस ठीक नहीं लग रहा
+hi	wrong	मेरी ड्यूटी के दिन गलत ऐड हुए हैं
+hi	wrong	meri salary galat dikh rahi hai app me
+hi	wrong	mere working days kam kyu show ho rahe hain
+hi	wrong	mera attendance count sahi nahi hai
+hi	wrong	is month ka mera balance wrong lag raha hai
+hi	wrong	meri duty ke days galat add hue hain
+kn	balance	ನನ್ನ ಬ್ಯಾಲೆನ್ಸ್ ಇನ್ನೂ ಎಷ್ಟು ಬರಬೇಕು
+kn	balance	ನಂದು ಫುಲ್ ಸೆಟಲ್ ಆಯ್ತಾ ಇಲ್ಲಾ ಇನ್ನೂ ಪೆಂಡಿಂಗ್ ಇದ್ಯಾ
+kn	balance	ಈ ಮಂತ್ ನನಗೆ ಇನ್ನು ಎಷ್ಟು ದುಡ್ಡು ಸಿಗಬೇಕು
+kn	balance	ಅಡ್ವಾನ್ಸ್ ಕಟ್ ಆಗಿ ನನ್ನ ಕೈಗೆ ಎಷ್ಟು ಬ್ಯಾಲೆನ್ಸ್ ಬರುತ್ತೆ
+kn	balance	ನನ್ನ ಹಳೆ ಬ್ಯಾಲೆನ್ಸ್ ಏನಾದ್ರೂ ಬಾಕಿ ಇದ್ಯಾ
+kn	balance	nanna balance innu estu barbeku
+kn	balance	nandu full settle ayta illa pending idya
+kn	balance	advance cut agi nanage estu balance sigutte
+kn	balance	innu estu salary barodu baki ide nanage
+kn	balance	nanna total balance check madtira pls
+kn	salary	ಈ ಮಂತ್ ನನ್ನ ಸ್ಯಾಲರಿ ಎಷ್ಟಾಯ್ತು
+kn	salary	ಲಾಸ್ಟ್ ಮಂತ್ ನಾನು ಎಷ್ಟು ದುಡಿದೆ
+kn	salary	ಈ ತಿಂಗಳು ನನ್ನ ಟೋಟಲ್ ಸ್ಯಾಲರಿ ಎಷ್ಟು
+kn	salary	ಹೋದ ಮಂತ್ ನನಗೆ ಸ್ಯಾಲರಿ ಎಷ್ಟು ಬಂದಿತ್ತು
+kn	salary	ಇಲ್ಲಿವರೆಗೂ ನನ್ನ ಸ್ಯಾಲರಿ ಎಷ್ಟು ಆಗಿದೆ
+kn	salary	ee month nanna salary estu aytu
+kn	salary	last month nanu estu dudide
+kn	salary	ee tingalu nandu total salary estu ide
+kn	salary	hoda month salary estu bandittu nanage
+kn	salary	till today nanna salary estu agide
+kn	days	ಈ ಮಂತ್ ನಾನು ಎಷ್ಟು ದಿನ ವರ್ಕ್ ಮಾಡಿದ್ದೀನಿ
+kn	days	ಲಾಸ್ಟ್ ಮಂತ್ ನನ್ನ ಟೋಟಲ್ ಡ್ಯೂಟಿ ಡೇಸ್ ಎಷ್ಟು
+kn	days	ಈ ತಿಂಗಳು ನನ್ನ ಅಟೆಂಡೆನ್ಸ್ ಎಷ್ಟು ದಿನ ಇದೆ
+kn	days	ಹೋದ ಮಂತ್ ಎಷ್ಟು ದಿನ ಕೆಲಸ ಮಾಡಿದ್ದೆ ನಾನು
+kn	days	ಇಲ್ಲಿವರೆಗೂ ನಂದು ಎಷ್ಟು ಡೇಸ್ ಕೌಂಟ್ ಆಗಿದೆ
+kn	days	ee month nanu estu dina work madidini
+kn	days	last month nanna total duty days estu
+kn	days	ee tingalu nanna attendance estu dina ide
+kn	days	hoda month estu dina kelsa madidde
+kn	days	illivargu nandu estu days count agide
+kn	given	ಈ ಮಂತ್ ನಾನು ಎಷ್ಟು ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡೆ
+kn	given	ಈ ತಿಂಗಳು ನನಗೆ ಎಷ್ಟು ದುಡ್ಡು ಕೊಟ್ಟಿದ್ದೀರಾ
+kn	given	ನಾನು ತಗೊಂಡಿರೋ ಟೋಟಲ್ ಅಡ್ವಾನ್ಸ್ ಎಷ್ಟು
+kn	given	ಲಾಸ್ಟ್ ಮಂತ್ ನಾನು ಎಷ್ಟು ಕ್ಯಾಶ್ ತಗೊಂಡಿದ್ದೆ
+kn	given	ಇಲ್ಲಿವರೆಗೂ ನನಗೆ ಪೇಮೆಂಟ್ ಎಷ್ಟು ಆಗಿದೆ
+kn	given	ee month nanu estu advance togonde
+kn	given	ee tingalu nanage estu duddu kottidira
+kn	given	nanu togondiro total advance estu ide
+kn	given	last month cash estu tagondidde nanu
+kn	given	nanage kottiro total payment estu illivargu
+kn	leave	ಈ ಮಂತ್ ನಾನು ಎಷ್ಟು ದಿನ ಲೀವ್ ತಗೊಂಡೆ
+kn	leave	ನಾನು ಯಾವ ಯಾವ ಡೇಟ್ ಗೆ ಆಬ್ಸೆಂಟ್ ಆಗಿದ್ದೆ
+kn	leave	ಲಾಸ್ಟ್ ಮಂತ್ ನಂದು ಎಷ್ಟು ಲೀವ್ ಇದೆ
+kn	leave	ಈ ತಿಂಗಳು ನಾನು ಡ್ಯೂಟಿಗೆ ಬರದೇ ಇರೋ ದಿನ ಯಾವುದು
+kn	leave	ನನ್ನ ಟೋಟಲ್ ಲೀವ್ ಡೇಸ್ ತೋರಿಸಿ
+kn	leave	ee month nanu estu dina leave togonde
+kn	leave	nanu yava yava date ge absent agidde
+kn	leave	last month nandu estu leave ide
+kn	leave	ee tingalu nanu duty ge barade iro days yavdu
+kn	leave	nanna leave history check madbeku
+kn	lastmoney	ನಾನು ಲಾಸ್ಟ್ ಟೈಮ್ ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡಿದ್ದು ಯಾವಾಗ
+kn	lastmoney	ನನಗೆ ಕೊನೆಯದಾಗಿ ದುಡ್ಡು ಸಿಕ್ಕಿದ್ದು ಯಾವ ಡೇಟ್ ಗೆ
+kn	lastmoney	ಲಾಸ್ಟ್ ಪೇಮೆಂಟ್ ನನಗೆ ಯಾವಾಗ ಆಗಿತ್ತು
+kn	lastmoney	ಹಿಂದಿನ ಸಲ ನಾನು ಕ್ಯಾಶ್ ತಗೊಂಡ ಡೇಟ್ ಯಾವುದು
+kn	lastmoney	ನನ್ನ ಲಾಸ್ಟ್ ಅಡ್ವಾನ್ಸ್ ಎಂಟ್ರಿ ಯಾವಾಗ್ ಇದೆ
+kn	lastmoney	nanu last time advance togondiddu yavaga
+kn	lastmoney	nanage last time duddu sikkiddu yava date ge
+kn	lastmoney	last payment nanage yavaga agittu
+kn	lastmoney	hindina sala cash tagonda date yavdu
+kn	lastmoney	nanna last advance entry yava day ide
+kn	unmarked	ನಂದು ಯಾವ ಯಾವ ದಿನ ಮಾರ್ಕ್ ಆಗಿಲ್ಲ
+kn	unmarked	ನನ್ನ ಅಟೆಂಡೆನ್ಸ್ ಎಲ್ಲಿ ಮಿಸ್ ಆಗಿದೆ
+kn	unmarked	ಈ ಮಂತ್ ಯಾವ ಡೇಟ್ ಗೆ ಎಂಟ್ರಿ ಹಾಕಿಲ್ಲ
+kn	unmarked	ನನ್ನ ಡ್ಯೂಟಿ ಇನ್ನೂ ಅಪ್ಡೇಟ್ ಆಗದೇ ಇರೋ ದಿನ ಯಾವುದು
+kn	unmarked	ಕೆಲಸ ಮಾಡಿದ್ರೂ ಯಾವ ದಿನ ಬ್ಲಾಂಕ್ ಇದೆ
+kn	unmarked	nandu yava yava dina mark agilla
+kn	unmarked	nanna attendance elli miss agide
+kn	unmarked	ee month yava date ge entry hakilla
+kn	unmarked	nanna duty innu update agade iro days yavdu
+kn	unmarked	nanna page alli blank iro dates yavdu
+kn	rate	ನನಗೆ ಒಂದು ದಿನದ ಪಗಾರ ಎಷ್ಟು
+kn	rate	ನನ್ನ ಪರ್ ಡೇ ರೇಟ್ ಎಷ್ಟು ಫಿಕ್ಸ್ ಆಗಿದೆ
+kn	rate	ಒನ್ ಡೇ ವರ್ಕ್ ಮಾಡಿದ್ರೆ ನನಗೆ ಎಷ್ಟು ಕೊಡ್ತೀರಾ
+kn	rate	ನನ್ನ ಡೈಲಿ ವೇಜ್ ಎಷ್ಟಿದೆ ಈಗ
+kn	rate	ನಂದು ಒಂದು ಡ್ಯೂಟಿಗೆ ರೇಟ್ ಎಷ್ಟು
+kn	rate	nanage ondu dinada pagaara estu
+kn	rate	nanna per day rate estu fix agide
+kn	rate	one day work madidre nanage estu kodtira
+kn	rate	nanna daily wage estu ide eega
+kn	rate	nandu one duty ge rate estu
+kn	day	ಇವತ್ತು ನನ್ನ ಅಟೆಂಡೆನ್ಸ್ ಮಾರ್ಕ್ ಆಗಿದ್ಯಾ
+kn	day	ನಿನ್ನೆ ನಾನು ಡ್ಯೂಟಿ ಮಾಡಿದ್ದೀನಾ ಇಲ್ವಾ
+kn	day	ಇವತ್ತಿನ ನನ್ನ ಹಾಜರಿ ಅಪ್ಡೇಟ್ ಆಗಿದ್ಯಾ
+kn	day	ನಿನ್ನೆ ನನ್ನ ಕೆಲಸಕ್ಕೆ ಎಂಟ್ರಿ ಹಾಕಿದ್ದಾರಾ
+kn	day	ಇವತ್ತು ನಂದು ಪ್ರೆಸೆಂಟ್ ಅಂತ ಬಿದ್ದಿದ್ಯಾ
+kn	day	ivattu nanna attendance mark agidya
+kn	day	ninne nanu duty madidina ilva
+kn	day	ivattina nanna hajari update agidya
+kn	day	ninne nanna kelsakke entry hakidara
+kn	day	ivattu nandu present anta biddidya
+kn	compare	ಈ ಮಂತ್ ಮತ್ತೆ ಲಾಸ್ಟ್ ಮಂತ್ ಸ್ಯಾಲರಿ ಕಂಪೇರ್ ಮಾಡಿ
+kn	compare	ಹೋದ ಮಂತ್ ಗಿಂತ ಈ ಮಂತ್ ಜಾಸ್ತಿ ವರ್ಕ್ ಮಾಡಿದ್ದೀನಾ
+kn	compare	ಲಾಸ್ಟ್ ಮಂತ್ ಗಿಂತ ಈ ಮಂತ್ ಅಡ್ವಾನ್ಸ್ ಕಮ್ಮಿ ತಗೊಂಡಿದ್ದೀನಾ
+kn	compare	ಈ ತಿಂಗಳು ಮತ್ತೆ ಹೋದ ತಿಂಗಳು ನನ್ನ ಡೇಸ್ ಡಿಫರೆನ್ಸ್ ಎಷ್ಟು
+kn	compare	ಲಾಸ್ಟ್ ಮಂತ್ ಗು ಈ ಮಂತ್ ಗು ನನ್ನ ಅರ್ನಿಂಗ್ ಹೇಗಿದೆ
+kn	compare	ee month matte last month salary compare madi
+kn	compare	hoda month ginta ee month jasti work madidina
+kn	compare	last month ginta ee month advance kammi togondidina
+kn	compare	ee month matte hoda month nanna days difference estu
+kn	compare	hoda tingaligu ee tingaligu nanna earning hegide
+kn	joined	ನಾನು ಕೆಲಸಕ್ಕೆ ಜಾಯಿನ್ ಆಗಿದ್ದು ಯಾವಾಗ
+kn	joined	ನನ್ನ ಫಸ್ಟ್ ಡೇ ಆಫ್ ವರ್ಕ್ ಡೇಟ್ ಯಾವುದು
+kn	joined	ನಾನು ಈ ರಿಗ್ ನಲ್ಲಿ ಸೇರಿ ಎಷ್ಟು ದಿನ ಆಯ್ತು
+kn	joined	ನನ್ನ ಸ್ಟಾರ್ಟಿಂಗ್ ಡೇಟ್ ಯಾವಾಗ್ ಇದೆ ಆಪ್ ನಲ್ಲಿ
+kn	joined	ನಾನು ಯಾವ ಮಂತ್ ಇಂದ ಡ್ಯೂಟಿ ಸ್ಟಾರ್ಟ್ ಮಾಡಿದೆ
+kn	joined	nanu kelsakke join agiddu yavaga
+kn	joined	nanna first day work date yavdu
+kn	joined	nanu ee rig nalli seri estu dina aytu
+kn	joined	nanna starting date yavaga ide app nalli
+kn	joined	nanu yava month inda duty start madide
+kn	wrong	ನನ್ನ ಡೇಸ್ ಕೌಂಟ್ ರಾಂಗ್ ಇದೆ
+kn	wrong	ಈ ಮಂತ್ ಸ್ಯಾಲರಿ ಕರೆಕ್ಟ್ ಆಗಿ ಬಂದಿಲ್ಲ
+kn	wrong	ನನ್ನ ಅಡ್ವಾನ್ಸ್ ಅಮೌಂಟ್ ತಪ್ಪಾಗಿ ತೋರಿಸ್ತಿದೆ
+kn	wrong	ನಾನು ಮಾಡಿದ ಡ್ಯೂಟಿ ಗಿಂತ ಕಮ್ಮಿ ದಿನ ಹಾಕಿದ್ದಾರೆ
+kn	wrong	ನನ್ನ ಬ್ಯಾಲೆನ್ಸ್ ಕ್ಯಾಲ್ಕುಲೇಷನ್ ಸರಿ ಇಲ್ಲ
+kn	wrong	nanna days count wrong ide
+kn	wrong	ee month salary correct agi bandilla
+kn	wrong	nanna advance amount tappagi toristide
+kn	wrong	nanu madida duty ginta kammi dina hakidare
+kn	wrong	nanna balance calculation sari illa
+te	balance	నా బ్యాలెన్స్ ఇంకా ఎంత రావాలి
+te	balance	నా శాలరీ మొత్తం సెటిల్ అయిందా
+te	balance	అడ్వాన్స్ కట్ చేసి నాకు ఎంత మిగిలింది
+te	balance	నా పెండింగ్ పేమెంట్ ఎంత ఉంది చూపించు
+te	balance	ఈ నెల బ్యాలెన్స్ క్లియర్ అయిందా లేదా
+te	balance	na balance inka entha ravaali
+te	balance	na salary full ga settle ayinda leda
+te	balance	advance cut ayyaka naaku entha balance undi
+te	balance	na pending amount total entha undi ipudu
+te	balance	motham clear ayinda leka inka ravaala naaku
+te	salary	ఈ నెల నా శాలరీ ఎంత అయింది
+te	salary	పోయిన నెల నాకు మొత్తం శాలరీ ఎంత వచ్చింది
+te	salary	ఇప్పటి వరకు నేను ఎంత సంపాదించాను
+te	salary	ఈ నెల టోటల్ శాలరీ ఎంత పడింది
+te	salary	నా లాస్ట్ మంత్ శాలరీ ఎంత అయిందో చెప్పు
+te	salary	ee month na salary entha ayindi
+te	salary	last month naaku total salary entha vachindi
+te	salary	ippati varaku na earning entha ayindi
+te	salary	ee month naaku entha salary padindi check chey
+te	salary	na last month payment motham entha ayindi
+te	days	పోయిన నెల నా టోటల్ డేస్ ఎన్ని
+te	days	ఇప్పటి వరకు నా డ్యూటీ డేస్ కౌంట్ ఎంత
+te	days	ఈ నెలలో నా వర్కింగ్ డేస్ ఎన్ని అయ్యాయి
+te	days	లాస్ట్ మంత్ ఎన్ని డేస్ రిగ్ మీద పని చేశాను
+te	days	ee month nenu enni days work chesanu
+te	days	last month na total duty days enni
+te	days	ippati varaku enni days count ayindi naaku
+te	days	ee month lo na working days enni unnayi
+te	days	poyina month enni rojulu rig duty chesa
+te	given	ఈ నెల నేను ఎంత అడ్వాన్స్ తీసుకున్నాను
+te	given	ఇప్పటి వరకు నాకు ఎంత అమౌంట్ ఇచ్చారు
+te	given	నా అడ్వాన్స్ టోటల్ ఎంత అయింది ఈ నెల
+te	given	ఈ మంత్ లో నేను తీసుకున్న డబ్బులు ఎన్ని
+te	given	నాకు ఇప్పటి దాకా ఏమేమి అడ్వాన్స్ ఇచ్చారో చూపించు
+te	given	ee month nenu entha advance teesukunna
+te	given	naaku ee month lo entha cash icharu
+te	given	ippati varaku na total advance entha ayindi
+te	given	ee month nenu entha money teeskunnanu
+te	given	naaku ichina advance list motham chupinchu
+te	leave	ఈ నెల నేను ఎన్ని లీవ్స్ తీసుకున్నాను
+te	leave	నేను ఏ ఏ రోజుల్లో ఆబ్సెంట్ అయ్యాను
+te	leave	పోయిన నెల నా లీవ్ డేస్ ఎన్ని ఉన్నాయి
+te	leave	ఈ మంత్ లో ఏ డేట్ లో నేను రాలేదు
+te	leave	నా ఆబ్సెంట్ డేస్ లిస్ట్ చూపించు
+te	leave	ee month nenu enni leaves pettanu
+te	leave	ee month lo nenu ye ye days absent ayyanu
+te	leave	last month na leave count entha
+te	leave	nenu duty ki rani dates emiti ee month lo
+te	leave	na absent days anni chupinchu oka sari
+te	lastmoney	నేను లాస్ట్ టైమ్ అడ్వాన్స్ ఎప్పుడు తీసుకున్నాను
+te	lastmoney	నాకు చివరిసారి డబ్బులు ఎప్పుడు ఇచ్చారు
+te	lastmoney	లాస్ట్ మనీ తీసుకున్న డేట్ ఏంటి
+te	lastmoney	రీసెంట్ గా నాకు క్యాష్ ఎప్పుడు వచ్చింది
+te	lastmoney	చివరి అడ్వాన్స్ ఏ రోజు పడిందో చెప్పు
+te	lastmoney	nenu last time advance eppudu teesukunna
+te	lastmoney	naaku last money eppudu icharu
+te	lastmoney	last time cash teeskunna date enti
+te	lastmoney	recent ga naaku payment eppudu vachindi
+te	lastmoney	last advance naaku ye date ki icharu
+te	unmarked	నా అటెండెన్స్ ఏ రోజుల్లో మార్క్ అవ్వలేదు
+te	unmarked	ఏ డేస్ ఇంకా అప్డేట్ కాలేదు నాకు
+te	unmarked	నా అటెండెన్స్ మిస్ అయిన డేట్స్ ఏంటి
+te	unmarked	ఇంకా ఎంట్రీ వేయని రోజులు ఎన్ని ఉన్నాయి
+te	unmarked	నా మార్క్ చేయని డేస్ లిస్ట్ చూపించు
+te	unmarked	na attendance ye days lo mark avvaledu
+te	unmarked	naaku ye dates inka update kaaledu
+te	unmarked	na attendance missing unna days emiti
+te	unmarked	inka mark cheyani days enni unnayi naaku
+te	unmarked	na unmarked dates list okasari chupinchu
+te	rate	నాకు ఒక రోజు రేటు ఎంత
+te	rate	నా పర్ డే శాలరీ ఎంత ఫిక్స్ చేశారు
+te	rate	రోజుకి నాకు ఎంత డబ్బులు పడతాయి
+te	rate	నా డైలీ వేజ్ రేటు ఎంత ఉంది
+te	rate	ఒక డ్యూటీకి నాకు ఎంత ఇస్తున్నారు
+te	rate	naaku one day rate entha
+te	rate	na per day salary entha fix chesaru
+te	rate	daily naaku entha payment paduthundi
+te	rate	na per day wage rate entha undi app lo
+te	rate	oka rojuki na rate entha undi ipudu
+te	day	నేను నిన్న పని చేశానా లేదా
+te	day	ఈ రోజు నా అటెండెన్స్ మార్క్ అయిందా
+te	day	నిన్నటి నా డ్యూటీ ఎంట్రీ పడిందా
+te	day	ఇవాళ నేను వర్క్ లో ఉన్నట్టు ఉందా
+te	day	నిన్న నా అటెండెన్స్ వేశారా లేదా చూడు
+te	day	nenu yesterday work chesana leda
+te	day	today na attendance mark ayinda
+te	day	ninna na duty entry padinda leda
+te	day	ee roju na attendance update ayinda
+te	day	ninna nenu duty chesinattu unda app lo
+te	compare	పోయిన నెలతో పోలిస్తే ఈ నెల నా శాలరీ ఎలా ఉంది
+te	compare	లాస్ట్ మంత్ కి ఈ మంత్ కి నా డేస్ డిఫరెన్స్ ఎంత
+te	compare	ఈ నెల ఎక్కువ సంపాదించానా పోయిన నెలనా
+te	compare	పోయిన నెల అడ్వాన్స్ ఈ నెల అడ్వాన్స్ కంపేర్ చెయ్
+te	compare	లాస్ట్ మంత్ వర్సెస్ ఈ మంత్ నా వర్క్ రిపోర్ట్ చూపించు
+te	compare	last month ki ee month ki na salary difference entha
+te	compare	poyina month kante ee month enni days ekkuva chesanu
+te	compare	ee month vs last month na earnings compare chey
+te	compare	last month tho compare chesthe ee month advance ekkuva unda
+te	compare	ee month na work last month kante better ga unda
+te	joined	నేను రిగ్ మీద ఎప్పుడు జాయిన్ అయ్యాను
+te	joined	నా జాయినింగ్ డేట్ ఏంటి యాప్ లో
+te	joined	నేను పని స్టార్ట్ చేసిన మొదటి రోజు ఎప్పుడు
+te	joined	ఈ బోర్వెల్ టీమ్ లో నేను ఎప్పటి నుంచి ఉన్నాను
+te	joined	నా ఫస్ట్ డ్యూటీ డేట్ ఎప్పుడో చూపించు
+te	joined	nenu rig lo eppudu join ayyanu
+te	joined	na joining date enti app lo
+te	joined	nenu work start chesina first day eppudu
+te	joined	eppati nundi nenu ikkada duty chestunnanu
+te	joined	na first duty date okasari cheppu
+te	wrong	నా డేస్ కౌంట్ రాంగ్ గా చూపిస్తుంది
+te	wrong	నా శాలరీ కాలిక్యులేషన్ కరెక్ట్ గా లేదు
+te	wrong	నేను చేసిన రోజుల కంటే తక్కువ ఎందుకు ఉన్నాయి
+te	wrong	నా అడ్వాన్స్ అమౌంట్ ఎక్కువ చూపిస్తుంది తప్పుగా
+te	wrong	నా శాలరీ ఎందుకు తక్కువ వచ్చింది మిస్ మ్యాచ్ ఉంది
+te	wrong	na days count wrong ga chupistundi
+te	wrong	na salary calculation correct ga ledu
+te	wrong	nenu chesina days kanna takkuva enduku add ayyayi
+te	wrong	na balance mismatch avtundi okasari check chey
+te	wrong	na advance double entry ayindi anukunta wrong ga undi
+ml	balance	എനിക്ക് ഇനി എത്ര salary ബാലൻസ് കിട്ടാനുണ്ട്
+ml	balance	എന്റെ കണക്ക് ഫുൾ settle ആയോ
+ml	balance	ഇനി എത്ര ക്യാഷ് എനിക്ക് കിട്ടാൻ ഉണ്ട്
+ml	balance	എന്റെ ഈ മാസത്തെ balance എത്രയാ ബാക്കി
+ml	balance	മൊത്തം പൈസ settle ആയിട്ടുണ്ടോ എന്റെ
+ml	balance	enikku ini ethra balance kittanund
+ml	balance	ente salary full settle aayo
+ml	balance	baki ethra cash enikku varanum
+ml	balance	ini pending salary ethra und ente
+ml	balance	motham settle aayo atho balance undo
+ml	salary	ഈ മാസത്തെ എന്റെ salary എത്രയായി
+ml	salary	കഴിഞ്ഞ മാസം എനിക്ക് ടോട്ടൽ എത്ര salary കിട്ടി
+ml	salary	ഇതുവരെ എന്റെ ശമ്പളം എത്ര ആയിട്ടുണ്ട്
+ml	salary	ലാസ്റ്റ് month എനിക്ക് എത്ര രൂപ earned ആയി
+ml	salary	ഈ month എന്റെ ടോട്ടൽ salary ഒന്ന് കാണിക്കുമോ
+ml	salary	ee month ente salary ethra aayi
+ml	salary	last month enikku motham ethra salary kitti
+ml	salary	ithuvare ente total earning ethra und
+ml	salary	ee maasam ethra roopa salary aayi
+ml	salary	kazhinja maasathe ente full salary ethra
+ml	days	ഈ മാസം ഞാൻ എത്ര ദിവസം work ചെയ്തു
+ml	days	കഴിഞ്ഞ മാസം എന്റെ ടോട്ടൽ working days എത്രയാ
+ml	days	ഇതുവരെ ഞാൻ എത്ര ഡ്യൂട്ടി ചെയ്തു ഈ month
+ml	days	റിഗ്ഗിൽ ഞാൻ ഈ മാസം എത്ര day കയറി
+ml	days	ലാസ്റ്റ് month ഞാൻ ആകെ എത്ര days പണിയെടുത്തു
+ml	days	ee month njan ethra days work cheythu
+ml	days	last month ente total working days ethra
+ml	days	ithuvare ethra duty aayi ee maasam
+ml	days	rig work njan ee month ethra divasam cheythu
+ml	days	kazhinja maasam aake ethra day njan poyi
+ml	given	ഈ മാസം ഞാൻ എത്ര advance വാങ്ങിയിട്ടുണ്ട്
+ml	given	എനിക്ക് ഇതുവരെ എത്ര പൈസ തന്നിട്ടുണ്ട്
+ml	given	ഞാൻ എത്ര ക്യാഷ് advance എടുത്തു ഈ month
+ml	given	എന്റെ കയ്യിൽ ഇതുവരെ തന്ന amount എത്രയാ
+ml	given	ലാസ്റ്റ് month ഞാൻ എത്ര advance എടുത്തിരുന്നു
+ml	given	ee month njan ethra advance eduthu
+ml	given	enikku ithuvare ethra cash thannittund
+ml	given	njan vangiya total advance ethra aayi
+ml	given	ee maasam enikku thanna money ethra
+ml	given	kazhinja month njan ethra advance vangi
+ml	leave	ഈ മാസം ഞാൻ എത്ര leave എടുത്തു
+ml	leave	ഏതൊക്കെ ദിവസമാണ് ഞാൻ absent ആയത്
+ml	leave	എന്റെ ആകെ leave days എത്രയാ ഈ month
+ml	leave	കഴിഞ്ഞ മാസം ഞാൻ എത്ര ദിവസം ലീവ് ആയിരുന്നു
+ml	leave	ഞാൻ പണിക്ക് വരാത്ത days ഏതൊക്കെയാ
+ml	leave	ee month njan ethra leave eduthu
+ml	leave	ethokke date aannu njan absent aayath
+ml	leave	ente total leave ethra und ee maasam
+ml	leave	last month njan ethra divasam off aayirunnu
+ml	leave	njan rigil pokatha days ethokkeya
+ml	lastmoney	എനിക്ക് ലാസ്റ്റ് ആയിട്ട് പൈസ തന്നത് എന്നാണ്
+ml	lastmoney	ഞാൻ അവസാനമായി advance എടുത്ത date ഏതാ
+ml	lastmoney	ലാസ്റ്റ് payment എനിക്ക് എന്നാ കിട്ടിയത്
+ml	lastmoney	ഞാൻ ലാസ്റ്റ് എടുത്ത advance എന്നായിരുന്നു
+ml	lastmoney	എന്നാണ് എനിക്ക് അവസാനം cash തന്നത്
+ml	lastmoney	enikku last cash thannath ennanu
+ml	lastmoney	njan last advance edutha date etha
+ml	lastmoney	last time enikku money kittiyath enna
+ml	lastmoney	eppozha njan avasanam advance vangiyath
+ml	lastmoney	ente last payment date etha
+ml	unmarked	എന്റെ ഏതൊക്കെ days ആണ് mark ചെയ്യാത്തത്
+ml	unmarked	ഈ മാസം എന്റെ attendance missing ആയ date ഏതാ
+ml	unmarked	എന്റെ ഏത് ദിവസത്തെ ഡ്യൂട്ടിയാ ഇനി enter ചെയ്യാൻ ഉള്ളത്
+ml	unmarked	എന്റെ attendance update ആവാത്ത days ഏതൊക്കെയാ
+ml	unmarked	മാർക്ക് ആവാതെ കിടക്കുന്ന എന്റെ days ഏതാ
+ml	unmarked	ente ethokke days aannu mark cheyyathath
+ml	unmarked	ente attendance missing aaya dates ethokkeya
+ml	unmarked	ente duty update aavatha divasam etha
+ml	unmarked	ee month ente ethra days mark cheyyan baki und
+ml	unmarked	unmarked aayi kidakkunna ente days etha
+ml	rate	ഡെയ്‌ലി എനിക്ക് എത്ര rate ആണ് ഉള്ളത്
+ml	rate	ഒരു day work ചെയ്താൽ എനിക്ക് എത്ര കിട്ടും
+ml	rate	എന്റെ ഇപ്പോഴത്തെ daily wage എത്രയാ
+ml	rate	പെർ ഡേ എന്റെ salary rate ഒന്ന് പറയാമോ
+ml	rate	ente one day rate ethraya
+ml	rate	daily enikku ethra coolie und
+ml	rate	per day salary ethra aannu enikku
+ml	rate	oru divasam work cheythal ethra kittum
+ml	rate	ente ippozhathe day rate ethra
+ml	day	ഞാൻ ഇന്നലെ പണിക്ക് വന്നിരുന്നോ
+ml	day	ഇന്നത്തെ എന്റെ attendance mark ആയോ
+ml	day	ഇന്ന് ഞാൻ work ചെയ്തത് ഇതിൽ കയറിയോ
+ml	day	ഇന്നലെ എന്റെ ഡ്യൂട്ടി mark ചെയ്തിട്ടുണ്ടോ
+ml	day	ഇന്നത്തെ എന്റെ പണി update ആയിട്ടുണ്ടോ
+ml	day	njan innale work cheytho
+ml	day	innathe ente attendance mark aayo
+ml	day	innu njan duty cheythath enter aayo
+ml	day	innale ente day mark cheythittundo
+ml	day	today attendance update aayo enteth
+ml	compare	എന്റെ ഈ മാസവും കഴിഞ്ഞ മാസവും തമ്മിൽ എത്ര വ്യത്യാസമുണ്ട്
+ml	compare	ലാസ്റ്റ് month നെക്കാൾ കൂടുതൽ days ഞാൻ ഈ month ചെയ്തോ
+ml	compare	കഴിഞ്ഞ മാസത്തെക്കാൾ എന്റെ salary ഈ മാസം കുറവാണോ
+ml	compare	എന്റെ ഈ മാസത്തെ advance കഴിഞ്ഞ മാസത്തെക്കാൾ കൂടുതലാണോ
+ml	compare	എന്റെ ലാസ്റ്റ് month ഉം ഈ month ഉം ഒന്ന് compare ചെയ്തു തരാമോ
+ml	compare	this month vs last month ente work engane und
+ml	compare	kazhinja maasathekkal days kooduthal undo enikku ee maasam
+ml	compare	last month nekkal ente salary koodiyo kuranyo
+ml	compare	ee month ente advance last month nekkal kooduthal aano
+ml	compare	rendu maasathe ente kanakk onnu compare cheyyumo
+ml	joined	ഞാൻ ഈ റിഗ്ഗിൽ എന്നാണ് join ചെയ്തത്
+ml	joined	എന്റെ joining date എന്നാണ് കാണിക്കുന്നത്
+ml	joined	ഞാൻ പണിക്ക് കയറിയ ഫസ്റ്റ് day ഏതാ
+ml	joined	എത്ര നാളായി ഞാൻ ഇവിടെ work ചെയ്യാൻ തുടങ്ങിയിട്ട്
+ml	joined	എന്റെ സ്റ്റാർട്ടിങ് date എന്നാന്ന് നോക്കണേ
+ml	joined	njan eppozha join cheythath
+ml	joined	ente joining date ethanu
+ml	joined	njan ivide work thudangiya first day etha
+ml	joined	ethra maasam aayi njan rigil keriyitt
+ml	joined	ente starting date onnu check cheyyamo
+ml	wrong	എന്റെ working days കണക്ക് തെറ്റാണല്ലോ
+ml	wrong	ഇതിൽ കാണിക്കുന്ന എന്റെ salary ശരിയല്ല
+ml	wrong	ഞാൻ ചെയ്ത days ഇതിൽ കുറവാണ് കാണിക്കുന്നത്
+ml	wrong	എന്റെ advance തുക ഇതിൽ തെറ്റി കിടക്കുന്നു
+ml	wrong	എന്റെ ശമ്പള കണക്ക് match ആവുന്നില്ലല്ലോ
+ml	wrong	ente days count wrong aannallo
+ml	wrong	ente salary calculation correct alla
+ml	wrong	njan cheytha days ithil kuravannu kanikkunnath
+ml	wrong	ente advance amount wrong aayi kidakkunnu
+ml	wrong	ente kanakk match aavunnilla mistake und
+hi	balance	हमर कितना पगार अभी बाकी बा
+hi	balance	म्हारे खाते में कतना पइसा आउर निकलै है
+hi	balance	मोर पूरा हिसाब चुकता हो गइस कि अभी बाकी हे
+hi	balance	ई महिना के पगार में से हमरा अब कतना मिली
+hi	balance	हमार सब पइसा मिल गइल कि कुछ बकाया बा अभी
+hi	balance	hamar abhi kitna pagar baki ba
+hi	balance	mhare hisab me katna paisa aur banta hai
+hi	balance	mor sab salary chukta ho gais ki abhi baki he
+hi	balance	advance kat ke hamra ab katna balance bachal ba
+hi	balance	mera pura hisab clear hai ya abhi kuch milna baki h
+hi	salary	ई महिना के हमर पूरा पगार कतना बनल बा
+hi	salary	पिछला महिना में हम कतना पइसा कमइनी
+hi	salary	ई महिना म्हारे काम की कुल कमाई कितनी हुई है
+hi	salary	पिछले महिना मोर तनखा कतेक बने रहिस
+hi	salary	हमार ई महिना के salary कतना भइल बा अभी तक
+hi	salary	e mahina ke hamar salary katna banal ba
+hi	salary	pichla mahina hum katna paisa kamayeni
+hi	salary	is mahine mhari kul kamai kitni bni h
+hi	salary	pichle mahina mor pagar katek banis he
+hi	salary	hamar abhi tak ke pagar kitna ho gail ba
+hi	days	ई महिना में हम कइ दिन काम कइले बानी
+hi	days	पिछला महिना म्हारी हाजिरी कतने दिन की लगी है
+hi	days	ई महिना मोर कतेक दिन के काम चढ़े हे
+hi	days	हम पिछला महिना कतना दिन बोरिंग गाड़ी पे रहनी
+hi	days	अभी तक ई महिना में हमार कतना दिन काउंट भइल बा
+hi	days	e mahina hum kai din kam kaile bani
+hi	days	pichla mahina mhari kitne din hajri lagi h
+hi	days	is mahina mor katek din ke kaam chadha he
+hi	days	pichla mahina hum katna din rig pe kaam kiye
+hi	days	abhi tak hamar kitna din ka haziri bna ba
+hi	given	ई महिना में हम कतना एडवांस लेले बानी
+hi	given	म्हारे को इस महीने में कुल कतना खर्चा मिल्यो है
+hi	given	ई महिना मोर खाते में कतेक पइसा देल गइस हे
+hi	given	हम ई महिना में केतना बेर पइसा उठइले बानी
+hi	given	अभी तक हमरा ई महिना में का का मिलल बा
+hi	given	e mahina hum katna advance lele bani
+hi	given	is mahine mhare ko kitna paisa mila h
+hi	given	e mahina mor kitna kharcha uthaye he
+hi	given	abhi tak hamra ke e mahina me katna paisa diya gail ba
+hi	given	is mahine me mera advance total kitna hua h
+hi	leave	ई महिना में हम कइ दिन छुट्टी लेले बानी
+hi	leave	म्हारी इस महीने में कउने कउने दिन गैरहाजिरी लगी है
+hi	leave	पिछला महिना मोर कतेक दिन के नागा भइस हे
+hi	leave	हम कवन कवन तारीख के काम पर नइखे रहनी
+hi	leave	ई महिना में हमार केतना दिन आब्सेंट चढ़ल बा
+hi	leave	e mahina hum kai din chutti lele bani
+hi	leave	mhare ko is mahine kis kis din absent lagyo h
+hi	leave	pichla mahina mor katek din naga bhais he
+hi	leave	hum kawan kawan tarikh ke kam par naikhe rahni
+hi	leave	is mahine mera kitna leave laga hai
+hi	lastmoney	हमरा पिछला बेर पइसा कब मिलल रहे
+hi	lastmoney	मैंने आखरी बेर एडवांस कद उठायो थो
+hi	lastmoney	मोर हाथ में लास्ट पइसा कब आइस रहिस
+hi	lastmoney	हम लास्ट टाइम खर्चा कब लेले रहनी
+hi	lastmoney	म्हारे खाते में आखरी बार तनखा कद आई थी
+hi	lastmoney	hamra pichla ber paisa kab milal rahe
+hi	lastmoney	maine last time advance kad uthayo tho
+hi	lastmoney	mor last paisa kab mile rahis he
+hi	lastmoney	hum aakhri bar kharcha kab lele rahni
+hi	lastmoney	mhare ko pichli bar salary kab mili thi
+hi	unmarked	हमार कवन कवन दिन के हाजिरी नइखे चढ़ल
+hi	unmarked	म्हारी कौन सी तारीख की हाजिरी छूट गई है
+hi	unmarked	मोर कतेक दिन के काम अभी तक नइ चढ़े हे
+hi	unmarked	कवन तारीख के हमार अटेंडेंस खाली पड़ल बा
+hi	unmarked	ई महिना में हमार कतना दिन बिना हाजिरी के रह गइल बा
+hi	unmarked	hamar kawan kawan din ke hajri naikhe chadhal
+hi	unmarked	mhari kis tarikh ki attendance chhut gyi h
+hi	unmarked	mor kon kon din ke kam abhi tak nai chadhe he
+hi	unmarked	mera kaun sa din abhi unmarked dikha rha h
+hi	unmarked	e mahina me hamar kitna din ke haziri missing ba
+hi	rate	हमार एक दिन के मजूरी कतना बा
+hi	rate	म्हारे एक दिन की दिहाड़ी कतनी ठरई है
+hi	rate	मोर रोज के रोजी कतेक रुपया हे
+hi	rate	हमरा एक दिन काम करे के केतना पइसा मिलेला
+hi	rate	हमार पर डे रेट कतना तय भइल बा
+hi	rate	hamar ek din ke majuri katna ba
+hi	rate	mhari ek din ki dihadi kitni lagti h
+hi	rate	mor ek din ke roji katek rupya he
+hi	rate	hamra daily rate katna milta hai
+hi	rate	mera per day ka hisab kitna rakha gya h
+hi	day	आज के हमार हाजिरी चढ़ गइल बा का
+hi	day	काल्हि हम काम कइले रहनी कि ना
+hi	day	का आज मोर नाम ड्यूटी में लिखे हे
+hi	day	कल म्हारी हाजिरी लगी थी कि कोनी
+hi	day	आज हमार काम ऐप में मार्क भइल बा कि नइखे
+hi	day	aaj ke hamar hajri chadh gail ba ka
+hi	day	kal hum kam kaile rahni ki na
+hi	day	ka aaj mor attendance lage he
+hi	day	kal mhari haziri lagi thi ke koni
+hi	day	aaj ka mera kaam mark hua hai ki nhi
+hi	compare	पिछला महिना से ई महिना हमार काम कम बा कि जादा
+hi	compare	पिछले महीने के मुकाबले इस महीने म्हारा पगार कतना है
+hi	compare	आगु महिना ले ई महिना मोर कतेक पइसा जादा बनिस हे
+hi	compare	पिछला महिना के हिसाब से ई महिना हम कतना दिन जादा खटनी
+hi	compare	हमार ई महिना आ पिछला महिना के कमाई में का फरक बा
+hi	compare	pichla mahina se e mahina hamar kam kam ba ki jada
+hi	compare	pichle mahine se is mahine mhari kamai kitni jyada h
+hi	compare	pichla mahina le e mahina mor katek pagar kam he
+hi	compare	pichle mahina ke mukable e mahina hum katna din kam kiye
+hi	compare	hamar is mahina aur pichle mahina ke salary me kya farak h
+hi	joined	हम ई गाड़ी पर कवन तारीख से काम शुरू कइनी
+hi	joined	मैंने यहाँ बोरिंग पे काम कद चालू कर्यो थो
+hi	joined	मोर जॉइनिंग कब के चढ़े हे ऐप में
+hi	joined	हम ई काम पर कब से लागल बानी
+hi	joined	म्हारी पहली हाजिरी कद की लगी थी
+hi	joined	hum e gadi par kab se kam shuru kaini
+hi	joined	maine yahan kaam kad chalu karyo tho
+hi	joined	mor joining tarikh kaun sa he
+hi	joined	hum e rig par kab se lagal bani
+hi	joined	mhari pehli hajri app me kad ki lagi h
+hi	wrong	हमार दिन काहे गलत चढ़ल बा ऐप में
+hi	wrong	म्हारा पगार सही काहे कोनी बन्यो है
+hi	wrong	मोर हाजिरी कम काहे लिखे हे जब काम जादा कइनी
+hi	wrong	हमार सैलरी इतना कम काहे जोड़ल गइल बा
+hi	wrong	हम त रोज काम कइनी फेर दिन काहे घट गइल बा
+hi	wrong	hamar din galat kahe chadhal ba
+hi	wrong	mhari salary sahi kyu koni bni h
+hi	wrong	mor hajri kam kahe chadhe he
+hi	wrong	hamar pagar itna kam kahe jodal gail ba
+hi	wrong	mera advance jyada kahe kat liya h salary sahi nhi lag rhi
+kn	balance	ನಂದ್ ಪಗಾರ ಇನ್ನೂ ಎಷ್ಟ್ ಬರೋದೈತಿ ನೋಡ್ರಿ
+kn	balance	ಅಡ್ವಾನ್ಸ್ ಕಟ್ ಮಾಡಿ ನಂಗ ಬಾಕಿ ಎಷ್ಟ್ ಉಳದೈತಿ
+kn	balance	ನಂದ್ ಲೆಕ್ಕ ಎಲ್ಲಾ ಚುಕ್ತಾ ಆಗೇತಿ ಏನು
+kn	balance	ಈ ತಿಂಗ್ಳು ನಂದ್ ಬ್ಯಾಲೆನ್ಸ್ ರೊಕ್ಕ ಎಷ್ಟ್ ಐತಿ
+kn	balance	ಸಂಬಳದಾಗ ಇನ್ನೂ ಎಷ್ಟ್ ರೊಕ್ಕ ಕೈಗೆ ಬರಬೇಕೈತಿ
+kn	balance	nand balance rokkha innu esht barodaiti
+kn	balance	advance cut madi nanga baki esht uladaiti
+kn	balance	ellaru lekka settle agaiti enu nandu
+kn	balance	nang innu esht salary sigbeku helri
+kn	balance	ee tinglu baki rokkha esht barbekaiti
+kn	salary	ಈ ತಿಂಗ್ಳು ನಂದ್ ಪಗಾರ ಎಷ್ಟ್ ಆಗೇತಿ
+kn	salary	ಹೋದ ತಿಂಗ್ಳು ನಂಗ ಎಷ್ಟ್ ಸಂಬಳ ಬಂದಿತ್ತು
+kn	salary	ಈ ತಿಂಗ್ಳಾಗ ನಾನ್ ಎಷ್ಟ್ ರೊಕ್ಕ ದುಡಿದೀನಿ
+kn	salary	ಬೋರ್ ಗಾಡಿ ಮೇಲೆ ಈ ತಿಂಗ್ಳು ನಂದ್ ಕೂಲಿ ಎಷ್ಟ್ ಆಯ್ತು
+kn	salary	ಹೋದ ತಿಂಗಳ ನಂದ್ ಟೋಟಲ್ ಸ್ಯಾಲರಿ ಎಷ್ಟೈತಿ ತೋರಿಸ್ರಿ
+kn	salary	ee tinglu nand salary esht agaiti
+kn	salary	hoda tinglu nanga esht pagara bandittu
+kn	salary	ee tinglaga nan esht rokkha dudidini
+kn	salary	last month nand total sambala esht aitu
+kn	salary	gadi mele ee tinglu nand kooli esht agaiti nodri
+kn	days	ಈ ತಿಂಗ್ಳು ನಾನ್ ಎಷ್ಟ್ ದಿನ ಕೆಲಸ ಮಾಡೀನಿ
+kn	days	ಹೋದ ತಿಂಗ್ಳಾಗ ನಂದ್ ಎಷ್ಟ್ ದಿನ ಹಾಜರಿ ಐತಿ
+kn	days	ಈ ತಿಂಗ್ಳು ಗಾಡಿ ಮೇಲೆ ನಾನ್ ಎಷ್ಟ್ ದಿನ ಡ್ಯೂಟಿ ಮಾಡೀನಿ
+kn	days	ಹೋದ ತಿಂಗ್ಳು ನಂದ್ ಒಟ್ಟು ಎಷ್ಟ್ ದಿನದ್ ಕೆಲಸ ಆಗೇತಿ
+kn	days	ಇಲ್ಲಿ ಮಟ್ಟ ಈ ತಿಂಗ್ಳಾಗ ಎಷ್ಟ್ ದಿನ ಕೆಲಸಕ್ಕೆ ಬಂದೀನಿ
+kn	days	ee tinglu nan esht dina kelasa madini
+kn	days	hoda tinglaga nand esht dina duty agaiti
+kn	days	ee tinglu esht dina bore gadi mele idni nanu
+kn	days	last month nandu total esht dina hajari aiti
+kn	days	ee tinglu illi matta esht dina kelasa agaiti torisri
+kn	given	ಈ ತಿಂಗ್ಳು ನಾನ್ ಎಷ್ಟ್ ಅಡ್ವಾನ್ಸ್ ತಗೊಂಡೀನಿ
+kn	given	ನಂಗ ಇಲ್ಲಿ ಮಟ್ಟ ಎಷ್ಟ್ ರೊಕ್ಕ ಕೊಟ್ಟಾರ
+kn	given	ಹೋದ ತಿಂಗ್ಳಾಗ ನಾನ್ ತಗೊಂಡಿದ್ದ್ ಮುಂಗಡ ಎಷ್ಟೈತಿ
+kn	given	ಈ ತಿಂಗ್ಳು ಕೈಗೆ ನಂಗ ಎಷ್ಟ್ ರೊಕ್ಕ ಬಂದೈತಿ
+kn	given	ಖರ್ಚಿಗೆ ಅಂತ ಈ ತಿಂಗ್ಳು ಎಷ್ಟ್ ದುಡ್ಡು ತಗೊಂಡಿದ್ನಿ
+kn	given	ee tinglu nan esht advance tagondini
+kn	given	nanga ee tinglaga esht rokkha kottara
+kn	given	illimatta nan tagondidd advance esht aiti
+kn	given	kharchige anta ee tinglu esht rokkha bandaiti nanga
+kn	given	hoda tinglu nanga kottidd duddu esht torisri
+kn	leave	ಈ ತಿಂಗ್ಳು ನಾನ್ ಎಷ್ಟ್ ದಿನ ರಜೆ ಹಾಕೀನಿ
+kn	leave	ನಾನ್ ಯಾವ್ ಯಾವ್ ದಿನ ಕೆಲಸಕ್ಕೆ ಬಂದಿದ್ದಿಲ್ಲ
+kn	leave	ಹೋದ ತಿಂಗ್ಳಾಗ ನಂದ್ ಎಷ್ಟ್ ಲೀವ್ ಆಗೇತಿ
+kn	leave	ಈ ತಿಂಗ್ಳು ನಾನ್ ಎಷ್ಟ್ ದಿನ ಖಾಲಿ ಇದ್ನಿ
+kn	leave	ಗಾಡಿ ಕೆಲಸಕ್ಕೆ ನಾನ್ ಗೈರು ಇದ್ದ್ ತಾರೀಖ್ ಯಾವ್ದು
+kn	leave	ee tinglu nan esht dina leave hakini
+kn	leave	nan yav yav dina kelasakke bandiddilla
+kn	leave	hoda tinglaga nand esht raja agaiti
+kn	leave	ee tinglu esht dina gairu idni nanu
+kn	leave	yav date nandu absent biddaiti helri
+kn	lastmoney	ನಂಗ ಕಡೆಯಾಗಿ ರೊಕ್ಕ ಯಾವಾಗ್ ಸಿಕ್ತು
+kn	lastmoney	ನಾನ್ ಲಾಸ್ಟ್ ಟೈಮ್ ಅಡ್ವಾನ್ಸ್ ಯಾವಾಗ್ ತಗೊಂಡಿದ್ನಿ
+kn	lastmoney	ಕಡೆಯ ಸಲ ನಂಗ ಪಗಾರ ಯಾವ್ ತಾರೀಖಿಗೆ ಬಂದಿತ್ತು
+kn	lastmoney	ಹಿಂದ್ಲೆ ಸಲ ನಾನ್ ಮುಂಗಡ ರೊಕ್ಕ ಯಾವಾಗ್ ತಗೊಂಡೇ
+kn	lastmoney	ಈಚೆಗೆ ನಂಗ ಕೈಗೆ ದುಡ್ಡು ಕೊಟ್ಟಿದ್ದ್ ಯಾವಾಗ್ ನೋಡ್ರಿ
+kn	lastmoney	nanga last time rokkha yavag siktu
+kn	lastmoney	nan kadeyagi advance yavag tagondidni
+kn	lastmoney	last sala nanga salary yav date ge bandittu
+kn	lastmoney	hindle sala nan mungada yavag tagonde helri
+kn	lastmoney	nanga kadeya sari duddu kottiddu yavag nodri
+kn	unmarked	ಯಾವ್ ಯಾವ್ ದಿನದ್ ನಂದ್ ಹಾಜರಿ ಇನ್ನೂ ಹಾಕಿಲ್ಲ
+kn	unmarked	ಈ ತಿಂಗ್ಳು ನಂದ್ ಯಾವ್ ತಾರೀಖಿಂದು ಅಟೆಂಡೆನ್ಸ್ ಬಾಕಿ ಐತಿ
+kn	unmarked	ಕೆಲಸ ಮಾಡಿದ್ರೂ ಯಾವ್ ದಿನ ಮಾರ್ಕ್ ಆಗಿಲ್ಲ ನೋಡ್ರಿ
+kn	unmarked	ನಂದ್ ಹಾಜರಿ ಮಿಸ್ ಆದ್ ದಿನಗಳು ಯಾವ್ಯಾವು
+kn	unmarked	ಯಾವ್ ದಿನದ್ ಲೆಕ್ಕ ಇನ್ನೂ ಬರೆದಿಲ್ಲ ತೋರಿಸ್ರಿ
+kn	unmarked	yav yav dinad nand attendance innu hakilla
+kn	unmarked	ee tinglu nand hajari yav date ge miss agaiti
+kn	unmarked	yav dina kelasa madidru mark agilla nodri
+kn	unmarked	nand attendance baki iro dinagalu yavyavu
+kn	unmarked	yav tarikhdu nand lekka innu baredilla helri
+kn	rate	ಒಂದ್ ದಿನಕ್ಕೆ ನಂಗ ಎಷ್ಟ್ ಕೂಲಿ ಐತಿ
+kn	rate	ನಂದ್ ದಿನದ್ ರೇಟ್ ಎಷ್ಟ್ ಹಿಡಿದಾರ
+kn	rate	ಡ್ರಿಲ್ಲಿಂಗ್ ಕೆಲಸಕ್ಕೆ ನಂಗ ದಿವಸಕ್ಕೆ ಎಷ್ಟ್ ಪಗಾರ ಕೊಡ್ತಾರ
+kn	rate	ಈಗ ನಂದ್ ಪರ್ ಡೇ ಸ್ಯಾಲರಿ ಎಷ್ಟ್ ನಡೀತೈತಿ
+kn	rate	ಒಂದ್ ದಿವಸದ್ ನಂದ್ ರೊಕ್ಕ ಎಷ್ಟ್ ನಿಗದಿ ಆಗೇತಿ
+kn	rate	ond dinakke nanga esht kooli aiti
+kn	rate	nand dinad rate esht hididara
+kn	rate	nanga ondu divasakke esht pagara kodtara
+kn	rate	eega nand per day salary esht naditaiti
+kn	rate	ond dinad nand rokkha esht fix agaiti helri
+kn	day	ನಿನ್ನೆ ನಾನ್ ಕೆಲಸಕ್ಕೆ ಬಂದಿದ್ನಾ ಇಲ್ಲೋ ನೋಡ್ರಿ
+kn	day	ಇವತ್ತಿಂದ್ ನಂದ್ ಹಾಜರಿ ಮಾರ್ಕ್ ಆಗೇತಿ ಏನು
+kn	day	ನಿನ್ನೆ ದಿನ ನಂದ್ ಅಟೆಂಡೆನ್ಸ್ ಬಿದ್ದೈತಿ ಏನು
+kn	day	ಇವತ್ತು ನಾನ್ ಡ್ಯೂಟಿ ಮೇಲೆ ಇದ್ನಾ ಅಂತ ತೋರಿಸ್ರಿ
+kn	day	ನಿನ್ನೆ ಗಾಡಿ ಸೈಟ್ ಮೇಲೆ ನಂದ್ ಕೆಲಸ ಹಚ್ಚ್ಯಾರೇನು
+kn	day	ninne nan kelasa madidna illa nodri
+kn	day	ivattind nand attendance mark agaiti enu
+kn	day	ninne nand hajari biddaiti enu helri
+kn	day	ivattu nan duty madini anta baredara
+kn	day	ninne dina site mele nand kelasa hakiyarenu
+kn	compare	ಹೋದ ತಿಂಗ್ಳಿಗೂ ಈ ತಿಂಗ್ಳಿಗೂ ನಂದ್ ಪಗಾರ ಎಷ್ಟ್ ಹೆಚ್ಚು ಕಮ್ಮಿ ಐತಿ
+kn	compare	ಲಾಸ್ಟ್ ಮಂತ್ ಗಿಂತ ಈ ತಿಂಗ್ಳು ಎಷ್ಟ್ ದಿನ ಜಾಸ್ತಿ ಮಾಡೀನಿ
+kn	compare	ಹೋದ ತಿಂಗಳ್ ಲೆಕ್ಕಕ್ಕೂ ಈ ತಿಂಗಳ್ ಲೆಕ್ಕಕ್ಕೂ ಏನ್ ವ್ಯತ್ಯಾಸ ಐತಿ
+kn	compare	ಹೋದ ತಿಂಗ್ಳಿಗಿಂತ ಈ ತಿಂಗ್ಳು ಅಡ್ವಾನ್ಸ್ ಕಮ್ಮಿ ತಗೊಂಡೀನಾ
+kn	compare	ಎರಡೂ ತಿಂಗ್ಳದ್ ನಂದ್ ಕೆಲಸದ್ ದಿನ ಹೋಲಿಸಿ ತೋರಿಸ್ರಿ
+kn	compare	hoda tingligu ee tingligu nand salary esht farak aiti
+kn	compare	last month ginta ee tinglu esht dina jasti kelasa madini
+kn	compare	hoda tinglu mattu ee tinglu nand rokkha compare madri
+kn	compare	last month ginta ee tinglu advance kammi tagondina
+kn	compare	eradu tinglad nand pagara esht hechhu kammi agaiti
+kn	joined	ನಾನ್ ಈ ಗಾಡಿ ಮೇಲೆ ಕೆಲಸಕ್ಕೆ ಯಾವಾಗ್ ಸೇರಿದ್ನಿ
+kn	joined	ನಂದ್ ಜಾಯಿನಿಂಗ್ ಡೇಟ್ ಯಾವ್ದು ಐತಿ ನೋಡ್ರಿ
+kn	joined	ಮೊದಲ್ನೇ ದಿನ ನಾನ್ ಕೆಲಸ ಶುರು ಮಾಡಿದ್ದ್ ಯಾವಾಗ್
+kn	joined	ಈ ಸೈಟ್ ನ್ಯಾಗ ನಾನ್ ಯಾವ್ ತಿಂಗ್ಳಾಗ ಬಂದು ಹತ್ತಿದ್ನಿ
+kn	joined	ನಂದ್ ಹಾಜರಿ ಪುಸ್ತಕದಾಗ ಮೊದಲ ದಿನ ಯಾವ್ದೈತಿ
+kn	joined	nan ee gadi mele kelasakke yavag seridni
+kn	joined	nand joining date yavdu aiti nodri
+kn	joined	nan modalne dina kelasa shuru madiddu yavag
+kn	joined	ee borewell gadi mele nan yavag join agidni
+kn	joined	nand first day kelasa yav tarikhige aiti helri
+kn	wrong	ನಂದ್ ಕೆಲಸದ್ ದಿನ ತಪ್ಪು ತೋರಿಸಾಕತ್ತೈತಿ ನೋಡ್ರಿ
+kn	wrong	ಈ ತಿಂಗ್ಳು ನಂದ್ ಪಗಾರ ಲೆಕ್ಕ ಸರಿ ಇಲ್ಲರಿ
+kn	wrong	ನಾನ್ ಮಾಡಿದ್ದ್ ದಿನ ಕಮ್ಮಿ ಬರೆದಾರ್ರಿ ಇದರಾಗ
+kn	wrong	ನಂದ್ ಸ್ಯಾಲರಿ ರಾಂಗ್ ಆಗೇತಿ ಸರಿ ಮಾಡ್ರಿ
+kn	wrong	ಅಡ್ವಾನ್ಸ್ ರೊಕ್ಕ ಜಾಸ್ತಿ ಕಟ್ ಮಾಡ್ಯಾರ ಲೆಕ್ಕ ತಪ್ಪೈತಿ
+kn	wrong	nand kelasad dina tappu torisakattaiti nodri
+kn	wrong	ee tinglu nand salary lekka sari illa
+kn	wrong	nan madidd dina kammi hakiara idaraga
+kn	wrong	nand pagara wrong agaiti sikkapatte kammi aiti
+kn	wrong	advance jasti cut madyara nand balance tappaiti
+te	balance	నాకు ఇంకెన్ని పైసల్ రావాలె
+te	balance	నా బ్యాలెన్స్ ఇంకా ఎంత మిగిలింది
+te	balance	నా జీతం లెక్క అంతా క్లియర్ అయ్యిందా
+te	balance	అడ్వాన్స్ కట్ చేసి నాకు ఇంకా ఎంత ఇయ్యాలె
+te	balance	నాకు రావాల్సిన బాకీ పైసలు ఎంతున్నయ్
+te	balance	naaku inka enni paisal raavaale
+te	balance	naa balance motham settle ayyinda leda
+te	balance	advance pogaa naaku inkentha migilindi
+te	balance	naa jeetham baaki entha undi cheppu
+te	balance	mottham lekka clear ayyinda leka inka raavaala
+te	salary	గీ నెల నా జీతం ఎంత అయ్యింది
+te	salary	పోయిన నెల నాకు ఎంత జీతం పడ్డది
+te	salary	ఈ నెల నేను ఎంత సంపాదించినా
+te	salary	ఈ నెల నా శాలరీ మొత్తం ఎంత లెక్క వచ్చింది
+te	salary	పోయిన నెల జీతం ఎంతైంది జూడు
+te	salary	ee nela naa salary entha ayyindi
+te	salary	poyina nela naaku entha jeetham vachindi
+te	salary	ee nela motham nen entha sampadinchina
+te	salary	poyina nela naa kooli lekka entha ayyindi
+te	salary	ee nela naaku entha jeetham padtadi
+te	days	ఈ నెల నేను ఎన్ని రోజులు పన్జేసినా
+te	days	పోయిన నెల నా పని దినాలు ఎన్నయినయ్
+te	days	గీ నెలలో ఎన్ని రోజులు డ్యూటీ చేసినా
+te	days	పోయిన నెల మొత్తం ఎన్ని దినాలు పని చేసిన
+te	days	ఈ నెల ఇప్పటిదాకా ఎన్ని రోజులు కౌంట్ అయినయ్
+te	days	ee nela nenu enni rojulu panjesina
+te	days	poyina nela enni dinalu duty chesina
+te	days	ee nelalo naa pani rojulu enni ayinay
+te	days	poyina nela motham enni rojulu pani undi
+te	days	ippatidaka ee nela enni rojulu count ayyindi
+te	given	ఈ నెల నేను ఎంత అడ్వాన్స్ తీసుకున్నా
+te	given	నాకు గీ నెల ఎంత పైసల్ ఇచ్చిన్రు
+te	given	ఇప్పటిదాకా నాకు ఎంత అడ్వాన్స్ పడ్డది
+te	given	ఈ నెల చేతికి తీసుకున్న పైసలు ఎంతున్నయ్
+te	given	పోయిన నెల నేను ఎంత అడ్వాన్స్ తీసుకుంటిని
+te	given	ee nela nen entha advance teesukunna
+te	given	ee nela naaku entha paisal ichindru
+te	given	ippatidaka naa advance motham entha ayyindi
+te	given	ee nela naaku ichina dabbulu enni
+te	given	poyina nela nen teesukunna advance entha
+te	leave	ఈ నెల నేను ఎన్ని రోజులు సెలవు పెట్టినా
+te	leave	నేను ఏయే రోజులు పనికి రాలేదు
+te	leave	గీ నెలలో నా లీవ్ దినాలు ఎన్నయినయ్
+te	leave	పోయిన నెల నేను ఏ తారీఖుల్లో ఆబ్సెంట్ అయినా
+te	leave	ఈ నెల నేను ఎన్ని దినాలు ఖాళీగా ఉన్నా
+te	leave	ee nela nenu enni rojulu leave pettina
+te	leave	ee nelalo nen eppudeppudu paniki raaledu
+te	leave	poyina nela enni dinalu absent ayina
+te	leave	ee nela naa leave rojulu enni unnayi
+te	leave	nenu ee madhya ee rojullo paniki pokunda unna
+te	lastmoney	నాకు లాస్ట్ సారి పైసల్ ఎప్పుడు వచ్చినయ్
+te	lastmoney	నేను చివరిసారి అడ్వాన్స్ ఏ తారీఖున తీసుకున్నా
+te	lastmoney	మొన్న నాకు డబ్బులు ఏ రోజు ఇచ్చిన్రు
+te	lastmoney	లాస్ట్ టైమ్ నాకు జీతం ఎప్పుడు పడ్డది
+te	lastmoney	నేను ఆఖరిసారిగా అడ్వాన్స్ ఎప్పుడు తీసుకుంటిని
+te	lastmoney	naaku last time paisal eppudu ichindru
+te	lastmoney	nenu chivari sari advance eppudu teesukunna
+te	lastmoney	last time naaku dabbulu ee date lo vachinay
+te	lastmoney	aakhari sari advance teesukoni enni rojulu ayyindi
+te	lastmoney	monna naaku jeetham eppudu paddadi
+te	unmarked	ఏయే రోజులు నా హాజరు వేయలేదు
+te	unmarked	ఈ నెల నా అటెండెన్స్ ఎక్కడ మిస్ అయ్యింది
+te	unmarked	ఏ దినాలకు నా లెక్క ఇంకా ఎక్కలేదు
+te	unmarked	నా పని రోజుల్లో ఏ తారీఖులు ఖాళీగా ఉన్నయ్
+te	unmarked	ఇంకా ఏయే రోజుల అటెండెన్స్ మార్క్ చేయలేదు
+te	unmarked	naa attendance ee rojullo mark cheyaledu
+te	unmarked	ee nela ee dates lo naa hazaru miss ayyindi
+te	unmarked	naa pani rojulu ekkada enter kaaledu
+te	unmarked	ee dinalaki naa lekka inka veyaledu
+te	unmarked	missing attendance ee dates lo undo chudu
+te	rate	నాకు ఒక రోజు కూలి ఎంత ఇస్తున్నరు
+te	rate	రోజుకు నా రేట్ ఎంత పడుతది
+te	rate	ఒక్క దినానికి నా జీతం లెక్క ఎంత
+te	rate	నా రోజువారీ కూలి ఎంత పెట్టిన్రు
+te	rate	ఇప్పుడు నాకు దినం కూలి ఎంత వస్తది
+te	rate	naaku oka roju kooli entha undi
+te	rate	rojuku naa rate entha padutadi
+te	rate	okka dinaniki naaku entha jeetham istharu
+te	rate	naa daily rate entha pettindru
+te	rate	roju pani ki naaku entha lekka vasthadi
+te	day	నిన్న నేను పని చేసినట్లు పడ్డదా
+te	day	ఇయ్యాల నా అటెండెన్స్ మార్క్ అయ్యిందా
+te	day	నిన్నటి నా హాజరు వేసిండ్రా లేదా
+te	day	ఇవాళ నా డ్యూటీ పడ్డదా యాప్ లో
+te	day	నిన్న నేను బోర్ దగ్గర పన్జేసినట్లు ఉందా
+te	day	ninna nenu paniki vachinattu padinda
+te	day	iyyala naa attendance mark ayyinda
+te	day	ninnati naa hazaru vesindra leda
+te	day	ivala naa duty app lo enter ayyinda
+te	day	ninna nenu pani chesina leda chudu
+te	compare	పోయిన నెల కంటే ఈ నెల నా జీతం ఎట్లుంది
+te	compare	లాస్ట్ మంత్ కు ఈ నెల కు నా పని రోజులు ఎంత తేడా ఉంది
+te	compare	పోయిన నెల కన్నా గీ నెల అడ్వాన్స్ ఎక్కువ తీసుకున్నానా
+te	compare	పోయిన నెల సంపాదన కంటే ఈ నెల ఎక్కువనా తక్కువనా
+te	compare	గత నెలతో చూస్తే ఈ నెల నా కూలి ఎట్లా ఉంది
+te	compare	poyina nela kante ee nela naa salary etlundi
+te	compare	last month tho compare chesthe ee nela enni rojulu ekkuva chesina
+te	compare	poyina nela kanna ee nela advance ekkuva ayyinda
+te	compare	gatha nela tho chusthe ee nela naa kooli thakkuva unda ekkuva unda
+te	compare	poyina nelaki ee nelaki naa jeetham lo entha teda undi
+te	joined	నేను ఈ పనిలో ఎప్పుడు చేరినా
+te	joined	నేను బోర్ బండి మీద ఏ తారీఖున జాయిన్ అయినా
+te	joined	మొదటిసారి నేను పనికి ఏ రోజు వచ్చినా
+te	joined	నేను ఇక్కడ పని స్టార్ట్ చేసి ఎన్ని నెలలు అయ్యింది
+te	joined	నా జాయినింగ్ డేట్ ఎప్పుడో చెప్పు
+te	joined	nenu ee panilo eppudu cherina
+te	joined	nenu bore bandi meeda eppudu join ayina
+te	joined	modati sari nenu paniki ee date lo vachina
+te	joined	nenu ikkada pani start chesi enni rojulu ayyindi
+te	joined	naa joining date eppudo chudu
+te	wrong	నా పని రోజులు తప్పుగా పడ్డయ్
+te	wrong	నా జీతం లెక్క సరిగ్గా లేదు
+te	wrong	నేను పని చేసిన దినాలు ఇక్కడ తక్కువ చూపిస్తున్నది
+te	wrong	నా అడ్వాన్స్ అమౌంట్ ఎక్కువగా రాసిండ్రు
+te	wrong	ఈ నెల నా శాలరీ కరెక్ట్ గా కలపలేదు
+te	wrong	naa pani rojulu thappuga padday
+te	wrong	naa salary lekka sarigga ledu
+te	wrong	nenu chesina rojulu ikkada thakkuva chupisthundi
+te	wrong	naa advance dabbulu thappu ga enter ayinay
+te	wrong	ee nela naa jeetham correct ga ledu lekka thappindi
+ml	balance	എനിക്ക് ഇനി എത്ര പൈസ കിട്ടാൻ ബാക്കിയുണ്ട്
+ml	balance	എന്റെ ബാലൻസ് ഇപ്പൊ എത്രയാ ഉള്ളത്
+ml	balance	എല്ലാ കണക്കും തീർന്നോ അതോ ഇനിയും കിട്ടാനുണ്ടോ
+ml	balance	ശമ്പളത്തിൽ ഇനി എത്ര രൂപ കിട്ടാനുണ്ട് എനിക്ക്
+ml	balance	എന്റെ പൈസ മുഴുവൻ സെറ്റിൽ ആയോ ഇനി ബാക്കിയുണ്ടോ
+ml	balance	enik ini ethra paisa kittan bakki und
+ml	balance	ente balance ippo ethraya ullath
+ml	balance	ella kanakkum theerno atho ini kittanundo
+ml	balance	salary il ini ethra kittan und enik
+ml	balance	ente paisa ellam settle aayo ini bakki undo
+ml	salary	ഈ മാസം എനിക്ക് ആകെ എത്ര ശമ്പളം ആയി
+ml	salary	പോയ മാസത്തെ എന്റെ സാലറി എത്ര രൂപയാ
+ml	salary	ഇതുവരെ ഞാൻ എത്ര പൈസ ഉണ്ടാക്കി ഈ മാസം
+ml	salary	കഴിഞ്ഞ മാസം എനിക്ക് ആകെ എത്ര കൂലി ആയിട്ടുണ്ട്
+ml	salary	ഈ മാസത്തെ എന്റെ കൂലി കണക്ക് എത്ര ആയി
+ml	salary	ee masam enik aake ethra salary aayi
+ml	salary	poya masathe ente shambalam ethraya
+ml	salary	ithuvare njan ethra paisa undakki ee masam
+ml	salary	kazhinja masam enik ethra kooli aayi
+ml	salary	ee masathe ente total salary ethra und
+ml	days	ഈ മാസം ഞാൻ എത്ര ദിവസം പണിക്ക് പോയിട്ടുണ്ട്
+ml	days	പോയ മാസം ആകെ എത്ര ദിവസം ഞാൻ പണി എടുത്തു
+ml	days	ഇതുവരെ എന്റെ എത്ര ദിവസത്തെ പണി കേറിയിട്ടുണ്ട്
+ml	days	കഴിഞ്ഞ മാസം എത്ര ദിവസം ഞാൻ വണ്ടിയിൽ പണിക്ക് പോയി
+ml	days	ഈ മാസത്തിൽ എനിക്ക് എത്ര ഹാജർ ആയിട്ടുണ്ട്
+ml	days	ee masam njan ethra divasam panik poyi
+ml	days	poya masam aake ethra divasam pani eduthu
+ml	days	ithuvare ente ethra divasathe pani keriyittund
+ml	days	kazhinja masam njan ethra day work cheythu
+ml	days	ee masathil enik ethra attendance aayittund
+ml	given	ഈ മാസം ഞാൻ എത്ര അഡ്വാൻസ് വാങ്ങിയിട്ടുണ്ട്
+ml	given	എനിക്ക് ഇതുവരെ തന്നിട്ടുള്ള പൈസ ആകെ എത്രയാ
+ml	given	ഞാൻ ഈ മാസം കൈയിൽ എത്ര രൂപ എടുത്തു
+ml	given	എനിക്ക് തന്ന അഡ്വാൻസും പൈസയും ആകെ എത്രയായി
+ml	given	പോയ മാസം ഞാൻ എത്ര അഡ്വാൻസ് എടുത്തിട്ടുണ്ടായിരുന്നു
+ml	given	ee masam njan ethra advance vangiyittund
+ml	given	enik ithuvare thanna paisa aake ethraya
+ml	given	njan ee masam kayyil ethra roopa eduthu
+ml	given	enik thanna advance okke koodi ethra aayi
+ml	given	ee masam ente peril ethra cash thannittund
+ml	leave	ഞാൻ ഏതൊക്കെ തീയതിയിലാ പണിക്ക് വരാതിരുന്നേ
+ml	leave	പോയ മാസം എനിക്ക് എത്ര ദിവസം ആബ്സെന്റ് ആയിട്ടുണ്ട്
+ml	leave	ഇതുവരെ ഞാൻ എത്ര ലീവ് എടുത്തിട്ടുണ്ട് ഈ മാസം
+ml	leave	ഏത് ദിവസത്തിലാ ഞാൻ പണിക്ക് പോവാതെ നിന്നേ
+ml	leave	ee masam njan ethra divasam leave eduthu
+ml	leave	njan ethokke divasam aanu panik pokathirunne
+ml	leave	poya masam enik ethra absent und
+ml	leave	ithuvare njan ethra leave eduthittund
+ml	leave	ethu date il aanu njan pani muttiche
+ml	lastmoney	ഒടുവിൽ എനിക്ക് പൈസ കിട്ടിയത് എന്നാ
+ml	lastmoney	ഞാൻ ലാസ്റ്റ് അഡ്വാൻസ് വാങ്ങിയത് ഏത് തീയതിയിലാ
+ml	lastmoney	എപ്പോഴാ എനിക്ക് ലാസ്റ്റ് പൈസ തന്നേ
+ml	lastmoney	കഴിഞ്ഞ തവണ ഞാൻ അഡ്വാൻസ് എടുത്തത് എന്നായിരുന്നു
+ml	lastmoney	ലാസ്റ്റ് ആയിട്ട് എന്റെ കൈയിൽ കാശ് കിട്ടിയ ദിവസം ഏതാ
+ml	lastmoney	last aayitt enik paisa kittiyath enna
+ml	lastmoney	njan avasanam advance vangiyath ethu date il aanu
+ml	lastmoney	eppozha enik last cash thanne
+ml	lastmoney	kazhinja thavana njan advance eduthath ennaanu
+ml	lastmoney	ettavum oduvil enik paisa thanna divasam etha
+ml	unmarked	ഏതൊക്കെ ദിവസത്തെ എന്റെ പണി മാർക്ക് ചെയ്യാതെ കിടക്കുന്നുണ്ട്
+ml	unmarked	എന്റെ ഹാജർ എഴുതാൻ വിട്ടുപോയ ദിവസങ്ങൾ ഏതൊക്കെയാ
+ml	unmarked	ഏത് തീയതികളിലാ എന്റെ അറ്റൻഡൻസ് കാണാത്തത്
+ml	unmarked	ഈ മാസം ഏതൊക്കെ ദിവസം പണി കേറാതെ മിസ്സ് ആയിട്ടുണ്ട്
+ml	unmarked	എന്റെ കണക്കിൽ മാർക്ക് ആവാത്ത ദിവസങ്ങൾ ഏതൊക്കെയാ
+ml	unmarked	ethokke divasathe ente pani mark cheyyathe kidakkunnund
+ml	unmarked	ente attendance missing aaya divasangal ethokkeya
+ml	unmarked	ethu date il aanu ente hajar ezhuthathath
+ml	unmarked	ee masam ethokke divasam pani kerathe poyittund
+ml	unmarked	ente work mark aavatha days ethokkeya
+ml	rate	എന്റെ ഡെയ്‌ലി വേജ് എത്ര രൂപയാ വെച്ചിരിക്കുന്നേ
+ml	rate	ഒരു ദിവസം പണി എടുത്താൽ എനിക്ക് എത്ര കിട്ടും
+ml	rate	ഇപ്പൊ എന്റെ ഒരു ദിവസത്തെ ശമ്പള റേറ്റ് എത്രയാ
+ml	rate	ദിവസക്കൂലി എനിക്ക് എത്രയാ കണക്കാക്കുന്നേ
+ml	rate	enik oru divasathe kooli ethraya
+ml	rate	oru divasam pani eduthal enik ethra kittum
+ml	rate	ippo ente per day salary ethraya
+ml	rate	divasakooli enik ethraya kanakkakkunne
+ml	day	ഇന്നലെ ഞാൻ പണി എടുത്തത് ഇതിൽ കേറിയിട്ടുണ്ടോ
+ml	day	ഇന്നത്തെ എന്റെ ഹാജർ മാർക്ക് ചെയ്തിട്ടുണ്ടോ
+ml	day	ഇന്ന് ഞാൻ പണിക്ക് പോയത് എഴുതിയിട്ടുണ്ടോ
+ml	day	ഇന്നലത്തെ എന്റെ പണി ഇതിൽ കാണുന്നുണ്ടോ
+ml	day	ഇന്നത്തെ എന്റെ അറ്റൻഡൻസ് ശരിയായിട്ട് മാർക്ക് ആയോ
+ml	day	innale njan pani cheythath ithil keriyittundo
+ml	day	innathe ente attendance mark cheythittundo
+ml	day	innu njan panik poyath ezhuthiyittundo
+ml	day	innalathe ente pani ithil kaanunnundo
+ml	day	innathe ente hajar mark aayo
+ml	compare	പോയ മാസത്തേക്കാൾ ഈ മാസം എനിക്ക് പണി കൂടുതലുണ്ടോ
+ml	compare	കഴിഞ്ഞ മാസവും ഈ മാസവും തമ്മിൽ എന്റെ ശമ്പളത്തിൽ എത്ര വ്യത്യാസമുണ്ട്
+ml	compare	പോയ മാസത്തേക്കാൾ ഈ മാസം എത്ര ദിവസം കുറവാ എനിക്ക്
+ml	compare	കഴിഞ്ഞ മാസത്തെ കൂലിയും ഈ മാസത്തെ കൂലിയും തമ്മിൽ എങ്ങനെയുണ്ട്
+ml	compare	പോയ മാസത്തേക്കാൾ കൂടുതൽ അഡ്വാൻസ് ഞാൻ ഈ മാസം വാങ്ങിയോ
+ml	compare	poya masathekkal ee masam enik pani kooduthal undo
+ml	compare	kazhinja masavum ee masavum ente salary thammil ethra vyathyasam und
+ml	compare	last month nekkal ee month ethra divasam kurava
+ml	compare	poya masathe kooliyum ee masathe kooliyum engane und
+ml	compare	kazhinja masathekkal kooduthal advance ee masam njan edutho
+ml	joined	ഞാൻ ഈ വണ്ടിയിൽ പണിക്ക് കേറിയത് എന്നാ
+ml	joined	എന്റെ ജോയിനിംഗ് ഡേറ്റ് ഏത് തീയതിയാ
+ml	joined	ഞാൻ ഇവിടെ പണി തുടങ്ങിയിട്ട് എത്ര കാലമായി
+ml	joined	ഏത് മാസത്തിലാ ഞാൻ ആദ്യമായിട്ട് പണിക്ക് വന്നത്
+ml	joined	എന്റെ ആദ്യത്തെ ദിവസത്തെ പണി എന്നായിരുന്നു
+ml	joined	njan ee rig il panik keriyath enna
+ml	joined	ente joining date ethu theeyathiya
+ml	joined	njan ivide pani thudangiyitt ethra kaalam aayi
+ml	joined	ethu masathila njan aadyamayitt panik vannath
+ml	joined	ente first day work ennaayirunnu
+ml	wrong	എന്റെ പണി എടുത്ത ദിവസത്തിന്റെ കണക്ക് തെറ്റാണല്ലോ
+ml	wrong	ഈ കാണിക്കുന്ന ശമ്പളം ശരിയല്ലല്ലോ കുറവുണ്ടല്ലോ
+ml	wrong	എന്റെ അഡ്വാൻസ് കണക്ക് ഇതിൽ തെറ്റായിട്ടാ കിടക്കുന്നേ
+ml	wrong	ഞാൻ പണിക്ക് പോയ ദിവസങ്ങൾ ഇതിൽ കുറവാണല്ലോ കാണിക്കുന്നേ
+ml	wrong	എന്റെ ബാലൻസ് പൈസ കണക്ക് ശരിയായിട്ടില്ല തെറ്റുണ്ട്
+ml	wrong	ente pani edutha divasangalude ennam thettaanallo
+ml	wrong	ee kaanikkunna salary shariyallallo kuravundallo
+ml	wrong	ente advance kanakku ithil thettayittanu kidakkunne
+ml	wrong	njan panik poya divasam ithil kuravaanu kaanikkunne
+ml	wrong	ente balance paisa kanakku shariyalla thettund

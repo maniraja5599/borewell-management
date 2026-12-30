@@ -7,14 +7,19 @@ import fs from 'node:fs';
 import { LINE, learn, understand, understandAll } from '../src/features/ask/askMath.js';
 import { WHAT, know } from './ask-know.mjs';
 import { SAYINGS } from '../src/features/ask/askSuggest.js';
+import { WHAT_MORE } from './ask-know-more.mjs';
 
-const file = new URL('./ask-questions.tsv', import.meta.url);
-const asked = fs.readFileSync(file, 'utf8').split(/\r?\n/).map((l) => l.split('\t')).filter((x) => x.length === 3).map(([, id, q]) => ({ id, q }));
+const MORE = process.argv.includes('more'); // Hindi, Kannada, Telugu and Malayalam have a second opinion of their own: ask-questions-more.tsv → askModelMore.js
+
+const file = new URL(MORE ? './ask-questions-more.tsv' : './ask-questions.tsv', import.meta.url);
+const asked = fs.readFileSync(file, 'utf8').split(/\r?\n/).map((l) => l.split('\t')).filter((x) => x.length === 3).map(([lang, id, q]) => ({ lang, id, q }));
 const offered = Object.entries(SAYINGS).flatMap(([id, list]) => list.flat().map((q) => ({ id, q, ours: true })));
 // The plain ways of asking, alone and with a day or a small word: a day must not change what is asked.
 const WITH = [['today', 'please show', 'last month', 'this year rig 2'], ['innaiku', 'pona maasam sollu', 'anna', 'rig 2 kadaisi 3 maasam pa'], ['இன்னைக்கு', 'போன மாசம் காட்டு', 'அண்ணா', 'ரிக் 2 இந்த வருஷம் சொல்லு']];
 const plain = WHAT.flatMap(([id, ...langs]) => langs.slice(0, 3).flatMap((list, l) => list.flatMap((q) => [q, ...(id === 'compare' ? [] : WITH[l].map((w, i) => (l && i % 2 ? `${w} ${q}` : `${q} ${w}`)))]).map((q) => ({ id, q, ours: true }))));
-const rows = [...asked, ...offered, ...plain].map((r) => ({ ...r, x: understand(r.q, know).seen }));
+const TIMES = { hi: [['आज', 'पिछले महीने', 'बताओ', 'रिग 2 इस साल'], ['aaj', 'pichle mahine', 'batao', 'rig 2 is saal']], kn: [['ಇವತ್ತು', 'ಹೋದ ತಿಂಗಳು', 'ಹೇಳಿ', 'ರಿಗ್ 2 ಈ ವರ್ಷ'], ['ivattu', 'hoda tingalu', 'heli', 'rig 2 ee varsha']], te: [['ఈ రోజు', 'గత నెల', 'చెప్పండి', 'రిగ్ 2 ఈ సంవత్సరం'], ['ee roju', 'gatha nela', 'cheppandi', 'rig 2 ee samvatsaram']], ml: [['ഇന്ന്', 'കഴിഞ്ഞ മാസം', 'പറയൂ', 'റിഗ് 2 ഈ വർഷം'], ['innu', 'kazhinja masam', 'parayu', 'rig 2 ee varsham']] };
+const plainMore = () => Object.entries(WHAT_MORE).flatMap(([lang, list]) => list.flatMap(([id, ...two]) => two.slice(0, 2).flatMap((l, k) => l.flatMap((q) => [q, ...(['compare', 'todo', 'summary', 'panchang'].includes(id) ? [] : TIMES[lang][k].map((w) => `${w} ${q}`))]).map((q) => ({ lang, id, q, ours: true })))));
+const rows = (MORE ? [...asked, ...plainMore()] : [...asked, ...offered, ...plain]).map((r) => ({ ...r, x: understand(r.q, know).seen }));
 
 const guess = ({ ids, W }, x) => { const s = ids.map(() => 0); for (const f of x) { const w = W.get(f); if (w) for (let k = 0; k < s.length; k++) s[k] += w[k]; } const m = Math.max(...s); const e = s.map((v) => Math.exp(v - m)); const t = e.reduce((a, b) => a + b, 0); return e.map((v) => v / t); };
 /** Which weight each sign has for each question (softmax, AdaGrad, small weights stay small). The same data gives the same file. */
@@ -35,13 +40,14 @@ if (process.argv.includes('--check')) {
     const lines = process.argv.includes('--lines') ? [LINE, ...[0, 0.05, 0.1, 0.15].flatMap((more) => [0.6, 0.7, 0.8].flatMap((take) => [0.35, 0.5].map((same) => ({ take, same, agree: 0.45, more }))))] : [LINE];
     const now = { ...LINE }; const sum = lines.map(() => ({ right: 0, back: 0, wrong: 0 })); const n = asked.length;
     for (let k = 0; k < 5; k++) {
-        const m = train(rows.filter((r, i) => r.ours || i % 5 !== k)); learn(m.ids, packed(m).join('\n'));
-        asked.forEach((r, i) => { if (i % 5 !== k) return; lines.forEach((l, j) => { Object.assign(LINE, l); const got = understandAll(r.q, know).map((u) => (u.sure ? u.id : '')); const s = sum[j]; if (r.id === 'none' ? got.every((x) => !x) : got.some((x) => x === r.id || SAME[r.id]?.includes(x))) s.right++; else if (got.every((x) => !x)) s.back++; else { s.wrong++; if (process.argv.includes('--list') && !j) console.log(`${r.id} → ${got}  ${r.q}`); } }); Object.assign(LINE, now); });
+        const m = train(rows.filter((r, i) => r.ours || i % 5 !== k)); learn(m.ids, packed(m).join('\n'), MORE);
+        asked.forEach((r, i) => { if (i % 5 !== k) return; lines.forEach((l, j) => { Object.assign(LINE, l); const got = understandAll(r.q, know).map((u) => (u.sure ? u.id : '')); const s = sum[j]; if (r.id === 'none' ? got.every((x) => !x) : got.some((x) => x === r.id || SAME[r.id]?.includes(x))) s.right++; else if (got.every((x) => !x)) s.back++; else { s.wrong++; if (process.argv.includes('--list') && !j) console.log(`${r.lang} ${r.id} → ${got}  ${r.q}`); } }); Object.assign(LINE, now); });
     }
     sum.forEach((s, j) => console.log(`${JSON.stringify(lines[j])}  right ${(s.right / n * 100).toFixed(1)}%  asked back ${(s.back / n * 100).toFixed(1)}%  wrong ${(s.wrong / n * 100).toFixed(1)}%`));
 } else {
     const { ids, W } = train(rows);
     const pack = packed({ W });
-    fs.writeFileSync(new URL('../src/features/ask/askModel.js', import.meta.url), `// Made by scripts/ask-train.mjs from ${rows.length} questions. Do not change by hand: change scripts/ask-questions.tsv and run it again.\nexport const IDS = ${JSON.stringify(ids).replace(/"/g, "'").replace(/,/g, ', ')};\nexport const PACK = ${JSON.stringify(pack.join('\n'))};\n`);
+    const [out, x, tsv] = MORE ? ['askModelMore.js', '_MORE', 'ask-questions-more.tsv'] : ['askModel.js', '', 'ask-questions.tsv'];
+    fs.writeFileSync(new URL(`../src/features/ask/${out}`, import.meta.url), `// Made by scripts/ask-train.mjs${MORE ? ' more' : ''} from ${rows.length} questions. Do not change by hand: change scripts/${tsv} and run it again.\nexport const IDS${x} = ${JSON.stringify(ids).replace(/"/g, "'").replace(/,/g, ', ')};\nexport const PACK${x} = ${JSON.stringify(pack.join('\n'))};\n`);
     console.log(`${rows.length} questions, ${pack.length} signs`);
 }
