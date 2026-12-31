@@ -258,10 +258,10 @@ export function pnlFor(book, { on, rig = null, pre = [] }) {
     };
 }
 
-/** Bores by depth, what a foot earned: [{ label, n, perFt }] (only the ones with bores). */
+/** Bores by depth, what a foot earned: [{ label, n, ft, perFt }] (only the ones with bores). */
 export function byDepth(lines) {
     const bands = [['Below 300 ft', 0, 300], ['300 to 499 ft', 300, 500], ['500 to 699 ft', 500, 700], ['700 to 999 ft', 700, 1000], ['1,000 ft and more', 1000, Infinity]];
-    return bands.map(([label, a, z]) => { const q = lines.filter((l) => l.ft > 0 && l.ft / l.bores >= a && l.ft / l.bores < z); const ft = sum(q, (l) => l.ft); return { label, n: sum(q, (l) => l.bores), perFt: ft ? sum(q, (l) => l.profit) / ft : 0 }; }).filter((x) => x.n);
+    return bands.map(([label, a, z]) => { const q = lines.filter((l) => l.ft > 0 && l.ft / l.bores >= a && l.ft / l.bores < z); const ft = sum(q, (l) => l.ft); return { label, n: sum(q, (l) => l.bores), ft, perFt: ft ? sum(q, (l) => l.profit) / ft : 0 }; }).filter((x) => x.n);
 }
 /** Why a bore earned little, in a few words; '' = nothing stands out. */
 export function whyLow(l, L) {

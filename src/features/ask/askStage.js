@@ -42,11 +42,13 @@ export function makeStage(sheet, { hour, label, idea, onAsk }) {
     sheet.body.replaceChildren(log);
 
     /** The last question stands on top, its answer below it: a long answer is read from its top. */
-    const down = () => { requestAnimationFrame(() => {
+    const down = (card = null) => { requestAnimationFrame(() => {
         const page = sheet.scroller; const q = [...log.querySelectorAll('.ask-q')].pop();
         const top = q ? q.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - 10 : 0;
+        const c = card?.getBoundingClientRect?.(); const at = c ? c.top - page.getBoundingClientRect().top + page.scrollTop : 0; // something to decide (Yes, No, Undo): its buttons are in sight
+        const show = c ? Math.max(top, at + c.height + 10 - page.clientHeight) : top;
         const pad = parseFloat(page.style.paddingBottom) || 14; page.style.paddingBottom = `${Math.max(14, Math.round(top + page.clientHeight - (page.scrollHeight - pad)))}px`; // a short answer has room below, so its question can come up
-        page.scrollTo({ top: Math.max(0, top), behavior: still() ? 'auto' : 'smooth' });
+        page.scrollTo({ top: Math.max(0, show), behavior: still() ? 'auto' : 'smooth' });
     }); };
     let turn = 0;
 
@@ -60,7 +62,7 @@ export function makeStage(sheet, { hour, label, idea, onAsk }) {
     };
     const typing = idea(0) ? setInterval(write, 60) : 0;
     box.addEventListener('input', () => { if (!box.value) { at = 0; rest = 0; } b.mood(box.value ? 'listen' : 'calm'); });
-    box.addEventListener('focus', () => { root.classList.add('is-typing'); setTimeout(down, 320); });
+    box.addEventListener('focus', () => { root.classList.add('is-typing'); setTimeout(() => down(), 320); });
     box.addEventListener('blur', () => { root.classList.remove('is-typing'); });
 
     /** What it understood so far, above the box: green words that jump up while they type. [{ art, text }] */

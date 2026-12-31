@@ -117,6 +117,8 @@ function saidMore(text) {
 const plain = (text) => saidMore(saidFeet(String(text || '').normalize('NFC'))).replace(/(\d),(?=\d{2,3}\b)/g, '$1')
     .replace(/(\d+(?:\.\d+)?)\s*([\p{L}\p{M}]+)/gu, (all, n, w) => { const m = MULT.find(([re]) => re.test(w))?.[1] || (D.big ? bigOf(w) : 0); return m ? `${Math.round(Number(n) * m)} ` : all; })
     .replace(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{4}|\d{2})\b/g, '$1/$2/$3').replace(/\b(\d{1,2})\s*[-–]\s*(\d{1,2})\b/g, '$1 to $2').replace(/(\p{L})[-–](\d)/gu, '$1 $2').replace(/\s[-–]\s/g, ' to ');
+/** The sentence with its numbers as numbers ("50k", "2 aayiram"), in the language of now (askWants.js). */
+export const plainText = (text) => plain(text);
 /** Read with the words of one language (the staff page does it too, mywork/myAsk.js). */
 export function within(lang, fn) { const was = D; D = dictOf(lang); try { return fn(); } finally { D = was; } }
 /** The words of a sentence, and how a word is read, in the language of now. */

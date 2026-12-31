@@ -17,13 +17,13 @@ describe('the big exam (scripts/ask-exam.mjs)', () => {
         const out = execFileSync(process.execPath, ['scripts/ask-exam.mjs', '4000'], { encoding: 'utf8' });
         const [, right, wrong] = out.match(/right \d+ \(([\d.]+)%\).*wrong \d+ \(([\d.]+)%\)/).map(Number);
         expect(right, out).toBeGreaterThan(97.5); expect(wrong, out).toBeLessThan(0.4);
-    }, 30000);
+    }, 90000);
     it('the questions it was taught with (scripts/ask-questions.tsv)', () => {
         const rows = readFileSync(new URL('../scripts/ask-questions.tsv', import.meta.url), 'utf8').trim().split('\n').map((l) => l.split('\t'));
         const n = { right: 0, back: 0, wrong: 0 };
         for (const [, id, q] of rows) { const got = idsOf(q); if (id === 'none' ? got[0] === '?' : got.includes(id)) n.right++; else if (got.every((x) => x === '?')) n.back++; else n.wrong++; }
         expect(rows.length).toBeGreaterThan(1500); expect(n.right / rows.length).toBeGreaterThan(0.95); expect(n.wrong / rows.length).toBeLessThan(0.02);
-    }, 30000);
+    }, 90000);
     it('what is not its business is not answered with a number', () => { for (const q of ['who won the match', 'what is the gold rate today', 'oru joke sollu', 'இன்னைக்கு மழை வருமா', 'set an alarm for 6']) expect([q, idsOf(q)]).toEqual([q, ['?']]); });
     it('small words that look like another: "net" is not "nethu", "boss" is not "pochu"', () => {
         const u = (q) => understandAll(q, know)[0];

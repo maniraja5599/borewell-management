@@ -5,6 +5,8 @@
 // the rig, the village and the limit are all right. Asked back = "Did you mean" (no harm). Wrong = something else was answered.
 import { learn, understandAll as plain } from '../src/features/ask/askMath.js';
 import { understandAny } from '../src/features/ask/askSpell.js';
+import { wantsOf } from '../src/features/ask/askWants.js';
+import { nameList } from '../src/features/cash/expenseNames.js';
 import { IDS_MORE, PACK_MORE } from '../src/features/ask/askModelMore.js';
 import { WHAT, know } from './ask-know.mjs';
 import { PARTS_MORE, WHAT_MORE } from './ask-know-more.mjs';
@@ -33,6 +35,7 @@ const AFTER = [['', '', '', 'please', 'now', 'quickly'], ['', '', '', 'sollu', '
 /** One letter wrong, the way a thumb does it. Not in numbers, not in short words, not in Tamil. */
 const slip = (q) => { const w = q.split(' '); const at = w.map((x, i) => [x, i]).filter(([x]) => /^[a-z]{6,}$/.test(x)); if (!at.length) return q; const [x, i] = pick(at); const k = 1 + Math.floor(roll() * (x.length - 3)); w[i] = pick([() => x.slice(0, k) + x[k + 1] + x[k] + x.slice(k + 2), () => x.slice(0, k) + x.slice(k + 1), () => x.slice(0, k) + x[k] + x.slice(k)])(); return w.join(' '); };
 
+const WORK = { ...know, names: nameList({ today: know.today }) }; const did = [];
 const seen = new Set(); const score = { right: 0, back: 0, told: 0, wrong: 0 }; const by = {}; const bad = []; const backs = [];
 for (let tries = 0; seen.size < N && tries < N * 30; tries++) {
     const lang = LANGS.length ? pick(LANGS) : ''; const M = PARTS_MORE[lang]; const eng = M ? pick([0, 1]) : 0; // English letters
@@ -43,6 +46,7 @@ for (let tries = 0; seen.size < N && tries < N * 30; tries++) {
     if (may.includes('a') && roll() < 0.35) { const n = Math.floor(roll() * LIMIT.length); const l = LIMIT[n]; say(M ? pick(M.limit[n][L]) : l[L]); want.limit = l[3]; }
     let q = [pick(M ? M.before[L] : BEFORE[L]), ...bits, pick(M ? M.after[L] : AFTER[L])].filter(Boolean).join(' '); const typo = roll() < 0.15; if (typo) q = slip(q);
     if (seen.has(q)) continue; seen.add(q);
+    const work = wantsOf(q, WORK); if (work.length) did.push(`${q}  [${work[0].do}]`); // a question must never do anything
     const us = understandAll(q, know); const u = us[0]; const miss = [];
     if (us.length > 1) miss.push(`${us.length} questions`);
     if (u.sure && u.id !== id) miss.push(`${id}→${u.id}`);
@@ -52,6 +56,7 @@ for (let tries = 0; seen.size < N && tries < N * 30; tries++) {
     const r = !u.sure ? 'back' : miss.length ? (u.rest ? 'told' : 'wrong') : 'right'; score[r]++; const b = (by[M ? `${lang} ${id}` : id] ||= { right: 0, back: 0, told: 0, wrong: 0 }); b[r]++;
     if (r === 'wrong') bad.push(`${lang ? `${lang} ` : ''}${q}  [${miss.join(', ')}${typo ? ', typo' : ''}]`); if (r === 'back') backs.push(`${lang ? `${lang} ` : ''}${id}: ${q}  [${u.maybe}]${typo ? ' typo' : ''}`);
 }
+console.log(`taken as work to do: ${did.length}${did.length ? `\n  ${did.slice(0, 40).join('\n  ')}` : ''}`);
 const n = seen.size; const pc = (x) => `${(x / n * 100).toFixed(2)}%`;
 console.log(`${n} questions: right ${score.right} (${pc(score.right)}), asked back ${score.back} (${pc(score.back)}), a word not used and said so ${score.told} (${pc(score.told)}), wrong ${score.wrong} (${pc(score.wrong)})`);
 if (process.argv.includes('--list')) { console.log(Object.entries(by).map(([k, v]) => `${k} ${v.right}/${v.back}/${v.wrong}`).join('  ')); const some = (l, k) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / k)) === 0).slice(0, k).join('\n'); console.log(`--- wrong\n${some(bad, LANGS.length ? 90 : 45)}\n--- asked back\n${some(backs, 40)}`); }

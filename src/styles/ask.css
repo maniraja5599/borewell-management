@@ -152,3 +152,31 @@ html.kb-fit.popup-open { background: #2b3330 !important; } /* Chrome with its ad
 .wc-say b { display: block; font: 800 1.08rem/1.25 var(--font-display); color: #0f172a; overflow-wrap: anywhere; } .wc-say small { display: block; margin-top: 3px; font-size: .88rem; line-height: 1.35; color: #475569; }
 .wc-bird.is-gone, .wc-say.is-gone { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .wc-say { transform: none; transition: opacity .24s; } }
+
+/* Chittu does it: Yes / No, Undo (owner, 31 Dec 2026) */
+.ask-yn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ask-yn .ask-act { flex: 1 1 40%; min-height: 48px; gap: 7px; }
+.ask-yn.is-many .ask-act { flex: 0 1 auto; padding: 0 14px; }
+/* What was told: a card that fits with its Yes and No */
+.ask-a:is([data-id="doit"], [data-id="idea"]) .ask-r { min-height: 36px; padding: 4px 0; }
+.ask-a:has(> .ask-top:only-child) { padding-bottom: 0; }
+.ask-act.is-main { border-color: #14653a; background: #14653a; color: #fff; }
+.ask-act.is-main:active { background: #0f4d2c; }
+.ask-act.ask-undo { border-color: #b45309; color: #92400e; }
+.ask-act.ask-undo:active { background: #fef3c7; }
+.ask-act:disabled { opacity: .55; }
+.ask-a[data-id="idea"] .ask-note { white-space: pre-line; line-height: 1.6; }
+/* The idea of the day */
+.is-idea .id-top { display: flex; align-items: center; gap: 12px; margin: 2px 0 14px; }
+.id-face { flex: none; width: 64px; height: 64px; display: grid; place-items: center; } .id-face > * { width: 64px; height: 64px; }
+.id-top h3 { margin: 0; font: 800 20px/1.25 Inter, sans-serif; color: #0f172a; overflow-wrap: anywhere; } .id-top p { margin: 3px 0 0; font: 500 14.5px/1.4 Inter, sans-serif; color: #4b5f55; }
+.id-box { margin: 0 0 12px; padding: 13px 14px; border-radius: 16px; background: #f3f8f5; }
+.id-box h4 { margin: 0 0 8px; font: 700 14px/1.3 Inter, sans-serif; color: #4b5f55; }
+.id-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 10px; padding: 6px 0; font: 700 15px/1.3 Inter, sans-serif; color: #0f172a; }
+.id-row > span { min-width: 0; overflow-wrap: anywhere; } .id-row small { display: block; font: 500 13px/1.3 Inter, sans-serif; color: #4b5f55; } .id-row > b { font: 800 16px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.id-row > i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #dfeae4; overflow: hidden; } .id-row > i > i { display: block; height: 100%; border-radius: 4px; background: #15803d; }
+.id-row.is-bad > b { color: #b45309; } .id-row.is-bad > i > i { background: #d97706; }
+.id-look { margin: 0; padding-left: 21px; font: 500 15px/1.45 Inter, sans-serif; color: #0f172a; } .id-look li + li { margin-top: 7px; } .id-look li::marker { font-weight: 800; color: #15803d; }
+.id-go { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; color: #14653a; font: 700 15px/1 Inter, sans-serif; cursor: pointer; } .id-go svg { width: 18px; height: 18px; }
+.id-btns { display: flex; gap: 10px; margin-top: 4px; } .id-btns > * { flex: 1; }
+.id-note { margin: 12px 0 0; text-align: center; font: 500 13px/1.4 Inter, sans-serif; color: #4b5f55; }

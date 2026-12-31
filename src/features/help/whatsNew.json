@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.158.0",
+        "date": "2026-12-31",
+        "headline": "Chittu does the work",
+        "items": [
+            {
+                "icon": "sparkles",
+                "title": "Tell it, it is written",
+                "text": "Type \"800 lunch for Rig 1\", \"mark all present\" or \"bill colour blue\". It is done at once, with Undo. A rate is asked first, and your saved bills never change."
+            },
+            {
+                "icon": "coins",
+                "title": "Idea of the day",
+                "text": "One line on Home from your own numbers: where money can be saved. Tap it to see why and what to look at."
+            }
+        ]
+    },
+    {
         "version": "2.157.0",
         "date": "2026-12-31",
         "headline": "Chittu, easier to read",

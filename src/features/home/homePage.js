@@ -32,6 +32,7 @@ import { cardHead, cashCard, collectCards, ic3, myCashCard, stockCard } from './
 import { readTools } from '../tools/toolsUI.js';
 import { cachedRewards, inr as rupees, loadRewards, needOf, nextFriend, waitDays } from '../team/rewardsStore.js';
 import { canRefer, remindText } from '../team/referPage.js';
+import { ideaLine } from '../ask/ideaHome.js';
 import { nextBoresCard } from '../bookings/bookingUI.js';
 import { advanceMoney } from '../bookings/bookingStore.js';
 
@@ -244,6 +245,7 @@ export function initHome(app) {
         panel.replaceChildren(el('div', { class: 'hm-wrap' }, [
             noticeBar(),
             viewOnlyLine(),
+            ideaLine(app, render), // one idea a day (owner, 31 Dec 2026)
             cashCard(app, d, st, render),
             isOwnerOrLocal() ? null : bores, // a manager's next bore comes before their cash
             myCash,
@@ -313,7 +315,7 @@ export function initHome(app) {
         let t = 0;
         new MutationObserver(() => { clearTimeout(t); t = setTimeout(render, 300); }).observe(box2, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
     }
-    ['drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:bookings-changed', 'drillrig:dealers-changed', 'drillrig:work-as', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
+    ['drillrig:idea', 'drillrig:cash-changed', 'drillrig:tool-saved', 'drillrig:history-changed', 'drillrig:bookings-changed', 'drillrig:dealers-changed', 'drillrig:work-as', 'drillrig:rewards-changed', 'drillrig:firstbill-changed', 'storage'].forEach((ev) => window.addEventListener(ev, () => render()));
     onAccessChange(render);
     // Phone back from another page (Full report, a website): open where the person left, not Home (owner, 23 Dec 2026).
     const came = cameBackTo();

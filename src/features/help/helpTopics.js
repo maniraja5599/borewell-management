@@ -439,15 +439,15 @@ export const HELP_TOPICS = [
         go: 'page:Staff', words: 'aadhaar aadhar adhar id proof card police hospital accident death address family emergency lock safe'
     },
     {
-        id: 'ask', group: 'phone', icon: 'sparkles', title: 'Ask DrillRig: Chittu answers',
-        short: 'Ask in your language. The answer comes from your own numbers.',
+        id: 'ask', group: 'phone', icon: 'sparkles', title: 'Ask DrillRig: Chittu answers and does',
+        short: 'Ask in your language, or tell it what to write or change.',
         steps: [
             'Tap Chittu, the bird at the top right.',
             'Tap a question, or type your own and tap the arrow.',
             'Tap a line of the answer to open that bill, person or page.',
+            'Or give it work: "800 lunch for Rig 1". It writes it and shows Undo.',
             'Not sure what you mean? Chittu asks. Tap the right one: it is remembered.',
-            'A wrong answer: tap Not right? and tell us.',
-            'Tap the face next to the title to change the colour.'
+            'A wrong answer: tap Not right? and tell us.'
         ],
         more: [
             'Six languages: English, Tamil, Hindi, Kannada, Telugu and Malayalam. Type in your own letters or in English letters ("kitna diesel bacha hai"). The answer comes in the same language.',
@@ -457,15 +457,21 @@ export const HELP_TOPICS = [
             'Wrong spelling is fine: "sallary", "disel", "vehical nomber". It shows how it read the word.',
             'If something was not entered, or a word could not be used, Chittu says so under the answer.',
             'Sometimes Chittu comes to Home and tells you one thing. Tap it to see all, or the cross to send it back. To stop it: tap the face, then switch off Come to the Home page.',
-            'It works without signal, and only reads. It never saves, sends or deletes anything.',
+            'Work it does at once, with Undo: expenses ("800 lunch, 200 tea for Rig 1"), diesel ("50 litre diesel Rig 1 4750"), staff advance, attendance ("mark all present"), reminder time, bill colour, rig name and colour.',
+            'A rate is asked first: "Make 6.5 inch rate 95" shows now and new, then Yes or No. Saved bills keep their amount.',
+            'Pipes bought, a booking, new staff or a payment: it opens the page with what you said filled in. You check and save.',
+            'It never changes the amount of a saved bill, never deletes, never pays, never sends a message. Each person can change only what they may change in the app.',
+            'Idea of the day: one line on Home for the owner, from your own numbers, after the first 5 bills. Tap it to see why. After I will do it, Chittu tells you in 7 days if it came down.',
+            'It works without signal. A rig name or colour needs signal.',
             'Your questions and numbers stay on this phone. Tap the face to see or clear them.',
             'Only a new word you teach goes to DrillRig, never a name or a number. When three businesses teach the same, every Chittu learns it.',
             'Not right? hides names and numbers before it is sent.',
+            'Tap the face next to the title to change the colour.',
             'Each person gets answers only about what they may see.'
         ],
         example: 'Ask "Rig 2 evlo adi?": Chittu says the bores and feet of Rig 2 this month, with the bills below. Then type "last month?".',
-        ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page'],
-        go: 'home', words: 'ask drillrig chittu bird ai question answer talk kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi'
+        ui: ['Ask DrillRig', 'Undo', 'I will do it', 'Not useful', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page'],
+        go: 'home', words: 'ask drillrig chittu bird ai question answer talk kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi do write change undo idea tip save money'
     },
     {
         id: 'find', group: 'phone', icon: 'list-checks', title: 'Find anything',
