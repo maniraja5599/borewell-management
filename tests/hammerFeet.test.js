@@ -30,9 +30,17 @@ describe('hammer feet on every bill', () => {
         expect(b.slabDetails.reduce((t, x) => t + x.depth, 0)).toBe(billFeet(b));
         expect([billFeet(b), depthText(b), drilledText(b), newFeet(b), casingFeet(b)]).toEqual([505, '505 ft', '500 ft', 500, 0]);
     });
-    it('never goes into the next, costlier slab', () => {
-        for (let d = 1; d <= 2400; d += 7) {
-            const a = computeBillTotals(rates, bill({ totalDepth: d })); const b = computeBillTotals(on, bill({ totalDepth: d }));
+    it('the hammer length counts once: grace feet are not used as well, and the hammer feet stay in the last slab', () => {
+        const rows = (r, d, x = {}) => computeBillTotals(r, bill({ totalDepth: d, ...x })).slabDetails.map((s) => [s.depth, s.rate]);
+        expect(rows(on, 300)).toEqual([[305, 90]]); // same as typing 305 with grace feet
+        expect(rows(rates, 305)).toEqual([[305, 90]]);
+        expect(rows(on, 303)).toEqual([[300, 90], [8, 100]]);
+        expect(rows(on, 303, { hammerEach: 8 })).toEqual([[300, 90], [11, 100]]);
+        expect(rows(on, 303, { hammerOff: true })).toEqual(rows(rates, 303)); // not this bill: grace feet as before
+        expect(rows(on, 405, { drillingType: 'repair', oldBoreDepth: 200 }).at(-1)).toEqual([10, 120]);
+        expect(hammerExample(on, 303)).toMatchObject({ rows: [{ depth: 300 }, { depth: 3, rate: 100 }], total: computeBillTotals(on, bill({ totalDepth: 303 })).drillingCost });
+        for (let d = 1; d <= 2400; d += 1) {
+            const a = computeBillTotals({ ...rates, slabBufferFt: 0 }, bill({ totalDepth: d })); const b = computeBillTotals(on, bill({ totalDepth: d }));
             expect(b.slabDetails.length).toBe(a.slabDetails.length);
             expect(b.drillingCost - a.drillingCost).toBe(5 * lastRate(a));
         }

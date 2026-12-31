@@ -3,7 +3,7 @@
 // the feet of every new bill: 500 ft drilled = 505 ft on the bill. Under Depth one line says so, with
 // "Not this bill", and a small pencil: other hammer feet for this bill only (or, in its box, for every
 // new bill). The sum: core/slabEngine.js (hammerFeetFor). Diesel, bit life and profit stay on 500 ft.
-import { MAX_GRACE_FT, calculateNewBoreSlabs, clampGraceFt, hammerFeetFor } from '../../core/slabEngine.js';
+import { MAX_GRACE_FT, calculateNewBoreSlabs, clampGraceFt, hammerFeetFor, slabRatesFor } from '../../core/slabEngine.js';
 import { billFeet, newFeet, savedBores } from '../../core/bores.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { svg3d } from '../../ui/icons3d.js';
@@ -24,13 +24,17 @@ export function hammerLineText(rates, state, bore, bill = bore) {
 
 /** "Example: 500 ft bore" for a card with the switch on. */
 export function hammerExample(rates, depth = 500, s = {}) {
-    const ft = hammerFeetFor({ ...rates, hammerOnBill: true }, s);
-    const calc = calculateNewBoreSlabs(rates, depth, rates.baseDrillingRate);
+    const on = { ...rates, hammerOnBill: true };
+    const ft = hammerFeetFor(on, s);
+    const calc = calculateNewBoreSlabs(slabRatesFor(on, s), depth, rates.baseDrillingRate);
     const rate = calc.slabDetails.at(-1)?.rate || 0;
-    return { depth, ft, rate, without: calc.totalCost, more: ft * rate, total: calc.totalCost + ft * rate };
+    return { depth, ft, rate, rows: calc.slabDetails, without: calc.totalCost, more: ft * rate, total: calc.totalCost + ft * rate };
 }
 
-export const hammerSub = (ft) => (Number(ft) > 0 ? `You type 500 ft, the bill counts ${500 + Number(ft)} ft` : 'Type the grace feet first');
+/** A card with 0 grace feet gets 5 hammer feet when the switch goes on (owner, 31 Dec 2026). */
+export const HAMMER_FT = 5;
+
+export const hammerSub = (ft) => `You type 500 ft, the bill counts ${500 + (Number(ft) || HAMMER_FT)} ft`;
 
 /** The switch, the same in the new rate steps, the card editor and the rate sheet. */
 export const hammerSwitchHtml = (id, on, ft) => `<button type="button" class="hf-sw" id="${id}" role="switch" aria-checked="${Boolean(on)}">
@@ -44,7 +48,7 @@ export const savedHammerHtml = (snap) => (snap?.hammerFt > 0 ? `<div class="hf-l
 /** The switch (and the feet) of the card in use, for every new bill. Saved bills keep their own rates. */
 export function saveHammerCard(app, on, ft = 0) {
     const card = app.getActiveRateProfile();
-    [card.rates, app.rates].forEach((r) => { if (on) { r.hammerOnBill = true; r.slabBufferFt = clampGraceFt(ft || r.slabBufferFt) || 5; } else delete r.hammerOnBill; });
+    [card.rates, app.rates].forEach((r) => { if (on) { r.hammerOnBill = true; r.slabBufferFt = clampGraceFt(ft || r.slabBufferFt) || HAMMER_FT; } else delete r.hammerOnBill; });
     Object.assign(app.state, { hammerOff: false, hammerEach: 0 });
     app.saveToStorage(STORAGE_KEYS.rateProfiles, app.rateProfiles);
     app.saveToStorage(STORAGE_KEYS.rates, app.rates);
@@ -101,8 +105,15 @@ export function initHammerLine(app) {
     if (slot && grace) {
         slot.innerHTML = hammerSwitchHtml('masterHammer', app.rates?.hammerOnBill === true, grace.value);
         const sw = slot.firstElementChild;
-        sw.addEventListener('click', () => sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')));
-        grace.addEventListener('input', () => { sw.querySelector('small').textContent = hammerSub(grace.value); });
+        sw.addEventListener('click', () => {
+            const on = sw.getAttribute('aria-checked') !== 'true';
+            sw.setAttribute('aria-checked', String(on));
+            if (on && !(Number(grace.value) > 0)) grace.value = HAMMER_FT;
+        });
+        grace.addEventListener('input', () => {
+            if (grace.value !== '' && !(Number(grace.value) > 0)) sw.setAttribute('aria-checked', 'false'); // 0 ft = no hammer feet
+            sw.querySelector('small').textContent = hammerSub(grace.value);
+        });
     }
     paint();
 }

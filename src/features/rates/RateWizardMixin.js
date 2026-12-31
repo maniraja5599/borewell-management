@@ -1,7 +1,7 @@
 // "New rate" — asks one thing at a time: name, base rate till which depth, drilling rate, depth slabs, bata,
 // old-bore flushing, grace (with an example), GST; then a check-everything screen, save, and
 // "use this rate on bills now?". Builds the card directly (no half-edited studio state).
-import { hammerExample, hammerSwitchHtml } from '../bill/hammerLine.js';
+import { HAMMER_FT, hammerExample, hammerSwitchHtml } from '../bill/hammerLine.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
@@ -185,7 +185,7 @@ export class RateWizardMixin {
         } else if (key === 'grace') {
             const g = Math.max(0, Math.round(Number(d.grace) || 0));
             const f = d.firstEnd;
-            html = q('🎯', 'Grace feet (hammer length)', 'Extra feet for the hammer / bit length. These feet are not moved into the next, costlier slab.') + `
+            html = q('🎯', 'Grace feet (hammer length)', d.hammer && g > 0 ? 'The hammer length. It goes on every bill, at the rate of the last slab.' : 'Extra feet for the hammer / bit length. These feet are not moved into the next, costlier slab.') + `
                 <label class="rw-field" for="rwGrace"><span class="rw-input"><input type="number" id="rwGrace" value="${esc(d.grace)}" min="0" max="50" step="1" inputmode="numeric"><span class="rw-unit">ft</span></span></label>
                 ${hammerSwitchHtml('rwHammer', d.hammer, g)}
                 ${d.hammer && g > 0 ? this.rateWizardHammerHtml() : `<div class="rw-example">
@@ -331,9 +331,10 @@ export class RateWizardMixin {
             const g = document.getElementById('rwGrace');
             if (g && g.value !== '') d.grace = Math.max(0, Math.min(50, Math.round(Number(g.value) || 0)));
             d.hammer = !d.hammer;
+            if (d.hammer && !(Number(d.grace) > 0)) d.grace = HAMMER_FT;
             this.renderRateWizard();
         });
-        document.getElementById('rwGrace')?.addEventListener('change', (e) => { d.grace = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0))); this.renderRateWizard(); });
+        document.getElementById('rwGrace')?.addEventListener('change', (e) => { d.grace = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0))); if (!d.grace) d.hammer = false; this.renderRateWizard(); });
         document.querySelectorAll('#rwBody .rw-edit').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.goto))));
         document.getElementById('rwSave')?.addEventListener('click', () => this.saveRateWizard());
         document.getElementById('rwApplyYes')?.addEventListener('click', () => {

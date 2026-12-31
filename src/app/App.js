@@ -67,7 +67,7 @@ export class BoreBillSaaSApp {
             billPrefix: '',
             nextBillSeq: 101,
             nextQuoteSeq: 101,
-            termsNote: '⚠️ மண் & பாறை கடினம் மற்றும் டீசல் விலைக்கு ஏற்ப இறுதி கட்டணம் மாறுபடலாம். • Prices subject to rock strata & depth.',
+            termsNote: 'The final price can change with the soil, rock, depth and diesel price.', // English for new users, all states (owner, 31 Dec 2026); saved companies keep their own note
             finalBillTermsNote: 'Thank you !',
             casing1Name: '7" Casing Pipe',
             casing2Name: '10" Casing Pipe',

@@ -98,7 +98,10 @@ await step('T note under the bill', async () => {
     await app(() => [...document.querySelectorAll('.cp-chips button')].find((x) => /for your business/.test(x.textContent)).click()); await wait(100);
     await sizes('T note');
     await app(() => document.querySelector('input[name="cpNoteDoc"][value="quote"]').click()); await wait(100);
-    check('T1 the quotation has its own note', await app(() => /rock strata/.test(document.getElementById('cpNote').value)));
+    check('T1 the quotation has its own note, in English', await app(() => document.getElementById('cpNote').value === 'The final price can change with the soil, rock, depth and diesel price.'));
+    await app(() => [...document.querySelectorAll('.cp-chips button')].find((x) => x.textContent === 'The same in Tamil').click()); await wait(100);
+    check('T1a the Tamil note is one tap away', await app(() => /[\u0B80-\u0BFF]/.test(document.getElementById('cpNote').value) && [...document.querySelectorAll('.cp-chips .is-on')].map((x) => x.textContent).join() === 'The same in Tamil'));
+    await sizes('T1b note');
     await setVal('cpNote', 'Rate can change\nwith the soil'); await headSave();
     const b = await brand();
     check('T2 both saved, on one line each', b.saved.finalBillTermsNote === 'Thank you for your business!' && b.saved.termsNote === 'Rate can change with the soil', b.saved);

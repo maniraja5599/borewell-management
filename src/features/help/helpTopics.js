@@ -676,7 +676,8 @@ export const HELP_TOPICS = [
             'For one bill without it, tap "Not this bill" under Depth.'
         ],
         more: [
-            'The switch is off until you turn it on. Bills you saved before stay as they are.',
+            'The switch is off until you turn it on, and it starts with 5 ft. Bills you saved before stay as they are.',
+            'Switched on, grace feet are not used as well, so the hammer length never counts twice: 303 ft is 300 ft, then 3 + 5 ft at the next rate.',
             'Two rate cards: switch it on in each card.',
             'Bit life, diesel and profit still count the feet you really drilled.'
         ],

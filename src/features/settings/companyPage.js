@@ -16,6 +16,8 @@ import { openWorkAs, workAsText } from '../hire/workAs.js';
 import { openUpiQr, upiKind } from './upiQr.js';
 
 export const BILL_NOTES = [['Thank you !', 'Thank you !'], ['Thank you for your business!', 'Thank you for your business!'], ['Thank you ! Makers Of Green India !', 'Makers of Green India'], ['', 'No note']];
+/** The ready quotation note in Tamil, for owners in Tamil Nadu (it was everybody's first note until v2.159.1). */
+export const QUOTE_NOTE_TAMIL = '⚠️ மண் & பாறை கடினம் மற்றும் டீசல் விலைக்கு ஏற்ப இறுதி கட்டணம் மாறுபடலாம். • Prices subject to rock strata & depth.';
 const oneLine = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 export const cleanBillPrefix = (v) => String(v ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 /** "+91 98427 12345, 04286 220011" → ["98427 12345", "04286 220011"] (the company's own country code left out). */
@@ -182,7 +184,7 @@ function openNote(app) {
         const box = el('textarea', { id: 'cpNote', class: 'tt-input cp-area', rows: '3', maxlength: '300', placeholder: 'Leave it empty for no note' });
         const chips = el('div', { class: 'cp-chips' });
         const see = el('p', { class: 'cp-see is-mid' });
-        const ready = () => (doc === 'bill' ? BILL_NOTES : [[app.defaultBrand.termsNote, 'Price can change (ready note)'], ['', 'No note']]);
+        const ready = () => (doc === 'bill' ? BILL_NOTES : [[app.defaultBrand.termsNote, 'Price can change (ready note)'], [QUOTE_NOTE_TAMIL, 'The same in Tamil'], ['', 'No note']]);
         const paint = () => {
             text[doc] = oneLine(box.value);
             chips.replaceChildren(...ready().map(([v, t]) => el('button', { type: 'button', class: text[doc] === v ? 'is-on' : '', 'aria-pressed': String(text[doc] === v), text: t, onclick: () => { box.value = v; box.dispatchEvent(new Event('input', { bubbles: true })); } })));

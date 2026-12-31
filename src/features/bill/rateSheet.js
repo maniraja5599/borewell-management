@@ -57,7 +57,7 @@ export function openRateSheet(app) {
             el('div', { class: 'rs-card' }, [table, slabs.length > FEW ? el('button', { type: 'button', class: 'rs-more', text: all ? 'Show less' : `Show all ${slabs.length} rows`, onclick: () => { all = !all; view(); } }) : null]),
             el('div', { class: 'rs-ex' }, [
                 el('b', { text: `Example: ${depth} ft` }),
-                ...ex.slabDetails.map((d) => el('span', { text: `${d.depth} ft × ${inr(d.rate)} = ${inr(d.cost)}` })),
+                ...(ham?.rows || ex.slabDetails).map((d) => el('span', { text: `${d.depth} ft × ${inr(d.rate)} = ${inr(d.cost)}` })),
                 ham?.ft > 0 ? el('span', { text: `Hammer ${ham.ft} ft × ${inr(ham.rate)} = ${inr(ham.more)}` }) : null,
                 el('b', { text: `Drilling = ${inr(ham?.ft > 0 ? ham.total : ex.totalCost)}` })
             ])
@@ -66,7 +66,7 @@ export function openRateSheet(app) {
         else {
             // The hammer feet on every bill: one tap, and the example above shows the new sum at once.
             const sw = el('div', { class: 'hf-slot rs-hammer' });
-            sw.innerHTML = hammerSwitchHtml('rsHammer', app.rates.hammerOnBill === true, app.rates.slabBufferFt || 5);
+            sw.innerHTML = hammerSwitchHtml('rsHammer', app.rates.hammerOnBill === true, app.rates.slabBufferFt);
             sw.firstElementChild.addEventListener('click', () => {
                 saveHammerCard(app, app.rates.hammerOnBill !== true);
                 view();

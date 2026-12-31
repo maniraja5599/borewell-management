@@ -222,9 +222,15 @@ export function normalizeExtraItems(list) {
 /**
  * "Add hammer feet to every bill" (owner, 31 Dec 2026): the rate card's grace feet are the hammer's length
  * and go on the bill as feet: 500 ft drilled = 505 ft billed. 0 = off, or "Not this bill".
- * s.hammerEach = other hammer feet for this bill only (the pencil on the line); the slabs keep the card's grace feet.
+ * s.hammerEach = other hammer feet for this bill only (the pencil on the line).
  */
 export const hammerFeetFor = (rates, s) => (rates?.hammerOnBill === true && !s?.hammerOff ? clampGraceFt(s?.hammerEach > 0 ? s.hammerEach : rates.slabBufferFt) : 0);
+
+/**
+ * With the hammer feet on the bill the typed feet are the feet drilled, so grace feet are not used: they stand for the
+ * same hammer length and it would count twice (owner, 31 Dec 2026: 303 ft put 308 ft into the first slab).
+ */
+export const slabRatesFor = (rates, s) => (hammerFeetFor(rates, s) > 0 ? { ...rates, slabBufferFt: 0 } : rates);
 
 /** The hammer feet at the rate of the last slab drilled, inside that slab's line. Nothing drilled (only flushing) = none. */
 function withHammer(calc, ft) {
@@ -240,9 +246,10 @@ function withHammer(calc, ft) {
 
 /** One bore's drilling: re-bore (flushing + new feet) or new bore, with the hammer feet when they go on the bill. */
 function boreSlabs(rates, s, b) {
+    const r = slabRatesFor(rates, s);
     return withHammer(s.drillingType === 'repair'
-        ? calculateRepairBoreSlabs(rates, b.oldBoreDepth, b.totalDepth, b.baseDrillingRate)
-        : calculateNewBoreSlabs(rates, b.totalDepth, b.baseDrillingRate), hammerFeetFor(rates, s));
+        ? calculateRepairBoreSlabs(r, b.oldBoreDepth, b.totalDepth, b.baseDrillingRate)
+        : calculateNewBoreSlabs(r, b.totalDepth, b.baseDrillingRate), hammerFeetFor(rates, s));
 }
 
 /** 7″ rate of this bill: the pipe's, or "drilling only" (casing hole drilled, no pipe from stock). */

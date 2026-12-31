@@ -110,6 +110,15 @@ await step('H6 new bill and several bores', async () => {
     check('H6a three bores: 5 ft on each, 1,015 ft on the bill', many.h === 15 && many.ft === 1000 && /each bore = 1,015 ft/.test((await line())?.t || ''), { many, l: await line() });
 });
 
+await step('H6b the hammer length counts once', async () => {
+    const at = async (ft) => { await newBill('Kumar', ft); return app(() => { const r = window.boreBillApp.lastResult; return { h: r.hammerFt, rows: r.slabDetails.map((s) => [s.depth, s.rate]) }; }); };
+    const a = await at(303);
+    check('H6b 303 ft: 300 ft at 90, then 3 + 5 ft at 100', JSON.stringify(a.rows) === '[[300,90],[8,100]]' && a.h === 5, a);
+    await clickId('hammerLineBtn'); await wait(300);
+    const b = await app(() => window.boreBillApp.lastResult.slabDetails.map((s) => [s.depth, s.rate]));
+    check('H6c "Not this bill": grace feet work as before, 303 ft at 90', JSON.stringify(b) === '[[303,90]]', b);
+});
+
 await step('H7 the Rates page: the editor and a new rate', async () => {
     await clickId('freshBillQuickBtn'); await wait(300);
     const s = await app(() => { const a = window.boreBillApp; a.switchTab('tab-rates'); a.toggleRateStudio(true); a.loadRateProfileIntoEditor(a.getActiveRateProfile()); const x = document.getElementById('masterHammer'); return { on: x?.getAttribute('aria-checked'), t: x?.innerText.replace(/\s+/g, ' ') }; });
@@ -117,6 +126,15 @@ await step('H7 the Rates page: the editor and a new rate', async () => {
     await app(() => { document.getElementById('masterHammer').click(); window.boreBillApp.saveOrUpdateRateProfile(false); }); await wait(500);
     const off = await app(() => ({ p: 'hammerOnBill' in window.boreBillApp.getActiveRateProfile().rates, r: 'hammerOnBill' in window.boreBillApp.rates }));
     check('H7a switched off and saved there: gone from the card', !off.p && !off.r, off);
+    const z = await app(() => {
+        const g = document.getElementById('masterSlabBuffer'); const sw = document.getElementById('masterHammer'); const was = g.value;
+        g.value = '0'; g.dispatchEvent(new Event('input')); sw.click();
+        const on = [sw.getAttribute('aria-checked'), g.value]; g.value = '0'; g.dispatchEvent(new Event('input'));
+        const off = sw.getAttribute('aria-checked'); g.value = was; g.dispatchEvent(new Event('input')); return { on, off };
+    });
+    check('H7e no grace feet on the card: the switch starts with 5 ft, and 0 ft switches it off', z.on.join() === 'true,5' && z.off === 'false', z);
+    const w0 = await app(async () => { const a = window.boreBillApp; a.openRateWizard(); a.rw.grace = 0; a.rw.step = 6; a.renderRateWizard(); await new Promise((r) => setTimeout(r, 200)); document.getElementById('rwHammer').click(); await new Promise((r) => setTimeout(r, 200)); return { g: a.rw.grace, t: document.getElementById('rwBody').innerText }; });
+    check('H7f the same in the new rate steps', w0.g === 5 && /505 ft/.test(w0.t), w0);
     const w = await app(async () => { const a = window.boreBillApp; a.openRateWizard(); a.rw.name = 'With hammer'; a.rw.step = 6; a.renderRateWizard(); await new Promise((r) => setTimeout(r, 300)); document.getElementById('rwHammer').click(); await new Promise((r) => setTimeout(r, 200)); return document.getElementById('rwBody').innerText.replace(/\s+/g, ' '); });
     check('H7b new rate, step "Grace feet": the example 500 ft → 505 ft, ₹49,600', /Without hammer, 500 ft ₹49,000/.test(w) && /Hammer 5 ft at the last slab, ₹120 \+ ₹600/.test(w) && /505 ft ₹49,600/.test(w), w.slice(0, 400));
     await shot('wizard'); check('H7c it fits', await fits());

@@ -7,7 +7,7 @@
             {
                 "icon": "hammer",
                 "title": "Type 500 ft, the bill counts 505 ft",
-                "text": "Do you bill the hammer length too? New Bill, the small icon beside Rate, then switch on \"Add hammer feet to every bill\". It is off until you turn it on."
+                "text": "Do you bill the hammer length too? New Bill, the small icon beside Rate, then switch on \"Add hammer feet to every bill\". It is off until you turn it on. Grace feet are then not counted a second time."
             },
             {
                 "icon": "pencil",
