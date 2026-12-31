@@ -137,7 +137,7 @@ import { initFirstBillCard } from './features/onboarding/firstBill.js';
 import { initBeforeSave } from './features/bill/beforeSave.js';
 import { initGstGate } from './features/bill/gstGate.js';
 import { noteError, watchErrors } from './cloud/errorLog.js';
-import { initAppHealth } from './cloud/appHealth.js';
+import { initAppHealth, openedIn } from './cloud/appHealth.js';
 import { initGstBills } from './features/gst/gstBillsUI.js';
 import { initReports } from './features/reports/reportsUI.js';
 import { initBackGuard } from './ui/backGuard.js';
@@ -355,6 +355,7 @@ async function boot() {
         console.error('DrillRig App Boot Error:', err);
         noteError(err, 'boot');
     } finally {
+        openedIn(); // slower than 5 seconds: a line in "App errors"
         const splash = document.getElementById('appSplashScreen');
         if (splash) {
             setTimeout(() => {

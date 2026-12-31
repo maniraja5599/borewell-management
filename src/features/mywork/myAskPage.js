@@ -1,6 +1,6 @@
 // Chittu on "My work" (owner, 29 Dec 2026): a popup where a staff person asks about their own days, salary and advance, in
 // English, Tanglish, Tamil, Hindi, Kannada, Telugu or Malayalam. The bird, the sky and the box are the ones of Ask DrillRig (ask/askStage.js); what is asked and
-// the sums are myAsk.js. It reads only what this page already shows. Nothing asked is kept, no signal needed (only speaking needs it: ask/askVoice.js).
+// the sums are myAsk.js. It reads only what this page already shows. Nothing asked is kept, no signal needed.
 import { el, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { noteError } from '../../cloud/errorLog.js';
@@ -10,8 +10,7 @@ import { makeStage, pic, wait } from '../ask/askStage.js';
 import { busyAct } from '../ask/acts.js';
 import { ACTS, actOf, subjectOf } from '../ask/askActs.js';
 import { countAsk } from '../ask/askCount.js';
-import { aloud } from '../ask/askSpeak.js';
-import { MINE, answerMine, askMine, learnMine, nextMine, offersMine } from './myAsk.js';
+import { MINE, askMine, learnMine, nextMine, offersMine } from './myAsk.js';
 
 let model = null;
 /** One of the four new languages: its sentences and what the staff part has learned come once, when it is asked in. */
@@ -24,7 +23,7 @@ export function openMyAsk({ get, go }) {
     const hour = new Date().getHours();
     const sheet = openSheet({ title: 'Chittu', sub: first.family ? `The days and salary of ${first.name}` : 'Your days, salary and advance', ic: 'search', onClose: () => { run++; stage.stop(); const f = after; after = null; f?.(); } });
     const ideas = offersMine(first.data); phoneLangs().forEach(needMine);
-    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q, spoken) => ask(q, '', spoken), clear: (q) => { try { const { data, today, family, staleDay } = get(); return Boolean(MINE[askMine(data, q, today, { last, family, staleDay }).u.id]); } catch { return false; } } });
+    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q) });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     root.querySelector('.tt-tile.is-head')?.replaceWith(el('span', { class: 'ask-headface', 'aria-hidden': 'true' }));
     let hearT = 0;
@@ -40,12 +39,12 @@ export function openMyAsk({ get, go }) {
         chips.scrollLeft = 0; paintIcons();
     };
 
-    function card(a, lang = 'en', tamil = null) { // tamil() = the same answer for the Tamil voice, when it stands there in English letters
+    function card(a) {
         const act = { wrong: ['Tell your owner', go.wrong], details: ['Open My details', go.details], family: ['Show my family', go.family] }[a.act];
         const row = (r) => el('div', { class: `ask-r${r.tone ? ` is-${r.tone}` : ''}` }, [pic(r.art), el('span', { class: 'ask-r-t' }, [el('span', { text: r.t }), r.s ? el('small', { text: r.s }) : null]), r.e ? el('b', { text: r.e }) : null]);
         const pick = (id) => el('button', { type: 'button', class: 'ask-r', 'data-pick': id, onclick: () => ask(MINE[id][0], id) }, [pic(MINE[id][1]), el('span', { class: 'ask-r-t' }, [el('span', { text: MINE[id][0] })]), icon('chevron-right')]);
         return el('article', { class: 'ask-a is-num', 'data-id': a.id || 'none' }, [
-            el('header', { class: `ask-top${['worry', 'alert'].includes(a.mood) ? ' is-warn' : ''}` }, [stage.speaker(() => { const x = tamil?.() || a; return { text: [x.head, x.sub].filter(Boolean).join('. '), lang }; }), subjectOf(`my${a.id}`) ? el('p', { class: 'ask-tags' }, [el('b', {}, [pic(MINE[a.id]?.[1] || 'calendar-check', 24), subjectOf(`my${a.id}`)])]) : null, el('p', { class: 'ask-head', text: a.head }), a.sub ? el('p', { class: 'ask-sub', text: a.sub }) : null]),
+            el('header', { class: `ask-top${['worry', 'alert'].includes(a.mood) ? ' is-warn' : ''}` }, [subjectOf(`my${a.id}`) ? el('p', { class: 'ask-tags' }, [el('b', {}, [pic(MINE[a.id]?.[1] || 'calendar-check', 24), subjectOf(`my${a.id}`)])]) : null, el('p', { class: 'ask-head', text: a.head }), a.sub ? el('p', { class: 'ask-sub', text: a.sub }) : null]),
             a.rows.length ? el('div', { class: 'ask-rows' }, a.rows.map(row)) : null,
             a.choose?.length ? el('div', { class: 'ask-rows' }, a.choose.map(pick)) : null,
             a.note ? el('p', { class: 'ask-note', text: a.note }) : null,
@@ -53,7 +52,7 @@ export function openMyAsk({ get, go }) {
         ].filter(Boolean));
     }
 
-    async function ask(q, id = '', spoken = false) {
+    async function ask(q, id = '') {
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
@@ -65,10 +64,10 @@ export function openMyAsk({ get, go }) {
         try { r = askMine(data, q, today, { last, id, family, staleDay }); } catch (e) { noteError(e, 'my work ask'); r = { u: { id: '' }, a: { id: '', head: 'Sorry, I could not add this up. We have been told.', sub: '', rows: [], note: '', mood: 'sorry', failed: true } }; }
         dots.remove();
         await stage.look(r.a.failed || (r.u.id && (!ACTS[`my${r.u.id}`] || r.a.mood === 'sorry')) ? { kind: '' } : actOf(`my${r.u.id || 'lost'}`, r.a, { today }), [], busyAct(r.u.id), () => mine === run); if (mine !== run) return;
-        countAsk({ topic: r.u.id && `my${r.u.id}`, lang: r.u.lang || langOf(q, last?.lang), voice: spoken, miss: Boolean(!r.u.id || r.a.failed) });
+        countAsk({ topic: r.u.id && `my${r.u.id}`, lang: r.u.lang || langOf(q, last?.lang), miss: Boolean(!r.u.id || r.a.failed) });
         if (MINE[r.u.id] || ['holiday', 'day'].includes(r.u.id)) last = r.u;
         drawChips(MINE[r.u.id] || r.u.id === 'day' ? r.u.id : '');
-        const lang = r.u.lang || langOf(q, last?.lang); const c = card(r.a, lang, lang === 'tl' && !r.a.failed ? () => answerMine(data, { ...r.u, lang: 'ta' }, today, { family, staleDay }) : null); log.append(c); paintIcons(); down(); if (spoken && aloud()) c.querySelector('.ask-loud')?.play(); await stage.write(c); if (mine !== run) return;
+        const c = card(r.a); log.append(c); paintIcons(); down(); await stage.write(c); if (mine !== run) return;
         stage.feel(r.a.mood, r.u.id);
     }
 

@@ -300,7 +300,7 @@ export class ShareExportMixin {
             waUrl = `https://wa.me/${fullDial}?text=${encodeURIComponent(msg)}`;
         }
         this.closeWhatsAppPreviewModal();
-        window.open(waUrl, '_blank');
+        if (!window.open(waUrl, '_blank') && document.hasFocus()) setTimeout(() => { if (document.visibilityState === 'visible' && document.hasFocus()) noteError('WhatsApp did not open', '', { place: 'share:whatsapp' }); }, 2500);
     }
 
     /** The WhatsApp preview's message as an SMS, for customers without WhatsApp (2 Dec 2026). */
@@ -660,7 +660,7 @@ export class ShareExportMixin {
         this.applyBrandToUI();
         this.calculateAndRender();
         if (typeof window !== "undefined" && typeof window.print === "function") {
-            window.print();
+            try { window.print(); } catch (e) { noteError('Print did not open', '', { place: 'share:print' }); throw e; }
         }
     }
 }

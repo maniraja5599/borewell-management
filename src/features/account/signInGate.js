@@ -15,6 +15,7 @@ import { dropMailHint, mailHint, openFindMail } from './findMail.js';
 import { buildFrontPage, markSignedInHere, signedInHere, wantsFrontPage } from './frontPage.js';
 import { isInstalledApp } from '../../platform/appFeel.js';
 import { inPlayApp } from '../../platform/playApp.js';
+import { noteError } from '../../cloud/errorLog.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
@@ -507,7 +508,7 @@ export function initSignInGate(app) {
         const { real, sub } = buildGoogleSlot(mine);
         try {
             await renderGoogleButton(real, ({ error }) => {
-                if (error) setMsg(`Sign-in did not work: ${error}. Please try again.`, 'error');
+                if (error) { setMsg(`Sign-in did not work: ${error}. Please try again.`, 'error'); noteError(`Sign-in did not work: ${error}`, '', { page: 'signin' }); }
                 // Success: onAccountChange below hides the gate.
             }, { maxWidth: 400 });
             if (mine === slot) {
@@ -516,6 +517,7 @@ export function initSignInGate(app) {
                 sub.textContent = 'No new password to remember';
             }
         } catch (e) {
+            if (navigator.onLine) noteError('Sign-in button did not come', '', { place: 'signin:google', page: 'signin' });
             if (mine === slot) {
                 setMsg(e?.message || 'Could not load Google sign-in. Check your internet and try again.', 'error');
                 tryAgain(mine);

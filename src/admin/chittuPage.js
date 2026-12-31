@@ -26,7 +26,7 @@ const LANG = { en: 'English', ta: 'Tamil', hi: 'Hindi', kn: 'Kannada', te: 'Telu
 const OS = { android: 'Android', ios: 'iPhone', windows: 'Windows', mac: 'Mac', linux: 'Linux', other: 'Other' };
 const s = (n, one, many = `${one}s`) => `${Number(n || 0).toLocaleString('en-IN')} ${Number(n) === 1 ? one : many}`;
 /** The yellow card on Today: [big line, small line, what it could not answer] (pure). */
-export const chittuLines = (c) => (Number(c.people) ? [`${s(c.people, 'person', 'people')} asked Chittu`, `${s(c.n, 'question')}, ${Number(c.voice)} by voice`, Number(c.miss) ? `${Number(c.miss)} it could not answer` : ''] : ['Nobody asked Chittu', 'In these days', '']);
+export const chittuLines = (c) => (Number(c.people) ? [`${s(c.people, 'person', 'people')} asked Chittu`, s(c.n, 'question'), Number(c.miss) ? `${Number(c.miss)} it could not answer` : ''] : ['Nobody asked Chittu', 'In these days', '']);
 /** Lines with a bar: the longest is full (pure). */
 export const barList = (list, max = 6) => { const top = Math.max(1, ...list.map((x) => Number(x.n))); return list.slice(0, max).map((x) => ({ ...x, name: topicOf(x.id)[0], pct: Math.max(3, Math.round((Number(x.n) / top) * 100)) })); };
 
@@ -42,10 +42,10 @@ export function createChittuUi({ h, body, num, cachedRpc, segmented, slot3d, toa
         return card('Questions each day', [h('div', { class: `ct-days${long ? ' is-long' : ''}` }, list.map((d, i) => {
             const t = Number(d.typed); const v = Number(d.voice); const dd = Number(d.day.slice(8));
             return h('div', { title: `${dd}: ${t} typed, ${v} spoken` }, [h('span', { class: 'ct-n', text: t + v && !long ? num(t + v) : '' }), h('i', { class: 'v', style: `height:${v ? Math.max(3, (v / top) * 100) : 0}px` }), h('i', { class: t || v ? 't' : 't zero', style: `height:${t ? Math.max(3, (t / top) * 100) : t + v ? 0 : 3}px` }), h('small', { text: !long || i % 5 === 4 ? String(dd) : '' })]);
-        }))], h('span', { class: 'ct-key' }, [h('span', { class: 'k t', text: 'Typed' }), h('span', { class: 'k v', text: 'Voice' })]));
+        }))], list.some((d) => Number(d.voice)) ? h('span', { class: 'ct-key' }, [h('span', { class: 'k t', text: 'Typed' }), h('span', { class: 'k v', text: 'Voice' })]) : null);
     }
     function draw(d, slot) {
-        const top4 = [[d.n, 'questions'], [d.voice, 'by voice'], [Math.max(0, d.n - d.miss), 'answered'], [d.fresh, 'first time']];
+        const top4 = [[d.n, 'questions'], Number(d.voice) ? [d.voice, 'by voice'] : [d.miss, 'not answered'], [Math.max(0, d.n - d.miss), 'answered'], [d.fresh, 'first time']];
         const pill = (text, cls = '') => h('span', { class: `ct-pill ${cls}`.trim(), text });
         slot.replaceChildren(...[
             h('section', { class: 'card' }, [

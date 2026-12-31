@@ -187,7 +187,7 @@ onAccountChange(() => {}).catch(() => {});
 // [id, name, 3D icon, words for the find box, group]. Phone: the first four and Menu sit in the bottom bar, the rest are
 // tiles in Menu, in groups. Computer: all of them in the green side menu, in the same groups (owner's pick, 30 Dec 2026).
 const TABS = [['overview', 'Today', 'gauge', 'home new users'], ['businesses', 'Business', 'landmark', 'companies'], ['users', 'Users', 'users', 'people mobile'], ['validity', 'Plans', 'calendar-check', 'subscriptions validity renew'],
-    ['usage', 'Usage', 'trending-up', 'who came who stopped', 'People'], ['steps', 'Where they stop', 'clipboard-list', 'where people stop first bill', 'People'], ['chittu', 'Chittu', 'chittu', 'ask drillrig questions voice', 'People'],
+    ['usage', 'Usage', 'trending-up', 'who came who stopped', 'People'], ['steps', 'Where they stop', 'clipboard-list', 'where people stop first bill', 'People'], ['chittu', 'Chittu', 'chittu', 'ask drillrig questions', 'People'],
     ['testers', 'Play testers', 'play-store', 'interested', 'People'], ['referrals', 'Referrals', 'gift', 'who brought whom', 'People'], ['fleet', 'Rigs & vehicles', 'rig', 'papers km service', 'People'],
     ['payments', 'Payments', 'wallet', 'upi collection bank prices', 'Money'], ['coupons', 'Coupons', 'percent', 'offers', 'Money'], ['agents', 'Agents', 'handshake', 'brokers', 'Money'],
     ['tickets', 'Tickets', 'headphones', 'problems ideas questions help', 'Talk to them'], ['notices', 'Message to users', 'message-circle', 'wish news', 'Talk to them'], ['festivals', 'Festivals', 'f-pongal', 'wishes', 'Talk to them'],
@@ -939,10 +939,21 @@ async function users() {
     async function load() {
         const mine = ++seq;
         view.loading();
-        const [rows] = await Promise.all([cachedRpc('drillrig_admin_users', { p_search: userSearch || null, p_limit: 200 }), loadValidity()]);
+        const [first] = await Promise.all([cachedRpc('drillrig_admin_users', { p_search: userSearch || null, p_limit: 200 }), loadValidity()]);
         if (mine !== seq) return;
-        view.set(rows || []);
-        more.textContent = (rows || []).length >= 200 ? 'Showing the 200 most recent sign-ins (the server’s limit). Search to find others.' : '';
+        let rows = first || [];
+        view.set(rows);
+        // The server gives 200 at a time (0095): the rest comes after the first ones stand there, so the counts and filters see everybody.
+        more.textContent = rows.length >= 200 ? 'Loading the rest…' : '';
+        for (let part = rows; part.length >= 200 && rows.length < 5000;) {
+            try { part = await cachedRpc('drillrig_admin_users', { p_search: userSearch || null, p_limit: 200, p_offset: rows.length }) || []; }
+            catch (e) { if (mine === seq) more.textContent = isMissing(e) ? 'Showing the 200 most recent sign-ins. Run supabase/drillrig/0095_errors_learn.sql to see everybody.' : 'The rest did not come. Tap Refresh.'; return; }
+            if (mine !== seq) return;
+            const seen = new Set(rows.map((u) => u.user_id)); // somebody signed in meanwhile: the pages move by one
+            rows = [...rows, ...part.filter((u) => !seen.has(u.user_id))];
+            view.set(rows);
+        }
+        more.textContent = '';
     }
     await load();
 }
@@ -1408,7 +1419,7 @@ async function testers() {
     const first = LISTS[viewPrefs.testers?.list] ? viewPrefs.testers.list : 'yes';
     body.replaceChildren(
         h('p', { class: 'pg-note', text: `${num(rows.length)} asked · ${num(partners.length)} interested · ${num(of('installed').length)} installed · ${num(d?.waiting_to_see)} more will see it when they open the app` }),
-        fresh.length ? h('div', { class: 'card' }, [h('div', { class: 'add-head' }, [slot3d('', 'mail', 36), h('div', {}, [h('strong', { text: `${plural(fresh.length, 'new mail')} to add` }), h('small', { text: 'Copy, paste into the tester list "Mani Test" in Play Console, save there, then tap 2.' })])]),
+        fresh.length ? h('div', { class: 'card' }, [h('div', { class: 'add-head' }, [slot3d('', 'mail', 36), h('div', {}, [h('strong', { text: `${plural(fresh.length, 'new mail')} to add` }), h('small', { text: 'Copy, paste into the tester list "Drill Rig" in Play Console, save there, then tap 2.' })])]),
             h('p', { class: 'mails' }, fresh.map((x) => h('code', { text: x.mail }))),
             h('div', { class: 'two-btn' }, [copyBtn(fresh.map((x) => x.mail).join(', '), `1. Copy ${plural(fresh.length, 'mail')}`), added])]) : '',
         segmented(Object.entries(LISTS).map(([k, [label, list]]) => [k, `${label} ${num(list.length)}`]), first, pick, 'big'), slot, launch,

@@ -11,6 +11,15 @@ let clientPromise = null;
 // Every cloud call gives up after 45 s (11 Dec 2026): a request that never answered (phone asleep,
 // network switch) kept sync "running" for ever, so the logo badge kept turning.
 export const CLOUD_FETCH_TIMEOUT_MS = 45000;
+// An answer that says "wrong" is noted for the super admin (errorLog.js puts its own function here; 31 Dec 2026).
+export const badCall = { tell: null };
+async function lookAt(input, res) {
+    try {
+        if (!badCall.tell || !res || res.ok !== false) return;
+        const said = await res.clone().json().catch(() => null);
+        badCall.tell(String(input?.url || input), res.status, String(said?.code || '').slice(0, 12));
+    } catch { /* only a note */ }
+}
 export function fetchWithTimeout(input, init = {}, ms = CLOUD_FETCH_TIMEOUT_MS) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new Error('Cloud did not answer in time')), ms);
@@ -19,7 +28,7 @@ export function fetchWithTimeout(input, init = {}, ms = CLOUD_FETCH_TIMEOUT_MS) 
         if (outer.aborted) ctl.abort(outer.reason);
         else outer.addEventListener('abort', () => ctl.abort(outer.reason), { once: true });
     }
-    return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    return fetch(input, { ...init, signal: ctl.signal }).then((res) => { lookAt(input, res); return res; }).finally(() => clearTimeout(timer));
 }
 let gsiPromise = null;
 

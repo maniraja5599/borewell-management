@@ -443,7 +443,7 @@ export const HELP_TOPICS = [
         short: 'Ask in your language. The answer comes from your own numbers.',
         steps: [
             'Tap Chittu, the bird at the top right.',
-            'Tap a question, type your own, or tap the microphone, speak, then tap OK.',
+            'Tap a question, or type your own and tap the arrow.',
             'Tap a line of the answer to open that bill, person or page.',
             'Not sure what you mean? Chittu asks. Tap the right one: it is remembered.',
             'A wrong answer: tap Not right? and tell us.',
@@ -451,8 +451,6 @@ export const HELP_TOPICS = [
         ],
         more: [
             'Six languages: English, Tamil, Hindi, Kannada, Telugu and Malayalam. Type in your own letters or in English letters ("kitna diesel bacha hai"). The answer comes in the same language.',
-            'You do not choose a language: speak any of the six, Chittu finds it. If it did not get you, it asks you to say it once more.',
-            'Ask by voice and Chittu answers aloud. The speaker on an answer reads it again; tap once more to stop. To keep it quiet: tap the face, then switch off Answer aloud.',
             'Ask again in short: "rig 2?" or "last month?" after an answer.',
             'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
             'It knows the app too: "my plan", "my vehicle numbers", "rate card", "bill number 25", "recycle bin", "open stock", "how to add a bit".',
@@ -466,8 +464,8 @@ export const HELP_TOPICS = [
             'Each person gets answers only about what they may see.'
         ],
         example: 'Ask "Rig 2 evlo adi?": Chittu says the bores and feet of Rig 2 this month, with the bills below. Then type "last month?".',
-        ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page', 'Answer aloud'],
-        go: 'home', words: 'ask drillrig chittu bird ai question answer talk voice speak aloud read listen sound kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi'
+        ui: ['Ask DrillRig', 'Not right?', 'What I have learned', 'Clear these questions', 'Come to the Home page'],
+        go: 'home', words: 'ask drillrig chittu bird ai question answer talk kelu kelvi pesu assistant colour language hindi kannada telugu malayalam tamil bhasha mozhi'
     },
     {
         id: 'find', group: 'phone', icon: 'list-checks', title: 'Find anything',

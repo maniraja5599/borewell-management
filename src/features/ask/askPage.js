@@ -1,7 +1,7 @@
 // Ask DrillRig (owner, 29 Dec 2026, "Chittu ok than all ok"): Chittu at the top right of every page. Ask in English, Tamil, Hindi, Kannada,
-// Telugu or Malayalam (their own letters or English letters), typed or spoken (askVoice.js); the answer comes from the numbers on this phone, without signal too.
+// Telugu or Malayalam (their own letters or English letters), typed; the answer comes from the numbers on this phone, without signal too.
 //   • Opening it: Chittu says hello and what it noticed (askAnswers.noticed). "This is normal" keeps that quiet for 30 days.
-//   • The box writes questions by itself; the microphone is there while it is empty, the arrow once something is typed. While typing, whole questions come up in the language
+//   • The box writes questions by itself; the arrow asks the one that stands there. While typing, whole questions come up in the language
 //     that is typed (askSuggest.js), and bills and people that fit (Find). After an answer, what people ask next is below.
 //   • While typing, each thing Chittu understood stands above the box as a green word. Then it looks, with the real thing beside it and its steps below (askActs.js).
 //   • Two questions in one sentence get two answers. What it understood is written on the answer; what it could not use too.
@@ -31,7 +31,6 @@ export { startVisits };
 import { freshWords, oneWord, sharedWords, shareWord } from './askShare.js';
 import { paintButton } from './askStart.js';
 import { countAsk, sendCounts } from './askCount.js';
-import { aloud, canSpeak, setAloud } from './askSpeak.js';
 import { makeStage, pic, wait } from './askStage.js';
 import { busyAct } from './acts.js';
 import { actOf, subjectOf } from './askActs.js';
@@ -58,7 +57,7 @@ export function openAsk(app, { q = '' } = {}) {
 
     const sheet = openSheet({ title: 'Ask DrillRig', sub: 'Chittu knows your numbers', ic: 'search', onClose: () => { open = null; run++; stage.stop(); const go = after; after = null; go?.(); } });
     const ideas = offers(app, hour, readAsk().asked, MANY);
-    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (ideas.length ? ASKABLE[ideas[n % ideas.length]]?.[0] : ''), onAsk: (q, spoken) => ask(q, '', null, spoken), clear: (q) => { try { return Boolean(read(q)[0]?.sure); } catch { return false; } } });
+    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (ideas.length ? ASKABLE[ideas[n % ideas.length]]?.[0] : ''), onAsk: (q) => ask(q) });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     const headFace = el('button', { type: 'button', class: 'ask-headface', 'aria-label': 'Chittu: colour, what I have learned', onclick: () => openChittu() }); // Chittu itself stands there (askStage.js)
     root.querySelector('.tt-tile.is-head')?.replaceWith(headFace);
@@ -102,13 +101,7 @@ export function openAsk(app, { q = '' } = {}) {
 
     // ---- one question
     const read = (q) => understandAny(q, { ...facts(), subject: (t) => appSubject(t, { app, places: understand(t, facts()).places }), used: used(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
-    /** What is said of an answer: its headline and the line below. Tanglish: the Tamil sentence, by the Tamil voice. */
-    const wordsOfTurn = ({ a, u, q }) => {
-        let x = a;
-        if (u.lang === 'tl' && !a.failed) { try { const t = { ...u, lang: 'ta' }; x = u.sure && u.id ? answer(app, t, q, today) : unsure(t, q); } catch { x = a; } }
-        return { text: [x.head, x.s].filter(Boolean).join('. '), lang: u.lang };
-    };
-    async function ask(q, id = '', made = null, spoken = false) { // made = already understood (a button under an answer)
+    async function ask(q, id = '', made = null) { // made = already understood (a button under an answer)
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
@@ -127,10 +120,10 @@ export function openAsk(app, { q = '' } = {}) {
         const id1 = u.sure ? u.id : ''; const act = id1 && a.shut ? { kind: '' } : actOf(id1, a, { today, bills: canSeeBills() && id1 !== 'quotes' ? finals((app.history || []).filter(live), null).length : 0, art: ASKABLE[id1]?.[1], hit: u.people?.length === 1 ? u.people[0].name : '', names: facts().people.map((x) => x.name) });
         await stage.look(act, [...new Set(tags)].slice(0, 3), busyAct(id1), () => mine === run); if (mine !== run) return;
         noteAsked(q, u.sure ? u.id : '', u.lang);
-        for (const t of turns) countAsk({ topic: t.u.id || t.u.maybe?.[0], lang: t.u.lang, voice: spoken, miss: Boolean(t.a.choose || t.a.failed) });
+        for (const t of turns) countAsk({ topic: t.u.id || t.u.maybe?.[0], lang: t.u.lang, miss: Boolean(t.a.choose || t.a.failed) });
         for (const t of turns) if (t.u.sure && !t.a.none) talk.last = t.u;
         talk.turns = [...talk.turns, ...turns].slice(-12); talk.at = Date.now(); drawChips();
-        for (const t of turns) { const c = card(t); log.append(c); paintIcons(); down(); if (spoken && aloud() && t === turns[0]) c.querySelector('.ask-loud')?.play(); await stage.write(c); if (mine !== run) { if (t === turns[0] && turns[1]) c.after(card(turns[1])); return; } }
+        for (const t of turns) { const c = card(t); log.append(c); paintIcons(); down(); await stage.write(c); if (mine !== run) { if (t === turns[0] && turns[1]) c.after(card(turns[1])); return; } }
         stage.feel(a.mood, u.sure ? u.id : '');
     }
     /** Two meanings, or none: choices to tap, and things with these words in them. */
@@ -159,7 +152,7 @@ export function openAsk(app, { q = '' } = {}) {
     function card(turn) {
         const { a, u, q } = turn;
         const what = u.sure && !a.shut ? subjectOf(u.id) : '';
-        const kids = [el('header', { class: `ask-top${['worry', 'alert'].includes(a.mood) ? ' is-warn' : ''}` }, [stage.speaker(() => wordsOfTurn(turn)), what || a.tags?.length ? el('p', { class: 'ask-tags', 'aria-label': 'What I understood' }, [what ? el('b', {}, [pic(ASKABLE[u.id]?.[1] || 'sparkles', 24), what]) : null, ...(a.tags || []).map((t) => el('span', { text: t }))]) : null, el('p', { class: 'ask-head', text: a.head }), a.s ? el('p', { class: 'ask-sub', text: a.s }) : null]), a.rows?.length ? el('div', { class: 'ask-rows' }, a.rows.map((r) => rowOf(r, turn))) : null, a.note ? el('p', { class: 'ask-note', text: a.note }) : null, a.skipped ? el('p', { class: 'ask-note ask-skip', text: a.skipped }) : null];
+        const kids = [el('header', { class: `ask-top${['worry', 'alert'].includes(a.mood) ? ' is-warn' : ''}` }, [what || a.tags?.length ? el('p', { class: 'ask-tags', 'aria-label': 'What I understood' }, [what ? el('b', {}, [pic(ASKABLE[u.id]?.[1] || 'sparkles', 24), what]) : null, ...(a.tags || []).map((t) => el('span', { text: t }))]) : null, el('p', { class: 'ask-head', text: a.head }), a.s ? el('p', { class: 'ask-sub', text: a.s }) : null]), a.rows?.length ? el('div', { class: 'ask-rows' }, a.rows.map((r) => rowOf(r, turn))) : null, a.note ? el('p', { class: 'ask-note', text: a.note }) : null, a.skipped ? el('p', { class: 'ask-note ask-skip', text: a.skipped }) : null];
         if (a.found?.length) kids.push(lineBox(a.found.map((it) => find().row(it, a.q)), 'ask-found'));
         if (a.picks) kids.push(el('div', { class: 'ask-picks' }, a.picks.map((p) => el('button', { type: 'button', class: 'ask-chip', text: p.text, onclick: () => ask(p.ask) }))));
         if (a.choose) kids.push(el('div', { class: 'ask-rows' }, [...a.choose.map((id) => el('button', { type: 'button', class: 'ask-r', 'data-pick': id, onclick: () => { if (a.key) { teach(a.key, id, q, a.word); shareWord(a.word, id, facts()); app.showToast?.('Chittu will remember this'); } ask(ASKABLE[id][0], id); } }, [pic(ASKABLE[id][1]), el('span', { class: 'ask-r-t' }, [el('span', { text: ASKABLE[id][0] })]), icon('chevron-right')])),
@@ -211,13 +204,12 @@ export function openAsk(app, { q = '' } = {}) {
                 el('p', { class: 'ask-lbl', text: 'Colour' }),
                 el('div', { class: 'ask-looks', role: 'radiogroup', 'aria-label': 'Colour' }, LOOKS.map(([k, t]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(k === now), 'data-look': k, class: `ask-look${k === now ? ' is-on' : ''}`, onclick: () => { setLook(k); b.look(k); b.mood('happy', 1800); headFace.replaceChildren(liveFace()); top.replaceChildren(liveFace()); paintButton(); draw(); } }, [face(k), el('span', { text: t })]))),
                 el('button', { type: 'button', class: 'ask-switch', id: 'askVisits', role: 'switch', 'aria-checked': String(!d.visit.off), onclick: () => { setVisits(d.visit.off); draw(); } }, [el('span', { class: 'ask-r-t' }, [el('span', { text: 'Come to the Home page' }), el('small', { text: 'With one small tip, a few times a day' })]), el('i', { 'aria-hidden': 'true' })]),
-                canSpeak() ? el('button', { type: 'button', class: 'ask-switch', id: 'askAloud', role: 'switch', 'aria-checked': String(aloud()), onclick: () => { setAloud(!aloud()); draw(); } }, [el('span', { class: 'ask-r-t' }, [el('span', { text: 'Answer aloud' }), el('small', { text: 'When you ask by voice. Google says the words; we do not keep them.' })]), el('i', { 'aria-hidden': 'true' })]) : null,
                 el('p', { class: 'ask-lbl', text: 'What I have learned' }),
                 d.learned.length ? lineBox([...d.learned].reverse().map((x) => lineRow({ art: ASKABLE[x.id]?.[1] || 'sparkles', title: x.q, sub: ASKABLE[x.id]?.[0] || '', end: el('button', { type: 'button', class: 'tt-icon-btn', 'aria-label': `Forget "${x.q}"`, onclick: () => { forget(x.key); draw(); } }, [icon('trash-2')]) }))) : el('p', { class: 'ask-note', text: 'Nothing yet. When I am not sure, I ask you, and I remember what you picked.' }),
                 d.asked.length ? el('p', { class: 'ask-lbl', text: 'Asked in the last 30 days' }) : null,
                 d.asked.length ? lineBox([...new Map([...d.asked].reverse().map((x) => [x.q.toLowerCase(), x])).values()].slice(0, 12).map((x) => lineRow({ art: ASKABLE[x.id]?.[1] || 'headphones', title: x.q, onclick: () => { sh.close(); ask(x.q); } }))) : null,
                 d.asked.length ? el('button', { type: 'button', class: 'ask-act', id: 'askClear', text: 'Clear these questions', onclick: () => { clearAsked(); draw(); } }) : null,
-                el('p', { class: 'ask-note', text: 'Your questions and numbers stay on this phone. When an answer is read aloud, its words go to Google to be spoken, never a phone number. Only a new word you teach (never a name or a number) goes to DrillRig; when three businesses teach the same, every Chittu learns it.' })
+                el('p', { class: 'ask-note', text: 'Your questions and numbers stay on this phone. Only a new word you teach (never a name or a number) goes to DrillRig; when three businesses teach the same, every Chittu learns it.' })
             ].filter(Boolean));
             paintIcons();
         };

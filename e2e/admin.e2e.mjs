@@ -56,8 +56,13 @@ const MOCK = {
     ],
     drillrig_admin_errors: [
         { sig: 'a'.repeat(32), message: 'start Money Cannot read properties of undefined (reading payments)', place: 'main-p9ux88Y2.js:1:23456', page: 'history', version: '2.111.0', os: ['android', 'ios'], people: 3, times: 12, first_at: iso(-2), last_at: iso(0),
-            who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0' }, { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0' }] },
-        { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), who: [] }],
+            days: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 5], before: 0, first_version: '2.108.0', closed: { at: iso(-5), in: '2.110.0' },
+            who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0', env: { mem: 2, free: 40, net: '4g', as: 'play', bills: 410 }, steps: [{ p: 'home', b: 'tab-history', s: 14 }, { p: 'history', b: 'openBill', s: 9, n: 2 }, { p: 'history', b: 'pdfBtn', s: 1 }] },
+                { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0', env: { net: '4g', as: 'installed', bills: 12 }, steps: [{ p: 'history', b: 'pdfBtn', s: 2 }] }] },
+        { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), days: Array(14).fill(0), before: 1, first_version: '2.110.0', closed: null, who: [] },
+        { sig: 'e'.repeat(32), message: 'Page is wider than the screen', place: '', page: 'rates', version: '2.110.0', os: ['android'], people: 4, times: 10, first_at: iso(-11), last_at: iso(-3), days: [0, 0, 0, 3, 2, 2, 1, 1, 0, 1, 0, 0, 0, 0], before: 0, first_version: '2.109.0', closed: null, who: [] }],
+    drillrig_admin_error_health: { days: DAYS14.map((day, i) => ({ day, used: 50 + i, bad: [3, 2, 4, 1, 2, 3, 9, 6, 5, 3, 2, 1, 2, 3][i] })), phones: 80, os: { android: 60, ios: 20 }, as: { play: 30, installed: 40, browser: 10 }, versions: { '2.111.0': 70, '2.90.0': 4 }, now: { '2.111.0': 20, '2.90.0': 4 },
+        server: { mails: 1, waiting: 0, push: 40, push_bad: 2, alerts: 0 } },
     drillrig_admin_fixed_in: 1, drillrig_admin_error_undo: 1,
     drillrig_admin_errors_closed: [{ sig: 'c'.repeat(32), message: 'App closed by itself', place: '', page: 'signin', version: '2.136.0', os: ['android'], people: 1, times: 2, first_at: iso(-2), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.136.0', back: false },
         { sig: 'd'.repeat(32), message: 'pdf: broken file', place: '', page: 'history', version: '2.147.0', os: ['android'], people: 5, times: 9, first_at: iso(-3), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.148.0', back: false }],
@@ -483,7 +488,7 @@ check('phone Back: Usage goes back to Menu', /Sign out/.test(await text()) && aw
     check('Today: the day under the name, new users big with 14 bars, four numbers beside the time before', /^Today\s+\w+,? \d+ \w+/.test(t.h) && /^New users 6 2 more than yesterday/.test(t.hero) && t.bars === 14 && t.on === 1 && t.box.join('|') === 'Opened the app 48 yesterday 51|Bills made 23 by 14 businesses|Bill amount ₹18.4 L yesterday ₹15.9 L|Drilled 14,820 ft 21 bores', t);
     const came = await app(() => { const c = document.querySelector('.is-came'); const col = (e) => e && getComputedStyle(e).backgroundColor; return { bars: c.querySelectorAll('.sb-c').length, green: col(c.querySelector('.sb-c i:not(.nw)')), yellow: col(c.querySelector('.sb-c i.nw')), t: c.innerText.replace(/\s+/g, ' ').trim(), under: c.getBoundingClientRect().top > document.querySelector('.td-grid').getBoundingClientRect().bottom }; });
     check('Today: the yellow and green bars of 14 days, under the four boxes', came.bars === 14 && came.green === 'rgb(21, 128, 61)' && came.yellow === 'rgb(245, 158, 11)' && came.under && /^People who came, 14 days Open/.test(came.t) && /Came before New that day/.test(came.t), came);
-    check('Today: Chittu in one card; a tap opens its page', t.ch === '18 people asked Chittu 64 questions, 21 by voice 5 it could not answer', t.ch);
+    check('Today: Chittu in one card; a tap opens its page', t.ch === '18 people asked Chittu 64 questions 5 it could not answer', t.ch);
     check('Today: new people with the town and how far they came', t.rows[0] === 'Example Borewells Erode · made the first bill Call' && t.rows[1] === 'Sample Rigs 2 Salem · rates saved, no bill yet No mobile' && /^No business name yet n3@example\.com · signed in \d+ min ago Call$/.test(t.rows[2]) && t.rows[3] === 'Kumar <b>K</b> Staff of Sample Rigs 4 Call', t.rows);
     check('Today: who has no bill for 10 days', t.rows.at(-1) === 'Quiet Rigs 12 bills before, last on 15 Dec Call' && t.tel.at(-1) === 'tel:+919800000050', t.rows);
     check('Today: finger size; the older lists are not there twice; To do stays', !t.low && !t.old && !t.nine && t.todo, t);
@@ -538,15 +543,18 @@ await p.setViewport({ width: 411, height: 860, isMobile: true, hasTouch: true })
 }
 await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('errors');
 {
-    const t = await app(() => ({ t: document.querySelector('.stack').innerText, seg: document.querySelector('.stack .seg').innerText.replace(/\s+/g, ' '), low: [...document.querySelectorAll('.stack button')].filter((b) => b.offsetHeight < 40).map((b) => b.textContent) }));
-    check('App errors: in plain words, with people, phone, page and the real text', /The Money part did not start\s+On Bills\s+3 people, Android, iPhone, [\s\S]*reading payments[\s\S]*Not fixed yet[\s\S]*The phone had no space to save[\s\S]*Not seen for 3 days/.test(t.t) && t.seg === 'Open 2 Fixed 1 Closed 1' && !t.low.length, t);
+    const t = await app(() => ({ t: document.querySelector('.stack').parentElement.innerText, seg: document.querySelector('.stack .seg').innerText.replace(/\s+/g, ' '), low: [...document.querySelectorAll('.stack button')].filter((b) => b.offsetHeight < 40).map((b) => b.textContent) }));
+    check('App errors: how the app is doing, on top', /Phones without a problem today\s+60 of 63\s+A week ago it was 47 of 56\./.test(t.t) && /Phones with a problem, day by day/.test(t.t), t.t);
+    check('App errors: the most important first, in plain words, how bad, where it goes', /Most important first[\s\S]*The Money part did not start\s+After a tap on PDF, on Bills\s+Stopped\s+Came again after 2\.110\s+12 times on 3 phones, last [\s\S]*The phone had no space to save[\s\S]*Work lost\s+Once only[\s\S]*The page was wider than the phone[\s\S]*Look\s+Not seen for 3 days/.test(t.t) && t.seg === 'Open 3 Fixed 1 Closed 1' && !t.low.length, t);
+    check('App errors: every part of the app has its state', /Every part of the app\s+Saving\s+All good\s+Sync between phones\s+All good[\s\S]*Phone messages\s+2 phones of 40 not reached\s+Payments\s+1 payment not matched\s+Buttons and pages\s+3 phones[\s\S]*Old versions\s+All good|4 phones behind/.test(t.t), t.t);
     check('App errors: what is fixed says how many have the new version, and the phone switch is there', /The PDF did not open\s+Fixed in v2\.148\.0, 3 of 5 have it\s+60%/.test(t.t) && /Tell me on my phone/.test(t.t), t.t);
     await p.screenshot({ path: `${OUT}/errors.png` });
     await clickText('.er-two .btn', 'See details'); await wait(300);
     const d = await app(() => document.querySelector('dialog[open]')?.innerText || '');
     check('App errors: one error, where and who', /main-p9ux88Y2\.js:1:23456/.test(d) && /Android, iPhone/.test(d) && /Raju Borewells/.test(d) && /Copy for fixing/.test(d), d);
+    check('App errors: why, the steps before, how it repeats, which phones', /2 of 2 did the same just before \(Bills: PDF\)\./.test(d) && /Home: Bills\s+14 seconds before[\s\S]*Bills: Open bill, 2 taps[\s\S]*just before/.test(d) && /12 times on 3 phones in 14 days/.test(d) && /First came in\s+2\.108\.0/.test(d) && /Little free space\s+1 of 2/.test(d), d);
     await p.screenshot({ path: `${OUT}/errors-one.png` });
-    await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /^Fixed/.test(b.textContent)).click()); await wait(100);
+    await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /^Mark fixed/.test(b.textContent)).click()); await wait(100);
     check('App errors: Fixed asks once more', /Sure\?/.test(await app(() => document.querySelector('dialog[open]').innerText)));
     await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /Sure/.test(b.textContent)).click()); await wait(400);
     check('App errors: then closes', !(await app(() => !!document.querySelector('dialog[open]'))));
@@ -674,6 +682,14 @@ for (const t of ['tickets', 'services', 'usage', 'steps', 'businesses', 'users',
 const vp = await app(() => document.querySelector('meta[name=viewport]').content + ' ' + getComputedStyle(document.body).overflowX);
 check('admin page cannot zoom or slide sideways', /user-scalable=no/.test(vp) && / clip$/.test(vp), vp);
 await shot('phone-tab-agents');
+{ // more than 200 people: the server gives 200 at a time, the list goes on by itself (31 Dec 2026)
+    const old = MOCK.drillrig_admin_users; const one = old[0]; const many = Array.from({ length: 405 }, (_, i) => ({ ...one, user_id: `many-${i}`, name: `Person ${i + 1}`, email: `m${i}@example.com` }));
+    MOCK.drillrig_admin_users = (b) => many.slice(b.p_offset || 0, (b.p_offset || 0) + b.p_limit);
+    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); await at('users'); await wait(500);
+    const t = await app(() => document.querySelector('.stack')?.parentElement.innerText || document.body.innerText);
+    check('Users: all 405 are there, not only the first 200', /405/.test(t) && !/200 most recent|Loading the rest/.test(t), t.slice(0, 600));
+    MOCK.drillrig_admin_users = old;
+}
 check('no page errors', !errors.length, errors);
 
 await browser.close();

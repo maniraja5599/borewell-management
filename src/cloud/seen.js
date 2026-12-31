@@ -46,14 +46,18 @@ export function deviceId() {
     return id;
 }
 
+/** How the app is open now. */
+export function openedNow() {
+    let fromPlay = false;
+    try { fromPlay = sessionStorage.getItem(PLAY_KEY) === '1'; } catch { /* ignore */ }
+    return openedAs({ referrer: document.referrer, fromPlay, standalone: window.navigator?.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches });
+}
+
 /** Call after a successful sync (signed in, online). Never throws. */
 export async function reportSeen() {
     try {
         if (typeof window === 'undefined') return;
-        let fromPlay = false;
-        try { fromPlay = sessionStorage.getItem(PLAY_KEY) === '1'; } catch { /* ignore */ }
-        const standalone = window.navigator?.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
-        const as = openedAs({ referrer: document.referrer, fromPlay, standalone });
+        const as = openedNow();
         const last = Number(storage.getRaw(sentKey(as)) || 0);
         // View only: the owner sees in Team when they last opened it, so hourly.
         if (Date.now() - last < (isViewer() ? 36e5 : DAY_MS)) return;

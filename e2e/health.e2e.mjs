@@ -37,4 +37,17 @@ check('closed by itself, with the page where it was', l.includes('brand: App clo
 check('a stuck screen', l.some((x) => /Screen was stuck for 3 to 8 seconds/.test(x)), l);
 check('a popup with the page bright below it', l.some((x) => /Popup: the page shows bright/.test(x)), l);
 check('each one once', new Set(l).size === l.length, l);
+// The last steps and the phone go with every error; a button that does nothing is found by itself (31 Dec 2026).
+const full = () => app(() => JSON.parse(localStorage.getItem('drillrig_errors_wait') || '[]'));
+{
+    const e = (await full()).find((x) => /closed by itself/.test(x.message));
+    check('every error carries the phone: signal, opened how, number of bills', e && typeof e.env.bills === 'number' && e.env.as === 'browser' && 'net' in e.env, e);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(1500);
+    await app(() => { document.querySelectorAll('.tm-overlay').forEach((o) => o.remove()); for (const id of ['deadBtn', 'liveBtn', 'typeBtn']) { const b = document.createElement('button'); b.id = id; b.textContent = 'Raju 9842700001'; b.style.cssText = 'position:fixed;z-index:99999;top:0;left:0;width:9px;height:9px'; document.body.append(b); }
+        document.getElementById('liveBtn').onclick = () => { document.body.append(document.createElement('i')); }; const i = document.createElement('input'); i.id = 'typeIn'; document.body.append(i); document.getElementById('typeBtn').onclick = () => { i.value = `${i.value}1`; }; });
+    for (const id of ['liveBtn', 'typeBtn', 'deadBtn']) { for (let k = 0; k < 3; k += 1) { await app((x) => document.getElementById(x).click(), id); await wait(350); } await wait(3300); }
+    const dead = (await full()).filter((x) => /did nothing/.test(x.message));
+    check('a button tapped three times that does nothing; not one that adds something or types', dead.length === 1 && dead[0].message === 'Button did nothing: deadBtn', dead);
+    check('its last steps: page and button names, no words of the button', dead[0]?.steps?.at(-1)?.b === 'deadBtn' && dead[0].steps.at(-1).n === 3 && dead[0].steps.length <= 5 && !/Raju|9842/.test(JSON.stringify(dead)), dead[0]?.steps);
+}
 await finish();

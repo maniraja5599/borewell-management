@@ -35,7 +35,7 @@ describe('admin Chittu page', () => {
         expect(topicOf('zzz')[0]).toBe('Something else');
     });
     it('the card on Today, and the bars', () => {
-        expect(chittuLines({ people: 1, n: 1, voice: 0, miss: 0 })).toEqual(['1 person asked Chittu', '1 question, 0 by voice', '']);
+        expect(chittuLines({ people: 1, n: 1, voice: 0, miss: 0 })).toEqual(['1 person asked Chittu', '1 question', '']);
         expect(chittuLines({ people: 0 })[0]).toBe('Nobody asked Chittu');
         expect(barList([{ id: 'due', n: 200 }, { id: 'gst', n: 1 }]).map((x) => x.pct)).toEqual([100, 3]);
     });

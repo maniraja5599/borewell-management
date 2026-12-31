@@ -2,7 +2,8 @@
 // screen was stuck, a popup stands in the wrong place, the page is wider than the phone, a file of the app is missing.
 // Each goes to the super admin's "App errors" like any other error (errorLog.js), once for each opening of the app.
 // Words only: no customer, no amount, nothing typed. It looks every 10 seconds while the app is on the screen.
-import { noteError, pageNow } from './errorLog.js';
+import { noteError, pageNow, knowRoom } from './errorLog.js';
+import { rawSteps, stepsAt } from './steps.js';
 
 const KEY = 'drillrig_open_beat';
 const BEAT = 10e3;
@@ -13,6 +14,10 @@ const SOON = 90e3; // opened again this soon after the last beat = it did not cl
 export const cutOff = (mark, now, left = 0) => !!mark && Number.isFinite(mark.t) && now - mark.t >= 0 && now - mark.t <= SOON && !(left >= mark.t);
 /** One line for "stuck", in two steps so that the same thing stays one line in the list (pure). */
 export const stuckText = (ms) => (ms >= 8000 ? 'Screen was stuck for 8 seconds or more' : ms >= 3000 ? 'Screen was stuck for 3 to 8 seconds' : '');
+/** From the tap on the app to the first page, in two steps (pure). */
+export const slowOpenText = (ms) => (ms >= 10000 ? 'Opening took 10 seconds or more' : ms >= 5000 ? 'Opening took 5 to 10 seconds' : '');
+/** So little room that the next pictures or bills may not be saved (pure). */
+export const roomIsLow = (bytes) => Number.isFinite(bytes) && bytes < 25 * 1048576;
 /** Was the person waiting? A phone that puts the app to sleep in the middle of a task counts the sleep as "stuck" (27 Dec 2026):
  *  only a task that began after the app came on the screen counts. All in milliseconds since the page opened (pure). */
 export const waited = (start, shownAt) => start >= shownAt;
@@ -61,6 +66,8 @@ let standing = ''; // the numbers of the popup looked at last: "popup:top 0 bott
 
 function measure() {
     const root = document.documentElement;
+    const panel = document.querySelector('.tab-panel.active');
+    if (panel && !document.getElementById('signInGate') && document.getElementById('appSplashScreen') === null && panel.getBoundingClientRect().height < 24 && getComputedStyle(panel).display !== 'none') return 'Page is empty';
     if (root.classList.contains('kb-fit') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return ''; // typing: things move
     const layer = [...document.querySelectorAll('.tm-overlay, .rig-sheet-overlay')].filter((e) => e.getClientRects().length).pop();
     const sheet = layer?.querySelector('.tt-sheet, .tm-sheet, .rig-sheet');
@@ -73,23 +80,30 @@ function measure() {
     return lookProblem({ height: window.innerHeight, width: root.clientWidth, pageWidth: root.scrollWidth, popup, seen: window.visualViewport?.height });
 }
 
+/** The first page stands: how long did it take? Only when the person was looking all the time. */
+export function openedIn(ms = performance.now(), shown = !hiddenOnce) { if (shown) say(slowOpenText(ms), { place: 'open:start' }); }
+let hiddenOnce = typeof document !== 'undefined' && document.visibilityState !== 'visible';
+
 export function initAppHealth() {
     if (initAppHealth.done || typeof window === 'undefined') return;
     initAppHealth.done = true;
     const before = read();
     const seen = () => document.visibilityState === 'visible';
-    const beat = () => { if (seen() && document.hasFocus()) try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), page: pageNow() })); } catch { /* full */ } };
+    const beat = () => { if (seen() && document.hasFocus()) try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), page: pageNow(), steps: rawSteps() })); } catch { /* full */ } };
     const leave = () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } writeLeft(); };
     const look = () => { const bad = seen() ? measure() : ''; if (bad) setTimeout(() => { if (seen() && measure() === bad) say(bad, { place: /^Popup/.test(bad) ? standing : '' }); }, 1500); }; // twice: not in the middle of a slide
     // Another window of the app may be the one that left the mark: then the mark goes on moving.
     const wasLeft = readLeft(); // asked now: before this opening writes its own
-    if (cutOff(before, Date.now())) setTimeout(async () => { const left = await wasLeft; if (cutOff(before, before.t, left) && read()?.t === before.t) say('App closed by itself', { page: before.page }); beat(); }, BEAT + 3000);
+    if (cutOff(before, Date.now())) setTimeout(async () => { const left = await wasLeft; if (cutOff(before, before.t, left) && read()?.t === before.t) say('App closed by itself', { page: before.page, steps: stepsAt(before.steps, before.t) }); beat(); }, BEAT + 3000);
     else setTimeout(beat, 1000);
+    setTimeout(async () => { // the room left on the phone: with every error, and as a line of its own when it is nearly gone
+        try { const e = await navigator.storage?.estimate?.(); if (!e?.quota) return; const free = e.quota - (e.usage || 0); knowRoom(free < 1024 * 1048576 ? free : undefined); if (roomIsLow(free)) say('Phone space is nearly full'); } catch { /* not told */ }
+    }, 4000);
     let on = false;
     let shownAt = seen() ? 0 : Infinity; // when the app came on the screen, for "stuck"
     setInterval(() => { if (on) beat(); look(); }, BEAT);
     setTimeout(() => { on = true; }, BEAT + 3500);
-    document.addEventListener('visibilitychange', () => { shownAt = seen() ? performance.now() : Infinity; if (seen()) { if (on) beat(); setTimeout(look, 1200); } else leave(); });
+    document.addEventListener('visibilitychange', () => { shownAt = seen() ? performance.now() : Infinity; if (!seen()) hiddenOnce = true; if (seen()) { if (on) beat(); setTimeout(look, 1200); } else leave(); });
     window.addEventListener('pagehide', leave);
     // The list of open apps (Recents): Android says "hidden" only 1.1 seconds later, and a card swiped away before that looked like
     // a crash (measured on a phone, 27 Dec 2026). The focus goes at once; it comes back when the person comes back.
