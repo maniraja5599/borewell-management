@@ -163,6 +163,24 @@ await step('5a PDF download', async () => {
     const raw = pdf[0] ? fs.readFileSync(`${DL}/${pdf[0]}`, 'latin1') : '';
     check('5a PDF footer is a tappable WhatsApp link', /\/URI\s*\(https:\/\/wa\.me\/918300030123\?text=/.test(raw), raw.match(/\/URI[^>]{0,80}/)?.[0] || 'no link');
 });
+await step('5a2 a phone: PDF, then Send on WhatsApp or Save', async () => {
+    await app(() => { // a phone whose Share list takes a PDF
+        window.__sent = []; window.__answer = 'ok'; const mm = window.matchMedia.bind(window);
+        window.matchMedia = (q) => (q === '(pointer: coarse)' ? { matches: true, addEventListener() {}, removeEventListener() {} } : mm(q));
+        Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+        Object.defineProperty(navigator, 'share', { configurable: true, value: async (x) => { if (window.__answer !== 'ok') throw Object.assign(new Error('x'), { name: window.__answer }); window.__sent.push({ name: x.files[0].name, type: x.files[0].type, size: x.files[0].size, title: x.title }); } });
+        document.getElementById('downloadPdfBtn').click();
+    });
+    const up = () => app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return s ? { t: s.innerText.replace(/\s+/g, ' '), low: Math.round(s.getBoundingClientRect().bottom - innerHeight) } : null; });
+    const hit = async (re) => { await app((re) => [...document.querySelectorAll('.tt-sheet button')].find((b) => new RegExp(re).test(b.textContent)).click(), re); await wait(500); };
+    for (let i = 0; i < 80 && !await up(); i++) await wait(150);
+    await wait(600); // it slides in
+    const s = await up(); check('5a2 the popup names the bill and has both ways', /PDF is ready/.test(s?.t) && /Send on WhatsApp/.test(s.t) && /Save on this phone/.test(s.t) && !/Generating/.test(s.t) && s.low <= 1, s);
+    await app(() => { window.__answer = 'AbortError'; }); await hit('Send on WhatsApp'); check('5a2 Share list closed: the popup waits', Boolean(await up()) && !(await app(() => window.__sent.length)));
+    const last = () => Math.max(...fs.readdirSync(DL).filter((f) => f.endsWith('.pdf')).map((f) => fs.statSync(`${DL}/${f}`).mtimeMs)); const had = last(); // the same name again is written over
+    await app(() => { window.__answer = 'NotAllowedError'; }); await hit('Send on WhatsApp'); await wait(1200); const no = await up(); check('5a2 the phone refuses: saved, and told how to attach it', /Saved on this phone/.test(no?.t) && /clip, Document/.test(no.t) && last() > had, [no, had, last()]);
+    await app(() => { window.__answer = 'ok'; }); await hit('Send on WhatsApp'); const sent = await app(() => window.__sent); check('5a2 the real PDF goes to the Share list and the popup closes', sent.length === 1 && sent[0].type === 'application/pdf' && /\.pdf$/.test(sent[0].name) && sent[0].size > 20000 && !(await up()), sent);
+});
 await step('5b image download', async () => {
     await clickId('downloadImageBtn'); await wait(5000);
     const png = fs.readdirSync(DL).filter((f) => /\.(png|jpe?g)$/.test(f));

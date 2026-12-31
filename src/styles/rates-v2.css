@@ -261,7 +261,7 @@
 .rw-ladder-preview .rw-sr-more span { color: var(--pp-mut); }
 
 /* ---------- Rates menu: Slab rates · Casing pipes · Other items (RatesHubMixin) ---------- */
-/* Same look as the Settings menu (app.css .settings-menu). */
+/* White card with a row for each page */
 #tab-rates .rates-view[hidden], #tab-rates .rates-backbar[hidden] { display: none !important; }
 #tab-rates .rates-menu { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
 #tab-rates .rates-menu-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 14px; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 14px; margin: 0; border: 0; border-radius: 0; background: #fff; color: #0f172a; text-align: left; font: inherit; cursor: pointer; }

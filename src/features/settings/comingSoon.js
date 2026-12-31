@@ -148,7 +148,7 @@ export function buildComingSoon({ id = 'comingSoonCard', title = 'Coming soon' }
 /** Puts the section under the Settings menu (hidden together with the menu when a section is open). */
 export function initComingSoon() {
     if (document.getElementById('comingSoonCard')) return;
-    const menu = document.querySelector('#settingsHubHead .settings-menu');
+    const menu = document.getElementById('menuTiles');
     if (!menu) return;
     menu.after(buildComingSoon());
 }

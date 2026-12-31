@@ -106,7 +106,8 @@ await step('A6b the app itself, and wrong spelling', async () => {
 await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
 await step('A7 sizes: 360, 411, 430, on its side, a computer', async () => {
     for (const [w, hh, n] of [[360, 740, '360'], [411, 860, '411'], [430, 932, '430'], [844, 390, 'side'], [1366, 800, 'desk']]) {
-        await p.setViewport({ width: w, height: hh, deviceScaleFactor: 1.5, isMobile: w < 1000, hasTouch: w < 1000 }); await wait(250); await open(); await ask('yaar panam tharanum');
+        await p.setViewport({ width: w, height: hh, deviceScaleFactor: 1.5, isMobile: w < 1000, hasTouch: w < 1000 }); await wait(250); // isMobile changed = the page loads again: wait till the app is up
+        for (let i = 0; i < 20; i++) { await open(); if (await app(() => !!document.getElementById('askText'))) break; } await ask('yaar panam tharanum');
         const v = await app(() => { const s = document.querySelector('.ask-sheet').getBoundingClientRect(); const f = document.querySelector('.ask-box').getBoundingClientRect(); const wide = [...document.querySelectorAll('.ask-sheet .ask-a *, .ask-box *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > s.right + 1).length; return { side: document.documentElement.scrollWidth - innerWidth, foot: f.bottom <= innerHeight + 1 && f.top > s.top, wide, top: s.top >= -1 }; });
         const pr = await popupProblems(n); check(`A7 ${n}`, v.side <= 0 && v.foot && !v.wide && v.top && !pr.length, [v, pr]); await shot(`a7_${n}`); await closeSheets();
     }

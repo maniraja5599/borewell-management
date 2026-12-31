@@ -32,7 +32,7 @@ const looks = async (name) => {
 await size(411); await freshCompany();
 
 await step('not signed in', async () => {
-    await menu(); await app(() => document.querySelector('[data-view="set-view-support"]').click()); await wait(500);
+    await menu(); await app(() => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === 'Support').click()); await wait(500);
     const t = await topSheet();
     check('S1 Menu row opens the Support popup: write, WhatsApp, call, Instagram; no tickets row', /Write to us[\s\S]*WhatsApp[\s\S]*Call[\s\S]*83000 30123[\s\S]*@maniraja__/.test(t) && !/My tickets/.test(t), t);
     await tap(/^Write to us$/);
@@ -50,7 +50,7 @@ await step('the app opens on a half-typed bill', async () => {
 });
 await step('the owner writes', async () => {
     await open('owner'); await app(() => window.boreBillApp.switchTab('tab-history', false, false)); await wait(200); await menu();
-    await app(() => document.querySelector('[data-view="set-view-support"]').click()); await wait(600);
+    await app(() => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === 'Support').click()); await wait(600);
     check('W1 nothing sent yet', /My tickets\s+Nothing sent yet/.test(await topSheet()), await topSheet());
     await looks('support');
     await tap(/^Write to us$/);
@@ -76,7 +76,7 @@ await step('help while typing', async () => {
     check('H1 empty box: no help box', !(await rows()).length);
     await type('app is slow'); check('H2 nothing fits: nothing shows, Send is there', !(await rows()).length && await app(() => [...document.querySelectorAll('.su-big')].pop().checkVisibility()));
     await type('pdf varala'); const r1 = await rows();
-    check('H3 "pdf varala": Send a bill on WhatsApp, 3 steps, with its picture; the cursor stays in the box', r1.length === 1 && r1[0] === 'Send a bill on WhatsApp 3 steps' && await app(() => document.activeElement.id === 'suText' && !!document.querySelector('.su-help svg.ic3d')), r1);
+    check('H3 "pdf varala": Send a bill on WhatsApp, 5 steps, with its picture; the cursor stays in the box', r1.length === 1 && r1[0] === 'Send a bill on WhatsApp 5 steps' && await app(() => document.activeElement.id === 'suText' && !!document.querySelector('.su-help svg.ic3d')), r1);
     await type('casing pipe stock epdi add pannurathu'); const r2 = await rows(); check('H4 two at most', r2.length === 2 && /pipe stock/i.test(r2[0]), r2); await looks('write-help');
     await type('pdf varala'); await tap(/^Send a bill on WhatsApp/); const s = await topSheet();
     check('H5 a tap opens the steps', /^Send a bill on WhatsApp\s+From the Help guide[\s\S]*Save the bill\.[\s\S]*EXAMPLE[\s\S]*Show me[\s\S]*Did this help\?[\s\S]*No, send my message[\s\S]*Yes, thank you/.test(s), s);
@@ -98,7 +98,7 @@ await step('our answer', async () => {
     Object.assign(T[0], { answered: true, news: true, state: 'looking', last_at: at(0) }); T[0].says.push({ us: true, text: 'Thank you for telling us. It is fixed now.\nPlease close the app and open it again.', at: at(0) });
     T.push({ id: 9, kind: 'idea', state: 'done', made_at: at(9000), last_at: at(8000), mine: true, says: [{ us: false, text: 'Add a place to write the diesel shop name. '.repeat(8), at: at(9000) }] }, { id: 8, kind: 'question', state: 'new', made_at: at(5), last_at: at(5), mine: false, by: 'Kumar', says: [{ us: false, text: 'How do I add a pipe?', at: at(5) }] });
     await open('owner'); await wait(6200);
-    check('A1 Menu says so by itself', /We answered you/.test(await app(() => document.getElementById('smrSupportSub').textContent)));
+    check('A1 Menu says so by itself', /We answered you/.test(await app(() => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === 'Support').querySelector('small').textContent)));
     for (let i = 0; i < 20 && !/answered you/.test(await topSheet().catch(() => '')); i += 1) await wait(500);
     check('A1a our answer pops up by itself: what was asked, the answer, Later, Open and reply', /DrillRig\s+answered you[\s\S]*You wrote[\s\S]*casing amount[\s\S]*It is fixed now\.[\s\S]*Later[\s\S]*Open and reply/.test(await topSheet()), await topSheet());
     await looks('answer-popup'); await tap(/^Later$/);
@@ -114,7 +114,7 @@ await step('our answer', async () => {
     check('A4 one ticket: my words, the answer, "Is it OK now?"', /Problem #T-14[\s\S]*You, today[\s\S]*DrillRig\s*, today[\s\S]*It is fixed now\.[\s\S]*Is it OK now\?[\s\S]*Not yet[\s\S]*Yes, thank you/.test(o), o);
     check('A5 typed code is only text', await app(() => !window.__hacked && /<img src=x/.test(document.querySelector('.su-say').innerText)));
     await looks('one');
-    check('A6 opened = read: told to the server once, Menu line back', sent('ticket_seen').length === 1 && !/answered/.test(await app(() => document.getElementById('smrSupportSub').textContent)));
+    check('A6 opened = read: told to the server once, Menu line back', sent('ticket_seen').length === 1 && !/answered/.test(await app(() => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === 'Support').querySelector('small').textContent)));
     await app(() => { const b = [...document.querySelectorAll('.su-ask .tt-btn')][0]; b.click(); b.click(); }); await wait(800);
     check('A7 "Not yet" (two taps) goes once; the question goes away', sent('ticket_ok').length === 1 && sent('ticket_ok')[0][1].p_ok === false && !/Is it OK now/.test(await topSheet()) && /Not yet\./.test(await topSheet()), await topSheet());
     await p.click('#suMore'); await p.keyboard.type('Only on the second page'); await p.keyboard.press('Enter'); await wait(800);
@@ -136,13 +136,13 @@ await step('the phone message opens the ticket', async () => {
 await step('staff', async () => {
     T = T.filter((t) => t.id === 8).map((t) => ({ ...t, mine: true, by: null }));
     await open('office', 'u2'); await menu();
-    const n = await app(() => ({ tile: [...document.querySelectorAll('.menu-tile')].filter((x) => /^Support/.test(x.innerText.trim())).length, row: document.querySelector('[data-view="set-view-support"]').checkVisibility() }));
-    check('F1 office staff: Support once, in the list', n.tile === 0 && n.row, n); await p.screenshot({ path: `${OUT}/menu-staff.png` });
-    await app(() => document.querySelector('[data-view="set-view-support"]').click()); await wait(500); await tap(/^Write to us$/);
+    const n = await app(() => [...document.querySelectorAll('.menu-tile')].filter((x) => /^Support/.test(x.innerText.trim()) && x.checkVisibility()).length);
+    check('F1 office staff: Support once in the Menu', n === 1, n); await p.screenshot({ path: `${OUT}/menu-staff.png` });
+    await app(() => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === 'Support').click()); await wait(500); await tap(/^Write to us$/);
     check('F2 told that the owner can read it', /owner of the business can read it too/.test(await topSheet())); await looks('write-staff'); await closeSheets();
     await open('viewer', 'u3'); await app(() => window.boreBillApp.openSupport()); await wait(400); await tap(/^Write to us$/);
     check('F3 a view only person can write too', await app(() => document.querySelector('.su-kinds') && [...document.querySelectorAll('.su-big')].pop().checkVisibility())); await closeSheets();
-    await open('owner'); await menu(); const own = await app(() => [...document.querySelectorAll('.menu-tile')].filter((x) => /^Support/.test(x.innerText.trim())).length + (document.querySelector('[data-view="set-view-support"]').checkVisibility() ? 1 : 0)); check('F4 the owner: Support once', own === 1, own);
+    await open('owner'); await menu(); const own = await app(() => [...document.querySelectorAll('.menu-tile')].filter((x) => /^Support/.test(x.innerText.trim())).length); check('F4 the owner: Support once', own === 1, own);
 });
 await step('nothing from the person before', async () => {
     await app(() => localStorage.setItem('drillrig_ticket_draft', JSON.stringify({ user: 'someone else', kind: 'idea', text: 'private words' })));

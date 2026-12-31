@@ -1815,35 +1815,8 @@
                     </div>
                 </div>
 
-                <!-- Clean Segmented View Switcher (Instant Tab Views - No Long Scroll) -->
-                <!-- Settings menu: tap a row to open that section (SettingsListeners.switchSettingsView) -->
-                <nav class="settings-nav-segmented settings-menu" aria-label="Settings sections">
-                    <button type="button" class="set-seg-btn set-menu-row set-seg-company" data-view="set-view-company">
-                        <span class="smr-ic" data-icon3d="building-2"></span>
-                        <span class="smr-tx"><strong>Company profile</strong><small id="smrCompanySub">Name, phone, bill numbers, logo</small></span>
-                        <span class="smr-chev" aria-hidden="true">›</span>
-                    </button>
-                    <button type="button" class="set-seg-btn set-menu-row set-seg-theme" data-view="set-view-theme">
-                        <span class="smr-ic" data-icon3d="palette"></span>
-                        <span class="smr-tx"><strong>Colour theme</strong><small id="smrThemeSub">Colours of the app</small></span>
-                        <span class="smr-chev" aria-hidden="true">›</span>
-                    </button>
-                    <button type="button" class="set-seg-btn set-menu-row set-seg-whatsapp" data-view="set-view-whatsapp">
-                        <span class="smr-ic" data-icon3d="whatsapp"></span>
-                        <span class="smr-tx"><strong>WhatsApp bill format</strong><small id="smrWaSub">What the WhatsApp message shows</small></span>
-                        <span class="smr-chev" aria-hidden="true">›</span>
-                    </button>
-                    <button type="button" class="set-seg-btn set-menu-row set-seg-vault" data-view="set-view-vault">
-                        <span class="smr-ic" data-icon3d="database-backup"></span>
-                        <span class="smr-tx"><strong>Backup &amp; restore</strong><small id="smrVaultSub">Save or load all your data</small></span>
-                        <span class="smr-chev" aria-hidden="true">›</span>
-                    </button>
-                    <button type="button" class="set-seg-btn set-menu-row set-seg-support" data-view="set-view-support">
-                        <span class="smr-ic" data-icon3d="headphones"></span>
-                        <span class="smr-tx"><strong>Support</strong><small id="smrSupportSub">Write to us, WhatsApp or call</small></span>
-                        <span class="smr-chev" aria-hidden="true">›</span>
-                    </button>
-                </nav>
+                <!-- Every page of the app in groups: src/features/settings/menuTiles.js -->
+                <nav class="menu-tiles" id="menuTiles" aria-label="Pages"></nav>
             </div>
 
             <!-- Shown while a section is open -->

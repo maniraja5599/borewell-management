@@ -72,14 +72,6 @@ export class ShellMixin {
             }
             this.syncCasingNamesUI();
             drawIcons();
-            // Smooth glance animation for segmented tabs scroll
-            setTimeout(() => {
-                const segNav = document.querySelector('.settings-nav-segmented');
-                if (segNav && segNav.scrollWidth > segNav.clientWidth) {
-                    segNav.scrollTo({ left: 45, behavior: 'smooth' });
-                    setTimeout(() => segNav.scrollTo({ left: 0, behavior: 'smooth' }), 380);
-                }
-            }, 120);
         }
         this.updateQuickTabJumpLabel();
     }

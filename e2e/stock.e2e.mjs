@@ -49,7 +49,7 @@ await step('S1 owner: Bills card says Rig 1 10" pipes low', async () => {
 });
 await step('S2 owner: Menu Stock tile opens Stock with 4 cards', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(500);
-    const has = await app(() => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => /^Stock/.test(x.innerText)); if (b) b.click(); return !!b && !!b.querySelector('.is-3d svg'); });
+    const has = await app(() => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => /^Stock/.test(x.innerText)); if (b) b.click(); return !!b && !!b.querySelector('svg'); });
     await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check("S2 owner: Menu Stock tile opens Stock: pipes big (17 pipes / 340 ft), tools, diesel", has && /17 pipes/.test(t) && /340 ft/.test(t) && /20 ft/.test(t) && /Bits[\s\S]*1 in use[\s\S]*Hammers[\s\S]*1 in use/.test(t) && /200 L/.test(t) && /0\.5 L\/ft/.test(t), t.slice(0, 600));

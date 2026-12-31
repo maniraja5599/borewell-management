@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.155.0",
+        "date": "2026-12-31",
+        "headline": "A Menu in groups",
+        "items": [
+            {
+                "icon": "layout-grid",
+                "title": "Everything in its place",
+                "text": "Daily work, Money, Rigs and stock, Bill settings, My business, DrillRig. Four pictures in a row, so far less scrolling. A red number shows only where something waits for you."
+            },
+            {
+                "icon": "file-text",
+                "title": "Send the bill as PDF",
+                "text": "Tap PDF, then Send on WhatsApp and pick the customer. Or save it on this phone."
+            },
+            {
+                "icon": "clock",
+                "title": "Opens smoother on older phones",
+                "text": "The app now starts in small steps, so the screen does not stand still while it opens."
+            }
+        ]
+    },
+    {
         "version": "2.154.0",
         "date": "2026-12-31",
         "headline": "DrillRig on your home screen",

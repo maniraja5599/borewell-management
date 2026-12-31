@@ -70,15 +70,17 @@ export const HELP_TOPICS = [
     },
     {
         id: 'whatsapp', group: 'bill', icon: 'whatsapp', title: 'Send a bill on WhatsApp',
-        short: 'The customer gets a PDF bill on WhatsApp.',
+        short: 'As a message, as a PDF or as a picture.',
         steps: [
-            'Save the bill.',
-            'Tap WhatsApp. WhatsApp opens with the customer\'s number.',
-            'Send it. You can also download the PDF and share it any way.'
+            'Save the bill. The buttons are under it, and in Bills when you open a bill.',
+            'Message: tap WhatsApp. The customer\'s chat opens with the bill written in it. Tap send there.',
+            'PDF: tap PDF, then Send on WhatsApp. Your phone shows its Share list: tap WhatsApp and pick the customer.',
+            'Picture: tap Share, then WhatsApp and the customer.',
+            'On a computer PDF is saved in Downloads. In WhatsApp tap the clip, Document, and pick it.'
         ],
-        example: 'Bill SM-101 for Ravi Kumar: tap WhatsApp, the chat opens with the bill message ready. Tap send.',
-        ui: ['WhatsApp'],
-        go: 'history', words: 'share pdf send anuppu message'
+        example: 'Bill SM-101 for Ravi Kumar: tap PDF, Send on WhatsApp, WhatsApp, Ravi Kumar. He gets the bill as a PDF.',
+        ui: ['WhatsApp', 'PDF', 'Send on WhatsApp', 'Share', 'Save on this phone'],
+        go: 'history', words: 'share pdf invoice send anuppu message picture image document file download'
     },
     {
         id: 'work', group: 'bill', icon: 'clipboard-list', title: 'Work details: hour meter, team, bit',
@@ -839,11 +841,11 @@ export const HELP_TOPICS = [
             'Sign in with Google (Menu, at the top). Bills are copied to the cloud by themselves.',
             'New phone? Install DrillRig and sign in with the same Google account. Everything comes back.',
             'Forgot which mail? On the sign-in page tap Find which mail I used and type your mobile number.',
-            'Want a file too? Menu → Backup & restore → Export Backup.'
+            'Want a file too? Menu → Backup → Export Backup.'
         ],
         more: ['Only the first and last letters of the mail are shown, so nobody else can read it.', 'You cannot open that mail any more? Call us, we check and help you.'],
         example: 'Phone lost: on the new phone sign in with the same Google account, and all bills, customers and rates come back.',
-        ui: ['Sign in with Google', 'Backup &amp; restore', 'Export Backup'],
+        ui: ['Sign in with Google', 'Export Backup'],
         go: 'backup', words: 'backup restore cloud sync google new phone lost data safe forgot mail gmail email id account changed'
     },
     {
@@ -925,7 +927,7 @@ export const HELP_TOPICS = [
             'To send a picture of the screen, use WhatsApp. Instagram: @maniraja__.'
         ],
         example: 'You write "The casing amount is not on the PDF". We look, fix it and answer in My tickets. If it is still wrong, tap Not yet.',
-        ui: ['<strong>Support</strong>', '@maniraja__', 'Write to us', 'This may help you now', 'My tickets', 'Yes, thank you', 'Not yet', 'Close this ticket', 'Open and reply'],
+        ui: ['Support', '@maniraja__', 'Write to us', 'This may help you now', 'My tickets', 'Yes, thank you', 'Not yet', 'Close this ticket', 'Open and reply'],
         go: 'support', words: 'close ticket help support call whatsapp instagram problem contact complaint feedback idea question ticket write answer'
     }
 ];

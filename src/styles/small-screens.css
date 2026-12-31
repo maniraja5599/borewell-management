@@ -131,19 +131,21 @@
 .nav-v2 .b-nav-fab .b-nav-label { color: #15803d; font-weight: 800; }
 .nav-v2 .b-nav-fab.active .b-nav-icon { background: #14532d; }
 
-/* ===== Menu tiles (settings/menuTiles.js) ===== */
-.menu-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
-.menu-tiles[hidden] { display: none; }
-.menu-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; min-height: 104px; border-radius: 18px; border: 0; background: #ffffff; box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 12px rgba(15, 23, 42, .04); text-align: left; cursor: pointer; color: #0f172a; }
-.menu-tile-ic { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
-.menu-tile-ic svg { width: 22px; height: 22px; }
-.menu-tile-ic.is-green { background: #dcfce7; color: #15803d; }
-.menu-tile-ic.is-blue { background: #e0f2fe; color: #0369a1; }
-.menu-tile-ic.is-purple { background: #ede9fe; color: #6d28d9; }
-.menu-tile-ic.is-amber { background: #fef3c7; color: #b45309; }
-.menu-tile-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.menu-tile-tx strong { font: 800 15px/1.25 Inter, sans-serif; }
-.menu-tile-tx small { font: 500 12px/1.35 Inter, sans-serif; color: #475569; }
+/* ===== Menu: pages in groups (settings/menuTiles.js; owner pick A, 31 Dec 2026) ===== */
+.menu-tiles { display: grid; gap: 14px; margin: 14px 0; }
+.menu-group { background: #ffffff; border-radius: 18px; padding: 14px 10px 8px; box-shadow: 0 1px 3px rgba(16, 35, 26, .08); }
+.menu-group h2 { margin: 0 8px 6px; font: 800 16px/1.3 Inter, sans-serif; color: #10231a; }
+.menu-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.menu-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; min-height: 84px; padding: 8px 2px 6px; border: 0; border-radius: 14px; background: transparent; color: #10231a; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.menu-tile:active { background: #eaf3ed; }
+.menu-tile:focus-visible { outline: 2px solid #15803d; outline-offset: -2px; }
+.menu-tile strong { max-width: 100%; font: 600 13px/1.25 Inter, sans-serif; overflow-wrap: break-word; }
+.menu-tile small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* read out, not shown */
+.menu-tile-ic { display: flex; flex: none; }
+.menu-tile-n { display: flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #c2410c; color: #ffffff; font: 700 12px/1 Inter, sans-serif; }
+.menu-tile .menu-tile-n { position: absolute; top: 2px; left: calc(50% + 10px); }
+@media (hover: hover) { .menu-tile:hover { background: #f1f5f2; } }
+@media (min-width: 700px) { .menu-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; } }
 /* The new bar marks the active tab with a soft pill; the old top line is not needed */
 .nav-v2 .b-nav-item.active::before { display: none !important; }
 
@@ -238,11 +240,7 @@ html.is-app, html.is-app body { -webkit-tap-highlight-color: transparent; }
 :is(#tab-brand, .signin-gate) .coming-soon .cs-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* 3 tiles since Vehicles went live (13 Dec 2026) */
 
 /* 3D icons (icons3d.js): art carries its own colour, so no tinted box behind it. */
-.menu-tile-ic.is-3d,
-#tab-brand .settings-menu .smr-ic.is-3d,
 #tab-rates .rmr-ic.is-3d { background: transparent !important; box-shadow: none !important; }
-.menu-tile-ic.is-3d svg { width: 34px !important; height: 34px !important; }
-#tab-brand .settings-menu .smr-ic.is-3d svg { width: 30px !important; height: 30px !important; stroke: none; }
 #tab-rates .rmr-ic.is-3d svg { width: 32px !important; height: 32px !important; stroke: none; }
 .ic3d { stroke: none; display: block; }
 /* Popup heads: 3D picture + ✕ on every popup (owner, 22 Dec 2026). */

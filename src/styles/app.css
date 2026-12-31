@@ -10129,84 +10129,6 @@ input.is-select-all-ready,
     margin: 2px 0 0 0;
 }
 
-.settings-nav-segmented {
-    display: flex;
-    align-items: center;
-    background: #e8edf3;
-    padding: 6px;
-    border-radius: 14px;
-    gap: 6px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    user-select: none;
-    -webkit-user-select: none;
-    scroll-behavior: smooth;
-    border: 1px solid #cbd5e1;
-    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.settings-nav-segmented::-webkit-scrollbar {
-    display: none;
-}
-
-.set-seg-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 8px 16px;
-    background: #ffffff;
-    border: 1px solid #d8e2ec;
-    border-radius: 10px;
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: #1e293b;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: all 0.16s ease;
-    white-space: nowrap;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-
-.set-seg-btn:active {
-    transform: scale(0.97);
-}
-
-.set-seg-btn * {
-    pointer-events: none;
-}
-
-/* Specific icon accent colors matching design specs */
-.set-seg-btn .seg-icon-company { color: #2563eb !important; }
-.set-seg-btn .seg-icon-casing { color: #ea580c !important; }
-.set-seg-btn .seg-icon-theme { color: #9333ea !important; }
-.set-seg-btn .seg-icon-whatsapp { color: #16a34a !important; }
-.set-seg-btn .seg-icon-vault { color: #0284c7 !important; }
-.set-seg-btn .seg-icon-support { color: #d97706 !important; }
-
-.set-seg-btn:hover {
-    color: #0f172a;
-    background: #f8fafc;
-    border-color: #cbd5e1;
-}
-
-/* Active tab: High-contrast solid dark/black capsule (as shown in reference) */
-.set-seg-btn.active {
-    background: #0f172a !important;
-    color: #ffffff !important;
-    border-color: #0f172a !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28) !important;
-}
-
-.set-seg-btn.active span {
-    color: #ffffff !important;
-}
-
 /* Darker crisper buttons in Settings */
 .settings-view-panel .btn-primary,
 .settings-view-panel .btn-save-profile,
@@ -10225,11 +10147,6 @@ input.is-select-all-ready,
     background: #1e293b !important;
     transform: translateY(-1px);
     box-shadow: 0 6px 16px rgba(15, 23, 42, 0.3) !important;
-}
-
-.set-seg-btn.active i,
-.set-seg-btn.active svg {
-    stroke-width: 2.4px;
 }
 
 .settings-view-panel {
@@ -11001,18 +10918,6 @@ input.is-select-all-ready,
     .cust-modal-inner {
         max-width: 720px;
     }
-
-    /* Settings segment buttons */
-    .settings-nav-segmented {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .set-seg-btn {
-        flex: 1 1 calc(16.66% - 8px);
-        min-width: 100px;
-    }
 }
 
 /* --------------------------------------------------------------------------
@@ -11374,23 +11279,6 @@ textarea:focus-visible {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
-    }
-}
-
-/* Settings sub-tabs: on phones show all six as a 3×2 grid instead of a hidden side-scroll */
-@media (max-width: 600px) {
-    .settings-nav-segmented {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 4px;
-        overflow: visible;
-    }
-
-    .set-seg-btn {
-        padding: 9px 6px;
-        font-size: var(--fs-sm);
-        gap: 5px;
-        min-width: 0;
     }
 }
 
@@ -12377,7 +12265,6 @@ textarea:focus-visible {
 html:is(.role-manager, .role-office, .role-viewer, .role-driver) :is(
     .hist-del-btn:not(.is-ask), #clearAllHistoryBtn, #cdmDeleteCustomerBtn, .rpm-hi-del-btn:not(.is-ask),
     .sec-del-x, .rcr-del-btn, .slab-row-del-btn,
-    .settings-nav-segmented,
     #set-view-company, #set-view-theme, #set-view-whatsapp, #set-view-vault
 ) {
     display: none !important;
@@ -12690,34 +12577,6 @@ html.role-driver .stock-card { display: none !important; }
 .stk-big strong.is-neg { color: var(--danger); }
 .stk-big span { font-size: var(--fs-xs); color: var(--text-muted); }
 .stk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-
-/* ==========================================================================
-   SETTINGS — CLEAN & CALM
-   One look for every settings block: white, thin grey border, no coloured stripes
-   or tints. Colour is kept for the selected tab and selected chip only, and it follows
-   the chosen theme (--brand-primary) instead of fixed black/yellow/green.
-   ========================================================================== */
-.settings-nav-segmented {
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    box-shadow: none;
-}
-.set-seg-btn {
-    border-color: #e2e8f0;
-    box-shadow: none;
-    color: #334155;
-}
-.set-seg-btn :is(.seg-icon-company, .seg-icon-casing, .seg-icon-theme, .seg-icon-whatsapp, .seg-icon-vault, .seg-icon-support) {
-    color: #64748b !important;
-}
-.set-seg-btn.active {
-    background: var(--brand-primary) !important;
-    border-color: var(--brand-primary) !important;
-    box-shadow: none !important;
-}
-.set-seg-btn.active :is(span, svg, i) {
-    color: #ffffff !important;
-}
 
 .account-card {
     background: #ffffff;
@@ -13124,58 +12983,6 @@ html.role-driver .stock-card { display: none !important; }
 
 /* Team & rigs card (signed in) sits under the account card */
 #tab-brand .team-card { margin: 0 !important; border-radius: 16px !important; }
-
-/* Menu list */
-#tab-brand .settings-nav-segmented.settings-menu {
-    display: flex !important;
-    flex-direction: column;
-    gap: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 16px !important;
-    overflow: hidden;
-    grid-template-columns: none !important;
-    box-shadow: none !important;
-}
-#tab-brand .settings-menu .set-menu-row {
-    display: grid !important;
-    grid-template-columns: 36px minmax(0, 1fr) 14px;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 62px;
-    padding: 10px 14px !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 0 !important;
-    background: #fff !important;
-    color: #0f172a !important;
-    text-align: left;
-    box-shadow: none !important;
-    cursor: pointer;
-    font: inherit;
-}
-#tab-brand .settings-menu .set-menu-row + .set-menu-row { border-top: 1px solid #f1f5f9 !important; }
-#tab-brand .settings-menu .set-menu-row:active { background: #f8fafc !important; }
-#tab-brand .settings-menu .smr-ic {
-    width: 36px; height: 36px; border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    background: #f1f5f9; color: #334155;
-}
-#tab-brand .settings-menu .smr-ic svg { width: 18px; height: 18px; color: inherit !important; stroke: currentColor; }
-#tab-brand .settings-menu .set-seg-company .smr-ic { background: #ecfdf5; color: #047857; }
-#tab-brand .settings-menu .set-seg-theme .smr-ic { background: #faf5ff; color: #7e22ce; }
-#tab-brand .settings-menu .set-seg-whatsapp .smr-ic { background: #f0fdf4; color: #15803d; }
-#tab-brand .settings-menu .set-seg-vault .smr-ic { background: #fff7ed; color: #c2410c; }
-#tab-brand .settings-menu .set-seg-support .smr-ic { background: #f1f5f9; color: #334155; }
-#tab-brand .settings-menu .smr-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-#tab-brand .settings-menu .smr-tx strong { font-size: 0.95rem; font-weight: 750; color: #0f172a; }
-#tab-brand .settings-menu .smr-tx small {
-    font-size: 0.78rem; color: #64748b; font-weight: 500;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-#tab-brand .settings-menu .smr-chev { color: #cbd5e1; font-size: 1.4rem; line-height: 1; }
 
 /* "Coming soon" tiles on Settings (2×2). src/features/settings/comingSoon.js */
 :is(#tab-brand, .signin-gate) .coming-soon {

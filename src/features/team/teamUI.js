@@ -368,7 +368,7 @@ function openSheet(app, { view: firstView = 'home' } = {}) {
     let view = firstView;
     const go = (next) => { view = next; say(''); render(); };
     function goBack() { go('home'); }
-    const HEAD = { home: ['Team', 'users'], users: ['App users', 'phone-user'], rules: ['Rules', 'key'], activity: ['Recent activity', 'clock'] };
+    const HEAD = { home: ['Team', 'phone-user'], users: ['App users', 'phone-user'], rules: ['Rules', 'key'], activity: ['Recent activity', 'clock'] };
 
     function render() {
         if (!team) return;

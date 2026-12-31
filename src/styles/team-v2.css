@@ -284,9 +284,7 @@
 .tt-perm-txt small { font: 500 12px/1.35 Inter, sans-serif; color: #64748b; }
 .tt-pill.is-viewer { background: #e8f1fb; color: #1d4f86; border-color: #c3daf3; }
 /* View only (owner, 23 Dec 2026): ui/viewOnly.js, teamUI.js viewPart */
-html.role-viewer :is(.is-change, .tt-form, .un-addrig, #toggleAddCustomerDrawerBtn, #bdmFootEditBtn, #cdmEditCustomerBtn, #cdmNewBillBtn, #cdmEmptyCreateBillBtn, .cdm-bore-edit-btn, #emptyStateNewBillBtn, .bs-add-pay, #tab-brand .settings-menu) { display: none !important; }
-/* These four pages never open for staff: a row for them led to an empty page */
-html:is(.role-manager, .role-office, .role-driver) #tab-brand .settings-menu :is(.set-seg-company, .set-seg-theme, .set-seg-whatsapp, .set-seg-vault) { display: none !important; }
+html.role-viewer :is(.is-change, .tt-form, .un-addrig, #toggleAddCustomerDrawerBtn, #bdmFootEditBtn, #cdmEditCustomerBtn, #cdmNewBillBtn, #cdmEmptyCreateBillBtn, .cdm-bore-edit-btn, #emptyStateNewBillBtn, .bs-add-pay) { display: none !important; }
 .vo-line { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid #c3daf3; background: #e8f1fb; color: #143a5f; font: 500 13.5px/1.35 Inter, sans-serif; }
 .vo-line > span:first-child { flex: none; display: flex; }
 .vo-line strong { display: block; font-size: 14.5px; }

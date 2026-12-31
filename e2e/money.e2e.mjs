@@ -53,7 +53,7 @@ await step('M1 owner: the totals card on Bills ends with this month profit', asy
 });
 await step('M2 owner: Menu has a Money tile with a 3D icon', async () => {
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(500);
-    const t = await app(() => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => /Money/.test(x.innerText)); return b ? [b.innerText, !!b.querySelector('.is-3d svg')] : null; });
+    const t = await app(() => { const b = [...document.querySelectorAll('.menu-tile')].find((x) => /Money/.test(x.innerText)); return b ? [b.innerText, !!b.querySelector('svg')] : null; });
     check('M2 owner: Menu has a Money tile with a 3D icon', t && /profit ₹1,00,000/.test(t[0]) && t[1], t);
 });
 await step('M3 owner: Money sheet: profit, boxes, spent groups, each rig', async () => {

@@ -61,4 +61,3 @@
 .su-list { display: flex; flex-direction: column; gap: 12px; }
 .su-more .tt-input { flex: 1; min-width: 0; }
 .su-more .tt-btn { min-height: 48px; padding: 0 18px; font-size: 15px; }
-#smrSupportSub.is-news { color: #15803d; font-weight: 700; }

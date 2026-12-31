@@ -60,7 +60,6 @@ html.kb-fit .tt-sheet.is-setup { height: calc(var(--kb-vh) + var(--kb-h) - 12px 
 .tt-content .un-rig-line span { flex: 1; min-width: 0; }
 .tt-content .un-rig-line small { font-weight: 500; color: var(--pp-mut, #64748b); }
 .tt-content .un-rig-line svg { width: 16px; height: 16px; flex: none; }
-.menu-tile-ic.is-orange { background: #ffedd5; color: #c2410c; }
 .un-rig-acts { flex-direction: column; }
 .un-rig-acts > * { flex: none; width: 100%; }
 

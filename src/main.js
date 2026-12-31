@@ -106,7 +106,6 @@ import { initRigCard } from './features/rates/rigCard.js';
 import { initManyBores } from './features/bill/manyBores.js';
 import { initRateSheet } from './features/bill/rateSheet.js';
 import { initBrandLogo } from './ui/brandLogo.js';
-import { initRecycleBin } from './features/bin/recycleBin.js';
 import { initHireBill, openBillHire } from './features/hire/hireBill.js';
 import { openHires } from './features/hire/hireUI.js';
 import { initUnits, readVehicles } from './features/units/unitsUI.js';
@@ -173,6 +172,15 @@ if (import.meta.env.VITE_CHANNEL === 'beta') {
 
 watchErrors(); initAppHealth(); // before anything else starts: errors go to the super admin's "App errors" (23 Dec 2026)
 
+// A slow phone needs seconds for everything below. In one go that is a frozen screen ("Screen was stuck for 8 seconds", 30 Dec
+// 2026: opening the app did it). After 60 ms of work it takes a breath: the phone draws and answers, then it goes on.
+// The splash screen stays on top until the end, so nothing can be tapped half ready. Fast phones never stop.
+let breath = performance.now();
+async function breathe() {
+    if (performance.now() - breath > 60) await new Promise((go) => { setTimeout(go, 0); });
+    breath = performance.now();
+}
+
 async function boot() {
     try {
         captureStaffCode(); // ?staff=CODE: a link to one staff person's own days and salary (25 Dec 2026)
@@ -223,6 +231,7 @@ async function boot() {
         const footerNum = document.getElementById('rcptDrillrigWaNum');
         if (footerNum) footerNum.textContent = supportWhatsAppDisplay();
         step('initMessageTap', () => { initMessageTap(window.boreBillApp); }); // first: it clears the way before the pages open (29 Dec 2026)
+        await breathe();
         step('initRigBar', () => { initRigBar(window.boreBillApp); watchRigs(window.boreBillApp); });
         step('initStockUI', () => { if (FEATURES.pipeStock) initStockUI(window.boreBillApp); });
         step('initAgents', () => { if (FEATURES.agents) initAgents(window.boreBillApp); }); // agents / brokers: New Bill booking, Customers → Agents
@@ -237,15 +246,16 @@ async function boot() {
         step('initLiveBill', () => { initLiveBill(window.boreBillApp); }); // New Bill: bigger top bar + "Bill so far" bar (A + B)
         step('initDeskBill', () => { initDeskBill(window.boreBillApp); }); // computer: live bill on the right of New Bill (pick A, 9 Dec 2026)
         step('initPreviewTag', () => { initPreviewTag(window.boreBillApp); }); // tap the top bar = bill preview
-        step('initRecycleBin', () => { initRecycleBin(window.boreBillApp); }); // Menu → Recycle bin (11 Dec 2026)
         step('initLegalLinks', () => { initLegalLinks(); }); // Terms / Privacy open inside the app
         step('initBackGuard', () => { initBackGuard(); }); // phone back button closes the open sheet / pop-up, not the app (12 Dec 2026)
+        await breathe();
         step('initUnits', () => { initUnits(window.boreBillApp); }); // rig units: Bills card "Add your rig's vehicles", Menu → Vehicles (11 Dec 2026)
         step('initReboreBox', () => { initReboreBox(window.boreBillApp); }); // Re-Bore section: ① old bore, ② go down to, how it is billed (11 Dec 2026, new look 21 Dec)
         step('initBrandLogo', () => { initBrandLogo(); }); // "DrillRig" shows as the logo everywhere (21 Dec 2026)
         step('initDrillPad', () => { initDrillPad(window.boreBillApp); }); // New Bill: tap a number = keypad box with − / +, Bill total now (21 Dec 2026)
         step('initRigCard', () => { initRigCard(window.boreBillApp); }); // each rig its own rate card (23 Dec 2026)
         step('initBoreSize', () => { initBoreSize(window.boreBillApp); }); // 4.75" bores: own rate card, 5" and 7" casing (23 Dec 2026)
+        await breathe();
         step('initManyBores', () => { initManyBores(window.boreBillApp); }); // several bores on one bill
         step('initRateSheet', () => { initRateSheet(window.boreBillApp); }); // small icon beside Rate: the rate card, with an example
         step('initTopBar', () => { initTopBar(window.boreBillApp); }); // top bar option B: total, advance / balance, steps (11 Dec 2026)
@@ -267,6 +277,7 @@ async function boot() {
                 window.history.replaceState(null, '', url.pathname + url.search + url.hash);
             }
         } catch { /* ignore */ }
+        await breathe();
         step('initAccountUI', () => { initAccountUI(window.boreBillApp); });
         step('initSignInGate', () => { initSignInGate(window.boreBillApp); }); // sign-in is required before using the app
         step('initTestLogin', () => { initTestLogin(window.boreBillApp); }); // local testing only (?test=1 on localhost / Wi-Fi address)
@@ -276,13 +287,16 @@ async function boot() {
         window.boreBillApp.openAddRig = (opts) => openAddRig(window.boreBillApp, opts);
         step('initReferralAutoApply', () => { initReferralAutoApply(window.boreBillApp); }); // owner of a new business that came through ?ref=: save the code once
         step('initMoneyLine', () => { initMoneyLine(window.boreBillApp); }); // 1f: owner's Money view + one line on Bills (sets app.openMoney)
+        await breathe();
         step('initStockCard', () => { if (FEATURES.pipeStock) initStockCard(window.boreBillApp); }); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)
         step('initPayReminder', () => { initPayReminder(window.boreBillApp); }); // 2 Charging: owner pays rigs by UPI (sets app.openPay); Bills card 15 days before the end
         step('initFirstBillCard', () => { initFirstBillCard(window.boreBillApp); }); // new users: "Your first bill · 1 minute" card + 4-box quick form (sets app.openQuickBill)
         step('initGstGate', () => { initGstGate(window.boreBillApp); }); // GST needs the business GSTIN first (21 Dec 2026)
         step('initGstBills', () => { initGstBills(window.boreBillApp); }); // Bills › GST tab + Download for GST filing
         step('initReports', () => { initReports(window.boreBillApp); }); // Menu › Reports: every list as Excel or PDF (sets app.openReports, app.openReport)
+        await breathe();
         step('initBeforeSave', () => { initBeforeSave(window.boreBillApp); }); // New Bill: "Before you save" rows - Discount, Advance, GST, Note (21 Dec 2026)
+        await breathe();
         step('initToolLifeCard', () => { initToolLifeCard(window.boreBillApp); }); // bit / hammer near the end of its life (feet from bills) — in the Reminders box
         step('initStorageCard', () => { initStorageCard(window.boreBillApp); }); // phone storage full / nearly full: in the Reminders box (→ 🔔, phone), says if the data is safe in the cloud
         step('initDieselCard', () => { initDieselCard(window.boreBillApp); }); // diesel per vehicle: a tank below its warn level — in the Reminders box (→ 🔔, phone)
@@ -293,6 +307,7 @@ async function boot() {
         step('initMoneyBoxes', () => { initMoneyBoxes(); }); // commas while typing and the amount in words (30 Dec 2026)
         step('initNumPad', () => { initNumPad(); }); // our own number pad for every number box (23 Dec 2026)
         step('initPhonePaste', () => { initPhonePaste(window.boreBillApp); }); // a copied number: only the part after the country code (24 Dec 2026)
+        await breathe();
         step('initWorkEntry', () => { if (FEATURES.workDetails) initWorkEntry(window.boreBillApp); }); // work details after a bill (owner): saved screen + Reminders card
         step('initWorkGate', () => { if (FEATURES.workDetails) initWorkGate(window.boreBillApp); }); // work details before the next bill (owner pick 3, 20 Dec 2026; Team on/off)
         step('initStaffAppStore', () => { initStaffAppStore(); }); // staff who see their own days and salary; "I came today" waiting for a yes (SQL 0061)
@@ -300,6 +315,7 @@ async function boot() {
         step('initApprovals', () => { initApprovals(window.boreBillApp); }); // "Ask the owner": staff ask, the owner taps Allow (SQL 0038, 22 Dec 2026)
         step('initUpiFixCard', () => { initUpiFixCard(window.boreBillApp); }); // UPI ID is only a mobile number: "The UPI QR on your bill is missing" under To do (25 Dec 2026)
         step('initAttendRemind', () => { initAttendRemind(window.boreBillApp); }); // "Mark today's attendance" at the hour chosen in Staff (25 Dec 2026)
+        await breathe();
         step('initRemindersBox', () => { initRemindersBox(); }); // the reminder cards in one list, most urgent first (shown on the Notifications page)
         step('initNotifPage', () => { initNotifPage(window.boreBillApp); }); // 🔔 Notifications page: Phone alerts row + the reminder cards (16 Dec 2026)
         step('initHeaderAlerts', () => { initHeaderAlerts(window.boreBillApp); }); // 🔔 button in the top bar + "🔔 N reminders" line on Bills + 📄 papers slide
@@ -307,17 +323,20 @@ async function boot() {
         step('initOpenReminders', () => { initOpenReminders(window.boreBillApp); }); // "Today's reminders" popup once a day on open, after other popups, before What's new
         step('initPhoneReminders', () => { initPhoneReminders(window.boreBillApp); }); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
         step('initPlayInvite', () => { initPlayInvite(window.boreBillApp); }); // "Help us launch on Play Store": asked once, only Android users with bills (SQL 0039, 22 Dec 2026)
+        await breathe();
         step('initProfileHero', () => { initProfileHero(window.boreBillApp); }); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs
         step('initSupport', () => { initSupport(window.boreBillApp); }); // Menu > Support: write to us, my tickets, WhatsApp, call (24 Dec 2026)
         step('initMyNumber', () => { initMyNumber(window.boreBillApp); }); // Menu card: my mobile number, right under the Gmail (so after the chips are placed)
         step('initExpenses', () => { initExpenses(window.boreBillApp); }); // Expenses in the bottom bar (sets app.openExpenses; 24 Dec 2026)
         step('initMenuTiles', () => { initMenuTiles(window.boreBillApp); }); // Menu: Rates, Team & rigs, Company profile, Backup tiles
+        await breathe();
         step('initHome', () => { initHome(window.boreBillApp); }); // Home = Dashboard tab; the app opens here after the first bill (owner 19 Dec 2026)
         step('initQuickMenu', () => { initQuickMenu(window.boreBillApp); }); // bar of the pages used most, on Home; wishes from DrillRig above it (23 Dec 2026)
         step('initFind', () => { initFind(window.boreBillApp); }); // find any bill, person or thing: opens from Ask DrillRig, F and / (25 Dec 2026)
         step('initAsk', () => { initAsk(window.boreBillApp); }); // top right on every page: Chittu, ask in your own words (29 Dec 2026)
         step('initBillPreviewPopup', () => { initBillPreviewPopup(window.boreBillApp); }); // bill preview opens as a popup sheet
         // Simple 2x2 New Bill layout: no step-by-step folding wizard
+        await breathe();
         step('initFirstBillGuide', () => { initFirstBillGuide(window.boreBillApp); }); // New Bill: "Make your first bill" checklist until the first bill
         step('initComingSoon', () => { initComingSoon(); }); // Settings: "Coming soon" tiles (Staff, Profit & Loss)
         step('applyNavIcons3d', () => { applyNavIcons3d(); initNavDot(); }); // bottom bar: 3D icons, the green dot
@@ -326,6 +345,7 @@ async function boot() {
         { const v = document.getElementById('appVersionChip'); if (v) { v.textContent = versionLabel(); if (APP_BUILD_DATE) v.title = `DrillRig ${versionLabel()} · built ${APP_BUILD_DATE}`; } }
         step('initFitText', () => { initFitText(); }); // shrink money amounts that would not fit (narrow / zoomed phones)
         step('initDesktopKeys', () => { initDesktopKeys(); }); // computer keyboard: N B C R M to switch, F to find, / to search
+        await breathe();
         step('initSuperAdmin', () => { initSuperAdmin(); }); // admins only (checked on the server): Super admin card in Settings
         step('initUpdateNotice', () => { initUpdateNotice(window.boreBillApp); }); // a newer build is live: "Update ready" pill
         step('initWhatsNew', () => { initWhatsNew(window.boreBillApp); }); // after an update: "What's new" once; app.openHelp() = Help guide

@@ -18,20 +18,16 @@ const WA_TOGGLES_MAP = {
     waToggleContact: 'contact'
 };
 
+const VIEW_NAMES = { 'set-view-company': 'Company profile', 'set-view-theme': 'Colour theme', 'set-view-whatsapp': 'WhatsApp bill', 'set-view-vault': 'Backup' };
+
 export class SettingsListeners {
-    // Settings = a short menu (account + one row per section). Tapping a row opens only that
-    // section with a "‹ Settings" back bar; switchSettingsView('menu') goes back to the menu.
+    // The Menu (menuTiles.js) and the pages inside it: a page opens alone with a "‹ Menu" back bar;
+    // switchSettingsView('menu') goes back to the menu.
     switchSettingsView(viewId) {
         const menuMode = !viewId || viewId === 'menu';
         const panels = document.querySelectorAll('.settings-view-panel');
         panels.forEach(panel => {
             panel.style.display = (!menuMode && panel.id === viewId) ? (panel.dataset?.display || 'block') : 'none';
-        });
-        let title = '';
-        document.querySelectorAll('.settings-nav-segmented .set-seg-btn').forEach(btn => {
-            const isActive = !menuMode && btn.dataset.view === viewId;
-            btn.classList.toggle('active', isActive);
-            if (isActive) title = btn.querySelector?.('.smr-tx strong')?.textContent || (btn.textContent || '').trim();
         });
         const tab = document.getElementById('tab-brand');
         tab?.classList?.toggle('settings-in-view', !menuMode);
@@ -41,28 +37,14 @@ export class SettingsListeners {
         if (bar) bar.hidden = menuMode;
         if (viewId === 'set-view-company') this.renderCompanyPage?.();
         const titleEl = document.getElementById('settingsBackTitle');
-        if (titleEl) titleEl.textContent = title;
+        if (titleEl) titleEl.textContent = menuMode ? '' : VIEW_NAMES[viewId] || '';
         this._settingsView = menuMode ? 'menu' : viewId;
-        if (menuMode) this.refreshSettingsMenuSubs?.();
         if (viewId === 'set-view-whatsapp') {
             this.syncWaFormatUI();
             this.renderWaFormatLivePreview();
         }
         drawIcons();
         pageScrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // One-line summaries under the menu rows show what is set today.
-    refreshSettingsMenuSubs() {
-        const set = (id, text) => { const el = document.getElementById(id); if (el && text) el.textContent = text; };
-        const b = this.brand || {};
-        const companyBits = [b.companyName, b.billPrefix ? `bills ${b.billPrefix}-${b.nextBillSeq || ''}` : ''].filter(Boolean);
-        set('smrCompanySub', companyBits.join(' · '));
-        const themeName = (document.getElementById('activeThemeBadgeLabel')?.textContent || '').replace(/^Active:\s*/, '');
-        if (themeName) set('smrThemeSub', themeName.trim());
-        const n = (this.history || []).length;
-        const cu = (this.customers || []).length;
-        set('smrVaultSub', `${n} ${n === 1 ? 'bill' : 'bills'} · ${cu} ${cu === 1 ? 'customer' : 'customers'} on this phone`);
     }
 
     syncWaFormatUI() {
@@ -226,15 +208,6 @@ export class SettingsListeners {
             this.closeIosImageSaveModal();
         });
 
-        document.querySelectorAll('.settings-nav-segmented .set-seg-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const targetBtn = e.currentTarget || btn;
-                const viewId = targetBtn.dataset.view;
-                if (viewId) {
-                    this.switchSettingsView(viewId);
-                }
-            });
-        });
         document.getElementById('settingsBackBtn')?.addEventListener('click', () => this.switchSettingsView('menu'));
 
 

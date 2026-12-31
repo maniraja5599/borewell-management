@@ -49,14 +49,17 @@ export const bookRigs = () => visibleRigs().filter((r) => !r.archived);
 /** A manager's own booking without a rig is seen by them and the owner. */
 export const noRigNote = () => (getRole() === 'manager' ? 'The owner sees it too.' : '');
 
-/** Menu tile and quick row: "3 this week, 2 without a day". */
-export function bookingsSub(app) {
+function countBookings(app) {
     const groups = comingGroups(readBookings(), todayYmd(), hasBillFor(app));
-    const n = groups.reduce((t, g) => t + g.list.length, 0);
-    if (!n) return 'Bores promised for a day';
     const sum = (test) => groups.filter(test).reduce((t, g) => t + g.list.length, 0);
-    const now = sum((g) => g.day === todayYmd());
-    const late = sum((g) => g.late);
+    return { n: sum(() => true), now: sum((g) => g.day === todayYmd()), late: sum((g) => g.late) };
+}
+/** The number on the Bookings page in the Menu: bores of today, and days gone by without a bill. */
+export const bookingsWaiting = (app) => { const { now, late } = countBookings(app); return now + late; };
+/** Menu page: "6 coming · 2 today · 1 late". */
+export function bookingsSub(app) {
+    const { n, now, late } = countBookings(app);
+    if (!n) return 'Bores promised for a day';
     return `${n} coming${now ? ` · ${now} today` : ''}${late ? ` · ${late} late` : ''}`;
 }
 /** Kept advances: { n, amount }. */

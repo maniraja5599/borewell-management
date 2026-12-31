@@ -185,5 +185,5 @@ export function initBeforeSave(app) {
     form?.addEventListener('input', later);
     form?.addEventListener('change', later);
     document.addEventListener('click', later);
-    paint();
+    later(); // not at once: looking at the page here made the phone lay out everything in the middle of the opening (31 Dec 2026)
 }

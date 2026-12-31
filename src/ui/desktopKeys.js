@@ -1,8 +1,8 @@
 // Keyboard shortcuts for computers (9 Dec 2026). Only when a real keyboard + mouse is used on a wide
 // screen, never while typing in a box or when a popup is open. They only click the existing menu
 // buttons / focus the existing search boxes, so nothing here changes bills or data.
-const KEYS = { h: 'tab-home', n: 'tab-bill', b: 'tab-history', e: 'tab-expenses', m: 'tab-brand' };
-const PAGES = { c: 'Customers', r: 'Rates & slabs' }; // no button in the bar: their row in the side menu (menuTiles.js)
+const KEYS = { h: 'tab-home', n: 'tab-bill', b: 'tab-history', m: 'tab-brand' };
+const PAGES = { c: 'Customers', e: 'Expenses', r: 'Rates & slabs' }; // no button in the side menu's top part: pages of the Menu (menuTiles.js)
 const SEARCH = { 'tab-history': 'historySearchInput', 'tab-customers': 'crmSearchInput', 'tab-bill': 'quickCustSearchInput' };
 const wide = () => window.matchMedia('(min-width: 1100px) and (pointer: fine)').matches;
 
@@ -27,10 +27,10 @@ export function initDesktopKeys() {
             e.preventDefault();
             btn.click();
         } else if (PAGES[key]) {
-            const btn = document.querySelector(`#sideMore [data-side="${PAGES[key]}"]`);
-            if (!btn) return;
+            const page = window.boreBillApp?.menuPages?.().find((p) => p.title === PAGES[key]);
+            if (!page) return;
             e.preventDefault();
-            btn.click();
+            page.open();
         } else if (key === '/' || key === 'f') {
             // / = the page's own search box; F, or / on a page without one = Find (25 Dec 2026)
             const box = key === '/' ? document.getElementById(SEARCH[document.querySelector('.tab-panel.active')?.id]) : null;

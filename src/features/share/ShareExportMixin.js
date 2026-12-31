@@ -6,6 +6,7 @@ import { gstLines, isTaxInvoice, posText } from '../../core/gstTax.js';
 import { checkGstin } from '../customers/place.js';
 import { canShoot, shootPaper } from '../../ui/paperShot.js';
 import { noteError } from '../../cloud/errorLog.js';
+import { canSendPdf, openPdfSend } from './pdfSend.js';
 export class ShareExportMixin {
     formatWhatsAppBubbleHtml(rawText) {
         const safe = String(rawText || '')
@@ -555,7 +556,8 @@ export class ShareExportMixin {
             this.showToast('⏳ Loading PDF engine, please try again.');
             return;
         }
-        this.showToast('📄 Generating Official A4 PDF...');
+        const wait = '📄 Generating Official A4 PDF...';
+        this.showToast(wait);
         let cloneHost = null;
         try {
             // 2. Render an A4-proportioned (600px width) clone so mobile screens never stretch or squish the PDF
@@ -614,7 +616,14 @@ export class ShareExportMixin {
             const safeComp = compName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '');
             const safeBillNo = billNo.replace(/[^a-zA-Z0-9_-]/g, '_');
             const safeCust = custName ? `_${custName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '')}` : '';
-            pdf.save(`${safeComp || 'BoreBill'}_${safeBillNo}${safeCust}.pdf`);
+            const name = `${safeComp || 'BoreBill'}_${safeBillNo}${safeCust}.pdf`;
+            if (canSendPdf()) {
+                this._toastQueue = (this._toastQueue || []).filter((x) => x !== wait);
+                if (this._toastShowing === wait && this._toastEl) this.dismissToast(this._toastEl); // it is ready: "Generating" goes
+                openPdfSend({ blob: pdf.output('blob'), name, billNo, custName, docType, save: () => pdf.save(name) }); // a phone: send or save (31 Dec 2026)
+                return;
+            }
+            pdf.save(name);
             this.showToast('✅ Official A4 PDF Downloaded!');
         } catch (err) {
             console.error('exportBillAsPDF error:', err);

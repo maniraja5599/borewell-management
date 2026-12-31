@@ -6,17 +6,11 @@ import { svg3d } from '../../ui/icons3d.js';
 import { readBin, writeBin, addEntries, removeItems, daysLeft, BIN_DAYS } from './binStore.js';
 import { drawIcons } from '../../ui/icon.js';
 
-export function binAdd(kind, items) { writeBin(addEntries(readBin(), kind, items)); paintMenuCount(); }
-export function binRemove(kind, ids) { writeBin(removeItems(readBin(), kind, ids)); paintMenuCount(); }
+export function binAdd(kind, items) { writeBin(addEntries(readBin(), kind, items)); }
+export function binRemove(kind, ids) { writeBin(removeItems(readBin(), kind, ids)); }
 
-let menuRow = null;
-function paintMenuCount() {
-    if (!menuRow) return;
-    const n = readBin().length;
-    const c = menuRow.querySelector('.bin-count');
-    c.textContent = String(n);
-    c.hidden = !n;
-}
+/** The line of its page in the Menu. */
+export const binSub = () => { const n = readBin().length; return n ? `${n} deleted, kept for 30 days` : 'Deleted bills and customers, 30 days'; };
 
 function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -118,25 +112,10 @@ export function openRecycleBin(app) {
                 itemLabel: `🗑️ ${all.length} item${all.length === 1 ? '' : 's'}`,
                 message: 'Everything in the bin is deleted for good.',
                 confirmBtnLabel: 'Empty bin',
-                onConfirm: () => { writeBin([]); paintMenuCount(); draw(); }
+                onConfirm: () => { writeBin([]); draw(); }
             });
         });
         sh.body.append(empty);
     };
     draw();
-}
-
-/** Menu row (above Support). */
-export function initRecycleBin(app) {
-    const support = document.querySelector('.settings-menu .set-seg-support');
-    if (!support || menuRow) return;
-    menuRow = el('button', 'set-menu-row set-seg-bin');
-    menuRow.type = 'button';
-    menuRow.innerHTML = '<span class="smr-ic is-3d">' + svg3d('trash-2', 30) + '</span>'
-        + '<span class="smr-tx"><strong>Recycle bin <span class="bin-count" hidden></span></strong><small>Deleted bills and customers, 30 days</small></span>'
-        + '<span class="smr-chev" aria-hidden="true">›</span>';
-    menuRow.addEventListener('click', () => openRecycleBin(app));
-    support.before(menuRow);
-    paintMenuCount();
-    drawIcons();
 }

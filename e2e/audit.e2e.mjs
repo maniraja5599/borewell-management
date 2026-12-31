@@ -132,7 +132,8 @@ const audit = () => app((ins) => {
         if (text) {
             const fs = parseFloat(s.fontSize);
             if (fs < 11) out.push(['tiny-font', nm(e), `${fs}px "${e.textContent.trim().slice(0, 30)}"`]);
-            if (e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== 'ellipsis' && (s.overflowX === 'hidden' || s.overflow === 'hidden')) out.push(['clipped', nm(e), `"${e.textContent.trim().slice(0, 40)}"`]);
+            const readOnly = e.clientWidth <= 1 && s.clipPath !== 'none'; // only for a screen reader: nobody sees it
+            if (!readOnly && e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== 'ellipsis' && (s.overflowX === 'hidden' || s.overflow === 'hidden')) out.push(['clipped', nm(e), `"${e.textContent.trim().slice(0, 40)}"`]);
         }
         const tappable = e.matches('button, a[href], select, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), label:has(> input[type=radio]), summary');
         if (tappable && !e.closest('.rc-plot, .cs-tk-viewport')) {
@@ -294,6 +295,7 @@ for (const [w, h] of VIEWS) {
 
 // ------------------------------------------------------------------ search boxes: a tap on the box edge focuses the search
 await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await wait(2500); // isMobile changed = the page loads again: a tap before the start is over is undone by it
 for (const [t, id] of TAPS ? [['tab-bill', 'quickCustSearchInput'], ['tab-customers', 'crmSearchInput'], ['tab-history', 'historySearchInput']] : []) {
     await tab(t);
     const box = await app((id) => { const i = document.getElementById(id); i.blur(); i.scrollIntoView({ block: 'center' }); const r = i.parentElement.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 4 }; }, id);

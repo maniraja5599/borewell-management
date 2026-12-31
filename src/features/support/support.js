@@ -42,10 +42,8 @@ async function rpc(name, args) {
 }
 function setNews(n) {
     news = Math.max(0, Number(n) || 0);
-    const sub = document.getElementById('smrSupportSub');
-    if (sub) { sub.textContent = news ? 'We answered you. Tap to read.' : 'Write to us, WhatsApp or call'; sub.classList.toggle('is-news', news > 0); }
     paintSupport();
-    window.dispatchEvent(new CustomEvent('drillrig:ticket-news')); // Notifications page: "DrillRig answered you"
+    window.dispatchEvent(new CustomEvent('drillrig:ticket-news')); // Menu > Support, and the Notifications page: "DrillRig answered you"
 }
 /** One ticket to us: Write to us, and "Not right" in Ask DrillRig. Gives back { id } or throws (failText says why). */
 export const sendTicket = ({ kind, text, page = lastPage, help = '' }) => rpc('drillrig_ticket_send', { p: { kind, text, page, version: APP_VERSION, os: osOf(navigator.userAgent) || '', company: getAccess()?.companyId || '', ...(help ? { help } : {}) } });
@@ -293,7 +291,7 @@ export function initSupport(a) {
     a.openSupport = openSupport;
     a.writeTicket = (pre) => { if (me()) openWrite(pre); else a.writeToUs(pre); }; // straight to the box, over the page that is open (Pay)
     a.writeToUs = (pre) => { const s = openSupport(); if (me()) openWrite(pre); else s.say('To write here, sign in with Google first (Menu, on top). Or call us, or use WhatsApp below.'); };
-    // Every way to Support (Menu row, Help guide) opens the popup.
+    // Every way to Support (Menu, Help guide) opens the popup.
     const view = a.switchSettingsView.bind(a);
     a.switchSettingsView = (id) => (id === 'set-view-support' ? openSupport() : view(id));
     const tab = a.switchTab.bind(a);

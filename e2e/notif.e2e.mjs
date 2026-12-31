@@ -49,7 +49,7 @@ await step('A one of each', async () => {
     LOG = [act(3, 'create', 50, {}), act(2, 'update', 120, { paid: 55500, prevPaid: 45500 }), act(1, 'update', 130, {})];
     await as('owner');
     await seed([veh(0, [{ key: 'insurance', till: ymd(-2) }])]);
-    await p.waitForFunction(() => document.getElementById('smrSupportSub')?.classList.contains('is-news'), { timeout: 9000 }); // asked 6 s after the start
+    await p.waitForFunction(() => [...document.querySelectorAll('.menu-tile')].some((x) => x.querySelector('strong').textContent === 'Support' && x.querySelector('.menu-tile-n')), { timeout: 9000 }); // asked 6 s after the start
     await bell();
     const s = await page();
     check('A1 head: "1 needs your OK, N to do"', /^1 needs your OK, \d+ to do$/.test(s?.sub || ''), s);
