@@ -13,7 +13,7 @@ const answers = () => app(() => { const l = [...document.querySelectorAll('.ask-
 const all = async (q) => { await app((q) => { document.getElementById('askText').value = q; document.getElementById('askSend').click(); }, q); await done(); return answers(); };
 const ask = async (q) => (await all(q))[0] || { head: '', text: '', tags: [], skip: '' };
 const rs = (t, re = /₹([\d,]+)/) => Number((String(t).match(re)?.[1] || 'x').replace(/,/g, ''));
-const num = (t, re) => Number((String(t).match(re)?.[1] || 'x').replace(/,/g, ''));
+const num = (t, re) => Number((String(t).match(re)?.[1] || 'x').replace(/,/g, '')) * (/\bloss\b/i.test(t) ? -1 : 1); // a rig can have a loss while the whole earns
 
 const { D, data } = await askCompany(h); await open();
 await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
@@ -24,7 +24,7 @@ const stored = await app(() => { const a = window.boreBillApp; const F = (b) => 
 await step('B1 what the rigs did adds up to the whole', async () => {
     for (const [q, re] of [['bores this month', /([\d,]+) ft/], ['profit this month', /₹([\d,]+)/], ['collection this month', /₹([\d,]+)/], ['expenses this month', /₹([\d,]+)/], ['diesel used this month', /([\d,]+) L/], ['bores last month', /([\d,]+) ft/], ['collection last month', /₹([\d,]+)/]]) {
         const whole = num((await ask(q)).head, re); const parts = []; for (const r of [1, 2]) parts.push(num((await ask(`rig ${r} ${q}`)).head, re) || 0);
-        check(`B1 ${q}`, whole > 0 && Math.abs(parts[0] + parts[1] - whole) <= (/profit|expenses/.test(q) ? data.borebill_cash.filter((e) => !e.rigId).reduce((t, e) => t + (Number(e.amount) || 0), 0) : 0) + 1, [whole, parts]);
+        check(`B1 ${q}`, whole > 0 && Math.abs(parts[0] + parts[1] - whole) <= (/profit/.test(q) ? 1500 : 0) /* each is said rounded: "about" */ + (/profit|expenses/.test(q) ? data.borebill_cash.filter((e) => !e.rigId).reduce((t, e) => t + (Number(e.amount) || 0), 0) : 0) + 1, [whole, parts]);
     }
 });
 await step('B2 money that came: added here from the payments', async () => {
@@ -49,7 +49,8 @@ await step('B4 what was not entered is said, no false litres for a foot', async 
     a = await ask('profit in Salem'); check('B4d a word it cannot use is said', /did not use/i.test(a.skip) && /Salem/.test(a.skip), a.skip);
 });
 await step('B5 thinking: why, against, two rigs, most, enough, today', async () => {
-    let a = await ask('laabam yen kammi'); check('B5 it is not less: says so', /kammi illa/.test(a.head), a.head);
+    let a = await ask('laabam yen kammi'); const was = [rs((await ask('profit this month')).head), rs((await ask('profit last month')).head)];
+    check('B5 less than last month: how much, and the main reason', Math.abs(was[1] - was[0] - rs(a.head)) <= 1000 && /kammi\. Periya kaaranam: /.test(a.head), [a.head, was]);
     a = await ask('this month against last month'); check('B5b the same number of days', /took the same number of days/.test(a.text) || new Date().getDate() >= new Date(new Date().getFullYear(), new Date().getMonth(), 0).getDate(), a.text); // at the end of a month the whole last month is as long
     a = await ask('why is rig 2 less than rig 1'); check('B5c two rigs side by side', /below Rig 1 in feet/.test(a.head) && /Why: a bore of Rig 2/.test(a.text) && !a.skip, a.text); await shot('b5');
     a = await ask('which village has the most bores'); check('B5d counted in bores', /\d bores?/.test(a.head), a.head);

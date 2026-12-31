@@ -28,7 +28,7 @@ export function stepsPages(ui) {
     const missing = (what) => h('div', { class: 'card empty' }, [h('strong', { text: `${what} is not on the server yet` }), h('p', { class: 'note', text: 'Run supabase/drillrig/0042_steps_and_day_message.sql in the Supabase SQL editor, then tap Refresh.' })]);
 
     function personSheet(p) {
-        openSheet({ title: nameOf(p), sub: [p.business ? p.name : '', p.phone].filter(Boolean).join(' · '), chips: [], body: [
+        openSheet({ who: p.user_id || p.company_id, title: nameOf(p), sub: [p.business ? p.name : '', p.phone].filter(Boolean).join(' · '), chips: [], body: [
             p.phone ? h('div', { class: 'two-btn' }, [h('a', { class: 'btn', href: `tel:${p.phone}`, text: 'Call' }), h('a', { class: 'btn primary', href: waLink(p.phone, waText(p)), target: '_blank', rel: 'noopener', text: 'WhatsApp' })])
                 : h('a', { class: 'btn primary', href: `mailto:${p.email}?subject=DrillRig&body=${encodeURIComponent(waText(p))}`, text: 'Send a mail' }),
             h('section', { class: 'sh-sec' }, [h('h4', { text: 'Steps' }), h('div', { class: 'st-list' }, STEPS.map((s) => h('div', { class: p.step >= s.n ? 'on' : null }, [h('i', { 'aria-hidden': 'true', text: p.step >= s.n ? '✓' : String(s.n) }), h('span', { text: s.label }), p.step >= s.n ? null : h('small', { text: 'Not yet' })])))]),
@@ -54,7 +54,7 @@ export function stepsPages(ui) {
         function draw() {
             const f = funnel(people, st.span);
             const at = f.steps.find((s) => s.n === st.at) || f.worst || f.steps[0];
-            const list = h('div', { class: 'card', id: 'stopList' }, rowsOf(at.stay.map((p) => rowItem({ name: nameOf(p), title: nameOf(p),
+            const list = h('div', { class: 'card', id: 'stopList' }, rowsOf(at.stay.map((p) => rowItem({ who: p.user_id || p.company_id || null, name: nameOf(p), title: nameOf(p),
                 sub: `joined ${when(p.created_at)}`, meta: `last used ${when(p.last_at)}${p.step >= 5 ? ` · ${num(p.bills)} bill${p.bills === 1 ? '' : 's'}` : ''}`,
                 side: contactBtns(p.phone, waText(p)), onOpen: () => personSheet(p) })), 'Nobody here'));
             slot.replaceChildren(...[

@@ -4,6 +4,7 @@ import { getAccess } from '../../cloud/access.js';
 import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { buildSavedBillPaper } from './savedBillPaper.js';
 import { workLine, openWorkPage, canWork, canEditWork } from '../work/workPage.js';
+import { billProfitRow } from '../money/moneyUI.js';
 import { FEATURES } from '../../config/features.js';
 import { setButtonIcon3d } from '../../ui/shareIcons3d.js';
 export class BillDetailMixin {
@@ -88,6 +89,7 @@ export class BillDetailMixin {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </button>` : ''}
             <div class="sbv-paper"></div>`;
+        if (isInvoice) { const row = billProfitRow(this, item); if (row) bodyEl.querySelector('.sbv-paper').before(row); }
         // Same small 3D icons as the preview's share tiles
         [['bdmFootRecordPayBtn', 'payment'], ['bdmFootWaBtn', 'whatsapp'], ['bdmFootPdfBtn', 'pdf'], ['bdmFootEditBtn', 'edit']]
             .forEach(([id, ic]) => { try { setButtonIcon3d(bodyEl.querySelector(`#${id}`), ic); } catch { /* ignore */ } });

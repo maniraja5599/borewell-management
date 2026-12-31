@@ -98,7 +98,7 @@ export function initMenuTiles(app) {
         // An agent has no rig of its own: rig pages, work log and brokers stay out of the way (23 Dec 2026).
         const agent = isAgent(app);
         const money = app.openMoney && !agent ? moneyTileSub(app) : null; // the agent's profit is on Home
-        if (money) list.push(page('trending-up', 'Money', money, () => app.openMoney()));
+        if (money) list.push(page('trending-up', 'Profit & Loss', money, () => app.openMoney()));
         // Customers: out of the bottom bar into the Menu (owner pick A, 19 Dec 2026: Home took its place).
         if (!isViewer() || canSeeBills()) { const n = (app.customers || []).length; list.push(page('users', 'Customers', n ? `${n} customer${n === 1 ? '' : 's'} · dues, bores, call` : 'Your customers and their dues', () => app.switchTab('tab-customers'))); }
         // Bookings and Price on the phone (owner, 25 Dec 2026).
@@ -181,6 +181,7 @@ export function initMenuTiles(app) {
     window.addEventListener('drillrig:work-as', () => app.renderMenuTiles());
     { let mine = hasMyWorkHere(); window.addEventListener('drillrig:staff-app-changed', () => { if (mine !== hasMyWorkHere()) { mine = !mine; app.renderMenuTiles(); } }); }
     window.addEventListener('drillrig:dealers-changed', onTab);
+    for (const ev of ['drillrig:pnl', 'drillrig:pnl-fixed']) window.addEventListener(ev, onTab); // the profit under Profit & Loss
     window.addEventListener('drillrig:bookings-changed', () => numbers());
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); if (tabId === 'tab-brand') { try { render(); } catch { /* ignore */ } } markSide(tabId); return r; };

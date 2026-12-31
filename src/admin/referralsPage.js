@@ -39,7 +39,7 @@ export function createReferralsUi(ui) {
     function sheet(x) {
         const biz = (id, name) => h('button', { type: 'button', class: 'link', text: name, onclick: () => openBusiness(id) });
         const wait = x.status === 'pending';
-        openSheet({ title: x.referred, sub: `brought by ${x.referrer}`, chips: [stateChip(x)], body: [
+        openSheet({ who: x.referred_id, title: x.referred, sub: `brought by ${x.referrer}`, chips: [stateChip(x)], body: [
             x.check ? checkBtns(x) : wait ? h('div', { class: 'act-row sh-acts' }, [h('button', { type: 'button', class: 'btn sm primary', text: 'Approve now', onclick: () => decide(x, true) }), sureButton('Do not count', () => decide(x, false))]) : null,
             kv([['New business', biz(x.referred_id, x.referred)], ['Brought by', biz(x.referrer_id, x.referrer)], ['When', `${when(x.at)} · ${full(x.at)}`, true],
                 ['Bills that count', wait ? `${num(x.bills ?? x.referred_bills)} of ${num(x.need_bills)}` : num(x.referred_bills)], ['Days done on', wait && x.free_from ? d1(x.free_from) : null],
@@ -47,7 +47,7 @@ export function createReferralsUi(ui) {
                 ['New business got', x.status === 'rewarded' || x.friend_at ? gave(x.referee_rupees, x.referee_days) : x.status === 'rejected' ? '—' : `${gave(x.referee_rupees, x.referee_days)} after the bills and days`],
                 ['Who brought them got', x.status === 'rewarded' ? gave(x.referrer_rupees, x.referrer_days) : '—'], ['Note', x.note, true]])] });
     }
-    const row = (x, sub) => rowItem({ name: x.referred, title: x.referred, sub, side: [stateChip(x)], onOpen: () => sheet(x) });
+    const row = (x, sub) => rowItem({ who: x.referred_id || null, name: x.referred, title: x.referred, sub, side: [stateChip(x)], onOpen: () => sheet(x) });
     function part(title, rows, draw, empty) {
         const card = h('div', { class: 'card rf-list' });
         const paint = (all) => card.replaceChildren(rowsOf((all ? rows : rows.slice(0, FEW)).map(draw), empty), !all && rows.length > FEW ? h('button', { type: 'button', class: 'btn td-more', text: `Show all ${num(rows.length)}`, onclick: () => paint(true) }) : '');
@@ -87,7 +87,7 @@ export function createReferralsUi(ui) {
             const box = all.lastChild; if (!all.open || box.childNodes.length) return;
             const view = listView({ key: 'referrals', filters: [['all', 'All', () => true], ['pending', 'On the way', (x) => x.status === 'pending'], ['rewarded', 'Finished', (x) => x.status === 'rewarded'], ['rejected', 'Not counted', (x) => x.status === 'rejected']],
                 sorts: [['at', 'Newest', byTime((x) => x.at)], ['bills', 'Most bills', byNum((x) => x.referred_bills)], ['referrer', 'Brought by A–Z', byText((x) => x.referrer)]],
-                item: (x) => rowItem({ name: x.referred, title: x.referred, sub: `Brought by ${x.referrer}`, meta: `${num(x.referred_bills)} bills${x.note ? ` · ${x.note}` : ''}`, side: [stateChip(x), timeTag(x.at)], onOpen: () => sheet(x) }),
+                item: (x) => rowItem({ who: x.referred_id || null, name: x.referred, title: x.referred, sub: `Brought by ${x.referrer}`, meta: `${num(x.referred_bills)} bills${x.note ? ` · ${x.note}` : ''}`, side: [stateChip(x), timeTag(x.at)], onOpen: () => sheet(x) }),
                 csv: { name: 'referrals', head: ['New business', 'Brought by', 'When', 'Bills', 'Status', 'Who brought got', 'New business got'], line: (x) => [x.referred, x.referrer, ymd(x.at), x.referred_bills, referState(x, gave)[0], x.referrer_rupees, x.status === 'rewarded' || x.friend_at ? x.referee_rupees : 0] } });
             view.set(rows); box.append(h('div', { class: 'card' }, [view.el]));
         });
@@ -98,7 +98,7 @@ export function createReferralsUi(ui) {
             ...(done.length ? part('Finished', done, (x) => row(x, `Brought by ${x.referrer}, ${d1(x.decided_at)}`), '') : []),
             h('div', { class: 'tiles' }, [statTile('Friends who joined', num(rows.length), null, 'gift', 'green'), statTile('Given', inr(given), 'off the rig fee, in all', 'wallet', 'violet')]),
             rules(s), rows.length ? all : null,
-            top.length ? h('div', { class: 'card' }, [h('h2', { text: 'Who brings the most' }), rowsOf(top.map((t) => rowItem({ name: t.name, title: t.name, sub: `${num(t.count)} joined · ${num(t.rewarded)} finished`, side: [h('small', { class: 'rw-time', text: `${inr(t.rupees)} earned` })], onOpen: () => openBusiness(t.id) })))]) : null
+            top.length ? h('div', { class: 'card' }, [h('h2', { text: 'Who brings the most' }), rowsOf(top.map((t) => rowItem({ who: t.id, name: t.name, title: t.name, sub: `${num(t.count)} joined · ${num(t.rewarded)} finished`, side: [h('small', { class: 'rw-time', text: `${inr(t.rupees)} earned` })], onOpen: () => openBusiness(t.id) })))]) : null
         ].filter(Boolean));
     }
     return { referrals };

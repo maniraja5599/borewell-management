@@ -5,8 +5,8 @@ import { comingSoonVoteLink } from '../../config/plans.js';
 
 export const COMING_SOON = [
     // Vehicles left this list on 13 Dec 2026 (Menu → Vehicles), Stock and Staff on 16 Dec 2026
-    // (Menu → Stock, Menu → Staff). ART.staff stays: the Menu's Staff tile uses it.
-    { key: 'pnl', title: 'Profit & Loss', sub: 'Profit on every bore', ask: 'the profit & loss report' }
+    // (Menu → Stock, Menu → Staff), Profit & Loss on 31 Dec 2026. ART stays: the Menu's pictures use it.
+    // { key, title, sub, ask }: with nothing here, neither page shows a "Coming soon".
 ];
 
 // 64×64 SVG icons drawn with gradients, a darker "side" and a soft floor shadow so they look 3D.
@@ -83,6 +83,7 @@ function art(key, size = 54) {
  * and from the keyboard. With reduced motion it does not move (it can be swiped instead).
  */
 export function buildComingSoonTicker({ id = 'signInComingSoon' } = {}, doc = document) {
+    if (!COMING_SOON.length) return null;
     const wrap = doc.createElement('div');
     wrap.className = 'cs-ticker';
     wrap.id = id;
@@ -149,6 +150,6 @@ export function buildComingSoon({ id = 'comingSoonCard', title = 'Coming soon' }
 export function initComingSoon() {
     if (document.getElementById('comingSoonCard')) return;
     const menu = document.getElementById('menuTiles');
-    if (!menu) return;
+    if (!menu || !COMING_SOON.length) return;
     menu.after(buildComingSoon());
 }

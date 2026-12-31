@@ -237,7 +237,7 @@ export function createCouponsUi({ h, body, page, num, day, when, full, ymd, endO
             try { await write('drillrig_admin_settle_offer', { p_use: u.id, p_given: !u.settled_at }); toast('Saved'); await showUses(c, box); coupons(); } catch (e) { toast(e.message); }
         };
         box.replaceChildren(rowsOf(uses.map((u) => h('div', { class: 'rw static' }, [
-            avatar(u.company),
+            avatar(u.company, u.company_id),
             h('div', { class: 'rw-main' }, [h('button', { type: 'button', class: 'link', text: u.company, onclick: () => openBusiness(u.company_id) }),
                 h('small', { text: `${u.by || '—'} · ${when(u.at)}` }),
                 h('small', { class: 'rw-meta', text: u.discount_kind ? (u.discount_kind === 'percent' ? `${Number(u.discount_value)}% off` : `${inr(u.discount_value)} off`) : `${num(u.days)} free days` }),

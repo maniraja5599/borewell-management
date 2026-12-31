@@ -72,7 +72,7 @@ export function createErrorsUi({ h, body, cachedRpc, write, toast, rowsOf, rowIt
                 kv([['Page', pageName(x.page)], ['Place in the code', x.place || 'Not known'], ['App version', x.version || 'Not known'], ...(x.old ? [['Fixed in', x.fixed_in]] : []), ['Phones', osText(x.os) || 'Not known'], ['First time', when(x.first_at)], ['Last time', when(x.last_at)]]),
                 h('div', { class: 'er-acts' }, [copy, sureButton('Fixed, take it off', () => fixed(x.sig), 'btn')]),
                 h('h3', { text: 'Who had it' }),
-                rowsOf((x.who || []).map((w) => rowItem({ name: w.name, title: w.name, sub: [osText(w.os ? [w.os] : []), w.version ? `v${w.version}` : ''].filter(Boolean).join(' · '), meta: `${s(num(w.times), 'time')} · last ${when(w.last_at)}`, onOpen: () => { if (w.company_id && openBusiness) { closeSheet(); openBusiness(w.company_id); } } })), 'Nobody'));
+                rowsOf((x.who || []).map((w) => rowItem({ who: w.company_id || null, name: w.name, title: w.name, sub: [osText(w.os ? [w.os] : []), w.version ? `v${w.version}` : ''].filter(Boolean).join(' · '), meta: `${s(num(w.times), 'time')} · last ${when(w.last_at)}`, onOpen: () => { if (w.company_id && openBusiness) { closeSheet(); openBusiness(w.company_id); } } })), 'Nobody'));
         };
         const open3 = list.filter((x) => !x.old); const again = list.filter((x) => x.old); // again = it came once more from a phone that has not updated
         const line = (x) => `${s(num(x.people), 'person', 'people')}, ${osText(x.os) || 'phone not known'}, ${when(x.last_at)}`;

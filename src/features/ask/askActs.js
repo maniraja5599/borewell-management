@@ -24,7 +24,7 @@ export const ACTS = {
     places: ['map', 'Places', 'Reading your bores', 'Putting them by place'],
     custin: ['map', 'Customers there', 'Reading your customers', 'Finding the ones from there'],
 
-    profit: ['bars', 'Profit', 'Adding your bills', 'Taking off the expenses'],
+    profit: ['bars', 'Profit', 'Adding your bills', 'Taking off what the bores used'],
     summary: ['bars', 'The whole picture', 'Reading bills, money and expenses', 'Adding them up'],
     compare: ['bars', 'Side by side', 'Taking the same number of days', 'Putting both side by side', 'Finding the difference'],
     why: ['bars', 'The reason', 'Putting both side by side', 'Looking for the biggest change', 'Checking the reason'],

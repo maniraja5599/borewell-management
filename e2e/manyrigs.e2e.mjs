@@ -47,7 +47,7 @@ await step('MR2 two rigs with short names: buttons as before', async () => {
 });
 await step('MR3 twelve rigs: one line everywhere, nothing spills', async () => {
     await rigs(12);
-    for (const [t, then] of [['Staff'], ['Staff', '^Add staff'], ['Staff', '^Mark today'], ['Expenses'], ['Money'], ['Stock'], ['Stock', '^Bits'], ['Stock', '^Casing pipes 7'], ['Work log', '^Month report']]) {
+    for (const [t, then] of [['Staff'], ['Staff', '^Add staff'], ['Staff', '^Mark today'], ['Expenses'], ['Profit & Loss'], ['Stock'], ['Stock', '^Bits'], ['Stock', '^Casing pipes 7'], ['Work log', '^Month report']]) {
         await tile(t); if (then) await click(then);
         const s = await top();
         check(`MR3 ${t}${then ? ` ${then}` : ''}: one line, no spill`, !!s.line && s.spill.length === 0, s);

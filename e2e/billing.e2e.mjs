@@ -318,23 +318,11 @@ await step('12 reload', async () => {
     check('12 after reload: bills + customer kept, next number continues', JSON.stringify(r.bills) === '["SM-101","SM-102"]' && r.customers === 1 && /^SM-(103|Q102)$/.test(r.nextNo || ''), r);
 });
 
-// ---------- 12b. Settings: "Coming soon" tiles ----------
-await step('12b coming soon', async () => {
+// ---------- 12b. Settings: nothing is "Coming soon" any more ----------
+await step('12b profit & loss', async () => {
     await app(() => document.querySelector('.b-nav-item[data-tab="tab-brand"]')?.click()); await wait(400);
-    const c = await app(() => {
-        const card = document.getElementById('comingSoonCard');
-        const tiles = [...(card?.querySelectorAll('.cs-tile') || [])];
-        return {
-            shown: !!card && card.getBoundingClientRect().height > 100,
-            names: tiles.map((t) => t.querySelector('.cs-name').textContent),
-            links: tiles.every((t) => t.href.startsWith('https://wa.me/918300030123?text=') && t.target === '_blank'),
-            art: tiles.every((t) => t.querySelector('.cs-art svg linearGradient, .cs-art svg radialGradient')),
-            badges: tiles.filter((t) => /Coming soon/.test(t.textContent)).length,
-            sideScroll: document.documentElement.scrollWidth > innerWidth
-        };
-    });
-    check('12b Settings shows 1 "Coming soon" tile (Vehicles, Stock and Staff are live) with a 3D icon; it opens WhatsApp', c.shown && c.names.join('|') === 'Profit & Loss'
-        && c.links && c.art && c.badges === 1 && !c.sideScroll, c);
+    const c = await app(() => ({ soon: !!document.getElementById('comingSoonCard'), tile: /Profit & Loss/.test(document.getElementById('menuTiles')?.textContent || ''), sideScroll: document.documentElement.scrollWidth > innerWidth }));
+    check('12b Settings: no "Coming soon" card; Profit & Loss is a Menu tile', !c.soon && c.tile && !c.sideScroll, c);
 });
 
 // ---------- 12c. other items in the casing card + discount while recording a payment ----------

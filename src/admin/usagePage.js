@@ -61,7 +61,7 @@ export function usagePages(ui) {
         const wa = waLink(p.phone, waText(p));
         const chart = h('div', { class: 'us-chart' }, h('div', { class: 'muted', text: 'Loading…' }));
         const left = [minText(p.min1), p.opens1 ? `opened ${p.opens1} time${p.opens1 === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
-        openSheet({ title: nameOf(p), sub: [who(p), p.phone].filter(Boolean).join(' · '), chips: [], body: [
+        openSheet({ who: p.user_id || p.company_id, title: nameOf(p), sub: [who(p), p.phone].filter(Boolean).join(' · '), chips: [], body: [
             p.phone ? h('div', { class: 'two-btn' }, [h('a', { class: 'btn', href: `tel:${p.phone}`, text: 'Call' }), h('a', { class: 'btn primary', href: wa, target: '_blank', rel: 'noopener', text: 'WhatsApp' })]) : null,
             h('section', { class: 'sh-sec' }, [h('h4', { text: 'Minutes a day, 14 days' }), chart]),
             kv([['Today', left || (p.today ? 'Came' : 'Not yet')], ['Last 7 days', [minText(p.min7), `${p.days7} of 7 days`].filter(Boolean).join(' · ')],
@@ -91,20 +91,20 @@ export function usagePages(ui) {
                 const t = todayOf(d);
                 const lists = { all: t.came, new: t.fresh, bills: t.made, none: t.none };
                 slot.replaceChildren(four(d), chips([['all', 'All', t.came.length], ['new', 'New', t.fresh.length], ['bills', 'Made bills', t.made.length], ['none', 'No bill', t.none.length]], st.today, (k) => set({ today: k })),
-                    h('div', { class: 'card' }, rowsOf(lists[st.today].map((p) => rowItem({ name: nameOf(p), title: nameOf(p), tag: isNew(p, d.today) ? h('span', { class: 'chip soon', text: 'New' }) : null,
+                    h('div', { class: 'card' }, rowsOf(lists[st.today].map((p) => rowItem({ who: p.user_id || p.company_id || null, name: nameOf(p), title: nameOf(p), tag: isNew(p, d.today) ? h('span', { class: 'chip soon', text: 'New' }) : null,
                         sub: `${who(p)} · ${clock(p.last_at)} · ${bills(p.bills1)}`, side: [big(minText(p.min1))], onOpen: () => personSheet(p) })), 'Nobody yet today')), timed);
             } else if (st.tab === 'most') {
                 const rows = mostUsed(d.people, st.span, st.by);
                 const unit = { time: minText, days: (v) => `${v} day${v === 1 ? '' : 's'}`, bills }[st.by];
                 slot.replaceChildren(chips([[7, '7 days'], [30, '30 days']], st.span, (k) => set({ span: k })), segmented([['time', 'Time'], ['days', 'Days'], ['bills', 'Bills']], st.by, (k) => set({ by: k })),
-                    h('div', { class: 'card' }, rowsOf(rows.slice(0, 100).map(({ p, value, pct }) => rowItem({ name: nameOf(p), title: nameOf(p), sub: `${p[`days${st.span}`]} of ${st.span} days · ${bills(p[`bills${st.span}`])}`,
+                    h('div', { class: 'card' }, rowsOf(rows.slice(0, 100).map(({ p, value, pct }) => rowItem({ who: p.user_id || p.company_id || null, name: nameOf(p), title: nameOf(p), sub: `${p[`days${st.span}`]} of ${st.span} days · ${bills(p[`bills${st.span}`])}`,
                         meta: h('span', { class: 'pb' }, h('i', { style: `width:${pct}%` })), side: [big(unit(value))], onOpen: () => personSheet(p) })), st.by === 'time' ? 'No minutes counted yet. Look at Days or Bills.' : 'Nobody yet')), timed);
             } else {
                 const near = notUsing(d.people, false); const far = notUsing(d.people, true);
                 const list = (st.far ? far : near).filter((p) => (st.made === 'all' ? true : st.made === 'yes' ? p.bills : !p.bills));
                 slot.replaceChildren(chips([[false, '7 to 30 days', near.length], [true, 'Over 30 days', far.length]], st.far, (k) => set({ far: k })),
                     segmented([['all', 'All'], ['yes', 'Made bills before'], ['no', 'Never made a bill']], st.made, (k) => set({ made: k })),
-                    h('div', { class: 'card' }, rowsOf(list.map((p) => rowItem({ name: nameOf(p), title: nameOf(p), sub: `${when(p.last_at)} · ${p.bills ? `${bills(p.bills)} before` : 'no bill'}`,
+                    h('div', { class: 'card' }, rowsOf(list.map((p) => rowItem({ who: p.user_id || p.company_id || null, name: nameOf(p), title: nameOf(p), sub: `${when(p.last_at)} · ${p.bills ? `${bills(p.bills)} before` : 'no bill'}`,
                         side: contactBtns(p.phone, waText(p)), onOpen: () => personSheet(p) })), 'Nobody here')),
                     list.length ? h('button', { type: 'button', class: 'btn', text: 'Download this list (CSV)', onclick: () => saveCsv('not-using', ['Business', 'Name', 'Mobile', 'Mail', 'Last used', 'Bills'], list.map((p) => [p.business || '', p.name || '', p.phone || '', p.email, indiaDay(p.last_at), p.bills])) }) : '');
             }
@@ -123,7 +123,7 @@ export function usagePages(ui) {
             today: h('section', {}, [h('div', { class: 'h2row' }, [h('h2', { text: 'Today' }), h('button', { type: 'button', class: 'link', text: 'See who ›', onclick: openToday })]), four(d)]),
             chart: h('section', {}, [h('h2', { text: 'People who came, 14 days' }), cameChart(d)]),
             newest: h('section', {}, [h('div', { class: 'h2row' }, [h('h2', { text: 'Newest users' }), h('button', { type: 'button', class: 'link', text: 'See all ›', onclick: () => go('users') })]),
-                h('div', { class: 'card' }, rowsOf(newest.map((p) => rowItem({ name: nameOf(p), title: nameOf(p), sub: `${who(p)} · joined ${when(p.created_at)} · ${bills(p.bills)}`, side: contactBtns(p.phone, waText(p)), onOpen: () => personSheet(p) }))))])
+                h('div', { class: 'card' }, rowsOf(newest.map((p) => rowItem({ who: p.user_id || p.company_id || null, name: nameOf(p), title: nameOf(p), sub: `${who(p)} · joined ${when(p.created_at)} · ${bills(p.bills)}`, side: contactBtns(p.phone, waText(p)), onOpen: () => personSheet(p) }))))])
         };
     }
     /** The 14 days on the Today page (owner 30 Dec 2026: "the yellow and green bars were good, bring them back"). It fills in when the numbers come, the page does not wait. */

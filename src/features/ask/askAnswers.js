@@ -12,6 +12,8 @@ import { billDay, dueOf, isInvoice, totalOf } from '../report/reportMath.js';
 import { duesSummary, workFor } from '../home/homeMath.js';
 import { openPay, payParts, stockTiles } from '../home/homeCards.js';
 import { gotIn, groupOf, inr, moneyFor } from '../money/moneyMath.js';
+import { about } from '../money/pnlMath.js';
+import { pnlAt } from '../money/pnlStore.js';
 import { readCash, me } from '../cash/expenseStore.js';
 import { openCash } from '../cash/cashUI.js';
 import { cashMonth, entryTitle, holders, LOCAL_HOLDER } from '../cash/cashMath.js';
@@ -145,7 +147,7 @@ export function gapNote(c, times, { diesel = false, topic = 'profit' } = {}) {
         const days = finals(list, p).map(billDay); if (!days.length) continue;
         const none = !all.some(inside(p)); if (!none && !days.some((d) => d < all[0])) continue;
         const [what, w, t] = diesel ? ['Diesel', 'Diesel', 'டீசல்'] : ['Expenses', 'Selavu', 'செலவு'];
-        const end = diesel || topic !== 'profit' ? ['', '', ''] : [' So the profit looks higher than it was.', ' Adhanaala laabam unmaiya vida adhigama theriyum.', ' அதனால லாபம் உண்மைய விட அதிகமா தெரியும்.'];
+        const end = diesel || topic !== 'profit' ? ['', '', ''] : [' So I used the usual cost for them.', ' Adhanaala vazhakkamaana selava eduthen.', ' அதனால வழக்கமான செலவ எடுத்தேன்.'];
         return none ? c.say(en`${what} ${diesel ? 'is' : 'are'} not entered ${c.when(p)}.${end[0]}`, `${cap(c.when(p))} ${w.toLowerCase()} entry podala.${end[1]}`, `${c.when(p)} ${t} என்ட்ரி போடல.${end[2]}`)
             : c.say(en`${what} ${diesel ? 'is' : 'are'} entered only from ${shortDate(all[0])}.${end[0]}`, `${w} entry ${shortDate(all[0])} lirundhu dhaan irukku.${end[1]}`, `${t} என்ட்ரி ${shortDate(all[0])}-ல இருந்து தான் இருக்கு.${end[2]}`);
     }
@@ -197,13 +199,13 @@ function profit(c) {
     const p = c.u.period && c.u.period.from <= c.today ? c.u.period : monthPeriod(c.today.slice(0, 7), c.today);
     const short = p.k !== 'month' && daysBetween(p.from, p.to) < 27;
     const w = short ? monthPeriod(p.from.slice(0, 7), c.today) : p;
-    const t = moneyFor({ bills: c.bills, pre: c.pre, cash: c.cash, tools: readTools(), rig: c.rig?.id ?? null, defaultRig: c.defaultRig, on: inside(w) }); const l = c.u.limit || {};
+    const t = pnlAt(c.app, { on: inside(w), rig: c.rig?.id ?? null, pre: c.pre }); const l = c.u.limit || {}; const sum = inr(about(Math.abs(t.profit)));
     const line = (art, text, v) => (v ? { art, t: text, e: inr(v) } : null);
     if (!t.billed && !t.spent) return { head: c.say(en`No bill and no expense ${c.when(w)}.`, `${cap(c.when(w))} bill-um illa, selavum illa.`, `${c.when(w)} பில்லும் இல்ல, செலவும் இல்ல.`), s: c.rig?.name, mood: 'calm' };
     return {
-        head: t.profit >= 0 ? c.say(en`Profit ${c.when(w)} is ${inr(t.profit)}`, `${cap(c.when(w))} laabam ${inr(t.profit)}`, `${c.when(w)} லாபம் ${inr(t.profit)}`) : c.say(en`Loss ${c.when(w)} is ${inr(-t.profit)}`, `${cap(c.when(w))} nashtam ${inr(-t.profit)}`, `${c.when(w)} நஷ்டம் ${inr(-t.profit)}`), s: c.rig?.name,
-        rows: [line('receipt', c.say('Billed', 'Bill potadhu', 'பில் போட்டது'), t.billed), line('file-text', 'GST', -t.gst), line('wallet', c.say('Spent', 'Selavu', 'செலவு'), -t.spent), line('store', c.say('Refunds', 'Refund', 'ரீஃபண்ட்'), t.refunds)].filter(Boolean),
-        note: l.minAmt || l.maxAmt ? ((l.minAmt ? t.profit > l.minAmt : t.profit < l.maxAmt) ? c.say(en`Yes, ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Aama, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'}.`, `ஆமா, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'}.`) : c.say(en`No, not ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Illa, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'} illa.`, `இல்ல, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'} இல்ல.`)) : notes(short ? c.say('Profit is counted by month.', 'Laabam maasa kanakku.', 'லாபம் மாச கணக்கு.') : '', gapNote(c, [w])), mood: t.profit >= 0 ? 'happy' : 'worry', acts: c.app.openMoney ? [{ text: 'Money page', go: () => c.app.openMoney() }] : []
+        head: t.profit >= 0 ? c.say(en`Profit ${c.when(w)} is about ${sum}`, `${cap(c.when(w))} laabam sumaar ${sum}`, `${c.when(w)} லாபம் சுமார் ${sum}`) : c.say(en`Loss ${c.when(w)} is about ${sum}`, `${cap(c.when(w))} nashtam sumaar ${sum}`, `${c.when(w)} நஷ்டம் சுமார் ${sum}`), s: c.rig?.name,
+        rows: [line('receipt', c.say('Billed', 'Bill potadhu', 'பில் போட்டது'), t.billed), line('file-text', 'GST', -t.gst), ...t.groups.slice(0, 6).map((g) => line(g.ic, g.label, -g.amount))].filter(Boolean),
+        note: l.minAmt || l.maxAmt ? ((l.minAmt ? t.profit > l.minAmt : t.profit < l.maxAmt) ? c.say(en`Yes, ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Aama, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'}.`, `ஆமா, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'}.`) : c.say(en`No, not ${l.minAmt ? 'above' : 'below'} ${inr(l.minAmt || l.maxAmt)}.`, `Illa, ${inr(l.minAmt || l.maxAmt)}-ku ${l.minAmt ? 'mela' : 'kela'} illa.`, `இல்ல, ${inr(l.minAmt || l.maxAmt)}-க்கு ${l.minAmt ? 'மேல' : 'கீழ'} இல்ல.`)) : notes(short ? c.say('Profit is counted by month.', 'Laabam maasa kanakku.', 'லாபம் மாச கணக்கு.') : '', gapNote(c, [w])), mood: t.profit >= 0 ? 'happy' : 'worry', acts: c.app.openMoney ? [{ text: 'Profit & Loss', go: () => c.app.openMoney() }] : []
     };
 }
 function gst(c) {

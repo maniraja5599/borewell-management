@@ -39,7 +39,7 @@ function otherLine(entry, s, who, money) {
         agent: () => `agent ${s.name || ''}`,
         dealer: () => `dealer ${s.name || ''}`,
         vehicle: () => `vehicle ${s.number || s.name || ''}`,
-        asset: () => 'the value and loan of a rig'
+        asset: () => (String(entry.record_id || '').startsWith('pnl_') ? 'a cost in Profit & Loss' : 'the value and loan of a rig')
     }[entry.kind];
     return `${who} ${verbOf(entry.action)} ${(thing ? thing() : 'a record').trim()}`;
 }

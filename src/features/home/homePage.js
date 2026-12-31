@@ -21,7 +21,7 @@ import { openExpenseAdd } from '../cash/expenseAdd.js';
 import { openStaff } from '../workers/staffPage.js';
 import { URGENT_RE } from '../reminders/headerAlerts.js';
 import { shownIds } from '../reminders/remindersBox.js';
-import { moneyFor, profitSum, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
+import { moneyFor, thisMonth, addMonths, monthShort, monthLong, inr } from '../money/moneyMath.js';
 import { hasFirstBill, duesSummary, workFor, todayFor, chartMonths, depthByPlace, shortInr, balanceOf } from './homeMath.js';
 import { isAgent } from '../hire/hireStore.js';
 import { profitCard } from '../hire/agentHome.js';
@@ -278,13 +278,13 @@ export function initHome(app) {
             el('div', { class: 'hm-card' }, [
                 el('small', { class: 'hm-lbl', text: `Spent · ${monthLong(st.month)}` }),
                 el('strong', { class: 'hm-big is-amber', text: inr(m.spent) }),
-                isViewer() ? null : el('span', { class: 'hm-sub', text: `${profitSum(m)} = ${m.profit < 0 ? 'Loss' : 'Profit'} ${inr(m.profit)}` })
+                isViewer() ? null : el('span', { class: 'hm-sub', text: 'Money paid this month. Profit counts what each bore used.' })
             ]),
             m.groups.length ? el('div', { class: 'hm-card hm-list' }, m.groups.map((g) => el('div', { class: 'hm-sp' }, [
                 el('div', { class: 'hm-sp-top' }, [el('span', { text: g.label }), el('strong', { text: `${inr(g.amount)} · ${m.spent ? Math.round((g.amount / m.spent) * 100) : 0}%` })]),
                 el('i', { class: 'hm-sp-bar' }, [el('b', { style: `width:${Math.max(3, Math.round((g.amount / max) * 100))}%` })])
             ]))) : el('p', { class: 'hm-empty', text: isViewer() ? 'No expenses this month.' : 'No expenses this month. Add diesel, wages and other costs in Expenses.' }),
-            app.openMoney && !isViewer() ? el('button', { type: 'button', class: 'hm-link', text: 'Open Money (rig-wise) ›', onclick: () => { sh.close(); app.openMoney(); } }) : null
+            app.openMoney && !isViewer() ? el('button', { type: 'button', class: 'hm-link', text: 'Open Profit & Loss ›', onclick: () => { sh.close(); app.openMoney(); } }) : null
         ].filter(Boolean)); // a null here is written on the screen as the word "null"
     }
 

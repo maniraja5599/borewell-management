@@ -163,7 +163,9 @@ async function ensureApp() {
 const tab = async (id) => { await ensureApp(); await closeAll(); await app((id) => window.boreBillApp.switchTab(id, false, false), id); await wait(350); await app(() => window.scrollTo(0, 0)); };
 // Menu pages: the Menu tile, then what is tapped inside it (kind of button, its text).
 const PAGES = {
-    Money: ['Money'],
+    'Profit & Loss': ['Profit & Loss'],
+    'Profit & Loss - bores': ['Profit & Loss', ['.pl-tabs button', 'Bores']],
+    'Profit & Loss - price check': ['Profit & Loss', ['.pl-tabs button', 'Price check']],
     Staff: ['Staff'],
     'Staff person': ['Staff', ['.sf-person', 'Kumaravel']],
     'Staff form': ['Staff', ['button', 'Add staff']],
@@ -249,7 +251,7 @@ for (const [w, h] of VIEWS) {
     if (await app(() => { const r = window.boreBillApp.rateProfiles[0]; if (!r || !window.boreBillApp.openRateDetailModal) return false; window.boreBillApp.openRateDetailModal(r.id); return true; })) { await wait(400); await record('Rate pop-up', view); }
 
     // Menu pages, as they open
-    for (const name of ['Money', 'Staff', 'Staff person', 'Staff form', 'Work log', 'Stock', 'Other items', 'Diesel', 'Pipe report', 'Purchase', 'Dealers', 'Rigs & vehicles', 'Reports', 'Help guide']) {
+    for (const name of ['Profit & Loss', 'Profit & Loss - bores', 'Profit & Loss - price check', 'Staff', 'Staff person', 'Staff form', 'Work log', 'Stock', 'Other items', 'Diesel', 'Pipe report', 'Purchase', 'Dealers', 'Rigs & vehicles', 'Reports', 'Help guide']) {
         if (await openPage(name)) await record(name, view);
     }
     for (const name of ['Bits', 'Hammers', 'OB hammers']) { await openPage(name); await topRows(1); await wait(200); await record(name, view); }

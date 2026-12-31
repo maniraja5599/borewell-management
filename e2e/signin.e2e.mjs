@@ -58,9 +58,7 @@ await step('S1 new phone', async () => {
     const slid = await app(() => ({ cur: [...document.querySelectorAll('#signInGate .sg-dot')].findIndex((d) => d.getAttribute('aria-current') === 'true'),
         x: getComputedStyle(document.querySelector('#signInGate .sg-slides')).transform }));
     check('S1 tapping the 3rd dot shows the WhatsApp slide', slid.cur === 2 && slid.x !== 'none', slid);
-    check('S1 "Coming soon" strip under the title: 1 chip (Stock and Staff are live) with a 3D icon, standing still, opens WhatsApp; Google button still on the first screen',
-        g && g.soon.map((t) => t.name).join('|') === 'Profit & Loss' && g.soon.every((t) => t.wa && t.art) && g.soonLoop === 0 && g.still && g.buttonOnScreen,
-        g && { soon: g.soon, loop: g.soonLoop, still: g.still, onScreen: g.buttonOnScreen });
+    check('S1 no "Coming soon" strip any more (Profit & Loss is live), no stray word in its place; Google button on the first screen', g && !g.soon.length && g.buttonOnScreen && !/\bnull\b/.test(await app(() => document.querySelector('.sg-hero').textContent)), g && { soon: g.soon, onScreen: g.buttonOnScreen });
     await p.screenshot({ path: `${OUT}/s1_gate.png` });
 });
 

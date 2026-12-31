@@ -13,6 +13,9 @@ import { isAgent } from '../hire/hireStore.js';
 import { billDay, dueOf, totalOf } from '../report/reportMath.js';
 import { payParts } from '../home/homeCards.js';
 import { inr, moneyFor } from '../money/moneyMath.js';
+import { about } from '../money/pnlMath.js';
+import { bookOf, pnlAt } from '../money/pnlStore.js';
+import { openBore } from '../money/pnlUI.js';
 import { openCash } from '../cash/cashUI.js';
 import { openList, seesBookings } from '../bookings/bookingStore.js';
 import { lineOf, titleOf } from '../bookings/bookingMath.js';
@@ -50,21 +53,22 @@ export function factsOf(c, p, rigId = c.rig?.id ?? null) {
     const list = finals(rigId === null ? c.bills : c.bills.filter((b) => billRigId(b) === rigId), p);
     const fills = c.cash.filter((e) => e && !e.deleted && e.type === 'diesel' && on(e.date) && (rigId === null || e.rigId === rigId));
     const s = sums(list);
+    const pl = mayProfit() ? pnlAt(c.app, { on, rig: rigId, pre: c.pre }) : null; // what the bores cost, not what was paid
     return {
-        ...s, got: m.got, spent: m.spent, profit: m.profit, gst: m.gst, refunds: m.refunds, groups: m.groups,
+        ...s, got: m.got, spent: m.spent, profit: pl?.profit || 0, cost: pl?.spent || 0, costs: pl?.groups || [], gst: m.gst, groups: m.groups,
         litres: fills.reduce((t, e) => t + (Number(e.litres) || 0), 0), diesel: fills.reduce((t, e) => t + (Math.round(Number(e.payLater ? e.dueAmount : e.amount)) || 0), 0),
         own: Math.round(list.reduce((t, b) => t + (isHired(b) ? 0 : newFeet(b.snapshot)), 0)) // feet our own rigs drilled: our diesel
     };
 }
 const NAMES = {
     feet: ['Feet', 'Adi', 'அடி', 'ruler'], bores: ['Bores', 'Bore', 'போர்', 'drill'], billed: ['Billed', 'Bill potadhu', 'பில் போட்டது', 'receipt'], got: ['Got', 'Vandhadhu', 'வந்தது', 'hand-coins'],
-    spent: ['Spent', 'Selavu', 'செலவு', 'wallet'], profit: ['Profit', 'Laabam', 'லாபம்', 'coins'], litres: ['Diesel', 'Diesel', 'டீசல்', 'fuel'], diesel: ['Diesel cost', 'Diesel selavu', 'டீசல் செலவு', 'fuel'], perFt: ['Billed for a foot', 'Oru adikku bill', 'ஒரு அடிக்கு பில்', 'indian-rupee']
+    spent: ['Spent', 'Selavu', 'செலவு', 'wallet'], cost: ['Cost of the work', 'Velai selavu', 'வேலை செலவு', 'wallet'], profit: ['Profit', 'Laabam', 'லாபம்', 'coins'], litres: ['Diesel', 'Diesel', 'டீசல்', 'fuel'], diesel: ['Diesel cost', 'Diesel selavu', 'டீசல் செலவு', 'fuel'], perFt: ['Billed for a foot', 'Oru adikku bill', 'ஒரு அடிக்கு பில்', 'indian-rupee']
 };
 const nameOf = (c, k) => c.say(...NAMES[k]);
-const show = (k, v) => (k === 'feet' ? `${nf(v)} ft` : k === 'bores' ? nf(v) : k === 'litres' ? `${nf(v)} L` : k === 'perFt' ? `₹${r1(v)}` : inr(v));
+const show = (k, v) => (k === 'feet' ? `${nf(v)} ft` : k === 'bores' ? nf(v) : k === 'litres' ? `${nf(v)} L` : k === 'perFt' ? `₹${r1(v)}` : inr(k === 'profit' || k === 'cost' ? about(v) : v));
 const MAIN = { profit: 'profit', spent: 'spent', got: 'got', work: 'feet', dieselused: 'litres', rate: 'perFt', summary: 'billed' };
-const BAD_UP = ['spent', 'litres', 'diesel']; // more of it is not good news
-const seen = (keys) => keys.filter((k) => (k === 'spent' || k === 'diesel' ? maySpend() : k === 'litres' ? can('stock') : k === 'profit' ? mayProfit() : canSeeBills()));
+const BAD_UP = ['spent', 'cost', 'litres', 'diesel']; // more of it is not good news
+const seen = (keys) => keys.filter((k) => (k === 'spent' || k === 'diesel' ? maySpend() : k === 'litres' ? can('stock') : k === 'profit' || k === 'cost' ? mayProfit() : canSeeBills()));
 const allowed = (c, topic) => (topic === 'profit' ? mayProfit() || ownerOnly(c) : topic === 'spent' ? maySpend() || notGiven(c) : topic === 'dieselused' ? (can('stock') && !isAgent(c.app)) || notGiven(c) : canSeeBills() || notGiven(c));
 const withRate = (f) => ({ ...f, perFt: f.feet ? f.billed / f.feet : 0 });
 const pct = (a, b) => (b ? Math.round(((a - b) / Math.abs(b)) * 100) : null);
@@ -79,7 +83,7 @@ function compare(c) {
     const now = withRate(factsOf(c, f.a)); const was = withRate(factsOf(c, f.b));
     const k = MAIN[topic]; const d = now[k] - was[k]; const n = pct(now[k], was[k]);
     if (!now[k] && !was[k]) return { head: c.say('Nothing is entered in both times.', 'Rendulayum entry illa.', 'ரெண்டுலயும் என்ட்ரி இல்ல.'), s: sidesText(c, f), mood: 'calm' };
-    const keys = seen(topic === 'summary' ? ['feet', 'bores', 'billed', 'got', 'spent', 'profit'] : [k, ...{ profit: ['billed', 'spent'], spent: ['feet'], got: ['billed'], work: ['bores', 'billed'], dieselused: ['diesel', 'feet'], rate: ['feet', 'billed'] }[topic]]);
+    const keys = seen(topic === 'summary' ? ['feet', 'bores', 'billed', 'got', 'spent', 'profit'] : [k, ...{ profit: ['billed', 'cost'], spent: ['feet'], got: ['billed'], work: ['bores', 'billed'], dieselused: ['diesel', 'feet'], rate: ['feet', 'billed'] }[topic]]);
     const A = c.when(f.a); const B = c.when(f.b); const amt = show(k, Math.abs(d));
     const what = topic === 'summary' ? nameOf(c, 'billed') : nameOf(c, k);
     return {
@@ -108,8 +112,8 @@ function why(c) {
     const work = (x) => `${bores(c, x.bores)}, ${nf(x.feet)} ft`;
     const parts = []; // { art, t, s, by }: what each thing did to the number
     const add = (art, t, a, b, sign, s = '') => { if (Math.round(a) !== Math.round(b)) parts.push({ art, t, by: Math.round((a - b) * sign), s: s || `${inr(b)} → ${inr(a)}` }); };
-    const groups = (sign) => { for (const g of [...new Set([...now.groups, ...was.groups].map((x) => x.key))]) { const v = (l) => l.groups.find((x) => x.key === g)?.amount || 0; add({ diesel: 'fuel', hire: 'rig', wages: 'users', emi: 'landmark', service: 'wrench', papers: 'file-text', moved: 'package' }[g] || 'receipt', [...now.groups, ...was.groups].find((x) => x.key === g).label, v(now), v(was), sign); } };
-    if (topic === 'profit') { add('receipt', nameOf(c, 'billed'), now.billed, was.billed, 1, `${work(was)} → ${work(now)}`); add('file-text', 'GST', now.gst, was.gst, -1); groups(-1); add('store', c.say('Refunds', 'Refund', 'ரீஃபண்ட்'), now.refunds, was.refunds, 1); }
+    const groups = (sign, of = 'groups') => { for (const g of [...new Set([...now[of], ...was[of]].map((x) => x.key))]) { const v = (l) => l[of].find((x) => x.key === g)?.amount || 0; const it = [...now[of], ...was[of]].find((x) => x.key === g); add({ diesel: 'fuel', hire: 'rig', wages: 'users', emi: 'landmark', service: 'wrench', papers: 'file-text', moved: 'package' }[g] || (of === 'costs' && it.ic) || 'receipt', it.label, v(now), v(was), sign); } };
+    if (topic === 'profit') { add('receipt', nameOf(c, 'billed'), now.billed, was.billed, 1, `${work(was)} → ${work(now)}`); add('file-text', 'GST', now.gst, was.gst, -1); groups(-1, 'costs'); }
     else if (topic === 'spent') groups(1);
     else if (topic === 'work' || topic === 'got' || topic === 'dieselused') {
         for (const r of visibleRigs().filter((r) => !c.rig || r.id === c.rig.id)) { const [a, b] = [factsOf(c, f.a, r.id), factsOf(c, f.b, r.id)]; const u = topic === 'work' ? (n) => `${nf(n)} ft` : topic === 'got' ? inr : (n) => `${nf(n)} L`; if (Math.round(a[k]) !== Math.round(b[k])) parts.push({ art: 'rig', t: r.name || c.say('Work', 'Velai', 'வேலை'), by: Math.round(a[k] - b[k]), s: `${u(b[k])} → ${u(a[k])}` }); }
@@ -140,7 +144,7 @@ function whyRigs(c) {
     const ok = allowed(c, topic); if (ok !== true) return ok;
     const p = past(c) || thisMonth(c); const [r, q] = /\bvida\b|விட/i.test(c.q || '') ? [...c.u.rigs].reverse() : c.u.rigs; /* "rig 1 vida rig 2 kammi" is about rig 2 */ const [a, b] = [r, q].map((x) => factsOf(c, p, x.id)); const k = MAIN[topic]; const d = Math.round(a[k] - b[k]); const w = c.when(p);
     const each = (f) => (f.bores ? Math.round(f.feet / f.bores) : 0);
-    const keys = [...new Set([k, 'bores', 'each', ...seen(['feet', 'billed', 'spent', 'litres'])])]; const val = (f, x) => (x === 'each' ? each(f) : f[x]); const text = (f, x) => (x === 'each' ? `${nf(each(f))} ft` : show(x, f[x]));
+    const keys = [...new Set([k, 'bores', 'each', ...seen(['feet', 'billed', topic === 'profit' ? 'cost' : 'spent', 'litres'])])]; const val = (f, x) => (x === 'each' ? each(f) : f[x]); const text = (f, x) => (x === 'each' ? `${nf(each(f))} ft` : show(x, f[x]));
     // The reason: fewer bores, or shorter bores? The one that is further apart says it.
     const part = (x, y) => (Math.max(x, y) ? Math.min(x, y) / Math.max(x, y) : 1); const byBores = part(a.bores, b.bores) <= part(each(a), each(b));
     const same = Math.sign(d) === Math.sign(byBores ? a.bores - b.bores : each(a) - each(b));
@@ -167,7 +171,7 @@ function average(c) {
     const k = { profit: 'profit', spent: 'spent', got: 'got', dieselused: 'litres', work: 'feet' }[topic] || 'billed';
     const each = (x, by) => (x === 'litres' ? (by === 'bore' ? `${nf(f.litres / f.bores)} L` : `${(f.litres / (f.own || f.feet)).toFixed(2)} L`) : x === 'feet' ? `${nf(f.feet / f.bores)} ft` : by === 'bore' ? inr(f[x] / f.bores) : `₹${r1(f[x] / f.feet)}`);
     const by = perBore || k === 'feet' ? 'bore' : 'foot';
-    const keys = seen([...new Set([k, 'billed', 'spent', 'profit', 'litres'])]).filter((x) => x === k || f[x]);
+    const keys = seen([...new Set([k, 'billed', ...(topic === 'spent' || !mayProfit() ? ['spent'] : ['cost', 'profit']), 'litres'])]).filter((x) => x === k || f[x]);
     return {
         head: by === 'bore' ? c.say(en`${nameOf(c, k)} for a bore: ${each(k, 'bore')}`, `Oru borekku ${nameOf(c, k).toLowerCase()}: ${each(k, 'bore')}`, `ஒரு போருக்கு ${nameOf(c, k)}: ${each(k, 'bore')}`) : c.say(en`${k === 'billed' ? 'Billed' : nameOf(c, k)} for a foot: ${each(k, 'foot')}`, `Oru adikku ${k === 'billed' ? 'bill' : nameOf(c, k).toLowerCase()}: ${each(k, 'foot')}`, `ஒரு அடிக்கு ${k === 'billed' ? 'பில்' : nameOf(c, k)}: ${each(k, 'foot')}`),
         s: join(c.rig?.name, `${cap(c.when(p))}: ${bores(c, f.bores)}, ${nf(f.feet)} ft`),
@@ -234,14 +238,25 @@ function todo(c) {
 
 // ------------------------------------------------------------------ the most, the least, by place
 const byLimit = (c) => (b) => { const l = c.u.limit || {}; const ft = Number(b.snapshot?.totalDepth) / boreCount(b.snapshot); const amt = totalOf(b); return (!l.minFeet || ft > l.minFeet) && (!l.maxFeet || ft < l.maxFeet) && (!l.minAmt || amt > l.minAmt) && (!l.maxAmt || amt < l.maxAmt); };
+/** The bores that earned the most (or the least), by Profit & Loss. */
+function topprofit(c) {
+    if (!mayProfit()) return ownerOnly(c);
+    const p = past(c); const w = c.when(p || allTime(c.today)); const few = c.u.ideas?.has('least') && !c.u.ideas?.has('best');
+    const book = bookOf(c.app); const list = finals(c.mine, p).filter(byLimit(c)).map((b) => book.lines.get(b.id)).filter(Boolean).sort((a, b) => (few ? a.profit - b.profit : b.profit - a.profit));
+    if (!list.length) return { head: c.say(en`No bore ${w}.`, `${cap(w)} bore illa.`, `${w} போர் இல்ல.`), mood: 'calm' };
+    const who = join(list[0].bill.custName || 'Direct bill', list[0].bill.custLocation); const v = show('profit', list[0].profit);
+    return { head: few ? c.say(en`The bore that gave the least ${w}: about ${v}, ${who}`, `${cap(w)} kammi laabam: sumaar ${v}, ${who}`, `${w} கம்மி லாபம்: சுமார் ${v}, ${who}`) : c.say(en`The bore that gave the most ${w}: about ${v}, ${who}`, `${cap(w)} adhiga laabam: sumaar ${v}, ${who}`, `${w} அதிக லாபம்: சுமார் ${v}, ${who}`), s: c.rig?.name,
+        rows: list.slice(0, TOP).map((l) => ({ ...billRow(c, l.bill, show('profit', l.profit)), tone: l.profit < 0 ? 'bad' : '', ...(isOwnerOrLocal() ? { go: () => openBore(c.app, l.id) } : {}) })), mood: list[0].profit < 0 ? 'worry' : 'happy' };
+}
 function topbore(c) {
+    if (c.u.ideas?.has('profit')) return topprofit(c);
     if (!canSeeBills()) return notGiven(c);
     const p = past(c); const deep = c.u.ideas?.has('deepest') || c.u.ideas?.has('depth') || c.u.ideas?.has('feet'); const w = c.when(p || allTime(c.today));
     const ft = (b) => (Number(b.snapshot?.totalDepth) || 0) / boreCount(b.snapshot);
     const list = finals(c.mine, p).filter(byLimit(c)).sort((a, b) => (deep ? ft(b) - ft(a) : totalOf(b) - totalOf(a)));
     if (!list.length) return { head: c.say(en`No bore ${w}.`, `${cap(w)} bore illa.`, `${w} போர் இல்ல.`), mood: 'calm' };
     const b = list[0]; const who = join(b.custName || 'Direct bill', b.custLocation);
-    return { head: deep ? c.say(en`The deepest bore ${w}: ${nf(ft(b))} ft, ${who}`, `${cap(w)} rombha aazham: ${nf(ft(b))} adi, ${who}`, `${w} ரொம்ப ஆழம்: ${nf(ft(b))} அடி, ${who}`) : c.say(en`The biggest bill ${w}: ${inr(totalOf(b))}, ${who}`, `${cap(w)} periya bill: ${inr(totalOf(b))}, ${who}`, `${w} பெரிய பில்: ${inr(totalOf(b))}, ${who}`), s: c.rig?.name, rows: list.slice(0, TOP).map((x) => billRow(c, x, deep ? `${nf(ft(x))} ft` : inr(totalOf(x)))), note: c.u.ideas?.has('profit') ? c.say('Profit is not counted for a single bore yet. This is by the amount of the bill.', 'Oru borekku thaniya laabam kanakku innum illa. Idhu bill thogai padi.', 'ஒரு போருக்கு தனியா லாபம் கணக்கு இன்னும் இல்ல. இது பில் தொகை படி.') : '', mood: 'happy' };
+    return { head: deep ? c.say(en`The deepest bore ${w}: ${nf(ft(b))} ft, ${who}`, `${cap(w)} rombha aazham: ${nf(ft(b))} adi, ${who}`, `${w} ரொம்ப ஆழம்: ${nf(ft(b))} அடி, ${who}`) : c.say(en`The biggest bill ${w}: ${inr(totalOf(b))}, ${who}`, `${cap(w)} periya bill: ${inr(totalOf(b))}, ${who}`, `${w} பெரிய பில்: ${inr(totalOf(b))}, ${who}`), s: c.rig?.name, rows: list.slice(0, TOP).map((x) => billRow(c, x, deep ? `${nf(ft(x))} ft` : inr(totalOf(x)))), mood: 'happy' };
 }
 const placeKey = (b) => sound(String(b.custLocation || '').replace(/\s+/g, ''));
 function grouped(list, keyOf) { const by = new Map(); for (const b of list) { const k = keyOf(b); if (k) by.set(k, [...(by.get(k) || []), b]); } return [...by.values()]; }

@@ -28,6 +28,7 @@ import { businessPages } from './businessPage.js';
 import { createChittuUi } from './chittuPage.js';
 import chittuPic from './pics/chittu.webp';
 import { initTypeLimit } from '../ui/typeLimit.js';
+import { loadPhotos, withPhoto } from './photos.js';
 import '../styles/bill-paper-v4.css';
 import '../styles/bill-paper-c.css';
 import '../styles/bill-looks.css';
@@ -164,6 +165,7 @@ async function start() {
             h('p', { text: `${account.email} can use DrillRig, but not this page.` })
         ]));
     }
+    loadPhotos(rpc); // by itself, the lists do not wait for it
     renderShell();
 }
 
@@ -335,11 +337,11 @@ function statTile(label, value, note, icon, tone, onOpen) {
         h('div', { class: 'tile-top' }, [h('span', { text: label }), icon ? slot3d('tile-ic', icon, 26) : null]),
         h('strong', { text: value }), note ? h('small', { text: note }) : null]);
 }
-function avatar(name) {
+function avatar(name, id) {
     const t = String(name || '?').trim();
     let hue = 0;
     for (const ch of t) hue = (hue * 31 + ch.codePointAt(0)) % 360;
-    return h('span', { class: 'av', 'aria-hidden': 'true', style: `--h:${hue}`, text: (t.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase() });
+    return withPhoto(h('span', { class: 'av', 'aria-hidden': 'true', style: `--h:${hue}`, text: (t.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase() }), id);
 }
 
 /* ---------- compact rows + a details sheet: every list shows one short row; tap it to see everything ---------- */
@@ -355,13 +357,13 @@ function sheetBack() {
     return true;
 }
 sheetDlg.addEventListener('close', () => { sheetStack.length = 0; });
-function openSheet({ title, sub, chips = [], mono, back = false, body: kids = [] }) {
+function openSheet({ title, sub, chips = [], mono, who, back = false, body: kids = [] }) {
     if (back && sheetDlg.open) sheetStack.push({ nodes: [...sheetDlg.childNodes], top: sheetDlg.querySelector('.sh-body').scrollTop });
     else sheetStack.length = 0;
     const bodyEl = h('div', { class: 'sh-body' }, kids.filter(Boolean));
     sheetDlg.replaceChildren(
         h('div', { class: 'sh-head' }, [
-            sheetStack.length ? h('button', { type: 'button', class: 'sh-close', 'aria-label': 'Back', text: '←', onclick: sheetBack }) : mono ? slot3d('av mono', mono, 28) : avatar(title),
+            sheetStack.length ? h('button', { type: 'button', class: 'sh-close', 'aria-label': 'Back', text: '←', onclick: sheetBack }) : mono ? slot3d('av mono', mono, 28) : avatar(title, who),
             h('div', { class: 'sh-title' }, [h('h3', { text: title }), sub ? h('span', { class: 'sub', text: sub }) : null,
                 chips.filter(Boolean).length ? h('div', { class: 'sh-chips' }, chips.filter(Boolean)) : null]),
             h('button', { type: 'button', class: 'sh-close', 'aria-label': 'Close', text: '✕', onclick: () => sheetDlg.close() })]),
@@ -379,10 +381,11 @@ function kv(pairs) {
 const sheetSection = (title, kids, note) => h('section', { class: 'sh-sec' }, [h('h4', { text: title }), ...[].concat(kids).filter(Boolean), note ? h('p', { class: 'note', text: note }) : null]);
 const copyBtn = (text, label = 'Copy') => h('button', { type: 'button', class: 'btn sm', text: label, onclick: () => navigator.clipboard?.writeText(text).then(() => toast('Copied')).catch(() => toast('Could not copy')) });
 const iso = (t) => new Date(t).toISOString();
-/** One compact row: avatar, name, one or two grey lines, and a short right side. The whole row opens the details. */
-function rowItem({ name, title, tag, sub, meta, side = [], onOpen, mono }) {
-    return h('div', { class: 'rw', role: 'button', tabindex: 0, onclick: onOpen, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } } }, [
-        mono ? slot3d('av mono', mono, 28) : avatar(name || title),
+/** One compact row: avatar, name, one or two grey lines, and a short right side. The whole row opens the details.
+ *  who = id of the person or business (or null): the row gets its number in the list and the Google photo. */
+function rowItem({ name, title, tag, sub, meta, side = [], onOpen, mono, who }) {
+    return h('div', { class: who === undefined ? 'rw' : 'rw is-no', role: 'button', tabindex: 0, onclick: onOpen, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } } }, [
+        mono ? slot3d('av mono', mono, 28) : avatar(name || title, who),
         h('div', { class: 'rw-main' }, [h('div', { class: 'rw-t' }, [h('strong', { text: title }), tag]), sub ? h('small', { text: sub }) : null, meta?.nodeType ? meta : meta ? h('small', { class: 'rw-meta', text: meta }) : null]),
         h('div', { class: 'rw-side' }, [].concat(side).filter(Boolean)),
         h('span', { class: 'rw-chev', 'aria-hidden': 'true', text: '›' })
@@ -575,7 +578,7 @@ function newBusinessesCard() {
     const box = h('div', { class: 'scroll' }, h('div', { class: 'muted', text: 'Loading…' }));
     cachedRpc('drillrig_admin_new_businesses', { p_days: 30 }).then((rows) => {
         if (!rows?.length) { box.replaceChildren(h('div', { class: 'empty', text: 'Nobody new in the last 30 days' })); return; }
-        box.replaceChildren(rowsOf(rows.map((c) => rowItem({ name: c.name, title: c.name, sub: c.owner_email || 'no owner', meta: `${num(c.bills)} bill${Number(c.bills) === 1 ? '' : 's'}`,
+        box.replaceChildren(rowsOf(rows.map((c) => rowItem({ who: c.id, name: c.name, title: c.name, sub: c.owner_email || 'no owner', meta: `${num(c.bills)} bill${Number(c.bills) === 1 ? '' : 's'}`,
             side: [timeTag(c.created_at, 'joined')], onOpen: () => openBusiness(c.id) }))));
     }).catch((e) => box.replaceChildren(missing0008(e) ? need0008() : h('div', { class: 'empty', text: e.message })));
     return h('div', { class: 'card' }, [h('h2', { text: 'New businesses (last 30 days)' }), box]);
@@ -775,7 +778,7 @@ async function businesses() {
         summary: (rows, all) => `${num(rows.length)} of ${num(all.length)} businesses · ${num(rows.reduce((s, c) => s + Number(c.bills || 0), 0))} bills${rows.some((c) => c.billed != null) ? ` · ${inrS(rows.reduce((s, c) => s + Number(c.billed || 0), 0))} billed` : ''} · ${num(rows.reduce((s, c) => s + Number(c.customers || 0), 0))} customers`,
         item: (c) => {
             const rigs = (c.rigs || []).filter((x) => x !== 'archived').length;
-            return rowItem({ name: c.name, title: c.name, sub: `${rigs} rig${rigs === 1 ? '' : 's'} · ${num(c.bills)} bill${Number(c.bills) === 1 ? '' : 's'} · ${num(c.customers)} customer${Number(c.customers) === 1 ? '' : 's'}`,
+            return rowItem({ who: c.id, name: c.name, title: c.name, sub: `${rigs} rig${rigs === 1 ? '' : 's'} · ${num(c.bills)} bill${Number(c.bills) === 1 ? '' : 's'} · ${num(c.customers)} customer${Number(c.customers) === 1 ? '' : 's'}`,
                 // Owner, 8 Dec 2026: billed amount (₹ L / Cr) here, not days left (days left stays on the business page and filters).
                 side: [c.suspended_at ? chip('paused', 'Paused') : billedTag(c.billed), timeTag(c.last_change, c.last_change ? 'active' : '')],
                 onOpen: () => openBusiness(c.id) });
@@ -825,7 +828,7 @@ function phoneLinks(phone) {
 /** A user as one row (lists and overview); tap for the full details. */
 function userItem(u, t = u.last_sign_in, label = '', onSms = null) {
     const biz = u.businesses || [];
-    return rowItem({ name: u.name || u.email, title: u.name || u.email || '—', tag: age(u.created_at) < 7 * DAY_MS ? h('span', { class: 'chip soon', text: 'New' }) : null,
+    return rowItem({ who: u.user_id || null, name: u.name || u.email, title: u.name || u.email || '—', tag: age(u.created_at) < 7 * DAY_MS ? h('span', { class: 'chip soon', text: 'New' }) : null,
         sub: [u.phone || 'No mobile', biz.length ? biz.map((b) => `${b.name}${b.role === 'owner' ? '' : ` (${b.role})`}`).join(', ') : 'No business yet'].join(' · '),
         side: [
             u.devices !== undefined && u.phone && !ownerBills(u) && ownBiz(u).length ? smsButton(u, onSms) : null,
@@ -837,7 +840,7 @@ function userSheet(u) {
     const wa = waLink(u.phone);
     const kinds = [...new Set(roles(u))];
     openSheet({
-        title: u.name || u.email || 'User', sub: u.name ? u.email : null,
+        who: u.user_id, title: u.name || u.email || 'User', sub: u.name ? u.email : null,
         chips: [age(u.created_at) < 7 * DAY_MS ? h('span', { class: 'chip paid', text: 'New' }) : null, ...kinds.map((r) => h('span', { class: `chip ${r === 'owner' ? 'free' : 'archived'}`, text: r }))],
         body: [
             h('div', { class: 'act-row sh-acts' }, [
@@ -1128,7 +1131,7 @@ function bizList(reload) {
             ['created', 'Newest', byTime((b) => b.created_at)]
         ],
         summary: (rows, all) => `${num(rows.length)} of ${num(all.length)} businesses · ${num(all.filter((b) => b.status === 'expired').length)} expired · ${num(all.filter((b) => b.status === 'soon7' || b.status === 'soon30').length)} ending in 30 days`,
-        item: (b) => rowItem({ name: b.company, title: b.company, sub: [b.owner_name || b.owner_email, b.owner_phone].filter(Boolean).join(' · ') || 'no owner',
+        item: (b) => rowItem({ who: b.id, name: b.company, title: b.company, sub: [b.owner_name || b.owner_email, b.owner_phone].filter(Boolean).join(' · ') || 'no owner',
             meta: `${b.rigs.length} rig${b.rigs.length === 1 ? '' : 's'} · valid till ${day(iso(b.until))}${b.rigs.length > 1 && b.next < b.until ? ` · first rig ends ${day(iso(b.next))}` : ''}`,
             side: [b.paused ? chip('paused', 'Paused') : subChip(b), validBadge(b.until, true)], onOpen: () => subSheet(b, reload) }),
         csv: { name: 'subscriptions', head: ['Business', 'Owner', 'Email', 'Mobile', 'Rigs', 'Status', 'Valid till', 'Days left', 'First rig ends', 'Paid', 'Paused'],
@@ -1162,7 +1165,7 @@ function rigList(reload) {
             const soon = live.filter((g) => { const d = daysLeft(validOf(g)); return d >= 0 && d <= 30; }).length;
             return `${num(rows.length)} shown · ${num(soon)} ending in 30 days · ${num(live.filter((g) => g.state === 'ended').length)} ended · ${num(live.filter((g) => g.state === 'paid').length)} paid`;
         },
-        item: (g) => rowItem({ name: g.company, title: g.company, sub: `${g.name} · ${g.bill_prefix} · ${g.owner_name || g.owner_email || 'no owner'}`,
+        item: (g) => rowItem({ who: g.company_id, name: g.company, title: g.company, sub: `${g.name} · ${g.bill_prefix} · ${g.owner_name || g.owner_email || 'no owner'}`,
             meta: g.archived_at ? `archived ${day(g.archived_at)}` : `free until ${day(g.trial_ends_at)}${g.paid_until ? ` · paid until ${day(g.paid_until)}` : ''}`,
             side: [chip(g.state), g.archived_at ? null : validBadge(validOf(g), true)], onOpen: () => rigSheet(g, reload) }),
         csv: { name: 'validity', head: ['Business', 'Rig', 'Prefix', 'Owner', 'Email', 'Mobile', 'State', 'Free until', 'Paid until', 'Valid till', 'Days left'],
@@ -1254,7 +1257,7 @@ async function agents() {
         key: 'agents',
         filters: [['all', 'All', () => true], ['booked', 'Booked bores', (x) => Number(x.bores) > 0], ['none', 'No bores yet', (x) => !Number(x.bores)]],
         sorts: [['billed', 'Most billed ₹', byNum((x) => x.billed)], ['bores', 'Most bores', byNum((x) => x.bores)], ['name', 'Name A–Z', byText((x) => x.name)], ['biz', 'Business A–Z', byText((x) => x.company_name)]],
-        item: (x) => rowItem({ name: x.name, title: x.name || 'Agent', sub: x.company_name,
+        item: (x) => rowItem({ who: null, name: x.name, title: x.name || 'Agent', sub: x.company_name,
             meta: [x.phone, x.place, `${num(x.bores)} bore${Number(x.bores) === 1 ? '' : 's'}`, Number(x.commission) ? `commission ${inrS(x.commission)}` : ''].filter(Boolean).join(' · '),
             side: [billedTag(x.billed)], onOpen: () => agentSheet(x) }),
         csv: { name: 'agents', head: ['Agent', 'Business', 'Mobile', 'Place', 'Rule', 'Bores', 'Billed ₹', 'Commission ₹', 'Given ₹', 'Due ₹', 'Last bill'],
@@ -1330,7 +1333,7 @@ async function fleet() {
         item: (x) => {
             const st = rigState(x);
             const due = x.vehicles.reduce((t, v) => t + papersDue(v).length, 0);
-            return rowItem({ name: x.company_name, title: `${x.rig_name} · ${x.company_name}`,
+            return rowItem({ who: x.company_id, name: x.company_name, title: `${x.rig_name} · ${x.company_name}`,
                 sub: x.vehicles.length ? x.vehicles.map((v) => v.number || v.name || typeLabel(v)).join(', ') : 'No vehicles yet',
                 meta: [st.text, due ? `${due} paper${due === 1 ? '' : 's'} due` : ''].filter(Boolean).join(' · '),
                 side: [h('span', { class: `chip ${x.vehicle_count ? 'free' : ''}`, text: plural(x.vehicle_count, 'vehicle') })], onOpen: () => rigSheet(x) });
@@ -1375,7 +1378,7 @@ async function testers() {
     const fresh = of('yes');
     const partners = of('yes', 'added', 'installed');
     const line = (x) => ({ yes: `Said yes ${when(x.answered_at)}`, added: `Added ${when(x.added_at)} · not opened yet`, installed: `Installed ${day(x.play_first)} · last opened ${when(x.play_last)}`, later: `Saw it ${when(x.shown_at)}`, no: `Said no ${when(x.answered_at)}` }[x.state] || '');
-    const sheetOf = (x) => openSheet({ title: x.name || x.login, sub: x.business, chips: [h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] })], body: [
+    const sheetOf = (x) => openSheet({ who: x.user_id, title: x.name || x.login, sub: x.business, chips: [h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] })], body: [
         h('div', { class: 'act-row sh-acts' }, [x.mail ? copyBtn(x.mail, 'Copy mail') : null,
             x.phone ? h('a', { class: 'btn sm', href: `tel:${x.phone}`, text: 'Call' }) : null,
             x.phone && partners.includes(x) ? h('a', { class: 'btn sm wa-btn', href: waLink(x.phone, testerText(x)), target: '_blank', rel: 'noopener', text: x.state === 'yes' ? 'WhatsApp' : 'WhatsApp the steps' }) : null]),
@@ -1390,7 +1393,7 @@ async function testers() {
     } });
     const LISTS = { yes: ['Interested', partners, 'Nobody yet. Each person who taps Interested shows up here with the mobile number.'], no: ['Not interested', of('no'), 'Nobody said no.'], later: ['No answer', of('later', 'none'), 'Everybody answered.'] };
     /** One row: mobile number first, with Call and WhatsApp on the row itself. */
-    const row = (x) => rowItem({ name: x.name || x.login, title: x.name || x.login, tag: partners.includes(x) ? h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] }) : null,
+    const row = (x) => rowItem({ who: x.user_id, name: x.name || x.login, title: x.name || x.login, tag: partners.includes(x) ? h('span', { class: `chip ${TESTER_STATE[x.state][1]}`, text: TESTER_STATE[x.state][0] }) : null,
         sub: [x.phone || 'No mobile', x.business].filter(Boolean).join(' · '), side: x.phone ? contactBtns(x.phone, testerText(x)) : [], onOpen: () => sheetOf(x) });
     // After Google approves production: one tap tells everyone (0041). Not before: until then only listed testers can install.
     const setLive = async (on) => { try { const r = await write('drillrig_admin_play_live', { p_on: on }); toast(on ? `On · ${num(r.told)} got a phone message` : 'Off'); go('testers'); } catch (e) { toast(e.message); } };

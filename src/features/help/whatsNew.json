@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.156.0",
+        "date": "2026-12-31",
+        "headline": "Profit & Loss, bore by bore",
+        "items": [
+            {
+                "icon": "trending-up",
+                "title": "What every bore earned",
+                "text": "Right after you save a bill: about how much you earned, and how. It learns from your own entries. Menu, Profit & Loss."
+            },
+            {
+                "icon": "wallet",
+                "title": "The month counts what the bores used",
+                "text": "Diesel, pipes and bits now count when a bore uses them, not on the day you pay. So the profit of a month can be different from before."
+            },
+            {
+                "icon": "calculator",
+                "title": "Price check",
+                "text": "Type the depth and your price before you say yes: would you earn or lose, and below which price you should not go."
+            }
+        ]
+    },
+    {
         "version": "2.155.0",
         "date": "2026-12-31",
         "headline": "A Menu in groups",

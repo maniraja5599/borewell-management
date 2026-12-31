@@ -40,6 +40,7 @@ const MOCK = {
     drillrig_admin_day_message: { on: true, phones: 2 }, drillrig_admin_day_test: { phones: 2 },
     drillrig_admin_usage_person: DAYS14.map((d, i) => ({ d, came: true, minutes: [0, 5, 10, 25, 60, 30, 12, 8, 44, 31, 9, 20, 15, 48][i], opens: 2, bills: 1 })),
     drillrig_admin_whoami: { admin: true },
+    drillrig_admin_photos: { u1: 'a/vel=s96-c', u2: 'a/gone=s96-c', c1: 'a/vel=s96-c' }, // u3: no photo
     drillrig_admin_users: [
         { user_id: 'u1', name: 'Vel Kumar', email: 'vel@example.com', phone: '9876500001', created_at: iso(-2), last_sign_in: iso(-1), devices: [], businesses: [{ name: 'Vel Borewells', role: 'owner', bills: 0 }] },
         { user_id: 'u2', name: 'Anand', email: 'anand@example.com', phone: '9876500002', created_at: iso(-30), last_sign_in: iso(-1), devices: [], businesses: [{ name: 'Anand Drilling', role: 'owner', bills: 12 }] },
@@ -131,11 +132,12 @@ const p = await browser.newPage();
 const errors = [];
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 const tickCalls = []; const priceCalls = [];
-const noticeCalls = [];
+const noticeCalls = []; const photoAsked = [];
 let slowRpc = ''; // this one answers a second late
 await p.setRequestInterception(true);
 p.on('request', (r) => {
     const u = r.url();
+    if (/lh3\.googleusercontent\.com/.test(u)) { photoAsked.push([u, r.headers().referer || '']); return /vel/.test(u) ? r.respond({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#7dd3fc"/><circle cx="4" cy="3.2" r="1.6" fill="#92400e"/><rect x="1.4" y="5.2" width="5.2" height="3" rx="1.4" fill="#15803d"/></svg>' }) : r.respond({ status: 404 }); }
     if (!/supabase\.co/.test(u)) return /accounts\.google\.com/.test(u) ? r.abort() : r.continue();
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
     if (r.method() === 'OPTIONS') return r.respond({ status: 204, headers: cors });
@@ -263,6 +265,15 @@ for (const tab of ['overview', 'menu', 'usage', 'businesses', 'steps', 'fleet', 
     check(`phone tab ${tab} fits the width`, sw <= 1, `${sw}px too wide`);
     await shot(`phone-tab-${tab}`);
 }
+// Google photo + number of the row (owner, 31 Dec 2026)
+await p.goto('about:blank'); await p.goto(`${BASE}/admin.html#tab=users`, { waitUntil: 'networkidle0' }); await wait(700);
+const people = () => app(() => [...document.querySelectorAll('.rw.is-no')].map((r) => { const a = r.querySelector('.av'), i = a.querySelector('img'); const c = getComputedStyle(a, '::after'); return { t: r.querySelector('strong').textContent, letter: a.textContent, photo: !!i && i.naturalWidth > 0, img: !!i, no: c.content !== 'none', low: Math.round(r.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom) }; }));
+let ph = await people(); const of1 = (n) => ph.find((x) => x.t === n) || {};
+check('users: the Google photo; a letter when Google has none or does not send it', of1('Vel Kumar').photo && !of1('Anand').img && of1('Anand').letter === 'A' && !of1('Staff').img, ph);
+check('users: every row has its number and it fits in the row', ph.length === 3 && ph.every((x) => x.no && x.low >= 6), ph);
+check('photos: asked from Google without telling the page, once for each', photoAsked.length > 0 && photoAsked.every((x) => x[1] === ''), photoAsked.slice(0, 4)); await shot('phone-users-photos');
+await app(() => document.querySelector('.rw.is-no').click()); await wait(400); check('the sheet of a person has the photo too, no number', await app(() => !!document.querySelector('dialog.sheet[open] .sh-head .av') && getComputedStyle(document.querySelector('dialog.sheet[open] .sh-head .av'), '::after').content === 'none'));
+await app(() => document.querySelector('dialog.sheet[open]')?.close()); await wait(200);
 // Agents tab: each business's agents with billed amount, opens a detail sheet.
 await p.goto('about:blank');
 await p.goto(`${BASE}/admin.html#tab=agents`, { waitUntil: 'networkidle0' }); await wait(600);

@@ -290,7 +290,7 @@ export function businessPages(ui) {
         }
 
         const s0 = d.members?.find((m) => m.role === 'owner');
-        dlg.replaceChildren(h('div', { class: 'dlg-head' }, [avatar(c.name), h('div', { class: 'sh-title' }, [h('h3', { text: c.name }), h('span', { class: 'sub', text: [s0?.name || s0?.email, d.last_change ? `active ${when(d.last_change)}` : ''].filter(Boolean).join(' · ') })]),
+        dlg.replaceChildren(h('div', { class: 'dlg-head' }, [avatar(c.name, id), h('div', { class: 'sh-title' }, [h('h3', { text: c.name }), h('span', { class: 'sub', text: [s0?.name || s0?.email, d.last_change ? `active ${when(d.last_change)}` : ''].filter(Boolean).join(' · ') })]),
             c.suspended_at ? chip('paused', 'Paused') : null, closeBtn()]), tabs, pane);
         show(at.view || 'overview', at);
         return now;

@@ -32,7 +32,7 @@ await step('choose agent in Company profile', async () => {
     await tap('I am an agent'); await widths('workas');
     await tap('Save');
     const m = await menu();
-    check('A2 agent Menu: Rigs I hire, no rig pages', m.includes('Rigs I hire') && !['Rigs & vehicles', 'Work log', 'Money', 'Agents', 'Staff'].some((x) => m.includes(x)), m);
+    check('A2 agent Menu: Rigs I hire, no rig pages', m.includes('Rigs I hire') && !['Rigs & vehicles', 'Work log', 'Profit & Loss', 'Agents', 'Staff'].some((x) => m.includes(x)), m);
     check('A3 saved in the company', await app(() => JSON.parse(localStorage.getItem('borebill_brand')).workAs === 'agent'));
     await shot('menu');
 });
@@ -148,7 +148,7 @@ await step('Home of an agent', async () => {
 await step('both: my rig or a hired one', async () => {
     await app(() => { window.boreBillApp.saveCompany({ workAs: 'both' }); window.dispatchEvent(new CustomEvent('drillrig:work-as')); });
     const m = await menu();
-    check('T1 everything and Rigs I hire', ['Rigs I hire', 'Money', 'Agents', 'Stock'].every((x) => m.includes(x)), m);
+    check('T1 everything and Rigs I hire', ['Rigs I hire', 'Profit & Loss', 'Agents', 'Stock'].every((x) => m.includes(x)), m);
     await typeBill('Mani', 'Erode', 400, 20);
     check('T2 starts on My rig, no cost', /My rig/.test(await txt('#rigCostCard')) && !/Pay the rig/.test(await txt('#rigCostCard')), await txt('#rigCostCard'));
     await tap('Hired rig', '#rigCostCard'); await tap('Sri Vinayaga Borewells');

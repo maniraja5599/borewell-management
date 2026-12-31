@@ -1,7 +1,7 @@
 // v2.85.0 (owner picks Q1 A+B, Q2-A, Q3-A, 16 Dec 2026) in a phone-sized browser:
 //   Menu → 👷 Staff tile → popup (at work today, wages to pay, Mark attendance, Attendance /
 //   Wages & advances / Workers rows; numbers redraw after marking), Menu → 💰 Expenses & cash tile,
-//   Coming soon has only Profit & Loss, buying a bit is one page,
+//   nothing is "Coming soon", buying a bit is one page,
 //   Work details "+ New bit" → purchase popup → the new bit is picked on the bore.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/staff.e2e.mjs                               (in another)
@@ -45,7 +45,7 @@ await step('S1 Menu: Staff and Expenses & cash tiles with live lines', async () 
     check('S1b Expenses tile', !!exp, t);
     check('S1c order: Staff, Expenses & cash, then Stock', t.findIndex((x) => /^Staff/.test(x)) < t.findIndex((x) => /^Expenses/.test(x)) && t.findIndex((x) => /^Expenses/.test(x)) < t.findIndex((x) => /^Stock/.test(x)), t);
     const soon = await app(() => [...document.querySelectorAll('#comingSoonCard .cs-name')].map((x) => x.textContent));
-    check('S1d Coming soon: only Profit & Loss', soon.join('|') === 'Profit & Loss', soon);
+    check('S1d no "Coming soon" any more: Profit & Loss is live', !soon.length, soon);
     await p.screenshot({ path: `${OUT}/s1-menu.png` });
 });
 await step('S2 Staff popup: today 1/3, ₹900 to pay, Add staff + Mark today, every person with today and money', async () => {

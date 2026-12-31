@@ -188,6 +188,27 @@ export const HELP_TOPICS = [
         go: 'page:Stock', words: 'adjust adjustment wrong leak correct diesel fuel tank litre litres bunk discount vehicle lorry compressor low alert hour meter per hour per bore'
     },
     {
+        id: 'profit', group: 'money', icon: 'trending-up', title: 'Profit & Loss: what every bore earned',
+        short: 'About how much you earn, and where it goes. Only the owner sees it.',
+        steps: [
+            'Menu → Profit & Loss. Month shows the profit and how it adds up.',
+            'Bores: every bore with its own profit. Tap one to see diesel, pipes, bit, staff and food.',
+            'A cost is not right? Tap its pencil, type yours, Save. DrillRig remembers it.',
+            'Price check: type depth, casing and your price a foot, before you say yes to a customer.',
+            'What DrillRig has learned: answer its question when one is waiting.'
+        ],
+        more: [
+            'You set nothing. It learns from your own diesel, attendance, food, bit and pipe entries, and new ones count more.',
+            'Diesel, pipes and bits count when a bore uses them, not on the day you pay. What you paid is under Money that moved.',
+            'EMI, papers, service and office belong to the month, not to one bore.',
+            'Compressor hours in Work details make it closer, and show what every hour gave.',
+            'It says "about": a guide for you, not an account. The bill never changes.'
+        ],
+        example: 'Bill ₹85,900 − diesel ₹43,100 − pipes ₹11,200 − bit and hammer ₹5,200 − agent ₹2,500 − staff ₹2,000 − food ₹800 = about ₹21,000. In 6.4 hours: about ₹3,300 an hour.',
+        ui: ['Profit & Loss', 'Price check', 'What DrillRig has learned', 'How it adds up', 'Do not go below', 'Money that moved', 'Looks right'],
+        go: 'page:Profit & Loss', words: 'profit loss p&l pnl net labam laabam nastam nashtam earn earned margin cost of a bore per hour rpm compressor price quote rate to ask minimum money rig wise'
+    },
+    {
         id: 'staff-wages', group: 'money', icon: 'hard-hat', title: 'Staff: attendance and wages',
         short: 'Each person with their advance left or wages to pay, like a passbook.',
         steps: [
@@ -498,7 +519,7 @@ export const HELP_TOPICS = [
         ],
         example: 'December: Got ₹6,20,000 − Spent ₹4,10,000 = Balance ₹2,10,000 · Last month ₹1,80,000 ▲ ₹30K. Hammer: 3,800 ft left.',
         ui: ['Home', 'Cash in hand now', 'Next bores', 'Give to owner', 'Received', 'To collect', 'To pay', 'Billed', 'Got', 'Spent', 'Balance', 'Last month', 'Stock and tools'],
-        go: 'home', words: 'home dashboard cash manager salary emi shops profit loss labam nastam pending due to collect month analytics report summary diesel per ft spent expenses'
+        go: 'home', words: 'home dashboard cash manager salary emi shops pending due to collect month analytics report summary diesel per ft spent expenses'
     },
     {
         id: 'due', group: 'money', icon: 'wallet', title: 'Who still owes money',

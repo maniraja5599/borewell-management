@@ -13,7 +13,7 @@ describe('help while typing', () => {
         ['rate change panna mudiyala', 'rates'], ['new phone la bill ellam kanom', 'backup'], ['How do I add my manager to the app?', 'team'], ['GST bill epdi podanum', 'gst-bill'],
         ['payment epdi podanum', 'payment'], ['kaasu', 'payment'], ['bill design change pannanum', 'billlook'], ['bill colour maathanum', 'billlook'], ['app colour change', 'theme'], ['sambalam epdi podurathu', 'staff-wages'], ['diesel stock kammi aagala', 'diesel-tank'], ['signal illama bill poda mudiyuma', 'offline'],
         ['rendu bore ore bill la epdi podurathu', 'many-bores'], ['Re-bore bill?', 'rebore'], ['old bore deepen 200 feet', 'rebore'], ['bill number change pannanum', 'company'], ['en number maathanum', 'my-number'],
-        ['notification varala', 'reminders'], ['qr code bill la varala', 'upiqr'], ['profit thappa iruku', 'home'], ['excel la report venum', 'reports'], ['bill delete aagala', 'edit-bill'],
+        ['notification varala', 'reminders'], ['qr code bill la varala', 'upiqr'], ['profit thappa iruku', 'profit'], ['excel la report venum', 'reports'], ['bill delete aagala', 'edit-bill'],
         ['பில் வாட்ஸ்அப் அனுப்ப முடியவில்லை', 'whatsapp'], ['ரேட் மாற்ற வேண்டும்', 'rates'], ['வரி பில்', 'gst-bill'],
         ['staff app epdi kudukurathu', 'staff-app'], ['aadhar number enga iruku', 'aadhaar'], ['search button enga iruku', 'find'],
         ['booking epdi podurathu', 'bookings'], ['tamil date calendar la varala', 'bookings'], ['how do I tell the price on the phone', 'quotation']

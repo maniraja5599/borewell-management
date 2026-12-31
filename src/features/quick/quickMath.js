@@ -7,7 +7,8 @@ export const JOIN_AT = 4; // opened this often lately = comes into the bar by it
 export const MAX = 8;
 
 // "Tools" became Bits and Hammers (owner, 25 Dec 2026): what a person chose or used counts for both.
-const apart = (n) => (n === 'Tools' ? ['Bits', 'Hammers'] : [n]);
+// "Money" became Profit & Loss (31 Dec 2026).
+const apart = (n) => (n === 'Tools' ? ['Bits', 'Hammers'] : n === 'Money' ? ['Profit & Loss'] : [n]);
 const names = (x) => (Array.isArray(x) ? [...new Set(x.filter((n) => typeof n === 'string').flatMap(apart))] : []);
 const month = (now) => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const before = (m) => { const [y, n] = m.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}`; };

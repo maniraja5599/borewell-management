@@ -36,7 +36,7 @@ const PERM_INFO = [
     ['expenses', 'Expenses & cash', 'Expenses, diesel, cash; tick hand-overs received'],
     ['agents', 'Agents & commission', 'Agents list, commission, money given to agents'],
     ['team', 'Add managers', 'Invite managers and change their rigs'],
-    ['pnl', 'Profit & loss', 'Coming soon']
+    ['pnl', 'Profit & loss', 'Only in Ask DrillRig: the profit of a month']
 ];
 const DEFAULT_OFFICE_PERMS = { reports: true, workers: true, stock: true };
 /** "+91 98427 12345" with spaces that never break: the number stays on one line. */

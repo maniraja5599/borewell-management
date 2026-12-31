@@ -2,7 +2,7 @@
 // menuTiles.js makes the pages; a page a person may not open is simply not there, and a group without pages is not shown.
 export const GROUPS = [
     ['Daily work', ['Bookings', 'Customers', 'Staff', 'Work log', 'My work']],
-    ['Money', ['Money', 'Expenses', 'Agents', 'Dealers', 'Reports']],
+    ['Money', ['Profit & Loss', 'Expenses', 'Agents', 'Dealers', 'Reports']],
     ['Rigs and stock', ['Rigs & vehicles', 'Rigs I hire', 'Stock']],
     ['Bill settings', ['Rates & slabs', 'Bill look', 'WhatsApp bill', 'Recycle bin']],
     ['My business', ['Company profile', 'Team', 'Phone alerts', 'Backup', 'Colour theme']],

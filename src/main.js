@@ -24,6 +24,7 @@ import './styles/bill-view.css'; // preview 1-B, saved bill 2-A, work details 3-
 import './styles/agents.css'; // agents / brokers: booking card on New Bill, agents list & account (4 Dec 2026)
 import './styles/help-guide.css'; // Help guide + What's new (4 Dec 2026)
 import './styles/onboarding-demo.css'; // first-time sample bill + welcome screens (4 Dec 2026)
+import './styles/pnl.css'; // Profit & Loss (31 Dec 2026)
 import './styles/sheets-phone.css'; // every popup = bottom sheet on phones, max 88% tall (5 Dec 2026)
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import './styles/newbill-customer.css'; // New Bill step 1: booking first, compact customers, search mode, Add Customer suggestions (7 Dec 2026)
@@ -286,7 +287,7 @@ async function boot() {
         window.boreBillApp.openPlan = () => openPlan(window.boreBillApp, readVehicles);
         window.boreBillApp.openAddRig = (opts) => openAddRig(window.boreBillApp, opts);
         step('initReferralAutoApply', () => { initReferralAutoApply(window.boreBillApp); }); // owner of a new business that came through ?ref=: save the code once
-        step('initMoneyLine', () => { initMoneyLine(window.boreBillApp); }); // 1f: owner's Money view + one line on Bills (sets app.openMoney)
+        step('initMoneyLine', () => { initMoneyLine(window.boreBillApp); }); // Profit & Loss: Menu tile, Bills line, after a bill (sets app.openMoney)
         await breathe();
         step('initStockCard', () => { if (FEATURES.pipeStock) initStockCard(window.boreBillApp); }); // 3 Stock: Menu → Stock + Bills card when pipe is low (sets app.openStock)
         step('initPayReminder', () => { initPayReminder(window.boreBillApp); }); // 2 Charging: owner pays rigs by UPI (sets app.openPay); Bills card 15 days before the end
