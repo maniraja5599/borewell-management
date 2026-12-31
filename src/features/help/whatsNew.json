@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.154.0",
+        "date": "2026-12-31",
+        "headline": "DrillRig on your home screen",
+        "items": [
+            {
+                "icon": "download",
+                "title": "Put it on your phone",
+                "text": "Android: one tap on Install, no file to download. iPhone: three steps in Safari, each with a picture. Then DrillRig opens like any other app."
+            },
+            {
+                "icon": "sparkles",
+                "title": "A new front page",
+                "text": "drillrig.in now shows a real bill and every part of the app at one look. Send the link to a friend who has a rig."
+            }
+        ]
+    },
+    {
         "version": "2.153.0",
         "date": "2026-12-31",
         "headline": "Chittu has its own voice",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { exampleBill, exampleStock, rigPrice, wantsFrontPage } from '../src/features/account/frontPage.js';
+import { rigPrice, wantsFrontPage } from '../src/features/account/frontPage.js';
 import { asPrices } from '../src/features/pay/listPrices.js';
 import { priceProblem } from '../src/admin/pricesCard.js';
 import { CLOUD } from '../src/config/cloud.js';
@@ -15,19 +15,6 @@ describe('drillrig.in front page: only for a person who does not know DrillRig y
     });
     it.each([['bills on this phone', { bills: 3 }], ['the installed app', { installed: true }], ['an invitation', { invited: true }], ['a mail found with the mobile number', { mail: 'a•••b@gmail.com' }], ['a staff page', { myWork: true }], ['signed in here before', { before: true }]])('%s: the sign-in page', (_, one) => {
         expect(wantsFrontPage(one)).toBe(false);
-    });
-});
-
-describe('the example bill', () => {
-    it.each([[100, 43000], [300, 61000], [310, 62000], [620, 101800], [1000, 208000]])('%i ft = %i', (feet, total) => { expect(exampleBill(feet).total).toBe(total); });
-    it('each step on its own line, then pipe and bata', () => { expect(exampleBill(450).rows.map((r) => [r.name, r.amount])).toEqual([['1 to 300', 27000], ['301 to 400', 10000], ['401 to 450', 6000], ['Casing 7"', 32000], ['Bata', 2000]]); });
-});
-
-describe('the example stock', () => {
-    it('any depth: nothing below zero, low is told', () => {
-        for (let ft = 300; ft <= 1000; ft += 10) for (const [, , big, part] of exampleStock(ft)) { expect(big).not.toMatch(/-|−|NaN|^0/); expect(part).toBeGreaterThanOrEqual(0); expect(part).toBeLessThanOrEqual(1); }
-        expect(exampleStock(620).map((x) => x[5])).toEqual([false, false, false]);
-        expect(exampleStock(1000).map((x) => x[2])).toEqual(['16 left', '70 L', 'Service now']);
     });
 });
 

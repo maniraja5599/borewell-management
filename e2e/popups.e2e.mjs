@@ -28,7 +28,7 @@ async function look(label) {
         if (!o) return null;
         const title = o.querySelector('h2, h3, h4')?.textContent.trim() || '';
         const close = o.querySelector('.is-close, .icon-close-btn, .dup-bill-x')?.getBoundingClientRect();
-        const pic = o.querySelector('.tt-sheet.is-form, .tt-tile.is-head svg.ic3d, .cph-icon svg.ic3d, .cdm-avatar, .rw-pic svg.ic3d, .dup-bill-pic svg.ic3d, .pwa-install-app-icon, .tt-head .is-head svg.ic3d');
+        const pic = o.querySelector('.tt-sheet.is-form, .tt-tile.is-head svg.ic3d, .cph-icon svg.ic3d, .cdm-avatar, .rw-pic svg.ic3d, .dup-bill-pic svg.ic3d, .tt-head .is-head svg.ic3d');
         return { title, pic: Boolean(pic), close: close ? Math.round(Math.min(close.width, close.height)) : 0 };
     });
     if (head) {

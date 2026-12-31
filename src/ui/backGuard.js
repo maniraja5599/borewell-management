@@ -17,7 +17,7 @@ const OLD_POPUPS = [
 ];
 // Popups with no Escape code of their own: back presses their ✕ (last in the list = on top).
 const CLOSE_BY_BUTTON = [
-    ['rateWizardOverlay', 'rwCloseBtn'], ['iosImageSaveModal', 'closeIosImgModalBtn'], ['pwaInstallModalOverlay', 'closePwaInstallModalBtn'],
+    ['rateWizardOverlay', 'rwCloseBtn'], ['iosImageSaveModal', 'closeIosImgModalBtn'],
     ['.logo-crop-overlay', '.lc-x'], ['.dup-bill-overlay', '.dup-bill-x']
 ];
 const find = (s) => (s[0] === '.' ? document.querySelector(s) : document.getElementById(s));

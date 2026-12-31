@@ -32,7 +32,12 @@
 @keyframes askring { from { opacity: .95; transform: scale(.55); } to { opacity: 0; transform: scale(1.25); } }
 .is-hearing .ask-ear { display: flex; } .is-hearing .ask-rings { display: block; } /* only while the microphone is open */
 @media (min-width: 560px) { .tt-sheet.ask-sheet { margin-top: 96px; } } /* a computer: room above for what stands beside Chittu */
-@media (max-height: 520px) { .tt-sheet.ask-sheet { height: calc(100% - 64px) !important; } } /* a phone on its side */
+@media (max-height: 520px) { /* a phone on its side: the room is for the answer */
+    .tt-sheet.ask-sheet { height: calc(100% - 46px) !important; max-height: calc(100% - 46px) !important; margin-top: 46px; }
+    .ask-sheet > .tt-head { min-height: 56px; padding-top: 4px; padding-bottom: 2px; }
+    .ask-sheet:has(.ask-a) .ask-foot > .ask-chips { display: none; }
+    .ask-foot { padding: 7px 0 8px; }
+}
 
 .ask-log { display: flex; flex-direction: column; gap: 10px; padding: 6px 14px 4px; }
 .ask-hi { margin: 0 2px 2px; text-align: left; font: 800 17.5px/1.3 Inter, sans-serif; color: #12281f; }

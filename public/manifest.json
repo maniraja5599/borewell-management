@@ -54,39 +54,39 @@
   ],
   "screenshots": [
     {
-      "src": "screenshots/1_new_bill.webp",
+      "src": "screenshots/1_bill.webp",
       "sizes": "1080x2340",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "New bill: type the depth, get the full bill"
+      "label": "A bill in one minute, ready for WhatsApp"
     },
     {
-      "src": "screenshots/2_bill_preview.webp",
+      "src": "screenshots/2_home.webp",
       "sizes": "1080x2340",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Bill ready to send on WhatsApp or PDF"
+      "label": "Cash, next bores and what is due"
     },
     {
       "src": "screenshots/3_bills.webp",
       "sizes": "1080x2340",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "All bills with dues and payments"
+      "label": "Every bill, paid and unpaid"
     },
     {
-      "src": "screenshots/5_customer_detail.webp",
+      "src": "screenshots/4_bookings.webp",
       "sizes": "1080x2340",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Customer dues at a glance"
+      "label": "Bookings for every rig"
     },
     {
-      "src": "screenshots/7_step_rate.webp",
+      "src": "screenshots/5_staff.webp",
       "sizes": "1080x2340",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Your own step rates"
+      "label": "Attendance and wages"
     }
   ],
   "shortcuts": [

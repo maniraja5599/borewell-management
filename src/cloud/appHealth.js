@@ -16,15 +16,16 @@ export const stuckText = (ms) => (ms >= 8000 ? 'Screen was stuck for 8 seconds o
 /** Was the person waiting? A phone that puts the app to sleep in the middle of a task counts the sleep as "stuck" (27 Dec 2026):
  *  only a task that began after the app came on the screen counts. All in milliseconds since the page opened (pure). */
 export const waited = (start, shownAt) => start >= shownAt;
-/** What is wrong with the look of the page now, or '' (pure). popup = { top, bottom, layerTop, layerBottom, low } or null.
+/** What is wrong with the look of the page now, or '' (pure). popup = { top, bottom, layerTop, layerBottom, low, gap } or null;
+ *  gap = the room it leaves below itself on purpose (Ask DrillRig is a card with 10 px around it: a false report on 31 Dec 2026).
  *  seen = how much of the page is seen, when its own bar or the keyboard has pushed it up. Safari then measures from the part
  *  that is seen: a popup right at the bottom of it says 813 of 868. Two such reports (30 Dec 2026) were no fault: tried with
  *  real taps on an iPhone simulator, 31 Dec 2026. */
 export function lookProblem({ height, width, pageWidth, popup = null, seen: part = height }) {
-    if (popup && part < height - 2 && Math.abs(popup.layerBottom - part) <= 3 && (!popup.low || Math.abs(popup.bottom - part) <= 3)) popup = null;
+    if (popup && part < height - 2 && Math.abs(popup.layerBottom - part) <= 3 && (!popup.low || Math.abs(popup.bottom + (popup.gap || 0) - part) <= 3)) popup = null;
     const shade = height * .4 - 2; // the dark layer goes on this far beside itself (sheets-phone.css)
     if (popup && (popup.layerTop > shade || popup.layerBottom < height - shade)) return 'Popup: the page shows bright beside it';
-    if (popup?.low && (popup.bottom < height - 2 || popup.top < -2)) return 'Popup is not at the bottom of the screen';
+    if (popup?.low && (popup.bottom + (popup.gap || 0) < height - 2 || popup.top < -2)) return 'Popup is not at the bottom of the screen';
     return pageWidth > width + 2 ? 'Page is wider than the screen' : '';
 }
 /** "main-p9ux88Y2.js" = "main.js": the same file over new versions (pure). */
@@ -65,9 +66,9 @@ function measure() {
     const sheet = layer?.querySelector('.tt-sheet, .tm-sheet, .rig-sheet');
     let popup = null;
     if (sheet) {
-        const l = layer.getBoundingClientRect(); const s = sheet.getBoundingClientRect();
-        standing = `popup:top ${Math.round(l.top)} bottom ${Math.round(l.bottom)} of ${window.innerHeight}, moved ${Math.round(window.visualViewport?.offsetTop || 0)}, seen ${Math.round(window.visualViewport?.height || 0)}`;
-        popup = { top: s.top, bottom: s.bottom, layerTop: l.top, layerBottom: l.bottom, low: root.clientWidth < 560 && getComputedStyle(layer).alignItems === 'flex-end' };
+        const l = layer.getBoundingClientRect(); const s = sheet.getBoundingClientRect(); const look = getComputedStyle(layer); const gap = Math.round(parseFloat(look.paddingBottom)) || 0;
+        standing = `popup:top ${Math.round(l.top)} bottom ${Math.round(l.bottom)} of ${window.innerHeight}, sheet ${Math.round(s.top)} to ${Math.round(s.bottom)} gap ${gap}, moved ${Math.round(window.visualViewport?.offsetTop || 0)}, seen ${Math.round(window.visualViewport?.height || 0)}`;
+        popup = { top: s.top, bottom: s.bottom, layerTop: l.top, layerBottom: l.bottom, low: root.clientWidth < 560 && look.alignItems === 'flex-end', gap };
     }
     return lookProblem({ height: window.innerHeight, width: root.clientWidth, pageWidth: root.scrollWidth, popup, seen: window.visualViewport?.height });
 }

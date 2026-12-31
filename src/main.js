@@ -8,6 +8,7 @@ import './styles/expenses.css'; // Expenses page, Add expense
 import './styles/refer-plan.css'; // Refer and earn, My plan, Home charts
 import './styles/plan-bill.css'; // My plan as a bill, Add rig, Hide rig, My payments (28 Dec 2026)
 import './styles/find-mail.css'; // Which mail did I use?
+import './styles/install-popup.css'; // Put DrillRig on your phone
 import './styles/front-page.css'; // drillrig.in for a first-time visitor (25 Dec 2026)
 import './styles/rates-v2.css'; // Rates page, rate popup, rate editor // new look; only applies with FEATURES.uiV3 (html.ui-v3)
 import './styles/newbill-v4.css'; // New bill tab, approved 24 Nov 2026 (on top of ui-v3)

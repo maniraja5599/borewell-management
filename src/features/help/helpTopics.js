@@ -850,13 +850,15 @@ export const HELP_TOPICS = [
         id: 'install', group: 'phone', icon: 'download', title: 'Install the app',
         short: 'Open DrillRig like any app, from your home screen.',
         steps: [
-            'Android: search "DrillRig" on the Play Store and install it.',
-            'Or in Chrome: open drillrig.in, tap ⋮ and then Add to Home screen.',
-            'iPhone: open drillrig.in in Safari, tap Share, then Add to Home Screen.'
+            'Android: open drillrig.in in Chrome and tap Install.',
+            'No Install button? Tap ⋮ at the top, then Install app or Add to Home screen.',
+            'iPhone: open drillrig.in in Safari, tap Share, then Add to Home Screen, then Add.',
+            'iPhone: open the new icon and sign in there once with the same Google mail.'
         ],
+        more: ['Newer iPhones keep Share in the menu on the left of the address, and Add to Home Screen under View More.'],
         example: 'After installing, the DrillRig icon sits on your home screen like WhatsApp. Tap it to open.',
         ui: [],
-        go: null, words: 'install play store app download home screen icon'
+        go: null, words: 'install play store app download home screen icon android iphone safari share'
     },
     {
         id: 'reminders', group: 'phone', icon: 'bell', title: 'Reminders and Notifications',

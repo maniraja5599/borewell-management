@@ -1,0 +1,58 @@
+/* "Put DrillRig on your phone": src/pwa/installPopup.js (31 Dec 2026) */
+.ip-sheet { max-width: 420px; }
+.ip-sheet .ip-icon { flex: none; width: 48px; height: 48px; border: 1px solid #dde6e0; border-radius: 13px; }
+.ip-body { display: flex; flex-direction: column; gap: 16px; }
+.ip-good { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ip-good div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 16px; background: #f3f7f4; text-align: center; font: 600 14px/1.3 Inter, sans-serif; color: #10231a; }
+.ip-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: ip; color: #10231a; }
+.ip-steps li { position: relative; display: grid; gap: 8px; padding-left: 40px; counter-increment: ip; }
+.ip-steps li::before { content: counter(ip); position: absolute; left: 0; top: -1px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #10231a; color: #fff; font: 700 15px/1 Inter, sans-serif; }
+.ip-steps b { font: 700 16.5px/1.6 Inter, sans-serif; }
+.ip-steps li > b { line-height: 1.55; }
+.ip-steps small { font: 500 14px/1.4 Inter, sans-serif; color: #51635a; }
+.ip-steps small:empty { display: none; }
+.ip-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border: 1px solid #cfdcd4; border-radius: 9px; background: #fff; vertical-align: middle; line-height: 1.3; }
+.ip-note { margin: 0; padding: 11px 14px; border-radius: 14px; background: #fef6e0; color: #6b3f05; font: 600 14.5px/1.4 Inter, sans-serif; }
+
+/* the small pictures of Safari */
+.ip-pic { box-sizing: border-box; margin-left: -40px; border: 1px solid #d9dce1; border-radius: 14px; background: #f2f2f6; color: #8a8a92; font: 400 15.5px/1.3 Inter, sans-serif; }
+.ip-pic i { display: inline-grid; place-items: center; font-style: normal; }
+.ip-pic svg { display: block; }
+.ip-pic .ip-ring { outline: 3px solid #15803d; outline-offset: 0; }
+.ip-bar { display: flex; align-items: center; justify-content: space-around; min-height: 56px; padding: 0 10px; }
+.ip-bar .ip-ring { width: 42px; height: 42px; border-radius: 12px; background: #fff; color: #0a6cff; }
+.ip-bar span { flex: 1 1 auto; margin: 0 10px 0 2px; padding: 9px 12px; border-radius: 20px; background: #fff; text-align: center; color: #33333a; }
+.ip-bar.is-new i { width: 42px; height: 42px; border-radius: 50%; background: #fff; }
+.ip-bar.is-new span { margin: 0 8px; }
+.ip-bar .is-round { border-radius: 50%; color: #111; }
+.ip-sign { display: inline-grid; vertical-align: -.22em; }
+.ip-bar.is-new .ip-addr { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.ip-bar.is-new .ip-addr i:last-child { background: none; }
+.ip-list { display: grid; gap: 7px; padding: 7px; }
+.ip-list p { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin: 0; padding: 0 14px; border-radius: 10px; background: #fff; }
+.ip-list .ip-ring { color: #111; }
+.ip-list b { font-size: 15.5px; }
+.ip-list.is-new { grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 9px 10px; }
+.ip-list.is-new p { justify-content: flex-start; gap: 9px; padding: 0 12px; color: #111; }
+.ip-list.is-new p b { font-weight: 600; line-height: 1.25; }
+.ip-list.is-new .ip-more { display: grid; justify-items: center; gap: 5px; padding: 0 6px; background: none; }
+.ip-list.is-new .ip-more b { font-size: 12.5px; }
+.ip-more span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #e3e3e8; }
+.ip-add { overflow: hidden; }
+.ip-add p { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin: 0; padding: 0 12px; }
+.ip-add p b { color: #111; font-size: 15px; }
+.ip-add p .ip-blue { padding: 4px 13px; border-radius: 20px; background: #0a6cff; color: #fff; }
+.ip-add div { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: #fff; color: #111; }
+.ip-add img { border: 1px solid #dde6e0; border-radius: 9px; }
+
+.ip-qr { display: block; width: min(230px, 70%) !important; height: auto !important; aspect-ratio: 1; margin: 0 auto; border: 1px solid #dde6e0; border-radius: 16px; }
+.ip-site { margin: -4px 0 0; text-align: center; font: 700 18px/1.3 Inter, sans-serif; color: #10231a; }
+.ip-then { margin: 6px 0 0; font: 700 16px/1.3 Inter, sans-serif; color: #10231a; }
+.ip-done { display: grid; justify-items: center; gap: 12px; padding: 14px 6px 4px; text-align: center; }
+.ip-done p { margin: 0; font: 600 17px/1.45 Inter, sans-serif; color: #10231a; }
+.ip-foot { display: flex; gap: 10px; margin-top: 4px; }
+.ip-foot .tt-btn { flex: 1 1 0; min-height: 52px; border-radius: 14px; font: 700 16.5px/1.2 Inter, sans-serif; }
+.ip-foot .ip-later { border: 1.5px solid #dde6e0; background: #fff; color: #10231a; }
+.ip-foot .is-green { border: 0; background: #15803d; color: #fff; }
+.ip-foot .is-line { border: 1.5px solid #15803d; background: #fff; color: #15803d; }
+.ip-foot:has(.ip-later) .is-green { flex-grow: 1.4; order: 2; }

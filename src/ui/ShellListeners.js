@@ -301,25 +301,6 @@ export class ShellListeners {
                     this.switchSettingsView('set-view-whatsapp');
                 }
                 this.showToast('💬 WhatsApp Bill Designer');
-            } else if (idx === 4) {
-                // Install App Slide -> Trigger PWA Install Prompt or Show Instructions
-                if (window.deferredInstallPrompt) {
-                    window.deferredInstallPrompt.prompt();
-                    window.deferredInstallPrompt.userChoice.then(({ outcome }) => {
-                        if (outcome === 'accepted') {
-                            const slide = document.getElementById('marqueeSlide4');
-                            if (slide) slide.style.display = 'none';
-                        }
-                        window.deferredInstallPrompt = null;
-                    });
-                } else {
-                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
-                    if (isIOS) {
-                        this.showToast('📲 Tap Safari Share button ⎋ and choose "Add to Home Screen"');
-                    } else {
-                        this.showToast('📲 Tap browser menu ⋮ and select "Install app" or "Add to Home Screen"');
-                    }
-                }
             } else {
                 // Company Slide -> Open Settings Profile
                 this.switchTab('tab-brand');

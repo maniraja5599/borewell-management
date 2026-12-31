@@ -41,6 +41,8 @@ describe('app health', () => {
         expect(lookProblem({ ...s, popup: { top: 141, bottom: 869, layerTop: -57, layerBottom: 869, low: true } })).toMatch(/not at the bottom/); // 57 px short: dark all the same (box-shadow), not "bright"
         expect(lookProblem({ ...s, popup: { top: 300, bottom: 926, layerTop: 0, layerBottom: 926, low: true } })).toBe('');
         expect(lookProblem({ ...s, popup: { top: 200, bottom: 700, layerTop: 0, layerBottom: 926, low: false } })).toBe('');
+        expect(lookProblem({ ...s, popup: { top: 200, bottom: 882, layerTop: 0, layerBottom: 926, low: true, gap: 44 } })).toBe(''); // Ask DrillRig: a card, with room below on purpose
+        expect(lookProblem({ ...s, popup: { top: 200, bottom: 820, layerTop: 0, layerBottom: 926, low: true, gap: 44 } })).toMatch(/not at the bottom/);
         expect(lookProblem({ ...s, pageWidth: 470 })).toMatch(/wider/);
         expect(lookProblem(s)).toBe('');
     });

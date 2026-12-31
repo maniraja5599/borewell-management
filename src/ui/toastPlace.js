@@ -9,7 +9,7 @@
 // (scrollLock.js) and goes back to the page: a message is never lost with its popup.
 import { POPUP_SEL, shown } from './scrollLock.js';
 
-const HEADS = '.tt-head, .cust-popup-head, .cdm2-head, .bpp-head, .rw-head, .dup-bill-head, .lc-head, .ob-sheet-head, .pwa-install-badge-box';
+const HEADS = '.tt-head, .cust-popup-head, .cdm2-head, .bpp-head, .rw-head, .dup-bill-head, .lc-head, .ob-sheet-head';
 const SLIDE_MS = 200;
 
 let box = null; // the one message box, #toastContainer
