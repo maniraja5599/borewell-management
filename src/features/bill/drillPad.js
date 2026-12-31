@@ -12,6 +12,7 @@ import { moneyWords } from '../../ui/moneyBox.js';
 import { stockSettings } from '../stock/stockMath.js';
 import { hammerFeetFor } from '../../core/slabEngine.js';
 import { saveHammerCard } from './hammerLine.js';
+import { rodRow } from './rodStep.js';
 import { SMALL_DIA, SMALL_START_FT, rateStep, stepDepth } from '../../core/boreSize.js';
 
 const PAD_IDS = ['totalDepth', 'baseDrillingRate', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'oldBoreDepth', 'billBoreBataInput'];
@@ -25,8 +26,8 @@ function padSpec(app, id) {
         return { title: name, unit: 'ft', step: 10, max: 4, zeroEmpty: true, sub: `− / + moves 10 ft · 1 pipe = ${pipeFt} ft`, casing: n, pipeFt };
     };
     switch (id) {
-        case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: app.state?.boreDia === SMALL_DIA ? `− / + starts at ${SMALL_START_FT} ft, moves 50 ft` : '− / + moves 50 ft', depth: true };
-        case 'oldBoreDepth': return { title: '① Old bore', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: 'Already drilled · billed as flushing' };
+        case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: app.state?.boreDia === SMALL_DIA ? `− / + starts at ${SMALL_START_FT} ft, moves 50 ft` : '− / + moves 50 ft', depth: true, rods: true };
+        case 'oldBoreDepth': return { title: '① Old bore', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: 'Already drilled · billed as flushing', rods: true };
         case 'baseDrillingRate': return { title: 'Drilling rate', pre: '₹', unit: '/ft', step: rateStep(app.state?.boreDia), max: 4, min: 1, sub: `− / + moves ₹${rateStep(app.state?.boreDia)} · all slabs move together`, slabs: true };
         case 'billHammerFt': return { title: 'Hammer feet', unit: 'ft', step: 1, max: 2, zeroEmpty: true, sub: '− / + moves 1 ft · only for this bill', ic: 'hammer', hammer: true };
         case 'pvc5Length': return casing(5);
@@ -125,6 +126,10 @@ export function openDrillPad(app, id) {
     const parts = [big, wordsEl].filter(Boolean);
     if (spec.sub) parts.push(el('p', { class: 'dp-sub', text: spec.sub }));
 
+    // Depth in rods: − 1 rod, + 1 rod, how many rods it is, and the length of one rod.
+    const rods = spec.rods ? rodRow(app, stepBy) : null;
+    if (rods) { parts.push(rods.node); sheetEl?.classList.add('has-rods'); }
+
     // Advance: how it came. Cash counts in the taker's cash in hand; UPI / Bank do not.
     let modeBtns = [];
     const paidByEl = spec.advance ? document.getElementById('advancePaidBy') : null;
@@ -196,6 +201,7 @@ export function openDrillPad(app, id) {
         numEl.textContent = digits === '' ? '0' : Number(digits).toLocaleString('en-IN');
         numEl.classList.toggle('is-empty', digits === '');
         if (wordsEl) wordsEl.textContent = moneyWords(digits);
+        rods?.paint(digits);
         if (spec.advance) doneBtn.textContent = Number(digits || 0) > 0 ? `Add ${inr(Number(digits))} advance` : 'Done';
     }
     function paint() {

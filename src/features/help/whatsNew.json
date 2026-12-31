@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.160.0",
+        "date": "2026-12-31",
+        "headline": "Depth in rods",
+        "items": [
+            {
+                "icon": "ruler",
+                "title": "One tap = one rod",
+                "text": "New Bill: tap \"+1 rod\" beside Depth and the bore goes 20 ft deeper. The big − and + still move 50 ft."
+            },
+            {
+                "icon": "pencil",
+                "title": "Your own rod length",
+                "text": "Tap the depth, then Rod length: 5, 10, 15, 20, 25 or 30 ft. The box also tells how many rods it is: 500 ft = 25 rods."
+            }
+        ]
+    },
+    {
         "version": "2.159.0",
         "date": "2026-12-31",
         "headline": "Hammer feet on every bill",

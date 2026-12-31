@@ -312,3 +312,29 @@ html.ui-v3 .slab-row.bore-head :is(.s-range, .s-cost) { font-weight: 800 !import
 .rw-preview.hf-ex > h6 + div { border-top: 0; }
 .rw-preview.hf-ex .is-total { font-weight: 700; color: #14532d; }
 .rs-hammer { margin-top: 0; }
+
+/* ---------- "+1 rod" beside Depth (rodStep.js, 31 Dec 2026) ---------- */
+html #tab-bill #progDrillingSection .nb-stepper-head .rod-chip {
+    position: relative; width: auto !important; height: auto !important; min-height: 30px; padding: 3px 9px !important; border: 0 !important; border-radius: 8px !important;
+    background: #e8f7ee !important; color: #14532d !important; box-shadow: none !important; font: 700 12.5px/1 Inter, sans-serif !important; white-space: nowrap;
+}
+.rod-chip::after { content: ''; position: absolute; inset: -9px -6px -6px; } /* a finger needs more room than the look */
+.dp-sheet .dp-rodbox { margin-bottom: 10px; }
+.dp-sheet .dp-rods { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.dp-sheet .dp-rod { min-height: 44px; border-radius: 12px; font: 700 14.5px/1 Inter, sans-serif; }
+.dp-sheet .dp-rod.is-plus { border-color: #bfe3cc; background: #e8f7ee; color: #14532d; }
+.dp-sheet .dp-rodlen { width: 100%; min-height: 40px; padding: 4px 6px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; background: none; color: #374151; font: 600 13.5px/1.3 Inter, sans-serif; text-align: left; cursor: pointer; }
+.dp-sheet .dp-rodlen u { flex: none; color: #14532d; text-underline-offset: 3px; }
+.dp-sheet .dp-rodsizes { grid-template-columns: repeat(6, 1fr); margin: 2px 0 0; }
+.dp-sheet .dp-rodsizes[hidden] { display: none; }
+/* Done always stands at the lower edge, also when the box is higher than a small phone (31 Dec 2026) */
+.dp-sheet .tt-body { padding-bottom: 0; }
+.dp-sheet .dp-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -14px; padding: 6px 14px calc(16px + var(--safe-bottom, 0px)); background: var(--pp-bg, #f6f8f7); }
+@media (max-height: 740px) {
+    .dp-sheet.has-rods .tt-content { gap: 5px; }
+    .dp-sheet.has-rods .dp-rodbox { margin-bottom: 2px; }
+    .dp-sheet.has-rods .dp-rodlen { min-height: 36px; padding-block: 2px; }
+    .dp-sheet.has-rods .dp-sub { margin: 2px 2px 4px; }
+    .dp-sheet.has-rods .dp-keys { margin-bottom: 0; }
+    .dp-sheet.has-rods .dp-keys .ap-key { padding: 9px 0; }
+}

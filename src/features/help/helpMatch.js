@@ -85,7 +85,7 @@ make making made poda podu podanum podurathu podrathu potta podala podunga рокрп
 
 /** What people write when they need this topic (Tanglish and English). A new topic gets its line here too. */
 export const ASKS = {
-    'new-bill': 'new bill|make bill|bill add|first bill|bata add',
+    'new-bill': 'new bill|make bill|bill add|first bill|bata add|rod length|1 rod|add rod|rods in depth|drill rod feet|20 feet rod',
     'many-bores': 'two bores in one bill|rendu bore ore bill|second bore same customer|4.75 bore|small rig bore',
     sample: 'sample bill|demo bill paakanum',
     whatsapp: 'pdf|pdf send|bill whatsapp|bill send|send pdf whatsapp|customer bill whatsapp|customer bill send',

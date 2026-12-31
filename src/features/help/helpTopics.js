@@ -30,12 +30,14 @@ export const HELP_TOPICS = [
             'Check the total in Bill so far. Tap Preview & Save.'
         ],
         more: [
-            '− and + change the depth too. The amount comes from your slab rates.',
+            '− and + move the depth 50 ft. "+1 rod" beside Depth adds one drill rod, 20 ft.',
+            'Rods of another length? Tap the depth, then Rod length: 5 to 30 ft. The box also says how many rods the depth is.',
+            'The amount comes from your slab rates.',
             'Tap the Rate box to change the rate for this bill only. The small calculator beside it shows your rate card.'
         ],
         example: '450 ft on the standard ₹90 rate: 300 ft × ₹90 + 100 ft × ₹100 + 50 ft × ₹120 = ₹43,000. Add bata ₹2,000 → total ₹45,000.',
-        ui: ['New Bill', 'as new customer', 'Service Site Location', 'Bill total now', 'Bill so far', 'Preview & Save'],
-        go: 'bill', words: 'new bill invoice bore drilling depth feet podu create make'
+        ui: ['New Bill', '+1 rod', 'Rod length', 'as new customer', 'Service Site Location', 'Bill total now', 'Bill so far', 'Preview & Save'],
+        go: 'bill', words: 'new bill invoice bore drilling depth feet podu create make rod rods length'
     },
     {
         id: 'many-bores', group: 'bill', icon: 'file-plus-2', title: 'Several bores in one bill, 4.75" bores',

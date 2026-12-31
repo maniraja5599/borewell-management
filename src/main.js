@@ -107,6 +107,7 @@ import { initRigCard } from './features/rates/rigCard.js';
 import { initManyBores } from './features/bill/manyBores.js';
 import { initRateSheet } from './features/bill/rateSheet.js';
 import { initHammerLine } from './features/bill/hammerLine.js';
+import { initRodStep } from './features/bill/rodStep.js';
 import { initBrandLogo } from './ui/brandLogo.js';
 import { initHireBill, openBillHire } from './features/hire/hireBill.js';
 import { openHires } from './features/hire/hireUI.js';
@@ -260,6 +261,7 @@ async function boot() {
         await breathe();
         step('initManyBores', () => { initManyBores(window.boreBillApp); }); // several bores on one bill
         step('initHammerLine', () => { initHammerLine(window.boreBillApp); }); // hammer feet on the bill: the line under Depth, and the switch in the card editor
+        step('initRodStep', () => { initRodStep(window.boreBillApp); }); // "+1 rod" beside Depth: this company's rod length
         step('initRateSheet', () => { initRateSheet(window.boreBillApp); }); // small icon beside Rate: the rate card, with an example
         step('initTopBar', () => { initTopBar(window.boreBillApp); }); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         step('captureJoinCode', () => { captureJoinCode(); }); // ?join=CODE from a WhatsApp invite link: used right after sign-in
