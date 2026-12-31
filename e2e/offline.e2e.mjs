@@ -66,6 +66,11 @@ check('O1 no signal: the app opens with its bills', a.app && a.bills === 1, { a,
 await open('dashboard.html'); let r = await report();
 check('O2 no signal: the report opens with its numbers (never opened before)', good(r), { r, errors });
 
+// Chittu was never opened: its page and all that this page needs came with the app (App errors, 31 Dec 2026: "File is missing: askStage.js").
+await open('index.html');
+const chittu = await p.evaluate(async () => { try { await window.boreBillApp.openAsk(); } catch (e) { return e.message; } await new Promise((ok) => setTimeout(ok, 1200)); return !!document.querySelector('.ask-sheet'); }).catch((e) => e.message);
+check('O2b no signal: Chittu opens (never opened before)', chittu === true && !errors.length, { chittu, errors });
+
 signal = 'good';
 await open('dashboard.html'); r = await report();
 check('O3 icon server not reached: the report still shows its numbers', good(r), { r, errors });

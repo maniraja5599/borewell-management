@@ -16,8 +16,12 @@ export const stuckText = (ms) => (ms >= 8000 ? 'Screen was stuck for 8 seconds o
 /** Was the person waiting? A phone that puts the app to sleep in the middle of a task counts the sleep as "stuck" (27 Dec 2026):
  *  only a task that began after the app came on the screen counts. All in milliseconds since the page opened (pure). */
 export const waited = (start, shownAt) => start >= shownAt;
-/** What is wrong with the look of the page now, or '' (pure). popup = { top, bottom, layerTop, layerBottom, low } or null. */
-export function lookProblem({ height, width, pageWidth, popup = null }) {
+/** What is wrong with the look of the page now, or '' (pure). popup = { top, bottom, layerTop, layerBottom, low } or null.
+ *  seen = how much of the page is seen, when its own bar or the keyboard has pushed it up. Safari then measures from the part
+ *  that is seen: a popup right at the bottom of it says 813 of 868. Two such reports (30 Dec 2026) were no fault: tried with
+ *  real taps on an iPhone simulator, 31 Dec 2026. */
+export function lookProblem({ height, width, pageWidth, popup = null, seen: part = height }) {
+    if (popup && part < height - 2 && Math.abs(popup.layerBottom - part) <= 3 && (!popup.low || Math.abs(popup.bottom - part) <= 3)) popup = null;
     const shade = height * .4 - 2; // the dark layer goes on this far beside itself (sheets-phone.css)
     if (popup && (popup.layerTop > shade || popup.layerBottom < height - shade)) return 'Popup: the page shows bright beside it';
     if (popup?.low && (popup.bottom < height - 2 || popup.top < -2)) return 'Popup is not at the bottom of the screen';
@@ -34,6 +38,13 @@ export function busyPlace(scripts) {
     const by = String(x.invoker || '').replace(/https?:\/\/\S+/g, (u) => fileName(u)).replace(/[^\w#.: -]+/g, '').replace(/\d{3,}|[0-9a-f]{8}-[0-9a-f-]+/gi, '#').slice(0, 50);
     const file = fileName(x.sourceURL);
     return `${file || 'app'}:1:${Math.max(0, Number(x.sourceCharPosition) || 0)}${by && by !== file ? ` after ${by}` : ''}`.slice(0, 120);
+}
+/** What is known of a long wait: the part of the app; "drawing" = the phone was painting, no part of the app was at work;
+ *  "not told" = the phone gives no reason. And how long after the opening (pure; a report of 31 Dec 2026 said nothing). */
+export function stuckPlace(start, frame) {
+    const s = start / 1000;
+    const when = s < 10 ? 'just opened' : s < 60 ? 'first minute' : 'in use';
+    return frame?.place ? `${frame.place}, ${when}`.slice(0, 120) : `${frame ? 'drawing' : 'not told'}: ${when}`; // before the ":" = one line in the list
 }
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
@@ -55,10 +66,10 @@ function measure() {
     let popup = null;
     if (sheet) {
         const l = layer.getBoundingClientRect(); const s = sheet.getBoundingClientRect();
-        standing = `popup:top ${Math.round(l.top)} bottom ${Math.round(l.bottom)} of ${window.innerHeight}, moved ${Math.round(window.visualViewport?.offsetTop || 0)}`;
+        standing = `popup:top ${Math.round(l.top)} bottom ${Math.round(l.bottom)} of ${window.innerHeight}, moved ${Math.round(window.visualViewport?.offsetTop || 0)}, seen ${Math.round(window.visualViewport?.height || 0)}`;
         popup = { top: s.top, bottom: s.bottom, layerTop: l.top, layerBottom: l.bottom, low: root.clientWidth < 560 && getComputedStyle(layer).alignItems === 'flex-end' };
     }
-    return lookProblem({ height: window.innerHeight, width: root.clientWidth, pageWidth: root.scrollWidth, popup });
+    return lookProblem({ height: window.innerHeight, width: root.clientWidth, pageWidth: root.scrollWidth, popup, seen: window.visualViewport?.height });
 }
 
 export function initAppHealth() {
@@ -85,7 +96,8 @@ export function initAppHealth() {
     window.addEventListener('focus', () => { if (on) beat(); });
     let busy = null; // the long piece of work the phone described last (Chrome 123 and newer)
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) busy = { from: e.startTime, to: e.startTime + e.duration, place: busyPlace(e.scripts) }; }).observe({ type: 'long-animation-frame', buffered: true }); } catch { /* older phones: no place */ }
-    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) setTimeout(() => { if (seen() && waited(e.startTime, shownAt)) say(stuckText(e.duration), { place: busy && busy.from <= e.startTime + 50 && busy.to >= e.startTime ? busy.place : '' }); }, 500); }).observe({ type: 'longtask', buffered: true }); } catch { /* iPhone does not tell */ }
+    // 1.5 seconds later: the reason comes only after the phone has drawn the page again.
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) { const ok = seen() && waited(e.startTime, shownAt); setTimeout(() => { if (ok && seen() && waited(e.startTime, shownAt)) say(stuckText(e.duration), { place: stuckPlace(e.startTime, busy && busy.from <= e.startTime + 50 && busy.to >= e.startTime ? busy : null) }); }, 1500); } }).observe({ type: 'longtask', buffered: true }); } catch { /* iPhone does not tell */ }
     // A picture or file of the app that is not on the server (no signal is not a fault: then this question fails too).
     window.addEventListener('error', (e) => {
         const url = e.target?.src || e.target?.href;

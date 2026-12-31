@@ -27,7 +27,7 @@ await p.evaluateOnNewDocument(() => { if (!localStorage.getItem('drillrig_open_b
 await p.reload({ waitUntil: 'networkidle0' }); await wait(800);
 await app(() => { const i = new Image(); i.src = '/no-such-picture-12345678.png'; document.body.append(i); }); // 404 or the app page itself (preview)
 await app(() => new Promise((r) => { setTimeout(() => { const t = performance.now(); while (performance.now() - t < 3300); setTimeout(r, 50); }, 10); }));
-await wait(700);
+await wait(2000);
 check('a stuck screen is noted once the page moves again', (await list()).some((x) => /stuck for 3 to 8/.test(x)), await list());
 await app(() => window.boreBillApp.openHelp()); await wait(500);
 await app(() => { const o = document.querySelector('.tm-overlay'); o.style.setProperty('bottom', '55vh', 'important'); });

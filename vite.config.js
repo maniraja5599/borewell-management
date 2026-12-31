@@ -72,7 +72,11 @@ const laterFiles = () => ({
             const now = new Set();
             const add = (name) => { if (!now.has(name) && ctx.bundle[name]) { now.add(name); (ctx.bundle[name].imports || []).forEach(add); } };
             add(ctx.chunk.fileName);
-            const later = new Set([...now].flatMap((name) => ctx.bundle[name].dynamicImports || []).filter((name) => !now.has(name)));
+            // With the files those need themselves: Chittu's page was kept but not its askStage.js, so an app opened from the
+            // phone after a new version could not open Chittu ("File is missing: askStage.js", App errors, 31 Dec 2026).
+            const later = new Set();
+            const keep = (name) => { if (!now.has(name) && !later.has(name) && ctx.bundle[name]) { later.add(name); (ctx.bundle[name].imports || []).forEach(keep); } };
+            [...now].flatMap((name) => ctx.bundle[name].dynamicImports || []).forEach(keep);
             return html.replace('</head>', `${[...later].map((f) => `  <link rel="prefetch" as="script" crossorigin href="./${f}">\n`).join('')}</head>`);
         }
     }
