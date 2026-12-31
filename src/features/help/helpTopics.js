@@ -667,15 +667,22 @@ export const HELP_TOPICS = [
     },
     {
         id: 'grace', group: 'setup', icon: 'target', title: 'Grace feet (hammer length)',
-        short: 'Extra feet for the hammer / bit length, not moved into the costlier slab.',
+        short: 'Extra feet for the hammer / bit length. They can go on every bill by themselves.',
         steps: [
-            'The hammer and bit go a few feet past the depth you bill. Grace covers those feet.',
-            'Grace is asked when you make a new rate (Slab rates, New rate).',
-            'To change it later, open the rate card and tap Edit.'
+            'The hammer and bit go a few feet past the depth. Grace feet stay in the same slab, not in the costlier one.',
+            'To have them on every bill: New Bill, the small icon beside Rate, then switch on "Add hammer feet to every bill".',
+            'Now you type 500 ft and the bill counts 505 ft, at the rate of the last slab.',
+            'Other hammer feet: tap the small pencil on the hammer line, for this bill only or for every new bill.',
+            'For one bill without it, tap "Not this bill" under Depth.'
         ],
-        example: 'Hammer length 5 ft → grace 5 ft. Base till 300 ft: a 305 ft bore is billed fully at the 1–300 ft rate. At 306 ft, the extra 6 ft go to the 301–400 ft rate.',
-        ui: ['Grace feet (hammer length)', 'For the hammer / bit length'],
-        go: 'rates-slabs', words: 'grace buffer extra feet allowance hammer bit length'
+        more: [
+            'The switch is off until you turn it on. Bills you saved before stay as they are.',
+            'Two rate cards: switch it on in each card.',
+            'Bit life, diesel and profit still count the feet you really drilled.'
+        ],
+        example: 'Hammer 5 ft, a 500 ft bore, last slab ₹120: 5 × ₹120 = ₹600 more, and the bill says 505 ft. Switched off, a 305 ft bore is billed fully at the 1–300 ft rate.',
+        ui: ['Grace feet (hammer length)', 'Add hammer feet to every bill', 'Not this bill'],
+        go: 'rates-slabs', words: 'grace buffer extra feet allowance hammer bit length amount add every bill change pencil'
     },
     {
         id: 'casing', group: 'setup', icon: 'cylinder', title: 'Casing pipe names and rates',

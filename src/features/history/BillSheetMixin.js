@@ -1,7 +1,8 @@
 // One clean layout for a saved bill, used by the bill popup (Bills page) and by each bore in the
 // customer popup, so both always show the same lines and the same totals.
 // Numbers come from the saved snapshot + payments (PaymentsMixin), never recomputed here.
-import { bataNote, depthText, savedBores } from '../../core/bores.js';
+import { savedHammerHtml } from '../bill/hammerLine.js';
+import { bataNote, billFeet, depthText, savedBores } from '../../core/bores.js';
 import { currentUser } from '../../cloud/access.js';
 
 export class BillSheetMixin {
@@ -16,7 +17,7 @@ export class BillSheetMixin {
     /** "New bore · 6.5" · 450 ft" */
     billSheetWorkLine(snap) {
         const type = snap.drillingType === 'repair' ? 'Re-bore' : 'New bore';
-        const depth = Number(snap.totalDepth || 0);
+        const depth = billFeet(snap);
         return `${type} · ${snap.boreDia || '6.5"'}${depth > 0 ? ` · ${savedBores(snap).length ? depthText(snap) : `${depth.toLocaleString('en-IN')} ft`}` : ''}`;
     }
 
@@ -31,7 +32,7 @@ export class BillSheetMixin {
         const rateTxt = drillRates.length
             ? (Math.min(...drillRates) === Math.max(...drillRates) ? `₹${Math.min(...drillRates)}/ft` : `₹${Math.min(...drillRates)}–₹${Math.max(...drillRates)}/ft`)
             : '';
-        const depth = Number(snap.totalDepth || 0);
+        const depth = billFeet(snap);
         if (n(snap.drillingCost) > 0 || depth > 0) {
             const parts = [];
             if (depth > 0) parts.push(savedBores(snap).length ? depthText(snap) : `${depth.toLocaleString('en-IN')} ft`);
@@ -123,6 +124,7 @@ export class BillSheetMixin {
                 ${this.getHistoryItemDateStr(item) ? `<span class="bs-w-chip is-date">${esc(this.formatPaymentDateDisplay(this.getHistoryItemDateStr(item)))}</span>` : ''}
                 ${item.createdBy?.name && item.createdBy.id !== currentUser()?.id ? `<span class="bs-w-chip is-maker">👤 Made by ${esc(item.createdBy.name)}</span>` : ''}
             </div>
+            ${savedHammerHtml(snap)}
             <div class="bs-section">
                 <div class="bs-sec-head">Charges</div>
                 ${lines || '<div class="bs-empty">No charges</div>'}

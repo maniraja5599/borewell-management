@@ -7,7 +7,7 @@ import { el, btn, field, input, seg, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { slot3d } from '../../ui/icons3d.js';
 import { inr, bigBox, totals, ledgerRow, ledgerList, footActs, pickFrom, sharePicture, shareCard, SHARE_LINES, dayMon } from '../../ui/ledger.js';
-import { depthText } from '../../core/bores.js';
+import { drilledText as depthText } from '../../core/bores.js';
 import { PAID_BY, categories, makeEntry } from '../cash/cashMath.js';
 import { whoGave, cashHint } from '../cash/whoGave.js';
 import { askDeleteEntry } from '../cash/cashUI.js';

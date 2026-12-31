@@ -1,5 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
-import { bataNote, depthText } from '../../core/bores.js';
+import { bataNote, billFeet, depthText } from '../../core/bores.js';
 import { slabRowsHtml } from './slabRows.js';
 import { addressText, siteText, checkGstin } from '../customers/place.js';
 import { slabLines, deeperText } from './drillLook.js';
@@ -18,7 +18,7 @@ export class ReceiptMixin {
         if (totalBannerEl) {
             totalBannerEl.textContent = this.formatINR(res.grandTotal);
         }
-        document.getElementById('liveSummaryDepthBadge').textContent = `${res.totalDepth || 0} ft`;
+        document.getElementById('liveSummaryDepthBadge').textContent = `${billFeet(res)} ft`;
         document.getElementById('liveSummaryPerFt').textContent = `Base: ₹${res.baseDrillingRate || 90}/ft`;
 
         const stickyDrillCost = document.getElementById('liveStickyDrillCost');
@@ -282,7 +282,7 @@ export class ReceiptMixin {
         }
         if (stepSub2) {
             const totalPipeFt = (res.pvc7Length || 0) + (res.pvc10Length || 0);
-            const depthTxt = res.totalDepth > 0 ? `${res.totalDepth} ft` : 'Depth';
+            const depthTxt = res.totalDepth > 0 ? `${billFeet(res)} ft` : 'Depth';
             const pipeTxt = totalPipeFt > 0 ? ` • ${totalPipeFt}ft Pipe` : '';
             stepSub2.textContent = `${depthTxt}${pipeTxt} • ${this.formatINR(res.grandTotal)}`;
         }

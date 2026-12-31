@@ -106,6 +106,7 @@ import { initBoreSize } from './features/rates/boreSizeCard.js';
 import { initRigCard } from './features/rates/rigCard.js';
 import { initManyBores } from './features/bill/manyBores.js';
 import { initRateSheet } from './features/bill/rateSheet.js';
+import { initHammerLine } from './features/bill/hammerLine.js';
 import { initBrandLogo } from './ui/brandLogo.js';
 import { initHireBill, openBillHire } from './features/hire/hireBill.js';
 import { openHires } from './features/hire/hireUI.js';
@@ -258,6 +259,7 @@ async function boot() {
         step('initBoreSize', () => { initBoreSize(window.boreBillApp); }); // 4.75" bores: own rate card, 5" and 7" casing (23 Dec 2026)
         await breathe();
         step('initManyBores', () => { initManyBores(window.boreBillApp); }); // several bores on one bill
+        step('initHammerLine', () => { initHammerLine(window.boreBillApp); }); // hammer feet on the bill: the line under Depth, and the switch in the card editor
         step('initRateSheet', () => { initRateSheet(window.boreBillApp); }); // small icon beside Rate: the rate card, with an example
         step('initTopBar', () => { initTopBar(window.boreBillApp); }); // top bar option B: total, advance / balance, steps (11 Dec 2026)
         step('captureJoinCode', () => { captureJoinCode(); }); // ?join=CODE from a WhatsApp invite link: used right after sign-in

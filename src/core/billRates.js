@@ -5,6 +5,7 @@
 // only kept the rates they actually used, so their rates are rebuilt from the snapshot
 // on top of the current ladder.
 import { getEffectiveSlabs } from './slabEngine.js';
+import { newFeet } from './bores.js';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -27,6 +28,7 @@ export function ratesForSavedBill(snap, currentRates) {
     }
 
     const r = ratesForSnapshot(currentRates);
+    delete r.hammerOnBill; // those bills never had the hammer feet
     if (s.pvc7Rate > 0 && s.pvc7Mode !== 'drill') r.pvc7Rate = s.pvc7Rate;
     if (s.pvc10Rate > 0) r.pvc10Rate = s.pvc10Rate;
     if (s.oldBoreRate > 0) r.oldBoreRate = s.oldBoreRate;
@@ -90,6 +92,9 @@ export function ratesForSavedBill(snap, currentRates) {
     r.baseDrillingRate = slabs[0].rate;
     return r;
 }
+
+/** "Not this bill" of a saved bill. Also one saved by a phone still on the older app: hammer feet on in its rates, none on the bill. */
+export const hammerOffOf = (snap) => Boolean(snap?.hammerOff) || (snap?.rates?.hammerOnBill === true && !(Number(snap.hammerFt) > 0) && newFeet(snap) > 0);
 
 /** "001–300 ft" / "201-300 ft (Flush)" → { start: 1, end: 300 } */
 function parseRange(range) {

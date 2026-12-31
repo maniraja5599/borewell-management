@@ -41,6 +41,7 @@ export function smallCard(from = {}, base = SMALL_BASE) {
             pvc10Rate: n(from.pvc10Rate, 700),
             boreBataRate: SMALL_BATA,
             slabBufferFt: n(from.slabBufferFt, 5),
+            ...(from.hammerOnBill === true ? { hammerOnBill: true } : {}),
             gstPercentage: n(from.gstPercentage, 18),
             slabRates: smallSlabs(base)
         }

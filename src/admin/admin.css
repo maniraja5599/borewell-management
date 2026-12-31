@@ -454,5 +454,6 @@ button.td-row + button.td-row { border-top: 1px solid #eef2f0; }
 @media (min-width: 900px) { .sv-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); } .sv-foot { max-width: 420px; } }
 /* people lists: the Google photo on the round letter, the number of the row under it (owner, 31 Dec 2026: 1, 2, 3 in every list) */
 .av { position: relative; } .av > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.rows-end { height: 1px; } .pg .card:has(.rows-end) { overflow-anchor: none; } /* else the page stays at the end and all parts come at once */
 .rows { counter-reset: row; } .rw.is-no { counter-increment: row; }
 .rows:has(> .rw.is-no ~ .rw.is-no) > .rw.is-no > .av::after { content: counter(row); position: absolute; left: 50%; bottom: -9px; box-sizing: content-box; transform: translateX(-50%); min-width: 14px; padding: 0 4px; border-radius: 10px; background: #0f2f1f; color: #fff; border: 2px solid #fff; font: 700 11.5px/15px Inter, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }

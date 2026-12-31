@@ -203,6 +203,23 @@ for (const w of [360, 411, 430]) {
 await p.setViewport({ width: 1366, height: 800 }); await at('businesses'); await openCo(); await shot('11-desk');
 await click('.biz-tabs button', 'Bills', 500); await click('dialog.biz .rw', 'AB-160', 700); await shot('12-desk-bill');
 check('computer: the bill opens beside the business', !!(await sheet()) && !!(await biz()) && !(await over()).length);
+// 312 businesses (31 Dec 2026: all of them at once made the page stick): 40 first, the rest come while scrolling
+const many = Array.from({ length: 312 }, (_, i) => ({ id: `${String(i).padStart(8, '0')}-1111-4111-8111-111111111111`, name: `Business ${i}`, owner_email: `o${i}@example.com`, rigs: ['free'], members: 1, bills: 312 - i, billed: 9000, customers: 1, bytes: 1e5, created_at: iso(-i), last_change: iso(-i / 5), suspended_at: null }));
+const two = RPC.drillrig_admin_companies;
+RPC.drillrig_admin_companies = (a) => ({ total: 312, rows: many.slice(a.p_offset || 0, (a.p_offset || 0) + 200) });
+for (const [name, size, box] of [['phone', { width: 390, height: 844, isMobile: true, hasTouch: true }, '.pg'], ['computer', { width: 1366, height: 800 }, 'html']]) {
+    await p.setViewport(size); await at('businesses');
+    const drawn = () => app(() => document.querySelectorAll('.pg .rows > .rw').length); const first = await drawn();
+    const down = async (y) => { await app((b, y) => { document.querySelector(b).scrollTop = y; }, box, y); await wait(250); };
+    await down(1500); const next = await drawn();
+    check(`${name}: 312 businesses, only the first part is drawn, more on the way down`, first <= 80 && next > first && next < 200, { first, next });
+    for (let k = 0; k < 12; k++) await down(1e6);
+    const end = await app(() => { const r = [...document.querySelectorAll('.pg .rows > .rw')]; return { n: r.length, different: new Set(r.map((x) => x.querySelector('strong').textContent)).size, last: r.at(-1).querySelector('strong').textContent, left: !!document.querySelector('.rows-end') }; });
+    check(`${name}: at the bottom all 312 are there, each once`, end.n === 312 && end.different === 312 && end.last === 'Business 311' && !end.left, end);
+    await click('.fchip', 'New 30', 300); check(`${name}: a filter shows its own rows`, (await drawn()) === 30, await drawn());
+    await click('.fchip', 'All', 300); check(`${name}: back to All: a part again, not all 312`, (await drawn()) <= 160, await drawn());
+}
+RPC.drillrig_admin_companies = two;
 check('no page errors', !errors.length && !(await app(() => window.__hacked)), errors);
 
 await browser.close();

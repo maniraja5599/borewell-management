@@ -109,6 +109,8 @@ export default {
         '{} ft, as you usually put': '{1} ft, ನೀವು ಮಾಮೂಲಾಗಿ ಹಾಕೋ ತರಹ',
         'From your rates now, without GST.': 'ಈಗಿನ ನಿಮ್ಮ ರೇಟ್ ಪ್ರಕಾರ, ಜಿಎಸ್‌ಟಿ ಇಲ್ಲದೆ.',
         'From your rates now, without GST and casing.': 'ಈಗಿನ ನಿಮ್ಮ ರೇಟ್ ಪ್ರಕಾರ, ಜಿಎಸ್‌ಟಿ ಮತ್ತು ಕೇಸಿಂಗ್ ಇಲ್ಲದೆ.',
+        'From your rates now, with {} ft hammer, without GST.': 'ಈಗಿನ ನಿಮ್ಮ ರೇಟ್ ಪ್ರಕಾರ, ಹ್ಯಾಮರ್ {1} ಅಡಿ ಸೇರಿಸಿ, ಜಿಎಸ್‌ಟಿ ಇಲ್ಲದೆ.',
+        'From your rates now, with {} ft hammer, without GST and casing.': 'ಈಗಿನ ನಿಮ್ಮ ರೇಟ್ ಪ್ರಕಾರ, ಹ್ಯಾಮರ್ {1} ಅಡಿ ಸೇರಿಸಿ, ಜಿಎಸ್‌ಟಿ ಮತ್ತು ಕೇಸಿಂಗ್ ಇಲ್ಲದೆ.',
         'No bore booked {}.': '{1} ಯಾವ ಬೋರ್ ಬುಕಿಂಗ್ ಆಗಿಲ್ಲ.',
         'No bore is booked now.': 'ಈಗ ಯಾವ ಬೋರ್ ಬುಕಿಂಗ್ ಇಲ್ಲ.',
         '{} booked for other days.': 'ಬೇರೆ ದಿನಗಳಿಗೆ {1} ಬುಕಿಂಗ್ ಆಗಿದೆ.',

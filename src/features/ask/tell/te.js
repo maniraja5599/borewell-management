@@ -109,6 +109,8 @@ export default {
         '{} ft, as you usually put': 'మీరు మామూలుగా వేసే {1} ft',
         'From your rates now, without GST.': 'ఇప్పటి మీ రేట్ల ప్రకారం, జీఎస్టీ లేకుండా.',
         'From your rates now, without GST and casing.': 'ఇప్పటి మీ రేట్ల ప్రకారం, జీఎస్టీ, కేసింగ్ లేకుండా.',
+        'From your rates now, with {} ft hammer, without GST.': 'ఇప్పటి మీ రేట్ల ప్రకారం, హ్యామర్ {1} అడుగులు కలిపి, జీఎస్టీ లేకుండా.',
+        'From your rates now, with {} ft hammer, without GST and casing.': 'ఇప్పటి మీ రేట్ల ప్రకారం, హ్యామర్ {1} అడుగులు కలిపి, జీఎస్టీ, కేసింగ్ లేకుండా.',
         'No bore booked {}.': '{1} ఏ బోర్ బుకింగ్ లేదు.',
         'No bore is booked now.': 'ఇప్పుడు ఏ బోర్ బుకింగ్ లేదు.',
         '{} booked for other days.': 'వేరే రోజులకు {1} బుక్ అయ్యాయి.',

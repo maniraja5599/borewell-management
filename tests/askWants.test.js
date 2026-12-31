@@ -47,6 +47,18 @@ describe('what is told to do', () => {
         expect(says('700 to 800 feet rate 150')).toEqual({ do: 'rate', what: 'slab', from: 700, value: 150 });
         expect(says('change 7 inch casing rate to 420')).toEqual({ do: 'rate', what: 'pvc7Rate', value: 420 });
     });
+    it('hammer feet on every bill', () => {
+        const on = { do: 'rate', what: 'hammerOnBill', value: 1 };
+        for (const q of ['add hammer feet to every bill', 'hammer feet ellaa bill layum serthu', 'grace feet on for all bills', 'ஹேமர் அடி எல்லா பில்லயும் சேர்த்து போடு']) expect([q, says(q)]).toEqual([q, expect.objectContaining(on)]);
+        expect(says('add 5 ft hammer to every bill')).toMatchObject({ ...on, ft: 5 });
+        expect(wantOf('hammer feet on bill off', know)).toMatchObject({ ...on, value: 0 });
+        for (const q of ['how to add hammer feet to every bill', 'hammer feet in bill epdi?', 'hammer bought 45000']) expect([q, wantOf(q, know)?.what]).toEqual([q, undefined]);
+        const card = { rates: { slabBufferFt: 5, baseDrillingRate: 90 } };
+        expect(rateChange(card, on)).toMatchObject({ was: 'Off', now: '5 ft', rates: { hammerOnBill: true, slabBufferFt: 5 } });
+        expect(rateChange({ rates: { ...card.rates, hammerOnBill: true } }, { ...on, value: 0 }).rates).toEqual(card.rates);
+        expect(rateChange({ rates: { ...card.rates, hammerOnBill: true } }, on)).toMatchObject({ same: true, was: '5 ft' });
+        expect(rateChange({ rates: { ...card.rates, slabBufferFt: 0 } }, { ...on, ft: 6 })).toMatchObject({ was: 'Off', now: '6 ft' });
+    });
     it('reminders, attendance, looks', () => {
         for (const q of ['Remind me at 7 in the morning', 'காலைல 7 மணிக்கு ஞாபகப்படுத்து', 'सुबह 7 बजे याद दिलाओ']) expect([q, says(q)]).toEqual([q, { do: 'remind', kind: 'phone', h: 7 }]);
         expect(says('remind me at 7')).toEqual({ do: 'remind', kind: 'phone', two: [7, 19] });

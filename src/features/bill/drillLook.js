@@ -2,6 +2,8 @@
 // Pure helpers for what the card says: the slab line, the simple slab lines, "Deeper: ₹100, ₹120"
 // and pipe counts. No DOM here.
 
+import { billFeet } from '../../core/bores.js';
+
 const r = (v) => Math.round(Number(v) || 0);
 const inr = (n) => `₹${r(n).toLocaleString('en-IN')}`;
 
@@ -19,7 +21,7 @@ export function pipesText(ft, pipeFt = 20) {
  */
 export function slabLines(res) {
     const details = res?.slabDetails || [];
-    const depth = r(res?.totalDepth);
+    const depth = r(billFeet(res));
     if (!(depth > 0) || !details.length || res.drillingType === 'repair') return null;
     const total = details.reduce((a, d) => a + (Number(d.cost) || 0), 0);
     const n = details.length;

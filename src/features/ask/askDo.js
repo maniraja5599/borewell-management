@@ -201,7 +201,7 @@ async function rate(c, w, fail) {
     if (!card) return { ...fail(c.say('There is no rate card for 4.75 inch yet.', '4.75 inch-ku rate card innum illa.', '4.75 இன்ச்க்கு ரேட் கார்டு இன்னும் இல்ல.')), acts: [{ text: 'Open Rates & slabs', go: () => page(c, 'Rates & slabs') }] };
     if (w.need === 'rate') return need(w, c.say('What is the new rate?', 'Pudhu rate evlo?', 'புது ரேட் எவ்ளோ?'));
     const x = rateChange(card, w); if (x.error) return { ...fail(x.error), acts: [{ text: 'Open Rates & slabs', go: () => page(c, 'Rates & slabs') }] };
-    const show = (n) => (x.unit === 'ft' ? `${n} ft` : `${inr(n)}${x.unit ? ` ${x.unit}` : ''}`); // ₹ and 62.50 both
+    const show = (n) => (x.unit === 'word' ? n : x.unit === 'ft' ? `${n} ft` : `${inr(n)}${x.unit ? ` ${x.unit}` : ''}`); // ₹ and 62.50 both
     if (x.same) return { head: c.say(en`It is ${show(x.was)} already.`, `Ippove ${show(x.was)} dhaan.`, `இப்பவே ${show(x.was)} தான்.`), s: x.label, mood: 'calm' };
     const name = cards.length > 1 ? `Rate card: ${card.name}` : '';
     const set = (rates) => {

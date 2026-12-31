@@ -1,6 +1,6 @@
 // Chittu changes a rate (owner, 31 Dec 2026). Pure, tests/askWants.test.js. The rate card itself is not touched here: the new rates come back.
 //   rateChange(card, want) → { rates, label, unit, was, now, more } | { same } | { error }
-import { MAX_GRACE_FT, normalizeSlabArray } from '../../core/slabEngine.js';
+import { MAX_GRACE_FT, clampGraceFt, normalizeSlabArray } from '../../core/slabEngine.js';
 import { PVC5_RATE } from '../../core/boreSize.js';
 
 const BOX = { // what: [label, unit, without a value, most]
@@ -12,6 +12,12 @@ const n2 = (v) => Math.round(Number(v) * 100) / 100;
 
 export function rateChange(card, w) {
     const r = card?.rates; if (!r) return { error: 'There is no rate card yet. Make one in Rates & slabs.' };
+    if (w.what === 'hammerOnBill') {
+        const had = clampGraceFt(r.slabBufferFt); const ft = w.value ? clampGraceFt(w.ft || had) || 5 : had;
+        const was = r.hammerOnBill === true && had > 0 ? `${had} ft` : 'Off'; const now = w.value ? `${ft} ft` : 'Off'; const label = 'Hammer feet on every bill'; const unit = 'word';
+        const rates = { ...r, slabBufferFt: ft, hammerOnBill: true }; if (!w.value) delete rates.hammerOnBill;
+        return was === now ? { same: true, label, unit, was } : { rates, label, unit, was, now, more: [] };
+    }
     const to = (was) => n2(w.by ? was + w.by * w.value : w.value);
     if (BOX[w.what]) {
         const [label, unit, first, most] = BOX[w.what]; const was = Number(r[w.what] ?? first); const now = to(was);

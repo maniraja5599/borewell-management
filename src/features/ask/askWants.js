@@ -125,6 +125,7 @@ function find(q, know, base) {
     if (/\b(how|epdi|eppadi|yepdi|kaise|hege|ela|engane)\b|எப்படி|कैसे|ಹೇಗೆ|ఎలా|എങ്ങനെ/i.test(q)) return null; // "how to change the rate": the Help guide shows it
     const o = opens(S); if (o) return o;
     const look = lookIn(S) || rigIn(S); if (look) return look;
+    const ham = hammerIn(S); if (ham) return ham;
     const rate = rateIn(S); if (rate) return rate;
     if (r.has('ask') && !(/\bper\b|\beach\b/i.test(q) && r.has('bought'))) return null;
     if (/\?\s*$/.test(q) || Object.keys(base.limit || {}).length || (base.period && day === null)) return null;
@@ -189,6 +190,16 @@ function rigIn({ r, q, rig }) {
 }
 
 // ------------------------------------------------------------------ rates: always asked before they change
+/** "Add 5 ft hammer to every bill", "hammer feet on bills off": the switch of the rate card (hammerLine.js). */
+function hammerIn({ r, q, nums, rig }) {
+    if (!/hammer|grace|ஹேமர்|ஹாமர்|ஹம்மர்|கிரேஸ்|हैमर|हथौड़|ಹ್ಯಾಮರ್|హ్యామర్|హామర్|ഹാമർ|ഹാമ്മർ/i.test(q) || !(r.has('bill') || /பில்|बिल|ಬಿಲ್|బిల్|ബിൽ|ബില്/.test(q)) || /\?\s*$/.test(q)
+        || /\b(how|why|where|what|which|when|who|did|does|is|are|much|many|show|evl?av?o|evvalavu|ethana|ethanai|enna|yen|eppo|enga|kitna|kitne|kya|kyu|kyon|eshtu|enu|yake|enta|enti|enduku|ethra|enthu)\b|எவ்வளவு|எவ்ளோ|எத்தனை|என்ன|ஏன்|कितन|क्या|क्यों|ಎಷ್ಟು|ಏನು|ಯಾಕೆ|ఎంత|ఏమి|ఎందుకు|എത്ര|എന്ത്/i.test(q)) return null; // "every" is a question word elsewhere, so not r.has('ask')
+    const off = /\b(off|stop|remove|don'?t|do not|venam|vendam|vendaam|eduthidu|niruthu|niruthidu|band|mat|beda|beku illa|vaddu|venda)\b|வேண்டாம்|வேணாம்|எடுத்து|நிறுத்து|बंद|मत|ಬೇಡ|వద్దు|വേണ്ട/i.test(q);
+    const on = /\b(add|put|on|include|with|every|each|all|always|serthu|sethu|serthidu|sethudu|podu|pottu|jodo|jod|serisu|cherchu|cherkku)\b|சேர்|போடு|जोड़|ಸೇರಿಸ|చేర్చ|ചേർ/i.test(q);
+    if (!off && !on) return null;
+    const ft = off ? 0 : (nums.find((x) => x.k === 'feet') || nums.find((x) => !x.k))?.n || 0;
+    return { do: 'rate', what: 'hammerOnBill', size: /(^|\D)4[.\s]?75/.test(q) ? '4.75' : /(^|\D)6\.5/.test(q) ? '6.5' : '', rig, value: off ? 0 : 1, ...(ft ? { ft } : {}) };
+}
 function rateIn({ r, q, nums, base, rig }) {
     const size = /(^|\D)4[.\s]?75/.test(q) ? '4.75' : /(^|\D)6\.5/.test(q) ? '6.5' : '';
     const inch = nums.find((x) => x.k === 'inch');

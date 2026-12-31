@@ -5,7 +5,7 @@
 //      and Preview & Save. Hidden while the keyboard is open, in a saved bill's view and
 //      on the other tabs. Everything comes from app.lastResult (same numbers as the bill).
 
-import { bataNote, savedBores } from '../../core/bores.js';
+import { bataNote, billFeet, savedBores } from '../../core/bores.js';
 
 const r = (n) => Math.round(Number(n) || 0);
 
@@ -18,7 +18,7 @@ export function billLines(res) {
     const slabs = (res.slabDetails || []).filter((x) => r(x.depth) > 0);
     const slabSub = slabs.map((x) => `${x.slabIndex === -1 ? 'flush ' : ''}${r(x.depth)}×₹${r(x.rate)}`).join(' + ');
     if (r(res.oldBoreCost) > 0) add(`Old bore flush ${r(res.oldBoreDepth)} ft`, res.oldBoreCost);
-    add(`Drilling ${r(res.totalDepth)} ft`, res.drillingCost, '', slabSub);
+    add(`Drilling ${r(billFeet(res))} ft`, res.drillingCost, '', slabSub);
     // Slab table rows (owner, 7 Dec 2026: same as under Drilling & Casing).
     const dr = out.find((x) => x.label.startsWith('Drilling '));
     if (dr && slabs.length) dr.slabs = slabs.map((x) => ({
@@ -43,7 +43,7 @@ export function billChips(res) {
     if (!res) return [];
     const n = savedBores(res).length;
     return [
-        [n ? `${n} bores` : 'Drill', r(res.totalDepth)],
+        [n ? `${n} bores` : 'Drill', r(billFeet(res))],
         ['5"', r(res.pvc5Length)],
         [res.pvc7Mode === 'drill' ? '7" drill' : '7"', r(res.pvc7Length)],
         ['10"', r(res.pvc10Length)],
@@ -272,7 +272,7 @@ export function initLiveBill(app) {
                         wrap.append(sr);
                     });
                     const tot = h('div', 'bsf-line is-sum');
-                    tot.append(h('span', 'bsf-l', `Total drilling ${r(res.totalDepth)} ft`), h('b', 'bsf-a', fmt(l.amount)));
+                    tot.append(h('span', 'bsf-l', `Total drilling ${r(billFeet(res))} ft`), h('b', 'bsf-a', fmt(l.amount)));
                     wrap.append(tot);
                     return wrap;
                 }

@@ -10,6 +10,8 @@ import { paintIcons } from '../../ui/icon.js';
 import { fastBtn } from '../../ui/fastBtn.js';
 import { moneyWords } from '../../ui/moneyBox.js';
 import { stockSettings } from '../stock/stockMath.js';
+import { hammerFeetFor } from '../../core/slabEngine.js';
+import { saveHammerCard } from './hammerLine.js';
 import { SMALL_DIA, SMALL_START_FT, rateStep, stepDepth } from '../../core/boreSize.js';
 
 const PAD_IDS = ['totalDepth', 'baseDrillingRate', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'oldBoreDepth', 'billBoreBataInput'];
@@ -26,6 +28,7 @@ function padSpec(app, id) {
         case 'totalDepth': return { title: repair ? '② Go down to' : 'Drilling depth', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: app.state?.boreDia === SMALL_DIA ? `− / + starts at ${SMALL_START_FT} ft, moves 50 ft` : '− / + moves 50 ft', depth: true };
         case 'oldBoreDepth': return { title: '① Old bore', unit: 'ft', step: 50, max: 4, zeroEmpty: true, sub: 'Already drilled · billed as flushing' };
         case 'baseDrillingRate': return { title: 'Drilling rate', pre: '₹', unit: '/ft', step: rateStep(app.state?.boreDia), max: 4, min: 1, sub: `− / + moves ₹${rateStep(app.state?.boreDia)} · all slabs move together`, slabs: true };
+        case 'billHammerFt': return { title: 'Hammer feet', unit: 'ft', step: 1, max: 2, zeroEmpty: true, sub: '− / + moves 1 ft · only for this bill', ic: 'hammer', hammer: true };
         case 'pvc5Length': return casing(5);
         case 'pvc7Length': return casing(7);
         case 'pvc10Length': return casing(10);
@@ -133,6 +136,13 @@ export function openDrillPad(app, id) {
         parts.push(el('div', { class: 'dp-pipes dp-modes' }, modeBtns));
     }
 
+    // Hammer feet: this bill only, or one tap for every new bill (the rate card).
+    let allBtn = null;
+    if (spec.hammer && !app.loadedHistoryBillId) {
+        allBtn = el('button', { type: 'button', class: 'dp-all', onclick: () => { commit(); saveHammerCard(app, true, Number(digits)); paint(); app.showToast(`Every new bill now gets ${digits} ft hammer`); } });
+        parts.push(allBtn);
+    }
+
     // Casing: 1–4 pipes, this bill's rate for the pipe, the stock line.
     let stockEl = null;
     let deepEl = null; // more casing than the bore is deep
@@ -198,6 +208,11 @@ export function openDrillPad(app, id) {
             const mode = paidByEl?.value || 'cash';
             modeBtns.forEach((b) => b.classList.toggle('is-on', b.dataset.mode === mode));
         } else totalEl.textContent = inr(app.lastResult?.grandTotal);
+        if (allBtn) {
+            const card = hammerFeetFor(app.rates, {}); const ft = Number(digits || 0);
+            allBtn.disabled = !(ft > 0) || ft === card;
+            allBtn.textContent = allBtn.disabled ? `Every new bill gets ${card} ft` : `Use ${ft} ft for every new bill`;
+        }
         if (spec.casing) {
             const ft = Number(digits || 0);
             pipeBtns.forEach((b, i) => b.classList.toggle('is-on', ft === (i + 1) * spec.pipeFt));

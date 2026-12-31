@@ -1,5 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
-import { boreCount, depthText, newFeet } from '../../core/bores.js';
+import { billFeet, boreCount, depthText, newFeet } from '../../core/bores.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
@@ -587,7 +587,7 @@ export class CustomerLedgerMixin {
             const open = this.cdmOpenBores.has(item.id);
             const ymd = this.getHistoryItemDateStr(item);
             const site = item.custLocation || cust.village || '';
-            const l2 = [ymd ? this.formatPaymentDateDisplay(ymd) : '', Number(snap.totalDepth) > 0 ? (boreCount(snap) > 1 ? depthText(snap) : `${Number(snap.totalDepth).toLocaleString('en-IN')} ft`) : ''].filter(Boolean).join(' · ');
+            const l2 = [ymd ? this.formatPaymentDateDisplay(ymd) : '', Number(snap.totalDepth) > 0 ? (boreCount(snap) > 1 ? depthText(snap) : `${billFeet(snap).toLocaleString('en-IN')} ft`) : ''].filter(Boolean).join(' · ');
             return `
             <div class="cb-item is-${st.kind}${open ? ' is-open' : ''}">
                 <button type="button" class="cb-row clickable-bore-head" data-toggle-bore="${esc(item.id)}" aria-expanded="${open}">

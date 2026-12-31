@@ -25,6 +25,7 @@ export function reboreSplit(res) {
     return {
         old, total, flushFt,
         newFt: Math.max(0, total - flushFt),
+        hammerFt: r(res.hammerFt),
         rate: r(res.oldBoreRate),
         flushCost, newCost,
         drillTotal: flushCost + newCost,
@@ -66,7 +67,7 @@ export function initReboreBox(app) {
         const line = (k, v, cls = '') => `<span class="${cls}">${k}</span><b class="${cls}">${v}</b>`;
         let html = '<div class="rbx-lines">';
         if (sp.flushFt > 0) html += line(`Flushing ${sp.flushFt} ft × ${fmt(sp.rate)}`, fmt(sp.flushCost));
-        if (sp.newFt > 0) html += line(`New ${sp.newFt} ft (slab rates)`, fmt(sp.newCost));
+        if (sp.newFt > 0) html += line(`New ${sp.newFt + sp.hammerFt} ft (slab rates)`, fmt(sp.newCost));
         if (sp.total > 0) html += line('Drilling total', fmt(sp.drillTotal), 'is-total');
         html += '</div>';
         if (!(sp.total > 0)) html += '<div class="rbx-warn is-soft">Now type ② Go down to: the final depth after Re-Bore.</div>';

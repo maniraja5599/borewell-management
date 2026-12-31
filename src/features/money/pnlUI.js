@@ -13,7 +13,7 @@ import { fileSafe, shareOrSave } from '../../ui/saveFile.js';
 import { pdfReady, tablePdf } from '../../ui/tablePdf.js';
 import { makeXlsx, XLSX_TYPE } from '../gst/xlsx.js';
 import { face } from '../ask/chittu.js';
-import { depthText } from '../../core/bores.js';
+import { drilledText as depthText } from '../../core/bores.js';
 import { readCash, cashChanged, upsertCash } from '../cash/expenseStore.js';
 import { editFill } from '../stock/dieselPage.js';
 import { openExpenseAdd } from '../cash/expenseAdd.js';

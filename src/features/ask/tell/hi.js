@@ -108,6 +108,8 @@ export default {
         '{} ft, as you usually put': '{1} फीट, जैसा आप आमतौर पर डालते हैं',
         'From your rates now, without GST.': 'आपके अभी के रेट के हिसाब से, बिना जीएसटी के।',
         'From your rates now, without GST and casing.': 'आपके अभी के रेट के हिसाब से, बिना जीएसटी और केसिंग के।',
+        'From your rates now, with {} ft hammer, without GST.': 'आपके अभी के रेट के हिसाब से, हैमर के {1} फुट के साथ, बिना जीएसटी के।',
+        'From your rates now, with {} ft hammer, without GST and casing.': 'आपके अभी के रेट के हिसाब से, हैमर के {1} फुट के साथ, बिना जीएसटी और केसिंग के।',
         'No bore booked {}.': '{1} कोई बोर बुक नहीं है।',
         'No bore is booked now.': 'अभी कोई बोर बुक नहीं है।',
         '{} booked for other days.': 'बाकी दिनों के लिए {1} बुक हैं।',

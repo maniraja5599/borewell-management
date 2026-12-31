@@ -4,7 +4,7 @@
 //   answer = { head, rows: [{ art, t, s, e, go, ask, tone }], note, mood, acts: [{ text, go }] }
 //   go = open that page; ask = another question put in the box and asked.
 import { can, canSeeBills, currentUser, isOwnerOrLocal, seesAllSpending, visibleRigs, rigById } from '../../cloud/access.js';
-import { computeBillTotals } from '../../core/slabEngine.js';
+import { computeBillTotals, hammerFeetFor } from '../../core/slabEngine.js';
 import { boreCount, depthText, newFeet } from '../../core/bores.js';
 import { billRigId, multiRig } from '../team/rigFilter.js';
 import { isAgent } from '../hire/hireStore.js';
@@ -307,11 +307,11 @@ function price(c) {
     const used = finals(c.bills, null).filter((b) => (b.snapshot?.drillingType || 'new') === 'new' && Number(b.snapshot?.pvc7Length) > 0).sort((a, b) => billDay(b).localeCompare(billDay(a))).slice(0, 20).map((b) => Number(b.snapshot.pvc7Length) / boreCount(b.snapshot)).sort((a, b) => a - b);
     const casing = used.length ? Math.round(used[Math.floor(used.length / 2)] / 10) * 10 : 0;
     const only = priceOf(rates, feet); const all = casing ? priceOf(rates, feet, casing) : only;
-    const c7 = c.app.getCasing1ShortName?.() || '7"';
+    const c7 = c.app.getCasing1ShortName?.() || '7"'; const ham = hammerFeetFor(rates, {});
     return {
         head: c.say(en`${nf(feet)} ft comes to about ${inr(all)}`, `${nf(feet)} adikku sumaar ${inr(all)} aagum`, `${nf(feet)} அடிக்கு சுமார் ${inr(all)} ஆகும்`), s: near.length && !c.u.feet ? c.say(en`the usual depth in ${near[0].custLocation}`, `${near[0].custLocation}-la vazhakamana aazham`, `${near[0].custLocation}-ல வழக்கமான ஆழம்`) : '',
         rows: casing && all !== only ? [{ art: 'drill', t: c.say('Drilling', 'Bore', 'போர்'), s: `${nf(feet)} ft`, e: inr(only) }, { art: 'cylinder', t: c.say(en`${c7} casing`, `${c7} casing`, `${c7} கேசிங்`), s: c.say(en`${casing} ft, as you usually put`, `${casing} adi, neenga vazhakama podradhu`, `${casing} அடி, நீங்க வழக்கமா போடுறது`), e: inr(all - only) }] : [],
-        note: c.say(en`From your rates now, without GST${casing ? '' : ' and casing'}.`, `Ippo irukura unga rate, GST${casing ? '' : ', casing'} illaama.`, `இப்போ இருக்கிற உங்க ரேட், GST${casing ? '' : ', கேசிங்'} இல்லாம.`), mood: 'talk', acts: [{ text: 'New Bill', go: () => c.app.switchTab('tab-bill') }]
+        note: ham ? c.say(en`From your rates now, with ${ham} ft hammer, without GST${casing ? '' : ' and casing'}.`, `Ippo irukura unga rate, hammer ${ham} adi serthu, GST${casing ? '' : ', casing'} illaama.`, `இப்போ இருக்கிற உங்க ரேட், ஹேமர் ${ham} அடி சேர்த்து, GST${casing ? '' : ', கேசிங்'} இல்லாம.`) : c.say(en`From your rates now, without GST${casing ? '' : ' and casing'}.`, `Ippo irukura unga rate, GST${casing ? '' : ', casing'} illaama.`, `இப்போ இருக்கிற உங்க ரேட், GST${casing ? '' : ', கேசிங்'} இல்லாம.`), mood: 'talk', acts: [{ text: 'New Bill', go: () => c.app.switchTab('tab-bill') }]
     };
 }
 function booking(c) {

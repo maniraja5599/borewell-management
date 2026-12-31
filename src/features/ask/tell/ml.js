@@ -108,6 +108,8 @@ export default {
         '{} ft, as you usually put': 'നിങ്ങൾ സാധാരണ ഇടുന്നതുപോലെ {1} ft',
         'From your rates now, without GST.': 'നിങ്ങളുടെ ഇപ്പോഴത്തെ റേറ്റ് പ്രകാരം, ജിഎസ്ടി ഇല്ലാതെ.',
         'From your rates now, without GST and casing.': 'നിങ്ങളുടെ ഇപ്പോഴത്തെ റേറ്റ് പ്രകാരം, ജിഎസ്ടിയും കേസിംഗും ഇല്ലാതെ.',
+        'From your rates now, with {} ft hammer, without GST.': 'നിങ്ങളുടെ ഇപ്പോഴത്തെ റേറ്റ് പ്രകാരം, ഹാമർ {1} അടി ചേർത്ത്, ജിഎസ്ടി ഇല്ലാതെ.',
+        'From your rates now, with {} ft hammer, without GST and casing.': 'നിങ്ങളുടെ ഇപ്പോഴത്തെ റേറ്റ് പ്രകാരം, ഹാമർ {1} അടി ചേർത്ത്, ജിഎസ്ടിയും കേസിംഗും ഇല്ലാതെ.',
         'No bore booked {}.': '{1} ഒരു ബോറും ബുക്ക് ചെയ്തിട്ടില്ല.',
         'No bore is booked now.': 'ഇപ്പോൾ ഒരു ബോറും ബുക്ക് ചെയ്തിട്ടില്ല.',
         '{} booked for other days.': 'മറ്റ് ദിവസങ്ങളിലേക്ക് {1} എണ്ണം ബുക്ക് ചെയ്തിട്ടുണ്ട്.',

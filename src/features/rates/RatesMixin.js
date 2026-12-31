@@ -4,6 +4,7 @@ import { DEPTH_SLABS_DEFINITION } from '../../config/constants.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { clampGraceFt } from '../../core/slabEngine.js';
 import { ratesForSavedBill } from '../../core/billRates.js';
+import { hammerSub } from '../bill/hammerLine.js';
 import { PVC5_NAME, PVC5_RATE } from '../../core/boreSize.js';
 
 export class RatesMixin {
@@ -268,7 +269,7 @@ export class RatesMixin {
                     ${fig(this.escapeHtml(this.getCasing1Name?.() || '7" casing pipe'), `₹${r.pvc7Rate}/ft`)}
                     ${p.dia && r.pvc5Rate ? fig(PVC5_NAME, `₹${r.pvc5Rate}/ft`) : fig(this.escapeHtml(this.getCasing2Name?.() || '10" casing pipe'), `₹${r.pvc10Rate}/ft`)}
                     ${fig('Bore bata', this.formatINR(r.boreBataRate ?? 2000), 'per bore')}
-                    ${fig('GST · grace', `${r.gstPercentage ?? 18}%`, `${r.slabBufferFt ?? 5} ft grace`)}
+                    ${fig('GST · grace', `${r.gstPercentage ?? 18}%`, r.hammerOnBill ? `${r.slabBufferFt ?? 5} ft hammer on every bill` : `${r.slabBufferFt ?? 5} ft grace`)}
                 </div>
             </section>
             <section class="rd2-card" aria-label="Depth slabs">
@@ -603,6 +604,11 @@ export class RatesMixin {
         document.getElementById('masterPvc10Rate').value = r.pvc10Rate;
         document.getElementById('masterBoreBata').value = bataVal;
         document.getElementById('masterSlabBuffer').value = r.slabBufferFt;
+        const hammerSw = document.getElementById('masterHammer');
+        if (hammerSw) {
+            hammerSw.setAttribute('aria-checked', String(r.hammerOnBill === true));
+            hammerSw.querySelector('small').textContent = hammerSub(r.slabBufferFt);
+        }
         document.getElementById('masterGstPercent').value = r.gstPercentage;
         const stepInp = document.getElementById('customSlabStepInput');
         if (stepInp) stepInp.value = this.uniformSlabStep(this.normalizeSlabArray(r.slabRates, r.baseDrillingRate || 90)) ?? 10;
@@ -633,6 +639,8 @@ export class RatesMixin {
         this.rates.pvc10Rate = Math.max(0, parseFloat(document.getElementById('masterPvc10Rate').value) || 700);
         this.rates.boreBataRate = rawBata !== '' ? Math.max(0, parseFloat(rawBata) || 0) : 2000;
         this.rates.slabBufferFt = clampGraceFt(document.getElementById('masterSlabBuffer').value, 0);
+        if (document.getElementById('masterHammer')?.getAttribute('aria-checked') === 'true') this.rates.hammerOnBill = true;
+        else delete this.rates.hammerOnBill;
         this.rates.gstPercentage = Math.max(0, parseFloat(document.getElementById('masterGstPercent').value) || 18);
         this.rates.slabRates = this.normalizeSlabArray(this.rates.slabRates, this.rates.baseDrillingRate);
 

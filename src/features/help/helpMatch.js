@@ -119,7 +119,7 @@ export const ASKS = {
     agents: 'agent add|agent commission|commission|agent balance|commission change',
     rates: 'rate change|rate edit|rate card|per feet rate|7 inch rate|casing rate|rate set',
     'new-rate': 'new rate card|slab rate|slab add|slab change|rate 100 feet',
-    grace: 'grace feet|buffer feet|hammer length',
+    grace: 'grace feet|buffer feet|hammer length|hammer feet in bill|add hammer feet to every bill|hammer amount|5 feet hammer|hammer 5 feet bill',
     casing: 'casing name|casing pipe name|casing add|casing rename',
     'other-items': 'ms pipe|cap|welding|other items|extra item add|motor fitting',
     company: 'company name change|logo|logo change|company address|bill number change|bill prefix|company edit|footer note',

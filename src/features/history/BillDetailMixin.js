@@ -5,6 +5,7 @@ import { fetchActivity, renderActivityList } from '../../cloud/activity.js';
 import { buildSavedBillPaper } from './savedBillPaper.js';
 import { workLine, openWorkPage, canWork, canEditWork } from '../work/workPage.js';
 import { billProfitRow } from '../money/moneyUI.js';
+import { savedHammerHtml } from '../bill/hammerLine.js';
 import { FEATURES } from '../../config/features.js';
 import { setButtonIcon3d } from '../../ui/shareIcons3d.js';
 export class BillDetailMixin {
@@ -88,6 +89,7 @@ export class BillDetailMixin {
                 <span class="sbv-work-go">${item.work ? (canEditWork(this, item) ? 'Edit' : 'View') : 'Add'}</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </button>` : ''}
+            ${savedHammerHtml(snap)}
             <div class="sbv-paper"></div>`;
         if (isInvoice) { const row = billProfitRow(this, item); if (row) bodyEl.querySelector('.sbv-paper').before(row); }
         // Same small 3D icons as the preview's share tiles

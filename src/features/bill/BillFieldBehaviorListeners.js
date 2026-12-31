@@ -403,6 +403,7 @@ export class BillFieldBehaviorListeners {
 
         document.getElementById('resetCalcInputsBtn')?.addEventListener('click', () => {
             this.clearBores();
+            if (this.state) Object.assign(this.state, { hammerOff: false, hammerEach: 0 });
             const defId = this.newBillCardId?.() || this.getDefaultRateProfile()?.id;
             if (defId) {
                 this.applyRateProfileToBill(defId, false);

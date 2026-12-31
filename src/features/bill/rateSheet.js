@@ -6,6 +6,8 @@ import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { PVC5_RATE, SMALL_DIA } from '../../core/boreSize.js';
+import { clampGraceFt } from '../../core/slabEngine.js';
+import { hammerExample, hammerSwitchHtml, saveHammerCard } from './hammerLine.js';
 
 const inr = (v) => `₹${Math.round(Number(v) || 0).toLocaleString('en-IN')}`;
 const step = (d) => (d > 0 ? `+₹${d}` : d < 0 ? `−₹${-d}` : 'same');
@@ -50,17 +52,28 @@ export function openRateSheet(app) {
         ]);
         const depth = Number(app.boreResult?.totalDepth) > 0 && app.state.drillingType !== 'repair' ? Number(app.boreResult.totalDepth) : (slabs[1] || slabs[0]).end;
         const ex = app.calculateNewBoreSlabs(depth, base);
+        const ham = app.rates.hammerOnBill && !app.state?.hammerOff ? hammerExample({ ...app.rates, baseDrillingRate: base }, depth, saved ? app.state : {}) : null;
         const parts = [
             el('div', { class: 'rs-card' }, [table, slabs.length > FEW ? el('button', { type: 'button', class: 'rs-more', text: all ? 'Show less' : `Show all ${slabs.length} rows`, onclick: () => { all = !all; view(); } }) : null]),
             el('div', { class: 'rs-ex' }, [
                 el('b', { text: `Example: ${depth} ft` }),
                 ...ex.slabDetails.map((d) => el('span', { text: `${d.depth} ft × ${inr(d.rate)} = ${inr(d.cost)}` })),
-                el('b', { text: `Drilling = ${inr(ex.totalCost)}` })
+                ham?.ft > 0 ? el('span', { text: `Hammer ${ham.ft} ft × ${inr(ham.rate)} = ${inr(ham.more)}` }) : null,
+                el('b', { text: `Drilling = ${inr(ham?.ft > 0 ? ham.total : ex.totalCost)}` })
             ])
         ];
         if (saved) parts.push(el('p', { class: 'rs-note', text: 'A saved bill keeps its own rates. To change this bill only, tap the number in the Rate box.' }));
         else {
+            // The hammer feet on every bill: one tap, and the example above shows the new sum at once.
+            const sw = el('div', { class: 'hf-slot rs-hammer' });
+            sw.innerHTML = hammerSwitchHtml('rsHammer', app.rates.hammerOnBill === true, app.rates.slabBufferFt || 5);
+            sw.firstElementChild.addEventListener('click', () => {
+                saveHammerCard(app, app.rates.hammerOnBill !== true);
+                view();
+                document.getElementById('rsHammer')?.focus({ preventScroll: true });
+            });
             parts.push(
+                sw,
                 btn('Change these rates', { kind: 'pri', ic: 'pencil', cls: 'rs-go', onclick: edit }),
                 el('div', { class: 'rs-two' }, [
                     btn('Use another card', { onclick: cards }),
@@ -99,6 +112,7 @@ export function openRateSheet(app) {
         let bata = app.rates.boreBataRate ?? 2000;
         let p5 = app.rates.pvc5Rate || PVC5_RATE;
         let p7 = app.rates.pvc7Rate;
+        let grace = card.rates.slabBufferFt ?? 5;
         const box = el('div', { class: 'rs-card' });
         const calc = () => slabsFromForm(form);
         function sums() { calc().forEach((s, i) => { if (outs[i]) { outs[i].range.textContent = i ? `${s.start} to ${s.end}` : '1 to '; outs[i].rate.textContent = inr(s.rate); } }); }
@@ -133,9 +147,10 @@ export function openRateSheet(app) {
             const out = calc();
             const keep = { pvc10: app.rates.pvc10Rate, p7: app.rates.pvc7Rate, old: app.rates.oldBoreRate };
             card.rates = {
-                ...card.rates, baseDrillingRate: out[0].rate, slabRates: out, boreBataRate: Math.max(0, Math.round(Number(bata) || 0)),
+                ...card.rates, baseDrillingRate: out[0].rate, slabRates: out, boreBataRate: Math.max(0, Math.round(Number(bata) || 0)), slabBufferFt: clampGraceFt(grace, 0),
                 ...(small ? { pvc5Rate: Math.max(1, Math.round(Number(p5)) || PVC5_RATE), pvc7Rate: Math.max(1, Math.round(Number(p7)) || 400) } : {})
             };
+            if (!(card.rates.slabBufferFt > 0)) delete card.rates.hammerOnBill;
             app.saveToStorage(STORAGE_KEYS.rateProfiles, app.rateProfiles);
             app.applyRateProfileToBill(card.id, false);
             // Pipe and flushing prices typed on this bill stay.
@@ -153,6 +168,9 @@ export function openRateSheet(app) {
                 line('Bore bata, per bore', 'rsBata', bata, (v) => { bata = v; }),
                 small ? line('5" casing, per ft', 'rsP5', p5, (v) => { p5 = v; }) : null,
                 small ? line('7" casing, per ft', 'rsP7', p7, (v) => { p7 = v; }) : null
+            ]),
+            el('div', { class: 'rs-card' }, [
+                el('label', { class: 'rs-line', for: 'rsGrace' }, [el('b', { text: 'Grace feet (hammer length)' }), el('span', { class: 'rs-box' }, [num('rsGrace', grace, (v) => { grace = v; }, 'Grace feet (hammer length)', { min: '0', max: '50' }), el('span', { text: 'ft' })])])
             ]),
             btn('Save rates', { kind: 'pri', ic: 'check', cls: 'rs-go', onclick: save }),
             el('p', { class: 'rs-note', text: 'New bills only. Saved bills do not change.' }));

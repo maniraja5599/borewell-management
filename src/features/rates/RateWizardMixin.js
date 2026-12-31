@@ -1,6 +1,7 @@
 // "New rate" — asks one thing at a time: name, base rate till which depth, drilling rate, depth slabs, bata,
 // old-bore flushing, grace (with an example), GST; then a check-everything screen, save, and
 // "use this rate on bills now?". Builds the card directly (no half-edited studio state).
+import { hammerExample, hammerSwitchHtml } from '../bill/hammerLine.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
@@ -98,6 +99,7 @@ export class RateWizardMixin {
             bata: r.boreBataRate ?? 2000,
             flush: Number(r.oldBoreRate) || 40,
             grace: r.slabBufferFt ?? 5,
+            hammer: r.hammerOnBill === true,
             gst: r.gstPercentage ?? 18,
             savedId: null
         };
@@ -185,13 +187,14 @@ export class RateWizardMixin {
             const f = d.firstEnd;
             html = q('🎯', 'Grace feet (hammer length)', 'Extra feet for the hammer / bit length. These feet are not moved into the next, costlier slab.') + `
                 <label class="rw-field" for="rwGrace"><span class="rw-input"><input type="number" id="rwGrace" value="${esc(d.grace)}" min="0" max="50" step="1" inputmode="numeric"><span class="rw-unit">ft</span></span></label>
-                <div class="rw-example">
+                ${hammerSwitchHtml('rwHammer', d.hammer, g)}
+                ${d.hammer && g > 0 ? this.rateWizardHammerHtml() : `<div class="rw-example">
                     <span class="rw-ex-ic" aria-hidden="true">💡</span>
                     <div><strong>Example with ${g} ft grace</strong>
                     <p>A bore of <b>${f + g} ft</b>: all ${f + g} ft are billed at the 1–${f} ft rate (₹${d.base}/ft).</p>
                     <p>A bore of <b>${f + 1 + g} ft</b>: the extra ${1 + g} ft go into the ${f + 1}–${f + 100} ft rate.</p>
                     <p class="rw-ex-note">Put 0 to bill every foot after ${f} at the next rate.</p></div>
-                </div>`;
+                </div>`}`;
         } else if (key === 'gst') {
             html = q('🧾', 'GST on bills', 'Used only when you switch GST on for a bill.') + `
                 <label class="rw-field" for="rwGst"><span class="rw-input"><input type="number" id="rwGst" value="${esc(d.gst)}" min="0" max="28" step="0.5" inputmode="decimal"><span class="rw-unit">%</span></span></label>
@@ -212,7 +215,7 @@ export class RateWizardMixin {
                     ${row('Step rate', `${d.slabMode === 'custom' ? `Own steps (+${stepsOf(all.slabs).slice(0, 4).join(', +')} …)` : d.slabMode === 'even' ? `+₹${d.slabStep} every 100 ft` : 'Standard'} · ₹${all.slabs[1].rate} at ${d.firstEnd + 1} ft · ₹${all.slabs[all.slabs.length - 1].rate} at 2,200 ft`, at('slabs'))}
                     ${row('Bore bata', `₹${Number(all.bata).toLocaleString('en-IN')}`, at('bata'))}
                     ${row('Old bore flushing', `₹${all.flush}/ft`, at('flush'))}
-                    ${row('Grace', `${all.grace} ft`, at('grace'))}
+                    ${row('Grace', `${all.grace} ft${d.hammer && all.grace > 0 ? ', added to every bill' : ''}`, at('grace'))}
                     ${row('GST', `${all.gst}%`, at('gst'))}
                 </div>`;
         } else if (key === 'done') {
@@ -324,6 +327,12 @@ export class RateWizardMixin {
             const prev = document.querySelector('#rwBody .rw-ladder-preview');
             if (prev) prev.innerHTML = this.rateWizardLadderHtml(slabs);
         });
+        document.getElementById('rwHammer')?.addEventListener('click', () => {
+            const g = document.getElementById('rwGrace');
+            if (g && g.value !== '') d.grace = Math.max(0, Math.min(50, Math.round(Number(g.value) || 0)));
+            d.hammer = !d.hammer;
+            this.renderRateWizard();
+        });
         document.getElementById('rwGrace')?.addEventListener('change', (e) => { d.grace = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0))); this.renderRateWizard(); });
         document.querySelectorAll('#rwBody .rw-edit').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.goto))));
         document.getElementById('rwSave')?.addEventListener('click', () => this.saveRateWizard());
@@ -382,6 +391,18 @@ export class RateWizardMixin {
         slabs.forEach((sl, i) => { const el = document.querySelector(`#rwBody [data-rate-row="${i}"]`); if (el) el.textContent = `₹${sl.rate}/ft`; });
     }
 
+    /** "Example: 500 ft bore" while the hammer feet go on every bill. */
+    rateWizardHammerHtml() {
+        const all = this.rateWizardData();
+        const x = hammerExample({ baseDrillingRate: all.base, slabRates: all.slabs, slabBufferFt: all.grace });
+        const line = (k, v, cls = '') => `<div class="${cls}"><span>${k}</span><strong>${v}</strong></div>`;
+        return `<div class="rw-preview hf-ex"><h6>Example: ${x.depth} ft bore</h6>
+            ${line(`Without hammer, ${x.depth} ft`, this.formatINR(x.without))}
+            ${line(`Hammer ${x.ft} ft at the last slab, ₹${x.rate}`, `+ ${this.formatINR(x.more)}`)}
+            ${line(`Drilling on the bill, ${x.depth + x.ft} ft`, this.formatINR(x.total), 'is-total')}</div>
+            <p class="rw-ex-note hf-note">On every new bill made with this rate. Bills you saved before stay as they are.</p>`;
+    }
+
     saveRateWizard() {
         const all = this.rateWizardData();
         const { errors } = checkWizardCard(all, this.rateProfiles.map((p) => p.name));
@@ -394,6 +415,7 @@ export class RateWizardMixin {
                 baseDrillingRate: all.base,
                 oldBoreRate: all.flush,
                 slabBufferFt: all.grace,
+                ...(this.rw.hammer && all.grace > 0 ? { hammerOnBill: true } : {}),
                 pvc7Rate: all.pvc7,
                 pvc10Rate: all.pvc10,
                 ...(all.pvc5 > 0 ? { pvc5Rate: all.pvc5 } : {}),

@@ -619,7 +619,28 @@ function listView(cfg) {
     const list = h('div', { class: 'scroll' });
     const tools = h('div', { class: 'tools' }, [h('label', { class: 'muted', text: 'Sort' }), select, revBtn, h('span', { style: 'flex:1' }), csvBtn]);
     let shown = [];
-    function draw() {
+    // A long list is drawn in parts of 40; the next part comes before you reach the end of the last one. All 312
+    // businesses with their photos at once made the page stick while scrolling (owner, 31 Dec 2026).
+    const PART = 40;
+    let watch = null; let there = 0;
+    function drawRows(n) {
+        watch?.disconnect();
+        const box = h('div', { class: 'rows' }, shown.slice(0, n).map(cfg.item));
+        const end = h('div', { class: 'rows-end', 'aria-hidden': 'true' });
+        there = Math.min(n, shown.length);
+        list.replaceChildren(box, end);
+        if (there >= shown.length) { end.remove(); return; }
+        const pg = list.closest('.pg'); // on a phone this box scrolls, on a computer the page does
+        watch = new IntersectionObserver((seen) => {
+            if (!seen.some((x) => x.isIntersecting)) return;
+            box.append(...shown.slice(there, there + PART).map(cfg.item));
+            there = Math.min(there + PART, shown.length);
+            watch.unobserve(end);
+            if (there < shown.length) watch.observe(end); else end.remove(); // asked again: it may still be near
+        }, { root: pg && getComputedStyle(pg).overflowY === 'auto' ? pg : null, rootMargin: '1600px 0px' });
+        watch.observe(end);
+    }
+    function draw(keep = 0) {
         rememberView(cfg.key, st);
         select.value = st.sort;
         revBtn.textContent = st.rev ? '↑ Reversed' : '↓';
@@ -632,8 +653,8 @@ function listView(cfg) {
         const cmp = cfg.sorts.find((s) => s[0] === st.sort)[2];
         shown = items.filter(test).sort((a, b) => (st.rev ? -1 : 1) * cmp(a, b));
         summary.textContent = cfg.summary ? cfg.summary(shown, items) : `${num(shown.length)} of ${num(items.length)}`;
-        if (!shown.length) { list.replaceChildren(h('div', { class: 'empty', text: items.length ? 'Nothing matches this filter' : 'Nothing found' })); return; }
-        if (cfg.item) { list.replaceChildren(h('div', { class: 'rows' }, shown.map(cfg.item))); return; }
+        if (!shown.length) { watch?.disconnect(); list.replaceChildren(h('div', { class: 'empty', text: items.length ? 'Nothing matches this filter' : 'Nothing found' })); return; }
+        if (cfg.item) { drawRows(Math.max(PART, keep)); return; }
         list.replaceChildren(h('table', { class: 'list-table' }, [
             h('thead', {}, h('tr', {}, cfg.columns.map(([label, sortId, cls]) => h('th', {
                 class: [cls, sortId ? 'sortable' : '', sortId === st.sort ? 'sorted' : ''].filter(Boolean).join(' ') || null,
@@ -649,7 +670,7 @@ function listView(cfg) {
     return {
         el: h('div', {}, [chips, tools, summary, list]),
         set(rows) { items = rows || []; draw(); },
-        redraw: () => draw(),
+        redraw: () => draw(there),
         shown: () => shown,
         loading(msg = 'Loading…') { list.replaceChildren(h('div', { class: 'empty', text: msg })); }
     };

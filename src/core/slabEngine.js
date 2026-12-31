@@ -219,11 +219,30 @@ export function normalizeExtraItems(list) {
     return out;
 }
 
-/** One bore's drilling: re-bore (flushing + new feet) or new bore. */
+/**
+ * "Add hammer feet to every bill" (owner, 31 Dec 2026): the rate card's grace feet are the hammer's length
+ * and go on the bill as feet: 500 ft drilled = 505 ft billed. 0 = off, or "Not this bill".
+ * s.hammerEach = other hammer feet for this bill only (the pencil on the line); the slabs keep the card's grace feet.
+ */
+export const hammerFeetFor = (rates, s) => (rates?.hammerOnBill === true && !s?.hammerOff ? clampGraceFt(s?.hammerEach > 0 ? s.hammerEach : rates.slabBufferFt) : 0);
+
+/** The hammer feet at the rate of the last slab drilled, inside that slab's line. Nothing drilled (only flushing) = none. */
+function withHammer(calc, ft) {
+    const at = calc.slabDetails.reduce((last, d, i) => (d.slabIndex >= 0 ? i : last), -1);
+    if (!(ft > 0) || at < 0) return calc;
+    const more = ft * calc.slabDetails[at].rate;
+    return {
+        totalCost: calc.totalCost + more,
+        slabDetails: calc.slabDetails.map((d, i) => (i === at ? { ...d, range: d.range.replace(/(\d+) ft/, (_, end) => `${Number(end) + ft} ft`), depth: d.depth + ft, cost: d.cost + more } : d)),
+        hammerFt: ft
+    };
+}
+
+/** One bore's drilling: re-bore (flushing + new feet) or new bore, with the hammer feet when they go on the bill. */
 function boreSlabs(rates, s, b) {
-    return s.drillingType === 'repair'
+    return withHammer(s.drillingType === 'repair'
         ? calculateRepairBoreSlabs(rates, b.oldBoreDepth, b.totalDepth, b.baseDrillingRate)
-        : calculateNewBoreSlabs(rates, b.totalDepth, b.baseDrillingRate);
+        : calculateNewBoreSlabs(rates, b.totalDepth, b.baseDrillingRate), hammerFeetFor(rates, s));
 }
 
 /** 7″ rate of this bill: the pipe's, or "drilling only" (casing hole drilled, no pipe from stock). */
@@ -247,15 +266,16 @@ function sumBores(rates, s) {
     if (!list.length) return null;
     const live = list.filter(boreHasWork);
     if (live.length < 2) return { one: live[0] || list[0] };
-    const out = { totalDepth: 0, oldBoreDepth: 0, pvc5Length: 0, pvc7Length: 0, pvc10Length: 0, bata: 0, totalCost: 0, slabDetails: [], rows: [] };
+    const out = { totalDepth: 0, oldBoreDepth: 0, pvc5Length: 0, pvc7Length: 0, pvc10Length: 0, bata: 0, totalCost: 0, hammerFt: 0, slabDetails: [], rows: [] };
     live.forEach((b, i) => {
         const calc = boreSlabs(rates, s, b);
         for (const k of ['totalDepth', 'oldBoreDepth', 'pvc5Length', 'pvc7Length', 'pvc10Length', 'bata']) out[k] += b[k];
         out.totalCost += calc.totalCost;
+        out.hammerFt += calc.hammerFt || 0;
         // The bore's name is inside the range too: every screen, and phones still on an older version,
         // then say which bore a line belongs to.
         for (const d of calc.slabDetails) out.slabDetails.push({ ...d, range: `Bore ${i + 1} · ${d.range.replace(/^0+(?=\d)/, '')}`, bore: i + 1 });
-        out.rows.push({ ...b, drillingCost: calc.totalCost });
+        out.rows.push({ ...b, drillingCost: calc.totalCost, ...(calc.hammerFt > 0 ? { hammerFt: calc.hammerFt } : {}) });
     });
     return out;
 }
@@ -361,6 +381,10 @@ export function computeBillTotals(rates, s, gst = null) {
         // Only on bills that have them: every other bill stays exactly as before.
         ...(pvc5Length > 0 ? { pvc5Length, pvc5Rate, pvc5Cost: Math.round(pvc5Length * pvc5Rate) } : {}),
         ...(many ? { bores: many.rows } : {}),
+        // totalDepth stays the feet really drilled (diesel, bit life, profit); the bill shows totalDepth + hammerFt.
+        ...(slabCalc.hammerFt > 0 ? { hammerFt: slabCalc.hammerFt } : {}),
+        ...(slabCalc.hammerFt > 0 && s.hammerEach > 0 && hammerFeetFor(rates, s) !== hammerFeetFor(rates, {}) ? { hammerEach: hammerFeetFor(rates, s) } : {}),
+        ...(rates.hammerOnBill === true && s.hammerOff ? { hammerOff: true } : {}),
         extraItems,
         extraItemsCost,
         boreBataCost,

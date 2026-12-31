@@ -5,7 +5,7 @@ import { pageScrollTo } from '../../ui/pageScroll.js';
 import { billPlaceFields } from '../customers/place.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { binAdd, binRemove } from '../bin/recycleBin.js';
-import { ratesForSnapshot } from '../../core/billRates.js';
+import { hammerOffOf, ratesForSnapshot } from '../../core/billRates.js';
 import { getCurrentRig, currentUser, can, isOwnerOrLocal } from '../../cloud/access.js';
 import { ensureRigFilterUI, matchesRigFilter, rigBadgeHtml, makerBadgeHtml } from '../team/rigFilter.js';
 import { findLikelyDuplicateBill, showDuplicateBillSheet, showFutureDateSheet } from '../bill/duplicateBill.js';
@@ -842,6 +842,8 @@ export class HistoryMixin {
             // Only drilling-only bills carry pvc7Mode; every other bill is "with pipe".
             pvc7Mode: s?.pvc7Mode === 'drill' ? 'drill' : 'pipe',
             pvc7DrillRate: s?.pvc7Mode === 'drill' ? (Number(s.pvc7Rate) || 0) : 0,
+            hammerOff: hammerOffOf(s),
+            hammerEach: Number(s?.hammerEach) || 0,
             loadedHistoryBillId: item.id,
             isSavedBillReadOnly: Boolean(viewOnly)
         };
@@ -1053,6 +1055,8 @@ export class HistoryMixin {
             this.state.docType = 'INVOICE';
             this.state.pvc7Mode = 'pipe';
             this.state.pvc7DrillRate = 0;
+            this.state.hammerOff = false;
+            this.state.hammerEach = 0;
             const p7r = document.getElementById('pvc7RateInput');
             if (p7r) p7r.value = this.rates.pvc7Rate || 400;
             document.querySelectorAll('#docTypePills .doc-pill').forEach(pill => {

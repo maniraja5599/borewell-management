@@ -87,9 +87,16 @@ export function boreRuns(snap) {
 /** Feet with casing pipe: they belong to the OB hammer, not to the hammer and the bit. */
 export const casingFeet = (snap) => boreRuns(snap).reduce((t, r) => t + r.casing, 0);
 
-/** "3 bores · 1,000 ft" / "300 ft" / "" */
-export function depthText(snap) {
-    const ft = Math.round(num(snap?.totalDepth));
+/** Feet on the bill: the feet drilled and the hammer feet the rate card adds (owner, 31 Dec 2026). */
+export const billFeet = (snap) => (num(snap?.totalDepth) > 0 ? num(snap.totalDepth) + num(snap.hammerFt) : 0);
+
+/** As the bill says it: "3 bores · 1,000 ft" / "300 ft" / "" */
+export const depthText = (snap) => feetText(snap, billFeet(snap));
+/** The same with only the feet really drilled (profit, hired rigs). */
+export const drilledText = (snap) => feetText(snap, num(snap?.totalDepth));
+
+function feetText(snap, feet) {
+    const ft = Math.round(feet);
     const n = savedBores(snap).length;
     if (!ft) return n ? `${n} bores` : '';
     return `${n ? `${n} bores · ` : ''}${n ? ft.toLocaleString('en-IN') : ft} ft`;
@@ -99,8 +106,8 @@ export function depthText(snap) {
 export function slabGroups(snap) {
     const slabs = Array.isArray(snap?.slabDetails) ? snap.slabDetails : [];
     const list = savedBores(snap);
-    if (!list.length) return [{ n: null, depth: num(snap?.totalDepth), cost: num(snap?.drillingCost), slabs }];
-    return list.map((b, i) => ({ n: i + 1, depth: num(b.totalDepth), cost: num(b.drillingCost), slabs: slabs.filter((s) => s.bore === i + 1) }));
+    if (!list.length) return [{ n: null, depth: billFeet(snap), cost: num(snap?.drillingCost), slabs }];
+    return list.map((b, i) => ({ n: i + 1, depth: billFeet(b), cost: num(b.drillingCost), slabs: slabs.filter((s) => s.bore === i + 1) }));
 }
 
 /** "Bore 2 · 1–200 ft" → "1–200 ft" (under a "Bore 2" heading the name is not said twice). */

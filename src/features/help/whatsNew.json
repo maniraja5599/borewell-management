@@ -1,5 +1,27 @@
 [
     {
+        "version": "2.159.0",
+        "date": "2026-12-31",
+        "headline": "Hammer feet on every bill",
+        "items": [
+            {
+                "icon": "hammer",
+                "title": "Type 500 ft, the bill counts 505 ft",
+                "text": "Do you bill the hammer length too? New Bill, the small icon beside Rate, then switch on \"Add hammer feet to every bill\". It is off until you turn it on."
+            },
+            {
+                "icon": "pencil",
+                "title": "Another hammer length",
+                "text": "Tap the small pencil on the hammer line under Depth and type the feet. It is for this bill only, or for every new bill with one tap."
+            },
+            {
+                "icon": "receipt",
+                "title": "One bill without it",
+                "text": "Tap \"Not this bill\" under Depth. Bills you saved before do not change, and bit life, diesel and profit still count the feet you drilled."
+            }
+        ]
+    },
+    {
         "version": "2.158.0",
         "date": "2026-12-31",
         "headline": "Chittu does the work",
