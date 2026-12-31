@@ -66,14 +66,16 @@ jobs:
           $BIN/pg_dump "$DB" --format=custom --compress=9 --no-owner --no-privileges --schema=drillrig --file=work-drillrig.dump
           $BIN/pg_dump "$DB" --format=custom --compress=9 --no-owner --no-privileges --data-only --table=auth.users --table=auth.identities --file=work-auth.dump
           # Sanity check before keeping it: the main tables must be in the dump.
+          # The list goes to a file first: "grep -q" stops reading early, and with a long list pg_restore then fails (31 Dec 2026).
+          $BIN/pg_restore --list work-drillrig.dump > work-list.txt
           for t in company record member; do
-            $BIN/pg_restore --list work-drillrig.dump | grep -q "TABLE DATA drillrig $t " || { echo "::error::table drillrig.$t missing from the dump"; exit 1; }
+            grep -q "TABLE DATA drillrig $t " work-list.txt || { echo "::error::table drillrig.$t missing from the dump"; exit 1; }
           done
           tar -cf "work-$DAY.tar" work-drillrig.dump work-auth.dump
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
               --output "out/drillrig-$DAY.tar.gpg" "work-$DAY.tar" 3<<<"$PASS"
           # The plain copies never leave the runner.
-          rm -f work-*.dump "work-$DAY.tar"
+          rm -f work-*.dump work-list.txt "work-$DAY.tar"
           # Prove the encrypted file opens with the password (to /dev/null).
           gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "out/drillrig-$DAY.tar.gpg" 3<<<"$PASS" | tar -t
           ls -la out
