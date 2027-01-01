@@ -1,6 +1,7 @@
 // Menu > Support (owner, 24 Dec 2026): Write to us (help ticket: a problem, an idea, a question), My tickets with our
 // answers, WhatsApp, call, Instagram. The owner and every staff member can write; staff see their own tickets, the
 // owner also sees the staff's. With a ticket go the page, the app version and the kind of phone, never a customer or a bill.
+import { onSwMessage } from '../../pwa/swMessages.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess, getRole, onAccessChange } from '../../cloud/access.js';
 import { osOf } from '../../cloud/seen.js';
@@ -301,7 +302,7 @@ export function initSupport(a) {
     onAccessChange(() => { if (me() === who) return; who = me(); have = null; newsAt = 0; setNews(0); setTimeout(checkNews, 4000); });
     setTimeout(checkNews, 6000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNews(); });
-    navigator.serviceWorker?.addEventListener?.('message', (e) => {
+    onSwMessage((e) => {
         if (e.data?.type === 'drillrig-open-ticket') openFromMessage(e.data.id);
         if (e.data?.type === 'drillrig-alert') { newsAt = 0; setTimeout(checkNews, 1500); } // a phone message came: maybe our answer
     });

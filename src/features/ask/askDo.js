@@ -26,18 +26,19 @@ import { depthText } from '../../core/bores.js';
 import { billDay, dueOf } from '../report/reportMath.js';
 import { rateChange } from './askRates.js';
 import { en, sayIn } from './askSay.js';
+import { doAppLook } from './askLook.js';
 
 const CASH = { cash: 'cash', upi: 'UPI', bank: 'bank' };
 const join = (...a) => a.filter(Boolean).join(', ');
 const fire = (...names) => names.forEach((n) => window.dispatchEvent(new CustomEvent(n)));
 const phoneNow = () => { try { return JSON.parse(localStorage.getItem(PHONE_KEY) || '{}') || {}; } catch { return {}; } };
-const PAGE = { gst: 'Company profile', billno: 'Company profile', terms: 'Company profile', upi: 'Company profile', wabill: 'WhatsApp bill', theme: 'Colour theme', hiderig: 'Rigs & vehicles', access: 'Team' };
+const PAGE = { gst: 'Company profile', billno: 'Company profile', terms: 'Company profile', upi: 'Company profile', wabill: 'WhatsApp bill', theme: 'Look of the app', hiderig: 'Rigs & vehicles', access: 'Team' };
 
 export async function doWants(c, wants) {
     const x = { ...c, say: sayIn(c.lang) };
     const fail = (text) => ({ head: text, mood: 'sorry', none: true });
     try {
-        if (isViewer()) return fail(x.say('You can only look here. Ask the owner to change it.', 'Neenga paaka mattum mudiyum. Owner-a maatha sollunga.', 'நீங்க பாக்க மட்டும் முடியும். ஓனரை மாத்த சொல்லுங்க.'));
+        if (isViewer() && wants[0].do !== 'applook') return fail(x.say('You can only look here. Ask the owner to change it.', 'Neenga paaka mattum mudiyum. Owner-a maatha sollunga.', 'நீங்க பாக்க மட்டும் முடியும். ஓனரை மாத்த சொல்லுங்க.'));
         if (wants.length > 1) return await several(x, wants, fail);
         return await DO[wants[0].do](x, wants[0], fail);
     } catch (e) { return fail(noNet(e) || e?.message || 'Could not save. Try again.'); }
@@ -274,5 +275,5 @@ async function undo(c) {
     if (!c.undo) return { head: c.say('There is nothing to take back.', 'Thirumba edukka edhuvum illa.', 'திரும்ப எடுக்க எதுவும் இல்ல.'), mood: 'calm' };
     return c.undo();
 }
-const DO = { expense: money, diesel: money, staffmoney: money, givecash, attend, remind, spentfrom, look, rigcolor, rigname, rate, pipes, payment, open: openForm, never, undo };
+const DO = { applook: (c, w) => doAppLook(c, w, { ownerOnly, done }), expense: money, diesel: money, staffmoney: money, givecash, attend, remind, spentfrom, look, rigcolor, rigname, rate, pipes, payment, open: openForm, never, undo };
 export const DOABLE = Object.keys(DO);

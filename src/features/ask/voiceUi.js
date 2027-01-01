@@ -12,13 +12,14 @@ import { canHear, hear, warm } from './voice.js';
 import { coming, fetchVoice, isHere, mb, removeVoice, setVoiceLang, sizeOf, toCome, voiceLang } from './voiceStore.js';
 import { SPEAK, nameOf } from './voicePacks.js';
 import { tidyHeard } from './voiceTidy.js';
+import { inIosApp } from '../../platform/iosApp.js';
 
 const WAVES = 17;
 const WHY = { net: 'The internet stopped. What came is kept: tap Go on.', full: 'Not enough free space on this phone. Remove a few videos or photos, then tap Go on.', stop: '' };
 const clock = (s) => `0:${String(Math.floor(s)).padStart(2, '0')}`;
 /** What went wrong with the microphone, in plain words. */
 export function micTrouble(e) {
-    if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') return 'The microphone is switched off for DrillRig. Allow it in the settings of your browser, then tap it again.';
+    if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') return `The microphone is switched off for DrillRig. ${inIosApp() ? 'Open Settings on the iPhone, then DrillRig, and switch on Microphone.' : 'Allow it in the settings of your browser, then tap it again.'}`;
     if (e?.name === 'NotFoundError') return 'No microphone was found on this phone.';
     if (e?.name === 'NotReadableError' || e?.name === 'AbortError') return 'Another app is using the microphone. Close it, then tap it again.';
     return 'Listening did not work just now. Close other apps and try again, or type it.';

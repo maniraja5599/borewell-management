@@ -5,6 +5,7 @@
 //   → { el, on, act, open(from), close(), press(key), focus('amt' | 'lit' | 'rate'), later(), settle(), moved(), ready(), inTank(), values() }
 // Same keys as the amount: '00' is the point while litres or rate are typed. Discount, pay later, the note and "from a
 // vehicle" are in the full form (stock/dieselForm.js), opened by More with everything filled in.
+import { lessMovement } from '../../ui/look.js';
 import { visibleRigs } from '../../cloud/access.js';
 import { el } from '../../ui/sheet.js';
 import { slot3d } from '../../ui/icons3d.js';
@@ -20,7 +21,7 @@ import { readCash } from './expenseStore.js';
 
 const WAIT = 450; // ms after the last key: "3" on the way to "32" changes nothing yet
 const lit = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} L`;
-const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = () => lessMovement();
 
 /** The number runs from the old one to the new one, and its box lights up. */
 export function runNumber(b, box, from, to, text) {

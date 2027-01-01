@@ -54,7 +54,7 @@ describe('around it', () => {
     it('a phone that cannot listen keeps the arrow', () => {
         const all = { navigator: { mediaDevices: { getUserMedia() {} }, deviceMemory: 4 }, AudioWorkletNode: 1, DecompressionStream: 1, caches: 1, Worker: 1, WebAssembly };
         expect(canHear(all)).toBe(true); expect(canHear({ ...all, AudioWorkletNode: undefined })).toBe(false); expect(canHear({ ...all, navigator: { ...all.navigator, deviceMemory: 1 } })).toBe(false);
-        expect(canHear({ ...all, navigator: {} })).toBe(false); expect(canHear({ ...all, Capacitor: { getPlatform: () => 'ios' } })).toBe(false);
+        expect(canHear({ ...all, navigator: {} })).toBe(false); expect(canHear({ ...all, Capacitor: { getPlatform: () => 'ios' } })).toBe(true); // the iPhone app too (owner, 1 Jan 2027)
     });
     it('trouble in plain words', () => { expect(micTrouble({ name: 'NotAllowedError' })).toMatch(/switched off/); expect(micTrouble(new Error('memory'))).toMatch(/type it/); });
     it('a spoken question is counted as spoken', () => { expect(waiting(addCount({ days: {}, sent: {} }, { day: '2027-01-01', topic: 'due', lang: 'ta', voice: true }))[0]).toMatchObject({ topic: 'due', lang: 'ta', voice: true, n: 1 }); });

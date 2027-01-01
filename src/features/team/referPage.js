@@ -6,6 +6,7 @@
 // Share stays at the bottom; many friends = the closest three here, the rest in "Your friends" (owner, 24 Dec 2026).
 // Since SQL 0065 (owner, 25 Dec 2026, canvas boards 14 and 14A): the friend also pays for the plan before the money comes
 // ("Payment pending"), every friend gives the same, and there is no limit of friends.
+import { onSwMessage } from '../../pwa/swMessages.js';
 import { webUrl, inIosApp } from '../../platform/iosApp.js';
 import { getAccess } from '../../cloud/access.js';
 import { el, btn, input, openSheet, seg } from '../../ui/sheet.js';
@@ -299,7 +300,7 @@ export function openRefer(app) {
 export function initRefer(app) {
     app.openRefer = () => openRefer(app);
     app.openBalance = () => openBalance(app);
-    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-refer') openRefer(app); });
+    onSwMessage((e) => { if (e.data?.type === 'drillrig-open-refer') openRefer(app); });
     try {
         const u = new URL(window.location.href);
         if (u.searchParams.get('refer') === '1') { u.searchParams.delete('refer'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(() => openRefer(app), 1500); }

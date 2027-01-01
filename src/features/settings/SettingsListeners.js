@@ -1,6 +1,7 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { pageScrollTo } from '../../ui/pageScroll.js';
 import { initCompanyPage } from './companyPage.js';
+import { initLookPage } from './lookPage.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { drawIcons } from '../../ui/icon.js';
 
@@ -18,7 +19,7 @@ const WA_TOGGLES_MAP = {
     waToggleContact: 'contact'
 };
 
-const VIEW_NAMES = { 'set-view-company': 'Company profile', 'set-view-theme': 'Colour theme', 'set-view-whatsapp': 'WhatsApp bill', 'set-view-vault': 'Backup' };
+const VIEW_NAMES = { 'set-view-company': 'Company profile', 'set-view-theme': 'Look of the app', 'set-view-whatsapp': 'WhatsApp bill', 'set-view-vault': 'Backup' };
 
 export class SettingsListeners {
     // The Menu (menuTiles.js) and the pages inside it: a page opens alone with a "‹ Menu" back bar;
@@ -36,6 +37,7 @@ export class SettingsListeners {
         const bar = document.getElementById('settingsBackBar');
         if (bar) bar.hidden = menuMode;
         if (viewId === 'set-view-company') this.renderCompanyPage?.();
+        if (viewId === 'set-view-theme') this.renderLookPage?.(true);
         const titleEl = document.getElementById('settingsBackTitle');
         if (titleEl) titleEl.textContent = menuMode ? '' : VIEW_NAMES[viewId] || '';
         this._settingsView = menuMode ? 'menu' : viewId;
@@ -116,16 +118,7 @@ export class SettingsListeners {
             }
             e.target.value = ''; // picking the same file again still opens the crop sheet
         });
-        document.querySelectorAll('.theme-swatch, .theme-preset-card').forEach(sw => {
-            sw.addEventListener('click', () => {
-                this.brand.theme = sw.dataset.theme;
-                this.saveToStorage(STORAGE_KEYS.brand, this.brand);
-                this.applyBrandToUI();
-                const themeTitle = sw.querySelector('.tpc-name')?.textContent || sw.textContent.trim();
-                this.showToast(`🎨 Theme changed to ${themeTitle}`);
-            });
-        });
-
+        initLookPage(this); // Look of the app: colour, letters, Sunlight
         initCompanyPage(this); // Company profile: rows and popups, app.saveCompany
 
         // Quick Inline Footer & Website Customizer right below Receipt Preview

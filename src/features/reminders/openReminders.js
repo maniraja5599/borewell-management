@@ -1,6 +1,6 @@
 // "Today's reminders" popup when the app opens (owner, 18 Dec 2026: 1-A small popup, 2-B every
-// reminder, 3-A once a day — again the same day only when a new reminder comes, 4-A one popup at a
-// time: it waits for splash / sign-in / setup / welcome / any open popup, and goes before What's new).
+// reminder, 3-A once a day, 4-A one popup at a
+// time: it waits for splash / sign-in / setup / welcome / any open popup). Since 1 Jan 2027 one popup a day in all (ui/popupDay.js).
 // Its rows are the same as on the Notifications page (reminderRows.js, 24 Dec 2026): a tap opens that
 // page and does what a tap on the row does there.
 import { el, openSheet } from '../../ui/sheet.js';
@@ -9,6 +9,7 @@ import { anyPopupOpen } from '../../ui/scrollLock.js';
 import { reminderCards } from './headerAlerts.js';
 import { cardRow, rowBox } from './reminderRows.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { leaveToday, notePopup, popupToday } from '../../ui/popupDay.js';
 
 export const OPEN_KEY = 'drillrig_open_reminders';
 export const MAX_ROWS = 4;
@@ -16,12 +17,10 @@ export const OPEN_OFF_KEY = 'drillrig_open_reminders_off'; // tests only (like d
 const OPEN_WINDOW_MS = 30000; // reminders that show up this long after opening still count as "on open"
 const GIVE_UP_MS = 180000; // waiting behind other popups at most this long
 
-/** Show the popup now? Something due, and not yet today — or a reminder that was not there when it last showed. (pure) */
+/** Show the popup now? Something due, and not yet today. A reminder that comes later the same day is on the bell. (pure) */
 export function shouldOpen({ sigs, seen, today }) {
     if (!sigs?.length) return false;
-    if (!seen || seen.day !== today) return true;
-    const had = Array.isArray(seen.sigs) ? seen.sigs : [];
-    return sigs.some((s) => !had.includes(s));
+    return !seen || seen.day !== today;
 }
 
 /** "6 reminders · 1 new · 1 urgent" (pure) */
@@ -61,7 +60,7 @@ export function showOpenReminders(app, cards) {
             el('button', { type: 'button', class: 'tt-btn or-later', text: 'Later', onclick: () => sheet.close() }),
             el('button', { type: 'button', class: 'tt-btn is-pri or-all', text: `Open all (${cards.length})`, onclick: openAll })
         ]),
-        el('p', { class: 'or-note', text: 'Shows once a day. A new reminder shows it again.' })
+        el('p', { class: 'or-note', text: 'Shows once a day. All of them are on the bell.' })
     );
     return sheet;
 }
@@ -79,16 +78,17 @@ export function initOpenReminders(app) {
         const cards = reminderCards();
         const today = todayYmd();
         const want = shouldOpen({ sigs: cards.map((c) => c.sig), seen: readSeen(), today });
-        if (!want) return done();
+        if (!want || popupToday() || leaveToday(readSeen()?.day, today)) return done();
         if (window.__drillrigFinishShown) return done(); // a new user: one popup per open (finishBill.js)
         if (popupBusy() || window.__drillrigFinishPending) {
-            // wait our turn (What's new waits for us: __drillrigRemindersPending)
+            // wait our turn (Install and the Play Store app wait for us: __drillrigRemindersPending)
             if (Date.now() - since > GIVE_UP_MS) return done();
             window.__drillrigRemindersPending = true;
             timer = setTimeout(tryShow, 1500);
             return;
         }
         writeSeen({ day: today, sigs: cards.map((c) => c.sig) });
+        notePopup();
         done();
         showOpenReminders(app, cards);
     };

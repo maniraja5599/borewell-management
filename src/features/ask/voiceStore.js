@@ -1,13 +1,17 @@
 // The voice files on this phone: which language, fetching them once, going on where the signal stopped, and taking them away again.
 // They stand in a box of their own ("voice-pack"): the service worker lets /voice/ pass and clears only its own boxes (public/sw.js).
 import { storage } from '../../data/storage.js';
-import { EAR, EAR_FAST, PAUSE, packOf, partsOf } from './voicePacks.js';
+import { SITE, inIosApp, voiceBytes } from '../../platform/iosApp.js';
+import { EAR, EAR_FAST, PAUSE, PACKS, packOf, partsOf } from './voicePacks.js';
 
 export const BOX = 'voice-pack';
 const KEY = 'drillrig_voice'; // the language spoken, for this phone
 const STILL_MS = 20e3; // nothing came for so long: asked again
 const TRIES = 4;
-const base = () => new URL('./voice/', document.baseURI).href;
+const PIECE = 1024 * 1024;
+const here = () => new URL('./voice/', document.baseURI).href;
+// The iPhone app's own address cannot name a kept file, so there the names carry the website's address.
+const base = () => (inIosApp() ? `${SITE}voice/` : here());
 export const voiceLang = () => { const l = storage.getRaw(KEY) || ''; return packOf(l) ? l : ''; };
 export const setVoiceLang = (l) => { try { storage.setRaw(KEY, l); } catch { /* a full phone: asked again next time */ } };
 
@@ -57,6 +61,26 @@ async function onePart(box, url, p, size, step, stop) {
     } finally { clearTimeout(t); stop.removeEventListener('abort', off); }
 }
 
+/** iPhone app: the program itself is inside the app (Apple's rule); only the language file comes from the website, in pieces of 1 MB, by the app (DrillRigPlugin.swift). */
+async function appPart(box, f, p, step, stop) {
+    let out;
+    if (!PACKS.includes(f)) {
+        out = new Uint8Array(await (await fetch(here() + f.name)).arrayBuffer());
+        if (out.length !== f.size) throw new Error('voice file came short');
+        step(out.length);
+    } else {
+        out = new Uint8Array(p.to - p.from + 1);
+        let ok = true; // one piece failed: the others of this try count no more
+        const one = async (at) => {
+            const b = await voiceBytes(f.name, p.from + at, Math.min(p.to, p.from + at + PIECE - 1));
+            if (stop.aborted) throw new DOMException('Stopped', 'AbortError');
+            if (ok) { out.set(b, at); step(b.length); }
+        };
+        try { await Promise.all(Array.from({ length: Math.ceil(out.length / PIECE) }, (_, i) => one(i * PIECE))); } catch (e) { ok = false; throw e; } // one part of 4 MB at once
+    }
+    await box.put(p.key, new Response(out));
+}
+
 let job = null;
 /** The download that runs now, or null: { lang, got, total, failed }. */
 export const coming = () => job;
@@ -75,7 +99,8 @@ export function fetchVoice(lang, on) {
             if (here.has(p.key)) continue;
             for (let n = 1; ; n++) {
                 const was = me.got;
-                try { await onePart(box, base() + f.name, p, f.size, (k) => { me.got += k; tell(); }, ctl.signal); break; } catch (e) {
+                const step = (k) => { me.got += k; tell(); };
+                try { await (inIosApp() ? appPart(box, f, p, step, ctl.signal) : onePart(box, base() + f.name, p, f.size, step, ctl.signal)); break; } catch (e) {
                     me.got = was; tell();
                     if (ctl.signal.aborted) return 'stop';
                     if (e?.name === 'QuotaExceededError') return 'full';

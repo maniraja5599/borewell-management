@@ -1,6 +1,7 @@
 // Menu: every page of the app as a small picture with its name, in six groups (owner pick A, 31 Dec 2026; menuGroups.js).
 // A red number only where something waits. The live line of a page ("6 coming · 2 today") is read out by a screen reader.
 // Computer: the work groups are rows in the side menu too.
+import { lookSub } from './lookPage.js';
 import { sampleOn } from '../account/sampleShop.js';
 import { isOwnerOrLocal, getAccess, getRole, can, canSeeBills, isViewer, onAccessChange, hasRigs } from '../../cloud/access.js';
 import { paintIcons } from '../../ui/icon.js';
@@ -74,7 +75,7 @@ export function initMenuTiles(app) {
         bar.append(side, el('span', { class: 'side-h is-menu', text: 'Settings and help' }));
     }
     const openTab = () => document.querySelector('.tab-panel.active')?.id;
-    const IN_MENU = ['Company profile', 'Backup', 'WhatsApp bill', 'Colour theme']; // pages inside the Menu tab: open the tab first
+    const IN_MENU = ['Company profile', 'Backup', 'WhatsApp bill', 'Look of the app']; // pages inside the Menu tab: open the tab first
     const SIDE = { 'tab-customers': 'Customers', 'tab-expenses': 'Expenses' };
     const markSide = (tabId, name = SIDE[tabId]) => side.querySelectorAll('.side-item').forEach((b) => { // Agents is a page inside the Customers tab
         const on = Boolean(name) && b.dataset.side === name;
@@ -164,8 +165,8 @@ export function initMenuTiles(app) {
         if (isOwnerOrLocal()) list.push(page('building-2', 'Company profile', 'Name, logo, UPI QR, bill no.', () => app.switchSettingsView?.('set-view-company')), page('bill-look', 'Bill look', lookText(app.brand), () => openBillLook(app)));
         if (isOwnerOrLocal()) list.push(page('database-backup', 'Backup', getAccess() ? 'Cloud on · download a file' : 'Download a file', () => app.switchSettingsView?.('set-view-vault')));
         // They were four rows under the tiles until 31 Dec 2026.
-        if (isOwnerOrLocal()) list.push(page('whatsapp', 'WhatsApp bill', 'What the WhatsApp message shows', () => app.switchSettingsView?.('set-view-whatsapp')),
-            page('palette', 'Colour theme', (document.getElementById('activeThemeBadgeLabel')?.textContent || '').replace(/^Active:\s*/, '').trim() || 'Colours of the app', () => app.switchSettingsView?.('set-view-theme')));
+        if (isOwnerOrLocal()) list.push(page('whatsapp', 'WhatsApp bill', 'What the WhatsApp message shows', () => app.switchSettingsView?.('set-view-whatsapp')));
+        list.push(page('palette', 'Look of the app', lookSub(app), () => app.switchSettingsView?.('set-view-theme'))); // everybody: letter size is for this phone
         if (!isViewer()) {
             const news = ticketNews();
             list.push(page('trash-2', 'Recycle bin', binSub(), () => openRecycleBin(app)), page('headphones', 'Support', news ? 'We answered you. Tap to read.' : 'Write to us, WhatsApp or call', () => app.openSupport?.(), news));

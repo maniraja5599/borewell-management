@@ -7,6 +7,7 @@
 //   else            : the dark bar above the menu (owner, 7 Dec 2026).
 // "Saved" often comes just before its popup closes, so the box is looked at again on every change of the page
 // (scrollLock.js) and goes back to the page: a message is never lost with its popup.
+import { lessMovement } from './look.js';
 import { POPUP_SEL, shown } from './scrollLock.js';
 
 const HEADS = '.tt-head, .cust-popup-head, .cdm2-head, .bpp-head, .rw-head, .dup-bill-head, .lc-head, .ob-sheet-head';
@@ -98,7 +99,7 @@ function slide(open) {
     stop();
     const cs = getComputedStyle(box);
     const frames = [{ height: '0px', marginTop: '0px', opacity: 0 }, { height: cs.height, marginTop: cs.marginTop, opacity: 1 }];
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = lessMovement();
     box.animate(open ? frames : frames.reverse(), { duration: calm ? 1 : SLIDE_MS, easing: 'ease-out', fill: open ? 'none' : 'forwards' });
     follow();
 }

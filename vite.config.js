@@ -1,5 +1,6 @@
 import { Features } from 'lightningcss';
 import { oldPhoneCss } from './scripts/oldPhoneCss.mjs';
+import { lookCss } from './scripts/lookCss.mjs';
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
@@ -103,7 +104,7 @@ export default defineConfig({
         __APP_BUILD_ID__: JSON.stringify(BUILD_ID)
     },
     plugins: [versionJson(), laterFiles(), cspMeta(), guidePage()],
-    css: { postcss: { plugins: [oldPhoneCss()] }, lightningcss: { exclude: Features.IsSelector } }, // its own copy of :is() would be stronger than the rule
+    css: { postcss: { plugins: [lookCss(), oldPhoneCss()] }, lightningcss: { exclude: Features.IsSelector } }, // its own copy of :is() would be stronger than the rule
     build: {
         outDir: 'dist',
         // No public source maps: they would publish the full readable source on drillrig.in

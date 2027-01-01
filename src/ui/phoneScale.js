@@ -3,14 +3,21 @@
 // shows the same layout. A bit more compact than before (411), and a big screen set to small display
 // (Galaxy Ultra / Note, up to 500 wide) keeps its own width: it was blown up to fit (owner, 23 Dec 2026).
 // Tablets / desktop / landscape (wider than 500) keep device-width.
+import { sizeShare } from './look.js';
 export const PHONE_BASE = 430;
 // Within 5 of it (iPhone 12-14 Pro Max / Plus: 428) the phone keeps its own width: nothing to fit, so nothing can
 // stick out. The owner's iPhone showed 428 of the 430 when the app opened (measured on it, 23 Dec 2026).
 const FIT_BELOW = PHONE_BASE - 5;
 
-export function viewportFor(screenWidth) {
+/** share = the letter size of "Look of the app" (1 = Normal): a page drawn less wide on the same glass has bigger letters. */
+export function viewportFor(screenWidth, share = 1) {
     const w = Number(screenWidth) || 0;
     const tail = 'user-scalable=no, viewport-fit=cover';
+    if (w > 0 && share !== 1) {
+        const page = Math.round((w < FIT_BELOW ? PHONE_BASE : w) * share);
+        const fit = Math.floor((w / page) * 1e4) / 1e4;
+        return `width=${page}, initial-scale=${fit}, minimum-scale=${fit}, maximum-scale=${fit}, ${tail}`;
+    }
     if (w > 0 && w < FIT_BELOW) {
         // The scale is said in full. Without it an iPhone zooms in when a box is tapped and stays big (23 Dec 2026).
         const fit = Math.floor((w / PHONE_BASE) * 1e4) / 1e4;
@@ -24,7 +31,7 @@ export function initPhoneScale() {
     if (!meta) return;
     let own = false; // this phone would not fit the page: its own width is used
     const apply = () => {
-        const next = viewportFor(own ? 0 : screen.width);
+        const next = viewportFor(own ? 0 : screen.width, sizeShare());
         if (meta.getAttribute('content') !== next) meta.setAttribute('content', next);
     };
     apply();
@@ -47,6 +54,7 @@ export function initPhoneScale() {
     };
     const look = () => [300, 1500].forEach((ms) => setTimeout(refit, ms));
     look();
+    window.addEventListener('drillrig:look', () => { own = false; apply(); look(); });
     window.addEventListener('load', look);
     window.addEventListener('pageshow', look);
     window.addEventListener('orientationchange', look);

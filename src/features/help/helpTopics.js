@@ -924,13 +924,24 @@ export const HELP_TOPICS = [
         go: 'page:Bill look', words: 'bill book gst format print printer letterpad bill design template look style format colour color letterhead pdf invoice change'
     },
     {
-        id: 'theme', group: 'setup', icon: 'palette', title: 'Colour of the app',
-        short: 'Choose the colour of the app.',
-        steps: ['Tap Menu, then Colour theme.', 'Pick a colour.'],
-        more: ['Your bills use this colour too, until you pick a bill colour in Menu, Bill look.'],
-        example: 'Pick blue: the app turns blue. The bill turns blue too if no bill colour is chosen.',
-        ui: ['Colour theme'],
-        go: 'theme', words: 'colour color theme app'
+        id: 'theme', group: 'setup', icon: 'palette', title: 'Colour, bigger letters, Sunlight',
+        short: 'Choose how the app looks: 16 colours or your own, letter size, kind of letters.',
+        steps: [
+            'Tap Menu, then Look of the app.',
+            'Colour: tap one, or My own for the colour wheel. All phones of your business get it.',
+            'Letter size: Small, Normal, Large or Extra large. Only this phone.',
+            'Letters: tap the kind you can read best.',
+            'Working outside? Switch on Sunlight: darker letters and lines.'
+        ],
+        more: [
+            'Less movement: pages and Chittu move less. Buzz on tap: a short buzz when a button is tapped.',
+            'Money you received, profit and Paid stay green in every colour.',
+            'Your bills use the colour of the app too, until you pick a bill colour in Menu, Bill look.',
+            'Back to normal puts everything back.'
+        ],
+        example: 'Pick Ocean and Large: the app turns blue and the letters are bigger. Your staff see blue too, with their own letter size.',
+        ui: ['Look of the app', 'My own', 'Letter size', 'Letters', 'Sunlight', 'Less movement', 'Buzz on tap', 'Back to normal', 'Extra large'],
+        go: 'theme', words: 'colour color theme app look font size letter letters text big bigger small sunlight sun veyil read see dark vibrate buzz movement animation poppins'
     },
     {
         id: 'offers', group: 'setup', icon: 'gift', title: 'Refer and earn, My plan',
@@ -1005,7 +1016,7 @@ export const HELP_TOPICS = [
         ],
         more: [
             '🔔 Notifications has three parts. Needs your OK: questions from staff. To do: papers, service, EMI, stock. Today: new bills and payments (owner only).',
-            'After Later it shows again the same day only when a new reminder comes.',
+            'One popup a day at most. What comes later, and what is new in DrillRig, is on the bell.',
             'Phone alerts, owner: New bill, Payment taken, Money spent, Needs your OK and Person joined come at once. Reminders come once a day at the time you pick.',
             'Money spent: choose from which amount you want the message. Smaller ones are only in Expenses.',
             'A phone message can have buttons under it: Open bill, New date, or Tomorrow to close it.'

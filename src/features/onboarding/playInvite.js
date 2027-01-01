@@ -5,6 +5,7 @@
 // The server decides who is asked (SQL 0041: Android, not on the Play app, has a bill or came back another day) and keeps the answer.
 //   after launch   the super admin says it is on Play Store (SQL 0041) → everyone on Android: "DrillRig is on Play Store", once
 // It waits for every other popup, and never comes over a bill being made. Menu keeps the way back to it.
+import { onSwMessage } from '../../pwa/swMessages.js';
 import { inIosApp } from '../../platform/iosApp.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { osOf } from '../../cloud/seen.js';
@@ -12,11 +13,10 @@ import { getAccess, onAccessChange } from '../../cloud/access.js';
 import { el, btn, field, input, openSheet } from '../../ui/sheet.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { storage } from '../../data/storage.js';
-import { APP_VERSION } from '../../config/version.js';
 import { popupBusy } from '../reminders/openReminders.js';
 import { anyPopupOpen } from '../../ui/scrollLock.js';
-import { supported, allowed, phoneAlertsOn, turnOn } from '../reminders/phoneReminders.js';
-import { SEEN_KEY, cmpVersion } from '../help/helpGuide.js';
+import { supported, allowed, phoneAlertsOn, turnOn, permission } from '../reminders/phoneReminders.js';
+import { notePopup, popupToday, waitsOnce } from '../../ui/popupDay.js';
 
 export const JOIN_URL = 'https://play.google.com/apps/testing/in.drillrig.app';
 export const STORE_URL = 'https://play.google.com/store/apps/details?id=in.drillrig.app';
@@ -134,7 +134,7 @@ function thanks(sh, app) {
     const s = mine();
     const on = phoneAlertsOn();
     // Without phone alerts they would only know when they open the app again: offer them here, once, with what else comes.
-    const canAsk = !on && supported() && allowed() && Notification.permission !== 'denied';
+    const canAsk = !on && supported() && allowed() && permission() !== 'denied';
     const tell = wide('Tell me on this phone', async () => {
         tell.disabled = true;
         try { await turnOn(app); window.dispatchEvent(new CustomEvent('drillrig:phone-reminders')); thanks(sh, app); sh.say('Phone alerts are on.', true); }
@@ -220,32 +220,34 @@ export function initPlayInvite(app) {
         if (forced && ['added', 'store'].includes(mine().state)) { forced = false; openPlayInvite(app); return; }
         arm();
     }
-    /** Free for our popup: nothing open, no news waiting, not on New Bill, not typing. */
+    /** Free for our popup: nothing open, not on New Bill, not typing. */
     const free = () => {
-        let news = false;
-        try { const seen = storage.getRaw(SEEN_KEY); news = !seen || cmpVersion(seen, APP_VERSION) < 0; } catch { /* ignore */ }
-        return !popupBusy() && !window.__drillrigRemindersPending && !news && document.visibilityState === 'visible'
+        return !popupBusy() && !window.__drillrigRemindersPending && document.visibilityState === 'visible'
             && !document.getElementById('tab-bill')?.classList.contains('active')
             && !document.activeElement?.matches?.('input, textarea, select');
     };
     const tick = () => {
         timer = 0;
         const kind = popupFor(mine());
-        if (!kind || open || (tries += 1) > 400) return;
+        waitsOnce('play', Boolean(kind));
+        if (!kind || open || popupToday() || (tries += 1) > 400) return; // one popup a day
+
         if (anyPopupOpen()) hadPopup = true;
         if (!free()) { quietSince = 0; later(1500); return; }
         quietSince = quietSince || Date.now();
         if (Date.now() - quietSince < (hadPopup ? AFTER_POPUP_MS : QUIET_MS)) { later(1000); return; }
+        notePopup(); waitsOnce('play', false);
         if (kind === 'ask') openAsk(app); else if (kind === 'store') openStore(); else openInstall(app);
     };
     const later = (ms) => { if (!timer) timer = setTimeout(tick, ms); };
     const arm = () => { if (popupFor(mine())) { tries = 0; later(1500); } };
 
+    waitsOnce('play', Boolean(popupFor(mine()))); // known from last time: the reminders can leave it the day
     onAccessChange(() => setTimeout(check, 800));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     // The phone messages "Your Play Store app is ready" and "DrillRig is on Play Store" (drillrig-push → ./?playapp=1).
     const fromMessage = () => { if (['added', 'store'].includes(mine().state)) openPlayInvite(app); else { forced = true; check(true); } };
-    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-playapp') fromMessage(); });
+    onSwMessage((e) => { if (e.data?.type === 'drillrig-open-playapp') fromMessage(); });
     try {
         const u = new URL(location.href);
         if (u.searchParams.get('playapp') === '1') { u.searchParams.delete('playapp'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(fromMessage, 1800); }

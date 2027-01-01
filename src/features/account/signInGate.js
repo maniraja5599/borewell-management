@@ -3,7 +3,8 @@
 // session is enough, so a phone that is offline later is never locked out.
 // Bills already on the phone stay; after sign-in, sync uploads them to the user's account
 // (accountUI.js handles that, including "another account's data is on this phone").
-import { renderGoogleButton, iosButton, onAccountChange } from '../../cloud/auth.js';
+import { renderGoogleButton, iosButton, onAccountChange, signInWithAnswer } from '../../cloud/auth.js';
+import { forgetTap, goToGoogle, noteTap, takeAnswer, tappedBefore } from '../../cloud/googleBack.js';
 import { inIosApp } from '../../platform/iosApp.js';
 import { isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
@@ -485,6 +486,42 @@ export function initSignInGate(app) {
     }
 
     /** The same button inside "Which mail did I use?". */
+    // The second way (googleBack.js): comes only when Google's small window was opened and nobody came back signed in.
+    let others = [];
+    let saidWhy = false; // the reason of the second way stays, also when Google's button does not come
+    const showOthers = () => { if (!inIosApp()) others.forEach((b) => { b.hidden = false; }); };
+    function otherWay() {
+        const b = el('button', { type: 'button', class: 'sg-find sg-other', text: 'White page? Sign in another way' });
+        b.hidden = inIosApp() || !tappedBefore();
+        b.addEventListener('click', () => {
+            if (!navigator.onLine) { setMsg('You are offline. Connect to the internet and try again.', 'warn'); return; }
+            b.disabled = true;
+            goToGoogle({ hint: mailHint() || '' }).catch(() => { setMsg('Could not open Google. Please try again.', 'error'); });
+            setTimeout(() => { b.disabled = false; }, 4000);
+        });
+        others.push(b);
+        return b;
+    }
+    window.addEventListener('blur', () => { if (gate && document.activeElement?.tagName === 'IFRAME' && gate.contains(document.activeElement)) noteTap(); });
+    const cameBack = () => { if (gate && document.visibilityState === 'visible' && tappedBefore()) setTimeout(() => { if (gate) showOthers(); }, 3000); };
+    window.addEventListener('focus', cameBack);
+    document.addEventListener('visibilitychange', cameBack);
+    /** Back from Google's page. */
+    async function finish(answer) {
+        if (!answer.error) setMsg('Signing you in…');
+        try {
+            if (answer.error) throw new Error(answer.error);
+            await signInWithAnswer(answer); // onAccountChange below hides the gate
+        } catch (e) {
+            const why = String(e?.message || 'please try again').replace(/\.? ?(Please try again\.?)?$/i, '');
+            setMsg(`Sign-in did not work: ${why}. Please try again.`, 'error');
+            if (!answer.error) noteError(`Sign-in (other way) did not work: ${why}`, '', { page: 'signin' });
+            saidWhy = true;
+            noteTap();
+            showOthers();
+        }
+    }
+
     async function googleInto(host, say, under) {
         const { real, sub } = buildGoogleSlot(host);
         try {
@@ -522,7 +559,7 @@ export function initSignInGate(app) {
         } catch (e) {
             if (navigator.onLine) noteError('Sign-in button did not come', '', { place: 'signin:google', page: 'signin' });
             if (mine === slot) {
-                setMsg(e?.message || 'Could not load Google sign-in. Check your internet and try again.', 'error');
+                if (!saidWhy) setMsg(e?.message || 'Could not load Google sign-in. Check your internet and try again.', 'error');
                 tryAgain(mine);
             }
         } finally {
@@ -544,6 +581,7 @@ export function initSignInGate(app) {
         buildGoogleSlot(slot);
         rendered = false;
         msgs = [];
+        others = [];
     }
     /** The page is on the screen, over the whole app, and Google's button is asked for. */
     function open(page, cls = '') {
@@ -571,7 +609,7 @@ export function initSignInGate(app) {
             }, { root: gate, rootMargin: '600px' });
             more.forEach((b) => endSeen.observe(b));
         };
-        open(buildFrontPage({ slots: [slot, ...more].map((b) => [b, newMsg()]), onSignIn: () => { shut(); showSignIn(); } }), ' fp-gate');
+        open(buildFrontPage({ slots: [slot, ...more].map((b) => [b, newMsg(), otherWay()]), onSignIn: () => { shut(); showSignIn(); } }), ' fp-gate');
     }
 
     function show() {
@@ -637,6 +675,7 @@ export function initSignInGate(app) {
                     slot,
                     inIosApp() ? appleSlot() : null,
                     newMsg(),
+                    otherWay(),
                     inIosApp() && !bills && !pendingJoinCode() ? sampleButton() : null,
                     findBtn,
                     myPages().length ? el('button', { type: 'button', class: 'tt-btn tt-wide sg-mywork', text: `Open My work (${myPages()[0].name})`, onclick: () => { location.href = location.pathname; } }) : null,
@@ -665,12 +704,14 @@ export function initSignInGate(app) {
         shut();
         finder?.close();
         dropMailHint();
+        forgetTap();
     }
 
     window.addEventListener('online', () => { if (gate) renderButton(); });
     window.addEventListener('offline', () => { if (gate && !rendered) setMsg('You are offline. Connect to the internet once to sign in — after that DrillRig works without internet.', 'warn'); });
 
-    if (!hasStoredSession()) show();
+    const answer = takeAnswer();
+    if (!hasStoredSession()) { show(); if (answer) finish(answer); }
     // Signed in → open the app. Signed out (session removed) → ask again.
     onAccountChange((acc) => {
         if (acc) {

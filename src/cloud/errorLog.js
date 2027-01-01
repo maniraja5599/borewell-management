@@ -13,7 +13,7 @@ const MAX = 10;               // different errors kept on the phone
 const SEEN = 5;               // the moments kept of one error: when, on which page, after which button
 const SEND_MS = 60e3;         // together, not one call for each
 // Not a fault of the app: no signal, a closed share list, browser extensions, the browser's own notes.
-const NOISE = /ResizeObserver loop|^Script error|Failed to fetch|Load failed|NetworkError|network error|AbortError|aborted|timed? ?out|Failed to update a ServiceWorker|fetching the script|Importing a module script failed|dynamically imported module|extension:\/\/|NotAllowedError|Java object is gone|webkit\.messageHandlers/i;
+const NOISE = /ResizeObserver loop|^Script error|Failed to fetch|Load failed|NetworkError|network error|AbortError|aborted|timed? ?out|did not answer in time|Failed to update a ServiceWorker|fetching the script|Importing a module script failed|dynamically imported module|extension:\/\/|NotAllowedError|Java object is gone|webkit\.messageHandlers/i;
 
 /** The error text without anything a person typed (pure). */
 export function cleanMessage(text) {

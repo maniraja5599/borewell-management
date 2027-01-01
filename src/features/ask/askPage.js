@@ -49,8 +49,8 @@ const fresh = () => ({ at: 0, turns: [], last: null, need: null, undo: null }); 
 let talk = fresh(); // of this app start only: [{ q, u, a }]
 let open = null;
 // What stands above the box while an order is typed, and examples the box writes by itself.
-const DO_TEXT = { undo: 'Take it back', idea: 'Idea of the day', never: 'I never do this', open: 'I open it for you', payment: 'I open it, filled in', pipes: 'I open it, filled in', rate: 'I ask first', expense: 'I will write it', diesel: 'I will write it', staffmoney: 'I will write it', givecash: 'I will write it', attend: 'I will mark it', remind: 'I will set it', spentfrom: 'I will set it', look: 'I will change it', rigcolor: 'I will change it', rigname: 'I will change it' };
-const tellable = (app) => (isViewer() ? [] : [can('expenses') && '800 lunch', isOwnerOrLocal() && 'Any idea today?', can('expenses') && 'Diesel 5000', isOwnerOrLocal() && 'Make 6.5 inch rate 95', can('workers') && 'Mark all present', 'Remind me at 7 in the morning', isOwnerOrLocal() && 'Bill colour blue'].filter(Boolean));
+const DO_TEXT = { undo: 'Take it back', idea: 'Idea of the day', never: 'I never do this', open: 'I open it for you', payment: 'I open it, filled in', pipes: 'I open it, filled in', rate: 'I ask first', expense: 'I will write it', diesel: 'I will write it', staffmoney: 'I will write it', givecash: 'I will write it', attend: 'I will mark it', remind: 'I will set it', spentfrom: 'I will set it', look: 'I will change it', applook: 'I will change it', rigcolor: 'I will change it', rigname: 'I will change it' };
+const tellable = (app) => (isViewer() ? ['Make the letters bigger'] : [can('expenses') && '800 lunch', isOwnerOrLocal() && 'Any idea today?', can('expenses') && 'Diesel 5000', isOwnerOrLocal() && 'Make 6.5 inch rate 95', can('workers') && 'Mark all present', 'Remind me at 7 in the morning', 'Make the letters bigger', isOwnerOrLocal() && 'Bill colour blue'].filter(Boolean));
 const MANY = 24; // questions offered on opening, the most asked first (owner, 30 Dec 2026: "many suggestions")
 
 export function openAsk(app, { q = '' } = {}) {

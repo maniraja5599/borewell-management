@@ -106,3 +106,4 @@
 .np-pad .np-save[hidden] { display: none; }
 @media (max-width: 374px) { .rpm-chip { gap: 4px; font-size: 13px; } .pay-modes .rpm-mode-pill { font-size: 12.5px !important; } .rpm-mode-row.pay-modes { gap: 6px; } .pay-q { font-size: 14px; } }
 .ag-modes { margin-top: 2px; }
+@media (max-width: 400px) { .rpm-mode-row.pay-modes { gap: 5px; } .pay-modes .rpm-mode-pill { padding-left: 1px; padding-right: 1px; } .pay-modes .pay-mode-t { letter-spacing: -.2px; } } /* bigger letters: "Cheque" stays whole */

@@ -6,6 +6,8 @@
 //   phoneRow(app)               the Phone alerts row on the Notifications page
 //   openPhoneReminders(app)     on / off, time, what to send, test message
 // Owner and manager only; each phone turns it on for itself.
+import { canIosPush, iosAddress, iosPermission, iosPushOff } from '../../platform/iosPush.js';
+import { onSwMessage } from '../../pwa/swMessages.js';
 import { getAccess, getRole } from '../../cloud/access.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { el, btn, openSheet } from '../../ui/sheet.js';
@@ -68,7 +70,18 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') 
 const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };
 export const hourText = (h) => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
 
-export const supported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const webPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const supported = () => typeof window !== 'undefined' && (canIosPush() || webPush());
+/** 'granted' | 'denied' | 'default', in a browser and in the iPhone app. */
+export const permission = () => (canIosPush() ? iosPermission() : typeof Notification === 'undefined' ? 'default' : Notification.permission);
+/** This phone's address for messages, as { endpoint, keys }; asks the person when it has to. */
+async function address() {
+    const no = () => new Error('Notifications are blocked for DrillRig. Allow them in the phone settings, then try again.');
+    if (canIosPush()) { const a = await iosAddress(); if (!a) throw no(); return a; }
+    if (await Notification.requestPermission() !== 'granted') throw no();
+    const reg = await navigator.serviceWorker.ready;
+    return ((await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) })).toJSON();
+}
 export const phoneAlertsOn = () => Boolean(read().on);
 export const allowed = () => Boolean(getAccess()) && ['owner', 'manager'].includes(getRole() || '');
 
@@ -143,11 +156,7 @@ async function pushItems(force = false) {
 export async function turnOn(app, { hour = 8, kinds = kindsOf(read(), getRole()), spentFrom = okSpent(read().spentFrom) } = {}) {
     if (!supported()) throw new Error('This phone cannot show reminders from DrillRig. Add DrillRig to the home screen and try again.');
     if (!allowed()) throw new Error('Sign in as the owner or a manager to get phone reminders.');
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error('Notifications are blocked for DrillRig. Allow them in the phone settings, then try again.');
-    const reg = await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
-    const j = sub.toJSON();
+    const j = await address();
     const r = await rpc('drillrig_push_save', { p_company: getAccess().companyId, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_hour: hour, p_kinds: serverKinds(kinds), ...(getRole() === 'owner' ? { p_spent_from: spentFrom } : {}) });
     if (r && r.ok === false) throw new Error(r.error || 'Could not turn on reminders');
     write({ ...read(), on: true, endpoint: j.endpoint, hour, kinds, spentFrom, apart: true, sig: '', v: getRole() === 'owner' ? 4 : 1 });
@@ -158,7 +167,7 @@ export async function turnOn(app, { hour = 8, kinds = kindsOf(read(), getRole())
 export async function turnOff() {
     const s = read();
     try { if (s.endpoint) await rpc('drillrig_push_off', { p_endpoint: s.endpoint }); } catch { /* ignore */ }
-    try { const reg = await navigator.serviceWorker.ready; await (await reg.pushManager.getSubscription())?.unsubscribe(); } catch { /* ignore */ }
+    try { if (canIosPush()) await iosPushOff(); else { const reg = await navigator.serviceWorker.ready; await (await reg.pushManager.getSubscription())?.unsubscribe(); } } catch { /* ignore */ }
     write({ ...s, on: false, endpoint: null });
 }
 
@@ -279,7 +288,7 @@ export function phoneRow(app, repaint) {
         row.classList.add('nt-phone', 'is-on');
         return row;
     }
-    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+    if (permission() === 'denied') {
         return el('div', { class: 'nt-phone' }, [ic, say('Phone alerts are blocked', 'Allow notifications for DrillRig in the phone settings, then come back.')]);
     }
     return el('div', { class: 'nt-phone is-off' }, [ic,
@@ -306,12 +315,18 @@ export function initPhoneReminders(app) {
     // Alerts already on, from before a new kind (v < 4): the owner's phone gets it, once.
     setTimeout(async () => {
         const s = read();
-        if (!s.on || (s.v || 1) >= 4 || getRole() !== 'owner' || !supported() || Notification.permission !== 'granted') return;
+        if (!s.on || (s.v || 1) >= 4 || getRole() !== 'owner' || !supported() || permission() !== 'granted') return;
         try { await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, 'owner') }); } catch { /* next time */ }
     }, 6000);
+    // The iPhone app: Apple can give the phone a new address, and the old one is dead. Looked at on every start, without asking.
+    if (canIosPush()) setTimeout(async () => {
+        const s = read();
+        if (!s.on || !allowed()) return;
+        try { const a = await iosAddress({ quiet: true }); if (a && a.endpoint !== s.endpoint) await turnOn(app, { hour: okHour(s.hour), kinds: kindsOf(s, getRole()) }); } catch { /* next time */ }
+    }, 8000);
     // Tap on the message: the Notifications page; on the day's bores: Bookings; on money spent: Expenses of that day ("expenses-2026-12-26"); several bills or payments: Bills; somebody joined: Team.
     const openPage = (card) => { try { if (card === 'bookings' && app.openBookings) app.openBookings(); else if (/^expenses/.test(card || '') && app.openExpenses) app.openExpenses({ day: String(card).slice(9) }); else if (card === 'bills') app.switchTab('tab-history'); else if (card === 'team' && app.canOpenTeam?.()) app.openTeam(); else app.openNotifications?.({ card: String(card || '') }); } catch { /* ignore */ } };
-    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(e.data.card); });
+    onSwMessage((e) => { if (e.data?.type === 'drillrig-open-reminders') openPage(e.data.card); });
     try {
         const u = new URL(location.href);
         if (u.searchParams.get('reminders') === '1') { const card = u.searchParams.get('card'); u.searchParams.delete('reminders'); u.searchParams.delete('card'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); setTimeout(() => openPage(card), 1500); }

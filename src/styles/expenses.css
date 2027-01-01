@@ -215,6 +215,29 @@ button.ex-date-l:active { background: #ecfdf5; }
     .tt-sheet.is-exadd .ex-t { min-height: 44px; font-size: 11px; }
 }
 
+/* bigger letters chosen in "Look of the app": the words keep their room, two small pictures give theirs */
+@media (max-width: 400px) {
+    .is-exadd .ap-date .ex-pic, .is-exadd .ap-date > svg, .is-exadd .ap-date img { display: none; }
+    .is-exadd .ex-top .ap-row { gap: 5px; }
+    .is-exadd .ex-top .ap-chip { padding: 0 8px; }
+    .ex-how button { padding: 0 6px; }
+}
+@media (max-width: 400px) and (min-height: 700px) {
+    .tt-sheet.is-exadd .ex-grid { gap: 5px 4px; }
+    .tt-sheet.is-exadd .ex-t { font-size: 11px; letter-spacing: -.2px; }
+    .tt-sheet.is-exadd .ex-t > span:last-child { display: -webkit-box; white-space: normal; line-height: 1.1; }
+}
+
+@media (max-width: 400px) and (max-height: 699px) { /* the same, in a browser with its own bars: all keys stay in sight */
+    .tt-sheet.is-exadd .tt-head { padding-top: 4px; padding-bottom: 2px; }
+    .tt-sheet.is-exadd .ex-top { margin: 2px 0; }
+    .tt-sheet.is-exadd .ex-top .ap-row { margin-bottom: 4px; }
+    .tt-sheet.is-exadd .ex-amt { font-size: 24px; }
+    .tt-sheet.is-exadd .ex-swap { margin-bottom: 4px; }
+    .tt-sheet.is-exadd .ap-key { min-height: 0; padding: 3px 0; }
+    .tt-sheet.is-exadd .ex-foot { padding-top: 5px; }
+}
+
 /* ---- computer: no bar at the bottom, the button is on top of the page */
 @media (min-width: 1100px) {
     .ex-page { display: flex; flex-direction: column; max-width: 760px; margin: 0; padding-bottom: 24px; }

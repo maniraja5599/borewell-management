@@ -7,6 +7,7 @@ import { isOwnerOrLocal, can, isViewer } from '../../cloud/access.js';
 import { el, btn, input, openSheet } from '../../ui/sheet.js';
 import { popupBusy, OPEN_OFF_KEY } from '../reminders/openReminders.js';
 import { todayYmd } from '../workers/workersMath.js';
+import { notePopup, popupToday } from '../../ui/popupDay.js';
 import { bookingsOf } from '../bookings/bookingMath.js';
 import { openList } from '../bookings/bookingStore.js';
 
@@ -110,11 +111,12 @@ export function initFinishBill(app) {
         try { localStorage.setItem(DAY_KEY, todayYmd()); } catch { /* ignore */ }
         done();
         window.__drillrigFinishShown = true;
+        notePopup();
         app.openFinishBill();
     };
     const arm = () => {
         window.__drillrigFinishShown = false;
-        try { if (localStorage.getItem(OPEN_OFF_KEY) === '1' || localStorage.getItem(DAY_KEY) === todayYmd()) return; } catch { return; }
+        try { if (localStorage.getItem(OPEN_OFF_KEY) === '1' || localStorage.getItem(DAY_KEY) === todayYmd() || popupToday()) return; } catch { return; }
         // Only a customer who was already there when the app opened: never while they are adding one.
         if (timer || !app.waitingBill()) return;
         since = Date.now();

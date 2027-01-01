@@ -4,6 +4,7 @@
 //          (the same two buttons are on the phone message: public/sw.js → edge function drillrig-push)
 // After a yes the phone of the person who asked does exactly what was asked, also when the answer comes
 // later. A deleted bill is deleted by the server. Rules: approvalRules.js · list: approvalStore.js.
+import { onSwMessage } from '../../pwa/swMessages.js';
 import { getAccess, isOwnerOrLocal, getRole } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { el, btn, openSheet, field, input } from '../../ui/sheet.js';
@@ -209,7 +210,7 @@ export function initApprovals(app) {
     window.addEventListener('drillrig:sync-status', (e) => { if (e.detail?.kind === 'ok') look(myAsks().some((r) => r.status === 'waiting') ? 20000 : 120000); });
     let company = getAccess()?.companyId || null;
     window.addEventListener('drillrig:sync-status', () => { const c = getAccess()?.companyId || null; if (c !== company) { company = c; known = null; forgetAsks(); look(0); } });
-    navigator.serviceWorker?.addEventListener?.('message', (e) => {
+    onSwMessage((e) => {
         if (e.data?.type === 'drillrig-alert') { refreshAsks(); syncNow(); }
         if (e.data?.type === 'drillrig-open-bill') openAlertBill(app, e.data.id);
     });

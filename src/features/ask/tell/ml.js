@@ -513,7 +513,7 @@ export default {
         'Sign out is at the top of the Menu, next to your name.': 'Sign out മെനുവിന്റെ മുകളിൽ, നിങ്ങളുടെ പേരിനടുത്താണ്.',
         'Menu, the last line: Delete my account. You can change your mind for 30 days.': 'മെനുവിലെ അവസാന വരി: Delete my account. 30 ദിവസം വരെ തീരുമാനം മാറ്റാം.',
         'The app is in English. You can ask me in English, Tamil, Hindi, Kannada, Telugu or Malayalam.': 'ആപ്പ് ഇംഗ്ലീഷിലാണ്. എന്നോട് ഇംഗ്ലീഷ്, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് അല്ലെങ്കിൽ മലയാളത്തിൽ ചോദിക്കാം.',
-        'There is no dark look yet. You can choose the colour of the app.': 'ഡാർക്ക് ലുക്ക് ഇതുവരെ ഇല്ല. ആപ്പിന്റെ നിറം നിങ്ങൾക്ക് തിരഞ്ഞെടുക്കാം.',
+        'There is no dark look yet. You can choose the colour of the app, bigger letters and Sunlight.': 'ഡാർക്ക് ലുക്ക് ഇതുവരെ ഇല്ല. ആപ്പിന്റെ നിറം, വലിയ അക്ഷരങ്ങൾ, Sunlight എന്നിവ നിങ്ങൾക്ക് തിരഞ്ഞെടുക്കാം.',
         'Yes. Sign in with the same Google account on the other phone. The same bills are there.': 'അതെ. മറ്റേ ഫോണിൽ അതേ Google അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്യൂ. അതേ ബില്ലുകൾ അവിടെ ഉണ്ടാകും.',
         'DrillRig made me, for borewell owners.': 'ബോർവെൽ ഉടമകൾക്കായി DrillRig ആണ് എന്നെ ഉണ്ടാക്കിയത്.',
         'On a festival DrillRig sends you a wish at 9 in the morning.': 'ഉത്സവ ദിവസം രാവിലെ 9 മണിക്ക് DrillRig നിങ്ങൾക്ക് ആശംസ അയയ്ക്കും.',

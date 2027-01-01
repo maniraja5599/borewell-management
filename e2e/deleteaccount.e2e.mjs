@@ -4,7 +4,9 @@ const { p, OUT, check, app, step, freshCompany, finish, rpcStub, popupProblems }
 const RIG = '00000000-0000-4000-8000-00000000dd01';
 const calls = [];
 rpcStub('drillrig_account_state', () => { calls.push('state'); return { due: null, businesses: [{ name: 'Sri Murugan Borewells', bills: 1234, people: 5 }] }; });
-rpcStub('drillrig_account_delete', () => { calls.push('delete'); return {}; });
+rpcStub('drillrig_account_delete', () => { calls.push('delete'); return { due: new Date(Date.now() + 30 * 864e5).toISOString() }; });
+rpcStub('drillrig_account_receipt', (a) => { calls.push(`word ${String(a?.p_receipt || '').length}`); return true; });
+rpcStub('drillrig_account_gone', () => { calls.push('gone'); return true; });
 await freshCompany();
 const enter = () => app((RIG) => localStorage.setItem('drillrig_access_v1', JSON.stringify({ userId: 'u1', userName: 'Raju', email: 'raju.borewells@gmail.com', companyId: 'c1', companyName: 'Sri Murugan Borewells', role: 'owner', perms: {}, rigs: [{ id: RIG, name: 'Rig 1', bill_prefix: 'SM', is_default: true, active: true, archived: false }], companies: [], invites: [], currentRigId: RIG, updatedAt: Date.now() })), RIG);
 const menu = async () => { await p.reload({ waitUntil: 'networkidle0' }); await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(1200); };
@@ -27,6 +29,17 @@ await step('website: the line is there, asks twice, nothing goes by mistake', as
 await step('deleted: the server is asked once and this phone is emptied', async () => {
     await app(() => document.getElementById('menuDeleteAccount').click()); await wait(600); await tap('Delete my account'); await wait(300); await tap('Yes, delete it'); await wait(4000);
     check('asked once, phone emptied', calls.filter((c) => c === 'delete').length === 1 && await app(() => !localStorage.getItem('drillrig_access_v1')), calls);
+});
+await step('after the last day the same phone hears that it is done, once (SQL 0098)', async () => {
+    check('the phone kept a receipt', calls.includes('word 48') && await app(() => !!localStorage.getItem('drillrig_account_gone')), calls);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(4500);
+    check('not asked before the day', !calls.includes('gone'));
+    await app(() => { const g = JSON.parse(localStorage.getItem('drillrig_account_gone')); g.due = new Date(Date.now() - 864e5).toISOString(); localStorage.setItem('drillrig_account_gone', JSON.stringify(g)); });
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(4500);
+    check('it says so', /Your account is deleted/.test(await top()) && /gone for good/.test(await top()), await top());
+    await p.screenshot({ path: `${OUT}/gone.png` });
+    await tap('OK'); await p.reload({ waitUntil: 'networkidle0' }); await wait(4500);
+    check('only once', calls.filter((c) => c === 'gone').length === 1, calls);
 });
 await step('iPhone app: App lock', async () => {
     await p.evaluateOnNewDocument(() => { let on = false; window.Capacitor = { getPlatform: () => 'ios', Plugins: { DrillRig: { lockState: async () => ({ on, kind: 'Face ID' }), lockSet: async (o) => { on = o.on; return { on, kind: 'Face ID' }; } } } }; });

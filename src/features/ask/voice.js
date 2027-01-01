@@ -1,7 +1,6 @@
 // Speaking to Chittu (owner, 1 Jan 2027, look A after tests on both phones: 9 of 9 and 10 of 10 right). The phone itself turns the speech into
 // words (voiceEar.js, a worker); the sound never leaves it and is never kept. hear() listens once: it stops by itself when the person has
 // finished, or after 12 seconds.
-import { inIosApp } from '../../platform/iosApp.js';
 import micUrl from './voiceMic.js?url&no-inline';
 import { hasSimd, keysOf } from './voiceStore.js';
 
@@ -9,7 +8,7 @@ const RATE = 16000; const LONGEST = 12 * RATE; const QUIET = 1.4 * RATE; const S
 const KEEP_MS = 60e3; // the ear stays open this long after the last question: about 100 MB of the phone's memory
 /** Can this phone do it at all? If not, the arrow stays as it always was. */
 export function canHear(w = globalThis) {
-    return Boolean(w.navigator?.mediaDevices?.getUserMedia && w.AudioWorkletNode && w.DecompressionStream && w.caches && w.Worker && w.WebAssembly && (w.navigator.deviceMemory || 4) >= 2 && !inIosApp(w) && hasSimd());
+    return Boolean(w.navigator?.mediaDevices?.getUserMedia && w.AudioWorkletNode && w.DecompressionStream && w.caches && w.Worker && w.WebAssembly && (w.navigator.deviceMemory || 4) >= 2 && hasSimd());
 }
 
 let ear = null; // { w, key, ready }

@@ -2,6 +2,7 @@
 // what to open; here the way is cleared first (a page under an open popup is not seen), and the worker is told that the app
 // heard it. No answer = the worker loads the page again with the address of the message.
 // Every page listens for its own message as before (approvals, reminders, home, support, refer, play).
+import { onSwMessage } from './swMessages.js';
 import { btn, el, openSheet } from '../ui/sheet.js';
 import { shown } from '../ui/scrollLock.js';
 
@@ -29,7 +30,7 @@ export function showOurMessage({ title = '', body = '' } = {}) {
 
 export function initMessageTap(app) {
     if (typeof navigator === 'undefined') return;
-    navigator.serviceWorker?.addEventListener?.('message', (e) => {
+    onSwMessage((e) => {
         const type = String(e.data?.type || '');
         if (!type.startsWith('drillrig-open-')) return;
         e.ports?.[0]?.postMessage('ok');

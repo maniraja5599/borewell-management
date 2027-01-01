@@ -5,7 +5,7 @@ export const GROUPS = [
     ['Money', ['Profit & Loss', 'Expenses', 'Agents', 'Dealers', 'Reports']],
     ['Rigs and stock', ['Rigs & vehicles', 'Rigs I hire', 'Stock']],
     ['Bill settings', ['Rates & slabs', 'Bill look', 'WhatsApp bill', 'Recycle bin']],
-    ['My business', ['Company profile', 'Team', 'Phone alerts', 'App lock', 'Backup', 'Colour theme']],
+    ['My business', ['Company profile', 'Team', 'Phone alerts', 'App lock', 'Backup', 'Look of the app']],
     ['DrillRig', ['My plan', 'Refer and earn', 'Help guide', 'Support']] // and anything new without a place of its own
 ];
 /** The work groups are also rows in the side menu of a computer; the others are inside Menu there. */

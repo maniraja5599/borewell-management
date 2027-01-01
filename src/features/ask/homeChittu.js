@@ -7,6 +7,7 @@
 //   • what Home shows already (next bores, short pipes) is not said again
 //   • never the same thing twice in a row; "This is normal" in Ask DrillRig keeps a thing quiet here too
 //   • Menu of Chittu (its colour page): "Come to the Home page" can be switched off. With "less motion" it only appears.
+import { lessMovement } from '../../ui/look.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { el } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -21,7 +22,7 @@ import { bird } from './chittu.js';
 
 const HOURS = 3; const STAY_MS = 14e3; const SIZE = 104;
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => lessMovement();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let here = null; // the visit that is on the screen
 

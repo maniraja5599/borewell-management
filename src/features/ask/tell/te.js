@@ -514,7 +514,7 @@ export default {
         'Sign out is at the top of the Menu, next to your name.': 'Sign out మెనూ పైన, మీ పేరు పక్కన ఉంది.',
         'Menu, the last line: Delete my account. You can change your mind for 30 days.': 'మెనూలో చివరి లైన్: Delete my account. 30 రోజుల వరకు మీరు మనసు మార్చుకోవచ్చు.',
         'The app is in English. You can ask me in English, Tamil, Hindi, Kannada, Telugu or Malayalam.': 'యాప్ ఇంగ్లీష్‌లో ఉంది. నన్ను ఇంగ్లీష్, తమిళం, హిందీ, కన్నడ, తెలుగు లేదా మలయాళంలో అడగవచ్చు.',
-        'There is no dark look yet. You can choose the colour of the app.': 'డార్క్ లుక్ ఇంకా లేదు. యాప్ రంగును మీరు ఎంచుకోవచ్చు.',
+        'There is no dark look yet. You can choose the colour of the app, bigger letters and Sunlight.': 'డార్క్ లుక్ ఇంకా లేదు. యాప్ రంగు, పెద్ద అక్షరాలు, Sunlight మీరు ఎంచుకోవచ్చు.',
         'Yes. Sign in with the same Google account on the other phone. The same bills are there.': 'అవును. ఇంకో ఫోన్‌లో అదే Google అకౌంట్‌తో సైన్ ఇన్ చేయండి. అవే బిల్లులు అక్కడ ఉంటాయి.',
         'DrillRig made me, for borewell owners.': 'బోర్‌వెల్ ఓనర్ల కోసం DrillRig నన్ను తయారు చేసింది.',
         'On a festival DrillRig sends you a wish at 9 in the morning.': 'పండుగ రోజు ఉదయం 9 గంటలకు DrillRig మీకు శుభాకాంక్షలు పంపుతుంది.',

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const srv = vi.hoisted(() => ({ rpc: null }));
 vi.mock('../src/cloud/auth.js', async (real) => ({ ...(await real()), getSupabase: async () => ({ rpc: srv.rpc }) }));
-import { askClosing, whatGoes, lastDay } from '../src/features/account/deleteAccount.js';
+import { askClosing, tellGone, whatGoes, lastDay } from '../src/features/account/deleteAccount.js';
 import { inGroups } from '../src/features/settings/menuGroups.js';
 
 describe('Delete my account: the words', () => {
@@ -31,5 +31,17 @@ describe('after a sign-in: is this account waiting to be deleted?', () => {
         vi.stubGlobal('localStorage', store); vi.useFakeTimers(); box.set('drillrig_ask_closing', '1'); srv.rpc = () => new Promise(() => {});
         const p = askClosing(); await vi.advanceTimersByTimeAsync(6100);
         expect(await p).toBe('ok'); expect(box.has('drillrig_ask_closing')).toBe(true);
+    });
+});
+
+describe('after the last day: is it really gone? (SQL 0098)', () => {
+    it('asks only after the day, says nothing while it is not done, and forgets old receipts', async () => {
+        const box = new Map([['drillrig_account_gone', JSON.stringify({ word: 'a'.repeat(48), due: '2027-01-31T10:00:00Z' })]]);
+        vi.stubGlobal('localStorage', { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) });
+        let asked = 0; srv.rpc = async (n, a) => { asked += 1; expect([n, a]).toEqual(['drillrig_account_gone', { p_receipt: 'a'.repeat(48) }]); return { data: false }; };
+        expect(await tellGone(Date.parse('2027-01-20T00:00:00Z'))).toBe(false); expect(asked).toBe(0);
+        expect(await tellGone(Date.parse('2027-02-01T00:00:00Z'))).toBe(false); expect(asked).toBe(1); expect(box.size).toBe(1);
+        expect(await tellGone(Date.parse('2027-04-15T00:00:00Z'))).toBe(false); expect(asked).toBe(1); expect(box.size).toBe(0);
+        vi.unstubAllGlobals();
     });
 });

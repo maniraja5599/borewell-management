@@ -134,7 +134,7 @@ export const ASKS = {
     rigs: 'rig add|rig name change|second rig|rig delete|rig hide|rig colour|vehicle add|vehicle number',
     upiqr: 'upi qr|qr code|upi id|qr bill|qr',
     billlook: 'bill design|bill look|bill template|bill format|bill colour|invoice design|bill style|bill book|letterhead',
-    theme: 'app colour|colour change|theme',
+    theme: 'app colour|colour change|theme|font size|letter size|bigger letters|letters small|text bigger|big letters|font change|sunlight|cannot read outside|vibration|look of the app',
     offers: 'coupon|referral|free days|my balance|refer money|plan validity|friend refer|plan price',
     backup: 'backup|new phone|phone lost|phone change|bills missing|data missing|data lost|restore bills|bills lost|google login|all bills missing|second phone',
     install: 'install app|play store|home screen icon|download app|app install',

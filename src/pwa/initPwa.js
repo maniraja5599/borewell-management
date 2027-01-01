@@ -1,5 +1,6 @@
-import { initInstall, installAsleep, openInstall } from './installPopup.js';
+import { initInstall, installAsleep, openInstall, isApple } from './installPopup.js';
 import { anyPopupOpen } from '../ui/scrollLock.js';
+import { notePopup, popupToday, waitsOnce } from '../ui/popupDay.js';
 import { isFirstDay } from '../features/onboarding/firstDay.js';
 import { isInstalledApp } from '../platform/appFeel.js';
 
@@ -77,12 +78,14 @@ export function initPWAAndZoomLock() {
         anyPopupOpen() || // any app popup on screen (Today's reminders, What's new, sheets)
         ['.signin-gate', '#profilePromptOverlay.show'].some((q) => { const n = document.querySelector(q); return !!n && !n.hidden && getComputedStyle(n).display !== 'none'; });
     let free = 0; // the screen is free for this long
+    const fits = () => signedIn() && !isFirstDay() && (isApple() || Boolean(window.deferredInstallPrompt));
+    waitsOnce('install', fits()); window.addEventListener('drillrig:install-ready', () => waitsOnce('install', fits() && !isInstalledApp() && !installAsleep()));
     const t = setInterval(() => {
         // A brand-new user's first day: welcome and first bill only; Install waits till day 2 (owner 19 Dec 2026).
-        if (isInstalledApp() || installAsleep() || isFirstDay()) { clearInterval(t); return; }
+        if (isInstalledApp() || installAsleep() || isFirstDay() || popupToday()) { clearInterval(t); return; } // one popup a day
         free = signedIn() && !busy() && !document.hidden ? free + 1 : 0;
         if (free < 4) return; // about 6 seconds
-        clearInterval(t);
-        openInstall({ auto: true, signedIn: true });
+        clearInterval(t); waitsOnce('install', false);
+        if (openInstall({ auto: true, signedIn: true }) !== false) notePopup();
     }, 1500);
 }

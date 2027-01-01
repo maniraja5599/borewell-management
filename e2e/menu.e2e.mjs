@@ -17,7 +17,7 @@ await size(411); await freshCompany();
 
 await step('G1 before signing in', async () => {
     await menu(); const g = await groups();
-    check('G1 settings and help are in their groups, nothing twice', g['Bill settings']?.join() === 'Rates & slabs,Bill look,WhatsApp bill,Recycle bin' && ['Company profile', 'Backup', 'Colour theme'].every((x) => g['My business'].includes(x)) && ['Help guide', 'Support'].every((x) => g.DrillRig.includes(x)) && new Set(Object.values(g).flat()).size === Object.values(g).flat().length, g);
+    check('G1 settings and help are in their groups, nothing twice', g['Bill settings']?.join() === 'Rates & slabs,Bill look,WhatsApp bill,Recycle bin' && ['Company profile', 'Backup', 'Look of the app'].every((x) => g['My business'].includes(x)) && ['Help guide', 'Support'].every((x) => g.DrillRig.includes(x)) && new Set(Object.values(g).flat()).size === Object.values(g).flat().length, g);
     check('G1 a new user sees no red number', !(await app(() => document.querySelectorAll('.menu-tile-n').length)));
 });
 await step('G2 every page opens and comes back', async () => {
@@ -28,7 +28,7 @@ await step('G2 every page opens and comes back', async () => {
         if (!await app(() => Boolean([...document.querySelectorAll('.tt-overlay, [role="dialog"]')].some((x) => x.getClientRects().length) || document.querySelector('.tab-panel.active').id !== 'tab-brand' || !document.getElementById('settingsBackBar').hidden))) dead.push(n);
     }
     check('G2 every page opens', !dead.length && names.length >= 10, { dead, names });
-    for (const [n, v] of [['WhatsApp bill', 'set-view-whatsapp'], ['Colour theme', 'set-view-theme'], ['Backup', 'set-view-vault'], ['Company profile', 'set-view-company']]) {
+    for (const [n, v] of [['WhatsApp bill', 'set-view-whatsapp'], ['Look of the app', 'set-view-theme'], ['Backup', 'set-view-vault'], ['Company profile', 'set-view-company']]) {
         await closeAll(); await menu();
         await app((n) => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === n).click(), n); await wait(300);
         const s = await app((v) => ({ title: document.getElementById('settingsBackTitle').textContent, on: document.getElementById(v).checkVisibility(), menu: document.getElementById('menuTiles').checkVisibility() }), v);
@@ -49,10 +49,10 @@ await step('G4 who sees what', async () => {
     const all = async () => Object.values(await groups()).flat();
     for (const role of ['manager', 'office', 'driver']) {
         await as(role, { bills: true, expenses: true }); const g = await all();
-        check(`G4 ${role}: no page that belongs to the owner`, !['Company profile', 'Backup', 'WhatsApp bill', 'Colour theme', 'Rates & slabs', 'Bill look', 'My plan'].some((x) => g.includes(x)) && ['Recycle bin', 'Support', 'Help guide'].every((x) => g.includes(x)), g);
+        check(`G4 ${role}: no page that belongs to the owner`, !['Company profile', 'Backup', 'WhatsApp bill', 'Rates & slabs', 'Bill look', 'My plan'].some((x) => g.includes(x)) && ['Recycle bin', 'Support', 'Help guide'].every((x) => g.includes(x)), g);
     }
     await as('viewer'); const v = await all();
-    check('G4 view only: no settings, no bin', !['Company profile', 'Backup', 'WhatsApp bill', 'Colour theme', 'Recycle bin'].some((x) => v.includes(x)) && v.includes('Help guide'), v);
+    check('G4 view only: no settings, no bin', !['Company profile', 'Backup', 'WhatsApp bill', 'Recycle bin'].some((x) => v.includes(x)) && v.includes('Help guide'), v);
 });
 await step('G5 looks right on every screen', async () => {
     await as('owner');

@@ -21,7 +21,8 @@ const plainWords = () => app(() => {
 await freshCompany();
 await step('L1 What\'s new: DrillRig logo, not the word', async () => {
     await app(() => localStorage.setItem('drillrig_whats_new_seen', '2.101.0'));
-    await p.reload({ waitUntil: 'networkidle0' }); await wait(4500);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(2000);
+    await app(() => window.boreBillApp.openHelp()); await wait(400); await app(() => document.querySelector('.hg-list [data-group="news"]').click()); await wait(700);
     const s = await app(() => {
         const sh = [...document.querySelectorAll('.tt-sheet')].find((x) => /What.s new/.test(x.querySelector('h2')?.textContent || ''));
         const logo = sh?.querySelector('.tt-head .dr-logo img');

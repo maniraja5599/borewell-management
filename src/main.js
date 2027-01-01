@@ -58,6 +58,11 @@ import './styles/adjust.css'; // Adjust: the one popup to put a number right (29
 import './styles/quick.css'; // quick menu bar and the wish line (23 Dec 2026)
 import './styles/desktop.css'; // tablet: full bottom bar, desktop: left side menu (9 Dec 2026)
 import './styles/notch.css'; // camera notch, home line, phone on its side (23 Dec 2026, loaded last)
+import './styles/look.css'; // Look of the app: the page, Sunlight, less movement (1 Jan 2027)
+import { initLook } from './ui/look.js';
+initLook();
+import { catchAnswer } from './cloud/googleBack.js';
+catchAnswer(); // back from Google's page: the answer leaves the address before anything else looks at it
 import { initPhoneScale } from './ui/phoneScale.js';
 initPhoneScale();
 import { initFitText } from './ui/fitText.js';
@@ -74,6 +79,7 @@ import { initFirstBillGuide } from './features/onboarding/firstBillGuide.js';
 import { initMenuTiles } from './features/settings/menuTiles.js';
 import { initExpenses } from './features/cash/expensesPage.js';
 import { initMessageTap } from './pwa/messageTap.js';
+import { initIosPush } from './platform/iosPush.js';
 import { initSupport } from './features/support/support.js';
 import { initMyNumber } from './features/account/myNumber.js';
 import { initProfileHero } from './features/account/profileHero.js';
@@ -340,6 +346,7 @@ async function boot() {
         step('initFinishBill', () => { initFinishBill(window.boreBillApp); }); // customer added, no bill yet: "Finish Kumar's bill" once a day on open, before every other popup (23 Dec 2026)
         step('initOpenReminders', () => { initOpenReminders(window.boreBillApp); }); // "Today's reminders" popup once a day on open, after other popups, before What's new
         step('initPhoneReminders', () => { initPhoneReminders(window.boreBillApp); }); // 1d-2: one phone message a day from the server (SQL 0034, edge fn drillrig-push)
+        step('initIosPush', () => { initIosPush(); }); // the iPhone app: Apple's own messages and a tap on them (1 Jan 2027)
         step('initPlayInvite', () => { initPlayInvite(window.boreBillApp); }); // "Help us launch on Play Store": asked once, only Android users with bills (SQL 0039, 22 Dec 2026)
         await breathe();
         step('initProfileHero', () => { initProfileHero(window.boreBillApp); }); // Menu: profile banner (logo + name) + chips: sync · free days · Plan: N rigs

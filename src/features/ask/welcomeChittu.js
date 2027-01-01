@@ -1,12 +1,13 @@
 // A new person has just signed in: Chittu flies in, stands on the edge of the first question and says welcome with their name
 // (owner's pick A, 30 Dec 2026). No screen of its own and no extra tap: the question under it can be answered at any moment, and
 // Chittu goes with it. No room above the card (a small phone lying down), or something breaks: the old "Welcome, Ravi!" stays.
+import { lessMovement } from '../../ui/look.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { el } from '../../ui/sheet.js';
 import { bird, loadBird } from './chittu.js';
 
 const SIZE = 132; const ROOM = 170; // px above the card for the bird and what it says
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => lessMovement();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const BUSINESS = /bore|rig\b|rigs|drill|enterprise|trader|agenc|service|compan|works|industr|earth|mover|&/i;

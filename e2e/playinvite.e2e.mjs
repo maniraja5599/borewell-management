@@ -17,7 +17,7 @@ const tap = (re) => app((src) => { const b = [...document.querySelectorAll('.pi-
 const shot = (name) => p.screenshot({ path: `${OUT}/${name}.png` });
 const access = (user = 'u1') => app((RIG, user) => localStorage.setItem('drillrig_access_v1', JSON.stringify({ userId: user, userName: 'Raju', companyId: 'c1', companyName: 'Sri Murugan Borewells', role: 'owner', perms: {},
     rigs: [{ id: RIG, name: 'Rig 1', bill_prefix: 'SM', is_default: true, active: true, archived: false }], companies: [], invites: [], currentRigId: RIG, updatedAt: Date.now() })), RIG, user);
-const reopen = async (ms = 13500, tab = 'tab-history') => { await p.reload({ waitUntil: 'networkidle0' }); await app((t) => window.boreBillApp.switchTab(t), tab); await wait(ms); };
+const reopen = async (ms = 13500, tab = 'tab-history') => { await app(() => localStorage.removeItem('drillrig_auto_popup_day')); await p.reload({ waitUntil: 'networkidle0' }); await app((t) => window.boreBillApp.switchTab(t), tab); await wait(ms); };
 const forget = () => app(() => localStorage.removeItem('drillrig_play_invite'));
 
 await freshCompany();

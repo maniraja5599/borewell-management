@@ -15,9 +15,9 @@ describe("Today's reminders on open (owner 18 Dec 2026: once a day, again for a 
         expect(shouldOpen({ sigs: ['a|1|r'], seen: { day: today, sigs: ['a|1|r', 'b|2|a'] }, today })).toBe(false);
     });
     it('same day, a new reminder (or one turned red): yes', () => {
-        expect(shouldOpen({ sigs: ['a|1|r', 'c|3|a'], seen: { day: today, sigs: ['a|1|r'] }, today })).toBe(true);
-        expect(shouldOpen({ sigs: ['a|1|r'], seen: { day: today, sigs: ['a|1|a'] }, today })).toBe(true);
-        expect(shouldOpen({ sigs: ['a|1|r'], seen: { day: today, sigs: null }, today })).toBe(true);
+        expect(shouldOpen({ sigs: ['a|1|r', 'c|3|a'], seen: { day: today, sigs: ['a|1|r'] }, today })).toBe(false); // on the bell (1 Jan 2027)
+        expect(shouldOpen({ sigs: ['a|1|r'], seen: { day: today, sigs: ['a|1|a'] }, today })).toBe(false);
+        expect(shouldOpen({ sigs: ['a|1|r'], seen: { day: today, sigs: null }, today })).toBe(false);
     });
     it('sub line counts reminders, new and urgent', () => {
         expect(subLine([{ fresh: true, urgent: true }])).toBe('1 reminder, 1 new, 1 urgent');

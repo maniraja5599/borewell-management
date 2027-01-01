@@ -40,6 +40,15 @@ export function initIosApp() {
 /** { token, nonce } | { closed: true } */
 export const googleToken = (clientId) => plugin().google({ clientId });
 export const appleToken = () => plugin().apple();
+/** A piece of a language file for Chittu's microphone (voiceStore.js), from drillrig.in/voice/ only. */
+export async function voiceBytes(name, from, to) {
+    const s = atob((await plugin().voicePart({ name, from, to })).data);
+    const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    if (b.length !== to - from + 1) throw new Error('voice file came short');
+    return b;
+}
+/** One short buzz under the finger (Look of the app). */
+export const tapBuzz = () => plugin()?.buzz?.();
 /** App lock: { on, kind: 'Face ID' | 'Touch ID' | 'Passcode' } */
 export const lockState = () => plugin().lockState();
 export const lockSet = (on) => plugin().lockSet({ on });

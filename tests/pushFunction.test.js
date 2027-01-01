@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { stripTypeScriptTypes } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { isApns } from '../supabase/functions/drillrig-push/apns.js';
 import * as messages from '../supabase/functions/drillrig-push/messages.js';
 
 const dir = new URL('../supabase/drillrig/', import.meta.url);
@@ -59,14 +60,26 @@ beforeAll(async () => {
         }
     };
     const src = readFileSync(new URL('../supabase/functions/drillrig-push/index.ts', import.meta.url), 'utf8').replace(/^import .*$/gm, '');
-    const load = new Function('postgres', 'webpush', 'createClient', 'alertMessage', 'attendMessage', 'boresMessage', 'dailyMessage', 'joinAlerts', 'Deno', stripTypeScriptTypes(src));
-    load(() => sql, webpush, () => ({}), messages.alertMessage, messages.attendMessage, messages.boresMessage, messages.dailyMessage, messages.joinAlerts, { env: { get: () => 'x' }, serve: (h) => { handler = h; } });
+    const load = new Function('postgres', 'webpush', 'createClient', 'alertMessage', 'attendMessage', 'boresMessage', 'dailyMessage', 'joinAlerts', 'isApns', 'sendApns', 'Deno', stripTypeScriptTypes(src));
+    load(() => sql, webpush, () => ({}), messages.alertMessage, messages.attendMessage, messages.boresMessage, messages.dailyMessage, messages.joinAlerts, isApns, (at, m) => { out.push({ to: `apple-${at.split('/').pop().slice(0, 4)}`, ...m }); return Promise.resolve('ok'); }, { env: { get: () => 'x' }, serve: (h) => { handler = h; } });
 }, 120000);
 
 describe('drillrig-push', () => {
     it('a wrong key sends nothing', async () => {
         expect(await call({ mode: 'instant' }, 'nope')).toEqual({ ok: false });
         expect(take()).toEqual([]);
+    });
+
+    it('the iPhone app: saved with Apple\'s address, gets the same message straight from Apple (1 Jan 2027)', async () => {
+        await as(OWN);
+        const at = `https://api.push.apple.com/3/device/${'cd'.repeat(32)}`;
+        expect(await rpc('drillrig_push_save', '$1,$2,$3,$4,$5,$6::text[]', [co, at, 'apple-push-in.drillrig.app', 'w'.repeat(48), 8, ['bill']])).toEqual({ ok: true });
+        await call({ mode: 'instant' }); take();
+        await push(MGR, { id: 'b77', billNo: 'A-77', custName: 'Ravi' });
+        await call({ mode: 'instant' });
+        expect(take().find((x) => x.to === 'apple-cdcd')).toMatchObject({ title: 'New bill ₹90,000', url: './?openbill=b77' });
+        await as(OWN);
+        await rpc('drillrig_push_off', '$1', [at]);
     });
 
     it('new bill by the manager: the owner who wants bills, at once and once; not the manager', async () => {

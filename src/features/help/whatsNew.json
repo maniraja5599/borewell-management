@@ -1,5 +1,22 @@
 [
     {
+        "version": "2.165.0",
+        "date": "2027-01-01",
+        "headline": "Your colour, bigger letters, Sunlight",
+        "items": [
+            {
+                "icon": "palette",
+                "title": "Look of the app",
+                "text": "Menu, Look of the app: 16 colours or your own, bigger or smaller letters, four kinds of letters. You see it at once."
+            },
+            {
+                "icon": "smartphone",
+                "title": "Sunlight",
+                "text": "Darker letters and lines, easier to read outside. Less movement and Buzz on tap are there too. Or ask Chittu: make the letters bigger."
+            }
+        ]
+    },
+    {
         "version": "2.164.0",
         "date": "2027-01-01",
         "headline": "Speak to Chittu",

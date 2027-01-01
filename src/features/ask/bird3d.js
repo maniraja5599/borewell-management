@@ -1,6 +1,7 @@
 /* DrillRig bird: a real 3D model made of plain shapes, drawn by the phone itself (WebGL). No pictures, no library.
    Every part is its own piece with its own spring, so every part moves alone.
    <drill-bird mood="calm" size="240"></drill-bird>   mood | part | view="head" | turn (drag to turn it) */
+import { lessMovement } from '../../ui/look.js';
 (() => {
 if (window.DrillBird) return;
 const { sin, cos, abs, min, max, sqrt, PI, hypot, floor, round, exp } = Math, D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
@@ -361,7 +362,7 @@ function drop(c, p, t, S1, k) { const a = ease(clamp(k * 3, 0, 1)), q = (t / 2.2
 
 /* ---------- the tag ---------- */
 const live = new Set(); let raf = 0, before = 0;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = { get matches() { return lessMovement(); } };
 function frame(now) { raf = 0; const dt = min(.05, (now - before) / 1000 || .016); before = now; let any = false; for (const e of live) if (e.vis) { any = true; e.paint(dt); } if (any && !calm.matches) raf = requestAnimationFrame(frame); }
 const kick = () => { if (!raf) { before = performance.now(); raf = requestAnimationFrame(frame); } };
 class Tag extends HTMLElement {

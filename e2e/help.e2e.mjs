@@ -89,8 +89,14 @@ await step("C what's new", async () => {
         localStorage.setItem('drillrig_whats_new_seen', '2.35.1');
     });
     await p.reload({ waitUntil: 'networkidle0' });
-    check("C2 after an update: What's new opens", await until('.hg-news', 12000));
-    const t = await sheetTitle();
+    await wait(8000);
+    check('C2 after an update: no popup by itself (1 Jan 2027)', !(await shown('.hg-news')) && (await sheetTitle()) !== "What's new");
+    await app(() => window.boreBillApp.openNotifications()); await wait(700);
+    const line = await app(() => document.querySelector('.nt-news')?.textContent || '');
+    check('C2 the line "New in DrillRig" is on the Notifications page', /New in DrillRig/.test(line), line);
+    await app(() => document.querySelector('.nt-news button, .nt-news .nr-row')?.click());
+    check("C2 a tap opens What's new", await until('.hg-news', 3000));
+    const t = await app(() => document.querySelector('.hg-news').closest('.tt-overlay').querySelector('.tt-head h2').textContent);
     const items = await app(() => [...document.querySelectorAll('.hg-news .hg-tx strong')].map((e) => e.textContent));
     // newest notes first (whatsNew.json), so check for the newest entry, not a fixed old one
     check('C2 shows the new features', t === "What's new" && items.includes(WHATS_NEW_FIRST), { t, items });
@@ -99,7 +105,8 @@ await step("C what's new", async () => {
     await wait(300);
     await p.reload({ waitUntil: 'networkidle0' });
     await wait(6000);
-    check('C3 only once', !(await shown('.hg-news')));
+    await app(() => window.boreBillApp.openNotifications()); await wait(700);
+    check('C3 read: the line is gone', !(await shown('.hg-news')) && !(await app(() => document.querySelector('.nt-news')?.innerText || '')));
 });
 
 await finish();

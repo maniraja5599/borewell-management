@@ -191,7 +191,7 @@ html.ui-v3 .bill-receipt-card.bill-style-c.look-ink .gst-pill-badge { background
 .bl-pick { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px calc(12px + var(--safe-bottom, 0px)); background: #ffffff; border-top: 1px solid var(--pp-line, #e2e8f0); }
 .bl-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .bl-looks button { min-height: 46px; padding: 2px; border: 1px solid #cbd5d0; border-radius: 13px; background: #ffffff; color: #0f172a; font: 700 13px/1.2 Inter, sans-serif; cursor: pointer; }
-.bl-looks button.is-on { border: 2px solid #15803d; background: #ecfdf3; }
+.bl-looks button.is-on { border: 2px solid var(--brand-primary, #15803d); background: var(--t-soft, #ecfdf3); }
 .bl-colors { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .bl-colors button { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .bl-colors i { display: block; width: 32px; height: 32px; border-radius: 50%; }

@@ -1,5 +1,5 @@
 // "Today's reminders" popup when the app opens (owner, 18 Dec 2026: small popup, every reminder,
-// once a day — again only for a new reminder — and one popup at a time, before What's new).
+// once a day, one popup a day in all; What's new is a line on the bell page since 1 Jan 2027).
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/openrem.e2e.mjs                            (in another)
 import { startHarness, wait } from './harness.mjs';
@@ -26,7 +26,7 @@ await step('R1 nothing due: no popup on open', async () => {
     check('R1 nothing due: no popup', !s.some((x) => x.or), s);
 });
 
-await step('R2 reminder due + update waiting: reminders first, What\'s new waits', async () => {
+await step('R2 reminder due + update waiting: only the reminders', async () => {
     await seed([veh('veh_rig', 'rig', 'TN45AB1234', [{ key: 'insurance', till: ymd(-2) }])]);
     await app(() => localStorage.setItem('drillrig_whats_new_seen', '2.80.0'));
     await reopen(4500);
@@ -40,8 +40,7 @@ await step('R2 reminder due + update waiting: reminders first, What\'s new waits
     await p.screenshot({ path: `${OUT}/r2_phone.png` });
     await app(() => document.querySelector('.or-later')?.click()); await wait(4500);
     const s2 = await sheets();
-    check('R3 after Later: What\'s new comes next', isWhatsNew(s2) && !s2.some((x) => x.or), s2.map((x) => x.title));
-    await closeTop(); await wait(300);
+    check('R3 after Later: nothing more opens by itself', s2.length === 0, s2.map((x) => x.title));
 });
 
 await step('R4 same day again: no popup', async () => {
@@ -50,20 +49,20 @@ await step('R4 same day again: no popup', async () => {
     check('R4 reopened the same day: no popup', !s.some((x) => x.or), s.map((x) => x.title));
 });
 
-await step('R5 a new reminder the same day: popup again, both listed', async () => {
+await step('R5 a new reminder the same day: no second popup, it is on the bell', async () => {
     await seed([veh('veh_rig', 'rig', 'TN45AB1234', [{ key: 'insurance', till: ymd(-2) }]), veh('veh_sup', 'support', 'TN28X5678', [{ key: 'fc', till: ymd(10) }])]);
     await wait(800); // phone storage write
     // Within 30 s of opening it shows at once (cards that come with loading / sync count as "on open"); else on the next open.
     let or = (await sheets()).find((x) => x.or);
     if (!or) { await reopen(); or = (await sheets()).find((x) => x.or); }
-    check('R5 new reminder → popup again', !!or && /1 reminder/.test(or.sub) && or.rows.length === 1 && /2 papers/.test(or.rows[0].text), or);
+    check('R5 no second popup the same day', !or, or);
+    await app(() => window.boreBillApp.openNotifications()); await wait(700);
+    check('R5b the new one is on the Notifications page', await app(() => /2 papers/.test(document.querySelector('.nt-todo')?.innerText || '')));
     await closeTop(); await wait(300);
-    await reopen();
-    check('R5b and not again after that today', !(await sheets()).some((x) => x.or));
 });
 
 await step('R6 next day: popup again; row button opens Notifications and the card\'s own button', async () => {
-    await app(() => { const v = JSON.parse(localStorage.getItem('drillrig_open_reminders')); v.day = '2000-01-01'; localStorage.setItem('drillrig_open_reminders', JSON.stringify(v)); });
+    await app(() => { const v = JSON.parse(localStorage.getItem('drillrig_open_reminders')); v.day = '2000-01-01'; localStorage.setItem('drillrig_open_reminders', JSON.stringify(v)); localStorage.removeItem('drillrig_auto_popup_day'); });
     await reopen();
     const or = (await sheets()).find((x) => x.or);
     check('R6 a new day → popup again', !!or, or);
@@ -74,7 +73,7 @@ await step('R6 next day: popup again; row button opens Notifications and the car
 });
 
 await step('R7 computer size: same popup, centred and clear', async () => {
-    await app(() => localStorage.removeItem('drillrig_open_reminders'));
+    await app(() => (localStorage.removeItem('drillrig_open_reminders'), localStorage.removeItem('drillrig_auto_popup_day')));
     await p.setViewport({ width: 1440, height: 900 });
     await reopen();
     const or = (await sheets()).find((x) => x.or);
@@ -90,7 +89,7 @@ await step('R8 one-line cards (Stock low, Work details) show what they say, not 
     await reopen(4500);
     for (let i = 0; i < 3; i++) { await closeTop(); await wait(200); }
     await app(() => {
-        localStorage.removeItem('drillrig_open_reminders');
+        (localStorage.removeItem('drillrig_open_reminders'), localStorage.removeItem('drillrig_auto_popup_day'));
         // the same markup stockHub.js / workEntry.js build: icon, .sh-bc-tx, .sh-bc-go, the card is the button
         let c = document.getElementById('workDueCard');
         if (!c) { c = document.createElement('button'); c.id = 'workDueCard'; document.body.append(c); }

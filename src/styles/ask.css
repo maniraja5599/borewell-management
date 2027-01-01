@@ -197,3 +197,6 @@ html.kb-fit.popup-open { background: #2b3330 !important; } /* Chrome with its ad
 .id-go { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; color: #14653a; font: 700 15px/1 Inter, sans-serif; cursor: pointer; } .id-go svg { width: 18px; height: 18px; }
 .id-btns { display: flex; gap: 10px; margin-top: 4px; } .id-btns > * { flex: 1; }
 .id-note { margin: 12px 0 0; text-align: center; font: 500 13px/1.4 Inter, sans-serif; color: #4b5f55; }
+
+/* "Extra large" letters: the name of the page needs the room, the small line goes */
+@media (max-width: 370px) { .ask-sheet > .tt-head p { display: none; } }

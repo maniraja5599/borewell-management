@@ -31,7 +31,7 @@ beforeAll(async () => {
     `);
     for (const [i, u] of [ADM, OWN, STAFF, OTHER, FLUT, TWO].entries()) await db.query('insert into auth.users (id, email) values ($1, $2)', [u, `u${i}@gmail.com`]);
     for (const f of readdirSync(dir).filter((x) => /^00\d\d_.*\.sql$/.test(x) && !/^(0002|0036)/.test(x)).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-    await db.exec(readFileSync(new URL('0097_delete_my_account.sql', dir), 'utf8')); // safe to run again
+    for (const f of ['0097_delete_my_account.sql', '0098_account_gone.sql']) await db.exec(readFileSync(new URL(f, dir), 'utf8')); // safe to run again
     await db.exec(`insert into drillrig.admin (user_id) values ('${ADM}')`);
     for (const u of [OWN, STAFF, OTHER, FLUT, TWO]) {
         await as(u);
@@ -109,9 +109,24 @@ describe('0097 delete my account', () => {
         }
         expect(await one(`select has_function_privilege('anon', 'public.drillrig_account_delete()', 'execute')`)).toBe(false);
     });
+    it('0098: the phone that asked hears when it is done; a taken-back account never counts; the receipt says nothing about anybody', async () => {
+        const [NEW, BACK] = ['b1', 'b2'].map((n) => `00000000-0000-4000-8000-0000000000${n}`); const word = (c) => c.repeat(48);
+        for (const u of [NEW, BACK]) { await db.query('insert into auth.users (id, email) values ($1, $2)', [u, 'n@gmail.com']); await as(u); await rpc('drillrig_account_delete'); }
+        await as(NEW); expect(await rpc('drillrig_account_receipt', '$1', [word('a')])).toBe(true); expect(await rpc('drillrig_account_receipt', '$1', ['short'])).toBe(false);
+        await as(BACK); expect(await rpc('drillrig_account_receipt', '$1', [word('b')])).toBe(true); await rpc('drillrig_account_keep');
+        await as(''); await expect(rpc('drillrig_account_receipt', '$1', [word('c')])).rejects.toThrow(/not signed in/);
+        expect(await rpc('drillrig_account_gone', '$1', [word('a')])).toBe(false);
+        await due(NEW); expect(await tick()).toBe(1);
+        for (const [w, r] of [[word('a'), true], [word('b'), false], [word('c'), false], ['', false], [null, false]]) expect(await rpc('drillrig_account_gone', '$1', [w]), w).toBe(r);
+        expect(JSON.stringify(await rows('select * from drillrig.account_gone'))).not.toMatch(/gmail|aaaaaaaa|0000000000b/);
+        expect(await one(`select has_function_privilege('anon', 'public.drillrig_account_gone(text)', 'execute')`)).toBe(true);
+        expect(await one(`select has_function_privilege('anon', 'public.drillrig_account_receipt(text)', 'execute') or has_table_privilege('anon', 'drillrig.account_gone', 'select') or has_function_privilege('authenticated', 'drillrig.account_delete_tick()', 'execute')`)).toBe(false);
+        await db.exec(readFileSync(new URL('0098_account_gone.sql', dir), 'utf8')); // safe to run again
+        expect(await rpc('drillrig_account_gone', '$1', [word('a')])).toBe(true);
+    });
     it('the log says how many, never who', async () => {
         const l = await rows(`select * from drillrig.admin_log where action like 'account%'`);
-        expect(l.length).toBe(4);
+        expect(l.length).toBe(5);
         expect(JSON.stringify(l)).not.toMatch(/gmail|Raju|0000000000a/);
     });
 });

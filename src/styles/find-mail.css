@@ -1,5 +1,6 @@
 /* Which mail did I use? (canvas boards 15, 15A, 15B, 25 Dec 2026) */
 .sg-find { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; border: 0; background: none; font: 700 15px/1.3 Inter, sans-serif; color: #15803d; cursor: pointer; }
+.sg-other[hidden] { display: none; }
 .sg-find:focus-visible { outline: 2px solid #15803d; outline-offset: -2px; border-radius: 12px; }
 html.signin-gate-open .tt-overlay { z-index: 2147483100; } /* over the sign-in page */
 #profilePromptOverlay ~ .tt-overlay { z-index: 100001; } /* over the welcome card */

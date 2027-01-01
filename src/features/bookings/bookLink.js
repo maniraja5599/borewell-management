@@ -3,6 +3,7 @@
 //   brand.bookSlug   the short name in the link (made once, never changes: it is printed on lorries)
 //   brand.bookQr     true = the QR is printed on every bill. Off until the owner switches it on
 // A request is not a booking: it waits here until somebody says Accept (then a normal booking is made) or No.
+import { onSwMessage } from '../../pwa/swMessages.js';
 import QRCode from 'qrcode';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { getAccess, getRole, lockedText, subscriptionEnded } from '../../cloud/access.js';
@@ -229,5 +230,5 @@ export function initBookLink(app) {
     setTimeout(() => look(0), 4000); // after the app is open and signed in
     document.addEventListener('visibilitychange', () => { if (!document.hidden) look(2 * 60000); });
     window.addEventListener('online', () => look(5000));
-    navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'drillrig-alert' || (e.data?.type === 'drillrig-open-reminders' && e.data.card === 'bookings')) look(0); });
+    onSwMessage((e) => { if (e.data?.type === 'drillrig-alert' || (e.data?.type === 'drillrig-open-reminders' && e.data.card === 'bookings')) look(0); });
 }

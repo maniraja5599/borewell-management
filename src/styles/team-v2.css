@@ -237,6 +237,7 @@
     .tt-row > .tt-row-main { grid-column: 2; grid-row: 1; }
     .tt-row > .tt-pill { grid-column: 2; grid-row: 2; justify-self: start; height: 22px; font-size: 11.5px; }
     .tt-row > .tt-chev { grid-column: 3; grid-row: 1 / span 2; }
+    .tt-row > .tt-btn { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 4px; }
     .tt-fields { grid-template-columns: minmax(0, 1fr) 84px; }
 }
 

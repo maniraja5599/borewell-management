@@ -173,26 +173,20 @@ export function showWhatsNew(app, opts = {}) {
     return sh;
 }
 
-/** On start: show what is new since this phone last looked, once, when nothing else is open. */
+/** What is new since this person last looked: { headline, open } for the Notifications page, or null (owner, 1 Jan 2027: a line there, no popup). */
+export function freshNews(app) {
+    let seen = null;
+    try { seen = storage.getRaw(SEEN_KEY); } catch { /* ignore */ }
+    if (seen && cmpVersion(seen, APP_VERSION) >= 0) return null;
+    const items = newsToShow({ seen, current: APP_VERSION, bills: (app.history || []).length });
+    if (!items.length) return null;
+    return { headline: items[0].headline || items[0].items.map((x) => x.title).join(', '), open: () => { sawNews(); return showWhatsNew(app, { items }); } };
+}
+const sawNews = () => { try { storage.setRaw(SEEN_KEY, APP_VERSION); } catch { /* ignore */ } };
+
 export function initWhatsNew(app) {
     if (!app || typeof document === 'undefined') return;
     app.openHelp = (opts) => openHelp(app, opts);
-    let tries = 0;
-    const tick = () => {
-        tries += 1;
-        let seen = null;
-        try { seen = storage.getRaw(SEEN_KEY); } catch { /* ignore */ }
-        if (seen && cmpVersion(seen, APP_VERSION) >= 0) return;
-        const busy = !!document.querySelector('#appSplashScreen:not(.fade-out)') || !!window.__drillrigSetupBusy
-            || !!window.__drillrigFinishPending || !!window.__drillrigFinishShown // "Finish Kumar's bill": the news waits for the next open
-            || !!window.__drillrigRemindersPending // "Today's reminders" goes first (openReminders.js)
-            || document.documentElement.classList.contains('signin-gate-open')
-            || [...document.querySelectorAll('.sw-overlay, .tt-overlay, .signin-gate, [role="dialog"][aria-modal="true"]')]
-                .some((d) => d.getClientRects().length > 0 && getComputedStyle(d).visibility !== 'hidden');
-        if (busy) { if (tries < 40) setTimeout(tick, 3000); return; }
-        const items = newsToShow({ seen, current: APP_VERSION, bills: (app.history || []).length });
-        try { storage.setRaw(SEEN_KEY, APP_VERSION); } catch { /* ignore */ }
-        if (items.length) showWhatsNew(app, { items });
-    };
-    setTimeout(tick, 2500);
+    // A brand-new user: everything is new, nothing to tell. The cloud may still bring bills, so not at once.
+    setTimeout(() => { if (!freshNews(app)) sawNews(); }, 6000);
 }

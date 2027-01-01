@@ -7,7 +7,7 @@ const shot = (n) => p.screenshot({ path: `${OUT}/fin-${n}.png` });
 const top = () => app(() => [...document.querySelectorAll('.tt-sheet')].at(-1)?.innerText.replace(/\s+/g, ' ') || '');
 const tap = async (t) => { const ok = await app((t) => { const o = [...document.querySelectorAll('.tt-sheet')].at(-1); const b = [...o.querySelectorAll('button')].find((x) => x.innerText.trim() === t); b?.click(); return Boolean(b); }, t); await wait(500); return ok; };
 const reload = async () => { await p.reload({ waitUntil: 'networkidle0' }); await wait(2800); };
-const on = () => app(() => { localStorage.removeItem('drillrig_open_reminders_off'); localStorage.removeItem('drillrig_finish_bill_day'); });
+const on = () => app(() => { localStorage.removeItem('drillrig_open_reminders_off'); localStorage.removeItem('drillrig_finish_bill_day'); localStorage.removeItem('drillrig_auto_popup_day'); });
 const add = (c) => app((c) => { const a = window.boreBillApp; a.history = []; a.saveToStorage('borebill_history', []); a.customers = c; a.saveToStorage('borebill_customers', c); }, c);
 const kumar = { id: 'c1', name: 'Kumar', phone: '+919876543210', village: 'Rasipuram', createdAt: '2026-12-20' };
 const sheets = () => app(() => document.querySelectorAll('.tt-sheet').length);

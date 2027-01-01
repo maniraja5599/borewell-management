@@ -1,6 +1,7 @@
 // "There is more on the right" (owner, 29 Dec 2026: nobody swipes the shortcuts): when Home opens, the shortcut bar slides
 // a little to the left and back by itself. A finger on it stops it at once. After the person has swiped it 3 times by
 // hand they know, and it rests. A soft edge stays while there is more to see.
+import { lessMovement } from '../../ui/look.js';
 import { storage } from '../../data/storage.js';
 
 export const SEEN_KEY = 'drillrig_quick_swiped'; // how many times swiped by hand on this phone
@@ -34,7 +35,7 @@ export function initQuickHint(bar) {
     /** Home was opened. */
     return () => {
         stop(); bar.scrollLeft = 0; edge();
-        if (bar.hidden || times() >= ENOUGH || room() < 24 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        if (bar.hidden || times() >= ENOUGH || room() < 24 || lessMovement()) return;
         const far = Math.min(FAR, room()); const start = performance.now() + 350;
         const step = (now) => {
             const part = (now - start) / TIME;

@@ -9,6 +9,7 @@ import QRCode from 'qrcode';
 import { btn, el, openSheet } from '../ui/sheet.js';
 import { svg3d } from '../ui/icons3d.js';
 import { anyPopupOpen } from '../ui/scrollLock.js';
+import { notePopup } from '../ui/popupDay.js';
 import { isInstalledApp } from '../platform/appFeel.js';
 import { STORE_URL } from '../features/onboarding/playInvite.js';
 import { pendingRefCode } from '../features/team/rewards.js';
@@ -191,7 +192,7 @@ export function watchFrontInstall(box, wait = FRONT_MS) {
         if (looked < wait) return;
         clearInterval(t);
         put(FRONT_KEY, 1);
-        openInstall({ auto: true });
+        if (openInstall({ auto: true }) !== false) notePopup();
     }, 500);
 }
 

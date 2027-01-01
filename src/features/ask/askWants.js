@@ -3,6 +3,7 @@
 //   wantOf(q, know) → { do: 'expense', … } or null = it is a question, askMath.js answers it as before
 // A question is never taken for an order: a question word, a limit ("above 5000") or a time longer than a day ends it here, and the
 // ten thousand questions of the exam all give null (scripts/ask-exam.mjs asks this file too). askDo.js does what is found here.
+import { appLookIn } from './askLook.js';
 import { hear, plainText, sound, tokens, understand, within } from './askMath.js';
 import { exactName, findNames } from '../cash/expenseNames.js';
 import { guess, norm } from '../cash/expenseArt.js';
@@ -125,6 +126,7 @@ function find(q, know, base) {
     if (r.has('alert') || /\b(tell|message|call) me (when|if)\b/i.test(q)) { const a = alertIn(S); if (a) return a; }
     const rem = r.has('remind') ? remindIn(S) : null; if (rem) return rem;
     if (/\b(how|epdi|eppadi|yepdi|kaise|hege|ela|engane)\b|எப்படி|कैसे|ಹೇಗೆ|ఎలా|എങ്ങനെ/i.test(q)) return null; // "how to change the rate": the Help guide shows it
+    const appLook = appLookIn(q); if (appLook) return appLook; // letters, colour of the app, Sunlight
     const o = opens(S); if (o) return o;
     const look = lookIn(S) || rigIn(S); if (look) return look;
     const ham = hammerIn(S); if (ham) return ham;

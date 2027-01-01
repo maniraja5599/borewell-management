@@ -5,6 +5,7 @@
 //     listen has the arrow always: on an empty box it asks the question the box shows. Chittu never speaks aloud (owner, 31 Dec 2026).
 //   • Small, the page behind stays in sight (owner, 30 Dec 2026). Before the first question many questions stand on the card as tiles.
 //   • While it looks: the real thing beside Chittu, on the edge of the card (askActs.js, askProps.js), and its three steps below. Then the answer is written word by word.
+import { lessMovement } from '../../ui/look.js';
 import { el, input } from '../../ui/sheet.js';
 import { icon } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
@@ -18,7 +19,7 @@ import { addVoice } from './voiceUi.js';
 const SHOW_MS = 3600; // how long a feeling is shown after an answer
 const BIRD = 112;
 const STEP_MS = 540; // one of the three steps while it looks
-export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => lessMovement();
 export const wait = (ms) => new Promise((r) => setTimeout(r, still() ? 0 : ms));
 
 /** A 3D picture at the left of a line. */

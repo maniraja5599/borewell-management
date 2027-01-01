@@ -9,6 +9,7 @@ import postgres from 'npm:postgres@3.4.4';
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { alertMessage, attendMessage, boresMessage, dailyMessage, joinAlerts } from './messages.js';
+import { isApns, sendApns } from './apns.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { max: 2, prepare: false });
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -20,6 +21,7 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 // pic = its own picture (public/msg), acts = buttons; an old app on the phone leaves both out (24 Dec 2026).
 async function send(sub: any, msg: { title: string; body: string; url?: string; tag?: string; ask?: string; pic?: string; acts?: { a: string; t: string }[] }, instant = false, hours = instant ? 24 : 6) {
     try {
+        if (isApns(sub.endpoint)) return await sendApns(sub.endpoint, msg, { hours, instant }, { key: Deno.env.get('APNS_KEY'), keyId: Deno.env.get('APNS_KEY_ID'), teamId: Deno.env.get('APNS_TEAM_ID') }); // the iPhone app
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
             JSON.stringify({ title: msg.title, body: msg.body, url: msg.url || '/?reminders=1', tag: msg.tag || 'drillrig-reminders', ...(msg.ask ? { ask: msg.ask } : {}), ...(msg.pic ? { pic: msg.pic } : {}), ...(msg.acts ? { acts: msg.acts } : {}) }),
             { TTL: hours * 3600, urgency: instant ? 'high' : 'normal', timeout: 10000 });

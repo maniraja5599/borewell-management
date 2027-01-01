@@ -9,7 +9,7 @@ import { startUsage } from '../../cloud/usage.js';
 import { startErrorLog } from '../../cloud/errorLog.js';
 import { watchSync } from '../../cloud/syncHealth.js';
 import { checkFixedNote } from '../help/fixedNote.js';
-import { askClosing } from './deleteAccount.js';
+import { askClosing, tellGone } from './deleteAccount.js';
 import { askWhoYouAre } from './whoAreYou.js';
 import { getAccess, onAccessChange } from '../../cloud/access.js';
 import { inIosApp } from '../../platform/iosApp.js';
@@ -304,6 +304,8 @@ export function initAccountUI(app) {
         paintIcons();
     };
     onAccessChange(renderCompany);
+
+    setTimeout(() => { tellGone().catch(() => {}); }, 3500); // an account this phone asked to delete: say when it is done (SQL 0098)
 
     let currentId = null;
     const showAccount = (acc) => {

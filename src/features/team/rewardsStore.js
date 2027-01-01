@@ -16,7 +16,7 @@ export async function rewardsRpc(name, args) {
     const sb = await getSupabase();
     const { data, error } = await sb.rpc(name, args);
     if (error) {
-        const e = new Error(/fetch|network/i.test(error.message || '') ? 'No internet. Try again when the phone has signal.' : error.message || 'Request failed');
+        const e = new Error(/fetch|network/i.test(error.message || '') ? 'No internet. Try again when the phone has signal.' : /permission denied|JWT/i.test(error.message || '') ? 'Please sign in again to see this.' : error.message || 'Request failed');
         e.missing = /function .* does not exist|schema cache|Could not find/i.test(error.message || '');
         throw e;
     }

@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { paintColour } from '../../ui/look.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { drawUpiQr } from './upiQr.js';
 import { paintBillQr } from '../bookings/bookLink.js';
@@ -113,25 +114,7 @@ export class BrandMixin {
 
     applyBrandToUI() {
         const b = this.brand;
-        const themeName = b.theme || 'emerald';
-        document.documentElement.setAttribute('data-theme', themeName);
-
-        const themeColorMap = {
-            emerald: '#15803d',
-            royal: '#1d4ed8',
-            crimson: '#b91c1c',
-            amber: '#b45309',
-            violet: '#7c3aed',
-            slate: '#0f172a',
-            teal: '#0f766e',
-            copper: '#c2410c',
-            indigo: '#4338ca',
-            graphite: '#334155'
-        };
-        const metaTheme = document.getElementById('metaThemeColor');
-        if (metaTheme) {
-            metaTheme.setAttribute('content', themeColorMap[themeName] || '#15803d');
-        }
+        paintColour(b); // Look of the app
 
         const compName = (b.companyName || '').trim() || 'MY BOREWELL COMPANY';
         const tagline = (b.tagline || '').trim();
@@ -256,35 +239,9 @@ export class BrandMixin {
             }
         });
 
-        const themeLabels = {
-            emerald: 'Emerald Green',
-            royal: 'Royal Blue',
-            crimson: 'Rig Red',
-            amber: 'Earth Gold',
-            violet: 'Royal Violet',
-            slate: 'Slate Dark',
-            teal: 'Aqua Teal',
-            copper: 'Copper Bronze',
-            indigo: 'Deep Indigo',
-            graphite: 'Graphite Pro'
-        };
-
-        const activeLbl = document.getElementById('activeThemeBadgeLabel');
-        if (activeLbl) {
-            activeLbl.textContent = `Active: ${themeLabels[themeName] || themeName}`;
-        }
-
-        const tlpName = document.getElementById('tlpSampleCompanyName');
-        if (tlpName) {
-            tlpName.textContent = compName;
-        }
-
-        document.querySelectorAll('.theme-swatch, .theme-preset-card').forEach(sw => {
-            sw.classList.toggle('active', sw.dataset.theme === themeName);
-        });
-
         this.syncCasingNamesUI();
         this.renderCompanyPage?.();
+        this.renderLookPage?.();
     }
 
     handleLogoUpload(file) {

@@ -100,4 +100,38 @@ await step('S4 new phone offline', async () => {
     await p.setOfflineMode(false);
 });
 
+// Google's small window stayed white (1 Jan 2027): a second way, the same page goes to Google and comes back.
+await step('S9 the other way to sign in', async () => {
+    const other = () => app(() => { const b = document.querySelector('#signInGate .sg-other'); return b ? !b.hidden && b.getClientRects().length > 0 : null; });
+    await p.goto(`${BASE}/index.html`); await reset(); await p.reload(); await wait(1500);
+    check('S9 a new person does not see it', (await other()) === false, await other());
+    await app(() => localStorage.setItem('drillrig_google_tapped', String(Date.now()))); await p.reload(); await wait(1500);
+    check('S9 after a tap that brought nobody back it is there', (await other()) === true);
+    await p.screenshot({ path: `${OUT}/other-way.png` });
+    let went = ''; const see = (r) => { if (r.isNavigationRequest() && r.url().includes('/o/oauth2/v2/auth')) went = r.url(); };
+    p.on('request', see); await app(() => document.querySelector('#signInGate .sg-other').click()); await wait(1200); p.off('request', see);
+    const q = went ? new URL(went).searchParams : new URLSearchParams();
+    check('S9 it goes to Google on the same page and back to our first page', q.get('response_type') === 'id_token' && q.get('redirect_uri') === `${BASE}/` && /^[0-9a-f]{64}$/.test(q.get('nonce') || ''), went.slice(0, 200));
+    await p.goto(`${BASE}/terms.html`); const kept = await app(() => JSON.parse(localStorage.getItem('drillrig_google_back')));
+    check('S9 the plain mark never went to Google', kept && kept.nonce && !went.includes(kept.nonce));
+    // Google's answer; our server is played by the page itself
+    await p.evaluateOnNewDocument(() => { const f0 = window.fetch; window.__asked = []; window.fetch = async (u, o) => {
+        if (!String(u?.url || u).includes('/auth/v1/token')) return f0(u, o);
+        window.__asked.push(JSON.parse(o.body));
+        return localStorage.getItem('zz_ok') ? new Response(JSON.stringify({ access_token: `a.${btoa(JSON.stringify({ sub: 'u1', exp: Date.now() / 1000 + 3600 }))}.c`, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'ravi@example.com', user_metadata: {} } }), { status: 200, headers: { 'content-type': 'application/json' } })
+            : new Response(JSON.stringify({ code: 400, error_code: 'bad', msg: 'Bad ID token' }), { status: 400, headers: { 'content-type': 'application/json' } });
+    }; });
+    const back = (k) => p.goto(`${BASE}/index.html?x=${Math.random()}#state=${k.state}&id_token=TOKEN123`);
+    await back(kept); await wait(2500);
+    const bad = await app(() => ({ hash: location.href.includes('TOKEN123'), msg: [...document.querySelectorAll('#signInGate .sg-msg')].map((m) => m.hidden ? '' : m.textContent).join(''), asked: window.__asked }));
+    check('S9 the answer leaves the address at once and goes to our server with the plain mark', !bad.hash && bad.asked[0]?.id_token === 'TOKEN123' && bad.asked[0]?.nonce === kept.nonce, bad);
+    check('S9 refused: a clear message, the page stays', /did not work: Bad ID token\. Please try again\./.test(bad.msg) && (await gate()) !== null, bad.msg);
+    await back(kept); await wait(1500);
+    check('S9 the same answer a second time is not taken', (await app(() => window.__asked.length)) === 0);
+    await app((k) => { localStorage.setItem('zz_ok', '1'); localStorage.setItem('drillrig_google_back', JSON.stringify({ ...k, at: Date.now() })); }, kept);
+    await back(kept); await wait(2500);
+    const ok = await app(() => ({ gate: !!document.getElementById('signInGate'), tap: localStorage.getItem('drillrig_google_tapped'), kept: localStorage.getItem('drillrig_google_back'), href: location.href }));
+    check('S9 accepted: the app is open, nothing of it is left on the phone', !ok.gate && !ok.tap && !ok.kept && !ok.href.includes('TOKEN123'), ok);
+});
+
 await finish();

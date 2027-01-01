@@ -16,6 +16,7 @@ import { needsMyOk, refreshAsks } from '../approvals/approvalStore.js';
 import { staffAppCards } from '../workers/staffApp.js';
 import { refreshStaffApp, staffWaiting } from '../workers/staffAppStore.js';
 import { ticketNews, openTicketNews } from '../support/support.js';
+import { freshNews } from '../help/helpGuide.js';
 
 const SHORT = 5; // rows of Today before "Show all"
 let current = null;
@@ -27,6 +28,7 @@ export function openNotifications(app, { card = '' } = {}) {
     const asks = part('nt-asks'); // owner: Needs your OK; staff: what they asked
     const todo = part('nt-todo');
     const today = part('nt-today');
+    const news = part('nt-news'); // "New in DrillRig" after an update (no popup, owner 1 Jan 2027)
     const phoneEnd = part('nt-phone-wrap');
     const empty = el('div', { class: 'nt-empty' }, [el('p', { text: 'Nothing due. All caught up.' })]);
     const fresh = new Set(reminderCards().filter((c) => c.fresh).map((c) => c.id)); // new since the last look: a red dot while this page is open
@@ -82,10 +84,14 @@ export function openNotifications(app, { card = '' } = {}) {
         today.replaceChildren(...(rows.length ? [lbl(list.length ? got.label : 'Today'), rowBox([...rows, more].filter(Boolean))] : []));
         paintSub();
     }
+    function paintNews() {
+        const n = freshNews(app);
+        news.replaceChildren(...(n ? [rowBox([rowEl({ art: 'sparkles', title: 'New in DrillRig', sub: n.headline, chip: 'New', tone: 'green' }, () => { n.open(); paintNews(); })])] : []));
+    }
     function paintAsks() { asks.replaceChildren(...askCards(app), ...staffAppCards(app)); paintSub(); }
 
-    sheet.body.replaceChildren(asks, phoneTop, todo, today, empty, phoneEnd);
-    paintPhone(); paintAsks(); paintTodo(); paintToday();
+    sheet.body.replaceChildren(asks, phoneTop, todo, today, empty, news, phoneEnd);
+    paintPhone(); paintAsks(); paintTodo(); paintToday(); paintNews();
     for (const [ev, fn] of LISTEN) window.addEventListener(ev, fn);
     refreshAsks(3000);
     refreshStaffApp(3000);

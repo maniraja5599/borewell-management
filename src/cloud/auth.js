@@ -153,6 +153,15 @@ export async function renderGoogleButton(container, onResult, look = {}) {
     });
 }
 
+/** The answer of Google's page (googleBack.js): the same sign-in as with the button. */
+export async function signInWithAnswer({ token, nonce }) {
+    const sb = await getSupabase();
+    noteSignIn();
+    const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    if (error) throw error;
+    return toAccount(data.user);
+}
+
 export async function signOut() {
     const sb = await getSupabase();
     await sb.auth.signOut();

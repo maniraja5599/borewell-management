@@ -11,6 +11,7 @@
 //   • Stock and tools, three in a row.  • Refer line.  • Full report (dashboard.html). New Bill is in the bottom bar.
 // A brand-new user never lands here: the app opens on Home only after the first bill is saved, and
 // only when no bill is being typed (owner: a first user must not be confused).
+import { onSwMessage } from '../../pwa/swMessages.js';
 import { el, openSheet } from '../../ui/sheet.js';
 import { readWorkers } from '../workers/workersUI.js';
 import { readAttendance } from '../workers/attendanceUI.js';
@@ -306,7 +307,7 @@ export function initHome(app) {
     app.openDueCustomer = openDue;
     app.openHome = () => app.switchTab('tab-home');
     // Tap on "Today's total" (8 PM message) with the app open.
-    navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'drillrig-open-home' && canSeeHome()) app.openHome(); });
+    onSwMessage((e) => { if (e.data?.type === 'drillrig-open-home' && canSeeHome()) app.openHome(); });
     // Fresh numbers whenever Home is opened, a bill is saved or a reminder changes.
     const orig = app.switchTab.bind(app);
     app.switchTab = (tabId, ...rest) => { const r = orig(tabId, ...rest); try { sessionStorage.setItem(LAST_TAB, tabId); } catch { /* ignore */ } if (tabId === 'tab-home') { st.month = thisMonth(); st.view = 'money'; render(); } return r; };

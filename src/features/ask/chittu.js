@@ -3,6 +3,7 @@
 // The small one on the button and in the page's title (owner: "no background, moving, in the popup and in the app") is a
 // moving picture made from the same bird (session-tools/canvas/bird3d/live.mjs): it waves, blinks and looks round without
 // the graphics chip. It comes after the page is up; until then, with "less motion" or no signal, the still one stands there.
+import { lessMovement } from '../../ui/look.js';
 import { el } from '../../ui/sheet.js';
 import { noteError } from '../../cloud/errorLog.js';
 import amber from './faces/amber.webp?inline';
@@ -30,7 +31,7 @@ export const face = (look = lookNow(), cls = '') => el('img', { class: `ask-face
 const here = new Set(); // moving pictures already on this phone
 /** The address of the small moving one. */
 export const liveUrl = (look = lookNow()) => LIVE[look];
-export const calmWanted = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData === true;
+export const calmWanted = () => lessMovement() || navigator.connection?.saveData === true;
 /** The small moving one: the still picture at once, the moving one when it has come. */
 export function liveFace(look = lookNow()) {
     const img = face(look, 'is-live');
