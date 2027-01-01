@@ -1,6 +1,6 @@
 // The "Sign in with Google" card at the top of Settings.
 // Sign-in itself is required before the app opens (signInGate.js); this card shows the account and sync.
-import { getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../../cloud/auth.js';
+import { ASK_KEY, getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../../cloud/auth.js';
 import { startSync, stopSync, syncNow, checkPhoneOwner, clearPhoneAndReload, setPreferredCompany, getSyncInfo } from '../../cloud/sync.js';
 import { checkInvitations, showSwitchCard } from '../team/invitations.js';
 import { maybeAskProfile } from './profilePrompt.js';
@@ -9,8 +9,10 @@ import { startUsage } from '../../cloud/usage.js';
 import { startErrorLog } from '../../cloud/errorLog.js';
 import { watchSync } from '../../cloud/syncHealth.js';
 import { checkFixedNote } from '../help/fixedNote.js';
+import { askClosing } from './deleteAccount.js';
 import { askWhoYouAre } from './whoAreYou.js';
 import { getAccess, onAccessChange } from '../../cloud/access.js';
+import { inIosApp } from '../../platform/iosApp.js';
 import { isEarlyAccess, earlyAccessEndLabel, earlyAccessDaysLeft } from '../../config/plans.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { syncChipView } from './syncChip.js';
@@ -19,7 +21,7 @@ export function initAccountUI(app) {
     // Free Early Access note (dates and discount come from config/plans.js).
     const early = document.getElementById('accEarlyAccess');
     if (early) {
-        early.hidden = !isEarlyAccess();
+        early.hidden = !isEarlyAccess() || inIosApp();
         // One short line here; the full pricing promise is in Terms → Pricing ("Details").
         early.querySelector('strong').textContent = '🎁 Free Early Access';
         const days = earlyAccessDaysLeft();
@@ -322,7 +324,7 @@ export function initAccountUI(app) {
                 //  - a new phone waits, so an accepted invite opens that company instead of a new empty one.
                 const info = getSyncInfo();
                 const phoneHasCompany = !!(info && info.userId === acc.id && info.companyId);
-                if (phoneHasCompany) {
+                const begin = () => { if (currentId !== acc.id) return; if (phoneHasCompany) {
                     startSync(app, acc, onStatus, onBlocked);
                     setTimeout(() => { if (currentId === acc.id) checkInvitations(app, { phoneHasCompany: true }).catch(() => null); }, 1200);
                 } else {
@@ -332,7 +334,9 @@ export function initAccountUI(app) {
                         .then((res) => (res?.open ? 'joined' : askWhoYouAre(app, acc)))
                         .catch(() => 'skip')
                         .then((who) => { if (who !== 'signed-out' && currentId === acc.id) startSync(app, acc, onStatus, onBlocked); });
-                }
+                } };
+                let fresh = false; try { fresh = !!localStorage.getItem(ASK_KEY); } catch { /* ignore */ }
+                if (fresh) askClosing().catch(() => 'ok').then((r) => { if (r !== 'signed-out') begin(); }); else begin(); // only after a sign-in
             }
         }
 

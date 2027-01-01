@@ -3,7 +3,8 @@
 // session is enough, so a phone that is offline later is never locked out.
 // Bills already on the phone stay; after sign-in, sync uploads them to the user's account
 // (accountUI.js handles that, including "another account's data is on this phone").
-import { renderGoogleButton, onAccountChange } from '../../cloud/auth.js';
+import { renderGoogleButton, iosButton, onAccountChange } from '../../cloud/auth.js';
+import { inIosApp } from '../../platform/iosApp.js';
 import { isEarlyAccess, earlyAccessEndLabel } from '../../config/plans.js';
 import { storage, STORAGE_KEYS } from '../../data/storage.js';
 import { versionLabel } from '../../config/version.js';
@@ -577,6 +578,17 @@ export function initSignInGate(app) {
         else showSignIn();
     }
 
+    /** Apple asks for its own sign-in beside Google's (App Store rule 4.8). Only in the iPhone app. */
+    function appleSlot() {
+        const real = el('div', { class: 'sg-areal' });
+        const host = el('div', { class: 'sg-apple' }, [
+            el('div', { class: 'sg-aface', 'aria-hidden': 'true' }, [el('span', { class: 'sg-amark', text: '\uF8FF' }), el('strong', { text: 'Continue with Apple' })]),
+            real
+        ]);
+        iosButton(real, 'apple', ({ error }) => { if (error) { setMsg(`Sign-in did not work: ${error}. Please try again.`, 'error'); noteError(`Apple sign-in did not work: ${error}`, '', { page: 'signin' }); } });
+        return host;
+    }
+
     function showSignIn() {
         const bills = billsHere();
         newSlot();
@@ -587,7 +599,7 @@ export function initSignInGate(app) {
         const points = [
             ['cloud', 'Backed up automatically', 'A lost or broken phone loses nothing.'],
             ['phones', 'On every phone you use', 'Open your bills on more phones and add your staff.'],
-            isEarlyAccess() ? ['gift', `Free until ${earlyAccessEndLabel()}`, 'Free Early Access: every feature included.'] : null
+            isEarlyAccess() && !inIosApp() ? ['gift', `Free until ${earlyAccessEndLabel()}`, 'Free Early Access: every feature included.'] : null
         ].filter(Boolean);
         open(
             el('div', { class: 'sg-card' }, [
@@ -610,6 +622,7 @@ export function initSignInGate(app) {
                     bills > 0 ? el('p', { class: 'sg-local' }, [icon3('check'), el('span', { text: bills === 1 ? 'The 1 bill on this phone stays here and is backed up to your account after you sign in.' : `The ${bills} bills on this phone stay here and are backed up to your account after you sign in.` })]) : null,
                     mailHint() ? el('p', { class: 'sg-local sg-usemail' }, [icon3('check'), el('span', {}, ['Choose this mail: ', el('strong', { text: mailHint() })])]) : null,
                     slot,
+                    inIosApp() ? appleSlot() : null,
                     newMsg(),
                     findBtn,
                     myPages().length ? el('button', { type: 'button', class: 'tt-btn tt-wide sg-mywork', text: `Open My work (${myPages()[0].name})`, onclick: () => { location.href = location.pathname; } }) : null,

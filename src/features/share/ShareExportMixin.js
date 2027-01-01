@@ -1,4 +1,5 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
+import { inIosApp } from '../../platform/iosApp.js';
 import { cloneDrawn } from '../../ui/clonePaper.js';
 import { bataNote, depthText, plainRange, slabGroups } from '../../core/bores.js';
 import { billFooterEnquiryLink } from '../../config/plans.js';
@@ -507,7 +508,7 @@ export class ShareExportMixin {
             const imgData = canvas.toDataURL('image/png');
 
             // If iOS device or standalone PWA where programmatic <a download> is blocked
-            if (isIOS) {
+            if (isIOS && !inIosApp()) {
                 this.openIosImageSaveModal(imgData);
                 this.showToast('💡 Long press image to Save to Photos');
                 return;

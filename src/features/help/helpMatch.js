@@ -106,6 +106,7 @@ export const ASKS = {
     dealers: 'dealer balance|bunk balance|diesel bunk|shop balance|dealer add',
     papers: 'insurance|insurance date|fc date|permit date|road tax|vehicle papers|vehicle service|oil service|service reminder|compressor service',
     emi: 'emi|loan|emi reminder|rig loan|bank loan',
+    'delete-account': 'delete my account|delete account|remove my account|close my account|account delete|stop using drillrig',
     'recycle-bin': 'recycle bin|deleted bill back|deleted by mistake|restore bill|bring back bill|bill missing',
     'whatsapp-bill': 'whatsapp message change|whatsapp bill lines|whatsapp format',
     'edit-bill': 'bill edit|bill change|bill correction|saved bill|saved bill change|bill search|old bill|bill delete',

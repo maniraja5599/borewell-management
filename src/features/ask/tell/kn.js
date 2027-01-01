@@ -512,7 +512,7 @@ export default {
         '1 booking was cancelled': '1 ಬುಕಿಂಗ್ ರದ್ದಾಗಿದೆ',
         '{} bookings were cancelled': '{1} ಬುಕಿಂಗ್‌ಗಳು ರದ್ದಾಗಿವೆ',
         'Sign out is at the top of the Menu, next to your name.': 'Sign out ಮೆನುವಿನ ಮೇಲ್ಭಾಗದಲ್ಲಿ, ನಿಮ್ಮ ಹೆಸರಿನ ಪಕ್ಕದಲ್ಲಿದೆ.',
-        'This page shows how to delete your account.': 'ಖಾತೆ ಅಳಿಸುವುದು ಹೇಗೆ ಎಂದು ಈ ಪುಟ ತೋರಿಸುತ್ತದೆ.',
+        'Menu, the last line: Delete my account. You can change your mind for 30 days.': 'ಮೆನುವಿನ ಕೊನೆಯ ಸಾಲು: Delete my account. 30 ದಿನಗಳವರೆಗೆ ನೀವು ಮನಸ್ಸು ಬದಲಿಸಬಹುದು.',
         'The app is in English. You can ask me in English, Tamil, Hindi, Kannada, Telugu or Malayalam.': 'ಆ್ಯಪ್ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿದೆ. ನನ್ನನ್ನು ಇಂಗ್ಲಿಷ್, ತಮಿಳು, ಹಿಂದಿ, ಕನ್ನಡ, ತೆಲುಗು ಅಥವಾ ಮಲಯಾಳಂನಲ್ಲಿ ಕೇಳಬಹುದು.',
         'There is no dark look yet. You can choose the colour of the app.': 'ಡಾರ್ಕ್ ಲುಕ್ ಇನ್ನೂ ಇಲ್ಲ. ಆ್ಯಪ್‌ನ ಬಣ್ಣವನ್ನು ನೀವು ಆರಿಸಬಹುದು.',
         'Yes. Sign in with the same Google account on the other phone. The same bills are there.': 'ಹೌದು. ಇನ್ನೊಂದು ಫೋನ್‌ನಲ್ಲಿ ಅದೇ Google ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಅದೇ ಬಿಲ್‌ಗಳು ಅಲ್ಲಿರುತ್ತವೆ.',

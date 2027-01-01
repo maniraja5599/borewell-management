@@ -512,7 +512,7 @@ export default {
         '1 booking was cancelled': '1 బుకింగ్ రద్దయింది',
         '{} bookings were cancelled': '{1} బుకింగ్‌లు రద్దయ్యాయి',
         'Sign out is at the top of the Menu, next to your name.': 'Sign out మెనూ పైన, మీ పేరు పక్కన ఉంది.',
-        'This page shows how to delete your account.': 'అకౌంట్ ఎలా తీసేయాలో ఈ పేజీ చూపిస్తుంది.',
+        'Menu, the last line: Delete my account. You can change your mind for 30 days.': 'మెనూలో చివరి లైన్: Delete my account. 30 రోజుల వరకు మీరు మనసు మార్చుకోవచ్చు.',
         'The app is in English. You can ask me in English, Tamil, Hindi, Kannada, Telugu or Malayalam.': 'యాప్ ఇంగ్లీష్‌లో ఉంది. నన్ను ఇంగ్లీష్, తమిళం, హిందీ, కన్నడ, తెలుగు లేదా మలయాళంలో అడగవచ్చు.',
         'There is no dark look yet. You can choose the colour of the app.': 'డార్క్ లుక్ ఇంకా లేదు. యాప్ రంగును మీరు ఎంచుకోవచ్చు.',
         'Yes. Sign in with the same Google account on the other phone. The same bills are there.': 'అవును. ఇంకో ఫోన్‌లో అదే Google అకౌంట్‌తో సైన్ ఇన్ చేయండి. అవే బిల్లులు అక్కడ ఉంటాయి.',

@@ -5,6 +5,7 @@
 // The server decides who is asked (SQL 0041: Android, not on the Play app, has a bill or came back another day) and keeps the answer.
 //   after launch   the super admin says it is on Play Store (SQL 0041) → everyone on Android: "DrillRig is on Play Store", once
 // It waits for every other popup, and never comes over a bill being made. Menu keeps the way back to it.
+import { inIosApp } from '../../platform/iosApp.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { osOf } from '../../cloud/seen.js';
 import { getAccess, onAccessChange } from '../../cloud/access.js';
@@ -197,11 +198,11 @@ export function openPlayInvite(app) {
     if (isPartner(s)) { const sh = sheet('Play Store launch', 'Launch partner'); thanks(sh, app); return sh; }
     return openAsk(app);
 }
-export const inviteTile = () => tileFor(mine());
-export const invitePartner = () => isPartner(mine());
+export const inviteTile = () => (inIosApp() ? null : tileFor(mine()));
+export const invitePartner = () => !inIosApp() && isPartner(mine());
 
 export function initPlayInvite(app) {
-    if (typeof document === 'undefined' || !app) return;
+    if (typeof document === 'undefined' || !app || inIosApp()) return; // Apple does not allow another store's name
     app.openPlayInvite = () => openPlayInvite(app);
     let timer = 0; let quietSince = 0; let tries = 0; let hadPopup = false; let asking = false; let forced = false;
 

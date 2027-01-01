@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.162.0",
+        "date": "2027-01-01",
+        "headline": "Your account is in your hands",
+        "items": [
+            {
+                "icon": "trash-2",
+                "title": "Delete my account",
+                "text": "At the end of the Menu. It shows what will be deleted and lets you download a copy first. You have 30 days to change your mind: sign in and tap Keep my account."
+            }
+        ]
+    },
+    {
         "version": "2.161.0",
         "date": "2027-01-01",
         "headline": "Payments, purchases and work details: fewer taps",

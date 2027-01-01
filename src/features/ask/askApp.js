@@ -31,6 +31,8 @@ import { billDay, isInvoice, totalOf } from '../report/reportMath.js';
 import { billRigId } from '../team/rigFilter.js';
 import { planNow } from '../team/planPage.js';
 import { dayLabel, planDays, rigTill } from '../team/rigPlan.js';
+import { inIosApp } from '../../platform/iosApp.js';
+import { openDeleteAccount } from '../account/deleteAccount.js';
 import { cachedRewards, planPrices } from '../team/rewardsStore.js';
 import { CALL } from '../support/contact.js';
 import { openTicketNews } from '../support/support.js';
@@ -61,7 +63,7 @@ const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 function plan(c) {
     if (!isOwnerOrLocal()) return ownerOnly(c);
     const p = planNow(); const acts = act(c, 'My plan');
-    if (!p) return { head: c.say('Your bills are free on this phone.', 'Indha phone-la unga bill ellam free.', 'இந்த போன்ல உங்க பில் எல்லாம் இலவசம்.'), mood: 'happy', acts };
+    if (!p || inIosApp()) return { head: c.say('Your bills are free on this phone.', 'Indha phone-la unga bill ellam free.', 'இந்த போன்ல உங்க பில் எல்லாம் இலவசம்.'), mood: 'happy', acts };
     const price = planPrices()?.year?.[0];
     return {
         head: p.key === 'ended' ? c.say('Your plan has ended.', 'Unga plan mudinjidhu.', 'உங்க பிளான் முடிஞ்சது.') : c.say(en`Your plan is till ${dayLabel(p.till)}, ${nf(p.days)} days more`, `Unga plan ${dayLabel(p.till)} varaikkum, innum ${nf(p.days)} naal`, `உங்க பிளான் ${dayLabel(p.till)} வரைக்கும், இன்னும் ${nf(p.days)} நாள்`),
@@ -70,6 +72,7 @@ function plan(c) {
     };
 }
 function refer(c) {
+    if (inIosApp()) return support(c); // no Refer and earn in the iPhone app
     const r = cachedRewards(); const acts = act(c, 'Refer and earn');
     if (!isOwnerOrLocal()) return ownerOnly(c);
     if (!r?.code) return { head: c.say('Your code is on the Refer and earn page.', 'Unga code Refer and earn page-la irukku.', 'உங்க கோடு Refer and earn பக்கத்துல இருக்கு.'), mood: 'happy', acts };
@@ -104,7 +107,7 @@ function backup(c) {
 /** Things about the app that are no number: signing out, a second phone, the language, the colour, who made it. */
 const FACTS = [
     [/log ?out|sign ?out/i, (say) => say('Sign out is at the top of the Menu, next to your name.', 'Menu mela, unga per pakkathula Sign out irukku.', 'மெனு மேல, உங்க பேர் பக்கத்துல Sign out இருக்கு.')],
-    [/(delete|remove|close) (my |the )*(whole )?account/i, (say) => say('This page shows how to delete your account.', 'Account-a epdi delete panradhu nu indha page kaattum.', 'அக்கவுண்ட்டை எப்படி நீக்குறதுனு இந்த பக்கம் காட்டும்.'), () => [{ text: 'Delete your account', go: () => openLegal('delete-account.html') }]],
+    [/(delete|remove|close) (my |the )*(whole )?account/i, (say) => say('Menu, the last line: Delete my account. You can change your mind for 30 days.', 'Menu-la kadaisi vari: Delete my account. 30 naal varaikkum manasu maathalaam.', 'மெனுல கடைசி வரி: Delete my account. 30 நாள் வரைக்கும் மனசு மாத்தலாம்.'), (c) => [getAccess()?.userId ? { text: 'Delete my account', go: () => openDeleteAccount(c.app) } : { text: 'Delete your account', go: () => openLegal('delete-account.html') }]],
     [/\blanguages?\b|app in (tamil|hindi|english|kannada|telugu|malayalam)\b|மொழி/i, (say) => say('The app is in English. You can ask me in English, Tamil, Hindi, Kannada, Telugu or Malayalam.', 'App English-la irukku. Enna English, Tamil, Hindi, Kannada, Telugu, Malayalam-la kekkalaam.', 'ஆப் ஆங்கிலத்துல இருக்கு. என்னை ஆங்கிலம், தமிழ், இந்தி, கன்னடம், தெலுங்கு, மலையாளத்துல கேக்கலாம்.')],
     [/dark (mode|colou?r|theme)|night mode/i, (say) => say('There is no dark look yet. You can choose the colour of the app.', 'Dark look innum illa. App colour-a neenga maathalaam.', 'டார்க் லுக் இன்னும் இல்ல. ஆப் கலரை நீங்க மாத்தலாம்.'), (c) => act(c, 'Colour theme')],
     [/(two|2|second|another|other|both) phones?|(two|2) mobiles?/i, (say) => say('Yes. Sign in with the same Google account on the other phone. The same bills are there.', 'Aama. Innoru phone-la adhe Google account-la sign in pannunga. Adhe bills anga irukkum.', 'ஆமா. இன்னொரு போன்ல அதே Google அக்கவுண்ட்ல சைன் இன் பண்ணுங்க. அதே பில்கள் அங்க இருக்கும்.')],

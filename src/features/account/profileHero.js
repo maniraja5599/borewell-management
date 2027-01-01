@@ -5,6 +5,7 @@
 // The big "Your plan" card left the Menu (owner: confusing); the Plan chip opens My plan (planPage.js),
 // and the Menu shows the card again only when a rig needs renewal (menuTiles.js).
 import { getAccess, joinedDay, onAccessChange, hasRigs, isOwnerOrLocal } from '../../cloud/access.js';
+import { inIosApp } from '../../platform/iosApp.js';
 import { isEarlyAccess, earlyAccessDaysLeft } from '../../config/plans.js';
 import { planSummary } from '../team/rigPlan.js';
 import { shortDate } from '../tools/toolsMath.js';
@@ -73,7 +74,7 @@ export function initProfileHero(app) {
         hero.replaceChildren(logo, el('span', { class: 'acc-hero-tx' }, [el('strong', { text: name }), sub ? el('small', { text: sub }) : null, joined ? el('small', { class: 'acc-hero-on', text: `Joined ${shortDate(joined)}` }) : null]), ...(edit ? [edit] : [])); // staff have no edit button: no "null" text
 
         const kids = [];
-        if (isEarlyAccess()) {
+        if (isEarlyAccess() && !inIosApp()) {
             const d = earlyAccessDaysLeft();
             const words = { class: 'acc-chip is-free', id: 'accFreeChip', text: `🎁 ${plural(d, 'day')} free`, title: 'Free until the end of Early Access' };
             // The owner's days are in My plan; a manager has no plan page, so the plan part of Terms opens (inside the app).
@@ -81,7 +82,7 @@ export function initProfileHero(app) {
                 ? el('button', { type: 'button', ...words, onclick: () => app.openPlan() })
                 : el('a', { ...words, href: './terms.html#pricing' }));
         }
-        const pc = a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
+        const pc = !inIosApp() && a && a.role === 'owner' && hasRigs() ? planChip(planSummary(a.rigs, readVehicles())) : null;
         if (pc) kids.push(el('button', { type: 'button', class: `acc-chip is-plan${pc.bad ? ' is-bad' : ''}`, id: 'accPlanChip', onclick: () => app.openPlan?.(), 'aria-label': pc.bad ? pc.text : `Plan: ${pc.text}`, title: 'Your plan' }, [slot3d('acc-chip-ic', 'rig', 16), el('span', { text: pc.text })]));
         if (invitePartner()) {
             const b = el('button', { type: 'button', class: 'acc-chip is-partner', id: 'accPartnerChip', onclick: () => app.openPlayInvite?.(), title: 'You help us launch on Play Store' });

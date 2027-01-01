@@ -22,6 +22,8 @@ import { canRefer } from '../team/referPage.js';
 import { cachedRewards, inr, loadRewards } from '../team/rewardsStore.js';
 import { moneyTileSub } from '../money/moneyUI.js';
 import { stockTileSub, canSeeStock } from '../stock/stockHub.js';
+import { lockLine } from './appLock.js';
+import { openDeleteAccount } from '../account/deleteAccount.js';
 import { inviteTile } from '../onboarding/playInvite.js';
 import { FEATURES } from '../../config/features.js';
 import { openStaff, staffTileSub, STAFF_KEYS } from '../workers/staffPage.js';
@@ -164,8 +166,11 @@ export function initMenuTiles(app) {
             list.push(page('trash-2', 'Recycle bin', binSub(), () => openRecycleBin(app)), page('headphones', 'Support', news ? 'We answered you. Tap to read.' : 'Write to us, WhatsApp or call', () => app.openSupport?.(), news));
         }
         list.push(page('book-open', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
+        if (app.openAppLock) list.push(page('shield', 'App lock', lockLine(), () => app.openAppLock()));
         const groups = inGroups(list);
         box.replaceChildren(...groups.map((g) => el('section', { class: 'menu-group', 'aria-label': g.name }, [el('h2', { text: g.name }), el('div', { class: 'menu-grid' }, g.pages.map(tile))])));
+        // last and quiet: the App Store and Play Store want it inside the app
+        if (getAccess()?.userId) box.append(el('button', { type: 'button', class: 'menu-delete', id: 'menuDeleteAccount', text: 'Delete my account', onclick: () => openDeleteAccount(app) }));
         renderSide(groups);
         paintIcons();
     };

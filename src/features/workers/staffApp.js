@@ -4,6 +4,7 @@
 //   openGiveApp     one person: what they see, may they say "I came today", the link, their family's phones, take back
 //   appLine         one row on the person's page and under the staff form
 //   staffAppCards   what waits, on the Notifications page: "I came today", details (board 24), "something is wrong"
+import { webUrl } from '../../platform/iosApp.js';
 import { rigById } from '../../cloud/access.js';
 import { syncNow } from '../../cloud/sync.js';
 import { currentUser } from '../../cloud/access.js';
@@ -26,7 +27,7 @@ const ROLE = { manager: 'Manager', office: 'Office staff' };
 const STATUS = Object.fromEntries(STATUSES.map((s) => [s.key, s.label]));
 const first = (w) => String(w?.name || 'them').trim().split(/\s+/)[0];
 const findW = (id) => readWorkers().find((x) => x?.id === id) || null;
-export const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+export const appUrl = () => webUrl();
 
 /** "today" · "yesterday" · "12 Dec" */
 export function dayWord(iso) {

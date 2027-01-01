@@ -7,6 +7,7 @@
 // Menu → Rigs & vehicles (features/units/unitsUI.js, features/team/rigActions.js).
 // Invited people must Accept (or Reject) in their own app — see invitations.js.
 // Every action is an owner-only server function; this file is only the screen.
+import { webUrl } from '../../platform/iosApp.js';
 import { ASK_RULES, askRuleOn } from '../approvals/approvalRules.js';
 import { getSupabase } from '../../cloud/auth.js';
 import { getAccess, hasRigs, onAccessChange, can } from '../../cloud/access.js';
@@ -45,7 +46,7 @@ const showPhone = (p) => {
     const m = d.match(/^\+91(\d{5})(\d{5})$/);
     return m ? `+91\u00a0${m[1]}\u00a0${m[2]}` : d;
 };
-const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const appUrl = () => webUrl();
 const initial = (s) => String(s || '?').trim().charAt(0).toUpperCase() || '?';
 
 function el(tag, attrs = {}, children = []) {
@@ -790,6 +791,6 @@ function memberText(m) {
 }
 
 function inviteMessage(email) {
-    const url = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const url = webUrl();
     return `You are invited to my DrillRig team. Open ${url}, sign in with Google using ${email} and tap Accept.`;
 }

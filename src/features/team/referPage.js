@@ -6,6 +6,7 @@
 // Share stays at the bottom; many friends = the closest three here, the rest in "Your friends" (owner, 24 Dec 2026).
 // Since SQL 0065 (owner, 25 Dec 2026, canvas boards 14 and 14A): the friend also pays for the plan before the money comes
 // ("Payment pending"), every friend gives the same, and there is no limit of friends.
+import { webUrl, inIosApp } from '../../platform/iosApp.js';
 import { getAccess } from '../../cloud/access.js';
 import { el, btn, input, openSheet, seg } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
@@ -16,12 +17,12 @@ import { codeBox } from './rewards.js';
 import { dayLabel } from './rigPlan.js';
 
 const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const appUrl = () => webUrl();
 const waLink = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 const wa = (label, text, cls = 'is-pri') => el('a', { class: `tt-btn ${cls}`, href: waLink(text), target: '_blank', rel: 'noopener' }, [el('span', { text: label })]);
 /** Said wherever an amount is shown big (owner 24 Dec 2026). */
 const NO_CASH = 'You cannot withdraw this money. You can use it to buy your DrillRig plan.';
-export const canRefer = () => getAccess()?.role === 'owner' && cachedRewards()?.rules?.on !== false;
+export const canRefer = () => !inIosApp() && getAccess()?.role === 'owner' && cachedRewards()?.rules?.on !== false;
 
 const payText = () => `${isEarlyAccess() ? `DrillRig is free till ${earlyAccessEndLabel()}. After that, keep` : 'Keep'} your DrillRig plan on: open Menu, then My plan. ${appUrl()}`;
 export const remindText = (left) => `${left > 0 ? `Make ${s(left, 'more bill')} in DrillRig` : 'Make one more bill in DrillRig on another day'} and we both get money off our DrillRig plan. ${appUrl()}`;

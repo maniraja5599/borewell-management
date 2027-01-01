@@ -511,7 +511,7 @@ export default {
         '1 booking was cancelled': '1 बुकिंग रद्द हुई',
         '{} bookings were cancelled': '{1} बुकिंग रद्द हुईं',
         'Sign out is at the top of the Menu, next to your name.': 'Sign out मेनू में सबसे ऊपर, आपके नाम के पास है।',
-        'This page shows how to delete your account.': 'यह पेज दिखाता है कि अकाउंट कैसे हटाएं।',
+        'Menu, the last line: Delete my account. You can change your mind for 30 days.': 'मेन्यू की आख़िरी लाइन: Delete my account। 30 दिन तक आप मन बदल सकते हैं।',
         'The app is in English. You can ask me in English, Tamil, Hindi, Kannada, Telugu or Malayalam.': 'ऐप अंग्रेजी में है। मुझसे आप अंग्रेजी, तमिल, हिंदी, कन्नड़, तेलुगु या मलयालम में पूछ सकते हैं।',
         'There is no dark look yet. You can choose the colour of the app.': 'डार्क लुक अभी नहीं है। ऐप का रंग आप चुन सकते हैं।',
         'Yes. Sign in with the same Google account on the other phone. The same bills are there.': 'हां। दूसरे फोन में उसी Google अकाउंट से साइन इन करें। वही बिल वहां मिलेंगे।',

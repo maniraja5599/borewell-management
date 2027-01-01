@@ -1,4 +1,5 @@
 // App entry point (bundled by Vite).
+import { initIosApp, inIosApp } from './platform/iosApp.js';
 import './styles/app.css';
 import './styles/ui-v3.css';
 import './styles/popups-v2.css'; // bill + customer popups (after ui-v3 so its rules win)
@@ -9,6 +10,7 @@ import './styles/refer-plan.css'; // Refer and earn, My plan, Home charts
 import './styles/plan-bill.css'; // My plan as a bill, Add rig, Hide rig, My payments (28 Dec 2026)
 import './styles/find-mail.css'; // Which mail did I use?
 import './styles/install-popup.css'; // Put DrillRig on your phone
+import './styles/ios-app.css'; // only the iPhone app from the App Store
 import './styles/front-page.css'; // drillrig.in for a first-time visitor (25 Dec 2026)
 import './styles/rates-v2.css'; // Rates page, rate popup, rate editor // new look; only applies with FEATURES.uiV3 (html.ui-v3)
 import './styles/newbill-v4.css'; // New bill tab, approved 24 Nov 2026 (on top of ui-v3)
@@ -124,6 +126,7 @@ import { initApprovals } from './features/approvals/approvals.js';
 import { initOpenReminders } from './features/reminders/openReminders.js';
 import { initPlayInvite } from './features/onboarding/playInvite.js';
 import { initRefer } from './features/team/referPage.js';
+import { initAppLock } from './features/settings/appLock.js';
 import { openPlan } from './features/team/planPage.js';
 import { openAddRig } from './features/team/addRig.js';
 import { initFinishBill } from './features/onboarding/finishBill.js';
@@ -161,6 +164,8 @@ import { initAttendRemind } from './features/workers/attendRemindUI.js';
 import { initStaffAppStore } from './features/workers/staffAppStore.js';
 import { initTestLogin } from './features/account/testLogin.js';
 import { billFooterEnquiryLink, supportWhatsAppDisplay } from './config/plans.js';
+
+try { initIosApp(); } catch { /* a browser */ } // the iPhone app from the App Store: before anything asks what this phone can do
 
 if (FEATURES.uiV3) document.documentElement.classList.add('ui-v3');
 
@@ -291,7 +296,8 @@ async function boot() {
         step('initTestLogin', () => { initTestLogin(window.boreBillApp); }); // local testing only (?test=1 on localhost / Wi-Fi address)
         step('initTeamUI', () => { initTeamUI(window.boreBillApp); });
         step('initRefer', () => { initRefer(window.boreBillApp); });
-        window.boreBillApp.openPlan = () => openPlan(window.boreBillApp, readVehicles);
+        step('initAppLock', () => { initAppLock(window.boreBillApp); });
+        if (!inIosApp()) window.boreBillApp.openPlan = () => openPlan(window.boreBillApp, readVehicles);
         window.boreBillApp.openAddRig = (opts) => openAddRig(window.boreBillApp, opts);
         step('initReferralAutoApply', () => { initReferralAutoApply(window.boreBillApp); }); // owner of a new business that came through ?ref=: save the code once
         step('initMoneyLine', () => { initMoneyLine(window.boreBillApp); }); // Profit & Loss: Menu tile, Bills line, after a bill (sets app.openMoney)

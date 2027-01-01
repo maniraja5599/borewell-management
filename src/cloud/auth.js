@@ -3,6 +3,11 @@
 // No client secret and no page redirect, so it also works inside an installed PWA.
 // Everything is loaded lazily so the app still opens instantly (and offline) without it.
 import { CLOUD } from '../config/cloud.js';
+import { inIosApp, googleToken, appleToken } from '../platform/iosApp.js';
+
+// After a sign-in the app asks the server once whether this account waits to be deleted (features/account/deleteAccount.js).
+export const ASK_KEY = 'drillrig_ask_closing';
+const noteSignIn = () => { try { localStorage.setItem(ASK_KEY, '1'); } catch { /* ignore */ } };
 
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -92,14 +97,39 @@ export async function onAccountChange(cb) {
  * Render Google's "Continue with Google" button into `container`.
  * onResult({ account }) on success, onResult({ error }) on failure.
  */
+/** iPhone app: our own button, then Google's or Apple's own sign-in window. The server gets the same kind of ID token. */
+export function iosButton(container, provider, onResult) {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', className: 'ios-signin', ariaLabel: `Continue with ${provider === 'apple' ? 'Apple' : 'Google'}` });
+    b.onclick = async () => {
+        if (b.disabled) return;
+        b.disabled = true;
+        try {
+            const got = provider === 'apple' ? await appleToken() : await googleToken(CLOUD.googleIosClientId);
+            if (got?.closed) return;
+            const sb = await getSupabase();
+            noteSignIn();
+            const { data, error } = await sb.auth.signInWithIdToken({ provider, token: got.token, nonce: got.nonce });
+            if (error) throw error;
+            if (got.name) await sb.auth.updateUser({ data: { full_name: got.name } }).catch(() => {}); // Apple says the name only the first time
+            onResult({ account: toAccount(data.user) });
+        } catch (err) {
+            onResult({ error: err?.message || 'Sign-in failed' });
+        } finally { b.disabled = false; }
+    };
+    container.replaceChildren(b);
+}
+
 /** Draws Google's own sign-in button. `look` can override its theme / width (e.g. the sign-in page). */
 export async function renderGoogleButton(container, onResult, look = {}) {
+    if (inIosApp()) { iosButton(container, 'google', onResult); return; }
     const google = await loadGoogleScript();
     google.accounts.id.initialize({
         client_id: CLOUD.googleClientId,
         callback: async (resp) => {
             try {
                 const sb = await getSupabase();
+                noteSignIn();
                 const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: resp.credential });
                 if (error) throw error;
                 onResult({ account: toAccount(data.user) });

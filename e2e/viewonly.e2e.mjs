@@ -40,7 +40,8 @@ await step('A pages', async () => {
     check('A2b New Bill cannot be opened from anywhere', await app(() => document.querySelector('.tab-panel.active').id === 'tab-home'));
     for (const t of ['tab-home', 'tab-history', 'tab-customers', 'tab-brand']) {
         await go(t);
-        const bad = await app(() => [...document.querySelectorAll('.tab-panel.active :is(button, a)')].filter((e) => e.getClientRects().length).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim()).filter((x) => /^(\+|Add|Edit|Delete|New Bill|Payment|Record|Company profile|Backup|Recycle|WhatsApp bill format)/i.test(x)));
+        // "Delete my account" is everybody's own sign-in, a view-only partner's too: it changes nothing of the business (SQL 0097).
+        const bad = await app(() => [...document.querySelectorAll('.tab-panel.active :is(button, a)')].filter((e) => e.getClientRects().length && e.id !== 'menuDeleteAccount').map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim()).filter((x) => /^(\+|Add|Edit|Delete|New Bill|Payment|Record|Company profile|Backup|Recycle|WhatsApp bill format)/i.test(x)));
         check(`A3 ${t}: nothing that changes`, bad.length === 0, bad);
         const toast = await app(() => [...document.querySelectorAll('[class*=toast]')].filter((e) => e.getClientRects().length).map((e) => e.innerText).join('|'));
         check(`A4 ${t}: no "View only" message just for opening it`, !/View only/.test(toast), toast);

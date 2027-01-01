@@ -7,6 +7,7 @@
 // `ui` = words that must be on the screens (index.html or src). tests/helpGuide.test.js fails when one
 // is gone, so a renamed button can never leave the guide out of date.
 
+import { inIosApp } from '../../platform/iosApp.js';
 export const HELP_GROUPS = [
     { id: 'bill', title: 'Bills', icon: 'receipt' },
     { id: 'money', title: 'Money', icon: 'indian-rupee' },
@@ -964,6 +965,20 @@ export const HELP_TOPICS = [
         go: 'backup', words: 'backup restore cloud sync google new phone lost data safe forgot mail gmail email id account changed'
     },
     {
+        id: 'delete-account', group: 'phone', icon: 'trash-2', title: 'Delete my account',
+        short: 'You have 30 days to change your mind.',
+        steps: [
+            'Open Menu and go to the last line: Delete my account.',
+            'Read what will be deleted. Tap Download a copy first if you want to keep your bills as a file.',
+            'Tap Delete my account, then Yes, delete it. All your phones are signed out.',
+            'Changed your mind? Sign in within 30 days and tap Keep my account.'
+        ],
+        more: ['After 30 days everything is deleted and nobody can bring it back.', 'You are staff? Only your own sign-in goes. The bills you made stay with the owner.'],
+        example: 'Asked on 1 January: sign in until 30 January and everything is there as before. On 31 January it is deleted.',
+        ui: ['Delete my account', 'Download a copy first', 'Keep my account'],
+        go: 'menu', words: 'delete account remove close leave stop data erase privacy sign out 30 days keep'
+    },
+    {
         id: 'install', group: 'phone', icon: 'download', title: 'Install the app',
         short: 'Open DrillRig like any app, from your home screen.',
         steps: [
@@ -1046,6 +1061,8 @@ export const HELP_TOPICS = [
         go: 'support', words: 'close ticket help support call whatsapp instagram problem contact complaint feedback idea question ticket write answer'
     }
 ];
+// The iPhone app from the App Store: no prices, no Play Store, nothing to install.
+if (inIosApp()) for (const id of ['offers', 'install']) HELP_TOPICS.splice(HELP_TOPICS.findIndex((t) => t.id === id), 1);
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9"\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
