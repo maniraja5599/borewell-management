@@ -19,7 +19,7 @@ await app(() => { const a = window.boreBillApp; const i = document.getElementByI
 
 const PLACES = {
     'New customer': () => window.boreBillApp.openCustomerPopupModal({}),
-    'Purchase pipes': () => window.boreBillApp.openPurchase({}),
+    'Purchase pipes': () => window.boreBillApp.openPurchase({ tab: 'pipes' }),
     'Purchase bit': async () => window.boreBillApp.openPurchase({ tab: 'bit' }),
     'Purchase hammer': async () => window.boreBillApp.openPurchase({ tab: 'hammer' }),
     'Purchase diesel': () => window.boreBillApp.openPurchase({ tab: 'diesel' }),

@@ -19,7 +19,7 @@ await step('nobody else sees it', async () => {
     await app(() => window.boreBillApp.openStock()); await wait(400);
     const c = await cards();
     check('N1 no 4.75": no 5" row in Stock', !c.some((x) => /5"/.test(x)) && /^Casing pipes 7"/.test(c[0]), c);
-    await tap('Add purchase'); check('N2 nor in Add purchase', !/5" PIPES/.test(await top()), await top());
+    await tap('Add purchase'); await tap('Casing pipes', '.by-tile'); check('N2 nor in Add purchase', !/5"/.test(await top()), await top());
     await closeSheets();
 });
 await step('depth starts at 200', async () => {
@@ -48,16 +48,15 @@ await step('stock row, count, purchase', async () => {
     const pr = await popupProblems('5" page'); check('S4 nothing overlaps', !pr.length, pr);
     await shot('page');
     await tap('^Purchase');
-    check('S5 purchase opens on 5"', /5" · 60 now/.test(await top()) && await app(() => document.querySelector('input[name="shSize"]:checked').value) === 'pvc5', await top());
-    await tap('Save purchase'); check('S6 needs how much', /Enter the cost per pipe/.test(await top()));
+    check('S5 purchase opens on 5"', /5" 60 pipes left/.test((await top()).replace(/\s+/g, ' ')) && await app(() => document.querySelector('[data-pk="shSize"] .is-on').dataset.k) === 'pvc5', await top());
+    await tap('^Save$'); check('S6 needs how much', /Enter the price of one pipe/.test(await top()));
     await type('shCount', 10); await type('shCost', 1850);
-    check('S7 total and stock after', /₹18,500/.test(await top()) && /1,400 ft \(70 pipes\)/.test(await top()), await top());
+    check('S7 total and stock after', /₹18,500/.test(await top()) && /70 pipes[^.]*, 1,400 ft/.test(await top()), await top());
     const pr2 = await popupProblems('purchase'); check('S7b nothing overlaps', !pr2.length, pr2);
     await shot('purchase');
-    await tap('7"', '.tt-seg label'); check('S8 7" was never counted: only 7" and 10" asked, sizes stay', /7" PIPES ON THE RIG NOW/.test(await top()) && !/5" PIPES ON THE RIG NOW/.test(await top()) && /5" · 60 now/.test(await top()), await top());
+    await tap('7"', '[data-pk="shSize"] button'); check('S8 7" was never counted: only 7" and 10" asked, sizes stay', /Were pipes on the rig already/.test(await top()) && await app(() => !!document.getElementById('shOpen_casing1') && !!document.getElementById('shOpen_casing2') && !document.getElementById('shOpen_pvc5')) && /60 pipes left/.test(await top()), await top());
     await shot('ask');
-    await type('shOpen_casing1', 120); await type('shOpen_casing2', 30); await tap('Save and add the purchase');
-    await tap('5"', '.tt-seg label'); await type('shCount', 10); await type('shCost', 1850); await tap('Save purchase'); await wait(300);
+    await tap('5"', '[data-pk="shSize"] button'); await type('shCount', 10); await type('shCost', 1850); await tap('^Save$'); await wait(300);
     const saved = await app(() => JSON.parse(JSON.stringify(window.boreBillApp.loadFromStorage('borebill_stock', []))).find((e) => e.kind === 'purchase'));
     check('S9 saved in feet with pipes, exact amount', saved?.qty === 200 && saved.pipes === 10 && saved.amount === 18500 && saved.key === '5" casing pipe', saved);
     check('S10 page follows: 70 pipes', /70 pipes left/.test(await top()), await top());
@@ -69,6 +68,7 @@ await step('stock row, count, purchase', async () => {
     await closeSheets();
 });
 await step('bill takes them out', async () => {
+    await app(() => { const a = window.boreBillApp; a.saveToStorage('borebill_stock', [...a.loadFromStorage('borebill_stock', []), { id: 'op7', type: 'opening', date: '2026-12-01', casing1Ft: 2400, casing2Ft: 600, createdAt: '2026-12-01T01:00:00Z' }]); }); // 120 and 30 pipes were counted
     await newBill(); await dia('4.75"'); await wait(300);
     await typeInto('totalDepth', 300); await typeInto('pvc5Length', 40); await typeInto('pvc7Length', 20); await wait(300);
     check('B1 lines under 5" and 7"', (await line('pvc5')) === 'Stock 68 → 66 pipes' && (await line('casing1')) === 'Stock 120 → 119 pipes', [await line('pvc5'), await line('casing1')]);
@@ -116,7 +116,7 @@ await step('old counts carry over; two rigs', async () => {
 await step('widths', async () => {
     for (const w of [360, 411, 430]) {
         await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await wait(200);
-        await app(() => window.boreBillApp.openPurchase({ rigId: 'r1', size: 'pvc5' })); await wait(300);
+        await app(() => window.boreBillApp.openPurchase({ rigId: 'r1', tab: 'pipes', size: 'pvc5' })); await wait(300);
         const out = await popupProblems(`w${w}`); check(`W${w} purchase fits`, !out.length, out);
         await shot(`w${w}`); await closeSheets();
     }

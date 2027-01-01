@@ -1,6 +1,6 @@
 // Problems without an error message (25 Dec 2026): closed by itself, stuck, a popup in the wrong place, a missing file.
 import { describe, it, expect } from 'vitest';
-import { busyPlace, stuckPlace, cutOff, stuckText, waited, lookProblem, fileName } from '../src/cloud/appHealth.js';
+import { slowOpen, slowTapText, busyPlace, stuckPlace, cutOff, stuckText, waited, lookProblem, fileName } from '../src/cloud/appHealth.js';
 import { cleanMessage } from '../src/cloud/errorLog.js';
 
 describe('app health', () => {
@@ -54,6 +54,18 @@ describe('app health', () => {
         expect(lookProblem({ ...s, popup })).toMatch(/not at the bottom/);                                      // all of the page is seen: a real gap
         expect(lookProblem({ ...s, popup: { ...popup, bottom: 700 }, seen: 813 })).toMatch(/not at the bottom/);
         expect(lookProblem({ ...s, pageWidth: 500, popup, seen: 813 })).toMatch(/wider/);
+    });
+    it('no screen to measure = nothing to say: "top 0 bottom 0 of 0" (31 Dec 2026, a false alarm)', () => {
+        const popup = { top: 20, bottom: 28, layerTop: 0, layerBottom: 0, low: true };
+        expect(lookProblem({ height: 0, width: 0, pageWidth: 0, popup, seen: 0 })).toBe('');
+        expect(lookProblem({ height: 0, width: 411, pageWidth: 500, popup: null })).toBe('');
+        expect(lookProblem({ height: 800, width: 411, pageWidth: 411, popup })).toBe('');
+        expect(lookProblem({ height: 120, width: 411, pageWidth: 411, popup: { ...popup, layerBottom: 60 } })).toBe(''); // a small window
+    });
+    it('a slow opening says where the time went; mostly the internet is a line of its own', () => {
+        expect(slowOpen(7500, 6200, true)).toEqual({ text: 'Opening took 5 to 10 seconds, slow internet', place: 'open:internet 6.2 s, phone 1.3 s, first time' });
+        expect(slowOpen(12000, 2000, false)).toEqual({ text: 'Opening took 10 seconds or more', place: 'open:internet 2.0 s, phone 10.0 s, opened before' });
+        expect([slowOpen(4900, 4000, true), slowTapText(900, 'x'), slowTapText(3100, 'x'), slowTapText(1500, 'saveBtn'), slowTapText(1500, '')]).toEqual(['', '', '', 'A tap was answered after 1 to 3 seconds: saveBtn', 'A tap was answered after 1 to 3 seconds']);
     });
     it('file names stay the same over versions; the words come through the cleaner', () => {
         expect(fileName('https://drillrig.in/assets/main-p9ux88Y2.js?x=1')).toBe('main.js');

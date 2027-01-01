@@ -103,7 +103,7 @@ await step('A agent, no customer, full bill', async () => {
     await app(() => document.querySelector('#rpmQuickAmounts .pay-q[data-q="25k"]')?.click()); await wait(200);
     const v25 = await app(() => document.getElementById('rpmAmountInput').value);
     await app(() => window.boreBillApp.closeRecordPaymentModal()); await wait(200);
-    check('A5b Record Payment chips on a ₹45,000 bill: Full Due + ₹25K on, ₹50K / ₹1L off; ₹25K fills 25000', String(v25) === '25000' && JSON.stringify(chips.filter((c) => c[0] !== 'full')) === JSON.stringify([['25k', false], ['50k', true], ['1l', true]]), { chips, v25 });
+    check('A5b Record payment chips on a ₹45,000 bill: all of it, ₹25,000 and ₹10,000; ₹25,000 fills 25000', String(v25) === '25000' && JSON.stringify(chips.filter((c) => c[0] !== 'full')) === JSON.stringify([['25k', false], ['10k', false]]), { chips, v25 });
     await pay(id, { amount: 10000, mode: 'UPI', note: 'first' });
     const y = await billOf(id);
     check('A6 Record Payment ₹10,000 UPI with remark: due goes down', y.paid === 10000 && y.due === y.total - 10000 && y.pays.some((p) => p.a === 10000 && p.m === 'UPI' && p.note === 'first'), y);

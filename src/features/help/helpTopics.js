@@ -89,12 +89,15 @@ export const HELP_TOPICS = [
         short: 'For you and your managers. About 10 seconds a bore. Never on the customer\'s bill.',
         steps: [
             'Save a Final Bill, then tap Add work details (or tap the bill in Work log).',
-            'Hour meter now: type the compressor reading after the bore.',
+            'Hour meter now: type only the last 2 digits. After 1,288, type 94 for 1,294.',
             'Look at the rest: the operator, the bit and the hammer are there already.',
             'Something else today? Tap Change next to it and choose.',
             'Tap Save. You see feet per hour and the diesel of this bore.'
         ],
         more: [
+            'Bores that wait: Work log → Fill them now, one by one. The oldest comes first; Save opens the next one.',
+            'Only the last reading known? Open the last bore: the hours are shared between the bores by their feet. Tap Save all 3 bores. I know each reading fills them one by one.',
+            'Two or more bits? After saving, Next bore says which one to take: the one with the least feet left that is still enough. Tap it to see all, and choose.',
             'The reading before the bore is the last one of this rig; only the owner changes it. Feet per hour: green from 80, orange 60 to 79, red under 60. Details › opens the Compressor page.',
             'The operator changes after every bore: the other one is chosen, and the page says who drilled the last bore. Somebody else, or both? Tap Change.',
             'The feet and feet per hour count for the operator you choose, a bore of two is shared, half each. Everybody\'s attendance is separate: Menu → Staff → Mark today.',
@@ -104,18 +107,19 @@ export const HELP_TOPICS = [
             'Hour meter: a number past the next bore, more than 24 hrs for one bore, or too fast for a rig is said in yellow. You can still save.',
             'A bore with casing pipe shows the OB hammer too. The casing feet come from the bill: nothing to type.',
             'Bit changed in the middle? Tap + Bit changed in this bore and type the depth: each one gets its own feet.',
+            'Work details saved, with the hour meter: the owner sees "You may have earned about ₹…" for that bore. Nobody else sees it.',
             'After saving, Needs attention shows compressor service, a bit at your size or a hammer past its feet.',
             'Menu → Team → Rules → Work details before next bill: the last bore\'s details open before a new bill. Choose Who can skip there. If you never used it, DrillRig asks you once; Not for me turns it off.'
         ],
         example: '600 ft new bore, hour meter 1,248.5 → 1,254.5 = 6 hrs, so 100 ft/hr. Air filter every 250 hrs, last at 1,000 → ⚠️ Air filter 4.5 hrs over → Details › → Mark serviced. Diesel: 6 hrs × 62 L = about 372 L.',
-        ui: ['Add work details', 'Hour meter now', 'Both', 'Two of them drilled this bore', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Save without the hour meter', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
-        go: 'history', words: 'work details add new bit hour meter rpm compressor hours operator two operators both average feet who drilled helper team bit hammer ft per hour speed work log start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
+        ui: ['Add work details', 'Hour meter now', 'Both', 'Two of them drilled this bore', 'Add operator', 'None of them', 'Operators', '+ Bit changed in this bore', '+ Hammer changed in this bore', 'Save without the hour meter', 'Fill them now, one by one', 'I know each reading', 'More about this bore', 'Needs attention', 'Mark serviced', 'Work details before next bill', 'Who can skip', 'Skip this time', 'Not for me', 'Work log'],
+        go: 'history', words: 'work details add new bit hour meter rpm compressor hours operator two operators both average feet who drilled helper team bit hammer ft per hour speed work log which bit next bore best share hours several bores one reading last 2 digits start locked compressor service air filter oil separator diesel per hour skip before next bill gate'
     },
     {
         id: 'work-report', group: 'bill', icon: 'file-text', title: 'Work report (like a bill)',
         short: 'Only for you, the owner. One bore or one month of a rig, ready to save as PDF or share.',
         steps: [
-            'One bore: Menu → Work log, tap Report next to the bore.',
+            'One bore: Menu → Work log, tap the bore, then Work report.',
             'One month: Work log → Month report. ‹ › changes the month.',
             'Tap PDF, Print, WhatsApp or Picture.'
         ],
@@ -132,19 +136,20 @@ export const HELP_TOPICS = [
         id: 'buy-bits', group: 'stock', icon: 'shopping-cart', title: 'Buy bits and hammers',
         short: 'Who you bought from, what, the price. Pay now or later.',
         steps: [
-            'Menu → Dealers → Add purchase. Tap Bit, Hammer or OB hammer on top.',
-            'Tap who you bought from, or add a new dealer.',
-            'A bit: Bit ID, brand, size and price. A hammer: brand and price.',
-            'Type what you paid now. The rest goes to Pay later. Tap Save.'
+            'Tap Menu, Stock, then Add purchase. Tap the picture: Bit, Hammer or OB hammer.',
+            'The last shop is already chosen. Another one? Tap it, or + New.',
+            'Tap the brand and type the price. A bit also has its size.',
+            'Tap Paid in full, Part paid or Pay later. Save says what it saves.'
         ],
         more: [
-            'The last price fills in by itself. Add one more bit is for more bits in one bill. ✕ takes a wrong one out.',
+            'The same as last time? Tap it under Buy the same again: count, price and shop are filled in, you only check and save.',
+            'The last price fills in by itself. One more bit is for more bits in one bill. ✕ takes a wrong one out.',
             'OB hammer = the one that drills the casing pipe feet. Hammer = the one that drills the rest of the bore.',
             'Bits and hammers are kept apart. A hammer from the same shop? Tap Add in the popup after saving: shop, bill number and date are filled in.',
             'Paid now goes to Expenses. Menu → Dealers shows what you owe each shop.'
         ],
         example: '2 Mission bits at ₹9,200 from Balaji Traders = ₹18,400. Paid now ₹8,400 → ₹10,000 to pay later.',
-        ui: ['Add purchase', 'Add one more', 'Bought from', 'To pay later'],
+        ui: ['Add purchase', 'What did you buy?', 'Buy the same again', 'Paid in full', 'Part paid', 'Pay later'],
         go: 'page:Stock', words: 'bit hammer ob hammer casing hammer purchase buy distributor dealer shop supplier credit due pay later price cheaper brand'
     },
     {
@@ -203,7 +208,7 @@ export const HELP_TOPICS = [
             'You set nothing. It learns from your own diesel, attendance, food, bit and pipe entries, and new ones count more.',
             'Diesel, pipes and bits count when a bore uses them, not on the day you pay. What you paid is under Money that moved.',
             'EMI, papers, service and office belong to the month, not to one bore.',
-            'Compressor hours in Work details make it closer, and show what every hour gave.',
+            'Compressor hours in Work details make it closer, and show what every hour gave. After you save them, the profit of that bore is on the same page.',
             'It says "about": a guide for you, not an account. The bill never changes.'
         ],
         example: 'Bill ₹85,900 − diesel ₹43,100 − pipes ₹11,200 − bit and hammer ₹5,200 − agent ₹2,500 − staff ₹2,000 − food ₹800 = about ₹21,000. In 6.4 hours: about ₹3,300 an hour.',
@@ -265,10 +270,11 @@ export const HELP_TOPICS = [
         steps: [
             'Tap Menu, then Stock.',
             'First time: tap Count pipes on the rig and type how many.',
-            'Bought pipes? Tap Add purchase.',
+            'Bought pipes? Tap Add purchase, then Casing pipes: how many, price, paid or not.',
             'Final bills take the pipes out by themselves.'
         ],
         more: [
+            'First purchase and never counted? Add purchase asks once: Were pipes on the rig already? Then both are saved together.',
             'Never counted? New Bill asks once under the casing pipes: How many pipes are left? Type it there. Not now hides it for 10 bills.',
             'No pipes yet? Tap No pipes on the rig now.',
             'The app is not right? Tap Adjust: type what is really there and tap why (cut, given, lost, found). Undo is there after Save. Pipes, 5" pipes, End cap and other items all have it.',
@@ -369,6 +375,76 @@ export const HELP_TOPICS = [
         go: 'page:Dealers|Stock', words: 'dealer shop distributor bunk petrol diesel credit kadan due balance pipe bit supplier hide category'
     },
     {
+        id: 'papers', group: 'setup', icon: 'file-text', title: 'Papers and service of vehicles',
+        short: 'Insurance, FC, permit, road tax and oil service: DrillRig tells you before the day.',
+        steps: [
+            'Menu → Rigs & vehicles, tap the rig, then Edit on the vehicle.',
+            'Papers (valid till): type the last date of each paper you have.',
+            'Service reminder: every how many km or hours, and the meter at the last service.',
+            'Renewed a paper? Open Papers, tap Renewed: the new date and what you paid.',
+            'Service done? Open Service, tap Done: the meter, what was done and the cost.'
+        ],
+        more: [
+            'A paper is told from 15 days before its date: in 🔔 Notifications, and on the phone if Phone alerts are on.',
+            'Service shows as Soon in its last 10%: the last 25 hours of 250, the last 1,000 km of 10,000.',
+            'Compressor hours come from Work details. For a lorry tap Update readings and type the km.',
+            'Your own paper or service: tap Other paper or Another service and type its name.',
+            'What you paid goes to Expenses. Nothing of this is printed on a bill.'
+        ],
+        example: 'Insurance of Rig 1 ends on 20 January: from 5 January the reminder shows. Paid ₹18,000: tap Renewed, the next date is a year later.',
+        ui: ['Papers (valid till)', 'Service reminder', 'Renewed', 'Update readings', 'Other paper', 'Another service'],
+        go: 'vehicles', words: 'papers insurance fc fitness permit road tax puc pollution national green tax expiry valid renew renewal service oil filter km hours vehicle lorry compressor reminder date'
+    },
+    {
+        id: 'emi', group: 'money', icon: 'landmark', title: 'EMI and value of the rig',
+        short: 'A reminder before the EMI day. Only the owner sees it.',
+        steps: [
+            'Menu → Rigs & vehicles, tap the rig, then Value & loan.',
+            'Loan EMI reminder: tap Yes, remind me. Type the amount, the day of the month and the bank.',
+            'Choose Remind me: 1 or 3 days before. Save.',
+            'When you have paid, tap Paid on the reminder. It goes to Expenses.'
+        ],
+        more: [
+            'Home, To pay shows this month\'s EMI with salary and shops.',
+            'Paid by mistake? The bin beside Last EMI paid takes it back.',
+            'Loan over? Tap Loan closed (stop reminders).',
+            'What you paid for each vehicle is only for you: managers and staff never see it.'
+        ],
+        example: 'EMI ₹85,000 on the 10th, 3 days before: on the 7th DrillRig tells you. Tap Paid on the 10th, and ₹85,000 is in Expenses.',
+        ui: ['Value & loan', 'Loan EMI reminder', 'Yes, remind me', 'Remind me', 'Loan closed (stop reminders)'],
+        go: 'vehicles', words: 'emi loan bank finance due monthly reminder rig value price paid thavanai interest'
+    },
+    {
+        id: 'recycle-bin', group: 'bill', icon: 'trash-2', title: 'Bring back a deleted bill',
+        short: 'Deleted bills and customers stay 30 days in the Recycle bin.',
+        steps: [
+            'Deleted just now? Tap Undo at the bottom.',
+            'Later: Menu → Recycle bin.',
+            'Tap Restore on the bill or the customer. It is back in the list.'
+        ],
+        more: [
+            'The bin is on the phone where it was deleted. Look on that phone.',
+            'Each line shows how many days are left. After 30 days it goes away by itself.',
+            'Delete forever cannot be brought back.'
+        ],
+        example: 'SM-104 was deleted by mistake on Monday. On Thursday: Menu, Recycle bin, Restore. SM-104 is in Bills again with its payments.',
+        ui: ['Recycle bin', 'Restore', 'Delete forever'],
+        go: 'page:Recycle bin', words: 'recycle bin deleted delete restore undo bring back lost bill customer trash mistake'
+    },
+    {
+        id: 'whatsapp-bill', group: 'setup', icon: 'whatsapp', title: 'What the WhatsApp message shows',
+        short: 'Choose the lines: slabs, payments, bank details, thank you.',
+        steps: [
+            'Menu → WhatsApp bill.',
+            'Switch each line on or off.',
+            'Send the next bill on WhatsApp: the message has only these lines.'
+        ],
+        more: ['Only the owner sees this page. Reset Default brings the first choice back.', 'The PDF and the picture do not change: Menu, Bill look is for them.'],
+        example: 'Your customers do not need your office address: switch Office Address off, and the message is shorter.',
+        ui: ['WhatsApp bill', 'Reset Default', 'Office Address'],
+        go: 'page:WhatsApp bill', words: 'whatsapp message bill text lines format address slab bank details show hide'
+    },
+    {
         id: 'edit-bill', group: 'bill', icon: 'pencil', title: 'Find or change a saved bill',
         short: 'All bills are in the Bills tab.',
         steps: [
@@ -376,29 +452,31 @@ export const HELP_TOPICS = [
             'Search by name, mobile, village or bill number.',
             'Tap a bill to see it, send it again or change it.'
         ],
+        more: ['Deleted one by mistake? Menu → Recycle bin keeps it for 30 days.'],
         example: 'Type "ravi" or "SM-101" or the last 4 digits of the mobile number to find the bill.',
         ui: ['Bills'],
-        go: 'history', words: 'old bill search edit change find history list'
+        go: 'history', words: 'old bill search edit change find history list delete'
     },
     {
         id: 'payment', group: 'money', icon: 'hand-coins', title: 'Record a payment',
         short: 'Money received after the bill. Balance updates by itself.',
         steps: [
             'Tap Bills, then tap the bill.',
-            'Tap Add Payment.',
-            'Type the amount, or tap Full Due.',
+            'Tap + Add payment.',
+            'Type the amount, or tap Full for all of the balance.',
             'Pick how it came: Cash, UPI, Bank or Cheque.',
-            'Tap Add Payment again. The balance changes by itself.'
+            'Tap Save. The button says the amount, and the balance changes by itself.'
         ],
         more: [
-            'A new way to pay? Tap + Other, name it, and say Cash in hand or To account. Press and hold it to rename or remove it.',
-            'The date is today or an earlier day. A cheque for a later day? Add it on the day the money comes.',
-            'A remark (cheque no., who paid) is optional.',
-            'The same amount on the same day is there already? A yellow line says who added it. Tap Add Payment only if they paid again.',
-            'Payment saved shows every payment so far and the balance. Tap Done, or Add another payment.'
+            'A new way to pay? Tap Other, name it, and say Cash in hand or To account. Press and hold it to rename or remove it.',
+            'Tap Today for an earlier day. A cheque for a later day? Add it on the day the money comes.',
+            'Tap Remark for a cheque number or who paid, Discount to give off what is left.',
+            'The same amount on the same day is there already? A yellow line says who added it. Tap Save only if they paid again.',
+            'To change or remove a payment, tap the line "payments received" at the bottom.',
+            'After saving: Send receipt on WhatsApp, Add another, or Done.'
         ],
-        example: 'Bill ₹1,48,500, advance ₹20,000 → due ₹1,28,500. Tap ₹50K, pick UPI, remark "2nd payment" → due ₹78,500.',
-        ui: ['Add Payment', 'Full Due', '+ Other', 'Cash in hand', 'To account', 'Payment saved', 'Add another payment'],
+        example: 'Bill ₹1,48,500, advance ₹20,000 → due ₹1,28,500. Tap ₹50,000, pick UPI, remark "2nd payment" → due ₹78,500.',
+        ui: ['+ Add payment', 'Other', 'Remark', 'Discount', 'Cash in hand', 'To account', 'Payment saved', 'Add another', 'Send receipt on WhatsApp'],
         go: 'history', words: 'payment paid received kaasu panam collect money balance mode upi gpay remark note'
     },
     {
@@ -551,6 +629,8 @@ export const HELP_TOPICS = [
         ],
         more: [
             'Home shows the bores of today and tomorrow. A day that is over stays on top until the bill is made.',
+            'Home also says which bit to take. Tap Start when the drilling begins: the time and the bit are kept for Work details.',
+            'Started by mistake? Open the booking and tap Not started yet. Without Start everything works as before.',
             'Each advance keeps its own day. Tap + Advance when more money comes.',
             'Calendar: tap a day twice to book on it. By rig shows which rig is free.',
             'Calendar: tap a day and its good times come under the month: Nalla Neram, Gowri Nalla Neram, Rahu Kalam, Yamagandam, Keel Nokku (arrow down) and Mel Nokku (arrow up).',
@@ -561,8 +641,8 @@ export const HELP_TOPICS = [
             'With Phone alerts on, the bores of the day come as a phone message at 6 AM. Change the time, or add a message the evening before, in Menu › Phone alerts.'
         ],
         example: 'Gopal, Tiruppur, Thursday, Rig 2, advance ₹10,000. On Thursday: Make the bill, 520 ft, Save.',
-        ui: ['Bookings', '+ New booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Calendar', 'By rig', 'What to show', 'See the full day', 'Cancel booking', 'Send the day on WhatsApp'],
-        go: 'page:Bookings', words: 'booking book calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami nalla neram gowri panchangam star nakshatra tithi keel nokku mel nokku amavasai pournami festival'
+        ui: ['Bookings', '+ New booking', 'Direct', 'Through agent', 'Make the bill', '+ Advance', 'Start', 'Not started yet', 'Calendar', 'By rig', 'What to show', 'See the full day', 'Cancel booking', 'Send the day on WhatsApp'],
+        go: 'page:Bookings', words: 'booking book start started drilling begins which bit calendar date day schedule promise munpathivu next bore tamil rahu ashtami navami nalla neram gowri panchangam star nakshatra tithi keel nokku mel nokku amavasai pournami festival'
     },
     {
         id: 'booking-link', group: 'bill', icon: 'booking', title: 'Your booking link',
@@ -598,10 +678,10 @@ export const HELP_TOPICS = [
         more: [
             'The advance comes off the balance. Only cash counts in your cash in hand.',
             'Money taken when the bore was booked? Write it in Bookings; the bill takes it with its own day.',
-            '✕ clears the discount. Later, tap + Give discount while adding a payment.'
+            '✕ clears the discount. Later, tap Discount in Record payment.'
         ],
         example: 'Total ₹45,000, discount ₹1,000, advance ₹10,000 → Balance ₹34,000.',
-        ui: ['Before you save', 'Advance received', 'Discount', 'Balance after advance', '+ Give discount'],
+        ui: ['Before you save', 'Advance received', 'Discount', 'Balance after advance'],
         go: 'bill', words: 'advance discount concession kuraippu'
     },
     {

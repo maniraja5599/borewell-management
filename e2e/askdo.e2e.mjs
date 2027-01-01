@@ -55,9 +55,9 @@ await step('D5 never', async () => {
     await shot('d5');
 });
 await step('D6 a bigger thing opens its own page, filled in', async () => {
-    for (const [q, re] of [['20 pipes 7 inch 45000 from Sri Pipes', /45,?000/], ['add staff Kumar helper 800', /Kumar/], ['book Murugan tomorrow at Mohanur 600 feet', /Murugan/]]) {
+    for (const [q, re] of [['20 pipes 7 inch 45000 from Sri Pipes', /^20\|2250\|[\s\S]*45,000/], ['add staff Kumar helper 800', /Kumar/], ['book Murugan tomorrow at Mohanur 600 feet', /Murugan/]]) {
         const a = await say(q); const b = await app(() => { const c = [...document.querySelectorAll('.ask-log .ask-a')].pop(); const x = [...(c?.querySelectorAll('button') || [])].find((b) => /^Open/.test(b.innerText)); x?.click(); return x?.innerText || ''; }); await wait(900);
-        const v = await app(() => [...document.querySelectorAll('.tt-sheet input, .tt-sheet textarea, .modal.active input, .modal.show input')].filter((x) => x.offsetParent).map((x) => x.value).join('|')); check(`D6 ${q}`, re.test(v), [a.text, a.btns, b, v]); await shot(`d6_${q.slice(0, 5).trim().replace(/\W/g, '')}`); await closeSheets(); await open();
+        const v = await app(() => [...document.querySelectorAll('.tt-sheet input, .tt-sheet textarea, .modal.active input, .modal.show input')].filter((x) => x.offsetParent).map((x) => x.value).concat([...document.querySelectorAll('.tt-sheet')].at(-1)?.innerText || '').join('|')); check(`D6 ${q}`, re.test(v), [a.text, a.btns, b, v]); await shot(`d6_${q.slice(0, 5).trim().replace(/\W/g, '')}`); await closeSheets(); await open();
     }
 });
 await step('D7 it looks the same on every width', async () => {

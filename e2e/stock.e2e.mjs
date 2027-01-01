@@ -1,5 +1,5 @@
 // 3 Stock in a real phone-sized browser: Menu → Stock per rig (pipes, bits & hammers, diesel),
-// Add purchase (size, − / +, cost, total, Expenses switch), Bills card when pipe is low.
+// Add purchase (size, − / +, price, the bar at the bottom), Bills card when pipe is low.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/stock.e2e.mjs                               (in another)
 import { startHarness, wait } from './harness.mjs';
@@ -69,19 +69,20 @@ await step('S3 owner: Rig 2 chip shows Rig 2 stock', async () => {
 });
 await step('S4 Add purchase: size, + + , last cost, total, saves with Expenses', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet button')].find((x) => /Add purchase/.test(x.innerText)).click()); await wait(400);
+    await app(() => document.querySelector('[data-buy="pipes"]').click()); await wait(300);
     await app(() => { const i = document.getElementById('shCount'); i.value = '3'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(150);
-    const t = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return `${s.querySelector('#shCount')?.value} ${s.querySelector('#shCost')?.value} ${s.querySelector('#shPaid')?.value} ${s.innerText}`; });
-    check('S4a form: 3 pipes, last cost 1820 filled, total ₹5,460, paid now = the total, stock after, Bought from', /^3 1820 5460 /.test(t) && /₹5,460/.test(t) && /Stock after: 220 ft/.test(t) && /Bought from/.test(t) && /Also add to Expenses/.test(t), t.slice(0, 700));
+    const t = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return `${s.querySelector('#shCount')?.value} ${s.querySelector('#shCost')?.value} ${s.innerText.replace(/\s+/g, ' ')}`; });
+    check('S4a form: 3 pipes, last cost 1820 filled, the bar says 3 pipes, cash ₹5,460, what is there after this', /^3 1820 /.test(t) && /3 pipes, cash ₹5,460/.test(t) && /After this: 11 pipes on Rig 2, 220 ft/.test(t) && /Paid in full/.test(t), t.slice(0, 700));
     await p.screenshot({ path: `${OUT}/stock-add.png` });
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /Save purchase/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /^Save$/.test(x.innerText.trim())).click()); await wait(500);
     const after = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('S4b saved: Rig 2 7" now 220 ft', /220 ft/.test(after), after.slice(0, 300));
 });
 await step('S5 diesel tab saves into Cash', async () => {
     await app(() => [...document.querySelectorAll('.tt-sheet button')].find((x) => /Add purchase/.test(x.innerText)).click()); await wait(400);
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Diesel').click()); await wait(200);
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.by-tile')].find((x) => x.dataset.buy === 'diesel').click()); await wait(200);
     await p.type('[id^="dfLit"]', '50');
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /Save diesel/.test(x.innerText)).click()); await wait(500);
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button')].find((x) => /^Save$/.test(x.innerText.trim())).click()); await wait(500);
     const t = await app(() => document.querySelector('.tt-sheet')?.innerText || '');
     check('S5 diesel tab saves into Cash (Rig 2 shows 50 L)', /50 L/.test(t), t.slice(0, 500));
     await app(() => document.querySelector('.tt-sheet .is-close')?.click()); await wait(300);

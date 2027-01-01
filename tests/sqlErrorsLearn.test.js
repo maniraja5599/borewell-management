@@ -29,7 +29,7 @@ beforeAll(async () => {
     // An error from before 0095: it gets its bars from its first and its last day.
     await db.query(`insert into drillrig.app_error (sig, user_id, message, version, times, first_at, last_at) values (md5('old one|'), $1, 'old one', '2.150.0', 5, now() - interval '3 days', now() - interval '1 day')`, [OWN]);
     for (const f of all.filter((x) => x >= '0095')) await file(f);
-    await file('0095_errors_learn.sql'); // safe to run again
+    await file('0096_error_moments.sql'); // safe to run again
 }, 120000);
 
 const err = (message, x = {}) => ({ message, place: 'main-p9ux88Y2.js:1:5', page: 'home', version: '2.157.0', os: 'android', times: 1, ...x });
@@ -76,6 +76,29 @@ describe('0095 errors that learn', () => {
         expect(h.days.at(-4)).toMatchObject({ bad: 1 });
         expect(h).toMatchObject({ phones: 2, os: { android: 1, ios: 1 }, versions: { '2.157.0': 1, '2.150.0': 1 }, as: { play: 1, browser: 1 } });
         expect(h.server).toEqual({ mails: 0, waiting: 0, push: 0, push_bad: 0, alerts: 0 });
+    });
+    it('0096: the time it happened, not the time it was told; page and button of each moment', async () => {
+        await log(OWN, [err('late', { times: 2, seen: [{ ago: 172800, p: 'bill', b: 'saveBtn', s: 4 }, { ago: 90000, p: 'Raju Kumar', b: 'call 98427', s: 'x' }, { ago: 'x' }, { ago: -5 }, 7] })]);
+        let x = await one('late'); const old = (s) => Math.round((Date.now() - Date.parse(s)) / 1000);
+        expect(Math.abs(old(x.last_at) - 90000)).toBeLessThan(30); expect(Math.abs(old(x.first_at) - 172800)).toBeLessThan(30);
+        expect(x.days.at(-1)).toBe(0); expect(x.days.reduce((a, b) => a + b, 0)).toBe(2);
+        expect(x.who[0].seen).toHaveLength(2); expect(x.who[0].seen[1]).toMatchObject({ p: 'bill', b: 'saveBtn', s: 4, v: '2.157.0' }); expect(Object.keys(x.who[0].seen[0]).sort()).toEqual(['at', 'v']);
+        expect(x.who[0].place).toBe('main-p9ux88Y2.js:1:5');
+        for (let i = 0; i < 4; i += 1) await log(OWN, [err('late', { seen: [1, 2, 3].map((k) => ({ ago: 100 - i * 10 - k, p: 'home' })) })]);
+        x = await one('late'); expect(x.who[0].seen).toHaveLength(10); expect(old(x.last_at)).toBeLessThan(120);
+        await log(OWN, [err('late')]); expect(old((await one('late')).last_at)).toBeLessThan(30); // an older app: now, and the moments stay
+        await rpc('drillrig_admin_fixed_in', '$1, $2', [x.sig, '2.158.0']); await rpc('drillrig_admin_error_undo', '$1', [x.sig]);
+        expect((await one('late')).who[0].seen).toHaveLength(10);
+        for (const bad of [{ seen: 'x' }, { seen: {} }, { seen: null }, { seen: [{ ago: 9999999 }] }]) await log(STAFF, [err('odd2', bad)]);
+        expect((await one('odd2')).times).toBe(4); await rpc('drillrig_admin_fixed_in', '$1, $2', [(await one('odd2')).sig, null]); await rpc('drillrig_admin_fixed_in', '$1, $2', [x.sig, null]);
+    });
+    it('0096: small ones never ring the phone, slow internet is no phone with a problem; the room is told', async () => {
+        for (const m of ['Opening took 5 to 10 seconds, slow internet', 'caught pnl: x', 'A tap was answered after 1 to 3 seconds: a', 'big one']) for (const u of [OWN, STAFF]) await log(u, [err(m, { place: '' })]);
+        expect((await rows('select distinct message m from drillrig.app_error where told_at is not null')).map((q) => q.m)).toContain('big one');
+        expect((await rows(`select 1 from drillrig.app_error where told_at is not null and message ~ '^(Opening|caught|A tap)'`))).toHaveLength(0);
+        expect((await rows(`select bool_and(soft) s from drillrig.app_error_day where sig = md5('Opening took 5 to 10 seconds, slow internet|')`))[0].s).toBe(true);
+        await as(ADM); const { room } = await rpc('drillrig_admin_error_health'); expect(room.errors).toBeGreaterThan(1000); expect(room.all).toBeGreaterThan(room.errors);
+        for (const m of ['Opening took 5 to 10 seconds, slow internet', 'caught pnl: x', 'A tap was answered after 1 to 3 seconds: a', 'big one']) await rpc('drillrig_admin_fixed_in', '$1, $2', [(await one(m)).sig, null]);
     });
     it('the number of bills: only the owner of that business', async () => {
         await as(OWN); expect(await rpc('drillrig_my_bill_count', '$1', [co[OWN]])).toBe(0);

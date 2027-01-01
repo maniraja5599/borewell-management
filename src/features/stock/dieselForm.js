@@ -1,9 +1,9 @@
 // The ONE diesel form (Dec 2026, DieselNB board): Stock → Add purchase → Diesel and
 // Expenses & cash → Diesel (new and change) both use it, so diesel is entered one way only.
 //   Into which vehicle?  chips of the rig's vehicles (no bikes) + "Other"; tank line under it
-//   Litres · Rate · Discount per litre (optional) → "You pay" (only that goes to Expenses, 3-A)
+//   Litres · Rate · Discount per litre (a button, optional) → the bar at the bottom says what you pay (only that goes to Expenses, 3-A)
 //   More than the tank can take → red box: "Make it N L" / "Change tank size" / "Litres are right"
-//   Bunk · Paid by · Date · Note
+//   Bunk · Paid how · Date · Note: the same order and parts as the other Buy pages (buyForm.js, 1 Jan 2027)
 // start: what was typed already (Add expense, More): { total, litres, rate, disc, paidBy, date, note, bunk, vehicleId }.
 //   total = the amount typed by hand: it stays, litres and rate follow each other.
 // withSource: "From a bunk / From a vehicle" (Cash only: diesel taken from a vehicle, no cost).
@@ -11,6 +11,8 @@ import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { currentUser, visibleRigs } from '../../cloud/access.js';
 import { el, btn, input } from '../../ui/sheet.js';
 import { paintIcons } from '../../ui/icon.js';
+import { picks, pic3d } from '../../ui/picks.js';
+import { card, lab, two, cell, rupeeBox, dayBill, buyFoot } from './buyForm.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { compSlot } from '../../ui/compressorArt.js';
 import { todayYmd } from '../workers/workersMath.js';
@@ -68,7 +70,7 @@ export const vehEmoji = (v) => (v.type === 'rig' ? '🚚' : v.type === 'support'
 /** The vehicle's mark: compressor, rig and support lorry have their own picture (rig colour, 23 Dec 2026), others an emoji. */
 export const vehArt = (v, cls) => ((v?.type === 'rig' || v?.type === 'support') && rigSlot(`${cls} is-art`, v.rigId, 26, v.type)) || (v?.type === 'compressor' && compSlot(`${cls} is-art`, v, 22)) || el('span', { class: cls, 'aria-hidden': 'true', text: v ? vehEmoji(v) : '⛽' });
 
-export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, bunk: startBunk = '', start = null, onSaved, onCancel, say } = {}) {
+export function dieselEditor(app, { rigId = null, existing = null, withSource = false, vehicleId: startVeh = null, bunk: startBunk = '', start = null, under = null, onSaved, onCancel, say } = {}) {
     const old = existing?.type === 'diesel' ? existing : null; // a spare or tea changed into diesel: a new form, the same entry
     const v = old || start || {};
     const vRig = old ? old.rigId : rigId;
@@ -93,21 +95,23 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
     const litIn = input(`dfLit${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.5', placeholder: 'e.g. 100', value: v.litres ?? '' });
     const rateIn = input(`dfRate${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: 'e.g. 94.50', value: old ? (v.rate ?? '') : String(start?.rate || lastRate) });
     const discIn = input(`dfDisc${uid}`, { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: '0', value: v.disc ?? '' });
-    const dateIn = input(`dfDate${uid}`, { type: 'date', value: v.date || todayYmd(), max: todayYmd() });
-    const noteIn = input(`dfNote${uid}`, { type: 'text', maxlength: '200', placeholder: 'Optional', value: v.note || '' });
+    let discOn = Number(v.disc) > 0;
+    const discBtn = el('button', { type: 'button', class: 'by-chip df-disc', onclick: () => { discOn = !discOn; if (!discOn) discIn.value = ''; paint(); if (discOn) discIn.focus(); } }, [pic3d('percent', 22), el('b', { text: 'Discount' })]);
+    const day = dayBill({ id: 'df', dateId: `dfDate${uid}`, textId: `dfNote${uid}`, date: v.date, billNo: v.note, noteText: 'Note', max: '200', placeholder: 'Note', extra: [discBtn] });
+    const dateIn = day.dateIn;
+    const noteIn = day.textIn;
     const bunkIn = input(`dfBunk${uid}`, { type: 'text', maxlength: '60', placeholder: source === 'vehicle' ? 'Which vehicle it came from' : 'Bunk name' });
     bunkIn.oninput = () => { if (source === 'vehicle') fromVeh = bunkIn.value.trim(); else bunk = bunkIn.value.trim(); };
 
-    const root = el('div', { class: 'df' });
-    const lab = (t) => el('div', { class: 'sh-lab', text: t });
-    const box = (kids) => el('div', { class: 'sh-box' }, kids);
+    const root = el('div', { class: 'df by-form' });
     const chip = (text, on, onclick, extra = {}) => el('button', { type: 'button', class: `sh-chip${on ? ' is-dark' : ''}`, 'aria-pressed': String(on), text, onclick, ...extra });
 
     // Parts that change while typing (no re-render, so the keyboard stays).
     const tankLine = el('p', { class: 'df-tank' });
     const warnBox = el('div', { class: 'df-warn', role: 'alert', hidden: true });
-    const totalBox = el('div', { class: 'sh-total df-total' });
-    const saveBtn = btn('Save diesel', { kind: 'pri', ic: 'check', cls: 'sh-add df-save', onclick: doSave });
+    const totalBox = el('div', { class: 'df-total' });
+    const foot = buyFoot({ cls: 'df-save', onSave: doSave });
+    const saveBtn = foot.save;
 
     const info = () => {
         const veh = vehicles.find((x) => x.id === vehicleId);
@@ -152,20 +156,21 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
             tankLine.textContent = vehicles.length ? 'Not counted in any tank' : '';
         }
         tankLine.hidden = !tankLine.textContent;
-        // total
+        // the sum, only when there is more to say than the bar at the bottom does
         const kids = [];
-        if (r > 0 && l > 0) {
-            kids.push(el('div', { class: 'sh-total-r' }, [el('span', { text: `${lit(l)} × ${rs2(r)}` }), el('span', { text: inr(b.gross) })]));
-            if (d > 0) kids.push(el('div', { class: 'sh-total-r df-off' }, [el('span', { text: `Discount ${lit(l)} × ${rs2(d)}` }), el('span', { text: `− ${inr(b.off)}` })]));
+        if (d > 0 && r > 0 && l > 0) {
+            kids.push(el('div', { class: 'sh-total-r' }, [el('span', { text: `${lit(l)} × ${rs2(r)}` }), el('span', { text: inr(b.gross) })]),
+                el('div', { class: 'sh-total-r df-off' }, [el('span', { text: `Discount ${lit(l)} × ${rs2(d)}` }), el('span', { text: `− ${inr(b.off)}` })]),
+                el('small', { class: 'df-per', text: `Works out to ${rs2(b.perL)} per litre` }));
         }
-        kids.push(el('div', { class: 'sh-total-m' }, [el('b', { text: 'You pay' }), el('strong', { text: r > 0 && l > 0 ? inr(b.pay) : source === 'vehicle' ? 'No cost' : '₹0' })]));
-        if (d > 0 && r > 0 && l > 0) kids.push(el('small', { class: 'df-per', text: `Works out to ${rs2(b.perL)} per litre · ${paidBy === 'later' ? 'to pay the bunk, in Dealers' : 'this goes to Expenses'}` }));
         // ₹950 for ₹95: said here as on the Add expense page.
         const far = !old && l > 0 ? rateFar(r, Number(lastRate)) : 0;
         if (far) kids.push(el('small', { class: 'df-per df-far', text: `${rs2(Math.abs(far))} ${far > 0 ? 'more' : 'less'} for a litre than last time. Is it right?` }));
+        totalBox.hidden = !kids.length;
         totalBox.replaceChildren(...kids);
         saveBtn.disabled = blocked;
-        saveBtn.querySelector('span:last-child')?.replaceChildren(document.createTextNode(r > 0 && l > 0 ? `${existing ? 'Save' : 'Save diesel'} · ${inr(b.pay)}` : (existing ? 'Save' : 'Save diesel')));
+        const how = source === 'vehicle' ? '' : paidBy === 'later' ? 'pay later' : { cash: 'cash', upi: 'UPI', bank: 'bank' }[paidBy];
+        foot.set([l > 0 ? lit(l) : 'Diesel', how].filter(Boolean).join(', '), source === 'vehicle' ? 'No cost' : r > 0 && l > 0 ? b.pay : 0);
     }
     // The amount was typed in Add expense: it stays, the other box follows.
     function follow() {
@@ -186,38 +191,29 @@ export function dieselEditor(app, { rigId = null, existing = null, withSource = 
         bunkIn.hidden = !cur || bunks.includes(cur);
         if (!bunkIn.hidden) bunkIn.value = cur;
         bunkIn.placeholder = isVeh ? 'Which vehicle it came from' : 'Bunk name';
+        discBtn.classList.toggle('is-on', discOn);
+        discBtn.hidden = isVeh;
+        const litBox = el('div', { class: 'by-rs' }, [litIn, el('span', { text: 'L' })]);
         root.replaceChildren(...[
-            withSource ? el('div', { class: 'sh-chips' }, [
-                chip('From a bunk', source === 'bunk', () => { source = 'bunk'; paint(); }),
-                chip('From a vehicle', source === 'vehicle', () => { source = 'vehicle'; paint(); })
-            ]) : null,
-            vehicles.length ? lab('INTO WHICH VEHICLE?') : null,
-            vehicles.length ? el('div', { class: 'sh-chips is-wrap df-veh' }, [
-                ...vehicles.map((x) => vehTile(x, list, vehicleId === x.id, () => { vehicleId = x.id; sure = false; paint(); })),
-                chip('Other', !vehicleId, () => { vehicleId = ''; sure = false; paint(); })
-            ]) : null,
-            tankLine,
-            total && !isVeh ? el('p', { class: 'df-fixed', text: `The amount stays ${inr(total)}. Litres and rate follow each other.` }) : null,
-            isVeh ? el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])])
-                : el('div', { class: 'df-two' }, [
-                    el('div', {}, [lab('LITRES'), box([litIn, el('small', { class: 'sh-hint', text: 'L' })])]),
-                    el('div', {}, [lab('RATE ₹ / LITRE'), box([el('span', { class: 'sh-rs', text: '₹' }), rateIn])])
-                ]),
-            warnBox,
-            source === 'bunk' ? lab('DISCOUNT ₹ / LITRE (OPTIONAL)') : null,
-            source === 'bunk' ? box([el('span', { class: 'sh-rs', text: '₹' }), discIn]) : null,
-            lab(source === 'vehicle' ? 'FROM WHICH VEHICLE' : 'BUNK'),
-            el('div', { class: 'sh-chips is-wrap' }, [
-                ...bunks.map((x) => chip(x, x === cur, () => { if (isVeh) fromVeh = x; else bunk = x; paint(); })),
-                chip(isVeh ? '+ Other' : '+ New', Boolean(cur) && !bunks.includes(cur), () => { bunkIn.hidden = false; bunkIn.focus(); })
+            withSource ? picks('source', [{ key: 'bunk', label: 'From a bunk' }, { key: 'vehicle', label: 'From a vehicle' }], source, (k) => { source = k; paint(); }, { cols: 2, label: 'Where from?' }).el : null,
+            card([
+                vehicles.length ? el('div', {}, [lab('Into which vehicle?'), el('div', { class: 'sh-chips is-wrap df-veh' }, [
+                    ...vehicles.map((x) => vehTile(x, list, vehicleId === x.id, () => { vehicleId = x.id; sure = false; paint(); })),
+                    chip('Other', !vehicleId, () => { vehicleId = ''; sure = false; paint(); })
+                ])]) : null,
+                tankLine,
+                total && !isVeh ? el('p', { class: 'df-fixed', text: `The amount stays ${inr(total)}. Litres and rate follow each other.` }) : null,
+                isVeh ? cell('Litres', litBox, litIn.id) : two(cell('Litres', litBox, litIn.id), cell('Rate for a litre', rupeeBox(rateIn), rateIn.id)),
+                !isVeh && discOn ? cell('Discount on a litre', rupeeBox(discIn), discIn.id) : null,
+                totalBox, warnBox
             ]),
-            bunkIn,
-            isVeh ? null : lab('PAID BY'),
-            isVeh ? null : el('div', { class: 'sh-chips is-wrap' }, [...PAID_BY, { key: 'later', label: 'Pay later' }].map((p) => chip(p.label, p.key === paidBy, () => { paidBy = p.key; paint(); }))),
-            lab('DATE'), box([dateIn]),
-            lab('NOTE'), box([noteIn]),
-            totalBox,
-            el('div', { class: 'df-acts' }, [onCancel ? btn('Cancel', { onclick: onCancel }) : null, saveBtn].filter(Boolean))
+            card([
+                el('div', {}, [lab(isVeh ? 'From which vehicle' : 'Bunk'), picks('bunk', [...bunks.map((x) => ({ key: x, label: x })), { key: '+', label: isVeh ? '+ Other' : '+ New', more: () => { if (isVeh) fromVeh = ''; else bunk = ''; paint(); bunkIn.value = ''; bunkIn.hidden = false; bunkIn.focus(); } }], cur, (x) => { if (isVeh) fromVeh = x; else bunk = x; paint(); }).el, bunkIn]),
+                isVeh ? null : el('div', {}, [lab('Paid?'), picks('how', [...PAID_BY.map((x) => ({ ...x, pic: { cash: 'coins', upi: 'qr-code', bank: 'landmark' }[x.key] })), { key: 'later', label: 'Pay later', pic: 'clock' }], paidBy, (k) => { paidBy = k; update(); }, { cols: 4 }).el])
+            ]),
+            day.el, under,
+            onCancel ? el('button', { type: 'button', class: 'by-other', text: 'Cancel', onclick: onCancel }) : null,
+            foot.el
         ].filter(Boolean));
         update();
         paintIcons();

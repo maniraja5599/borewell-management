@@ -153,12 +153,11 @@ await step('S6 Buying a bit: everything on one page; phone Back closes it', asyn
     await app(() => window.boreBillApp.openStock()); await wait(400);
     await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await clickIn(/^Buy a bit$/); await wait(400);
-    await app(() => document.querySelector('.lg-from').click()); await wait(300);
-    await app(() => [...document.querySelectorAll('.tt-pick')].find((x) => /Balaji/.test(x.innerText)).click()); await wait(300);
-    const r = await app(() => ({ from: document.querySelector('.lg-from')?.innerText || '', price: document.getElementById('bbPrice')?.value, more: !!document.querySelector('.bb-more') }));
+    await app(() => { const b = [...document.querySelectorAll('[data-pk="shop"] button')].find((x) => /Balaji/.test(x.innerText)); if (!b.classList.contains('is-on')) b.click(); }); await wait(300);
+    const r = await app(() => ({ from: document.querySelector('[data-pk="shop"] .is-on')?.innerText || '', price: document.getElementById('bbPrice')?.value, more: !!document.querySelector('.bb-more') }));
     check('S6a Balaji Traders picked, price 9200 filled, one more bit can be added', /Balaji Traders/.test(r.from) && r.price === '9200' && r.more, r);
     await p.screenshot({ path: `${OUT}/s6-bit.png` });
-    await type('#bbCode', 'KB-2001'); await clickIn(/^Add one more bit$/); await wait(300);
+    await type('#bbCode', 'KB-2001'); await clickIn(/One more bit$/); await wait(300);
     const n = await sheets();
     await app(() => window.history.back()); await wait(400);
     const asked = await app(() => { const o = document.querySelector('.unsaved-overlay'); const b = [...(o?.querySelectorAll('button') || [])].find((x) => /discard|don|without/i.test(x.innerText)); b?.click(); return !!o; }); await wait(300);
@@ -169,7 +168,7 @@ await step('S6 Buying a bit: everything on one page; phone Back closes it', asyn
 await step('S7 Work details: + New bit → purchase popup → Save → the new bit is picked', async () => {
     await app(() => window.boreBillApp.switchTab('tab-history')); await wait(400);
     await app(() => document.getElementById('workDueCard').click()); await wait(500); // → Work log (owner 7-A)
-    await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /Add details/.test(b.innerText)).click()); await wait(500);
+    await app(() => [...document.querySelectorAll('.tt-sheet .wl-row')].find((b) => /Add$/.test(b.innerText.trim())).click()); await wait(500);
     await app(() => document.querySelector('.tt-sheet .is-bit .wk-chg').click()); await wait(250);
     await app(() => document.querySelector('.tt-sheet .is-bit .wt-change').click()); await wait(300);
     await app(() => document.querySelector('.tp-add').click()); await wait(400);

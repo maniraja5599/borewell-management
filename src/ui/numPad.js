@@ -3,6 +3,8 @@
 // of the screen instead of the phone's keyboard. The box keeps the focus and stays the one place for the
 // value: the pad only types into it, so every rule on that box works as before. A computer is not changed.
 //   Which boxes: type number, or inputmode numeric / decimal, or a phone number.
+//   data-save="id of the Save button": instead of the top line that button stands above the keys (Record payment, owner, 1 Jan 2027).
+//   data-zero="1": a number may start with 0 (the last 2 digits of the hour meter).
 //   Not: the New Bill boxes with their own keypad box (drillPad.js), your own mobile and the SMS code (the
 //   phone fills those), data-pad="off". data-pad="signed" adds the "− / +" key (a count change may be minus).
 import { el } from './sheet.js';
@@ -78,18 +80,28 @@ function build() {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => fastBtn(el('button', {
         type: 'button', class: `ap-key${k === '⌫' ? ' is-back' : ''}`, 'data-k': k, text: k, 'aria-label': k === '⌫' ? 'Delete one digit' : k === '.' ? 'Point' : k
     }), () => press(k === '.' && !pad?.decimal ? '00' : k)));
-    const root = el('div', { class: 'np-pad', role: 'group', 'aria-label': 'Number pad' }, [
-        el('div', { class: 'np-top' }, [el('div', { class: 'np-show', 'aria-live': 'polite' }, [small, num, words]), sign, next, done]),
-        el('div', { class: 'ap-keys' }, keys)
-    ]);
+    const save = el('button', { type: 'button', class: 'np-save', hidden: true });
+    const top = el('div', { class: 'np-top' }, [el('div', { class: 'np-show', 'aria-live': 'polite' }, [small, num, words]), sign, next, done]);
+    const root = el('div', { class: 'np-pad', role: 'group', 'aria-label': 'Number pad' }, [top, save, el('div', { class: 'ap-keys' }, keys)]);
     // The box keeps the focus while a key is pressed.
     root.addEventListener('mousedown', (e) => e.preventDefault());
     fastBtn(sign, () => press('−'));
     upBtn(next, () => { const n = nextBox(pad?.box); if (n) n.focus({ preventScroll: true }); else close(); });
     upBtn(done, () => close());
-    return { root, small, num, words, next, sign, point: keys[9] };
+    upBtn(save, () => { // the page may draw itself again while it hears the number: the button is looked up each time
+        const id = pad?.box.dataset.save; const now = () => (id ? document.getElementById(id) : null);
+        if (!now()) return; tell(); if (!now() || now().disabled) return; close(); now()?.click();
+    });
+    return { root, top, save, small, num, words, next, sign, point: keys[9] };
 }
 let ui = null;
+/** The Save button this box stands for, and its words on the pad. */
+const saveOf = () => (pad?.box.dataset.save ? document.getElementById(pad.box.dataset.save) : null);
+function paintSave() {
+    const b = saveOf();
+    ui.top.hidden = Boolean(b); ui.save.hidden = !b;
+    if (b) { ui.save.textContent = b.textContent.trim(); ui.save.disabled = b.disabled; }
+}
 
 function paint() {
     const t = pad.text;
@@ -97,7 +109,10 @@ function paint() {
     const shown = pad.money && /^\d{4,}$/.test(whole) ? Number(whole).toLocaleString('en-IN') : whole;
     ui.num.textContent = t ? `${t.startsWith('-') ? '−' : ''}${shown}${rest === undefined ? '' : `.${rest}`}` : '0';
     ui.words.textContent = pad.box.dataset.money ? moneyWords(t) : ''; // "Fifty lakh rupees"
+    paintSave();
     ui.num.className = `${t ? '' : 'is-empty'}${pad.fresh && t ? ' is-fresh' : ''}`.trim();
+    // The words line came or went: the pad is taller now, so the popup makes room again (1 Jan 2027: it hid the edge of Save).
+    if (pad.box.dataset.money && pad.high && ui.root.offsetHeight !== pad.high) fit();
 }
 
 function press(k) {
@@ -166,8 +181,10 @@ function fit() {
     const vv = window.visualViewport;
     // An iPhone has no keyboard under our pad, but it can go on giving the old small height: the pad then stood too high.
     ui.root.style.bottom = `${vv && !root.classList.contains('ios-device') ? Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height)) : 0}px`;
-    root.style.setProperty('--np-h', `${ui.root.offsetHeight}px`);
+    pad.high = ui.root.offsetHeight;
+    root.style.setProperty('--np-h', `${pad.high}px`);
     root.classList.add('np-open');
+    root.classList.toggle('np-has-save', Boolean(saveOf())); // the page's own Save hides: the same button stands above the keys
     window.visualViewport?.dispatchEvent(new Event('scroll')); // kbFit: popups fit above the pad
     requestAnimationFrame(() => requestAnimationFrame(reveal));
 }
@@ -199,7 +216,7 @@ function open(b) {
     const max = b.type === 'tel' ? Math.min(b.maxLength > 0 ? b.maxLength : 13, 15) : (b.type === 'number' || b.dataset.moneyOn) && mode === 'decimal' ? Math.min(digitLimit(b) + 3, 10) : digitLimit(b);
     const label = labelOf(b);
     pad = {
-        box: b, text, max, zero: b.type === 'tel' || max > 10, decimal: mode === 'decimal', timer: 0, typed: false,
+        box: b, text, max, zero: b.type === 'tel' || max > 10 || b.dataset.zero === '1', decimal: mode === 'decimal', timer: 0, typed: false,
         // A short number: the first key writes a new one. A long one (phone, Aadhaar): goes on at the end.
         fresh: b.type !== 'tel' && max <= 12 && text.length < 9,
         money: Boolean(b.dataset.money) || b.type !== 'tel' && /₹|rupee|amount|price|cost|paid|rate|salary|wage/i.test(`${label} ${b.id}`),
@@ -224,7 +241,7 @@ function close() {
     pad = null;
     release();
     ui.root.remove();
-    document.documentElement.classList.remove('np-open');
+    document.documentElement.classList.remove('np-open', 'np-has-save');
     window.visualViewport?.dispatchEvent(new Event('scroll'));
     if (document.activeElement === box) box.blur();
 }

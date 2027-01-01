@@ -61,7 +61,7 @@ function latin(word) {
     return out;
 }
 /** Words that would sound like another one ("food" and "foot", "kaami" = show and "kammi" = less). */
-const SAY = new Map(Object.entries({ thank: 'tanks', food: 'fud', rent: 'rennt', rents: 'rennt', kaami: 'katu', kami: 'katu', kaaminga: 'katu', kaminga: 'katu', காமி: 'katu', காமிங்க: 'katu', காட்டு: 'katu', bata: 'patta', tea: 'teea', nalla: 'nalxa', nallaa: 'nalxa', நல்ல: 'nalxa', நல்லா: 'nalxa', yenda: 'yen', ஏன்டா: 'yen', but: 'but', our: 'ourr', net: 'nett', boss: 'bosss', varatha: 'varala', varaatha: 'varala', varadha: 'varala', varaadha: 'varala', வராத: 'varala', selvu: 'selav', selvau: 'selav', seavu: 'selav', sun: 'sunn', sat: 'satt', bank: 'bankk', baank: 'bankk', soon: 'suunn', free: 'frii', naalla: 'nalxa', nallaa: 'nalxa', nala: 'nalxa', nallah: 'nalxa', varothu: 'varut', varom: 'varut', vaurthu: 'varut', puthanga: 'putanga', weth: 'vith', ...Object.fromEntries(Object.entries(SAY_MORE).map(([w, s]) => [w.normalize('NFC'), s])) }));
+const SAY = new Map(Object.entries({ thank: 'tanks', food: 'fud', rent: 'rennt', rents: 'rennt', kaami: 'katu', kami: 'katu', kaaminga: 'katu', kaminga: 'katu', காமி: 'katu', காமிங்க: 'katu', காட்டு: 'katu', bata: 'patta', tea: 'teea', nalla: 'nalxa', nallaa: 'nalxa', நல்ல: 'nalxa', நல்லா: 'nalxa', yenda: 'yen', ஏன்டா: 'yen', but: 'but', our: 'ourr', net: 'nett', boss: 'bosss', varatha: 'varala', varaatha: 'varala', varadha: 'varala', varaadha: 'varala', வராத: 'varala', selvu: 'selav', selvau: 'selav', seavu: 'selav', sun: 'sunn', sat: 'satt', bank: 'bankk', baank: 'bankk', soon: 'suunn', free: 'frii', naalla: 'nalxa', nala: 'nalxa', nallah: 'nalxa', varothu: 'varut', varom: 'varut', vaurthu: 'varut', puthanga: 'putanga', weth: 'vith', ...Object.fromEntries(Object.entries(SAY_MORE).map(([w, s]) => [w.normalize('NFC'), s])) }));
 /** One word as it sounds. The same for Tamil and English letters; long and short, hard and soft letters are one. */
 export function sound(word) {
     const own = SAY.get(String(word || '').toLowerCase().normalize('NFC'));
@@ -551,7 +551,7 @@ export function understandAll(text, know = {}) {
         }
     }
     if (whole.sure && SIDE_IDS.has(whole.id)) { // "diesel pipe evlo iruku": two things without a word between them
-        const more = Object.keys(SIDE).filter((k) => whole.ideas.has(k) && !whole.need.includes(k) && SIDE[k] !== whole.id && !(k === 'got' && whole.ideas.has('spent')) && !(['got', 'due', 'spent'].includes(k) && ['booking', 'salary', 'emi', 'papers', 'quotes'].includes(whole.id)));
+        const more = Object.keys(SIDE).filter((k) => whole.ideas.has(k) && !whole.need.includes(k) && SIDE[k] !== whole.id && !(k === 'got' && whole.ideas.has('spent')) && !(k === 'booking' && whole.id === 'bits') && !(['got', 'due', 'spent'].includes(k) && ['booking', 'salary', 'emi', 'papers', 'quotes'].includes(whole.id)));
         if (more.length) return parts([whole, ...more.map((k) => ({ ...whole, id: SIDE[k], topic: '' }))]);
     } else if (!whole.sure && whole.maybe.length > 1) {
         const both = Object.keys(SIDE).filter((k) => whole.ideas.has(k));

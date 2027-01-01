@@ -105,8 +105,9 @@ async function tidy() {
     if (u.origin === self.location.origin && (/\/(version\.json|index\.html)$/.test(u.pathname) || (isPageUrl(u) && u.search))) await cache.delete(r);
   }
 }
-/** Weak signal: a page that does not answer in this time opens from the phone; the new one is kept for next time. */
-const PAGE_WAIT_MS = 4000;
+/** Weak signal: a page that does not answer in this time opens from the phone; the new one is kept for next time.
+ *  It was 4 seconds: with a slow phone that made "Opening took 5 to 10 seconds" of nearly every new version (App errors, 31 Dec 2026). */
+const PAGE_WAIT_MS = 1500;
 /** No fonts list on the phone and no answer: the page shows with the phone's own letters. */
 const FONTS_WAIT_MS = 2500;
 const noFonts = () => wait(FONTS_WAIT_MS).then(() => new Response('', { headers: { 'Content-Type': 'text/css' } }));

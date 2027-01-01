@@ -224,6 +224,7 @@ export class PaymentsMixin {
         if (discWrap) discWrap.hidden = true;
         const discToggle = document.getElementById('rpmDiscountToggleBtn');
         if (discToggle) discToggle.hidden = false;
+        this.rpmHistOpen = false;
         this.rpmAutoFull = false;
         this.rpmEditingPayId = null;
         this.resetRecordPaymentModePills();
@@ -241,10 +242,10 @@ export class PaymentsMixin {
         if (!item || !item.snapshot) return;
         const snap = item.snapshot;
         const displayCust = (item.custName && item.custName !== 'Walk-in Customer') ? item.custName : 'Direct Bill';
-        const siteStr = item.custLocation || 'Site N/A';
+        const siteStr = item.custLocation || '';
 
         const subEl = document.getElementById('rpmSub');
-        if (subEl) subEl.textContent = `#${item.billNo} • ${displayCust} (${siteStr})`;
+        if (subEl) subEl.textContent = [`Bill ${item.billNo}`, displayCust, siteStr].filter(Boolean).join(', ');
 
         const grand = Math.round(snap.grandTotal || 0);
         const paid = this.getBillPaidAmount(item);
@@ -265,10 +266,13 @@ export class PaymentsMixin {
         const over = this.getBillOverpaidAmount(item);
         if (paidEl) paidEl.textContent = this.formatINR(paid);
         if (dueEl) {
-            dueEl.textContent = hasDue ? this.formatINR(pending) : (over > 0 ? `${this.formatINR(over)} extra` : '₹0 (Paid)');
-            dueEl.className = `cdm-pt-val ${hasDue || over > 0 ? 'text-danger' : 'text-green'}`;
+            dueEl.textContent = hasDue ? this.formatINR(pending) : (over > 0 ? `${this.formatINR(over)} extra` : 'Fully paid');
+            const lbl = document.getElementById('rpmBalanceLbl');
+            if (lbl) lbl.textContent = hasDue ? 'Balance to collect' : over > 0 ? 'Received' : 'Balance';
+            const bar = document.getElementById('rpmBalBar');
+            if (bar) bar.style.width = `${grand > 0 ? Math.min(100, Math.floor((paid / grand) * 100)) : 100}%`;
         }
-        if (dueBox) dueBox.classList.toggle('has-due', hasDue || over > 0);
+        if (dueBox) dueBox.classList.toggle('is-over', over > 0);
         const overNote = document.getElementById('rpmOverpaidNote');
         if (overNote) {
             overNote.hidden = over <= 0;
@@ -294,25 +298,23 @@ export class PaymentsMixin {
             }
         }
 
-        this.rpmQuick?.refresh(); // Full Due · ₹25K · ₹50K · ₹1L; ones bigger than the balance go grey
+        this.rpmQuick?.refresh(); // Full ₹48,500 and two round amounts below it
 
         const entries = this.getBillPaymentEntries(item);
         const countBadge = document.getElementById('rpmHistoryCountBadge');
         if (countBadge) {
-            countBadge.textContent = String(entries.length);
+            countBadge.textContent = `${entries.length} payment${entries.length === 1 ? '' : 's'} received`;
         }
+        const sumEl = document.getElementById('rpmHistorySum');
+        if (sumEl) sumEl.textContent = this.formatINR(paid);
+        const section = document.getElementById('rpmHistorySection');
+        if (section) section.hidden = entries.length === 0;
 
         const listEl = document.getElementById('rpmHistoryList');
         if (!listEl) return;
-
-        if (entries.length === 0) {
-            listEl.innerHTML = `
-                <div class="rpm-empty-msg">
-                    No payments recorded yet. Select date &amp; enter amount above.
-                </div>
-            `;
-            return;
-        }
+        // Folded while money is taken; open when nothing is left to collect, too much came, or one is being changed.
+        this.showPaymentHistory(this.rpmHistOpen || !hasDue || over > 0 || editing);
+        if (entries.length === 0) { listEl.replaceChildren(); return; }
 
         const staffHours = isOwnerOrLocal() ? null : paymentEditSettings(this.brand).hours;
         listEl.innerHTML = entries.map((p, idx) => {
@@ -353,12 +355,20 @@ export class PaymentsMixin {
         });
     }
 
+    /** The payments so far: folded to one line, or open. */
+    showPaymentHistory(open) {
+        const list = document.getElementById('rpmHistoryList');
+        if (list) list.hidden = !open;
+        document.getElementById('rpmHistoryToggle')?.setAttribute('aria-expanded', String(open));
+    }
+
     /** Form title / button text for adding (entry = null) or editing one payment. */
     setRecordPaymentFormMode(entry, idx = 0) {
         const title = document.getElementById('rpmFormTitle');
-        if (title) title.textContent = entry ? `Edit payment ${idx + 1}` : 'Add Payment';
-        const saveTxt = document.querySelector('#rpmSavePaymentBtn span');
-        if (saveTxt) saveTxt.textContent = entry ? 'Save change' : 'Add Payment';
+        if (title) title.textContent = entry ? `Change payment ${idx + 1}` : '';
+        const head = document.getElementById('rpmFormHead');
+        if (head) head.hidden = !entry;
+        this.paintPaymentSave();
         const cancel = document.getElementById('rpmCancelEditBtn');
         if (cancel) cancel.hidden = !entry;
     }
@@ -368,6 +378,36 @@ export class PaymentsMixin {
         this.rpmQuick?.clear();
         const note = document.getElementById('rpmNoteInput');
         if (note) note.value = '';
+        this.showPaymentRemark(false);
+    }
+
+    /** The remark box comes when it is asked for, or when the payment has one. */
+    showPaymentRemark(open) {
+        const box = document.getElementById('rpmNoteInput');
+        const btn = document.getElementById('rpmNoteToggleBtn');
+        if (box) box.hidden = !open;
+        if (btn) btn.hidden = open;
+    }
+
+    /** "Today", or the day chosen, on the day's button. */
+    paintPaymentDay() {
+        const box = document.getElementById('rpmDateInput');
+        const text = document.getElementById('rpmDateText');
+        if (!box || !text) return;
+        const today = this.toLocalYMD(new Date());
+        if (!box.value) box.value = today;
+        text.textContent = box.value === today ? 'Today' : new Date(`${box.value}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...((new Date(`${today}T00:00`) - new Date(`${box.value}T00:00`)) / 864e5 < 300 ? {} : { year: '2-digit' }) });
+        document.getElementById('rpmDateChip')?.classList.toggle('is-on', box.value !== today);
+    }
+
+    /** What the button will do, said on the button: "Save ₹25,000, Cash". */
+    paintPaymentSave() {
+        const t = document.querySelector('#rpmSavePaymentBtn span');
+        if (!t) return;
+        const n = (id) => Math.max(0, Math.round(parseFloat(document.getElementById(id)?.value) || 0));
+        const amt = n('rpmAmountInput'); const disc = n('rpmDiscountInput');
+        const how = this.rpmToRig?.() ? 'to the rig' : this.rpmModes?.get() || 'Cash';
+        t.textContent = this.rpmEditingPayId ? 'Save change' : amt > 0 ? `Save ${this.formatINR(amt)}, ${how}` : disc > 0 ? `Save ${this.formatINR(disc)} discount` : 'Save payment';
     }
 
     /** Empty form for a new payment (after a save, or when editing is cancelled). */
@@ -394,6 +434,7 @@ export class PaymentsMixin {
         const today = this.toLocalYMD(new Date());
         box.max = day > today ? day : today;
         box.value = day || today;
+        this.paintPaymentDay();
     }
 
     /** Put one saved payment in the form so its amount, date, mode or discount can be fixed. */
@@ -425,6 +466,7 @@ export class PaymentsMixin {
         this.rpmModes?.set(p.mode);
         const noteInp = document.getElementById('rpmNoteInput');
         if (noteInp) noteInp.value = p.isAdvance ? '' : (p.note || '');
+        this.showPaymentRemark(Boolean(noteInp?.value));
 
         this.setRecordPaymentFormMode(p, idx);
         this.renderRecordPaymentModalContent(item);
@@ -553,6 +595,7 @@ export class PaymentsMixin {
         this.rpmAutoFull = false;
         const noteBox = document.getElementById('rpmNoteInput');
         if (noteBox) noteBox.value = ''; // the remark was for that payment only
+        this.showPaymentRemark(false);
         this.rpmQuick?.clear();
         this.updateRecordPaymentDiscountHint();
 
@@ -708,10 +751,11 @@ export class PaymentsMixin {
         if (amt > 0 && left > 0) {
             hint.hidden = false;
             hint.dataset.left = String(left);
-            hint.textContent = `${this.formatINR(left)} still left — give it as discount & close the bill`;
+            hint.textContent = 'Give it as discount';
         } else {
             hint.hidden = true;
         }
+        this.rpmQuick?.mark(amt);
         // Live check of what will be saved; the Add button only works when it adds up.
         const line = document.getElementById('rpmCheckLine');
         const saveBtn = document.getElementById('rpmSavePaymentBtn');
@@ -725,7 +769,9 @@ export class PaymentsMixin {
                 line.textContent = `✕ ${this.formatINR(amt)}${disc ? ` + ${this.formatINR(disc)} discount` : ''} is more than the balance ${this.formatINR(pending)}`;
             } else if (!empty) {
                 const parts = `${this.formatINR(amt)}${disc ? ` + ${this.formatINR(disc)} discount` : ''}`;
-                line.textContent = left === 0 ? `✓ ${parts} = ${this.formatINR(pending)} · closes the bill` : `✓ ${parts} · ${this.formatINR(left)} will still be due`;
+                const say = document.createElement('span'); say.textContent = left === 0 ? `${parts} closes the bill` : disc ? `Still to collect after ${parts}` : 'Still to collect after this';
+                const sum = document.createElement('strong'); sum.textContent = left === 0 ? '✓' : this.formatINR(left);
+                line.replaceChildren(say, sum);
             }
             // Owner and manager both typed the same money (29 Dec 2026): said here, never stopped.
             const day = document.getElementById('rpmDateInput')?.value || '';
@@ -733,7 +779,10 @@ export class PaymentsMixin {
             line.classList.toggle('is-twice', Boolean(same));
             if (same) line.textContent = `${this.formatINR(amt)} is there already for this day (${same.mode || 'Cash'}${same.by?.name ? `, ${same.by.name}` : ''}). Save only if they paid again.`;
         }
+        const after = document.getElementById('rpmAfter');
+        if (after) after.hidden = (line?.hidden ?? true) && hint.hidden;
         if (saveBtn) saveBtn.disabled = over || empty;
+        this.paintPaymentSave();
     }
 
     /** Write a changed payment into the bill (form Save, or the owner's yes to a question). */
@@ -765,7 +814,7 @@ export class PaymentsMixin {
         const item = (this.history || []).find(h => h.id === billId);
         if (!item) return;
         const entries = this.ensureBillPaymentsArray(item);
-        const idx = entries.findIndex(p => p.id === payId);
+        const idx = entries.findIndex(p => String(p.id) === String(payId)); // very old payments have a number
         if (idx === -1) return;
         if (entries[idx].agentCommission) { this.showToast("This is the agent's commission. Change it from the bill's Agent row."); return; }
         // Staff never remove a saved payment by themselves: they ask, and it goes when the owner says yes.

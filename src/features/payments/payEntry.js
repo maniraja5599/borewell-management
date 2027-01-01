@@ -1,11 +1,15 @@
 // One look for every place money is taken (owner, 8 Dec 2026): Record Payment and the agent
 // "You got / You gave" forms use these same pieces.
-//  - quick amount chips: Full Due · ₹25K · ₹50K · ₹1L in one even row
-//  - mode chips from the business's list, "+ Other" adds one, long-press a chip to rename / remove
+//  - quick amount chips: Full ₹48,500 and the two round amounts just below it
+//  - mode tiles with their picture, from the business's list, "+ Other" adds one, long-press a chip to rename / remove
 import { paymentModes, addMode, renameMode, removeMode, setModeCash, quickAmounts } from './paymentModes.js';
 import { STORAGE_KEYS } from '../../data/storage.js';
+import { svg3d } from '../../ui/icons3d.js';
 
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const MODE_PIC = { cash: 'coins', upi: 'qr-code', bank: 'landmark', cheque: 'file-check' };
+/** The picture of a mode; one the owner added has the coins or, to an account, the wallet. */
+export const modePic = (label, cash) => MODE_PIC[String(label).trim().toLowerCase()] || (cash ? 'hand-coins' : 'wallet');
 const rupees = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
 
 /** Quick amount chips. getRoom() = what can still be taken; onPick(amount, key). Returns { refresh }. */
@@ -17,7 +21,7 @@ export function mountQuickAmounts(box, { getRoom, onPick }) {
         box.replaceChildren(...list.map((q) => {
             const b = mk('button', `pay-q${q.key === 'full' ? ' is-full' : ''}`, q.label);
             b.type = 'button';
-            b.dataset.q = q.key;
+            b.dataset.q = q.key; b.dataset.n = q.amount;
             if (q.key === 'full') { b.id = box.dataset.fullId || ''; if (!b.id) b.removeAttribute('id'); b.title = `Fill ${rupees(q.amount)}`; }
             b.disabled = q.off;
             b.addEventListener('click', () => {
@@ -28,7 +32,7 @@ export function mountQuickAmounts(box, { getRoom, onPick }) {
         }));
     };
     refresh();
-    return { refresh, clear: () => box.querySelectorAll('.pay-q').forEach((x) => x.classList.remove('on')) };
+    return { refresh, mark: (n) => box.querySelectorAll('.pay-q').forEach((x) => x.classList.toggle('on', n > 0 && Number(x.dataset.n) === n)), clear: () => box.querySelectorAll('.pay-q').forEach((x) => x.classList.remove('on')) };
 }
 
 /**
@@ -92,10 +96,12 @@ export function mountModeChips(row, app, { initial = 'Cash', onPick } = {}) {
                 const r = removeMode(list(), editing);
                 if (r.error) { say(`⚠️ ${r.error}`); return; }
                 save(r.list);
-                if (picked === editing) picked = 'Cash';
+                const was = picked === editing;
+                if (was) picked = 'Cash';
                 say(`${editing} removed. Old payments keep it.`);
                 editing = null;
                 draw();
+                if (was) onPick?.(picked); // Save says the mode
             });
             kids.push(del);
         }
@@ -117,9 +123,11 @@ export function mountModeChips(row, app, { initial = 'Cash', onPick } = {}) {
             }
             next = setModeCash(next, label, cash).list;
             save(next);
-            if (picked === editing) picked = label;
+            const was = picked === editing;
+            if (was) picked = label;
             editing = null;
             draw();
+            if (was) onPick?.(picked);
         };
         ok.addEventListener('click', submit);
         name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
@@ -132,7 +140,9 @@ export function mountModeChips(row, app, { initial = 'Cash', onPick } = {}) {
         // A saved payment with a mode no longer in the list still shows it, picked, while editing it.
         const extra = picked && !modes.some((m) => m.label === picked) && !['Advance', 'Discount'].includes(picked) ? [{ label: picked, gone: true }] : [];
         row.replaceChildren(...[...modes, ...extra].map((m) => {
-            const b = mk('button', `rpm-mode-pill${m.label === picked ? ' active' : ''}`, m.label);
+            const b = mk('button', `rpm-mode-pill${m.label === picked ? ' active' : ''}`);
+            const pic = mk('span', 'pay-mode-pic'); pic.setAttribute('aria-hidden', 'true'); pic.innerHTML = svg3d(modePic(m.label, m.cash), 30);
+            b.append(pic, mk('span', 'pay-mode-t', m.label));
             b.type = 'button';
             b.dataset.mode = m.label;
             b.setAttribute('role', 'radio');
@@ -148,8 +158,8 @@ export function mountModeChips(row, app, { initial = 'Cash', onPick } = {}) {
             b.addEventListener('click', () => { if (longPressed) { longPressed = false; return; } select(m.label); });
             return b;
         }), (() => {
-            const add = mk('button', 'rpm-mode-pill pay-mode-add', '+ Other');
-            add.type = 'button';
+            const add = mk('button', 'rpm-mode-pill pay-mode-add', 'Other');
+            add.type = 'button'; add.title = 'Add another way to pay';
             add.addEventListener('click', () => { editing = editing === '+' ? null : '+'; drawPanel(); });
             return add;
         })());

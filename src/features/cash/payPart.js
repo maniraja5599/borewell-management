@@ -1,13 +1,15 @@
-// How a purchase is paid (owner, 22 Dec 2026, canvas L6): "Paid now" and "To pay later" side by side,
-// for pipes, bits, hammers and other items. Starts as paid in full. Type less = part payment, or tap
-// "To pay later" = pay it all later. Then how (Cash / UPI / Bank) and who gave the money.
+// How a purchase is paid (owner's pick A, 1 Jan 2027), for pipes, bits, hammers and other items: Paid in full /
+// Part paid / Pay later. Part paid = type what was paid now, the rest is owed to the shop. Then how (Cash / UPI / Bank)
+// and who gave the money. What is paid now always goes to Expenses.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, isOwnerOrLocal } from '../../cloud/access.js';
-import { el, input, seg } from '../../ui/sheet.js';
+import { el, input } from '../../ui/sheet.js';
+import { picks } from '../../ui/picks.js';
 import { PAID_BY, categories, inr, makeEntry } from './cashMath.js';
 import { splitPay } from '../dealers/dealerMath.js';
 import { whoGave } from './whoGave.js';
 
+const MODE_PIC = { cash: 'coins', upi: 'qr-code', bank: 'landmark' };
 export const canExpense = () => isOwnerOrLocal() || can('expenses');
 export const PIPE_CAT = { key: 'casing_pipes', label: 'Casing pipes' };
 // Bits and hammers each on their own (owner, 25 Dec 2026). TOOL_CAT = the name of older entries and of paying an
@@ -25,75 +27,59 @@ export const withBuyCats = (brand) => { const list = categories(brand); return [
 
 /**
  * payPart(app, { id, total(), dealer(), rig(), onChange }) →
- *   { el, refresh(), entries({ date, note, cat, buyId }) → { payLater, cash: [entry], text } | { error } }
- * Someone without Expenses only says Paid / Pay later: their money entries are not allowed.
+ *   { el, refresh(), text() → "cash", entries({ date, note, cat, buyId }) → { payLater, cash: [entry], text } | { error } }
+ * What is paid now always goes to Expenses. Someone without Expenses only says Paid / Pay later: no money entry is made.
  */
 export function payPart(app, { id, total, dealer, rig = () => null, onChange } = {}) {
     const money = canExpense();
-    let typed = false; // false = follows the total (paid in full)
-    let later = false; // everything later
-    let toExp = true;
+    let when = 'full'; // full | part | later
     let paidBy = 'cash';
-    const paid = input(`${id}Paid`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', 'aria-label': 'Paid now in rupees' });
-    const laterBtn = el('button', { type: 'button', class: 'lg-later', id: `${id}Later` });
-    const who = money ? whoGave({ rig, onChange: () => refresh() }) : null;
+    const nowTotal = () => Math.max(0, Math.round(Number(total()) || 0));
+    const paid = input(`${id}Paid`, { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'Paid now', 'aria-label': 'Paid now in rupees' });
+    const left = el('small', { class: 'by-left' });
+    const part = el('div', { class: 'by-part' }, [el('label', { class: 'by-lab', for: paid.id, text: 'Paid now' }), el('div', { class: 'by-rs' }, [el('span', { 'aria-hidden': 'true', text: '₹' }), paid]), left]);
+    const whenRow = picks('when', money ? [{ key: 'full', label: 'Paid in full' }, { key: 'part', label: 'Part paid' }, { key: 'later', label: 'Pay later' }] : [{ key: 'full', label: 'Paid' }, { key: 'later', label: 'Pay later' }], when, (k) => {
+        when = k;
+        tell();
+        if (k === 'part') paid.focus();
+    }, { cols: money ? 3 : 2, label: 'Paid?' });
+    const howRow = picks('how', PAID_BY.map((x) => ({ ...x, pic: MODE_PIC[x.key] })), paidBy, (k) => { paidBy = k; tell(); }, { label: 'How was it paid?' });
+    const who = money ? whoGave({ rig, onChange: () => tell() }) : null;
     // its own box: the cards draw themselves again when the names arrive, but only show when money is paid now
     const whoBox = el('div', {}, who ? [who.el] : []);
-    const how = el('div', {}, [el('span', { class: 'lg-lab', text: 'How was it paid?' }), seg(`${id}How`, PAID_BY, paidBy, (k) => { paidBy = k; })]);
-    const exp = el('button', { type: 'button', class: 'sh-toggle is-on', 'aria-pressed': 'true', onclick: () => { toExp = !toExp; refresh(); } }, [el('span', { class: 'sh-sw', 'aria-hidden': 'true' }), el('span', { text: 'Also add to Expenses' })]);
-    const only = money ? null : seg(`${id}When`, [{ key: 'now', label: 'Paid now' }, { key: 'later', label: 'Pay later' }], 'now', (k) => { later = k === 'later'; refresh(); });
-    const nowTotal = () => Math.max(0, Math.round(Number(total()) || 0));
-    const paidNow = () => (later ? 0 : !money || !typed ? nowTotal() : paid.value);
+    const paidNow = () => (when === 'later' ? 0 : when === 'part' ? Math.round(Number(paid.value) || 0) : nowTotal());
 
     function refresh() {
-        const t = nowTotal();
-        if (money) {
-            if (later) paid.value = '0'; else if (!typed) paid.value = t ? String(t) : '';
-            const left = Math.max(0, t - Math.round(Number(paidNow()) || 0));
-            laterBtn.classList.toggle('is-owe', left > 0);
-            laterBtn.replaceChildren(document.createTextNode(inr(left)), el('small', { text: left > 0 ? 'Tap: paid in full' : 'Tap: pay all later' }));
-            const some = Number(paidNow()) > 0;
-            how.hidden = !some;
-            who.refresh();
-            whoBox.hidden = !some || who.el.hidden;
-            // Paid in full: the switch stays, as before. A part payment always goes to Expenses (it is what we owe less).
-            exp.hidden = !(some && left === 0);
-            exp.classList.toggle('is-on', toExp);
-            exp.setAttribute('aria-pressed', String(toExp));
-        }
-        onChange?.();
+        const rest = nowTotal() - paidNow();
+        part.hidden = when !== 'part';
+        left.textContent = rest > 0 && paidNow() > 0 ? `${inr(rest)} to pay later` : '';
+        howRow.el.hidden = !money || when === 'later';
+        if (who) { who.refresh(); whoBox.hidden = when === 'later' || who.el.hidden; }
     }
+    const tell = () => { refresh(); onChange?.(); };
     paid.addEventListener('focus', () => paid.select?.());
-    paid.addEventListener('input', () => { typed = true; later = false; refresh(); });
-    laterBtn.addEventListener('click', () => {
-        const left = nowTotal() - Math.round(Number(paidNow()) || 0);
-        later = !(left > 0);
-        typed = false;
-        refresh();
-    });
-    const box = el('div', { class: 'lg-stack lg-paybox' }, money ? [
-        el('div', { class: 'lg-half' }, [
-            el('div', {}, [el('label', { class: 'lg-lab', for: paid.id, text: 'Paid now (₹)' }), paid]),
-            el('div', {}, [el('span', { class: 'lg-lab', text: 'To pay later' }), laterBtn])
-        ]), how, whoBox, exp
-    ] : [el('div', {}, [el('span', { class: 'lg-lab', text: 'Payment' }), only])]);
+    paid.addEventListener('input', tell);
+    const box = el('div', { class: 'by-pay' }, [el('span', { class: 'by-lab', text: 'Paid?' }), whenRow.el, ...(money ? [part, howRow.el, whoBox] : [])]);
+    const mode = () => PAID_BY.find((x) => x.key === paidBy)?.label.replace(/^(Cash|Bank)$/, (x) => x.toLowerCase());
+    const text = () => (!money ? (when === 'later' ? 'pay later' : 'paid') : when === 'later' ? 'pay later' : when === 'part' && nowTotal() > paidNow() ? `${inr(paidNow())} ${mode()}, rest later` : mode());
 
     function entries({ date, note, cat, buyId }) {
         const t = nowTotal();
+        if (when === 'part' && !(paidNow() > 0)) { paid.focus(); return { error: 'Type how much you paid now, or tap Paid in full.' }; }
         const s = splitPay({ total: t, paid: paidNow(), dealer: dealer() });
         if (s.error) return s;
-        const amount = s.payLater ? s.part : (toExp ? s.full : 0);
+        const amount = s.payLater ? s.part : s.full;
         const cash = [];
         if (money && amount > 0) {
             const r = makeEntry({ type: 'expense', category: cat.key, amount, paidBy, date, note, rigId: rig() || null }, { me: who.who(), cats: withBuyCats(app?.brand) });
             if (r.error) return r;
             cash.push({ ...r.entry, dealer: dealer() || '', buyId, ...(s.payLater ? { dealerPay: true } : {}) });
         }
-        const left = s.payLater ? t - s.part : 0;
-        return { payLater: s.payLater, cash, text: [cash.length ? `${inr(amount)} in Expenses` : '', left ? `${inr(left)} to pay ${dealer()}` : ''].filter(Boolean).join(' · ') };
+        const rest = s.payLater ? t - s.part : 0;
+        return { payLater: s.payLater, cash, text: [cash.length ? `${inr(amount)} in Expenses` : '', rest ? `${inr(rest)} to pay ${dealer()}` : ''].filter(Boolean).join(' · ') };
     }
     refresh();
-    return { el: box, refresh, entries, isLater: () => { const s = splitPay({ total: nowTotal(), paid: paidNow(), dealer: 'x' }); return s.payLater === true; } };
+    return { el: box, refresh, entries, text, typed: () => ({ when, paidBy, paid: paid.value }), set: (v) => { if (!v) return; when = !money && v.when === 'part' ? 'full' : v.when || when; paidBy = v.paidBy || paidBy; paid.value = v.paid || ''; whenRow.set(null, when); howRow.set(null, paidBy); refresh(); } };
 }
 
 /**

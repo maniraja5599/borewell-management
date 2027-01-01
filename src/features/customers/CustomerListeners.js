@@ -118,7 +118,7 @@ export class CustomerListeners {
             }
             this.updateRecordPaymentDiscountHint();
         };
-        // Full Due · ₹25K · ₹50K · ₹1L and the payment modes: the same pieces as every place money is taken.
+        // The quick amounts and the payment modes: the same pieces as every place money is taken.
         const quickBox = document.getElementById('rpmQuickAmounts');
         const roomNow = () => {
             const billId = document.getElementById('rpmBillIdInput')?.value || this.activeRecordPayBillId;
@@ -136,7 +136,17 @@ export class CustomerListeners {
             }
         });
         const modeRow = document.getElementById('rpmModePills');
-        if (modeRow) this.rpmModes = mountModeChips(modeRow, this);
+        if (modeRow) this.rpmModes = mountModeChips(modeRow, this, { onPick: () => this.paintPaymentSave() });
+        document.getElementById('rpmHistoryToggle')?.addEventListener('click', () => {
+            this.rpmHistOpen = document.getElementById('rpmHistoryList')?.hidden !== false;
+            this.showPaymentHistory(this.rpmHistOpen);
+            if (this.rpmHistOpen) document.getElementById('rpmHistorySection')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        });
+        document.getElementById('rpmNoteToggleBtn')?.addEventListener('click', () => {
+            this.showPaymentRemark(true);
+            document.getElementById('rpmNoteInput')?.focus();
+        });
+        document.getElementById('rpmDateInput')?.addEventListener('click', (e) => { try { e.currentTarget.showPicker(); } catch { /* the phone opens it by itself */ } });
         // Discount while recording a payment
         document.getElementById('rpmDiscountToggleBtn')?.addEventListener('click', (e) => {
             e.currentTarget.hidden = true;
@@ -160,7 +170,7 @@ export class CustomerListeners {
             this.updateRecordPaymentDiscountHint();
         });
         // Another day chosen: "is there already for this day" is looked at again.
-        document.getElementById('rpmDateInput')?.addEventListener('change', () => this.updateRecordPaymentDiscountHint());
+        document.getElementById('rpmDateInput')?.addEventListener('change', () => { this.paintPaymentDay(); this.updateRecordPaymentDiscountHint(); });
         document.getElementById('rpmDiscountInput')?.addEventListener('input', () => {
             // After "Full due", amount + discount keep matching the balance.
             if (this.rpmAutoFull) {
@@ -199,6 +209,7 @@ export class CustomerListeners {
         document.getElementById('rpmSavedDoneBtn')?.addEventListener('click', () => this.closeRecordPaymentModal());
         document.getElementById('rpmSavedAgainBtn')?.addEventListener('click', () => {
             this.hideRecordPaymentSaved();
+            this.setPaymentDay(); // the next one is for today again
             setTimeout(() => document.getElementById('rpmAmountInput')?.focus(), 60);
         });
         document.getElementById('rpmSavedShareBtn')?.addEventListener('click', () => {

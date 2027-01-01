@@ -62,13 +62,12 @@ export function removeMode(list, label) {
     return { list: list.filter((m) => !same(m.label, label)) };
 }
 
-/** Quick amount chips: Full Due, then ₹25K, ₹50K, ₹1L. A chip bigger than what is left is off. */
+/** Quick amount chips: all that is left, then the two round amounts just below it. */
+const ROUND = [['1l', 100000], ['50k', 50000], ['25k', 25000], ['10k', 10000], ['5k', 5000], ['2k', 2000], ['1k', 1000], ['500', 500]];
 export function quickAmounts(room) {
     const r = Math.max(0, Math.round(Number(room) || 0));
     return [
-        { key: 'full', label: 'Full Due', amount: r, off: r <= 0 },
-        { key: '25k', label: '₹25K', amount: 25000, off: 25000 > r },
-        { key: '50k', label: '₹50K', amount: 50000, off: 50000 > r },
-        { key: '1l', label: '₹1L', amount: 100000, off: 100000 > r }
+        { key: 'full', label: `Full ₹${r.toLocaleString('en-IN')}`, amount: r, off: r <= 0 },
+        ...ROUND.filter(([, n]) => n < r).slice(0, 2).map(([key, n]) => ({ key, label: `₹${n.toLocaleString('en-IN')}`, amount: n, off: false }))
     ];
 }

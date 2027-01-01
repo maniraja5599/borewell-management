@@ -95,13 +95,6 @@ button.lg-row .lg-what strong { text-decoration: underline dotted #94a3b8; text-
 .lg-end small { display: block; font: 500 13px/1.35 Inter, sans-serif; color: #5b6b62; }
 .lg-from { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px 8px 8px; border: 1px solid #cfd8d3; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: #0f1a14; cursor: pointer; }
 .lg-from > svg { flex: none; width: 20px; height: 20px; color: #5b6b62; }
-.lg-later { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid #cfd8d3; border-radius: 12px; background: #fff; text-align: left; font: 700 15px/1.2 Inter, sans-serif; color: #5b6b62; font-variant-numeric: tabular-nums; cursor: pointer; }
-.lg-later.is-owe { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
-.lg-paybox .lg-half { align-items: stretch; }
-.lg-paybox .lg-half > div { display: flex; flex-direction: column; }
-.lg-paybox .lg-half .lg-later { flex: 1 1 auto; }
-.lg-paybox [hidden] { display: none !important; }
-.lg-later small { display: block; margin-top: 1px; font: 500 12px/1.2 Inter, sans-serif; color: #5b6b62; }
 .lg-find { position: relative; }
 .lg-find svg { position: absolute; left: 13px; top: 50%; width: 19px; height: 19px; margin-top: -9.5px; color: #5b6b62; pointer-events: none; }
 .lg-find .tt-input { width: 100%; padding-left: 40px; }

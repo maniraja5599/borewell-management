@@ -137,7 +137,7 @@ await step('D2 hide and show again; a dealer with money to pay cannot be hidden'
 });
 await step('D3 buying pipes: pipe shops first, under heads', async () => {
     await closeAll(); await app(() => window.boreBillApp.openPurchase({ tab: 'pipes' })); await wait(500);
-    await inTop('.lg-from', /./); await wait(400); await shot('d4-picker');
+    await inTop('.pk-b.is-more', /All shops/); await wait(400); await shot('d4-picker');
     const g = await app(() => [...document.querySelectorAll('.tt-picks > *')].map((x) => x.innerText.split('\n')[0]));
     check('D3a Last used, then Others', g[0] === 'Last used' && g.includes('Others') && g.indexOf('Kaveri PVC') < g.indexOf('Others') && g.indexOf('KP Bunk') > g.indexOf('Others'), g);
 });

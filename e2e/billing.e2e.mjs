@@ -369,7 +369,7 @@ await step('12c other items + payment discount', async () => {
     await app((bid) => window.boreBillApp.openRecordPaymentModal(bid), id); await wait(400);
     await p.type('#rpmAmountInput', '30000'); await wait(250);
     const hint = await app(() => { const b = document.getElementById('rpmSettleBtn'); return { shown: !b.hidden, text: b.textContent }; });
-    check('12c typing ₹30,000 offers "₹3,000 still left — give it as discount"', hint.shown && /3,000 still left/.test(hint.text), hint);
+    check('12c typing ₹30,000 says ₹3,000 is left and offers it as discount', hint.shown && /Give it as discount/.test(hint.text) && /₹3,000/.test(await app(() => document.getElementById('rpmCheckLine').textContent)), hint);
     await clickId('rpmSettleBtn'); await wait(200);
     const discVal = await app(() => document.getElementById('rpmDiscountInput').value);
     await clickId('rpmSavePaymentBtn'); await wait(600);
@@ -425,7 +425,7 @@ await step('12d record payment checks', async () => {
     const payBefore = await app((id) => { const b = window.boreBillApp.history.find((x) => x.id === id); const p = b.payments[b.payments.length - 1]; return { id: p.id, amt: p.amount, by: p.by?.id || null, n: b.payments.length }; }, ids.paid);
     await app(() => { const btns = document.querySelectorAll('#rpmHistoryList .rpm-hi-edit-btn'); btns[btns.length - 1]?.click(); }); await wait(300);
     const ed = await app(() => ({ form: !document.getElementById('rpmAddPaymentFormCard').hidden, amt: document.getElementById('rpmAmountInput').value, title: document.getElementById('rpmFormTitle').textContent, btn: document.querySelector('#rpmSavePaymentBtn span').textContent }));
-    check('12d ✏️ on a paid bill opens that payment in the form ("Save change")', ed.form && Number(ed.amt) === payBefore.amt && /Edit payment/.test(ed.title) && ed.btn === 'Save change', ed);
+    check('12d ✏️ on a paid bill opens that payment in the form ("Save change")', ed.form && Number(ed.amt) === payBefore.amt && /Change payment/.test(ed.title) && ed.btn === 'Save change', ed);
     await p.screenshot({ path: `${OUT}/b3_edit_payment.png` });
     await app(() => { const i = document.getElementById('rpmAmountInput'); i.value = ''; }); await p.type('#rpmAmountInput', String(payBefore.amt + 1)); await wait(200);
     const tooBig = await app(() => document.getElementById('rpmSavePaymentBtn').disabled);
@@ -489,9 +489,9 @@ await step('15 quick amounts, own mode, remark', async () => {
     if (!id) { check('15 a bill with ₹30,000+ due to test on', false, 'none'); return; }
     await app((id) => window.boreBillApp.openRecordPaymentModal(id), id); await wait(400);
     const chips = await app(() => [...document.querySelectorAll('#rpmQuickAmounts .pay-q')].map((b) => b.textContent + (b.disabled ? '(off)' : '')));
-    await app(() => [...document.querySelectorAll('#rpmQuickAmounts .pay-q')].find((b) => b.textContent === '₹25K').click());
+    await app(() => [...document.querySelectorAll('#rpmQuickAmounts .pay-q')].find((b) => b.textContent === '₹25,000').click());
     const amt = await app(() => document.getElementById('rpmAmountInput').value);
-    check('15 chips Full Due · ₹25K · ₹50K · ₹1L; ₹25K fills 25000', chips.slice(0, 2).join() === 'Full Due,₹25K' && chips.length === 4 && amt === '25000', { chips, amt });
+    check('15 chips: all of it and two round amounts; ₹25,000 fills 25000', /^Full ₹/.test(chips[0]) && chips.length === 3 && chips.includes('₹25,000') && amt === '25000', { chips, amt });
     await app(() => document.querySelector('#rpmModePills .pay-mode-add').click()); await wait(150);
     await app(() => {
         const box = document.querySelector('.pay-mode-edit .pay-mode-name');
@@ -503,14 +503,14 @@ await step('15 quick amounts, own mode, remark', async () => {
     const picked = await app(() => document.querySelector('#rpmModePills .rpm-mode-pill.active')?.dataset.mode);
     await app(() => { const n = document.getElementById('rpmNoteInput'); n.value = 'Given to Murugan at site'; });
     await clickId('rpmSavePaymentBtn'); await wait(600);
-    const saved = await app((id) => { const a = window.boreBillApp; const b = a.history.find((x) => x.id === id); const p = b.payments[b.payments.length - 1]; return { p, list: document.getElementById('rpmHistoryList').innerText, modes: a.brand.paymentModes }; }, id);
+    const saved = await app((id) => { const a = window.boreBillApp; const b = a.history.find((x) => x.id === id); const p = b.payments[b.payments.length - 1]; return { p, list: document.getElementById('rpmHistoryList').textContent, modes: a.brand.paymentModes }; }, id);
     check('15a "+ Other" adds Driver cash (cash in hand), picked, saved with the remark', picked === 'Driver cash' && saved.p.mode === 'Driver cash' && saved.p.inHand === true && saved.p.note === 'Given to Murugan at site' && saved.p.amount === 25000, saved.p);
     check('15b the remark shows under the payment', /Given to Murugan at site/.test(saved.list), saved.list.slice(0, 300));
     const after = await app(() => document.getElementById('rpmNoteInput').value);
     check('15c remark box is empty for the next payment', after === '', after);
     await clickId('rpmDiscountToggleBtn'); await wait(150);
     const disc = await app((id) => ({ v: document.getElementById('rpmDiscountInput').value, due: window.boreBillApp.getBillPendingAmount(window.boreBillApp.history.find((x) => x.id === id)) }), id);
-    check('15d "+ Give discount" after a payment opens with the balance left', Number(disc.v) === disc.due && disc.due > 0, disc);
+    check('15d "Discount" after a payment opens with the balance left', Number(disc.v) === disc.due && disc.due > 0, disc);
     await p.screenshot({ path: `${OUT}/b15_record_payment.png` });
     await clickId('closeRecordPaymentModalBtn'); await wait(300);
 });

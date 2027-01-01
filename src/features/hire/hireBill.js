@@ -189,7 +189,7 @@ function initWhoGot(app) {
         modes.hidden = to === 'rig';
         box.replaceChildren(...(h?.id ? [
             el('span', { class: 'lg-lab', text: 'Who got the money?' }),
-            seg('rpmGot', [{ key: 'me', label: 'Me' }, { key: 'rig', label: 'The rig' }], to, (k) => { to = k; paint(); }),
+            seg('rpmGot', [{ key: 'me', label: 'Me' }, { key: 'rig', label: 'The rig' }], to, (k) => { to = k; paint(); app.paintPaymentSave?.(); }),
             to === 'rig' ? el('div', { class: 'hr-gotrig' }, [rigPic(), el('span', {}, [el('strong', { text: h.name }), el('small', { text: 'The party has less to pay, and you have less to pay the rig. It does not come into your cash.' })])]) : null
         ].filter(Boolean) : []));
     };

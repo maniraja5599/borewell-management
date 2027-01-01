@@ -22,6 +22,8 @@
 .ask-scene { position: absolute; z-index: 4; left: 0; right: 0; top: -58px; height: 118px; pointer-events: none; }
 .ask-bird { position: relative; display: block; flex: none; margin-bottom: 6px; line-height: 0; }
 .ask-scene .ask-bird { position: absolute; left: 4px; bottom: 0; margin: 0; transform-origin: 50% 100%; filter: drop-shadow(0 6px 7px rgba(15, 35, 27, .24)); transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); }
+.ask-scene .ask-bird.is-pace { pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } /* up on the edge a tap is for the bird; in its own place the button below it opens its page */
+.ask-scene .ask-bird.is-behind { clip-path: inset(-60% -80% 9px -80%); filter: none; } /* what is below the edge of the card is behind it */
 .ask-scene .ask-bird.is-pace { transform: translate(48px, -50px); } /* it walks up and down on the edge itself, never over the name */
 @media (min-width: 560px) { .tt-sheet.ask-sheet { margin-top: 96px; } } /* a computer: room above for what stands beside Chittu */
 @media (max-height: 520px) { /* a phone on its side: the room is for the answer */
@@ -125,7 +127,7 @@ html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no 
 .ask-switch[aria-checked="true"] i { background: #15803d; } .ask-switch[aria-checked="true"] i::after { transform: translateX(22px); }
 
 /* Chittu on the Home page (homeChittu.js): only the bird and its bubble can be touched */
-#headerDashboardBtn .ask-face { transition: opacity .25s; } #headerDashboardBtn.is-out .ask-face { opacity: 0; }
+#headerDashboardBtn .ask-face { transition: opacity .25s; } #headerDashboardBtn .ask-face.is-play { transform: scale(1.32); transform-origin: 50% 100%; } /* its tricks need room for the wings (topTricks.js) */ #headerDashboardBtn.is-out .ask-face { opacity: 0; }
 .cv { position: fixed; z-index: 900; right: 10px; height: 104px; display: flex; align-items: flex-end; gap: 2px; pointer-events: none; transition: opacity .24s; }
 .cv.is-gone { opacity: 0; }
 .cv-bird { flex: none; width: 104px; height: 104px; will-change: transform; filter: drop-shadow(0 6px 8px rgba(15, 35, 27, .22)); }

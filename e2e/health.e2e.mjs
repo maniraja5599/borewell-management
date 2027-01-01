@@ -37,6 +37,17 @@ check('closed by itself, with the page where it was', l.includes('brand: App clo
 check('a stuck screen', l.some((x) => /Screen was stuck for 3 to 8 seconds/.test(x)), l);
 check('a popup with the page bright below it', l.some((x) => /Popup: the page shows bright/.test(x)), l);
 check('each one once', new Set(l).size === l.length, l);
+// An error the app caught and only wrote to the browser's list; one told twice counts once; each with its time and the last button (1 Jan 2027).
+{
+    const had = await app(() => localStorage.getItem('drillrig_errors_wait'));
+    await app(() => { localStorage.removeItem('drillrig_errors_wait'); console.warn('[pnl]', new TypeError('x is not a function')); console.warn('only words'); const e = new Error('told in better words'); console.warn('Save failed:', e); setTimeout(() => dispatchEvent(new ErrorEvent('error', { error: e, message: e.message, filename: `${location.origin}/a.js` })), 0); });
+    await wait(300);
+    const w = await app(() => JSON.parse(localStorage.getItem('drillrig_errors_wait') || '[]'));
+    check('a caught error is on the list with the name of its part', w.some((x) => x.message === 'caught pnl: TypeError: x is not a function' && x.times === 1), w);
+    check('one error through two hands is one line', w.length === 2 && w.filter((x) => /better words/.test(x.message)).length === 1, w);
+    check('the time and the page of each', w.every((x) => Math.abs(Date.now() - x.seen[0].t) < 5000 && x.seen[0].p), w);
+    await app((x) => localStorage.setItem('drillrig_errors_wait', x || '[]'), had);
+}
 // The last steps and the phone go with every error; a button that does nothing is found by itself (31 Dec 2026).
 const full = () => app(() => JSON.parse(localStorage.getItem('drillrig_errors_wait') || '[]'));
 {
@@ -50,4 +61,6 @@ const full = () => app(() => JSON.parse(localStorage.getItem('drillrig_errors_wa
     check('a button tapped three times that does nothing; not one that adds something or types', dead.length === 1 && dead[0].message === 'Button did nothing: deadBtn', dead);
     check('its last steps: page and button names, no words of the button', dead[0]?.steps?.at(-1)?.b === 'deadBtn' && dead[0].steps.at(-1).n === 3 && dead[0].steps.length <= 5 && !/Raju|9842/.test(JSON.stringify(dead)), dead[0]?.steps);
 }
+// The picture and PDF makers come after the app, and again when they did not come.
+check('the PDF maker is there after the opening, not named in the page itself', await app(async () => { const html = await (await fetch('./')).text(); return !/<script[^>]+(jspdf|html2canvas)/.test(html) && document.querySelectorAll('script[src*="jspdf"], script[src*="html2canvas"]').length === 2; }));
 await finish();

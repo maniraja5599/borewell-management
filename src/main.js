@@ -29,9 +29,11 @@ import './styles/sheets-phone.css'; // every popup = bottom sheet on phones, max
 import './styles/small-screens.css'; // narrow phones + large font/zoom (loaded last)
 import './styles/newbill-customer.css'; // New Bill step 1: booking first, compact customers, search mode, Add Customer suggestions (7 Dec 2026)
 import './styles/ui-dec7.css'; // messages at the bottom, 🗑 icons, Make Final Bill, form head actions (7 Dec 2026)
+import './styles/buy.css';
 import './styles/pay-entry.css'; // Record Payment + agent money: quick amounts, payment modes, remark (8 Dec 2026)
 import './styles/units.css'; // rig units: vehicles & machines, set-up questions, Bills card (11 Dec 2026)
 import './styles/work-steps.css';
+import './styles/work-easy.css'; // Work log and the easier Work details (1 Jan 2027)
 import './styles/work-report.css';
 import './styles/gst-bills.css'; // Bills › GST tab + GST filing download (21 Dec 2026) // Work details page, Compressor page, the question before a new bill
 import './styles/newbill-customer-v2.css'; // New Bill customer: list, search, picked card A, Save at the bottom (20 Dec 2026)
@@ -140,6 +142,7 @@ import { initBeforeSave } from './features/bill/beforeSave.js';
 import { initGstGate } from './features/bill/gstGate.js';
 import { noteError, watchErrors } from './cloud/errorLog.js';
 import { initAppHealth, openedIn } from './cloud/appHealth.js';
+import { loadPaperTools } from './ui/paperTools.js';
 import { initGstBills } from './features/gst/gstBillsUI.js';
 import { initReports } from './features/reports/reportsUI.js';
 import { initBackGuard } from './ui/backGuard.js';
@@ -359,6 +362,7 @@ async function boot() {
         console.error('DrillRig App Boot Error:', err);
         noteError(err, 'boot');
     } finally {
+        loadPaperTools(); // picture and PDF maker: after the app, not before it
         openedIn(); // slower than 5 seconds: a line in "App errors"
         const splash = document.getElementById('appSplashScreen');
         if (splash) {

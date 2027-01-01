@@ -134,6 +134,13 @@
 /* after a bill is saved, and in the popup of a saved bill */
 .pl-after { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 56px; margin-top: 10px; padding: 9px 12px; border: 1.5px solid #bcdcca; border-radius: 14px; background: #f2faf5; color: #10231a; text-align: left; cursor: pointer; }
 .pl-after[hidden] { display: none; }
+.pl-doubt { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #fef9e7; color: #5b4708; font: 600 14px/1.45 Inter, sans-serif; }
+.pl-big { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 0; padding: 14px 12px 12px; border: 1px solid #dbe6df; border-radius: 18px; background: #fff; color: #10231a; text-align: center; cursor: pointer; }
+.pl-big span { font: 600 14.5px/1.4 Inter, sans-serif; color: #50645a; }
+.pl-big b { font: 800 34px/1.2 Inter, sans-serif; color: #14532d; font-variant-numeric: tabular-nums; }
+.pl-big.is-loss b { color: #b42318; }
+.pl-big small { font: 500 13px/1.45 Inter, sans-serif; color: #50645a; }
+.pl-big:focus-visible { outline: 3px solid #bbe5c9; }
 .pl-after.is-loss { border-color: #f3c3a6; background: #fff6f0; }
 .pl-after .pl-go { flex: none; font: 800 18px/1 Inter, sans-serif; color: #4b5f55; }
 .sbv-status + .pl-after, .sbv-work + .pl-after { margin: 10px 0 0; }

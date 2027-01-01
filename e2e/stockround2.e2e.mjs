@@ -25,29 +25,23 @@ await step('X1 never counted: the first purchase asks how many pipes are on the 
     await app(() => window.boreBillApp.openStock()); await wait(400);
     const c = await cardText(/Casing pipes 7/);
     check('X1a card: "Tap to count the pipes on the rig", value —', /Tap to count the pipes on the rig/.test(c) && /—/.test(c), c);
-    await clickIn(/^Add purchase$/); await wait(400);
+    await clickIn(/^Add purchase$/); await wait(400); await app(() => document.querySelector('[data-buy="pipes"]').click()); await wait(300);
     const t = await top();
-    check('X1b "First, how many pipes are on the rig now?" with both sizes and the 0 button', /First, how many pipes are on the rig now\?/.test(t) && /7" PIPES ON THE RIG NOW/.test(t) && /10" PIPES ON THE RIG NOW/.test(t) && /No pipes on the rig now \(start at 0\)/.test(t), t.slice(0, 400));
-    await clickIn(/^Save and add the purchase/); await wait(200);
-    const err = await top();
-    check('X1c nothing counted → asks to count (or tap No pipes)', /Count the pipes with \+/.test(err), err.slice(0, 200));
-    for (let i = 0; i < 40; i++) await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One more 7\\" pipe"]')?.click());
+    check('X1b "Were pipes on the rig already?" with both sizes, asked once', /Were pipes on the rig already\?/.test(t) && /7" pipes/.test(t) && /10" pipes/.test(t) && /None there: leave it at 0/.test(t), t.slice(0, 400));
+    for (let i = 0; i < 40; i++) await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One 7\\" pipe more"]')?.click());
     const probs = await popupProblems('Add purchase');
     check('X1d nothing overlapping in the opening question', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/opening.png` });
-    await clickIn(/^Save and add the purchase/); await wait(400);
-    const t2 = await top();
-    check('X1e saved: purchase form opens (40 pipes = 800 ft now)', /Opening stock saved\. Now add the purchase\./.test(t2) && /800 ft now/.test(t2) && /How many pipes/.test(t2), t2.slice(0, 400));
 });
 
 await step('X2 cost per pipe is needed; then 40 + 5 = 45 pipes, the big number', async () => {
     await setVal('#shCount', '5');
     await setVal('#shCost', '');
-    await clickIn(/^Save purchase$/); await wait(200);
+    await clickIn(/^Save$/); await wait(200);
     const err = await top();
-    check('X2a no cost → "Enter the cost per pipe."', /Enter the cost per pipe\./.test(err), err.slice(0, 200));
+    check('X2a no price → "Enter the price of one pipe."', /Enter the price of one pipe\./.test(err), err.slice(0, 200));
     await setVal('#shCost', '1850');
-    await clickIn(/^Save purchase$/); await wait(500);
+    await clickIn(/^Save$/); await wait(500);
     const c = await cardText(/Casing pipes 7/);
     check('X2b card: "45 pipes" big, "900 ft" small', /45 pipes/.test(c) && /900 ft/.test(c), c);
     await p.screenshot({ path: `${OUT}/stock.png` });
@@ -57,20 +51,20 @@ await step('X3 Casing pipes page: a purchase without a cost is refused too', asy
     await card(/Casing pipes 7/); await wait(400);
     await app(() => [...document.querySelectorAll('.ps-acts button')].find((x) => x.querySelector('.ps-act-t')?.textContent.trim() === 'Purchase')?.click()); await wait(300);
     await setVal('#shCount', '2'); await setVal('#shCost', '');
-    await clickIn(/^Save purchase$/); await wait(300);
+    await clickIn(/^Save$/); await wait(300);
     const msg = await top();
-    check('X3 "Enter the cost per pipe."', /Enter the cost per pipe/.test(msg), msg.slice(0, 300));
+    check('X3 "Enter the price of one pipe."', /Enter the price of one pipe/.test(msg), msg.slice(0, 300));
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o, i) => { if (i) o.remove(); })); await wait(300);
 });
 
 await step('X4 Other items: pick from Rates › Other items (work is not offered), first count, bills take out', async () => {
     await card(/^\s*Other items/); await wait(400);
     await clickIn(/^Add stock$/); await wait(300);
-    const chips = await app(() => [...document.querySelectorAll('.oi-add .sh-chip')].map((c) => c.textContent.trim()));
+    const chips = await app(() => [...document.querySelectorAll('.oi-add .pk-b')].map((c) => c.textContent.trim()));
     check('X4a End cap offered, Welding (work) not', chips.includes('End cap') && !chips.includes('Welding'), chips);
-    await app(() => [...document.querySelectorAll('.oi-add .sh-chip')].find((c) => c.textContent.trim() === 'End cap').click()); await wait(200);
+    await app(() => [...document.querySelectorAll('.oi-add .pk-b')].find((c) => c.textContent.trim() === 'End cap').click()); await wait(200);
     const t = await top();
-    check('X4b first time: "HOW MANY END CAPS ARE ON THE RIG NOW?"', /HOW MANY END CAPS ARE ON THE RIG NOW\?/.test(t), t.slice(0, 400));
+    check('X4b first time: "How many End caps are on the rig now?"', /How many End caps are on the rig now\?/.test(t), t.slice(0, 400));
     await setVal('#oiQty', '10');
     await app(() => document.querySelector('.oi-save').click()); await wait(400);
     await app((TODAY) => {
@@ -134,7 +128,7 @@ await step('X7 Diesel card opens the Diesel page: this month and the fills', asy
     await p.screenshot({ path: `${OUT}/diesel.png` });
     await clickIn(/^Add diesel$/); await wait(400);
     const t2 = await top();
-    check('X7c Add diesel opens the diesel form', /^Add purchase/.test(t2) && /LITRES/i.test(t2), t2.slice(0, 200));
+    check('X7c Add diesel opens the diesel form', /^Buy diesel/.test(t2) && /LITRES/i.test(t2), t2.slice(0, 200));
     await closeAll();
 });
 

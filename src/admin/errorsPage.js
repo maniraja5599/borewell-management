@@ -2,16 +2,26 @@
 // people, which page and version, in plain words (30 Dec 2026). Since 31 Dec 2026 (0095) the most important one is on top, with 14
 // days as bars, what they did just before, what the phones share, and every part of the app; the page works that out itself (errorLearn.js). "Mark fixed" moves it to Closed for 30 days, with Undo (0076); if it comes again it is listed again.
 import { APP_VERSION } from '../config/version.js';
-import { LEVEL, buttonWords, byImportance, causesOf, healthOf, kindOf, osName, pageName, partsOf, repeatWords, stepWords, trendOf, whyWords } from './errorLearn.js';
+import { LEVEL, buttonWords, byImportance, causesOf, doingWords, healthOf, kindOf, momentsOf, osName, pageName, partsOf, repeatWords, stepWords, trendOf, whyWords } from './errorLearn.js';
 export { pageName };
 const osText = (l) => (l || []).map(osName).join(', ');
 /** Seen in the last 3 days = still happening (pure). */
 export const isNew = (x, now = Date.now()) => now - Date.parse(x.last_at) < 3 * 864e5;
 const s = (n, one, many = `${one}s`) => `${n} ${Number(n) === 1 ? one : many}`;
 const last = (x) => (x.who || []).find((w) => w.steps?.length)?.steps || [];
+/** "Today, 10:08:15 pm": the exact time in India (pure). */
+export function exactTime(at, now = Date.now(), short = false) {
+    const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }); const t = Date.parse(at);
+    if (!(t > 0)) return 'Not known';
+    const time = new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', ...(short ? {} : { second: '2-digit' }), hour12: true, timeZone: 'Asia/Kolkata' });
+    return `${day(t) === day(now) ? 'Today' : day(t) === day(now - 864e5) ? 'Yesterday' : day(t)}, ${time}`;
+}
+/** Room on our server in words; the free plan ends at 500 MB (pure). */
+export const roomWords = (r) => { const m = (b) => (b / 1048576 < 1 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${Math.round(b / 1048576)} MB`); return r?.all > 0 ? `This list takes ${m(Number(r.errors) || 0)} on our server. All together: ${m(Number(r.all))} of 500 MB.` : ''; };
 /** All the words for whoever fixes it (pure). */
 export const errorText = (x, h = null) => [`DrillRig error: ${x.message}`, `Page: ${pageName(x.page)}`, `Place: ${x.place || 'not known'}`, `Version: ${x.version || 'not known'}${x.first_version && x.first_version !== x.version ? `, first in ${x.first_version}` : ''}`, `Phones: ${osText(x.os) || 'not known'}`,
     `${s(x.people, 'person', 'people')}, ${s(x.times, 'time')}. First ${String(x.first_at).slice(0, 10)}, last ${String(x.last_at).slice(0, 10)}.`,
+    ...momentsOf(x).slice(0, 10).map((q) => `At ${q.at}: ${doingWords(q)} (${osName(q.os)} v${q.v || '?'})`),
     ...(x.days ? [`Last 14 days: ${x.days.join(' ')} (${trendOf(x)[1]})`] : []), ...causesOf(x, h).map((t) => `Likely: ${t}`),
     ...(x.who || []).filter((w) => w.steps?.length || w.env).slice(0, 5).map((w, i) => `Phone ${i + 1}: ${osName(w.os)} v${w.version} ${JSON.stringify(w.env || {})}${w.steps?.length ? ` | before: ${w.steps.map((q) => `${q.p || '?'}/${q.b || '-'} ${q.s ?? '?'}s`).join(' > ')}` : ''}`)].join('\n');
 
@@ -79,20 +89,27 @@ export function createErrorsUi({ h, body, cachedRpc, write, toast, rowsOf, rowIt
         const axis = () => h('div', { class: 'er-ax' }, [h('span', { text: ago(13) }), h('span', { text: 'Today' })]);
         const secs = (n) => (n < 2 ? 'just before' : n < 90 ? `${n} seconds before` : n < 5400 ? `${Math.round(n / 60)} minutes before` : 'long before');
         const sec = (title, kids) => h('section', { class: 'sh-sec er-sec' }, [h('h4', { text: title }), ...kids]);
+        /** When exactly and what they were doing: 5, the rest on a tap. */
+        const moments = (x) => {
+            const l = momentsOf(x); if (!l.length) return null;
+            const li = (q) => h('li', {}, [h('strong', { text: exactTime(q.at) }), h('span', { text: doingWords(q) }), h('small', { text: [osName(q.os), q.v ? `v${q.v}` : '', q.name].filter(Boolean).join(' · ') })]);
+            const ol = h('ol', { class: 'er-when' }, l.slice(0, 5).map(li));
+            return sec('When, and what they were doing', [ol, l.length > 5 ? h('button', { type: 'button', class: 'btn wide-btn', text: `Show all ${num(l.length)}`, onclick: (e) => { e.currentTarget.remove(); ol.append(...l.slice(5).map(li)); } }) : null].filter(Boolean));
+        };
         const open = (x) => {
             const k = kindOf(x.message); const steps = last(x);
             const copy = h('button', { type: 'button', class: 'btn', text: 'Copy for fixing', onclick: async () => { try { await navigator.clipboard.writeText(errorText(x, health)); toast('Copied.'); } catch { toast('This browser did not allow copying.'); } } });
             const sheet = openSheet({ mono: 'wrench', title: k.words, sub: whereText(x) });
             sheet.append(...[h('div', { class: 'er-pills' }, [pill(LEVEL[k.level]), word(x)]), x.days ? h('p', { class: 'er-why', text: whyWords(x, health) }) : null, h('p', { class: 'er-msg', text: x.message }),
-                steps.length ? sec('What they did just before', [h('ol', { class: 'er-steps' }, [...steps.map((q) => h('li', {}, [h('span', { text: stepWords(q) }), h('small', { text: secs(q.s ?? 0) })])), h('li', { class: 'is-last' }, [h('span', { text: k.words })])]), h('p', { class: 'note', text: 'Only page and button names. Nothing they typed, no customer, no amount.' })]) : null,
+                moments(x), steps.length ? sec('What they did just before', [h('ol', { class: 'er-steps' }, [...steps.map((q) => h('li', {}, [h('span', { text: stepWords(q) }), h('small', { text: secs(q.s ?? 0) })])), h('li', { class: 'is-last' }, [h('span', { text: k.words })])]), h('p', { class: 'note', text: 'Only page and button names. Nothing they typed, no customer, no amount.' })]) : null,
                 x.days ? sec('How it repeats', [bars(x.days.map(Number), 'Times', false), axis(), h('p', { class: 'note', text: repeatWords(x) })]) : null,
-                sec('Which phones', [kv([...phoneRows(x, health), ['Place in the code', x.place || 'Not known'], ['First time', when(x.first_at)], ['Last time', when(x.last_at)]])]),
+                sec('Which phones', [kv([...phoneRows(x, health), ['Place in the code', x.place || 'Not known'], ['First time', exactTime(x.first_at)], ['Last time', exactTime(x.last_at)]])]),
                 h('div', { class: 'er-acts' }, [sureButton('Mark fixed', () => fixed(x.sig), 'btn primary'), copy]),
                 h('h3', { text: 'Who had it' }),
                 rowsOf((x.who || []).map((w) => rowItem({ who: w.company_id || null, name: w.name, title: w.name, sub: [osText(w.os ? [w.os] : []), w.version ? `v${w.version}` : ''].filter(Boolean).join(' · '), meta: `${s(num(w.times), 'time')} · last ${when(w.last_at)}`, onOpen: () => { if (w.company_id && openBusiness) { closeSheet(); openBusiness(w.company_id); } } })), 'Nobody')].filter(Boolean));
         };
         const open3 = byImportance(list.filter((x) => !x.old)); const again = list.filter((x) => x.old); // again = it came once more from a phone that has not updated
-        const line = (x) => `${s(num(x.times), 'time')} on ${s(num(x.people), 'phone')}, last ${when(x.last_at)}`;
+        const line = (x) => `${s(num(x.times), 'time')} on ${s(num(x.people), 'phone')}, last ${exactTime(x.last_at, Date.now(), true)}`;
         const card = (x) => {
             const { pic, words, level } = kindOf(x.message);
             return h('article', { class: 'card er-card' }, [h('div', { class: 'er-top' }, [slot3d('td-pic', pic, 38), h('div', {}, [h('strong', { text: words }), h('span', { text: whereText(x) })]), pill(LEVEL[level])]),
@@ -125,7 +142,8 @@ export function createErrorsUi({ h, body, cachedRpc, write, toast, rowsOf, rowIt
             open3.length > FIRST ? h('button', { type: 'button', class: 'btn wide-btn', text: `Show all ${num(open3.length)}`, onclick: (e) => e.currentTarget.replaceWith(...open3.slice(FIRST).map(card)) }) : null,
             waits.length ? head('Fixed, waiting for their update') : null, waits.length ? rows(waits.slice(0, 3), '') : null,
             health ? parts() : null, tellRow, open3.length > 1 ? sureButton('All fixed, clear the list', () => fixed(''), 'btn wide-btn') : null,
-            h('p', { class: 'note', text: 'Only the error, page and button names, app version and kind of phone come here. No customer, no amount, nothing typed. Older than 60 days goes by itself. Tap Mark fixed when the new version is live: the people who had it badly are told once, on that version.' })
+            health?.room ? h('p', { class: 'note', text: roomWords(health.room) }) : null,
+            h('p', { class: 'note', text: 'Only the error, its time, page and button names, app version and kind of phone come here. No customer, no amount, nothing typed. Older than 60 days goes by itself. Tap Mark fixed when the new version is live: the people who had it badly are told once, on that version.' })
         ] : tab === 'fixed' ? [
             rows(waits, 'Nobody waits for an update.'),
             again.length ? head('Came again on an old version') : null, again.length ? h('div', { class: 'card td-list' }, again.map((x) => h('button', { type: 'button', class: 'td-row', onclick: () => open(x) }, [slot3d('td-pic', plainError(x.message)[0], 34), h('div', { class: 'td-main' }, [h('strong', { text: plainError(x.message)[1] }), h('small', { text: `Fixed in v${x.fixed_in}, seen on v${x.version}` })])]))) : null

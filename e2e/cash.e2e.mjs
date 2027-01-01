@@ -99,7 +99,7 @@ await step('A4 Diesel, More opens the one diesel form; totals split Diesel / Oth
     await app(() => document.querySelector('.ex-dmore').click()); await wait(350);
     await typeInto('dfLitn', '50');
     await typeInto('dfRaten', '92.5');
-    const total = await app(() => document.querySelector('.df-total .sh-total-m strong')?.textContent || '');
+    const total = await app(() => document.querySelector('.df .by-foot strong')?.textContent || '');
     await clickText('+ New');
     await typeInto('dfBunkn', 'IOC Mohanur');
     await app(() => document.querySelector('.df-save').click());
@@ -136,9 +136,10 @@ await step('A4c diesel on the same page: the amount stays, litres and rate follo
     check('A4c5 Other picture: the pictures are back, ₹3,000 too', back.amt === '₹3,000' && back.grid === 'grid' && back.key === '00', back);
     await clickText('UPI'); await pic('Diesel'); await wait(600);
     await app(() => document.querySelector('.ex-dmore').click()); await wait(350);
-    const f = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { lit: s.querySelector('[id^=dfLit]').value, rate: s.querySelector('[id^=dfRate]').value, pay: s.querySelector('.sh-total-m strong').textContent, how: [...s.querySelectorAll('.sh-chip.is-dark')].map((x) => x.textContent.trim()) }; });
+    const f = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { lit: s.querySelector('[id^=dfLit]').value, rate: s.querySelector('[id^=dfRate]').value, pay: s.querySelector('.by-sum strong').textContent, how: [...s.querySelectorAll('.sh-chip.is-dark, .pk-b.is-on')].map((x) => x.textContent.trim()) }; });
+    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.by-chip')].find((b) => /Discount/.test(b.textContent)).click()); await wait(150);
     await typeInto('dfDiscn', '1.5');
-    const g = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { lit: s.querySelector('[id^=dfLit]').value, pay: s.querySelector('.sh-total-m strong').textContent }; });
+    const g = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { lit: s.querySelector('[id^=dfLit]').value, pay: s.querySelector('.by-sum strong').textContent }; });
     check('A4c6 More: the full form has everything; a discount changes the litres, never the ₹3,000', f.lit === '32.43' && f.rate === '92.50' && f.pay === '₹3,000' && f.how.includes('UPI') && f.how.includes('IOC Mohanur') && g.lit === '32.97' && g.pay === '₹3,000', { f, g });
     await closeTop();
     await keys('32'); await wait(700);

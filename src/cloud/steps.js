@@ -19,6 +19,10 @@ export const stepsAt = (list, now) => (Array.isArray(list) ? list : []).slice(-K
 export const rawSteps = () => ring;
 export const lastSteps = (now = Date.now()) => stepsAt(ring, now);
 
+/** The app's own name of the button that was tapped, or ''. */
+export const tapName = (node) => { const el = node?.closest?.(TAPPABLE); return el ? read(el) : ''; };
+/** The last button before a moment, when it was tapped in the minute before: { p, b, s } or null (pure). */
+export function lastTap(list, now) { const x = [...(list || [])].reverse().find((q) => q.b); const s = x ? Math.round((now - x.t) / 1000) : -1; return s >= 0 && s <= 60 ? { p: x.p, b: x.b, s } : null; }
 const read = (el) => nameOf({ id: el.id, tab: el.dataset?.tab || el.dataset?.act || el.dataset?.k || '', cls: typeof el.className === 'string' ? el.className : '' });
 
 /** Tapped 3 times inside 3 seconds (pure). taps = times in ms, the newest last. */
@@ -49,8 +53,8 @@ export function watchSteps(page, dead) {
             if (!el) return;
             const now = Date.now(); const name = read(el);
             ring = addStep(ring, { t: now, p: page(), b: name });
-            taps = same === el ? [...taps, now].slice(-3) : [now]; same = el;
-            if (taps.length !== 2 || now - taps[0] > 1500 || !name || quiet(el)) return;
+            taps = same === el && now - taps.at(-1) <= 1500 ? [...taps, now].slice(-3) : [now]; same = el; // a slow first tap begins anew
+            if (taps.length !== 2 || !name || quiet(el)) return;
             let first = ''; let alive = false; // the second quick tap: from now on look whether anything on the page is another
             const look = () => { try { const p = message() ? '' : picture(el); if (!p || (first && p !== first)) alive = true; first ||= p; } catch { alive = true; } };
             setTimeout(look, 160); setTimeout(() => { if (!alive) look(); }, 1000); // small pictures are painted a moment after the words

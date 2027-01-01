@@ -74,6 +74,24 @@ await step('B7 Chittu stays on the edge of the card, the page behind stays in si
     const a = await at(); await ask('who has to pay'); const b = await at(); check('B7 half of it over the edge, the card is small', b.over > 30 && b.over < 80 && b.share < 0.72 && b.top > 150, b); check('B7b nothing jumps: the card keeps its size', a.top === b.top && a.h === b.h, [a, b]); await shot('b7');
     await app(() => { document.getElementById('askText').value = 'diesel left'; document.getElementById('askSend').click(); }); await wait(900); const prop = await app(() => { const x = document.querySelector('.ask-prop')?.getBoundingClientRect(); return x && [Math.round(x.top), Math.round(x.right), Math.round(document.querySelector('.ask-sheet').getBoundingClientRect().top - x.bottom)]; }); check('B7c the real thing stands beside it on the edge, whole', prop && prop[0] >= 0 && prop[1] <= await app(() => innerWidth) && Math.abs(prop[2]) < 6, prop); await shot('b7c'); await done(); await closeSheets();
 });
+await step('B7x Chittu plays on the edge (owner, 31 Dec 2026)', async () => {
+    await closeSheets(); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]); await open(); for (let i = 0; i < 50 && !await app(() => !!document.querySelector('.ask-scene drill-bird')); i++) await wait(200);
+    const seen = new Set(); let last = ''; const bad = [];
+    for (let i = 0; i < 110 && seen.size < 6; i++) { await wait(250); const m = await app(() => { const t = document.querySelector('.ask-scene drill-bird'); const b = t?.parentElement; const r = b?.getBoundingClientRect(); return { m: t?.getAttribute('mood'), edge: b?.classList.contains('is-pace'), clip: getComputedStyle(b).clipPath, left: r.left, w: innerWidth - r.right }; }); if (m.m !== last && m.m !== 'calm') { last = m.m; seen.add(m.m); if (m.left < -2 || m.w < -2 || (m.m === 'peek' && m.clip === 'none')) bad.push(m); await wait(900); await shot(`b7x_${m.m}`); } }
+    check('B7x it plays by itself, many different things, inside the screen', seen.size >= 5 && !bad.length, [[...seen], bad]);
+    const mood = () => app(() => { const t = document.querySelector('.ask-scene drill-bird'); return { m: t.getAttribute('mood'), edge: t.parentElement.classList.contains('is-pace') }; });
+    const l = []; for (let k = 0; k < 2; k++) { let o = await mood(); for (let i = 0; i < 300 && (!o.edge || ['peek', 'slip'].includes(o.m)); i++) { await wait(200); o = await mood(); } await wait(700); const r = await app(() => { const x = document.querySelector('.ask-scene .ask-bird').getBoundingClientRect(); return [x.left + x.width / 2, x.top + 60]; }); await p.touchscreen.tap(...r); await wait(150); l.push([o.m, (await mood()).m]); }
+    check('B7y tapped up there: it does another thing', l.every(([a, b]) => ['tickle', 'happy', 'rasp', 'sneeze', 'laugh', 'stand'].includes(b)) && l[0][1] !== l[1][1], l);
+    check('B7z the card itself is still tapped: a question below it is asked', (await ask('who has to pay')).head.length > 5);
+});
+await step('B7t the small one on top plays too (owner, 1 Jan 2027)', async () => {
+    await closeSheets(); await app(() => window.boreBillApp.switchTab('tab-home', false, false)); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    const at = () => app(() => { const b = document.getElementById('headerDashboardBtn'); const i = b.querySelector('.ask-face'); const r = i.getBoundingClientRect(); return { t: b.dataset.trick || '', play: i.classList.contains('is-play'), ok: i.complete && i.naturalWidth, l: Math.round(r.left), r: Math.round(innerWidth - r.right) }; });
+    const seen = new Map(); for (let i = 0; i < 420 && seen.size < 2; i++) { await wait(200); const o = await at(); if (o.t && o.play && o.ok) seen.set(o.t, o); }
+    check('B7t it plays by itself on the button, each time another thing', seen.size === 2 && [...seen.values()].every((o) => o.ok === 164 && o.l >= 0), [...seen]);
+    let o = await at(); for (let i = 0; i < 60 && o.play; i++) { await wait(200); o = await at(); } check('B7u afterwards it stands there as always', !o.play && !!o.ok && !o.t, o);
+    await app(() => document.getElementById('headerDashboardBtn').click()); for (let i = 0; i < 30 && !await app(() => !!document.querySelector('.ask-sheet')); i++) await wait(200); check('B7v a tap opens Ask DrillRig', await app(() => !!document.querySelector('.ask-sheet'))); await closeSheets();
+});
 await step('B8 its visit on Home', async () => {
     await closeSheets(); await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     for (let i = 0; i < 60 && !await app(() => !!window.boreBillApp.chittuVisit); i++) await wait(200); // it is fetched some seconds after the start

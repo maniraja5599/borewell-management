@@ -46,7 +46,7 @@ await step('list, one booking, day, cancel', async () => {
     await putList(app); await wait(200);
     await go('tab-home');
     const t = await page('tab-home');
-    check('L1 Home: late, today, tomorrow; not the ones later', /Late \d+ Late one, Erode.*Today \d+ Gopal, Tiruppur.*advance ₹15,000 \w{3} \d+ Selvam/.test(t) && !/Palladam/.test(t) && /See all 5/.test(t), t);
+    check('L1 Home: late, today, tomorrow; not the ones later', /Late \d+ Late one, Erode.*Today \d+ Gopal, Tiruppur.*advance ₹15,000.*Start \w{3} \d+ Selvam/.test(t) && !/Palladam/.test(t) && /See all 5/.test(t), t);
     await app(() => window.boreBillApp.switchTab('tab-bill', false, false)); await go('tab-home'); // drawn again: nothing else on Home asks for icons
     await app(() => document.querySelector('#tab-home .bk-hrow.is-today').click()); await wait(400); check('L1b a tap opens the booking', /Gopal/.test(await top()), await top()); await closeSheets();
     await tap('#homeBookAll');

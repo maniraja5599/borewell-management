@@ -27,9 +27,15 @@ export function makeStage(sheet, { hour, label, idea, onAsk }) {
     const root = sheet.body.closest('.tt-sheet');
     root.classList.add('ask-sheet'); root.parentElement.classList.add('ask-over');
     const night = hour >= 19 || hour < 5; const eve = !night && hour >= 16;
-    const b = bird({ size: BIRD, first: 'hello', rest: 'calm', alive: true });
+    const b = bird({ size: BIRD, first: 'hello', rest: 'calm', alive: 'edge' });
     const scene = el('div', { class: 'ask-scene' });
-    scene.append(b.el);
+    scene.append(b.el); b.el.addEventListener('click', () => b.poke());
+    // On its way down from the edge it lets the finger through: a tap on it then must not close the page behind it.
+    root.parentElement.addEventListener('click', (e) => {
+        const r = b.el.getBoundingClientRect();
+        if (e.target !== e.currentTarget || !r.width || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+        e.stopImmediatePropagation(); b.poke();
+    }, true);
     const log = el('div', { class: 'ask-log', 'aria-live': 'polite' });
     const box = input('askText', { type: 'text', 'aria-label': label, enterkeyhint: 'send', autocapitalize: 'off', spellcheck: 'false', maxlength: '160' });
     let shown = ''; let which = 0; let at = 0; let rest = 0;

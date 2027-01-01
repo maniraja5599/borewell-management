@@ -148,14 +148,14 @@ export function openAgentForm(app, agent = null, onSaved = null, { forBill = fal
 
 /* ------------------------------------------------------------------ money: "You gave ₹" / "You got ₹" (Option A, 4 Dec 2026) */
 
-// Paid by: the same mode chips as Record Payment (+ Other, long-press to rename / remove).
+// Paid by: the same mode chips as Record Payment (Other, long-press to rename / remove).
 const modeSeg = (app) => {
     const seg = el('div', { class: 'rpm-mode-row ag-modes', role: 'radiogroup', 'aria-label': 'Paid by' });
     const holder = el('div', {}, [seg]);
     const chips = mountModeChips(seg, app);
     return { seg: holder, get: () => chips.get() };
 };
-// Full Due · ₹25K · ₹50K · ₹1L above the amount, as in Record Payment.
+// All of it and two round amounts above the amount, as in Record payment.
 const quickRow = (amt, getRoom, onPick) => {
     const box = el('div', { role: 'group', 'aria-label': 'Quick amount' });
     const q = mountQuickAmounts(box, { getRoom, onPick: (n) => { amt.value = String(n); amt.dispatchEvent(new Event('input', { bubbles: true })); onPick?.(); } });

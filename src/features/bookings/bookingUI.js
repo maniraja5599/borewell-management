@@ -13,6 +13,7 @@ import { art, bookRow, callBtn, card, chips, inr, liveSheet, rigName, rigPic, wi
 import { openAdvance, openBookingForm, openCancel, openDayChange, openRigChoice } from './bookingForms.js';
 import { calendarPart } from './bookingCalendar.js';
 import { billBooking } from './bookingBill.js';
+import { notStarted, startBore, startLine, startsOf } from './boreStart.js';
 import { linkRow, mapUrl, refreshRequests, requestsLine, requestsPart } from './bookLink.js';
 
 const STEP = 60; // rows drawn at once
@@ -146,7 +147,7 @@ export function openBooking(app, id) {
                 wide('Make the bill', () => billBooking(app, id, () => sheet.close()), { cls: 'is-pri', id: 'bkBill' }),
                 wide('Send the day on WhatsApp', null, { id: 'bkWa', href: `https://wa.me/${waMobile(b.phone || b.agent?.phone)}?text=${encodeURIComponent(dayMessage(b, app.brand))}` }),
                 el('div', { class: 'bk-two' }, [
-                    b.startedAt ? wide('Not started yet', () => { const cur = findBooking(id); if (cur) { const { startedAt, ...rest } = cur; putBooking(app, { ...rest, updatedAt: new Date().toISOString() }); } }) : wide('Drilling started', () => put({ startedAt: new Date().toISOString() }, `${nameOf(b)}: drilling now`), { id: 'bkStart' }),
+                    b.startedAt ? wide('Not started yet', () => notStarted(app, id)) : wide('Drilling started', () => startBore(app, id, { onBill: (x) => { sheet.close(); billBooking(app, x); } }), { id: 'bkStart' }),
                     wide('Change day', () => openDayChange(app, id), { id: 'bkDayBtn' }),
                     wide('Change details', () => openBookingForm(app, { booking: findBooking(id) }), { id: 'bkEdit' }),
                     wide('Cancel booking', () => openCancel(app, id), { cls: 'is-red-t', id: 'bkCancel' })
@@ -191,10 +192,11 @@ export function nextBoresCard(app) {
             el('span', { class: 'hm-leaf', role: 'img', 'aria-label': g.late ? `Late, ${shortDay(g.day)}` : g.day === today ? 'Today' : 'Tomorrow' }, [el('i', { text: word }), el('b', { text: String(Number(g.day.slice(8))) })]),
             el('span', { class: 'bk-row-tx' }, [el('strong', { text: titleOf(b) }), el('small', { text: sub })]), rigPic(shownRig(b), 34)]);
     };
+    const starts = startsOf(groups, today);
     if (asked) paintIcons(); // Home itself has no line icons, so nobody else draws the arrow
     const shown = groups.reduce((t, g) => t + g.list.length, 0);
     return el('section', { class: 'hm-card bk bk-home', 'aria-label': 'Next bores' }, [
         el('div', { class: 'hm-hd' }, [el('h3', { text: 'Next bores' }), total > shown ? el('button', { type: 'button', class: 'hm-hd-go', id: 'homeBookAll', text: `See all ${total} ›`, onclick: () => openBookings(app) }) : null]),
-        asked, ...groups.flatMap((g) => g.list.map((b) => row(b, g)))
+        asked, ...groups.flatMap((g) => g.list.flatMap((b) => [row(b, g), starts.has(b.id) ? startLine(app, b, { onBill: (id) => billBooking(app, id) }) : null]))
     ].filter(Boolean));
 }

@@ -1,8 +1,8 @@
 // Bookings (25 Dec 2026): what is saved, where it stands, whose it is, and money that is counted once only.
 import { describe, it, expect } from 'vitest';
 import {
-    addDays, advanceOf, bookingsOf, cancelled, comingGroups, dayHead, dayText, isBilled, isKept, isOpen, lineOf, makeBooking, monthGrid, moveMonth,
-    nameOf, nextBores, onDay, onThatDay, openMoney, payText, reopened, stepOf, weekOf, withAdvance, withoutAdvance
+    addDays, advanceOf, bookingsOf, cancelled, clockHours, comingGroups, dayHead, dayText, isBilled, isKept, isOpen, isRunning, lineOf, makeBooking, monthGrid, moveMonth,
+    nameOf, nextBores, onDay, onThatDay, openMoney, payText, reopened, startWords, stepOf, weekOf, withAdvance, withoutAdvance
 } from '../src/features/bookings/bookingMath.js';
 import { waitingCustomer } from '../src/features/onboarding/finishBill.js';
 import { paymentModes, trend } from '../src/features/report/reportMath.js';
@@ -155,5 +155,26 @@ describe('Full report', () => {
         expect([sum('billed'), sum('bores'), sum('feet')]).toEqual([0, 0, 0]);
         expect(t.every((b) => b.received >= 0)).toBe(true);
         expect(paymentModes(rows, r)).toEqual([{ mode: 'Advance', amount: 5000 }]);
+    });
+});
+
+describe('Start on Home (1 Jan 2027)', () => {
+    const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).toISOString();
+    it('since when it drills, in words', () => {
+        expect(startWords({}, '2027-01-05')).toBe('');
+        expect(startWords({ startedAt: at(5, 9, 40) }, '2027-01-05')).toBe('Started 9:40 AM');
+        expect(startWords({ startedAt: at(4, 0, 5) }, '2027-01-05')).toBe('Started 4 Jan, 12:05 AM');
+        expect(startWords({ startedAt: at(4, 13), doneAt: at(4, 20) }, '2027-01-05')).toBe('Finished, no bill yet');
+        expect(startWords({ startedAt: 'x' }, '2027-01-05')).toBe('Started');
+    });
+    it('running until it is finished', () => {
+        expect([isRunning({}), isRunning({ startedAt: 'x' }), isRunning({ startedAt: 'x', doneAt: 'y' }), isRunning(null)]).toEqual([false, true, false, false]);
+    });
+    it('hours by the clock; nothing when the bill came days later or before', () => {
+        expect(clockHours({ startedAt: at(5, 9) }, { createdAt: at(5, 15, 30) })).toBe(6.5);
+        expect(clockHours({ startedAt: at(5, 9), doneAt: at(5, 13) }, { createdAt: at(6, 15) })).toBe(4);
+        expect(clockHours({ startedAt: at(5, 9) }, { createdAt: at(9, 9) })).toBeNull();
+        expect(clockHours({ startedAt: at(5, 9) }, { createdAt: at(5, 8) })).toBeNull();
+        expect(clockHours(null, { createdAt: at(5, 8) })).toBeNull();
     });
 });

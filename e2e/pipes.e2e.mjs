@@ -65,11 +65,11 @@ await step('P3 purchase: pipes × cost per pipe, total shown, stock goes up', as
     await wait(300);
     await typeInto('shCount', '5');
     await typeInto('shCost', '2400');
-    const total = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.lg-big')?.innerText.replace(/\s+/g, ' '));
-    await clickText('Save purchase'); await wait(300);
+    const total = await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.by-foot')?.innerText.replace(/\s+/g, ' '));
+    await clickText('Save'); await wait(300);
     await wait(200);
     const txt = await sheetText();
-    check('P3 purchase: pipes × cost per pipe, total shown, stock goes up', /Total ₹12,000/.test(total || '') && (await boxes())[0] === '300 ft' && /5 pipes · 100 ft\n₹12,000/.test(txt), { total, boxes: await boxes() });
+    check('P3 purchase: pipes × cost per pipe, total shown, stock goes up', /5 pipes, cash ₹12,000/.test(total || '') && (await boxes())[0] === '300 ft' && /5 pipes · 100 ft\n₹12,000/.test(txt), { total, boxes: await boxes() });
 });
 
 await step('P4 bill: "Drilling only" charges ₹200/ft with its own name; "With pipe" goes back to ₹400', async () => {

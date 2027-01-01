@@ -16,18 +16,18 @@ await app((R1) => {
 }, R1);
 const put = (id, v) => app((id, v) => { const i = [...document.querySelectorAll(id)].pop(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, id, v);
 const val = (...ids) => app((ids) => ids.map((id) => [...document.querySelectorAll(id)].pop()?.value ?? '-').join('|'), ids);
-const tab = async (k) => { await app((k) => document.querySelector(`.sh-tab[data-tab=${k}]`).click(), k); await wait(150); };
+const tab = async (k) => { await app(() => document.querySelector('.by-other').click()); await wait(200); await app((k) => document.querySelector(`[data-buy=${k}]`).click(), k); await wait(200); };
 const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
 
 await step('S1 Add purchase: pipes, bit, hammer, diesel and back', async () => {
-    await app(() => window.boreBillApp.openPurchase({})); await wait(300);
+    await app(() => window.boreBillApp.openPurchase({ tab: 'pipes' })); await wait(300);
     await put('#shCount', '40'); await put('#shCost', '1900'); await put('#shBill', 'B-7');
     await tab('bit'); await put('#bbCode', 'KB-9'); await put('#bbPrice', '9200');
     await tab('hammer'); await put('#bbBrand', 'Numa'); await put('#bbPrice', '48000');
     await tab('diesel'); await put('[id^=dfLit]', '50'); await put('[id^=dfNote]', 'Night');
     await tab('pipes');
     const a = await val('#shCount', '#shCost', '#shBill');
-    await app(() => document.querySelectorAll('input[name=shSize]')[1].click()); await wait(120);
+    await app(() => document.querySelectorAll('[data-pk=shSize] button')[1].click()); await wait(120);
     const a2 = await val('#shCount', '#shCost');
     await tab('diesel'); const d = await val('[id^=dfLit]', '[id^=dfNote]', '[id^=dfRate]');
     await tab('bit'); const b = await val('#bbCode', '#bbPrice');

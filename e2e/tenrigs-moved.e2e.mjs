@@ -138,10 +138,10 @@ await step('MV4 the phone of the manager of Rig 10', async () => {
 
 const startLine = () => top((s) => s.querySelector('.wk-startline')?.innerText.replace(/\s+/g, ' ').trim() || '');
 const meter = async (v) => { await top((s, v) => { const i = s.querySelector('#wkClose'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, v); await wait(80); };
-const people = async () => { await top((s) => s.querySelector('.is-people .wk-chg').click()); await wait(300); };
+const people = async () => { await top((s) => s.querySelector('.is-people .wk-chg, .wk-mini').click()); await wait(300); };
 const workOf = async (no) => {
-    await closeSheets(); await openTile('Work log'); await tap(/^All$/, 'label');
-    const ok = await top((s, no) => { const b = [...s.querySelectorAll('.wl-row .tt-row')].find((x) => x.innerText.includes(no)); b?.click(); return !!b; }, no); await wait(500);
+    await closeSheets(); await openTile('Work log'); await tap(/^All bores$/, '.pk-b');
+    const ok = await top((s, no) => { const b = [...s.querySelectorAll('.wl-row')].find((x) => x.dataset.bill === no); b?.click(); return !!b; }, no); await wait(500);
     return ok;
 };
 await step('MV5 work details there: the hour meter of the compressor that came', async () => {
@@ -157,6 +157,11 @@ await step('MV5 work details there: the hour meter of the compressor that came',
     check('MV5d its meter goes on: 4,011; the other one stays 4,500', row(v, 'vc0').hrs.now === 4011 && row(v, 'vc9').hrs.now === 4500, [row(v, 'vc0').hrs, row(v, 'vc9').hrs]);
     check('MV5e a bore of three days ago, typed in late', await workOf('R10-899'));
     check('MV5f Start = the close of the bore before that day', /4,500/.test(await startLine()), await startLine());
+    await meter('4512');
+    const five = await top((s) => s.querySelector('.wk-res').innerText.replace(/\s+/g, ' '));
+    check('MV5f2 four bores before it have no reading: shared, and 12 hours for 5 bores is too fast to be true', /12 hours for 5 bores Too fast for 5 bores/.test(five), five);
+    await tap(/^I know each reading$/); await wait(300);
+    for (let i = 0; i < 4 && await tap(/^Not this one, next bore$/); i++) await wait(200);
     await meter('4512'); await people();
     const old = await top((s) => ({ on: [...s.querySelectorAll('.wk-op.is-on strong')].length, all: s.querySelectorAll('.wk-op').length }));
     check('MV5g one operator of that day; the one who came later can be picked too', old.on === 1 && old.all >= 1, old);

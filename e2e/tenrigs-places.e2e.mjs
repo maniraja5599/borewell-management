@@ -21,12 +21,12 @@ await step('T7 Work log: which rig, how many wait', async () => {
     await openTile('Work log');
     const rows = await pickRig('#wlRigPick', 'Rig 5');
     check('T7a the list says how many bills wait on each rig', rows.length === 13 && /need/.test(rows.find((x) => x[0] === 'Rig 5')?.[1] || ''), rows);
-    const l = await top((s) => ({ seg: s.querySelector('.tt-seg').innerText, nos: [...s.querySelectorAll('.wl-row strong')].map((x) => x.textContent) }));
-    check('T7b only the bills of Rig 5', l.nos.length > 0 && l.nos.every((t) => /^#R5-/.test(t)), l);
+    const l = await top((s) => ({ nos: [...s.querySelectorAll('.wl-row')].map((x) => x.dataset.bill) }));
+    check('T7b only the bills of Rig 5', l.nos.length > 0 && l.nos.every((t) => /^R5-/.test(t)), l);
     await pickRig('#wlRigPick', 'All rigs');
-    await tap(/^All$/, 'label');
+    await tap(/^All bores$/, '.pk-b');
     const a = await top((s) => ({ rows: s.querySelectorAll('.wl-row').length, more: s.querySelector('.lg-next')?.textContent || '' }));
-    check('T7c All: 96 bills, 60 at a time', a.rows === 60 && /Show more · 36 left/.test(a.more), a);
+    check('T7c All: 96 bills, 60 at a time', a.rows === 60 && /Show more, 36 left/.test(a.more), a);
     for (let i = 0; i < 5 && await tap(/^Show more/); i++);
     check('T7d every bill can be reached', await top((s) => s.querySelectorAll('.wl-row').length) === 96);
     await shot('t7-worklog'); await fits('Work log');

@@ -1,6 +1,6 @@
 // Bookings (owner, 25 Dec 2026, canvas boards 18 to 19): one record for each bore that is promised. Pure: no DOM, no storage.
 //   { id, name, phone, village, place, customerId, agent: { id, name, phone }, feet, job: 'new' | 'rebore', dia, date, rigId,
-//     startedAt, status: 'open' | 'cancelled', cancel: { at, money }, keptTo, billId, payments: [...], by, createdAt, updatedAt }
+//     startedAt, startBit, doneAt (boreStart.js), status: 'open' | 'cancelled', cancel: { at, money }, keptTo, billId, payments: [...], by, createdAt, updatedAt }
 // An advance is kept in `payments` in the very shape a bill keeps it (amount, day, mode, who took it), so making the bill
 // moves it as it is, and two phones adding an advance at once are merged by the same code as a bill (cloud/syncPlan.js).
 // Until the bill is made the money counts as got on its own day (openMoney); after that the bill's own payments count.
@@ -112,6 +112,22 @@ export const isBilled = (b, hasBill = () => true) => Boolean(b?.billId) && hasBi
 export const isOpen = (b, hasBill) => Boolean(b) && !b.deleted && b.status !== 'cancelled' && !isBilled(b, hasBill);
 /** Step 1 Booked, 2 Drilling, 3 Bill made. */
 export const stepOf = (b, hasBill) => (isBilled(b, hasBill) ? 3 : b?.startedAt ? 2 : 1);
+/** Drilling now: started, not said to be finished. */
+export const isRunning = (b) => Boolean(b?.startedAt) && !b.doneAt;
+const clock = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}` : ''; };
+const dayAt = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; };
+/** "Started 9:40 AM" / "Started 18 Jan, 9:40 AM" / "Finished, no bill yet". */
+export function startWords(b, today) {
+    if (!b?.startedAt) return '';
+    if (b.doneAt) return 'Finished, no bill yet';
+    const day = dayAt(b.startedAt);
+    return ['Started', [day === today ? '' : shortDay(day), clock(b.startedAt)].filter(Boolean).join(', ')].filter(Boolean).join(' ');
+}
+/** Hours by the clock from Start to the bill; null when it was not started, or the bill was made long after (then it says nothing). */
+export function clockHours(b, bill) {
+    const h = (Date.parse(b?.doneAt || bill?.createdAt) - Date.parse(b?.startedAt)) / 36e5;
+    return h > 0 && h <= 48 ? Math.round(h * 10) / 10 : null;
+}
 /** A cancelled booking whose advance waits for the customer's next bore. */
 export const isKept = (b) => b?.status === 'cancelled' && b.cancel?.money === 'keep' && !b.keptTo && !b.billId && advanceOf(b) > 0;
 

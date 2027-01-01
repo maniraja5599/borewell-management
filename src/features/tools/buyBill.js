@@ -1,11 +1,11 @@
-// Buy a bit, a hammer or an OB hammer: one form for each (owner, 25 Dec 2026, canvas boards 13-15: "bit and hammer never in
-// one place"; the OB hammer on its own since 30 Dec 2026). Bought from → the bit (Bit ID, brand, new size, price) or the
-// hammer (brand, price, number) → "Add one more" → bill no., date → Paid now / To pay later → Save. The last price and
-// brand are filled in. After saving, a shop that sold the other one too: "Bought a hammer there too?" opens the other form
-// with the shop, bill no. and date.
-//   openBuyBill(app, { kind: 'bit' | 'hammer' | 'ob', rigId, dealer, feet, onSaved, askRig, prefill, onTab, date, billNo, other })
-// onTab = opened from Add purchase: the tabs on top (stock/buyTabs.js). prefill = typed already in Work details.
-// draft / onTab(tab, shop, typed): another tab and back, what was typed is still there (owner, 29 Dec 2026).
+// Buy a bit, a hammer or an OB hammer: one page for each (owner, 25 Dec 2026: "bit and hammer never in one place"; the
+// OB hammer on its own since 30 Dec 2026), in the one order of all Buy pages (owner's pick A, 1 Jan 2027, stock/buyForm.js):
+// brand → the number on the bit and the price → "One more bit" → shop → paid how → Save. The last brand, price and shop
+// are filled in; the new size of a bit is a small button. After saving, a shop that sold the other one too: "Bought a
+// hammer there too?" opens the other page with the shop, bill number and date.
+//   openBuyBill(app, { kind: 'bit' | 'hammer' | 'ob', rigId, dealer, feet, onSaved, askRig, prefill, onOther, date, billNo, other })
+// onOther(shop, typed, rigId) = opened from "What did you buy?": goes back to it, and what was typed is there again
+// (draft) (owner, 29 Dec 2026). prefill = typed already in Work details.
 // other: false = no "there too?" after saving. Logic: buyMath.js; how it is paid: cash/payPart.js.
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { rigById, visibleRigs } from '../../cloud/access.js';
@@ -13,11 +13,10 @@ import { rigPick } from '../../ui/rigPick.js';
 import { el, btn, input, openSheet } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { svg3d } from '../../ui/icons3d.js';
-import { todayYmd } from '../workers/workersMath.js';
 import { payPart, savePurchase, newBuyId, canExpense, toolCat } from '../cash/payPart.js';
-import { dealerLine } from '../dealers/dealerPick.js';
 import { dealerNamesNow } from '../dealers/dealerStore.js';
-import { buyTabs } from '../stock/buyTabs.js';
+import { card, lab, two, cell, rupeeBox, shopPick, dayBill, buyFoot, otherLink } from '../stock/buyForm.js';
+import { picks } from '../../ui/picks.js';
 import { KINDS, NEW_BIT_MM, aKind, knownBrands, shortName } from './toolsMath.js';
 import { brandStats } from './toolLife.js';
 import { suggestPrice, checkItem, makeBuy, billTotal, itemsText } from './buyMath.js';
@@ -29,29 +28,34 @@ export { canExpense };
 /** Shop names for the lists under a text box. */
 export const dealersOf = (app) => dealerNamesNow(app);
 
-export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDealer = '', feet = {}, onSaved, askRig = false, prefill = null, onTab = null, date = '', billNo = '', other = true, draft: was = null } = {}) {
+export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDealer = '', feet = {}, onSaved, askRig = false, prefill = null, onOther = null, date = '', billNo = '', other = true, draft: was = null } = {}) {
     const bit = kind === 'bit';
     const K = KINDS[kind];
-    let dealer = startDealer || '';
     let items = was?.items || [];
     let done = false;
     let priceAuto = false; // the price in the box came from the last one, not from the person
 
-    const billIn = input('bbBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: was?.billNo || billNo });
-    const dateIn = input('bbDate', { type: 'date', value: was?.date || date || todayYmd(), max: todayYmd() });
-    const from = dealerLine(app, { value: dealer, kind: K.tool, onChange: (n) => { dealer = n; if (priceAuto) fillPrice(); paintNow(); } });
+    const day = dayBill({ id: 'bb', date: was?.date || date, billNo: was?.billNo || billNo });
+    const billIn = day.textIn;
+    const dateIn = day.dateIn;
+    const from = shopPick(app, { value: was?.shop === '' ? null : was?.shop || startDealer, kind: K.tool, onChange: (n) => { dealer = n; if (priceAuto) fillPrice(); paintNow(); } });
+    let dealer = from.value();
     const cashRigId = () => (rigId && rigId !== 'local' ? rigId : null);
     const brandIn = input('bbBrand', { type: 'text', maxlength: '60', placeholder: 'e.g. Mission' });
     const codeIn = input('bbCode', { type: 'text', maxlength: '40', placeholder: bit ? 'e.g. KB-1031' : 'Optional', autocapitalize: 'characters' });
-    const priceIn = input('bbPrice', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: bit ? '9200' : kind === 'ob' ? '85000' : '48000' });
+    const priceIn = input('bbPrice', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: bit ? 'e.g. 9200' : kind === 'ob' ? 'e.g. 85000' : 'e.g. 48000' });
     const mmIn = input('bbMm', { type: 'number', inputmode: 'decimal', min: '50', max: '400', step: '0.5', value: String(NEW_BIT_MM['6.5']) });
     // Hidden from the eye, seen by the "Changes not saved" check: the items added so far.
     const itemsMark = el('input', { type: 'text', class: 'bb-mark', tabindex: '-1', 'aria-hidden': 'true', readonly: true, value: '0' });
 
     const sheet = openSheet({
-        title: onTab ? 'New purchase' : `Buy ${aKind(kind)}`, sub: !askRig && visibleRigs().length > 1 ? rigById(rigId)?.name || '' : '', ic: K.art,
+        title: `Buy ${aKind(kind)}`, sub: !askRig && visibleRigs().length > 1 ? rigById(rigId)?.name || '' : '', ic: K.art,
+        onBack: () => { if (!onOther) return false; toOther(); return true; },
         save: { text: 'Save', head: false, onSave: () => saveBill() } // one Save, at the bottom (owner, 19 Dec 2026)
     });
+
+    sheet.body.closest('.tt-sheet').classList.add('is-buy');
+    function toOther() { sheet.close(); onOther(dealer, { items, code: codeIn.value, brand: brandIn.value, mm: mmIn.value, price: priceAuto ? '' : priceIn.value, billNo: billIn.value, date: dateIn.value, shop: dealer, pay: pay.typed() }, rigId); }
 
     const brandNow = () => brandIn.value.replace(/\s+/g, ' ').trim();
     /** The last price of this brand, from this shop first. */
@@ -60,7 +64,8 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         if (!priceIn.value || priceAuto) { priceIn.value = p ? String(p) : ''; priceAuto = Boolean(p); }
     }
     /** Is something in the boxes that belongs to the purchase? The first one always; "one more" only once it is typed. */
-    const typed = () => Boolean(codeIn.value.trim() || (!bit && (brandNow() || priceIn.value)));
+    let more = false; // "One more hammer" was tapped: a hammer needs no number to count
+    const typed = () => Boolean(codeIn.value.trim() || (!bit && more));
     let taken = false; // saving: what is in the boxes is in the list already, never counted twice
     const counts = () => !taken && (!items.length || typed());
     const draft = () => ({ tool: K.tool, size: K.size, brand: brandNow(), code: codeIn.value, newMm: bit ? mmIn.value : null, price: priceIn.value });
@@ -85,50 +90,49 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
     }
     const markChanged = () => { itemsMark.value = String(items.length); sheet.body.dispatchEvent(new Event('input', { bubbles: true })); };
 
-    const headSub = el('small', {});
-    const chips = el('div', { class: 'tp-chips bb-brands', role: 'group', 'aria-label': 'Brands you bought before' });
-    const pay = payPart(app, { id: 'bb', total, dealer: () => dealer, rig: cashRigId });
-    const saveTxt = el('span', {});
-    const go = el('button', { type: 'button', class: 'tt-btn is-pri bb-go', onclick: () => saveBill() }, [icon('check'), saveTxt]);
-    const moreBtn = btn(`Add one more ${K.one}`, { kind: 'soft', ic: 'plus', cls: 'tt-wide bb-more', onclick: () => addItem() });
+    const info = el('p', { class: 'by-after' });
+    let newBrand = false; // "+ New" was tapped: the box to type a brand
+    const brandRow = picks('brand', [], '', (b) => { newBrand = false; setBrand(b); }, { label: 'Brand' });
+    const brandBox = el('div', { class: 'by-new' }, [brandIn]);
+    const mmBox = el('div', { class: 'by-new', hidden: true }, [cell('New size (mm)', mmIn, 'bbMm')]);
+    const mmText = el('b');
+    const mmBtn = el('button', { type: 'button', class: 'by-chip', onclick: () => { mmBox.hidden = !mmBox.hidden; mmBtn.classList.toggle('is-on', !mmBox.hidden); if (!mmBox.hidden) mmIn.focus(); } }, [mmText]);
+    mmIn.addEventListener('input', () => paintNow());
+    const pay = payPart(app, { id: 'bb', total, dealer: () => dealer, rig: cashRigId, onChange: () => paintNow() });
+    pay.set(was?.pay);
+    const foot = buyFoot({ cls: 'bb-go', onSave: () => saveBill() });
+    const moreBtn = el('button', { type: 'button', class: 'by-chip is-soft bb-more', onclick: () => addItem() }, [el('b', { text: `+ One more ${K.one}` })]);
 
     /** What follows the boxes while typing: nothing is drawn again, the keyboard stays open. */
     function paintNow() {
         const b = brandNow().toLowerCase();
         const st = b ? brandStats(readTools(), feet, kind).find((s) => s.brand.toLowerCase() === b) : null;
         const last = b ? suggestPrice(readTools(), { kind, brand: brandNow(), dealer }) : null;
-        headSub.textContent = [last ? `Last one ${inr(last)}` : '', st ? `lasts ${st.avgFt.toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(' · ') || (bit ? 'Number on the bit, brand and price' : kind === 'ob' ? 'Drills the casing pipe feet' : 'Drills the bore below the casing pipe');
-        for (const c of chips.children) { const on = c.textContent.toLowerCase() === b; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); }
+        info.textContent = [last ? `Last one ${inr(last)}` : '', st ? `${brandNow()} lasts ${st.avgFt.toLocaleString('en-IN')} ft` : ''].filter(Boolean).join(', ') || (kind === 'ob' ? 'Drills the casing pipe feet' : kind === 'hammer' ? 'Drills the bore below the casing pipe' : '');
+        info.hidden = !info.textContent;
+        const brands = knownBrands(readTools(), kind).slice(0, 5);
+        if (!brands.some((x) => x.toLowerCase() === b) && b) newBrand = true;
+        brandBox.hidden = !newBrand && brands.length > 0;
+        brandRow.el.hidden = !brands.length;
+        brandRow.set([...brands.map((x) => ({ key: x, label: x })), { key: '+', label: '+ New', more: () => { newBrand = true; brandIn.value = ''; paintNow(); brandIn.focus(); } }], newBrand ? '' : brands.find((x) => x.toLowerCase() === b) || '');
+        mmText.textContent = `New size ${mmIn.value || NEW_BIT_MM['6.5']} mm`;
         const t = total();
         pay.refresh();
         pay.el.hidden = !(t > 0);
-        saveTxt.textContent = [count() > 1 ? `Save ${count()} ${K.many}` : 'Save', t ? inr(t) : ''].filter(Boolean).join(count() > 1 ? ' · ' : ' ');
+        foot.set([itemsText(Array.from({ length: count() }, () => ({ tool: K.tool, size: K.size }))), t ? pay.text() : ''].filter(Boolean).join(', '), t || 'No price yet');
     }
 
-    const f = (id, text, box) => el('div', { class: 'bb-f' }, [el('label', { class: 'lg-lab', for: id, text }), box]);
     function render() {
         const rigs = visibleRigs();
-        const brands = knownBrands(readTools(), kind).slice(0, 5);
-        chips.hidden = !brands.length;
-        chips.replaceChildren(...brands.map((b) => el('button', { type: 'button', text: b, onclick: () => setBrand(b) })));
         sheet.body.replaceChildren(...[
-            onTab ? buyTabs(kind, (k) => { sheet.close(); onTab(k, dealer, { items, code: codeIn.value, brand: brandIn.value, mm: mmIn.value, price: priceAuto ? '' : priceIn.value, billNo: billIn.value, date: dateIn.value }); }) : null,
-            el('div', { class: 'lg-stack' }, [
             askRig && rigs.length > 1 ? rigPick('bbRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; paintNow(); }, { title: 'For which rig?' }) : null,
-            el('div', {}, [el('span', { class: 'lg-lab', text: 'Bought from' }), from.el]),
-            ...items.map(itemRow),
-            el('div', { class: 'bb-form' }, [
-                el('div', { class: 'bb-head' }, [pic(kind), el('span', { class: 'bb-it-t' }, [el('b', { text: bit ? 'Bit 6.5″' : K.name }), headSub])]),
-                bit ? el('div', { class: 'lg-half' }, [f('bbCode', 'Bit ID', codeIn), f('bbBrand', 'Brand', brandIn)]) : el('div', { class: 'lg-half' }, [f('bbBrand', 'Brand', brandIn), f('bbPrice', 'Price (₹)', priceIn)]),
-                chips,
-                bit ? el('div', { class: 'lg-half' }, [f('bbMm', 'New size (mm)', mmIn), f('bbPrice', 'Price (₹)', priceIn)]) : f('bbCode', 'Hammer number', codeIn)
+            items.length ? el('div', { class: 'bb-its' }, items.map(itemRow)) : null,
+            card([
+                lab('Brand'), brandRow.el, brandBox,
+                two(cell(bit ? 'Number on the bit' : 'Hammer number', codeIn, 'bbCode'), cell('Price', rupeeBox(priceIn), 'bbPrice')), info,
+                el('div', { class: 'by-chips' }, bit ? [mmBtn, moreBtn] : [moreBtn]), bit ? mmBox : null
             ]),
-            moreBtn,
-            el('div', { class: 'lg-half' }, [f('bbBill', 'Bill no.', billIn), f('bbDate', 'Date', dateIn)]),
-            pay.el,
-            el('div', { class: 'bb-foot' }, [go]),
-            itemsMark
-            ].filter(Boolean))
+            card([from.el, pay.el]), day.el, onOther ? otherLink(toOther) : null, foot.el, itemsMark
         ].filter(Boolean));
         paintNow();
         paintIcons();
@@ -146,11 +150,11 @@ export function openBuyBill(app, { kind = 'bit', rigId = null, dealer: startDeal
         if (!take()) return;
         sheet.say('');
         codeIn.value = '';
-        // The next bit is mostly the same brand and price; a second hammer is typed new.
-        if (!bit) { brandIn.value = ''; priceIn.value = ''; priceAuto = false; }
+        more = true;
+        // The next one is mostly the same brand and price: only its number is typed.
         markChanged();
         render();
-        (bit ? codeIn : brandIn).focus();
+        codeIn.focus();
     }
 
     function saveBill() {

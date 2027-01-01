@@ -3,7 +3,7 @@
 // Each goes to the super admin's "App errors" like any other error (errorLog.js), once for each opening of the app.
 // Words only: no customer, no amount, nothing typed. It looks every 10 seconds while the app is on the screen.
 import { noteError, pageNow, knowRoom } from './errorLog.js';
-import { rawSteps, stepsAt } from './steps.js';
+import { rawSteps, stepsAt, tapName } from './steps.js';
 
 const KEY = 'drillrig_open_beat';
 const BEAT = 10e3;
@@ -16,6 +16,14 @@ export const cutOff = (mark, now, left = 0) => !!mark && Number.isFinite(mark.t)
 export const stuckText = (ms) => (ms >= 8000 ? 'Screen was stuck for 8 seconds or more' : ms >= 3000 ? 'Screen was stuck for 3 to 8 seconds' : '');
 /** From the tap on the app to the first page, in two steps (pure). */
 export const slowOpenText = (ms) => (ms >= 10000 ? 'Opening took 10 seconds or more' : ms >= 5000 ? 'Opening took 5 to 10 seconds' : '');
+/** Where the time went: internet = until all files of the app were here, phone = starting it. Mostly internet = a line of its own,
+ *  only a hint: 5 of the first 6 reports (31 Dec 2026) could not say which of the two it was (pure). */
+export function slowOpen(ms, files, first) {
+    const text = slowOpenText(ms); const net = Math.max(0, Math.min(ms, files));
+    return text && { text: `${text}${net >= ms * .7 ? ', slow internet' : ''}`, place: `open:internet ${(net / 1000).toFixed(1)} s, phone ${((ms - net) / 1000).toFixed(1)} s, ${first ? 'first time' : 'opened before'}` };
+}
+/** A tap that was answered late, in one step (3 seconds and more is "stuck") (pure). */
+export const slowTapText = (ms, name) => (ms >= 1000 && ms < 3000 ? `A tap was answered after 1 to 3 seconds${name ? `: ${name}` : ''}` : '');
 /** So little room that the next pictures or bills may not be saved (pure). */
 export const roomIsLow = (bytes) => Number.isFinite(bytes) && bytes < 25 * 1048576;
 /** Was the person waiting? A phone that puts the app to sleep in the middle of a task counts the sleep as "stuck" (27 Dec 2026):
@@ -27,6 +35,8 @@ export const waited = (start, shownAt) => start >= shownAt;
  *  that is seen: a popup right at the bottom of it says 813 of 868. Two such reports (30 Dec 2026) were no fault: tried with
  *  real taps on an iPhone simulator, 31 Dec 2026. */
 export function lookProblem({ height, width, pageWidth, popup = null, seen: part = height }) {
+    // No screen to measure: the phone is folding, turning, or showing the app as a small window. "Popup: top 0 bottom 0 of 0" (31 Dec 2026).
+    if (!(height >= 240 && width >= 240) || (popup && !(popup.layerBottom > popup.layerTop))) return '';
     if (popup && part < height - 2 && Math.abs(popup.layerBottom - part) <= 3 && (!popup.low || Math.abs(popup.bottom + (popup.gap || 0) - part) <= 3)) popup = null;
     const shade = height * .4 - 2; // the dark layer goes on this far beside itself (sheets-phone.css)
     if (popup && (popup.layerTop > shade || popup.layerBottom < height - shade)) return 'Popup: the page shows bright beside it';
@@ -66,6 +76,7 @@ let standing = ''; // the numbers of the popup looked at last: "popup:top 0 bott
 
 function measure() {
     const root = document.documentElement;
+    if (window.innerHeight < 240 || root.clientWidth < 240) return '';
     const panel = document.querySelector('.tab-panel.active');
     if (panel && !document.getElementById('signInGate') && document.getElementById('appSplashScreen') === null && panel.getBoundingClientRect().height < 24 && getComputedStyle(panel).display !== 'none') return 'Page is empty';
     if (root.classList.contains('kb-fit') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return ''; // typing: things move
@@ -81,7 +92,8 @@ function measure() {
 }
 
 /** The first page stands: how long did it take? Only when the person was looking all the time. */
-export function openedIn(ms = performance.now(), shown = !hiddenOnce) { if (shown) say(slowOpenText(ms), { place: 'open:start' }); }
+export function openedIn(ms = performance.now(), shown = !hiddenOnce) { const x = shown && slowOpen(ms, codeAt, !navigator.serviceWorker?.controller); if (x) say(x.text, { place: x.place }); }
+const codeAt = typeof performance === 'undefined' ? 0 : performance.now(); // this line runs when every file of the app is here
 let hiddenOnce = typeof document !== 'undefined' && document.visibilityState !== 'visible';
 
 export function initAppHealth() {
@@ -94,7 +106,7 @@ export function initAppHealth() {
     const look = () => { const bad = seen() ? measure() : ''; if (bad) setTimeout(() => { if (seen() && measure() === bad) say(bad, { place: /^Popup/.test(bad) ? standing : '' }); }, 1500); }; // twice: not in the middle of a slide
     // Another window of the app may be the one that left the mark: then the mark goes on moving.
     const wasLeft = readLeft(); // asked now: before this opening writes its own
-    if (cutOff(before, Date.now())) setTimeout(async () => { const left = await wasLeft; if (cutOff(before, before.t, left) && read()?.t === before.t) say('App closed by itself', { page: before.page, steps: stepsAt(before.steps, before.t) }); beat(); }, BEAT + 3000);
+    if (cutOff(before, Date.now())) setTimeout(async () => { const left = await wasLeft; if (cutOff(before, before.t, left) && read()?.t === before.t) say('App closed by itself', { page: before.page, steps: stepsAt(before.steps, before.t), t: before.t, raw: before.steps }); beat(); }, BEAT + 3000);
     else setTimeout(beat, 1000);
     setTimeout(async () => { // the room left on the phone: with every error, and as a line of its own when it is nearly gone
         try { const e = await navigator.storage?.estimate?.(); if (!e?.quota) return; const free = e.quota - (e.usage || 0); knowRoom(free < 1024 * 1048576 ? free : undefined); if (roomIsLow(free)) say('Phone space is nearly full'); } catch { /* not told */ }
@@ -113,6 +125,7 @@ export function initAppHealth() {
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) busy = { from: e.startTime, to: e.startTime + e.duration, place: busyPlace(e.scripts) }; }).observe({ type: 'long-animation-frame', buffered: true }); } catch { /* older phones: no place */ }
     // 1.5 seconds later: the reason comes only after the phone has drawn the page again.
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (stuckText(e.duration)) { const ok = seen() && waited(e.startTime, shownAt); setTimeout(() => { if (ok && seen() && waited(e.startTime, shownAt)) say(stuckText(e.duration), { place: stuckPlace(e.startTime, busy && busy.from <= e.startTime + 50 && busy.to >= e.startTime ? busy : null) }); }, 1500); } }).observe({ type: 'longtask', buffered: true }); } catch { /* iPhone does not tell */ }
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'click' && seen() && waited(e.startTime, shownAt)) say(slowTapText(e.duration, tapName(e.target))); }).observe({ type: 'event', durationThreshold: 1000 }); } catch { /* older phones do not tell */ }
     // A picture or file of the app that is not on the server (no signal is not a fault: then this question fails too).
     window.addEventListener('error', (e) => {
         const url = e.target?.src || e.target?.href;

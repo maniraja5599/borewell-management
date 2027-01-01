@@ -2,7 +2,7 @@
 //   npx vite preview --port 4173   ·   node e2e/slide.e2e.mjs [outdir]   ·   SLIDE=1/3 runs a third of it
 import { startHarness, wait } from './harness.mjs';
 
-const { p, check, app, step, freshCompany, finish, closeSheets } = await startHarness('slide');
+const { p, OUT, check, app, step, freshCompany, finish, closeSheets } = await startHarness('slide');
 await freshCompany();
 const [part, parts] = (process.env.SLIDE || '1/1').split('/').map(Number);
 
@@ -68,8 +68,9 @@ if (part === parts) for (const [w, h] of [[568, 320], [667, 375], [844, 390], [9
     await step(`pad on its side ${w}`, async () => {
         await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
         await p.reload({ waitUntil: 'domcontentloaded' }); await wait(700);
-        await app(() => { const a = window.boreBillApp; a.saveToStorage('borebill_stock', [{ id: 's1', type: 'opening', date: '2026-12-01', casing1Ft: 2400, casing2Ft: 600, createdAt: 'x' }]); a.openPurchase({}); }); await wait(500);
+        await app(() => { const a = window.boreBillApp; a.saveToStorage('borebill_stock', [{ id: 's1', type: 'opening', date: '2026-12-01', casing1Ft: 2400, casing2Ft: 600, createdAt: 'x' }]); a.openPurchase({ tab: 'pipes' }); }); await wait(500);
         await app(() => document.querySelector('#shCount').scrollIntoView({ block: 'center' })); await wait(100);
+        await p.screenshot({ path: `${OUT}/side-${w}.png` });
         const b = await (await p.$('#shCount')).boundingBox(); await p.touchscreen.tap(b.x + 20, b.y + b.height / 2); await wait(500);
         const r = await app(() => { const q = (x) => document.querySelector(x)?.getBoundingClientRect(); const n = q('.np-pad'); const i = q('#shCount'); const c = q('.tt-sheet .is-close'); return { pad: n && Math.round(n.top), box: [Math.round(i.top), Math.round(i.bottom)], close: [Math.round(c.top), Math.round(c.bottom)] }; });
         check(`${w}x${h}: the box is seen above the pad, Close too`, r.pad && r.close[0] >= 0 && r.box[0] >= r.close[1] && r.box[1] <= r.pad, r);

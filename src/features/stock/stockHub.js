@@ -2,59 +2,47 @@
 //   casing pipes 7″ / 10″ (stock entries + final bills, stockMath.js), bits & hammers (toolsUI),
 //   diesel of this month (option A: only what is bought in Cash → Diesel; litres per ft drilled),
 //   and under it each vehicle's tank: about how much is left (dieselUI.js, Dec 2026).
-// "+ Add purchase": tabs Pipes / Other items / Bit / hammer / Diesel. Pipes: size cards, − / + count, cost per
-// pipe (last price shown), shop chips, date, total + "Also add to Expenses". Bits: opens the Bits &
-// hammers purchase form. Diesel: litres × rate into Cash (as Cash → Diesel does).
+// "+ Add purchase" = purchase.js ("What did you buy?" and one page for each thing).
 // Bills card when a rig's pipe is low. Who: anyone with "stock" (owner, managers their rigs).
 import { STORAGE_KEYS, storage } from '../../data/storage.js';
 import { can, visibleRigs, getCurrentRig, lockedText, onAccessChange } from '../../cloud/access.js';
-import { billRigId, multiRig } from '../team/rigFilter.js';
+import { billRigId } from '../team/rigFilter.js';
 import { paintIcons } from '../../ui/icon.js';
-import { el, btn, input, seg, openSheet, countBox } from '../../ui/sheet.js';
+import { el, btn, openSheet } from '../../ui/sheet.js';
 import { rigPick } from '../../ui/rigPick.js';
 import { svg3d } from '../../ui/icons3d.js';
 import { rigSlot } from '../../ui/rigArt.js';
 import { todayYmd } from '../workers/workersMath.js';
-import { stockSummary, lowStock, makeStockEntry, stockSettings } from './stockMath.js';
+import { stockSummary, lowStock, stockSettings } from './stockMath.js';
 import { readStock, openPipeStock } from './stockUI.js';
 import { readTools, openTools, billOfTool } from '../tools/toolsUI.js';
-import { openBuyBill } from '../tools/buyBill.js';
 import { toolFeet, lifeInfo } from '../tools/toolLife.js';
 import { KINDS, TOOL_KINDS, isKind, toolLimits, toolSummary, shortDate } from '../tools/toolsMath.js';
-import { payPart, savePurchase, newBuyId, PIPE_CAT } from '../cash/payPart.js';
-import { dealerLine } from '../dealers/dealerPick.js';
 import { isAgent } from '../hire/hireStore.js';
 import { openDealers, dealersSub } from '../dealers/dealersUI.js';
-import { dieselEditor, cashRig, rigVehicles } from './dieselForm.js';
+import { rigVehicles } from './dieselForm.js';
 import { lowTanks } from './dieselUI.js';
 import { tankOf } from './dieselMath.js';
 import { openDieselPage } from './dieselPage.js';
 import { pipeRow } from '../reminders/cardRows.js';
-import { buyTabs } from './buyTabs.js';
+import { names, rigList, toolsRig } from './stockRigs.js';
+import { openPurchase } from './purchase.js';
 import { toolsNearEnd } from '../tools/toolLifeCard.js';
-import { dieselMonth, lastPipeCost, pipeReport, lastMonths } from './stockHubMath.js';
-import { itemsFor, openOtherItems, addForm as itemAddForm } from './otherItemsUI.js';
+import { dieselMonth, pipeReport, lastMonths } from './stockHubMath.js';
+import { itemsFor, openOtherItems } from './otherItemsUI.js';
 import { qtyText } from './otherStockMath.js';
 import { openMoveStock } from './moveUI.js';
 import { canMove } from './moveStore.js';
-import { NAME5, fiveStock, fiveIsLow, lowFive, lastFiveCost, makeFiveEntry, showsFive } from './pipe5.js';
+import { fiveStock, fiveIsLow, lowFive, showsFive } from './pipe5.js';
 import { openFivePipes } from './pipe5Page.js';
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const readCash = () => storage.getList(STORAGE_KEYS.cash) || [];
-const save = (app, key, list) => (app?.saveToStorage ? app.saveToStorage(key, list) : (storage.setList(key, list), true));
-const names = (app) => ({ pvc5: NAME5, casing1: app.getCasing1ShortName?.() || '7"', casing2: app.getCasing2ShortName?.() || '10"' });
 const month = () => todayYmd().slice(0, 7);
 const monthName = () => new Date().toLocaleString('en-IN', { month: 'long' });
 
+export { rigList };
 export const canSeeStock = () => can('stock');
-
-/** null = whole company (one rig / no cloud), else each visible rig. */
-export function rigList() {
-    if (!multiRig()) return [{ id: null, name: '' }];
-    return visibleRigs().map((r) => ({ id: r.id, name: r.name }));
-}
-const toolsRig = (rigId) => rigId || visibleRigs()[0]?.id || 'local';
 
 export function stockFor(app, rigId) {
     const entries = readStock();
@@ -204,196 +192,6 @@ export function openPipeReport(app, { rigId = null, rigName = '' } = {}) {
         paintIcons();
     }
     window.addEventListener('drillrig:stock-changed', render);
-    render();
-}
-
-/** askRig: opened from Dealers, where no rig was chosen yet → "which rig?" on top (only with 2 or more). */
-export function openPurchase(app, { rigId = null, tab: startTab = 'pipes', vehicleId = null, dealer = '', askRig = false, size: startSize = '', drafts = {} } = {}) {
-    if (!can('stock')) { app?.showToast?.(lockedText('Stock')); return; }
-    // drafts: what was typed in each tab, so going to another one and back loses nothing (owner, 29 Dec 2026)
-    let typedNow = () => drafts;
-    const rigs = rigList();
-    if (!rigs.some((r) => r.id === rigId)) rigId = rigs.some((r) => r.id === getCurrentRig()?.id) ? getCurrentRig().id : rigs[0]?.id ?? null;
-    const rigName = () => rigs.find((r) => r.id === rigId)?.name || '';
-    const openTool = (kind) => {
-        const feet = toolFeet(readTools(), app.history, { sameRig: billOfTool });
-        const all = typedNow();
-        openBuyBill(app, { draft: all[kind] || null, kind, rigId: toolsRig(rigId), askRig, feet, dealer: from?.value() || dealer, onTab: (k, shop, typed) => openPurchase(app, { rigId, tab: k, dealer: shop, askRig, drafts: { ...all, [kind]: typed } }), onSaved: () => window.dispatchEvent(new CustomEvent('drillrig:stock-changed')) });
-    };
-    let from = null;
-    if (KINDS[startTab]) { openTool(startTab); return; }
-    const sheet = openSheet({ title: 'Add purchase', sub: rigName(), ic: 'shopping-cart' });
-    const st = stockSettings(app.brand);
-    const n = names(app);
-    let tab = startTab;
-    // Pipes form state
-    const has5 = showsFive(app, readStock());
-    const was = drafts.pipes || {};
-    let size = was.size || (has5 && startSize === 'pvc5' ? 'pvc5' : 'casing1');
-    let count = was.count ?? 1;
-    let costAuto = !was.cost; // the last cost filled in, not typed
-    const costIn = input('shCost', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'e.g. 1850' });
-    const countIn = input('shCount', { type: 'number', inputmode: 'numeric', min: '1', max: '5000', step: '1', value: String(count || '') });
-    const billIn = input('shBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: was.billNo || '' });
-    const dateIn = input('shDate', { type: 'date', value: was.date || todayYmd(), max: todayYmd() });
-    const lastCost = () => (size === 'pvc5' ? lastFiveCost(readStock(), st.pipeFt) : lastPipeCost(readStock(), size));
-    const setCost = () => { if (costAuto) costIn.value = String(lastCost() || st.cost[size] || ''); };
-    const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
-    if (costAuto) setCost(); else costIn.value = was.cost;
-    from = dealerLine(app, { value: dealer, kind: startTab === 'items' ? 'item' : 'pipe', onChange: () => pay.refresh() });
-    const pay = payPart(app, { id: 'sh', total: () => cost() * count, dealer: () => from.value(), rig: () => cashRig(rigId) });
-
-    const lab = (t) => el('div', { class: 'sh-lab', text: t });
-    // Opening stock first (owner, 18 Dec 2026): when pipes were never counted on this rig, a
-    // purchase first asks how many are on the rig now — else a purchase would start the count at 0
-    // and the next bills would show a false "short by". Example: 40 on the rig + 5 bought = 45.
-    const opening = { pvc5: 0, casing1: 0, casing2: 0 };
-    const pipesText = (c) => `pipe${c === 1 ? '' : 's'} · ${(c * st.pipeFt).toLocaleString('en-IN')} ft`;
-    function openingAsk(asks, picker) {
-        // type the count (owner, 19 Dec 2026: 40 pipes = type 40, not 40 taps); − / + for one more or less
-        const stepper = (key) => countBox(`shOpen_${key}`, {
-            value: opening[key], max: 5000, after: pipesText, label: `${n[key]} pipes on the rig now`,
-            lessLabel: `One less ${n[key]} pipe`, moreLabel: `One more ${n[key]} pipe`,
-            onChange: (v) => { opening[key] = v; }
-        }).el;
-        const saveOpening = (zero) => {
-            if (!zero && !asks.some((k) => opening[k] > 0)) { sheet.say('Count the pipes with + (or tap "No pipes on the rig now").'); return; }
-            const of = (k) => (zero ? 0 : opening[k]);
-            const note = 'Counted before the first purchase';
-            const made = [
-                asks.includes('casing1') ? makeStockEntry({ type: 'opening', date: todayYmd(), casing1Pipes: of('casing1'), casing2Pipes: of('casing2'), pipeFt: st.pipeFt, note, rigId, zeroOk: true }) : null,
-                asks.includes('pvc5') ? makeFiveEntry({ kind: 'opening', pipes: of('pvc5'), pipeFt: st.pipeFt, day: todayYmd(), note, rigId }) : null
-            ].filter(Boolean);
-            const bad = made.find((x) => x.error);
-            if (bad) { sheet.say(bad.error); return; }
-            if (!save(app, STORAGE_KEYS.stock, [...made.map((x) => x.entry), ...readStock()])) return;
-            window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
-            sheet.say(zero ? 'Pipes start at 0. Now add the purchase.' : 'Opening stock saved. Now add the purchase.', true);
-            render();
-        };
-        return [
-            picker,
-            el('div', { class: 'sh-open' }, [
-                el('strong', { text: 'First, how many pipes are on the rig now?' }),
-                el('small', { text: 'Count them once. Then purchases add to it and final bills take out by themselves.' })
-            ]),
-            ...asks.flatMap((k) => [lab(`${n[k]} PIPES ON THE RIG NOW`), stepper(k)]),
-            btn('Save and add the purchase ›', { kind: 'pri', cls: 'sh-add', onclick: () => saveOpening(false) }),
-            btn('No pipes on the rig now (start at 0)', { cls: 'sh-add sh-zero', onclick: () => saveOpening(true) })
-        ];
-    }
-
-    function pipesForm() {
-        const s = stockSummary({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId });
-        const five = has5 ? fiveStock({ entries: readStock(), bills: app.history || [], rigId, rigOf: billRigId }) : null;
-        if (five) s.pvc5 = five;
-        const isCounted = (k) => (k === 'pvc5' ? five.tracking : s.tracking);
-        const sizes = five ? ['pvc5', 'casing1', 'casing2'] : ['casing1', 'casing2'];
-        const now = (k) => { const b = s[k].balance; if (!isCounted(k)) return 'not counted'; return b < 0 ? `short ${(-b).toLocaleString('en-IN')} ft` : five ? `${Math.floor(b / st.pipeFt).toLocaleString('en-IN')} now` : `${b.toLocaleString('en-IN')} ft now`; };
-        const sizePick = () => seg('shSize', sizes.map((k) => ({ key: k, label: `${n[k]} · ${now(k)}` })), size, (k) => { size = k; setCost(); sheet.say(''); render(); });
-        // Counted only for one of them: the other sizes ask first, the size buttons stay to go back.
-        if (!isCounted(size)) {
-            const none = !sizes.some(isCounted);
-            return openingAsk(none ? sizes : sizes.filter((k) => !isCounted(k)), none ? null : sizePick());
-        }
-        // a purchase cannot be dated before the counting started
-        const since = size === 'pvc5' ? five.since : s.since;
-        dateIn.min = since;
-        if (dateIn.value < since) dateIn.value = since;
-        // the total follows the count and the cost as they are typed (no re-render, keeps the keyboard open)
-        const last = lastCost();
-        const amt = el('strong');
-        const after = el('span');
-        const totals = () => {
-            const ft = s[size].balance + count * st.pipeFt;
-            amt.textContent = inr(cost() * count);
-            after.textContent = ft < 0 ? `Still short by ${(-ft).toLocaleString('en-IN')} ft after this` : `Stock after: ${ft.toLocaleString('en-IN')} ft (${Math.floor(ft / st.pipeFt).toLocaleString('en-IN')} pipes)`;
-            pay.refresh();
-        };
-        costIn.oninput = () => { costAuto = !costIn.value; totals(); };
-        countIn.oninput = () => { count = Math.max(0, Math.floor(Number(countIn.value) || 0)); totals(); };
-        countIn.onfocus = () => countIn.select?.();
-        totals();
-        const f = (id, text, inp, hint = '') => el('div', {}, [el('label', { class: 'lg-lab', for: id, text }), inp, hint ? el('small', { class: 'tt-hint', text: hint }) : null]);
-        return [el('div', { class: 'lg-stack' }, [
-            el('div', {}, [el('span', { class: 'lg-lab', text: 'Bought from' }), from.el]),
-            el('div', {}, [el('span', { class: 'lg-lab', text: 'Size' }), sizePick()]),
-            el('div', { class: 'lg-half is-top' }, [f('shCount', 'How many pipes', countIn), f('shCost', 'Cost per pipe (₹)', costIn, last ? `last time ${inr(last)}` : '')]),
-            el('div', { class: 'lg-half' }, [f('shBill', 'Bill no.', billIn), f('shDate', 'Date', dateIn)]),
-            el('div', { class: 'lg-big is-ok' }, [el('small', { text: 'Total' }), amt, after]),
-            pay.el,
-            btn('Save purchase', { kind: 'pri', ic: 'check', cls: 'lg-wide', onclick: savePipes })
-        ])];
-    }
-
-    let done = false;
-    function savePipes() {
-        if (done) return; // two quick taps = one purchase
-        if (!count) { sheet.say('Enter how many pipes.'); countIn.focus(); return; }
-        if (!cost()) { sheet.say('Enter the cost per pipe.'); costIn.focus(); return; } // owner, 18 Dec 2026: no ₹0 purchases
-        const buyId = newBuyId();
-        const shop = from.value();
-        const paid = pay.entries({ date: dateIn.value, note: `${count} × ${n[size]} pipe${shop ? ` · ${shop}` : ''}`, cat: PIPE_CAT, buyId });
-        if (paid.error) { sheet.say(paid.error); return; }
-        const res = size === 'pvc5' ? makeFiveEntry({
-            kind: 'purchase', pipes: count, costPipe: cost(), pipeFt: st.pipeFt, day: dateIn.value, rigId, dealer: shop, payLater: paid.payLater, buyId, billNo: billIn.value
-        }) : makeStockEntry({
-            type: 'purchase', date: dateIn.value,
-            casing1Pipes: size === 'casing1' ? count : 0, casing2Pipes: size === 'casing2' ? count : 0,
-            cost1: size === 'casing1' ? cost() : 0, cost2: size === 'casing2' ? cost() : 0,
-            pipeFt: st.pipeFt, note: shop, rigId, dealer: shop, payLater: paid.payLater, buyId, billNo: billIn.value
-        });
-        if (res.error) { sheet.say(res.error); return; }
-        if (!savePurchase(app, STORAGE_KEYS.stock, [res.entry], paid.cash)) { sheet.say('Could not save. Nothing was saved, try again.'); return; }
-        done = true;
-        window.dispatchEvent(new CustomEvent('drillrig:stock-changed'));
-        sheet.close();
-        app?.showToast?.(`${count} × ${n[size]} pipe added${paid.text ? ` · ${paid.text}` : ''}`);
-    }
-
-    // Another tab or another rig: what was typed stays (owner, 29 Dec 2026).
-    let diesel = null;
-    let dieselRig;
-    let items = null;
-    let itemsRig;
-    typedNow = () => ({ ...drafts, pipes: { size, count, cost: costAuto ? '' : costIn.value, billNo: billIn.value, date: dateIn.value }, diesel: diesel?.typed() || drafts.diesel, items: items?.typed() || drafts.items });
-    function dieselForm() {
-        if (!can('expenses')) return [el('p', { class: 'sh-note', text: 'Diesel is entered in Expenses. Ask the owner to give you the Expenses tick.' })];
-        if (diesel && dieselRig === rigId) return [diesel];
-        const start = diesel?.typed() || drafts.diesel || null;
-        dieselRig = rigId;
-        diesel = dieselEditor(app, {
-            start, rigId: cashRig(rigId), vehicleId, bunk: dealer, // one rig: Stock is "the whole company", the money entry gets the rig
-            say: (t) => sheet.say(t),
-            onSaved: (e) => {
-                sheet.close();
-                app?.showToast?.(`${e.litres} L diesel saved · ${e.payLater ? `${inr(e.dueAmount)} to pay ${e.bunk}` : `${inr(e.amount)}${e.amount ? ' in Expenses' : ''}`}`);
-            }
-        });
-        return [diesel];
-    }
-
-    // Other items (End cap, MS pipe …) in Add purchase too (owner, 19 Dec 2026): the same form as
-    // Stock › Other items › Add stock; after a save it stays open for the next item.
-    function itemsForm() {
-        if (items && itemsRig === rigId) return [items];
-        const start = items?.typed() || drafts.items || {};
-        itemsRig = rigId;
-        items = itemAddForm(app, { start, rigId, sheet, counted: itemsFor(app, rigId).list, withCancel: false, dealer: from.value(), onDealer: (x) => from.set(x), onDone: () => { items = null; drafts = { ...drafts, items: null }; render(); } });
-        return [items];
-    }
-
-    function render() {
-        const tabBar = buyTabs(tab, (k) => {
-            // Bits and hammers have their own form; closing it goes back to Stock (owner, 18 Dec 2026).
-            if (KINDS[k]) { sheet.close(); openTool(k); return; }
-            tab = k; sheet.say(''); render();
-        });
-        sheet.setSub(rigName());
-        const which = askRig && rigs.length > 1 ? rigPick('shBuyRig', rigs.map((r) => ({ key: r.id, label: r.name })), rigId, (k) => { rigId = k; render(); }, { title: 'For which rig?' }) : null;
-        sheet.body.replaceChildren(...[which, tabBar].filter(Boolean), ...(tab === 'diesel' ? dieselForm() : tab === 'items' ? itemsForm() : pipesForm()).filter(Boolean));
-        paintIcons();
-    }
     render();
 }
 

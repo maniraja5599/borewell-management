@@ -9,13 +9,16 @@ const AS = { play: 'the Play Store app', installed: 'the installed app', browser
 const s = (n, one, many = `${one}s`) => `${n} ${Number(n) === 1 ? one : many}`;
 const DAY = 864e5;
 
-// [text of the error, picture, plain words, part of the app, how bad]. lost > stopped > slow > look > hint.
+// [text of the error, picture, plain words, part of the app, how bad]. lost > stopped > slow > small > look > hint.
 const KINDS = [
     [/^Screen was stuck for 8/, 'clock', 'The screen stood still for 8 seconds or more', 'pages', 'slow'], [/^Screen was stuck/, 'clock', 'The screen stood still for 3 to 8 seconds', 'pages', 'slow'],
     [/^Popup: the page shows bright/, 'phone-user', 'The page behind a popup was bright', 'pages', 'look'], [/^Popup is not at the bottom/, 'phone-user', 'A popup stood in the wrong place', 'pages', 'look'],
     [/^Page is wider/, 'phone-user', 'The page was wider than the phone', 'pages', 'look'], [/^Page is empty/, 'phone-user', 'A page came up empty', 'pages', 'stopped'],
     [/^Button did nothing: (.*)/, 'phone-user', (m) => `"${buttonWords(m[1])}" was tapped 3 times and nothing moved`, 'pages', 'look'],
     [/^App closed by itself/, 'phone-user', 'The app closed by itself', 'pages', 'stopped'], [/^File is missing/, 'file-text', 'A picture or file of the app was missing', 'pages', 'look'],
+    [/^Opening took.*slow internet/, 'clock', 'Slow internet: the app took long to open', 'open', 'hint'],
+    [/^A tap was answered.*?: (.*)/, 'clock', (m) => `"${buttonWords(m[1])}" answered after 1 to 3 seconds`, 'pages', 'small'], [/^A tap was answered/, 'clock', 'A tap was answered after 1 to 3 seconds', 'pages', 'small'],
+    [/^caught ([\w /-]+):/, 'wrench', (m) => `A small part did not work (${m[1]}). The app went on`, 'pages', 'small'],
     [/^Opening took 10/, 'clock', 'The app took more than 10 seconds to open', 'open', 'slow'], [/^Opening took/, 'clock', 'The app took 5 to 10 seconds to open', 'open', 'slow'],
     [/^Phone space/, 'package', 'The phone has almost no space left', 'save', 'hint'],
     [/quota|storage is full|disk/i, 'package', 'The phone had no space to save', 'save', 'lost'], [/^save\b/, 'receipt', 'Something was not saved', 'save', 'lost'],
@@ -27,8 +30,8 @@ const KINDS = [
     [/^ask\b|^my work ask/i, 'message-circle', 'Chittu could not answer', 'ask', 'stopped'], [/^pay/i, 'wallet', 'The Pay page had a problem', 'pay', 'stopped'],
     [/^start:? ?(\w+)/, 'wrench', (m) => `The ${m[1]} part did not start`, 'pages', 'stopped']
 ];
-const WEIGHT = { lost: 100, stopped: 40, slow: 14, look: 6, hint: 2 };
-export const LEVEL = { lost: ['Work lost', 'bad'], stopped: ['Stopped', 'bad'], slow: ['Slow', 'warn'], look: ['Look', 'calm'], hint: ['Hint', 'calm'] };
+const WEIGHT = { lost: 100, stopped: 40, slow: 14, small: 9, look: 6, hint: 2 };
+export const LEVEL = { lost: ['Work lost', 'bad'], stopped: ['Stopped', 'bad'], slow: ['Slow', 'warn'], small: ['Small', 'calm'], look: ['Look', 'calm'], hint: ['Hint', 'calm'] };
 
 /** { pic, words, part, level } of an error's text. */
 export function kindOf(message) {
@@ -76,12 +79,27 @@ const byChance = (share, n) => share ** n;
 const most = (list) => { const m = new Map(); for (const v of list) if (v !== undefined && v !== null && v !== '') m.set(v, (m.get(v) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1])[0] || [null, 0]; };
 const lastStep = (w) => (w.steps || []).filter((x) => x.b).pop();
 
+/** "internet 6.2 s, phone 1.3 s, first time" of a slow opening, or null (pure). */
+export function openTimes(place) { const m = /^open:internet ([\d.]+) s, phone ([\d.]+) s, (first time|opened before)/.exec(String(place || '')); return m ? { net: Number(m[1]), phone: Number(m[2]), first: m[3] === 'first time' } : null; }
+/** Every known moment of an error, the newest first: { at, p, b, s, v, os, name } (pure). */
+export const momentsOf = (x) => (x.who || []).flatMap((w) => (w.seen || []).map((q) => ({ ...q, os: w.os, name: w.name }))).filter((q) => Date.parse(q.at) > 0).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+/** "On New Bill, 3 seconds after a tap on Save bill" (pure). */
+export function doingWords(q) {
+    const on = q.p ? `on ${pageName(q.p)}` : 'while opening the app';
+    return (q.b ? `${on}, ${q.s > 1 ? `${q.s} seconds` : q.s === 1 ? '1 second' : 'right'} after a tap on ${buttonWords(q.b)}` : on).replace(/^./, (c) => c.toUpperCase());
+}
+
 /** What the phones with this error share and the others do not: sentences, the surest first. h = drillrig_admin_error_health. */
 export function causesOf(x, h) {
     const who = (x.who || []).filter((w) => w.os || w.env || w.steps); const n = who.length; const out = [];
     const add = (sure, text) => out.push([sure, text]);
     const all = Number(h?.phones) || 0;
     const share = (map, k) => (all && map ? (Number(map[k]) || 0) / all : 0);
+    const op = who.map((w) => openTimes(w.place)).filter(Boolean);
+    if (op.length) {
+        const net = op.filter((o) => o.net > o.phone).length; const a = op.reduce((q, o) => ({ net: q.net + o.net / op.length, phone: q.phone + o.phone / op.length }), { net: 0, phone: 0 }); const f = op.filter((o) => o.first).length;
+        add(.97, `${net >= op.length / 2 ? 'Mostly the internet' : 'Mostly the phone itself'}: ${a.net.toFixed(1)} seconds for the internet, ${a.phone.toFixed(1)} for starting.${f ? ` ${op.length === 1 ? 'It was the first opening.' : `First opening on ${f} of ${op.length}.`}` : ''}`);
+    }
     const low = who.filter((w) => w.env?.free !== undefined && w.env.free < 100).length;
     if (low && low >= n / 2) add(.96 * low / n, n === 1 ? 'The phone had almost no free space.' : `${low} of ${n} phones had almost no free space.`);
     if (n >= 2) {
@@ -132,7 +150,7 @@ export function partsOf(list, h, version, now = Date.now()) {
         const l = byImportance(fresh.filter((x) => kindOf(x.message).part === part && kindOf(x.message).level !== 'hint'), now);
         if (!l.length) return ['All good', 0];
         const { level } = kindOf(l[0].message); const n = sum(l.map((x) => x.people));
-        return [`${s(n, 'phone')}${{ lost: ', not saved', stopped: '', slow: ', slow', look: ', look' }[level]}`, level === 'lost' ? 2 : 1];
+        return [`${s(n, 'phone')}${{ lost: ', not saved', stopped: '', slow: ', slow', small: ', small', look: ', look' }[level]}`, level === 'lost' ? 2 : 1];
     };
     const v = h?.server || {}; const pay = of('pay'); const money = (Number(v.mails) || 0) + (Number(v.waiting) || 0); const old = behind(h?.now, version);
     const push = Number(v.alerts) ? [`${s(Number(v.alerts), 'message')} did not go out`, 2] : Number(v.push_bad) ? [`${s(Number(v.push_bad), 'phone')} of ${v.push} not reached`, 1] : ['All good', 0];

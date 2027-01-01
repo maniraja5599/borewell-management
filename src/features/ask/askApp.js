@@ -281,7 +281,13 @@ function pageIn(app, text) {
 
 // ------------------------------------------------------------------ which subject
 // [subject, the words that say it, words that say it is something else]. Exact: a sentence about the work itself never fits.
+// "Which bit for the next bore?", in the six languages (1 Jan 2027). Not the one that was used most, bought or is to be changed.
+const BIT = /\b(button |drill )?bits?\b|பிட்|बिट|ಬಿಟ್|బిట్|ബിറ്റ്/i;
+const NEXT = /\b(next|which|what|adutha|aduththa|enna|entha|endha|naalai\w*|tomorrow|agl[aei]|kaun ?s[aei]|mundina|yaava?|tharuvatha|tarvata|edi|aduttha|ethu?)\b|அடுத்த|எந்த|என்ன|நாளை|अगल|कौन|कल|ಮುಂದಿನ|ಯಾವ|ನಾಳೆ|తదుపరి|తర్వాత|తరువాత|ఏ బిట్|రేపు|അടുത്ത|ഏത്|നാളെ/i;
+const OTHER_BIT = /\b(most|used|bought|buy|vaang\w*|maath?\w*|change|worn|rate|price|cost|how|size|stock|sharpen\w*|theinj\w*|theenj\w*|details?|report)\b|வாங்க|மாத்த|மாற்ற|சைஸ்|ஸ்டாக்|தேஞ்ச/i;
+export const isNextBit = (text) => { const t = String(text || '').normalize('NFC'); return BIT.test(t) && NEXT.test(t) && !OTHER_BIT.test(t); };
 const RULES = [
+    ['bits', { test: isNextBit }],
     ['about', { test: (t) => FACTS.some(([re]) => re.test(t)) }, /bill (colou?r|look)|phone (rate|price|cost)/i],
     ['billno', /\b(bill|invoice|quotation|quote)\s*(no\.?|num?ber|#)\s*#?\s*[a-z/-]*\d{1,6}\b|\bbill\s*#?\s*\d{1,5}\s*$|பில் நம்பர்\s*\d+/i],
     ['cancelled', { test: (t) => seesBookings() && /(cancel\w*|called off).*\bbooking|\bbookings?\b.*(cancel\w*|called off)/i.test(t) }, /how|epdi/i],
@@ -321,7 +327,7 @@ const WORLD = [
 ];
 /** Other ways to say what the work side already answers. */
 const ALIAS = [['work', /^\s*rig \S+ (work|velai|bores?)( today| this month)?\s*\??$/i], ['whoru', /what (all )?can (i|you) (ask|do)|enna ellaam (kekka|theri)/i], ['summary', /^\s*(the |this |my )?(year|month|week|day)'?s? (total|summary)\s*\??$/i], ['howto', /^\s*(change|edit|maathanum)?\s*(my )?(mobile|phone|login) (number )?(change|maathanum)|change (my )?(mobile|phone) number|convert (a |the )?quot|export (to )?(excel|pdf)|(download|print|share) (the |my |a )*(full |work |month )*(report|bill|excel|pdf)|^\s*(work|bore|full|month) report\s*$|apply (a |my )*coupon|\bcoupon\b|(send|share|print) (a |the |my )*bill\b|bill (design|look|colou?r|format)|change (the |my )*(bill )?(colou?r|language|theme|logo)|delete (a |the |my )*(bill|account)|\baadhaa?r\b|police|quick menu|(add|apply|put) gst|^\s*notifications?\s*$|what is grace|grace feet|install|reminder time|attendance time|staff (app|link)|new phone/i]];
-export const APP_IDS = [...RULES.map(([id]) => id), 'custin', 'open'];
+export const APP_IDS = [...RULES.map(([id]) => id).filter((id) => id !== 'bits'), 'custin', 'open']; // bits: a subject of the work, answered in askAnswers.js
 
 /** The subject of a sentence about the app itself, or ''. places = the villages it names. */
 export function appSubject(text, { app = null, places = [] } = {}) {

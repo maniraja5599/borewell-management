@@ -1,5 +1,5 @@
-// Buying a bit and buying a hammer, each its own page (owner, 25 Dec 2026), in a phone-sized browser: one "Bought from"
-// line, the last price of the brand, one more bit in the same bill, same Bit ID twice refused, "Bought a hammer there too?",
+// Buying a bit and buying a hammer, each its own page (owner, 25 Dec 2026), in a phone-sized browser: the shop buttons,
+// the last price of the brand, one more bit in the same bill, same Bit ID twice refused, "Bought a hammer there too?",
 // pay later → due, Dealers page (due, Pay dealer, part payment, ledger), paid now → one Expenses entry with the right
 // amount, price at each, Best value medals.
 //   npm run build && npx vite preview --port 4173      (in one terminal)
@@ -41,8 +41,9 @@ async function seed(role, perms = {}) {
 const top = () => app(() => ([...document.querySelectorAll('.tt-sheet')].pop() || document.querySelector('#tab-expenses.active'))?.innerText || '');
 const clickIn = (re) => app((src) => { const r = new RegExp(src); const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('button, a')].find((x) => r.test(x.innerText.trim())); if (b) b.click(); return !!b; }, re.source);
 const pick = (re) => app((src) => { const r = new RegExp(src); const l = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.tt-seg label')].find((x) => r.test(x.innerText.trim())); if (l) l.querySelector('input').click(); return !!l; }, re.source);
-/** "Bought from" line → the list → this shop. */
-const from = async (name) => { await app(() => [...document.querySelectorAll('.lg-from')].pop().click()); await wait(350); await app((n) => [...document.querySelectorAll('.tt-pick')].find((x) => x.innerText.includes(n)).click(), name); await wait(350); };
+/** The button of this shop. */
+const from = async (name) => { await app((n) => { const b = [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('[data-pk="shop"] button')].find((x) => x.innerText.includes(n)); if (!b.classList.contains('is-on')) b.click(); }, name); await wait(200); };
+const foot = () => app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.by-foot').innerText.replace(/\s+/g, ' ').trim());
 const openDealers = async () => { await app(() => { document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()); window.boreBillApp.openDealers(); }); await wait(400); };
 const dealer = async (name) => { await app((n) => [...document.querySelectorAll('.lg-drow')].find((x) => x.innerText.includes(n)).click(), name); await wait(400); };
 const type = async (sel, v) => { await app((sel, v) => { const i = [...document.querySelectorAll(sel)].pop(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, sel, v); };
@@ -58,34 +59,31 @@ await step('B1 Stock → Bits → Buy a bit: only the boxes of a bit', async () 
     await app(() => [...document.querySelectorAll('.tt-sheet .sh-card')].find((x) => /^Bits/.test(x.innerText.trim())).click()); await wait(500);
     await clickIn(/^Buy a bit$/); await wait(400);
     const t = await top();
-    await app(() => document.querySelector('.lg-from').click()); await wait(350);
-    const list = await top();
-    check('B1 "Bought from", Bit ID, brand, size, price; no hammer in it; the list has Balaji Traders, Sri Murugan, Add dealer', /Bought from/.test(t) && /Bit ID/.test(t) && /New size/.test(t) && !/hammer/i.test(t) && /Balaji Traders/.test(list) && /Sri Murugan/.test(list) && /Add dealer/.test(list), { t: t.slice(0, 300), list });
-    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.is-close').click()); await wait(300);
+    check('B1 brand, number on the bit, size, price, the two shops and + New; no hammer in it', /Number on the bit/.test(t) && /New size 165 mm/.test(t) && !/hammer/i.test(t) && /Balaji Traders/.test(t) && /Sri Murugan/.test(t) && /\+ New/.test(t), t.slice(0, 400));
 });
 await step('B2 Balaji: Mission, last price 9,200 filled; one more bit in the same bill', async () => {
     await from('Balaji');
-    const f = await app(() => ({ price: document.getElementById('bbPrice').value, brand: document.getElementById('bbBrand').value, on: document.querySelector('.bb-brands .is-on')?.innerText || '', head: document.querySelector('.bb-head')?.innerText || '', go: document.querySelector('.bb-go').innerText.trim() }));
-    check('B2a Mission, its last price 9,200, "Save ₹9,200"', f.brand === 'Mission' && f.on === 'Mission' && /Last one ₹9,200/.test(f.head) && f.price === '9200' && f.go === 'Save ₹9,200', f);
+    const f = await app(() => ({ price: document.getElementById('bbPrice').value, brand: document.getElementById('bbBrand').value, on: document.querySelector('[data-pk="brand"] .is-on')?.innerText || '', head: document.querySelector('.by-after')?.innerText || '', go: document.querySelector('.by-foot').innerText.replace(/\s+/g, ' ').trim() }));
+    check('B2a Mission, its last price 9,200, the bar says 1 bit, cash ₹9,200', f.brand === 'Mission' && f.on === 'Mission' && /Last one ₹9,200/.test(f.head) && f.price === '9200' && f.go === '1 bit, cash ₹9,200 Save', f);
     await type('#bbCode', 'kb-31');
-    await clickIn(/^Add one more bit$/); await wait(300);
-    const g = await app(() => ({ items: document.querySelectorAll('.bb-it').length, code: document.getElementById('bbCode')?.value, price: document.getElementById('bbPrice')?.value, foc: document.activeElement?.id, go: document.querySelector('.bb-go').innerText.trim() }));
-    check('B2b one bit in the list, Bit ID empty and ready to type, price kept', g.items === 1 && g.code === '' && g.price === '9200' && g.foc === 'bbCode' && g.go === 'Save ₹9,200', g);
-    await type('#bbCode', 'KB-31'); await clickIn(/^Add one more bit$/); await wait(300);
+    await clickIn(/One more bit$/); await wait(300);
+    const g = await app(() => ({ items: document.querySelectorAll('.bb-it').length, code: document.getElementById('bbCode')?.value, price: document.getElementById('bbPrice')?.value, foc: document.activeElement?.id, go: document.querySelector('.by-foot').innerText.replace(/\s+/g, ' ').trim() }));
+    check('B2b one bit in the list, Bit ID empty and ready to type, price kept', g.items === 1 && g.code === '' && g.price === '9200' && g.foc === 'bbCode' && g.go === '1 bit, cash ₹9,200 Save', g);
+    await type('#bbCode', 'KB-31'); await clickIn(/One more bit$/); await wait(300);
     const err = await top();
     check('B2c same Bit ID twice in one bill: refused', /KB-31 is already in your list/.test(err), err.slice(0, 200));
     await type('#bbCode', 'KB-32'); await wait(150);
-    const go = await app(() => document.querySelector('.bb-go').innerText.trim());
-    check('B2d the button counts both: "Save 2 bits · ₹18,400"', go === 'Save 2 bits · ₹18,400', go);
+    const go = await foot();
+    check('B2d the bar counts both: "2 bits, cash ₹18,400"', go === '2 bits, cash ₹18,400 Save', go);
     await app(() => document.activeElement?.blur()); await wait(300);
     const probs = await popupProblems('New purchase');
     check('B2e nothing overlapping', probs.length === 0, probs);
-    const below = await app(() => { const s = document.querySelector('.bb-foot').getBoundingClientRect(); const b = document.querySelector('.bb-foot').closest('.tt-body').getBoundingClientRect(); return Math.round(b.bottom - s.bottom); });
+    const below = await app(() => { const s = document.querySelector('.by-foot').getBoundingClientRect(); const b = document.querySelector('.by-foot').closest('.tt-body').getBoundingClientRect(); return Math.round(b.bottom - s.bottom); });
     check('B2f nothing shows below the Save button while scrolling', below <= 1, below);
     await p.screenshot({ path: `${OUT}/bill.png` });
 });
 await step('B3 pay later → saved, no Expenses entry; "Bought a hammer there too?" → its own page, shop filled in', async () => {
-    await app(() => document.getElementById('bbLater').click()); await wait(200);
+    await clickIn(/^Pay later$/); await wait(200);
     await save();
     const t = await top();
     check('B3a "Bits saved", 2 bits · ₹18,400 · Balaji Traders, nothing in Expenses', /Bits saved/.test(t) && /2 bits · ₹18,400 · Balaji Traders/.test(t) && (await cashNow()).length === 0, { t, cash: await cashNow() });
@@ -93,7 +91,7 @@ await step('B3 pay later → saved, no Expenses entry; "Bought a hammer there to
     const h = await top();
     check('B3b the hammer page: Balaji Traders filled in, no boxes of a bit', /Balaji Traders/.test(h) && !/Bit ID|New size/.test(h) && /Hammer number/.test(h), h.slice(0, 400));
     await type('#bbBrand', 'Atlas'); await type('#bbPrice', '41000');
-    await app(() => document.getElementById('bbLater').click()); await wait(200);
+    await clickIn(/^Pay later$/); await wait(200);
     await save();
     const r = await app(() => ({ toast: window.__toasts.pop() || '', tools: window.boreBillApp.loadFromStorage('borebill_tools', []).filter((x) => x.payLater).map((x) => [x.tool, x.from, x.price]), page: [...document.querySelectorAll('.tt-sheet')].pop()?.innerText || '' }));
     check('B3c saved: "₹41,000 to pay Balaji Traders"; back on Bits with KB-31 and KB-32', /1 hammer saved · ₹41,000 to pay Balaji Traders/.test(r.toast) && r.tools.length === 3 && /KB-31/.test(r.page) && /KB-32/.test(r.page) && !/Atlas/.test(r.page), r);
@@ -121,32 +119,32 @@ await step('B5 Dealers: Balaji to pay ₹59,400 → Pay ₹9,400 → ₹50,000; 
 await step('B6 Sri Murugan → Add purchase → 1 bit paid now → one Expenses entry of the same amount', async () => {
     await openDealers(); await dealer('Sri Murugan');
     await clickIn(/^Add purchase$/); await wait(500);
-    const on = await app(() => document.querySelector('.lg-from')?.innerText || '');
+    const on = await app(() => document.querySelector('[data-pk="shop"] .is-on')?.innerText || '');
     const price = await app(() => document.getElementById('bbPrice').value);
     await type('#bbCode', 'KB-40');
-    const paid = await app(() => document.getElementById('bbPaid').value);
+    const paid = await foot();
     await app(() => { const b = document.querySelector('.bb-go'); b.click(); b.click(); }); await wait(600);
     const t = await top(); await doneBtn();
     const r = await app(() => ({ n: window.boreBillApp.loadFromStorage('borebill_tools', []).filter((t) => t.code === 'KB-40').length }));
-    check('B6 Sri Murugan picked, price 9500 from last time, two quick taps = one bill, ₹9,500 in Expenses (once, under Bits)', /Sri Murugan/.test(on) && price === '9500' && paid === '9500' && r.n === 1 && /₹9,500 in Expenses/.test(t) && JSON.stringify(await cashNow()) === '[["bit_buy",9500]]', { on, price, paid, ...r, t, cash: await cashNow() });
+    check('B6 Sri Murugan picked, price 9500 from last time, two quick taps = one bill, ₹9,500 in Expenses (once, under Bits)', /Sri Murugan/.test(on) && price === '9500' && /₹9,500/.test(paid) && r.n === 1 && /₹9,500 in Expenses/.test(t) && JSON.stringify(await cashNow()) === '[["bit_buy",9500]]', { on, price, paid, ...r, t, cash: await cashNow() });
 });
 await step('B6a two bits paid now: Expenses gets the bill total, never more (25 Dec 2026)', async () => {
     await app(() => { document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()); window.boreBillApp.openPurchase({ tab: 'bit', dealer: 'Sri Murugan' }); }); await wait(400);
-    await type('#bbCode', 'KB-51'); await clickIn(/^Add one more bit$/); await wait(300); await type('#bbCode', 'KB-52');
-    const go = await app(() => document.querySelector('.bb-go').innerText.trim());
+    await type('#bbCode', 'KB-51'); await clickIn(/One more bit$/); await wait(300); await type('#bbCode', 'KB-52'); await wait(150);
+    const go = await foot();
     await save(); const t = await top(); await doneBtn();
     const c = await cashNow();
-    check('B6a "Save 2 bits · ₹19,000" → ₹19,000 in Expenses', go === 'Save 2 bits · ₹19,000' && /₹19,000 in Expenses/.test(t) && c.length === 2 && c.some((x) => x[1] === 19000), { go, t, c });
+    check('B6a "Save 2 bits · ₹19,000" → ₹19,000 in Expenses', go === '2 bits, cash ₹19,000 Save' && /₹19,000 in Expenses/.test(t) && c.length === 2 && c.some((x) => x[1] === 19000), { go, t, c });
     await app(() => { const a = window.boreBillApp; a.saveToStorage('borebill_tools', a.loadFromStorage('borebill_tools', []).filter((x) => !/KB-5[12]/.test(x.code || ''))); a.saveToStorage('borebill_cash', a.loadFromStorage('borebill_cash', []).filter((x) => x.amount !== 19000)); });
 });
 await step('B6b part payment: 41,000 hammer, 11,000 now → ₹30,000 to pay, ₹11,000 in Expenses', async () => {
     await openDealers(); await dealer('Sri Murugan');
     await clickIn(/^Add purchase$/); await wait(500);
-    await app(() => document.querySelector('.sh-tab[data-tab="hammer"]').click()); await wait(400);
+    await clickIn(/Bought something else/); await wait(350); await app(() => document.querySelector('[data-buy="hammer"]').click()); await wait(400);
     await type('#bbBrand', 'Atlas'); await type('#bbPrice', '41000');
     await type('#bbBill', 'A-118');
-    await type('#bbPaid', '11000');
-    const later = await app(() => document.getElementById('bbLater').innerText);
+    await clickIn(/^Part paid$/); await type('#bbPaid', '11000'); await wait(150);
+    const later = await app(() => document.querySelector('.by-left').innerText);
     await save();
     const s = await top(); await doneBtn();
     const t = await top();
@@ -173,7 +171,7 @@ await step('B7c delete a Paid-now bit: asks "with expense or only here", takes �
     const t = await top();
     check('B7d "KB-40 deleted · ₹9,500 off Expenses", KB-40 gone', /KB-40 deleted · ₹9,500 off Expenses/.test(t) && !/KB-40 ·|^KB-40$/m.test(t.replace(/KB-40 deleted.*/, '')), t.slice(0, 300));
 });
-await step('B8 office with only the Stock tick: no due, no Expenses switch', async () => {
+await step('B8 office with only the Stock tick: no due, no Paid now box', async () => {
     await app(() => document.querySelectorAll('.tt-overlay').forEach((o) => o.remove()));
     await seed('office', { stock: true });
     await app(() => window.boreBillApp.openStock()); await wait(400);

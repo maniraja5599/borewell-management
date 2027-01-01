@@ -57,12 +57,12 @@ const MOCK = {
     drillrig_admin_errors: [
         { sig: 'a'.repeat(32), message: 'start Money Cannot read properties of undefined (reading payments)', place: 'main-p9ux88Y2.js:1:23456', page: 'history', version: '2.111.0', os: ['android', 'ios'], people: 3, times: 12, first_at: iso(-2), last_at: iso(0),
             days: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 5], before: 0, first_version: '2.108.0', closed: { at: iso(-5), in: '2.110.0' },
-            who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0', env: { mem: 2, free: 40, net: '4g', as: 'play', bills: 410 }, steps: [{ p: 'home', b: 'tab-history', s: 14 }, { p: 'history', b: 'openBill', s: 9, n: 2 }, { p: 'history', b: 'pdfBtn', s: 1 }] },
+            who: [{ name: 'Raju Borewells', company_id: COMPANY.id, times: 9, last_at: iso(0), os: 'android', version: '2.111.0', place: 'main-p9ux88Y2.js:1:23456', seen: [{ at: iso(0), p: 'history', b: 'pdfBtn', s: 1, v: '2.111.0' }, ...[1, 2, 3, 4, 5].map((d) => ({ at: iso(-d), p: 'history', v: '2.111.0' }))], env: { mem: 2, free: 40, net: '4g', as: 'play', bills: 410 }, steps: [{ p: 'home', b: 'tab-history', s: 14 }, { p: 'history', b: 'openBill', s: 9, n: 2 }, { p: 'history', b: 'pdfBtn', s: 1 }] },
                 { name: 'Vel Borewells', company_id: null, times: 3, last_at: iso(-1), os: 'ios', version: '2.111.0', env: { net: '4g', as: 'installed', bills: 12 }, steps: [{ p: 'history', b: 'pdfBtn', s: 2 }] }] },
         { sig: 'b'.repeat(32), message: 'save QuotaExceededError', place: '', page: '', version: '2.110.0', os: ['android'], people: 1, times: 1, first_at: iso(-20), last_at: iso(-20), days: Array(14).fill(0), before: 1, first_version: '2.110.0', closed: null, who: [] },
         { sig: 'e'.repeat(32), message: 'Page is wider than the screen', place: '', page: 'rates', version: '2.110.0', os: ['android'], people: 4, times: 10, first_at: iso(-11), last_at: iso(-3), days: [0, 0, 0, 3, 2, 2, 1, 1, 0, 1, 0, 0, 0, 0], before: 0, first_version: '2.109.0', closed: null, who: [] }],
     drillrig_admin_error_health: { days: DAYS14.map((day, i) => ({ day, used: 50 + i, bad: [3, 2, 4, 1, 2, 3, 9, 6, 5, 3, 2, 1, 2, 3][i] })), phones: 80, os: { android: 60, ios: 20 }, as: { play: 30, installed: 40, browser: 10 }, versions: { '2.111.0': 70, '2.90.0': 4 }, now: { '2.111.0': 20, '2.90.0': 4 },
-        server: { mails: 1, waiting: 0, push: 40, push_bad: 2, alerts: 0 } },
+        room: { errors: 180224, all: 65011712 }, server: { mails: 1, waiting: 0, push: 40, push_bad: 2, alerts: 0 } },
     drillrig_admin_fixed_in: 1, drillrig_admin_error_undo: 1,
     drillrig_admin_errors_closed: [{ sig: 'c'.repeat(32), message: 'App closed by itself', place: '', page: 'signin', version: '2.136.0', os: ['android'], people: 1, times: 2, first_at: iso(-2), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.136.0', back: false },
         { sig: 'd'.repeat(32), message: 'pdf: broken file', place: '', page: 'history', version: '2.147.0', os: ['android'], people: 5, times: 9, first_at: iso(-3), last_at: iso(-2), closed_at: iso(-1), fixed_in: '2.148.0', back: false }],
@@ -553,6 +553,8 @@ await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
     const d = await app(() => document.querySelector('dialog[open]')?.innerText || '');
     check('App errors: one error, where and who', /main-p9ux88Y2\.js:1:23456/.test(d) && /Android, iPhone/.test(d) && /Raju Borewells/.test(d) && /Copy for fixing/.test(d), d);
     check('App errors: why, the steps before, how it repeats, which phones', /2 of 2 did the same just before \(Bills: PDF\)\./.test(d) && /Home: Bills\s+14 seconds before[\s\S]*Bills: Open bill, 2 taps[\s\S]*just before/.test(d) && /12 times on 3 phones in 14 days/.test(d) && /First came in\s+2\.108\.0/.test(d) && /Little free space\s+1 of 2/.test(d), d);
+    check('App errors: the exact time and what they were doing, five first', /When, and what they were doing\s+(Today|Yesterday), \d+:\d\d:\d\d [ap]m\s+On Bills, 1 second after a tap on PDF\s+Android · v2\.111\.0 · Raju Borewells/i.test(d) && /Show all 6/.test(d) && /Last time\s+(Today|Yesterday), \d+:\d\d:\d\d/.test(d), d);
+    check('App errors: the room it takes on our server', /This list takes 176 KB on our server\. All together: 62 MB of 500 MB\./.test(t.t), t.t.slice(-600));
     await p.screenshot({ path: `${OUT}/errors-one.png` });
     await app(() => [...document.querySelectorAll('dialog[open] button')].find((b) => /^Mark fixed/.test(b.textContent)).click()); await wait(100);
     check('App errors: Fixed asks once more', /Sure\?/.test(await app(() => document.querySelector('dialog[open]').innerText)));

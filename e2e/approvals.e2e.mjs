@@ -36,7 +36,7 @@ async function as(r) {
 
 await as('manager');
 await step('A payment change', async () => {
-    await app(() => window.boreBillApp.openRecordPaymentModal('b1')); await wait(500);
+    await app(() => window.boreBillApp.openRecordPaymentModal('b1')); await wait(500); await app(() => document.getElementById('rpmHistoryToggle').click()); await wait(200);
     const vis = await app(() => [...document.querySelectorAll('#rpmHistoryList .rpm-hi-edit-btn, #rpmHistoryList .rpm-hi-del-btn')].filter((b) => b.offsetParent).length);
     check('A1 manager sees ✏️ and ✕ on saved payments (to ask)', vis === 4, vis);
     await app(() => document.querySelector('#rpmHistoryList .rpm-hi-edit-btn[data-payid="pay_a"]').click()); await wait(200);

@@ -10,13 +10,18 @@
 //                    smaller than at its last bore and never bigger.
 //                    Change opens that one page (team = the operator / bit / hammer); a tap on an operator, or Done, comes back here.
 //   Saved            this bore in numbers, faster or slower than usual, "Needs attention", Make the new bill.
+// Easier (owner's pick A, 1 Jan 2027):
+//   Only the last 2 digits of the hour meter are typed (meterShort.js).
+//   One by one       openWorkQueue: the bores that wait, oldest first, in one popup; Save goes to the next one.
+//   One reading      bores before this one have no reading: the hours are shared by their feet, "Save all 3 bores" (shareSave.js).
+//   Saved            what the bore earned first, then the bit for the next bore (nextBit.js); the rest behind "More about this bore".
 // Opens from the "Bill saved" screen, the saved bill's pop-up, Work log and the New Bill gate.
 // Saved on the bill as bill.work (workMath.cleanWork) — old fields (helperIds, casing feet, water, bit mm) are kept when present.
 // OB hammer (owner, 30 Dec 2026): its row is there when the bill has casing pipe and the rig has one; its feet come from the bill.
 import { STORAGE_KEYS } from '../../data/storage.js';
 import { isHired } from '../../core/hired.js';
-import { isOwnerOrLocal, getRole, can } from '../../cloud/access.js';
-import { billRigId, multiRig } from '../team/rigFilter.js';
+import { isOwnerOrLocal, can } from '../../cloud/access.js';
+import { billRigId } from '../team/rigFilter.js';
 import { el, openSheet, btn } from '../../ui/sheet.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { monthName } from '../../ui/ledger.js';
@@ -25,25 +30,27 @@ import { slot3d } from '../../ui/icons3d.js';
 import { compColor } from '../../ui/compressorArt.js';
 import { readWorkers, openAddStaff } from '../workers/workersUI.js';
 import { workerAvatar } from '../workers/workerLook.js';
-import { rigOnDay } from '../workers/attendanceMath.js';
 import { readTools, billOfTool } from '../tools/toolsUI.js';
 import { toolStep } from './toolStep.js';
 import { toolFeet } from '../tools/toolLife.js';
-import { KINDS, artOf, chipName, isKind, shortDate, shortName, toolLimits } from '../tools/toolsMath.js';
-import { cleanWork, checkWork, boreSpeed, speedTone, SPEED, closeAfter, closeBefore, lastWorkBefore, nextOperator, cachedToolUsage, avgSpeed, operatorStats, meterText, boresLeft, toolPoints } from './workMath.js';
+import { KINDS, artOf, chipName, isKind, shortDate, shortName } from '../tools/toolsMath.js';
+import { cleanWork, checkWork, boreSpeed, speedTone, SPEED, closeAfter, cachedToolUsage, avgSpeed, operatorStats, meterText, boresLeft, toolPoints } from './workMath.js';
 import { readVehicles, putVehicle, unitRigs, canSeeVehicles } from '../units/unitsUI.js';
-import { compressorFromWork, compressorOn, meterStartFrom, startReading, unitOf } from '../units/unitMath.js';
-import { wasOnRig } from '../../cloud/moved.js';
+import { compressorFromWork } from '../units/unitMath.js';
 import { openCompressor, compressorAlerts, compressorRigOf } from '../units/compressorPage.js';
 import { rigDiesel, dieselFor, tankAfter } from '../stock/dieselRate.js';
 import { vehLabel } from '../stock/dieselForm.js';
 import { openOperator, operatorWords } from './operators.js';
+import { clockHours } from '../bookings/bookingMath.js';
+import { workStart, canWork, dayOfBill, dayWords, rigOf, isOperator, nextBitDay, setNextBit } from './workStart.js';
+import { emptyLead, shortMeter } from './meterShort.js';
+import { shareHours, waitingBefore } from './shareHours.js';
+import { saveShared, sharePlan } from './shareSave.js';
+import { nextBit, nextBitFor, nextBitPage, nextBitRow } from './nextBit.js';
 import { openBoreReport, canSeeWorkReport } from '../report/boreReportUI.js';
 
-const LOCAL_RIG = 'local';
 const isFinal = (b) => (b?.snapshot?.docType || 'QUOTATION') === 'INVOICE';
 const n1 = (v) => (Math.round(Number(v) * 10) / 10).toLocaleString('en-IN');
-const dayOfBill = (b) => String(b.billDate || b.createdAt || '').slice(0, 10) || todayYmd();
 const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /**
@@ -59,7 +66,7 @@ function compressorMeter(app, bill, work) {
     return { vehicle: res.vehicle, created: !!res.created };
 }
 
-export const canWork = () => isOwnerOrLocal() || ['manager', 'driver'].includes(getRole());
+export { canWork };
 /** May this person change the work details already saved on a bill? Owner: yes. Manager: only when
  *  the owner switched on "Managers can edit work details" (Team › Rules). Adding new ones: always. */
 export const canEditWork = (app, bill) => isOwnerOrLocal() || (canWork() && (!bill?.work || app?.brand?.workEditManagers === true));
@@ -72,6 +79,8 @@ const opsOf = (work, workers = readWorkers()) => [work?.operatorId, work?.operat
 const and = (list) => list.map((w) => w.name).join(' and ');
 
 const hrs = (h) => `${n1(h)} ${Number(h) === 1 ? 'hr' : 'hrs'}`;
+const hours = (h) => `${n1(h)} hour${Number(h) === 1 ? '' : 's'}`;
+const feet = (n) => `${(Number(n) || 0).toLocaleString('en-IN')} ft`;
 
 /** "Kumar · 6.5 hrs · 100 ft/hr · KB-1023" for rows and the saved bill. */
 export function workLine(work, snap, workers = readWorkers(), tools = readTools()) {
@@ -93,47 +102,23 @@ const art = (name, size, cls = 'wk-art', color) => slot3d(cls, name, size, color
 /**
  * title: another title for the popup (the New Bill gate). skip: { text, go } = a second button under Save
  * (Skip this time), or { note } = a small line there.
+ * queue: { ids, at, done } = one of several bores, one after the other; share: start with one reading for all of them.
+ * host: the popup of the bore before (the queue stays in one popup).
  */
-export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title = 'Work details', skip = null } = {}) {
+export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title = 'Work details', skip = null, queue = null, share = false, host = {} } = {}) {
     if (!canWork()) return null;
     const bill0 = (app.history || []).find((b) => b.id === billId);
     if (!takesWork(bill0)) return null;
     const snap = bill0.snapshot || {};
-    const rigOf = (b) => (multiRig() ? billRigId(b) : null);
-    const rig = rigOf(bill0);
-    const onRig = (x) => !multiRig() || !x.rigId || x.rigId === LOCAL_RIG || x.rigId === rig;
     const day = dayOfBill(bill0);
 
     const old = bill0.work || null;
-    const prev = lastWorkBefore(app.history, bill0, { rigOf });
-    // Typed in later: what was on this rig on the day of the bore comes first, then what is on it now.
-    // (A manager with one rig: only something that moved can have been on another rig that day.)
-    const then = (t) => (t.rigLog?.length ? wasOnRig(t, billRigId(bill0), day) : onRig(t));
-    const tools = () => readTools().filter((t) => t && (t.status || 'active') === 'active' && (onRig(t) || then(t))).sort((a, b) => then(b) - then(a));
-    const keepActive = (id, kind) => (id && tools().some((t) => t.id === id && isKind(t, kind)) ? id : '');
-    const firstOf = (kind, ok = () => true) => (tools().filter((t) => isKind(t, kind) && ok(t))[0]?.id || '');
-    const lastBit = prev ? [...(prev.bits || [])].reverse().find((b) => b?.toolId)?.toolId : '';
-    const lastHammer = prev ? (prev.hammer2Id || prev.hammerId) : '';
-    // The OB hammer comes by itself: the one of the bore before, else the rig's own if it was there on the day of this bore.
-    const obNow = () => keepActive(prev?.obHammerId, 'ob') || firstOf('ob', (t) => String(t.firstUsedOn || t.purchasedOn || '') <= day);
-
-    // First bore with work details on this rig: Start comes from the compressor in Vehicles.
-    const fromVehicles = () => {
-        if (!canSeeVehicles()) return null;
-        if ((app.history || []).some((b) => b && !b.deleted && b.work && b.work.compEnd !== null && b.work.compEnd !== undefined && b.work.compEnd !== '' && rigOf(b) === rig)) return null;
-        if (!unitRigs().length) return null;
-        return meterStartFrom(compressorOn(readVehicles(), compressorRigOf(bill0), day), day);
-    };
-    // Start = the close of the rig's bore before; another compressor since then = that one's own meter.
-    const seeComp = canSeeVehicles() && unitRigs().length > 0;
-    const compressor = () => (seeComp ? compressorOn(readVehicles(), compressorRigOf(bill0), day) : null);
-    const autoStart = old ? null : startReading(compressor(), closeBefore(app.history, bill0, { rigOf }), day, seeComp ? unitOf(readVehicles(), compressorRigOf(bill0))?.compLeft : '') ?? fromVehicles();
-
-    // Operators of this rig, now or on the day of the bore.
-    const isOp = (w) => (w?.type || 'operator') === 'operator';
-    const wasHere = (w) => (w.rigLog?.length ? rigOnDay(w, day) === billRigId(bill0) : onRig(w));
-    const staff = () => readWorkers().filter((w) => w && isOp(w) && w.status !== 'left' && (onRig(w) || wasHere(w)))
-        .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    // The reading before, whose turn it is, the bit and hammer of the last bore (workStart.js).
+    const st = workStart(app, bill0);
+    const byClock = clockHours(st.booked, bill0); // "Start" was tapped on Home
+    const { rig, onRig, prev, then, tools, keepActive, firstOf, lastBit, lastHammer, obNow, compressor, staff, limits } = st;
+    const autoStart = old ? null : st.autoStart();
+    const isOp = isOperator;
 
     // What the page holds (strings, like the inputs).
     const d = old ? {
@@ -148,10 +133,10 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         compStart: autoStart ?? '', compEnd: '',
         operatorId: '', operator2Id: '',
         hammerId: keepActive(lastHammer, 'hammer') || firstOf('hammer'), hammerChangeFt: '', hammer2Id: '', obHammerId: obNow(),
-        bits: [{ toolId: keepActive(lastBit, 'bit') || firstOf('bit') }],
+        bits: [{ toolId: st.bitNow() }],
         note: ''
     };
-    const turn = old ? '' : nextOperator(app.history, bill0, staff().filter(wasHere).map((w) => w.id), { rigOf }) || '';
+    const turn = old ? '' : st.turn();
     if (!old) d.operatorId = turn;
     d.compStart = d.compStart === null || d.compStart === undefined ? '' : String(d.compStart);
     d.compEnd = d.compEnd === null || d.compEnd === undefined ? '' : String(d.compEnd);
@@ -162,28 +147,37 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     const startLocked = !isOwnerOrLocal() && (old ? (old.compStart !== null && old.compStart !== undefined && old.compStart !== '') : startWasAuto);
 
     const ro = !canEditWork(app, bill0);
-    const limits = toolLimits(app.brand);
     const toolById = (id) => readTools().find((t) => t.id === id);
-    let step = ro ? 'view' : 'home'; // home | team | bit | hammer | ob | done | view
+    // Bores before this one without a reading: this reading is for all of them.
+    const group = old || ro ? [] : waitingBefore(app.history, bill0, { rigOf, counts: takesWork });
+    const all = [...group, bill0]; // oldest first
+    const canShare = group.length > 0 && autoStart !== null && Number(autoStart) === st.before?.value && group.every((b) => canEditWork(app, b)) && shareHours(all, 0, 1).length > 0;
+    let step = ro ? 'view' : canShare && (share || !queue) ? 'share' : 'home'; // home | share | team | bit | hammer | ob | done | nextbit | view
     let startOpen = d.compStart === '' && !startLocked; // the reading before this bore is asked too
     let noteOpen = !!d.note;
     let saved = null; // { rec, comp, created } after Save
     const go = (to) => { step = to; sheet.say(''); render(); sheet.scroller?.scrollTo?.({ top: 0 }); };
 
-    const sheet = openSheet({
-        title,
-        sub: [`#${bill0.billNo || ''}`, bill0.custName || 'Customer', title === 'Work details' ? `${Number(snap.totalDepth) || 0} ft` : shortDate(day)].join(' · '),
-        ic: 'clipboard-list', // Work details = Work log's picture; hard-hat is for people
-        onClose: () => onClose?.(),
-        // Phone back: from Team, Bit or Hammer to the page.
-        onBack: () => { if (['team', 'bit', 'hammer', 'ob'].includes(step)) { go('home'); return true; } return false; }
-    });
-    sheet.body.closest('.tt-sheet')?.classList.add('is-wk');
-    // A red line ("type a depth between ...") goes as soon as the number is changed.
-    sheet.body.addEventListener('input', () => sheet.say(''));
-    sheet.body.addEventListener('click', (e) => { if (e.target.closest?.('.wkp-step')) sheet.say(''); });
+    const rigText = rig ? unitRigs().find((r) => r.id === rig)?.name || '' : '';
+    const head = queue ? `${title}, ${queue.at + 1} of ${queue.ids.length}` : title;
+    const sub = queue ? [bill0.custName || 'Customer', bill0.custLocation, feet(snap.totalDepth), dayWords(day), rigText].filter(Boolean).join(', ')
+        : [`#${bill0.billNo || ''}`, bill0.custName || 'Customer', title === 'Work details' ? feet(snap.totalDepth) : shortDate(day)].join(' · ');
+    host.close = () => onClose?.();
+    // Phone back: from Team, Bit or Hammer to the page.
+    host.back = () => { if (['team', 'bit', 'hammer', 'ob'].includes(step)) { go('home'); return true; } if (step === 'nextbit') { go('done'); return true; } return false; };
+    if (host.sheet) { host.sheet.say(''); host.sheet.setHead(head, 'clipboard-list'); host.sheet.setSub(sub); } else {
+        host.sheet = openSheet({ title: head, sub, ic: 'clipboard-list', onClose: () => host.close(), onBack: () => host.back() }); // Work details = Work log's picture; hard-hat is for people
+        host.sheet.body.closest('.tt-sheet')?.classList.add('is-wk');
+        // A red line ("type a depth between ...") goes as soon as the number is changed.
+        host.sheet.body.addEventListener('input', () => host.sheet.say(''));
+        host.sheet.body.addEventListener('click', (e) => { if (e.target.closest?.('.wkp-step')) host.sheet.say(''); });
+    }
+    const sheet = host.sheet;
+    const again = (id, o = {}) => openWorkPage(app, id, { onSaved, onNewBill, onClose, host, ...o });
 
     const speedNow = () => boreSpeed({ compStart: d.compStart === '' ? null : d.compStart, compEnd: d.compEnd === '' ? null : d.compEnd }, snap);
+    let typed = d.compEnd; // what is in the box: the whole number, or its last 2 digits
+    let going = false; // in the middle of typing the whole number
     const closeBad = () => d.compStart !== '' && d.compEnd !== '' && Number(d.compEnd) < Number(d.compStart);
 
     function foot(kids) { return el('div', { class: 'wk-foot' }, kids.filter(Boolean)); }
@@ -198,37 +192,61 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     const rigName = () => (unitRigs().find((r) => r.id === compressorRigOf(bill0))?.name || 'Rig 1');
 
     // ---- the page: the meter, then what is known already
-    const saveBtn = btn('Save', { kind: 'pri', ic: 'check', cls: 'tt-wide wk-save', onclick: () => save() });
+    const more = queue ? queue.at + 1 < queue.ids.length : false; // another bore after this one
+    const saveBtn = btn('Save', { kind: 'pri', ic: 'check', cls: 'tt-wide wk-save', onclick: () => (step === 'share' ? saveAll() : save()) });
+    saveBtn.id = 'wkSave';
+    const lead = el('span', { class: 'wk-lead', 'aria-hidden': 'true' });
+    const paintLead = (box) => { const t = typed ? shortMeter(typed, d.compStart).lead : emptyLead(d.compStart); lead.textContent = t; box.placeholder = t ? '··' : '0.0'; box.parentElement?.classList.toggle('is-short', Boolean(t)); };
     const meterOut = el('div', { class: 'wk-out', 'aria-live': 'polite' });
     /** Hours and ft/hr under the box; painted alone while a number is typed, the box is never replaced. */
     function paintMeter() {
         const sp = speedNow();
         const bad = closeBad();
+        const plan = step === 'share' ? shareHours(all, d.compStart, d.compEnd) : [];
+        const tip = [emptyLead(d.compStart) ? 'Type only the last 2 digits' : '', byClock && step !== 'share' ? `About ${n1(byClock)} hrs from Start to the bill` : ''].filter(Boolean);
+        const hint = tip.length ? el('p', { class: 'wk-res is-muted' }, [el('span', { text: tip[0] }), tip[1] ? el('small', { text: tip[1] }) : null]) : null;
         let res;
-        if (bad) res = el('p', { class: 'wk-res is-bad', text: 'Less than before this bore. Check the reading.' });
+        if (step === 'share') paintShare(plan);
+        if (going) res = el('p', { class: 'wk-res is-muted', text: 'Go on typing' });
+        else if (step === 'share' && plan.length && !bad) {
+            const n = Math.round((Number(d.compEnd) - Number(d.compStart)) * 10) / 10;
+            const odd = n > 24 * all.length ? `More than ${24 * all.length} hours for ${all.length} bores. Check the reading.` : Math.max(...plan.map((r) => r.perHr)) > SPEED.most ? `Too fast for ${all.length} bores. Check the reading.` : nextClose && Number(d.compEnd) > nextClose.value ? `Bill #${nextClose.billNo} after this one ended at ${n1(nextClose.value)}. Check the reading.` : '';
+            res = el('p', { class: `wk-res${odd ? ' is-warn' : ''}` }, [el('strong', { text: `${hours(n)} for ${all.length} bores` }), el('small', { text: odd || 'Shared by their feet' })]);
+        } else if (bad) res = el('p', { class: 'wk-res is-bad', text: 'Less than before this bore. Check the reading.' });
         else if (sp.hours !== null) {
-            const speed = sp.newFt > 0 ? `${sp.perHr.toLocaleString('en-IN')} ft/hr` : '0 ft/hr (no new drilling)';
+            const speed = sp.newFt > 0 ? `${sp.perHr.toLocaleString('en-IN')} ft an hour` : 'no new drilling';
             const odd = nextClose && Number(d.compEnd) > nextClose.value ? `Bill #${nextClose.billNo} after this one ended at ${n1(nextClose.value)}. Check the reading.`
                 : sp.hours > 24 ? 'More than 24 hrs for one bore. Check the reading.'
+                    : byClock && sp.hours > byClock + 1 ? `Only ${n1(byClock)} hrs from Start to the bill. Check the reading.`
                     : sp.perHr > SPEED.most ? 'Too fast for a rig. Check the reading.' : '';
-            res = el('p', { class: `wk-res${odd ? ' is-warn' : ''}`, 'data-speed': odd ? null : speedTone(sp) || null }, [el('strong', { text: `${hrs(sp.hours)} · ${speed}` }), odd ? el('small', { text: odd }) : null]);
-        } else res = sp.newFt > 0 ? null : el('p', { class: 'wk-res is-muted', text: 'No new drilling on this bill: only the hours count.' });
+            res = el('p', { class: `wk-res${odd ? ' is-warn' : ''}`, 'data-speed': odd ? null : speedTone(sp) || null }, [el('strong', { text: `${hours(sp.hours)}, ${speed}` }), odd ? el('small', { text: odd }) : null]);
+        } else res = sp.newFt > 0 ? hint : el('p', { class: 'wk-res is-muted', text: 'No new drilling on this bill: only the hours count.' });
         meterOut.replaceChildren(...(res ? [res] : []));
-        saveBtn.disabled = bad;
-        saveBtn.querySelector('span').textContent = d.compEnd === '' ? 'Save without the hour meter' : 'Save';
+        saveBtn.disabled = bad || going || (step === 'share' && !plan.length);
+        saveBtn.querySelector('span').textContent = step === 'share' ? `Save all ${all.length} bores` : d.compEnd === '' ? 'Save without the hour meter' : more ? 'Save, next bore' : 'Save';
     }
     function meterBox(id, label, key) {
-        const box = el('input', { type: 'text', inputmode: 'decimal', id, class: 'wk-meter', value: d[key], maxlength: '9', placeholder: '0.0', autocomplete: 'off', 'aria-label': label });
-        box.addEventListener('input', () => { const v = meterText(box.value); if (v !== box.value) box.value = v; d[key] = v; sheet.say(''); paintMeter(); });
-        return box;
+        const now = key === 'compEnd';
+        const box = el('input', { type: 'text', inputmode: 'decimal', id, class: 'wk-meter', value: now ? typed : d[key], maxlength: '9', placeholder: '0.0', autocomplete: 'off', 'aria-label': label, ...(now ? { 'data-zero': '1', 'data-save': 'wkSave' } : {}) });
+        const close = () => { const r = shortMeter(typed, d.compStart); d.compEnd = r.value; going = r.going; const b = document.getElementById('wkClose') || (now ? box : null); if (b) paintLead(b); };
+        box.addEventListener('input', () => {
+            const v = meterText(box.value, { zero: now });
+            if (v !== box.value) box.value = v;
+            if (now) typed = v; else d[key] = v;
+            close(); sheet.say(''); paintMeter();
+        });
+        if (!now) return box;
+        const wrap = el('div', { class: 'wk-mbox', onclick: () => box.focus() }, [lead, box]);
+        paintLead(box);
+        return wrap;
     }
     function meterCard() {
         const c = compressor();
         const before = startOpen ? null : el(startLocked ? 'p' : 'button', { class: 'wk-startline', ...(startLocked ? {} : { type: 'button', 'aria-label': 'Change the reading before this bore', onclick: () => { startOpen = true; render(); document.getElementById('wkStart')?.focus({ preventScroll: true }); } }) }, [
-            startLocked ? icon('lock') : null, el('span', { text: `It was ${n1(d.compStart)} before this bore${startLocked ? '. Only the owner can change it' : ''}` }), startLocked ? null : icon('pencil')
+            startLocked ? icon('lock') : null, el('span', { text: `It was ${n1(d.compStart)} before ${step === 'share' ? `these ${all.length} bores` : 'this bore'}${startLocked ? '. Only the owner can change it' : ''}` }), startLocked ? null : icon('pencil')
         ]);
         return el('section', { class: 'wk-card' }, [
-            el('div', { class: 'wk-comp' }, [art('compressor', 52, 'wk-art', compColor(c)), el('span', {}, [el('label', { class: 'wk-h', for: 'wkClose', text: 'Hour meter now' }), before || el('small', { text: `Compressor, ${rigName()}` })])]),
+            el('div', { class: 'wk-comp' }, [art('compressor', 52, 'wk-art', compColor(c)), el('span', {}, [el('label', { class: 'wk-h', for: 'wkClose', text: queue && step !== 'share' ? 'Hour meter after this bore' : 'Hour meter now' }), before || el('small', { text: `Compressor, ${rigName()}` })])]),
             startOpen ? el('div', { class: 'wk-two' }, [el('span', {}, [el('label', { for: 'wkStart', text: 'Before this bore' }), meterBox('wkStart', 'Hour meter before this bore', 'compStart')]), el('span', {}, [el('label', { for: 'wkClose', text: 'Now' }), meterBox('wkClose', 'Hour meter now', 'compEnd')])])
                 : meterBox('wkClose', 'Hour meter now', 'compEnd'),
             meterOut,
@@ -247,7 +265,8 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const last = old ? [] : opsOf(prev);
         if (last.length && !last.some((w) => w.id === ops[0].id)) return `${ops[0].id === turn ? 'Next turn, ' : ''}${and(last)} drilled the last bore`;
         if (last.length === 1 && staff().length > 1) return 'Drilled the last bore too';
-        return operatorWords(opStats().get(ops[0].id), monthWords());
+        const s = opStats().get(ops[0].id); // without this bore: 0 = this one is the first
+        return s?.bores ? operatorWords(s, monthWords()) : `First bore ${monthWords()}`;
     }
     function operatorRow() {
         const ops = opsOf(d);
@@ -285,13 +304,78 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const note = noteOpen ? el('input', { type: 'text', class: 'tt-input wk-note', id: 'wkNote', maxlength: '200', value: d.note, placeholder: 'Note: hard rock at 300 ft, water at 380 ft …', 'aria-label': 'Note' }) : null;
         note?.addEventListener('input', () => { d.note = note.value; });
         const ob = hasOb();
+        if (queue) return [
+            el('div', { class: 'wk-dots', role: 'img', 'aria-label': `Bore ${queue.at + 1} of ${queue.ids.length}` }, queue.ids.map((_, i) => el('i', { class: i <= queue.at ? 'is-on' : '' }))),
+            meterCard(), el('div', { class: `wk-minis${ob ? ' is-4' : ''}` }, [operatorTile(), toolTile('bit'), toolTile('hammer'), ob ? toolTile('ob') : null].filter(Boolean)),
+            note || el('button', { type: 'button', class: 'wk-link', text: '+ Note (water, rock …)', onclick: () => { noteOpen = true; render(); setTimeout(() => document.getElementById('wkNote')?.focus(), 30); } }),
+            foot([saveBtn, more ? btn('Not this one, next bore', { cls: 'tt-wide wk-pass', onclick: () => nextInQueue(false) }) : null]),
+            onlyLast ? el('button', { type: 'button', class: 'wk-link wk-onlylast', text: `Only the last reading known? Share it between ${onlyLast.n} bores`, onclick: () => again(onlyLast.id, { queue: { ...queue, at: queue.ids.indexOf(onlyLast.id) }, share: true }) }) : null
+        ];
         return [
             meterCard(), lineBox([operatorRow(), toolRow('bit'), toolRow('hammer'), ob ? toolRow('ob') : null].filter(Boolean), 'wk-known'),
             ob ? el('p', { class: 'wk-obnote', text: 'The casing feet come from the bill. Nothing to type here.' }) : null,
             note || el('button', { type: 'button', class: 'wk-link', text: '+ Note (water, rock …)', onclick: () => { noteOpen = true; render(); setTimeout(() => document.getElementById('wkNote')?.focus(), 30); } }),
-            foot([saveBtn, skip?.go ? btn(skip.text, { cls: 'tt-wide wg-later', onclick: () => skip.go() }) : null, skip?.note ? el('p', { class: 'wg-mini', text: skip.note }) : null])
+            foot([saveBtn, old && canSeeWorkReport() ? btn('Work report', { ic: 'file-text', cls: 'tt-wide wl-rep', onclick: () => openBoreReport(app, billId) }) : null, skip?.go ? btn(skip.text, { cls: 'tt-wide wg-later', onclick: () => skip.go() }) : null, skip?.note ? el('p', { class: 'wg-mini', text: skip.note }) : null])
         ];
     }
+    // ---- several bores, one after the other: small tiles, so all of it stands above the number pad
+    const longWord = (t) => Math.max(...String(t).split(' ').map((x) => x.length)); // "Venkatasubramanian" in one piece, not broken in the middle
+    const mini = (pic, t, sub, onclick, cls = '') => el('button', { type: 'button', class: `wk-mini${cls}${longWord(t) > 15 ? ' is-xlong' : longWord(t) > 11 ? ' is-long' : ''}`, onclick }, [pic, el('strong', { text: t }), el('small', { text: sub })]);
+    function operatorTile() {
+        const ops = opsOf(d);
+        return mini(ops.length ? faces(ops, 'wk-av') : art('worker-operator', 30), ops.length ? and(ops) : 'Operator', !ops.length ? 'Choose' : ops.length > 1 ? 'Both' : ops[0].id === turn && staff().length > 1 ? 'Next turn' : 'Operator', () => go('team'), ' is-people');
+    }
+    function toolTile(kind) {
+        const id = kind === 'bit' ? d.bits.find((b) => b.toolId)?.toolId : kind === 'ob' ? d.obHammerId : d.hammerId;
+        const t = toolById(id);
+        const mm = kind === 'bit' ? d.bits.find((b) => b.toolId)?.mm : null;
+        const low = kind === 'bit' ? mm && Number(mm) <= limits.bitWarnMm : t && step3.ran(id) >= (limits.hammerWarnFt[t.size || '6.5'] || limits.hammerWarnFt['6.5']);
+        return mini(art(KINDS[kind].art, 30), t ? shortName(t) : KINDS[kind].name, !id ? 'Choose' : mm ? `${mm} mm` : low ? 'Change soon' : id === (kind === 'ob' ? prev?.obHammerId : lastHammer) ? 'Same' : KINDS[kind].name, () => (id ? go(kind) : step3.choose(kind)), ` is-${kind}${low ? ' is-low' : ''}`);
+    }
+    /** Nobody wrote the readings down: the last bore of the list on this rig takes the one reading for all before it. */
+    const onlyLast = (() => {
+        if (!queue || old) return null;
+        const last = queue.ids.map((id) => app.history.find((b) => b.id === id)).filter((b) => b && !b.work && rigOf(b) === rig).at(-1);
+        if (!last || last.id === billId) return null;
+        const before = waitingBefore(app.history, last, { rigOf, counts: takesWork });
+        return before.some((b) => b.id === billId) && before.every((b) => canEditWork(app, b)) ? { id: last.id, n: before.length + 1 } : null;
+    })();
+    function nextInQueue(saved1) {
+        const q = { ...queue, at: queue.at + 1, done: (queue.done || 0) + saved1 };
+        const waits = (b) => takesWork(b) && !b.work;
+        while (q.at < q.ids.length && !waits(app.history.find((b) => b.id === q.ids[q.at]))) q.at += 1; // filled in or deleted on another phone, or shared
+        if (q.at < q.ids.length) { again(q.ids[q.at], { queue: q }); return true; }
+        if (!saved1) sheet.close();
+        return false;
+    }
+
+    // ---- one reading for several bores
+    const shareList = el('div', { class: 'wk-share' });
+    let turns = null; // who drilled each bore
+    function paintShare(plan) {
+        turns ??= sharePlan(app, all, 0, 1).map((r) => and(opsOf(r.work))); // the same for every number that is typed
+        shareList.replaceChildren(...all.map((b, i) => {
+            const r = plan[i]; const by = turns[i];
+            return el('div', { class: 'wk-share-r' }, [art('rig', 34, 'wk-share-p'), el('span', { class: 'wk-share-t' }, [el('strong', { text: `${b.custName || 'Customer'}, ${feet(b.snapshot?.totalDepth)}` }), el('small', { text: [dayWords(dayOfBill(b)).replace(/^t/, 'T'), by].filter(Boolean).join(', ') })]),
+                r ? el('span', { class: 'wk-share-n' }, [el('strong', { text: hrs(r.hours) }), el('small', { text: r.perHr ? `${r.perHr} ft/hr` : 'no new feet' })]) : null]);
+        }));
+    }
+    const sharePage = () => [
+        meterCard(), shareList,
+        el('p', { class: 'wk-obnote', text: 'Operators by their turn, the same bit and hammer. Open a bore in Work log to change it.' }),
+        foot([saveBtn, btn('I know each reading', { cls: 'tt-wide wk-each', onclick: () => again(all[0].id, { queue: { ids: all.map((b) => b.id), at: 0, done: 0 } }) }),
+            skip?.go ? btn(skip.text, { cls: 'tt-wide wg-later', onclick: () => skip.go() }) : null, skip?.note ? el('p', { class: 'wg-mini', text: skip.note }) : null])
+    ];
+    function saveAll() {
+        const now = all.map((b) => app.history.find((x) => x.id === b.id));
+        if (now.some((b, i) => !b || b.deleted || JSON.stringify(b.work || null) !== JSON.stringify(all[i].work || null))) { again(billId, { queue }); sheet.say('One of these bores was changed on another phone. Look once more.'); return; }
+        const recs = saveShared(app, sharePlan(app, all, d.compStart, d.compEnd));
+        const rec = recs.at(-1);
+        if (!rec) return;
+        for (const r of recs) onSaved?.(r);
+        finish(rec, recs.length);
+    }
+
     const doneBtn = (onclick = () => go('home')) => btn('Done', { kind: 'pri', cls: 'tt-wide wk-ok', onclick });
 
     // ---- the operator: a tap picks one (or both) and goes back
@@ -383,7 +467,7 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
 
     /** What came back for the 10 seconds: this bore in numbers and in words. */
     function doneView() {
-        const { rec, comp, created } = saved;
+        const { rec, comp, created, many } = saved;
         const w = rec.work;
         const rid = compressorRigOf(bill0);
         const sp = boreSpeed(w || {}, rec.snapshot || {});
@@ -392,10 +476,10 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         if (w && sp.hours > 0) {
             const r = canSeeVehicles() ? rigDiesel(app, rid) : null;
             const use = r ? dieselFor(sp.hours, r) : null;
-            if (sp.perHr > 0) tiles.push([`${sp.perHr.toLocaleString('en-IN')} ft`, 'per hour', speedTone(sp)]);
             tiles.push([hrs(sp.hours), 'compressor']);
-            if (use) tiles.push([`${use.litres.toLocaleString('en-IN')} L`, `diesel, about (${n1(r.perHr)} L/hr)`, '', toComp]);
-            if (use?.amount) tiles.push([`₹${use.amount.toLocaleString('en-IN')}`, 'diesel cost, about', '', toComp]);
+            if (sp.perHr > 0) tiles.push([sp.perHr.toLocaleString('en-IN'), 'ft an hour', speedTone(sp)]);
+            if (use) tiles.push([`${use.litres.toLocaleString('en-IN')} L`, 'diesel, about', '', toComp]);
+            if (use) facts.push(['fuel', `Diesel about ${n1(r.perHr)} L an hour${use.amount ? `, ₹${use.amount.toLocaleString('en-IN')} for this bore` : ''}`, 'From the hours of the compressor', toComp]);
             const avg = avgSpeed(app.history, { rig, rigOf, exceptId: rec.id });
             if (sp.perHr > 0 && avg) facts.push(['trending-up', sp.perHr > avg ? 'Faster than usual' : sp.perHr < avg ? 'Slower than usual' : 'Same as usual', `Your usual is ${avg.toLocaleString('en-IN')} ft per hour`]);
             const left = r ? tankAfter(app, rid, bill0, w) : null;
@@ -413,14 +497,17 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         const items = w ? attention(w, comp) : [];
         // A rig without a compressor got one from this reading: say so, and where its services go.
         if (created && comp) items.unshift({ art: 'compressor', color: compColor(comp), state: 'new', t: `Compressor added · ${n1(comp.hrs?.now ?? 0)} hrs`, s: 'Add its last service', go: toComp });
+        const bits = w && last ? nextBit(app, rig) : null;
         return [
-            el('p', { class: 'wk-saved' }, [icon('circle-check'), el('strong', { text: w ? 'Work details saved' : 'Work details cleared' })]),
-            tiles.length ? el('div', { class: 'wk-tiles' }, tiles.map(([a, b, tone, onclick]) => el(onclick ? 'button' : 'div', { class: 'wk-tile', 'data-speed': tone || null, ...(onclick ? { type: 'button', onclick } : {}) }, [el('strong', { text: a }), el('small', { text: b })]))) : null,
+            el('p', { class: 'wk-saved' }, [icon('circle-check'), el('strong', { text: !w ? 'Work details cleared' : many > 1 ? `Work details of ${many} bores saved` : 'Work details saved' })]),
+            w ? app.workProfitRow?.(rec, { big: true }) : null, // owner only: what this bore earned, now with its hours and diesel
+            tiles.length ? el('div', { class: `wk-tiles${tiles.length === 3 ? ' is-3' : ''}` }, tiles.map(([a, b, tone, onclick]) => el(onclick ? 'button' : 'div', { class: 'wk-tile', 'data-speed': tone || null, ...(onclick ? { type: 'button', onclick } : {}) }, [el('strong', { text: a }), el('small', { text: b })]))) : null,
             items.length ? el('div', { class: 'wk-lbl', text: `Needs attention · ${items.length}` }) : null,
             ...items.map(attRow),
-            facts.length ? lineBox(facts.map(([pic, t, s, onclick]) => lineRow({ art: pic, title: t, sub: s, onclick })), 'wk-facts') : null,
+            bits ? lineBox([nextBitRow(bits, rig, last.toolId, () => go('nextbit'))], 'wk-next') : null,
+            facts.length ? el('details', { class: 'wk-more' }, [el('summary', { text: 'More about this bore' }), lineBox(facts.map(([pic, t, s, onclick]) => lineRow({ art: pic, title: t, sub: s, onclick })), 'wk-facts')]) : null,
             foot([
-                btn('Make the new bill', { kind: 'pri', ic: 'plus', cls: 'tt-wide wk-newbill', onclick: () => { sheet.close(); if (onNewBill) onNewBill(); else app.startNewBill?.({ fresh: true }); } }),
+                btn('New bill', { kind: 'pri', ic: 'plus', cls: 'tt-wide wk-newbill', onclick: () => { sheet.close(); if (onNewBill) onNewBill(); else app.startNewBill?.({ fresh: true }); } }),
                 // Owner only (owner pick 20 Dec 2026): the bore's work report, like a bill.
                 canSeeWorkReport() && w ? btn('Work report', { ic: 'file-text', cls: 'tt-wide wk-report', onclick: () => openBoreReport(app, rec.id) }) : null,
                 !isOwnerOrLocal() && w ? el('a', { class: 'tt-btn tt-wide wk-wa', href: `https://wa.me/?text=${encodeURIComponent(shareText(rec))}`, target: '_blank', rel: 'noopener' }, [icon('message-circle'), el('span', { text: 'Send to owner on WhatsApp' })]) : null,
@@ -450,10 +537,13 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
     }
 
     function render() {
-        const kids = (step === 'view' ? viewOnly() : step === 'done' ? doneView() : step === 'team' ? teamPage() : step === 'home' ? home() : toolPage(step)).filter(Boolean);
+        const nb = step === 'nextbit' ? nextBit(app, rig) : null;
+        const kids = (step === 'share' ? sharePage() : step === 'nextbit' ? nextBitPage(nb, rig, (id) => { setNextBit(rig, id); go('done'); }) : step === 'view' ? viewOnly() : step === 'done' ? doneView() : step === 'team' ? teamPage() : step === 'home' ? home() : toolPage(step)).filter(Boolean);
         sheet.body.replaceChildren(...kids);
         sheet.body.dataset.step = step;
-        if (step === 'home') paintMeter();
+        if (step === 'home' || step === 'share') paintMeter();
+        sheet.setHead(step === 'nextbit' ? 'Which bit?' : step === 'done' && queue ? title : head, step === 'nextbit' ? 'drill' : 'clipboard-list');
+        sheet.setSub(nb ? nextBitFor(nb) : sub);
         paintIcons();
     }
 
@@ -475,7 +565,8 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
             bits: d.bits.filter((x, i) => i === 0 || x.toolId),
             obHammerId: hasOb() ? d.obHammerId : old?.obHammerId,
             obFeet: repair ? null : (old?.obFeet ?? null),
-            note: d.note
+            note: d.note,
+            shared: Boolean(old?.shared) && Number(d.compEnd) === old.compEnd && Number(d.compStart) === old.compStart
         });
         if (d.bits.some((x) => x.toolId && (x.mm === '' || x.mm === null || x.mm === undefined))) { go('bit'); sheet.say('Enter the bit size (mm).'); return; }
         const bad = ['bit', 'hammer'].find((k) => step3.problem(k));
@@ -487,14 +578,29 @@ export function openWorkPage(app, billId, { onSaved, onNewBill, onClose, title =
         rec.updatedAt = new Date().toISOString();
         app.history[idx] = rec;
         app.saveToStorage(STORAGE_KEYS.history, app.history, []);
-        const cm = compressorMeter(app, rec, work);
-        const comp = cm?.vehicle || compressor();
         onSaved?.(rec);
+        finish(rec, 1);
+    }
+    /** Saved: the compressor's own meter goes up, then the next bore of the list, or this one in numbers. */
+    function finish(rec, n) {
+        const cm = compressorMeter(app, rec, rec.work);
+        const comp = cm?.vehicle || compressor();
+        if (!old && nextBitDay(rig) <= day) setNextBit(rig, ''); // the bit chosen for the next bore was for this one (an older bore typed in late leaves it)
         app.onWorkSaved?.(rec);
-        saved = { rec, comp, created: !!cm?.created };
+        if (queue && nextInQueue(n)) return;
+        saved = { rec, comp, created: !!cm?.created, many: queue ? (queue.done || 0) + n : n };
         go('done');
     }
 
     render();
+    if (queue && step === 'home') setTimeout(() => document.getElementById('wkClose')?.focus({ preventScroll: true }), 60); // the number pad is there at once
     return sheet;
+}
+
+/** The bores that wait for details, one by one: each rig's oldest first, so every reading starts where the one before ended. */
+export function openWorkQueue(app, bills, o = {}) {
+    const key = (b) => `${rigOf(b) || ''} ${dayOfBill(b)} ${b.createdAt || ''}`;
+    const ids = [...bills].filter((b) => takesWork(b) && !b.work).sort((a, b) => key(a).localeCompare(key(b))).map((b) => b.id);
+    if (!ids.length) return null;
+    return openWorkPage(app, ids[0], ids.length > 1 ? { ...o, queue: { ids, at: 0, done: 0 } } : o);
 }

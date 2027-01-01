@@ -60,7 +60,7 @@
     <!-- Splash must paint on the very first frame, before fonts, icon library or the
          app bundle (which carries app.css) arrive. Without this the page background
          and unstyled content showed until app.css loaded. -->
-    <link rel="preload" as="image" href="drillrig_logo.png">
+    <link rel="preload" as="image" href="drillrig_logo.webp">
     <style>
         .app-splash-screen {
             position: fixed; inset: 0; z-index: 999999;
@@ -115,9 +115,7 @@
     <!-- Lucide Icons. async, like the export libraries below: a server that does not answer never holds the app back (main.js draws the icons when they come). -->
     <script src="https://unpkg.com/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous" async></script>
 
-    <!-- Export Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" async></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" async></script>
+    <!-- The picture and PDF makers come after the app stands (src/ui/paperTools.js): they held up the first opening. -->
 
 
     <!-- Inline Fail-Safe: Dismiss Splash Screen within 1500ms under any network/script latency -->
@@ -140,7 +138,7 @@
     <div id="appSplashScreen" class="app-splash-screen" aria-hidden="true">
         <div class="splash-inner">
             <div class="splash-logo-box">
-                <img src="drillrig_logo.png" alt="DrillRig." class="splash-logo-img">
+                <img src="drillrig_logo.webp" alt="DrillRig." class="splash-logo-img">
             </div>
             <!-- Horizontal Green-to-Red Progress Loading Line -->
             <div class="splash-progress-track">
@@ -2580,7 +2578,7 @@
                 <div class="cph-left">
                     <span class="cph-icon" data-icon3d="wallet" data-size="34"></span>
                     <div class="cdm-title-wrap">
-                        <h4 id="rpmTitle">Record Payment</h4>
+                        <h4 id="rpmTitle">Record payment</h4>
                         <p class="cph-sub" id="rpmSub"></p>
                     </div>
                 </div>
@@ -2603,83 +2601,68 @@
                     </div>
                     <div class="rpm-saved-bal" id="rpmSavedBal"><small id="rpmSavedBalLbl"></small><strong id="rpmSavedBalVal"></strong></div>
                     <div class="rpm-saved-btns">
-                        <button type="button" class="rpm-saved-btn is-main" id="rpmSavedDoneBtn">Done</button>
-                        <button type="button" class="rpm-saved-btn is-soft" id="rpmSavedAgainBtn">Add another payment</button>
-                        <button type="button" class="rpm-saved-btn is-link" id="rpmSavedShareBtn">Send receipt on WhatsApp</button>
+                        <button type="button" class="rpm-saved-btn is-main" id="rpmSavedShareBtn">Send receipt on WhatsApp</button>
+                        <div class="rpm-saved-two"><button type="button" class="rpm-saved-btn is-soft" id="rpmSavedAgainBtn">Add another</button>
+                        <button type="button" class="rpm-saved-btn is-line" id="rpmSavedDoneBtn">Done</button></div>
                     </div>
                 </div>
 
-                <!-- 1. Clean 3-Column Bill Summary -->
-                <div class="cdm-pay-trio rpm-pay-trio">
-                    <div class="cdm-pt-item">
-                        <span class="cdm-pt-lbl">Bill Total</span>
-                        <strong class="cdm-pt-val" id="rpmTotalBillVal">₹0</strong>
-                    </div>
-                    <div class="cdm-pt-item is-paid">
-                        <span class="cdm-pt-lbl">Paid</span>
-                        <strong class="cdm-pt-val text-green" id="rpmTotalPaidVal">₹0</strong>
-                    </div>
-                    <div class="cdm-pt-item is-due" id="rpmDueBox">
-                        <span class="cdm-pt-lbl">Balance</span>
-                        <strong class="cdm-pt-val text-danger" id="rpmBalanceDueVal">₹0</strong>
-                    </div>
-                </div>
-                <p class="rpm-disc-given" id="rpmDiscountGivenNote" hidden></p>
+                <!-- What is still to collect, in one card (owner's pick A, 1 Jan 2027) -->
+                <section class="rpm-bal" id="rpmDueBox" aria-label="Balance">
+                    <div class="rpm-bal-top"><span id="rpmBalanceLbl">Balance to collect</span><strong id="rpmBalanceDueVal">₹0</strong></div>
+                    <div class="rpm-bal-bar" aria-hidden="true"><i id="rpmBalBar"></i></div>
+                    <p class="rpm-bal-sub"><span id="rpmTotalPaidVal">₹0</span> received of <span id="rpmTotalBillVal">₹0</span></p>
+                    <p class="rpm-disc-given" id="rpmDiscountGivenNote" hidden></p>
+                </section>
 
                 <!-- Shown instead of the form when nothing is left to collect -->
                 <div class="rpm-paid-note" id="rpmPaidNote" hidden>
-                    <strong>✅ Fully paid</strong>
                     <span>Nothing more to collect on this bill. To change a payment, tap ✏️ next to it below.</span>
                 </div>
                 <p class="rpm-overpaid-note" id="rpmOverpaidNote" hidden></p>
 
-                <!-- 2. Minimal Date + Amount Entry Box -->
+                <!-- The amount, big; how it came; the day, a remark and a discount only when they are needed -->
                 <div class="rpm-form-card" id="rpmAddPaymentFormCard">
-                    <div class="rpm-form-head">
-                        <span id="rpmFormTitle">Add Payment</span>
+                    <div class="rpm-form-head" id="rpmFormHead" hidden>
+                        <span id="rpmFormTitle"></span>
                         <button type="button" class="rpm-cancel-edit-btn" id="rpmCancelEditBtn" hidden>Cancel</button>
                     </div>
-                    <div class="rpm-grid-2">
-                        <div class="field-group">
-                            <label for="rpmDateInput">Date</label>
-                            <input type="date" id="rpmDateInput">
-                        </div>
-                        <div class="field-group">
-                            <label for="rpmAmountInput">Amount (₹)</label>
-                            <input type="number" id="rpmAmountInput" data-money="1" maxlength="8" placeholder="₹ 0" min="1" step="any" inputmode="numeric">
-                        </div>
+                    <div class="rpm-amount">
+                        <label for="rpmAmountInput">Amount received</label>
+                        <div class="rpm-amount-box"><span aria-hidden="true">₹</span><input type="number" id="rpmAmountInput" data-money="1" data-save="rpmSavePaymentBtn" aria-label="Amount received in rupees" maxlength="8" placeholder="0" min="1" step="any" inputmode="numeric"></div>
+                        <small class="mb-words" data-words-for="rpmAmountInput" aria-live="polite"></small>
                     </div>
-                    <small class="mb-words" data-words-for="rpmAmountInput" aria-live="polite"></small>
-                    <!-- Full Due · ₹25K · ₹50K · ₹1L (payEntry.js, same in every place money is taken) -->
+                    <!-- Full ₹48,500 · ₹25,000 · ₹10,000 (payEntry.js, same in every place money is taken) -->
                     <div id="rpmQuickAmounts" data-full-id="rpmFillFullBalanceBtn" role="group" aria-label="Quick amount"></div>
                     <div class="rpm-mode-row" id="rpmModePills" role="radiogroup" aria-label="Payment mode"></div>
-                    <input type="text" id="rpmNoteInput" class="pay-note" maxlength="120" placeholder="Remark (optional), e.g. cheque no., who paid" aria-label="Remark">
-                    <!-- Discount while settling: lowers the bill total, not counted as money received -->
-                    <button type="button" class="rpm-disc-toggle" id="rpmDiscountToggleBtn">+ Give discount</button>
+                    <div class="rpm-more">
+                        <label class="rpm-chip" id="rpmDateChip"><span data-icon3d="calendar-check" data-size="22"></span><b id="rpmDateText">Today</b><input type="date" id="rpmDateInput" aria-label="Day of the payment"></label>
+                        <button type="button" class="rpm-chip" id="rpmNoteToggleBtn"><span data-icon3d="list-checks" data-size="22"></span><b>Remark</b></button>
+                        <!-- Discount while settling: lowers the bill total, not counted as money received -->
+                        <button type="button" class="rpm-chip" id="rpmDiscountToggleBtn"><span data-icon3d="percent" data-size="22"></span><b>Discount</b></button>
+                    </div>
+                    <input type="text" id="rpmNoteInput" class="pay-note" maxlength="120" placeholder="Remark, e.g. cheque no., who paid" aria-label="Remark" hidden>
                     <div class="rpm-disc-wrap" id="rpmDiscountWrap" hidden>
-                        <div class="field-group">
-                            <label for="rpmDiscountInput">Discount (₹)</label>
-                            <input type="number" id="rpmDiscountInput" data-money="1" maxlength="8" placeholder="₹ 0" min="0" step="any" inputmode="numeric">
-                        </div>
+                        <label for="rpmDiscountInput">Discount (₹)</label>
+                        <input type="number" id="rpmDiscountInput" data-money="1" data-save="rpmSavePaymentBtn" maxlength="8" placeholder="0" min="0" step="any" inputmode="numeric">
                         <small class="rpm-disc-help">Comes off the bill total. Not counted as money received.</small>
                     </div>
-                    <button type="button" class="rpm-settle-btn" id="rpmSettleBtn" hidden></button>
-                    <p class="rpm-check-line" id="rpmCheckLine" hidden></p>
-                    <button type="button" class="btn-brand-full rpm-save-btn" id="rpmSavePaymentBtn">
-                        <i data-lucide="plus" class="icon-xs"></i>
-                        <span>Add Payment</span>
-                    </button>
+                    <div class="rpm-after" id="rpmAfter" hidden>
+                        <p class="rpm-check-line" id="rpmCheckLine" hidden></p>
+                        <button type="button" class="rpm-settle-btn" id="rpmSettleBtn" hidden></button>
+                    </div>
+                    <button type="button" class="btn-brand-full rpm-save-btn" id="rpmSavePaymentBtn"><span>Save payment</span></button>
                 </div>
 
-                <!-- 3. Clean Date-wise Payment List -->
-                <div class="rpm-history-section">
-                    <div class="rpm-hist-head">
-                        <span>Received Payments</span>
-                        <span class="cdm-sec-pill" id="rpmHistoryCountBadge">0</span>
-                    </div>
-                    <div class="rpm-history-list" id="rpmHistoryList">
-                        <!-- Populated dynamically by app.js -->
-                    </div>
+                <!-- Payments so far: one line, open it to see, change or remove -->
+                <div class="rpm-history-section" id="rpmHistorySection">
+                    <button type="button" class="rpm-hist-head" id="rpmHistoryToggle" aria-expanded="false" aria-controls="rpmHistoryList">
+                        <span data-icon3d="receipt" data-size="34"></span>
+                        <span class="rpm-hh-t"><strong id="rpmHistoryCountBadge"></strong><small>See, change or remove</small></span>
+                        <strong id="rpmHistorySum"></strong>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="rpm-history-list" id="rpmHistoryList" hidden></div>
                 </div>
             </div>
         </div>

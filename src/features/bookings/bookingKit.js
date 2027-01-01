@@ -8,7 +8,7 @@ import { rigById } from '../../cloud/access.js';
 import { dialMobile } from '../../core/phone.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { todayYmd } from '../workers/workersMath.js';
-import { advanceOf, dayText, isBilled, isKept, lineOf, nameOf, titleOf } from './bookingMath.js';
+import { advanceOf, dayText, isBilled, isKept, isRunning, lineOf, nameOf, titleOf } from './bookingMath.js';
 import { hasBillFor, shownRig } from './bookingStore.js';
 
 export const inr = (n) => { const v = Math.round(Number(n) || 0); return `${v < 0 ? '−' : ''}₹${Math.abs(v).toLocaleString('en-IN')}`; };
@@ -61,7 +61,7 @@ function tags(app, b) {
     const billed = isBilled(b, hasBillFor(app));
     return [
         b.status === 'cancelled' ? t(isKept(b) ? `Cancelled, ${inr(adv)} kept` : 'Cancelled', 'is-off') : null,
-        billed ? t('Bill made', 'is-now') : b.startedAt && b.status !== 'cancelled' ? t('Drilling now', 'is-now') : null,
+        billed ? t('Bill made', 'is-now') : b.startedAt && b.status !== 'cancelled' ? t(isRunning(b) ? 'Drilling now' : 'Finished, no bill yet', 'is-now') : null,
         adv > 0 && !billed && b.status !== 'cancelled' ? t(`Advance ${inr(adv)}`, 'is-adv') : null
     ].filter(Boolean);
 }

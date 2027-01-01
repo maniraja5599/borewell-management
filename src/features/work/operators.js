@@ -3,7 +3,7 @@
 //   One operator    their bores of that month, newest first; a tap opens the bore's work details.
 // Opens from Work log, from a staff person's page and from "Work details saved". No money here.
 import { el, openSheet } from '../../ui/sheet.js';
-import { icon, paintIcons } from '../../ui/icon.js';
+import { paintIcons } from '../../ui/icon.js';
 import { lineBox, lineRow } from '../../ui/lineRow.js';
 import { periodLine, pickFrom, monthName } from '../../ui/ledger.js';
 import { matchesRigFilter } from '../team/rigFilter.js';
@@ -77,5 +77,3 @@ export function openOperator(app, id, { month = todayYmd().slice(0, 7), rig = 'a
     return sheet;
 }
 
-/** A button for them (Work log, a staff person). */
-export const operatorsButton = (text, onclick) => el('button', { type: 'button', class: 'tt-btn tt-wide op-open', onclick }, [icon('gauge'), el('span', { text })]);

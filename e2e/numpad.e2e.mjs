@@ -54,7 +54,7 @@ await step('N2 staff wage, next and save', async () => {
 });
 
 await step('N3 stock: price, minus, fast typing', async () => {
-    await app(() => window.boreBillApp.openPurchase({})); await wait(400);
+    await app(() => window.boreBillApp.openPurchase({ tab: 'pipes' })); await wait(400);
     const has = await app(() => !!document.getElementById('shCost'));
     if (!has) { check('N3 purchase form', false, await app(() => [...document.querySelectorAll('.tt-sheet')].pop()?.innerText.slice(0, 400))); return; }
     await tapAt('#shCount'); await wait(300); let s = await st();

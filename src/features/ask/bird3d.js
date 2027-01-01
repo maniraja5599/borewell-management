@@ -175,7 +175,7 @@ function put(g, m, col, mt, { par = [0, 0, 0, 0], mo = [0, 0, 0, 0], hd = [0, 0,
 /* ---------- feelings: where every part wants to be ---------- */
 /* wing = [lift, forward, twist, curl to the body, bend, hand, point] (degrees) */
 const SHO = [1.27, 1.74, .32], W0 = [43, 26, -25, 1.35, -.26, 0, 0];
-const BASE = { yaw: -25, y: 0, lean: 0, pit: 0, sq: 0, hy: 0, hp: 0, hr: 0, px: 0, pz: 0, pl: 1, eL: 1, eR: 1, big: 0, lx: 0, ly: 0, arc: 0, arcL: 0, arcR: 0, bu: 0, ba: 0, bl: 0, mo: 0, ch: .8, wa: 0, tw: 0, tp: 0, fly: 0, flz: 0, flr: 0, fry: 0, frz: 0, frr: 0, go: 0, l: W0, r: W0 }; // go = how far it has walked on the page (parts of its own size)
+const BASE = { yaw: -25, y: 0, lean: 0, pit: 0, sq: 0, hy: 0, hp: 0, hr: 0, px: 0, pz: 0, pl: 1, eL: 1, eR: 1, big: 0, lx: 0, ly: 0, arc: 0, arcL: 0, arcR: 0, bu: 0, ba: 0, bl: 0, mo: 0, ch: .8, wa: 0, tw: 0, tp: 0, fly: 0, flz: 0, flr: 0, fry: 0, frz: 0, frr: 0, go: 0, dn: 0, rol: 0, tg: 0, l: W0, r: W0 }; // on the page, in parts of its own size: go = how far it has walked, dn = how far it went down behind the edge; rol = turned over (degrees); tg = tongue out
 const TAU = 2 * PI, sw = (t, s, f = 0) => sin((t / s + f) * TAU), up1 = (x) => max(0, x), voice = (t) => clamp(.42 + .34 * sin(t * 11.3) + .24 * sin(t * 17.9 + 1) + .2 * sin(t * 5.1), .04, 1);
 const PACE = .48;
 const HAND = [112, 0, 92, 0, .32, 1, 0], ease = (x) => x * x * (3 - 2 * x);
@@ -213,6 +213,49 @@ const MOOD = {
   no: (t) => { const q = t % 3.2, k = q < 2.1 ? 1 : 0; return { ba: 1, bu: .3, hy: 24 * sw(t, .72) * k, hp: 5, mo: .06, lx: k ? 0 : -.3, ch: .7, px: 6, pz: 8 * sw(t, .72) * k, l: [41, 61, -11, .99, .59, .28, 0], r: [41, 61, -11, .99, .59, .28, 0] }; },
   preen: (t) => { const q = t % 4.6, d = ease(clamp(q / .6, 0, 1)) * (1 - ease(clamp((q - 3.6) / .6, 0, 1))), n = sin(t * 15) * d; return { yaw: -30 + 10 * d, hy: -70 * d, hp: 24 * d + 3 * n, hr: -13 * d, arcL: d > .7 ? 1 : 0, arcR: d > .7 ? 1 : 0, mo: .12 + .14 * up1(n), sq: -.01 * d, l: [43 + 30 * d, 10, -25 + 30 * d, .7, -.2, .25 * d, 0], tw: 7 * sw(t, .6), px: 5 * n }; },
   stretch: (t) => { const q = t % 5, d = ease(clamp(q / 1, 0, 1)) * (1 - ease(clamp((q - 2.7) / .8, 0, 1))), s1 = q > 3.5 && q < 4.3 ? sin(t * 32) : 0; return { yaw: -25 + 5 * s1, sq: .05 * d, hp: -16 * d, mo: .95 * d, arcL: d > .5 ? -1 : 0, arcR: d > .5 ? -1 : 0, bu: .5 * d, tp: 18 * d, hr: 7 * s1, tw: 14 * s1, px: 10 * d, l: [43 + 74 * d + 5 * s1, 26 - 22 * d, -25 + 110 * d, 1.35 - 1.5 * d, -.26, .9 * d, 0], r: [43 + 74 * d + 5 * s1, 26 - 22 * d, -25 + 110 * d, 1.35 - 1.5 * d, -.26, .9 * d, 0], frz: -.3 * d, frr: 20 * d }; },
+  /* ---- naughty (owner, 31 Dec 2026: "innum settai"). Each one is a small story and ends as it began */
+  peek: (t) => { // goes down behind the card, looks over the edge, and jumps out
+    if (t < 1.2) return { dn: t < .25 ? 0 : 1.05, y: t < .25 ? .12 : 0, big: .6, arcL: t > .3 ? 1 : 0, arcR: t > .3 ? 1 : 0 };
+    if (t < 3.7) return { dn: .35 + .015 * sw(t, .9), yaw: -6, big: 1, lx: t < 2.2 ? -1 : t < 3.1 ? 1 : 0, hy: t < 2.2 ? -16 : t < 3.1 ? 16 : 0, bu: 1.2, hr: 5 * sw(t, 1.7), pz: 8 * sw(t, .8) };
+    if (t < 4.15) return { dn: 1, big: 1 };
+    return { ...MOOD.happy(t - 4.15), y: .5 * abs(sin((t - 4.15) * 3.1)), yaw: -14 }; },
+  slip: (t) => { // nearly falls off the edge, hangs there, climbs back and wipes its head
+    const f = [92 + 40 * sin(t * 21), 4, 84, -.2, .3, .6, 0];
+    if (t < .7) return { yaw: 30, lx: .5, hr: 4, tw: 8 * sw(t, .4) };
+    if (t < 2.3) { const g = clamp((t - .7) / 1.5, .25, 1), w = sin(t * 8.5) * g; return { yaw: 18, lean: 17 * w, rol: 11 * w, big: 1, mo: .55, bu: 1.4, sq: .02, l: f, r: f, tw: 20 * w, frr: -40 * up1(w), fry: .3 * up1(w), flr: -40 * up1(-w), fly: .3 * up1(-w) }; }
+    if (t < 3.5) return { dn: .3 + .02 * sin(t * 12), rol: 7 * sin(t * 6), yaw: -6, big: 1, mo: .9, bu: 1.6, ba: .4, ly: .5, l: [84, 24, 100, -.2, .9, 1, 0], r: [84, 24, 100, -.2, .9, 1, 0] };
+    if (t < 4.1) return { y: .25, sq: .03, mo: .3, big: .5, l: f, r: f };
+    return { yaw: -14, arcL: 1, arcR: 1, mo: .28, hp: -5, sq: -.02 + .015 * sw(t, .6), hr: 6 * sw(t, .9), l: [128, 24 + 9 * sw(t, .45), 128, 1.1, .3, .6, 0] }; },
+  chase: (t) => { // runs after its own tail, one way, then the other, and is dizzy
+    const run = { y: .09 * abs(sin(t * 15)), tw: 30, tp: 14, hy: -34, hp: 9, mo: .4, big: .4, pit: 8, fly: .25 * up1(sin(t * 15)), fry: .25 * up1(-sin(t * 15)), l: [66, 20, 40, .5, 0, .3, 0], r: [66, 20, 40, .5, 0, .3, 0] };
+    if (t < .8) return { hy: -72, hp: 10, lx: -1, bu: .8, tw: 22 * sw(t, .3) };
+    if (t < 2.6) return { ...run, yaw: -25 + 720 * ease(clamp((t - .8) / 1.6, 0, 1)) };
+    if (t < 3) return { yaw: 695, hy: 60, lx: 1, bu: .9, tw: -20 };
+    if (t < 4.6) return { ...run, hy: 34, tw: -30, yaw: 695 - 720 * ease(clamp((t - 3) / 1.4, 0, 1)) };
+    return { lean: 9 * sin(t * 5), hr: 11 * cos(t * 5), hy: 12 * sin(t * 5), lx: sin(t * 9), ly: cos(t * 9), big: 1, mo: .25, sq: -.02, ba: .3, tw: 10 * sin(t * 5) }; },
+  sneeze: (t) => { // a … a … tchoo! feathers fly
+    if (t < 1.9) { const n = t < .7 ? .4 : t < 1.3 ? .7 : 1; return { yaw: -14, hp: -19 * n, mo: .25 + .35 * n, arcL: n > .5 ? -1 : 0, arcR: n > .5 ? -1 : 0, bu: 1.2 * n, sq: .03 * n, ch: 1, px: 14 * n, l: [43 + 14 * n, 26, -25, 1.35, -.26, 0, 0], r: [43 + 14 * n, 26, -25, 1.35, -.26, 0, 0] }; }
+    if (t < 2.25) return { yaw: -10, hp: 32, pit: 17, mo: 1.1, arcL: 1, arcR: 1, ba: .5, sq: -.07, y: .12, px: -40, tp: 26, l: [76, -16, 60, .2, 0, .5, 0], r: [76, -16, 60, .2, 0, .5, 0] };
+    if (t < 3.3) return { yaw: -14, big: 1, bu: 1.3, mo: .12, lx: t < 2.8 ? -.8 : .8, pl: 1.15, pz: 26 * sin(t * 16) * (3.3 - t) };
+    return { yaw: -14, arcL: 1, arcR: 1, mo: .2, hr: -8, hp: 5, l: [120, 24, 120, 1.25, .5, .5, 0] }; },
+  knock: (t) => { // pecks at the card, tok tok tok, listens, and laughs at you
+    const q = t < 1.9 ? t : t - 1.9, hit = t < 3.8 && q > .3 && q < 1.25, d = hit ? up1(sin((q - .3) * 20)) : 0;
+    if (t < 3.8) return { yaw: 58, pit: 14 + 22 * d, hp: 4 + 27 * d, tp: 6 + 18 * d, y: .06 * d, px: -26 * d, mo: .04, ly: hit ? -.8 : .3, hr: hit ? 0 : 17, big: hit ? .2 : 1, bu: hit ? 0 : 1, tw: 6 * sw(t, .4) };
+    return { ...MOOD.laugh(t - 3.8), yaw: -10 }; },
+  rasp: (t) => t > 2.7 ? { ...MOOD.laugh(t - 2.7), yaw: -10 } : { yaw: -6 + 7 * sin(t * 9), lean: 5 * sin(t * 9), hr: 10, hp: -3, mo: .5, tg: 1 + .16 * sin(t * 24), arcR: 1, bl: .7, bu: .5, big: .3, tw: 22 * sin(t * 13), px: 12 * sin(t * 9), l: [92, 6, 112, .9, .5, 1, 0], r: [92, 6, 112, .9, .5, 1, 0] }, // tongue out, one eye shut, both hands at the ears
+  groove: (t) => { const a = sw(t, .92), h = abs(sw(t, .92)), k = floor(t / 1.84) % 2 ? 1 : -1; return { yaw: 26 * a * k - 6, lean: 9 * a, rol: 3.5 * a, y: .17 * h, sq: h < .3 ? -.035 : .01, hr: -11 * a, hp: 5 * sw(t, .46), arcL: 1, arcR: 1, mo: .28 + .2 * h, ch: 1, tw: 20 * a, px: 20 * sw(t, .46), l: [66 + 34 * a, 16, 100, -.24, 1.1, 1, 0], r: [66 - 34 * a, 16, 100, -.24, 1.1, 1, 0], fly: .4 * up1(a), flr: -30 * up1(a), fry: .4 * up1(-a), frr: -30 * up1(-a) }; },
+  toss: (t) => { // throws a coin up and catches it; the last one it hides behind its back and looks away
+    if (t > 3.9) return { yaw: -8, lx: t < 4.6 ? -1 : 1, ly: .5, bu: .7, mo: .12, hr: 6 * sw(t, 1.2), hp: -7, l: [44, 58, -25, 1.2, -.1, 0, 0], r: [44, 58, -25, 1.2, -.1, 0, 0], tw: 12 * sw(t, .5) };
+    const q = t % 1.3, up = q > .25 && q < 1.12; return { yaw: -12, hp: up ? -13 : 3, ly: up ? 1 : -.4, lx: .5, big: .6, bu: .5, mo: .2, y: q < .3 ? .06 : 0, sq: q < .2 ? -.03 : .01, r: [q > .2 && q < .42 ? 104 : 76, 22, 100, -.2, 1, 1, 0], tw: 8 * sw(t, .5) }; },
+  stand: (t) => { // stands on its head, the feet kick in the air
+    if (t < .5) return { sq: -.06, hp: 16, ly: -.6, yaw: -8, bu: .4 };
+    if (t < 4.1) return { rol: 180, dn: .03, yaw: -4, arcL: t % 2 > 1.5 ? 1 : 0, arcR: t % 2 > 1.5 ? 1 : 0, big: .5, mo: .5, lean: 5 * sw(t, 1.1), l: [100, 10, 100, -.1, .5, .8, 0], r: [100, 10, 100, -.1, .5, .8, 0], fly: .12, flz: .34 * sw(t, .5), flr: -34 * sw(t, .5), fry: .12, frz: -.34 * sw(t, .5), frr: 34 * sw(t, .5), tw: 12 * sw(t, .7) };
+    return { yaw: -10, y: t < 4.5 ? .3 : 0, mo: .7, arcL: 1, arcR: 1, ch: 1, l: [108, 8, 100, -.24, .8, 1, 0], r: [108, 8, 100, -.24, .8, 1, 0], tw: 10 * sw(t, .4) }; },
+  doze: (t) => { // nods off, starts up, and acts as if nothing was
+    if (t < 3.3) return { ...MOOD.sleep(t), y: 0, fly: 0, flz: 0, flr: 0, fry: 0, frz: 0, frr: 0, hp: 6 + 15 * ease((t / 1.1) % 1), lean: 7 * clamp(t / 3, 0, 1), yaw: -14 };
+    if (t < 4.2) return { ...MOOD.wow(t), y: t < 3.65 ? .5 : 0, yaw: -10, pl: 1.2 };
+    return { yaw: -8, lx: t < 5 ? -1 : 1, ly: .55, bu: .8, mo: .1, hp: -7, hr: 5 * sw(t, 1.2), l: [44, 58, -25, 1.2, -.1, 0, 0], r: [44, 58, -25, 1.2, -.1, 0, 0] }; },
+  tickle: (t) => ({ ...MOOD.laugh(t), yaw: -12 + 16 * sin(t * 13), lean: 9 * sin(t * 13), rol: 4 * sin(t * 13), y: .16 * abs(sin(t * 9)), fly: .25 * up1(sin(t * 13)), fry: .25 * up1(-sin(t * 13)) }),
 };
 const PART = {
   crest: () => ({ spin: 1 }), eyes: (t) => { const q = floor(t / 1.1) % 6; return [{ lx: -1 }, { lx: 1 }, { big: 1, lx: -.8 }, { big: 1, ly: .8 }, { arcL: 1, arcR: 1 }, { arcR: 1 }][q]; },
@@ -221,7 +264,7 @@ const PART = {
   belly: (t) => ({ wa: .5 - .5 * cos(t * 1.1) }), feet: (t) => { const f = MOOD.walk(t); return { fly: f.fly, flz: f.flz, flr: f.flr, fry: f.fry, frz: f.frz, frr: f.frr }; }, tail: (t) => ({ tw: 26 * sw(t, .42), yaw: -62 }), head: (t) => ({ hy: 26 * sw(t, 3.2), hr: 9 * sw(t, 2.3), hp: 6 * sw(t, 2.9) }),
 };
 /* its own spring for every part: [stiffness, damping] */
-const SPR = { go: [60, 16], tp: [160, 14], px: [70, 5.5], pz: [70, 5.5], pl: [160, 9], l: [150, 15], r: [150, 15], eL: [900, 60], eR: [900, 60], arcL: [420, 34], arcR: [420, 34], big: [190, 15], mo: [700, 44], lx: [210, 25], ly: [210, 25], bu: [170, 13], ba: [170, 15], hy: [80, 13], hp: [90, 13], hr: [90, 12], y: [900, 60], yaw: [70, 13], wa: [60, 16], tw: [220, 14], sq: [260, 17], fly: [500, 40], fry: [500, 40], flz: [400, 36], frz: [400, 36], flr: [400, 36], frr: [400, 36] };
+const SPR = { go: [60, 16], dn: [170, 21], rol: [130, 16], tg: [420, 26], tp: [160, 14], px: [70, 5.5], pz: [70, 5.5], pl: [160, 9], l: [150, 15], r: [150, 15], eL: [900, 60], eR: [900, 60], arcL: [420, 34], arcR: [420, 34], big: [190, 15], mo: [700, 44], lx: [210, 25], ly: [210, 25], bu: [170, 13], ba: [170, 15], hy: [80, 13], hp: [90, 13], hr: [90, 12], y: [900, 60], yaw: [70, 13], wa: [60, 16], tw: [220, 14], sq: [260, 17], fly: [500, 40], fry: [500, 40], flz: [400, 36], frz: [400, 36], flr: [400, 36], frr: [400, 36] };
 
 class Bird {
   constructor() { this.s = {}; this.v = {}; this.t = Math.random() * 3; this.mt = 0; this.mood = 'calm'; this.part = ''; this.spin = 0; this.sv = 0; this.blink = 1 + Math.random() * 3; this.turn = 0; this.ty = 0; this.gx = 0; this.gy = 0; for (const k in BASE) { this.s[k] = Array.isArray(BASE[k]) ? [...BASE[k]] : BASE[k]; this.v[k] = Array.isArray(BASE[k]) ? BASE[k].map(() => 0) : 0; } }
@@ -254,7 +297,7 @@ class Bird {
     const bs = [[...at(B, [0, 1.3, 0]), 1.3], [...at(H, [0, 2.44, .06]), 1.12]], bkP = at(H, [0, 2.28, 1.3]);
     const feet = [[-1, s.fly, s.flz, s.flr], [1, s.fry, s.frz, s.frr]].map(([k, y, z, r]) => M(B0, T(k * .54, y - (y > 0 ? 0 : 0) + (s.y < 0 ? -s.y : 0), .42 + z), Y(k * 9 * D), X(r * D), S(1.12)));
     const fo = feet.map((m) => [...at(m, [0, .1, .15]), .16]);
-    if (!head && !this.mood.startsWith('fly')) { gl.depthMask(false); put(G.plane, S(1), dk, 7, { par: [max(0, s.y), 0, .06, .02], oc: feet.map((m) => { const q = at(m, [0, 0, .16]); return [q[0], 0, q[2], clamp(1 - q[1] * 2.6, 0, 1)]; }) }); gl.depthMask(true); }
+    if (!head && !this.mood.startsWith('fly') && abs(s.rol) < 60) { gl.depthMask(false); put(G.plane, S(1), dk, 7, { par: [max(0, s.y), 0, .06, .02], oc: feet.map((m) => { const q = at(m, [0, 0, .16]); return [q[0], 0, q[2], clamp(1 - q[1] * 2.6, 0, 1)]; }) }); gl.depthMask(true); }
     put(G.body, B, K0.bodyL, 1, { par: [s.wa, this.t, s.ch, 0], hd: [...hr, 1], oc: [...oL, ...oR, [bkP[0], bkP[1], bkP[2], .17], ...fo] });
     const wo = (a) => ({ par: [clamp(1 - a[5] - a[6], 0, 1), 0, 0, 0], mo: [clamp(a[5], 0, 1.1), clamp(a[6], 0, 1), a[3], a[4]], hd: [0, 0, 0, 2], oc: bs });
     put(G.wing, wl, K0.bodyL, 2, { ...wo(s.l), oc: [...bs, ...oR.slice(1)] }); put(G.wing, wr, K0.bodyL, 2, { ...wo(s.r), oc: [...bs, ...oL.slice(1)] });
@@ -270,7 +313,7 @@ class Bird {
       put(G.brow, M(H, F.brow[i], T(k * .03 * s.ba, 0.07 + .085 * s.bu + (i ? .16 : -.05) * s.bl - .02 * s.ba, 0), Z(k * (-24 * s.ba + 2 * s.bu - 7) * D), S(k * .96, 1.02, 1)), K0.browL, 4, { oc: [] });
     });
     const K = M(H, F.beak, S(1.24)), mo = clamp(s.mo, 0, 1.1), sad = clamp(s.ba, 0, 1);
-    { const ms = C.mouth.map((x, i) => K0.beakL[i] * .12 + (x - K0.beakL[i] * .12) * min(1, mo * 4)); put(G.ball, M(K, T(0, -.05 - .08 * mo, .05), S(.17 + .03 * min(1, mo * 3), .035 + .14 * mo, .15 + .03 * mo)), ms, 6, {}); if (mo > .12) put(G.ball, M(K, T(0, -.07 - .17 * mo, .1), X(20 * mo * D), S(.125, .05, .14)), C.tongue, 0, {}); }
+    { const ms = C.mouth.map((x, i) => K0.beakL[i] * .12 + (x - K0.beakL[i] * .12) * min(1, mo * 4)); put(G.ball, M(K, T(0, -.05 - .08 * mo, .05), S(.17 + .03 * min(1, mo * 3), .035 + .14 * mo, .15 + .03 * mo)), ms, 6, {}); if (mo > .12) put(G.ball, M(K, T(0, -.07 - .17 * mo, .1), X(20 * mo * D), S(.125, .05, .14)), C.tongue, 0, {}); if (s.tg > .1) put(G.ball, M(K, T(0, -.13 - .2 * s.tg, .24 + .05 * s.tg), X(62 * D), S(.115, .055, .1 + .24 * s.tg)), C.tongue, 0, {}); }
     put(G.jaw, M(K, T(0, -.045, 0), X(38 * mo * D), T(0, 0, -.01)), K0.beakL, 5, { mo: [sad, 0, 0, 0], hd: [0, 0, 0, 2], oc: [[...at(K, [0, .08, .12]), .12]] });
     put(G.beak, M(K, X(-9 * mo * D)), K0.beakL, 5, { mo: [sad, 0, 0, 0], hd: [0, 0, 0, 2] });
     /* plume */
@@ -302,10 +345,15 @@ function things(c, m, t, S1, k, b) {
   if (m === 'eat' || m === 'drink' || m === 'write') { c.save(); c.globalAlpha = ease(clamp(k * 3, 0, 1)); prop(c, m, k, t, S1, b); c.restore(); return; }
   const a = ease(clamp(k * 3, 0, 1)); if (!a) return; c.save(); c.globalAlpha = a; const o = (x, y, r) => { c.translate(x * S1, y * S1); const z = r * S1 * (.6 + .4 * a); c.scale(z, z); };
   const disc = (g1, g2) => { const g = c.createRadialGradient(-.3, -.4, .1, 0, 0, 1.1); g.addColorStop(0, g1); g.addColorStop(1, g2); c.shadowColor = 'rgba(15,40,45,.28)'; c.shadowBlur = .02 * S1; c.shadowOffsetY = .008 * S1; c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineCap = c.lineJoin = 'round'; };
-  if (m === 'saved') { o(.83, .27, .062); disc('#5cc07f', '#2f9a58'); c.lineWidth = .24; c.beginPath(); c.moveTo(-.42, .04); c.lineTo(-.1, .36); c.lineTo(.46, -.3); c.stroke(); }
+  if (m === 'sneeze') { const q = k - 1.95; if (q > 0 && q < 2.2) for (let i = 0; i < 9; i++) { const an = -2.9 + i * .33, v = .5 + .3 * ((i * 7) % 4) / 4, x = .47 + cos(an) * v * (1 - exp(-q * 3)), y = .42 + sin(an) * v * .75 * (1 - exp(-q * 3)) + .16 * q * q; c.save(); c.globalAlpha = clamp((2.2 - q) * 1.6, 0, 1); c.translate((x + .02 * sin(q * 7 + i)) * S1, y * S1); c.rotate(an + q * (i % 2 ? 2.4 : -2.4)); c.fillStyle = ['#f6b63c', '#fde2a0', '#e58f1f'][i % 3]; c.beginPath(); c.ellipse(0, 0, .042 * S1, .014 * S1, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(120,70,10,.5)'; c.lineWidth = .004 * S1; c.beginPath(); c.moveTo(-.05 * S1, 0); c.lineTo(.035 * S1, 0); c.stroke(); c.restore(); } }
+  else if (m === 'knock') { const q = k < 1.9 ? k : k - 1.9; if (k < 3.8 && q > .34 && q < 1.4) { const h = (((q - .3) * 20 / TAU + .75) % 1); c.strokeStyle = `rgba(23,80,63,${.75 * (1 - h)})`; c.lineWidth = .012 * S1; c.lineCap = 'round'; for (const a1 of [-2.5, -1.57, -.64]) { c.beginPath(); c.moveTo((.86 + cos(a1) * .03) * S1, (.9 + sin(a1) * .03) * S1); c.lineTo((.86 + cos(a1) * (.04 + .06 * h)) * S1, (.9 + sin(a1) * (.04 + .06 * h)) * S1); c.stroke(); } } }
+  else if (m === 'groove') { c.fillStyle = '#17503f'; for (let i = 0; i < 3; i++) { const q = (t / 2.4 + i / 3) % 1, x = (i % 2 ? .9 : .1) + .03 * sin(q * 9), y = .5 - .42 * q; c.save(); c.globalAlpha = a * min(1, q * 5, (1 - q) * 3); c.translate(x * S1, y * S1); c.rotate(.2 * sin(q * 9)); const z = .05 * S1; c.scale(z, z); c.beginPath(); c.ellipse(-.3, .8, .42, .32, -.35, 0, TAU); c.fill(); c.fillRect(.02, -.9, .15, 1.7); c.beginPath(); c.moveTo(.1, -.9); c.quadraticCurveTo(.9, -.6, .62, .15); c.quadraticCurveTo(.6, -.35, .1, -.42); c.fill(); c.restore(); } }
+  else if (m === 'toss') { if (k < 3.9) { const q = k % 1.3, h = q > .28 && q < 1.12 ? (q - .28) / .84 : -1, p = b?.tip && b.pj ? b.pj(b.tip) : [.86, .5], y = h < 0 ? p[1] - .05 : p[1] - .05 - 1.5 * h * (1 - h); o(p[0], max(.07, y), .062); c.scale(h < 0 ? 1 : max(.1, abs(cos(h * 14))), 1); disc('#ffe07a', '#eba21c'); c.strokeStyle = '#c98412'; c.lineWidth = .1; c.beginPath(); c.arc(0, 0, .72, 0, TAU); c.stroke(); } }
+  else if (m === 'doze' && k > 3.3) { /* awake: no z any more */ }
+  else if (m === 'saved') { o(.83, .27, .062); disc('#5cc07f', '#2f9a58'); c.lineWidth = .24; c.beginPath(); c.moveTo(-.42, .04); c.lineTo(-.1, .36); c.lineTo(.46, -.3); c.stroke(); }
   else if (m === 'alert') { const p = 1 + .07 * up1(sw(t, 1)); o(.83, .27, .062 * p); disc('#ee6a5c', '#cf3a30'); c.lineWidth = .27; c.beginPath(); c.moveTo(0, -.5); c.lineTo(0, .12); c.moveTo(0, .5); c.lineTo(0, .51); c.stroke(); }
   else if (m === 'money') { const q = cos(t * 2.4), e = max(.06, abs(q)); o(.895, .27 - .018 * abs(sw(t, 1.2)), .07); c.fillStyle = '#b9770e'; c.beginPath(); c.ellipse(.1 * sin(t * 2.4), .03, e + .02, 1, 0, 0, TAU); c.fill(); c.save(); c.scale(e, 1); disc('#ffe07a', '#eba21c'); c.strokeStyle = '#c98412'; c.lineWidth = .09; c.beginPath(); c.arc(0, 0, .77, 0, TAU); c.stroke(); c.fillStyle = '#9a5f07'; c.font = '800 1.15px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('₹', 0, .06); c.restore(); c.strokeStyle = '#f0b63c'; c.lineWidth = .1; for (const z of [-.6, -.2, .2, .6]) { c.beginPath(); c.moveTo(sin(z) * 1.35, -cos(z) * 1.35); c.lineTo(sin(z) * 1.62, -cos(z) * 1.62); c.stroke(); } }
-  else if (m === 'sleep') { c.fillStyle = '#6fa3dc'; c.textAlign = 'center'; [[.8, .3, .07], [.88, .19, .1]].forEach(([x, y, z], i) => { const q = (t / 2.8 + i * .4) % 1; c.globalAlpha = a * min(1, q * 4, (1 - q) * 3); c.font = `800 ${z * S1}px Inter,system-ui,sans-serif`; c.fillText('z', (x + .02 * sin(q * 6)) * S1, (y + .05 - .09 * q) * S1); }); }
+  else if (m === 'sleep' || m === 'doze') { c.fillStyle = '#6fa3dc'; c.textAlign = 'center'; [[.8, .3, .07], [.88, .19, .1]].forEach(([x, y, z], i) => { const q = (t / 2.8 + i * .4) % 1; c.globalAlpha = a * min(1, q * 4, (1 - q) * 3); c.font = `800 ${z * S1}px Inter,system-ui,sans-serif`; c.fillText('z', (x + .02 * sin(q * 6)) * S1, (y + .05 - .09 * q) * S1); }); }
   else if (m === 'party') { ['#ef4444', '#2563eb', '#facc15', '#22a857', '#fb7185', '#f97316', '#38bdf8', '#a78bfa', '#facc15', '#ef4444'].forEach((k1, i) => { const q = (t * .42 + i * .137) % 1, x = (.08 + ((i * .271) % .86)) + .02 * sin(t * 2 + i), y = -.02 + q * .92; c.save(); c.globalAlpha = a * min(1, (1 - q) * 4); c.translate(x * S1, y * S1); c.rotate(t * 2.2 + i); c.scale(1, abs(cos(t * 3 + i * 2)) * .8 + .2); c.fillStyle = k1; c.beginPath(); c.roundRect(-.013 * S1, -.009 * S1, .026 * S1, .018 * S1, .004 * S1); c.fill(); c.restore(); }); }
   c.restore();
 }
@@ -335,7 +383,7 @@ class Tag extends HTMLElement {
   }
   paint(dt) {
     if (!start()) return; const dpr = min(this.z < 90 ? 3 : 2, window.devicePixelRatio || 1), px = round(this.z * dpr), big = round(px * (this.z < 90 ? 2 : px > 500 ? 1 : 1.3)); if (this.c.width !== px) this.c.width = this.c.height = px;
-    if (!calm.matches) this.b.step(dt); const v = this.getAttribute('view') || ''; this.b.draw(big, v, this.getAttribute('look') || 'amber'); const c = this.c.getContext('2d'); c.clearRect(0, 0, px, px); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, big, big, 0, 0, px, px); const go = round(this.b.s.go * this.z * 2) / 2; if (go !== this.go) { this.go = go; this.c.style.transform = go ? `translateX(${go}px)` : ''; }
+    if (!calm.matches) this.b.step(dt); const v = this.getAttribute('view') || ''; this.b.draw(big, v, this.getAttribute('look') || 'amber'); const c = this.c.getContext('2d'); c.clearRect(0, 0, px, px); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, big, big, 0, 0, px, px); const go = round(this.b.s.go * this.z * 2) / 2; const dn = round(this.b.s.dn * this.z * 2) / 2, rol = round(this.b.s.rol * 2) / 2, tr = go || dn || rol ? `translate(${go}px,${dn}px) rotate(${rol}deg)` : ''; if (tr !== this.tr) { this.tr = tr; this.c.style.transform = tr; }
     if (v !== 'head' && !this.b.part) { things(c, this.b.mood, this.b.t, px, this.b.mt, this.b); if (this.b.mood === 'worry') { const p = this.b.pj([.98, 3.02, .9]); drop(c, [p[0] + .02, p[1]], this.b.t, px, this.b.mt); } }
   }
 }

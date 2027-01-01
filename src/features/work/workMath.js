@@ -9,6 +9,7 @@
 //   bits: [{ toolId, mm, atFt }]  6.5″ bits in order; mm measured before use (0.5 mm steps, never more than before);
 //                             atFt = depth where this bit went in (the first one starts the section)
 //   waterIn, note             water yield (inches), remark
+//   shared                    true = the hours are this bore's share of one reading for several bores (shareHours.js)
 //
 // Usage (feet per bit / hammer, mm history) is worked out from all bills, never stored twice.
 
@@ -50,6 +51,7 @@ export function cleanWork(w) {
     // Team on the bore (owner 20 Dec 2026): the others who worked. (Their attendance is marked in Staff.)
     const helpers = [...new Set((Array.isArray(w.helperIds) ? w.helperIds : []).map(id).filter((x) => x && x !== out.operatorId && x !== out.operator2Id))].slice(0, 20);
     if (helpers.length) out.helperIds = helpers;
+    if (w.shared && out.compEnd !== null) out.shared = true; // one reading for several bores: these hours are its share by feet
     const empty = !out.operatorId && !out.operator2Id && out.compEnd === null && !out.obHammerId && !out.hammerId
         && !bits.length && out.waterIn === null && !out.note && !helpers.length;
     return empty ? null : out;
@@ -356,6 +358,24 @@ export function closeBefore(bills, bill, { rigOf = (b) => b.rigId || null } = {}
     return best ? { value: best.value, day: best.day } : null;
 }
 
+/**
+ * May the hours of this bore be trusted? The reading starts where the last bore WITH work details ended: bores between them that have
+ * none put their hours on this one (31 Dec 2026: 36 hours, "may have lost ₹1,99,500"). null = yes, else { hours } or { bores }.
+ * counts(bill) = does this bill take work details.
+ */
+export function hoursDoubt(bills, bill, { rigOf = (b) => b.rigId || null, counts = () => true } = {}) {
+    const { hours, perHr } = boreSpeed(bill?.work || {}, bill?.snapshot || {});
+    if (!(hours > 0)) return null;
+    const mine = boreKey(bill); const rig = rigOf(bill); const start = num(bill.work.compStart);
+    const before = (bills || []).filter((b) => b && !b.deleted && b.id !== bill.id && rigOf(b) === rig && boreKey(b) < mine);
+    const last = before.filter((b) => ownWork(b) && num(b.work.compEnd) !== null).sort((a, b) => boreKey(b).localeCompare(boreKey(a)))[0];
+    if (last && num(last.work.compEnd) === start) {
+        const bores = before.filter((b) => boreKey(b) > boreKey(last) && num(b.work?.compEnd) === null && counts(b)).length;
+        if (bores) return { bores };
+    }
+    return hours > 24 || perHr > SPEED.most ? { hours } : null;
+}
+
 /** The hour meter close of the rig's next bore: { value, billNo } or null. An older bore typed in late cannot end after it. */
 export function closeAfter(bills, bill, { rigOf = (b) => b.rigId || null } = {}) {
     const mine = boreKey(bill);
@@ -456,9 +476,9 @@ export function operatorStats(bills, { month = '', exceptId = null } = {}) {
 }
 
 /** What an hour meter box may hold: up to 7 digits and one decimal (0.1 hr); a copied "4,188.5" is fine. */
-export function meterText(v) {
+export function meterText(v, { zero = false } = {}) { // zero: "06" stays (only the last 2 digits are typed)
     const [a, ...b] = String(v ?? '').replace(/[^\d.]/g, '').split('.');
-    const whole = a.replace(/^0+(?=\d)/, '').slice(0, 7);
+    const whole = (zero && /^0\d?$/.test(a) ? a : a.replace(/^0+(?=\d)/, '')).slice(0, 7);
     return b.length ? `${whole || '0'}.${b.join('').slice(0, 1)}` : whole;
 }
 

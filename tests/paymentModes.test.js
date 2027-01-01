@@ -32,10 +32,10 @@ describe('payment modes', () => {
         expect(isCashPayment({ mode: 'GPay Ravi' })).toBe(false);
         expect(isCashPayment({ mode: 'Cash' })).toBe(true);
     });
-    it('quick amounts: Full Due, 25K, 50K, 1L; bigger than the balance are off', () => {
+    it('quick amounts: all of it, and the two round amounts below it', () => {
         const q = quickAmounts(60000);
-        expect(q.map((x) => x.label)).toEqual(['Full Due', '₹25K', '₹50K', '₹1L']);
-        expect(q.map((x) => x.off)).toEqual([false, false, false, true]);
+        expect(q.map((x) => x.label)).toEqual(['Full ₹60,000', '₹50,000', '₹25,000']);
+        expect(quickAmounts(48500).map((x) => x.amount)).toEqual([48500, 25000, 10000]); expect(quickAmounts(100000).map((x) => x.key)).toEqual(['full', '50k', '25k']); expect(quickAmounts(400).length).toBe(1);
         expect(q[0].amount).toBe(60000);
         expect(quickAmounts(0)[0].off).toBe(true);
     });

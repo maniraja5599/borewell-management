@@ -18,7 +18,8 @@ import { buyMarks } from './stockMath.js';
 import { KEY5, isFive, showsFive } from './pipe5.js';
 import { isMove } from './moveMath.js';
 import { moveName, askDeleteMove } from './moveStore.js';
-import { dealerLine } from '../dealers/dealerPick.js';
+import { picks } from '../../ui/picks.js';
+import { card, lab, two, cell, rupeeBox, shopPick, dayBill, buyFoot } from './buyForm.js';
 import { payPart, savePurchase, newBuyId, ITEM_CAT } from '../cash/payPart.js';
 import { cashRig } from './dieselForm.js';
 import { cleanName } from '../dealers/dealerMath.js';
@@ -87,76 +88,89 @@ const lastItemCost = (key) => readStock().find((e) => e?.type === 'item' && e.ki
 
 /**
  * Pick an item and how many (one form: Other items › Add stock, the item page and Add purchase ›
- * Other items all use it). First time for an item: how many are on the rig now.
- * `withCancel: false` hides Cancel (Add purchase has its own ✕).
+ * Other item all use it). An item never counted: Add stock asks how many are on the rig now; Add purchase (buying)
+ * takes the purchase and asks once, in the same page, whether some were there already.
+ * `withCancel: false` hides Cancel (Add purchase has its own ✕). under = a link for the end of the form.
  */
-export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, withCancel = true, dealer: startDealer = '', onDealer, start = {} }) {
+export function addForm(app, { rigId, sheet, counted, onDone, fixedKey = null, withCancel = true, buying = false, dealer: startDealer = '', onDealer, start = {}, under = null }) {
     const items = pickable(app, counted);
     let key = fixedKey || (items.some((x) => x.key === start.key) ? start.key : null);
     let qty = start.qty || 0;
+    let had = start.had || 0; // on the rig before the first purchase
     let costAuto = !start.cost; // the last cost filled in, not typed
-    const dateIn = input('oiDate', { type: 'date', value: start.date || todayYmd(), max: todayYmd() });
+    const day = dayBill({ id: 'oi', date: start.date, billNo: start.billNo });
     const costIn = input('oiCost', { 'data-money': '1', type: 'number', inputmode: 'numeric', min: '0', step: '1', placeholder: 'Optional', value: start.cost || '' });
-    const billIn = input('oiBill', { type: 'text', maxlength: '30', placeholder: 'Optional', value: start.billNo || '' });
-    const totalEl = el('strong');
-    const box = el('div', { class: 'oi-add' });
+    const after = el('p', { class: 'by-after' });
+    const box = el('div', { class: 'oi-add by-form' });
     // From which shop and how it is paid: the same two parts as pipes, bits and hammers (22 Dec 2026).
     const cost = () => Math.max(0, Math.round(Number(costIn.value) || 0));
-    const from = dealerLine(app, { value: startDealer, kind: 'item', onChange: (x) => { pay.refresh(); onDealer?.(x); } });
-    const pay = payPart(app, { id: 'oi', total: () => Math.round(cost() * qty), dealer: () => from.value(), rig: () => cashRig(rigId) });
-    const showTotal = () => { const c = cost(); totalEl.textContent = c && qty ? `${qty} × ${inr(c)} = ${inr(c * qty)}` : ''; pay.refresh(); pay.el.hidden = !(c && qty); };
-    costIn.addEventListener('input', () => { costAuto = !costIn.value; showTotal(); });
-    const opening = (k) => !counted.some((c) => c.key === k);
+    const from = shopPick(app, { value: start.shop === '' ? null : start.shop || startDealer, kind: 'item', onChange: (x) => { onDealer?.(x); totals(); } });
+    const pay = payPart(app, { id: 'oi', total: () => Math.round(cost() * qty), dealer: () => from.value(), rig: () => cashRig(rigId), onChange: () => totals() });
+    pay.set(start.pay);
+    const foot = buyFoot({ cls: 'oi-save', onSave: () => saveIt() });
+    let q = null;
+    const item = () => items.find((x) => x.key === key);
+    const known = (k = key) => counted.find((c) => c.key === k);
+    const onlyCount = () => !known() && !buying;
+    function totals() {
+        const it = item();
+        if (!it) return;
+        const c = cost();
+        pay.refresh();
+        pay.el.hidden = !(c && qty);
+        const n = qtyText(qty, it.unit);
+        after.textContent = onlyCount() ? 'Count them once. Then add what you buy; final bills take out by themselves.' : `After this: ${qtyText((known()?.balance ?? had) + qty, it.unit)} on the rig`;
+        foot.set([`${n} ${it.name}`, c && qty ? pay.text() : ''].filter(Boolean).join(', '), onlyCount() ? n : c * qty || 'No price');
+    }
+    costIn.addEventListener('input', () => { costAuto = !costIn.value; totals(); });
     /** Another item: what was typed stays (owner, 29 Dec 2026). A first count and a purchase are two different numbers. */
-    const pickItem = (k) => { if (key && opening(k) !== opening(key)) qty = 0; key = k; if (costAuto) costIn.value = ''; sheet.say(''); paint(); };
+    const pickItem = (k) => { if (key && !buying && Boolean(known(k)) !== Boolean(known())) qty = 0; key = k; had = 0; if (costAuto) costIn.value = ''; sheet.say(''); paint(); };
     const paint = () => {
-        const it = items.find((x) => x.key === key);
-        const isNew = it && !counted.some((c) => c.key === key);
-        const since = counted.find((c) => c.key === key)?.since;
-        if (since) { dateIn.min = since; if (dateIn.value < since) dateIn.value = since; } else dateIn.removeAttribute('min');
-        if (it && !isNew && !costIn.value) costIn.value = String(lastItemCost(key));
+        const it = item();
+        const first = it && !known();
+        const since = known()?.since || (first && buying ? todayYmd() : '');
+        if (since) day.dateIn.min = since; else day.dateIn.removeAttribute('min');
+        day.refresh();
+        if (it && !first && !costIn.value) costIn.value = String(lastItemCost(key));
+        const count = (id, value, label, onChange) => countBox(id, { value, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label, onChange });
         // type the number (owner, 19 Dec 2026), − / + for one more or less
-        const q = it ? countBox('oiQty', { value: qty, max: 100000, decimal: it.unit === 'ft', after: () => unitText(it.unit), label: isNew ? `${many(it)} on the rig now` : `${many(it)} bought`, onChange: (v) => { qty = v; showTotal(); } }) : null;
+        q = it ? count('oiQty', qty, first && !buying ? `${many(it)} on the rig now` : `${many(it)} bought`, (v) => { qty = v; totals(); }) : null;
+        const which = fixedKey ? null : items.length
+            ? el('div', {}, [lab('Which item'), picks('item', items.map((x) => ({ key: x.key, label: x.name })), key, pickItem, { label: 'Which item' }).el])
+            : el('p', { class: 'sh-note', text: 'Add your items in Rates › Other items first (End cap, MS pipe …).' });
         box.replaceChildren(...[
-            it && !isNew ? el('div', { class: 'sh-lab', text: 'BOUGHT FROM' }) : null,
-            it && !isNew ? from.el : null,
-            fixedKey ? null : el('div', { class: 'sh-lab', text: 'WHICH ITEM' }),
-            fixedKey ? null : items.length
-                ? el('div', { class: 'sh-chips is-wrap' }, items.map((x) => el('button', { type: 'button', class: `sh-chip${x.key === key ? ' is-dark' : ''}`, text: x.name, onclick: () => pickItem(x.key) })))
-                : el('p', { class: 'sh-note', text: 'Add your items in Rates › Other items first (End cap, MS pipe …).' }),
-            it ? el('div', { class: 'sh-lab', text: isNew ? `HOW MANY ${many(it).toUpperCase()} ARE ON THE RIG NOW?` : `HOW MANY ${many(it).toUpperCase()} BOUGHT?` }) : null,
-            q ? q.el : null,
-            it && isNew ? el('small', { class: 'df-per', text: 'Count them once. Then add what you buy; final bills take out by themselves.' }) : null,
-            it && !isNew ? el('div', { class: 'sh-lab', text: `COST PER ${it.unit === 'ft' ? 'FT' : it.unit === 'set' ? 'SET' : 'PIECE'}` }) : null,
-            it && !isNew ? el('div', { class: 'sh-box' }, [el('span', { class: 'sh-rs', text: '₹' }), costIn]) : null,
-            it && !isNew ? el('div', { class: 'oi-total' }, [totalEl]) : null,
-            it && !isNew ? el('div', { class: 'lg-half' }, [
-                el('div', {}, [el('label', { class: 'lg-lab', for: 'oiBill', text: 'Bill no.' }), billIn]), el('div', {}, [el('label', { class: 'lg-lab', for: 'oiDate', text: 'Date' }), dateIn])
-            ]) : null,
-            it && !isNew ? pay.el : null,
-            el('div', { class: 'df-acts' }, [
-                withCancel ? btn('Cancel', { onclick: () => { sheet.say(''); onDone(); } }) : null,
-                it ? btn(isNew ? 'Save' : 'Save stock', { kind: 'pri', ic: 'check', cls: 'oi-save', onclick: () => saveIt(it, isNew, q) }) : null
-            ].filter(Boolean))
+            which || it ? card([which, ...(!it ? [] : onlyCount() ? [cell(`How many ${many(it)} are on the rig now?`, q.el, 'oiQty'), after]
+                : [two(cell(`How many${it.unit === 'ft' ? ' feet' : ''}`, q.el, 'oiQty'), cell(`Price of one${it.unit === 'ft' ? ' ft' : it.unit === 'set' ? ' set' : ''}`, rupeeBox(costIn), 'oiCost')), after])]) : null,
+            first && buying ? card([
+                el('b', { class: 'by-first-h', text: `Were ${many(it)} on the rig already?` }), count('oiHad', had, `${many(it)} on the rig before this`, (v) => { had = v; totals(); }).el,
+                el('small', { text: 'Asked only once, without the new ones. None there: leave it at 0.' })
+            ], 'is-first') : null,
+            it && !onlyCount() ? card([from.el, pay.el]) : null,
+            it && !onlyCount() ? day.el : null,
+            withCancel ? el('button', { type: 'button', class: 'by-other', text: 'Cancel', onclick: () => { sheet.say(''); onDone(); } }) : under,
+            it ? foot.el : null
         ].filter(Boolean));
-        showTotal();
+        totals();
         paintIcons();
     };
-    const saveIt = (it, isNew, q) => {
-        const buyId = isNew ? null : newBuyId();
+    const saveIt = () => {
+        const it = item();
+        const count = onlyCount();
+        const buyId = count ? null : newBuyId();
         const n = q.input.value === '' ? '' : q.value();
-        const paid = isNew || !(cost() > 0) ? { payLater: false, cash: [], text: '' } : pay.entries({ date: dateIn.value, note: `${qtyText(Number(n) || 0, it.unit)} × ${it.name}${from.value() ? ` · ${from.value()}` : ''}`, cat: ITEM_CAT, buyId });
-        const res = makeItemEntry({ kind: isNew ? 'opening' : 'purchase', name: it.name, unit: it.unit, qty: n, cost: isNew ? 0 : costIn.value, day: isNew ? todayYmd() : dateIn.value, rigId,
-            ...(isNew ? {} : { dealer: cleanName(from.value()), payLater: paid.payLater, buyId, billNo: billIn.value }) });
-        if (res.error) { sheet.say(res.error); q.input.focus(); return; }
+        const paid = count || !(cost() > 0) ? { payLater: false, cash: [], text: '' } : pay.entries({ date: day.dateIn.value, note: `${qtyText(Number(n) || 0, it.unit)} × ${it.name}${from.value() ? ` · ${from.value()}` : ''}`, cat: ITEM_CAT, buyId });
+        const res = makeItemEntry({ kind: count ? 'opening' : 'purchase', name: it.name, unit: it.unit, qty: n, cost: count ? 0 : costIn.value, day: count ? todayYmd() : day.dateIn.value, rigId,
+            ...(count ? {} : { dealer: cleanName(from.value()), payLater: paid.payLater, buyId, billNo: day.textIn.value }) });
+        const open = !count && !known() ? makeItemEntry({ kind: 'opening', name: it.name, unit: it.unit, qty: had, cost: 0, day: todayYmd(), rigId }) : null;
+        if (res.error || open?.error) { sheet.say(res.error || open.error); q.input.focus(); return; }
         if (paid.error) { sheet.say(paid.error); return; }
-        if (!savePurchase(app, STORAGE_KEYS.stock, [res.entry], paid.cash)) return;
-        sheet.say(`${it.name}: ${isNew ? `${qtyText(res.entry.qty, it.unit)} on the rig now` : `${qtyText(res.entry.qty, it.unit)} added`}.${paid.text ? ` ${paid.text}.` : ''}`, true);
+        if (!savePurchase(app, STORAGE_KEYS.stock, [res.entry, open?.entry].filter(Boolean), paid.cash)) return;
+        sheet.say(`${it.name}: ${count ? `${qtyText(res.entry.qty, it.unit)} on the rig now` : `${qtyText(res.entry.qty, it.unit)} added`}.${paid.text ? ` ${paid.text}.` : ''}`, true);
         changed();
         onDone();
     };
     paint();
-    box.typed = () => ({ key, qty, cost: costAuto ? '' : costIn.value, billNo: billIn.value, date: dateIn.value });
+    box.typed = () => ({ key, qty, had, cost: costAuto ? '' : costIn.value, billNo: day.textIn.value, date: day.dateIn.value, shop: from.value(), pay: pay.typed() });
     return box;
 }
 

@@ -1,6 +1,6 @@
 // Work details after a bill: one page, ready to save (canvas "Work details after a bore", owner 25 Dec 2026):
 //   the hour meter is the only thing to type; people, bit and hammer of last time are there, Change opens one page each.
-//   Saved: the bore in numbers + "Make the new bill". Before a new bill: the last bore opens; the first time a question.
+//   Saved: what it earned, the bore in numbers, the rest behind "More about this bore", "New bill". Before a new bill: the last bore opens; the first time a question.
 // Saved on the bill, never on the customer's bill; Bills → Reminders "N bills need work details".
 //   npm run build && npx vite preview --port 4173      (in one terminal)
 //   node e2e/work.e2e.mjs                                (in another)
@@ -69,13 +69,13 @@ await step('W2 the page: hour meter asked, the rest is there already', async () 
     check('W2b ready: Kumar (Selvam drilled last, they take turns), bit KB-1031 165 mm, hammer Mission, same as last time', rows[0] === 'Kumar Next turn, Selvam drilled the last bore Change' && rows[1] === 'Bit KB-1031, 165 mm Same bit as last time Change' && rows[2] === 'Hammer Mission No. 7 Same hammer as last time Change', rows);
     await p.screenshot({ path: `${OUT}/w2-page.png` });
 });
-await step('W3 1254.5 → 6 hrs · 100 ft/hr; less than before → red, Save off', async () => {
+await step('W3 1254.5 → 6 hours, 100 ft an hour; less than before → red, Save off', async () => {
     await meter('1254.5');
     let r = await res();
-    check('W3a 600 ft in 6 hrs = 100 ft/hr; the button says Save', /6 hrs · 100 ft\/hr/.test(r?.t) && (await app(() => document.querySelector('.tt-sheet .wk-save').innerText.trim())) === 'Save', r);
+    check('W3a 600 ft in 6 hrs = 100 ft/hr; the button says Save', /^6 hours, 100 ft an hour/.test(r?.t) && (await app(() => document.querySelector('.tt-sheet .wk-save').innerText.trim())) === 'Save', r);
     // Only the colour changes (owner, 25 Dec 2026): 80 and more green, 60 to 79 orange, under 60 red
     const tones = []; for (const v of ['1256', '1256.1', '1258.5', '1258.7', '1254.5']) { await meter(v); const x = await res(); tones.push([x.t, x.s, x.bg]); }
-    check('W3a2 80 green, 79 orange, 60 orange, 59 red, 100 green again; three colours, same words', tones.map((x) => x[1]).join() === 'good,slow,slow,low,good' && new Set(tones.map((x) => x[2])).size === 3 && tones.every((x) => /^[\d.]+ hrs · \d+ ft\/hr$/.test(x[0].trim())), tones);
+    check('W3a2 80 green, 79 orange, 60 orange, 59 red, 100 green again; three colours, same words', tones.map((x) => x[1]).join() === 'good,slow,slow,low,good' && new Set(tones.map((x) => x[2])).size === 3 && tones.every((x) => /^[\d.]+ hours, \d+ ft an hour$/.test(x[0].trim())), tones);
     await meter('1240');
     r = await res();
     const dis = await app(() => document.querySelector('.tt-sheet .wk-save').disabled);
@@ -87,7 +87,7 @@ await step('W3 1254.5 → 6 hrs · 100 ft/hr; less than before → red, Save off
     await app(() => document.querySelector('.tt-sheet button.wk-startline').click()); await wait(150);
     const two = await app(() => [document.getElementById('wkStart')?.value, document.getElementById('wkClose')?.value, document.activeElement?.id]);
     await meter('1244.5', 'wkStart'); const ten = await res(); await meter('1248.5', 'wkStart');
-    check('W3d owner: tap the line, both boxes; 1244.5 → 10 hrs', two.join() === '1248.5,1254.5,wkStart' && /10 hrs · 60 ft\/hr/.test(ten?.t), { two, ten });
+    check('W3d owner: tap the line, both boxes; 1244.5 → 10 hrs', two.join() === '1248.5,1254.5,wkStart' && /^10 hours, 60 ft an hour/.test(ten?.t), { two, ten });
 });
 await step('W4 only the operator is chosen; + Add operator', async () => {
     await change('people');
@@ -166,9 +166,11 @@ await step('W5 bit and hammer each on its own page; bit size; changed bit; save'
     const att = await app((T) => (window.boreBillApp.loadFromStorage('borebill_attendance', []) || []).filter((a) => a.date === T).map((a) => `${a.workerName}:${a.status}`).sort(), T);
     check('W5h attendance is not touched: it is marked in Staff (owner, 25 Dec 2026)', att.length === 0, att);
     s = await top();
+    await app(() => { for (const d of document.querySelectorAll('.tt-sheet details.wk-more')) d.open = true; }); await wait(80);
     const end = await app(() => ({ tiles: [...document.querySelectorAll('.tt-sheet .wk-tile')].map((x) => x.innerText.replace(/\s+/g, ' ')), facts: document.querySelector('.tt-sheet .wk-facts')?.innerText.replace(/\s+/g, ' ') || '', nb: !!document.querySelector('.tt-sheet .wk-newbill'), att: [...document.querySelectorAll('.tt-sheet .wk-att')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
-    check('W5i saved: 100 ft per hour, 6 hrs, 372 L; the bit, the operator, no Present; "Make the new bill", Compressor added row', /Work details saved/.test(s.txt) && /^100 ft per hour\|6 hrs compressor\|372 L diesel, about \(62 L\/hr\)/.test(end.tiles.join('|')) && /Bit 165 mm A message comes at 160 mm/.test(end.facts) && /Selvam 900 ft this month/.test(end.facts) && !/Present/.test(s.txt)
-        && end.nb && /Make the new bill/.test(s.txt) && end.att.some((x) => /Compressor added · 1,254\.5 hrs/.test(x)), { t: s.txt.slice(0, 300), end });
+    check('W5i2 what the bore earned, counted with its hours: once, with a tap to the whole of it', await app(() => { const l = document.querySelectorAll('#profitAfterWork'); return l.length === 1 && /(earned|lost) about\s+₹[\d,]+[\s\S]*Counted with 6 compressor hours\. Only you see this/.test(l[0].innerText) && l[0].getBoundingClientRect().height >= 44; }), await app(() => document.getElementById('profitAfterWork')?.innerText || 'none'));
+    check('W5i saved: 100 ft per hour, 6 hrs, 372 L; the bit, the operator, no Present; "New bill", Compressor added row', /Work details saved/.test(s.txt) && end.tiles.join('|') === '6 hrs compressor|100 ft an hour|372 L diesel, about' && /Bit 165 mm A message comes at 160 mm/.test(end.facts) && /Selvam 900 ft this month/.test(end.facts) && !/Present/.test(s.txt)
+        && end.nb && /New bill/.test(s.txt) && end.att.some((x) => /Compressor added · 1,254\.5 hrs/.test(x)), { t: s.txt.slice(0, 300), end });
     const comp = await app(() => (window.boreBillApp.loadFromStorage('borebill_vehicles', []) || []).filter((v) => v.type === 'compressor'));
     const c = comp[0];
     check('W5j no compressor yet → one is added: 1,254.5 hrs from work details; air 250 / oil 500 / separator 1000', comp.length === 1 && c.hrs?.now === 1254.5 && c.hrs?.src === 'work' && c.service?.on
@@ -182,7 +184,7 @@ await step('W5x not on the customer bill', async () => {
     const t = await app(() => (document.getElementById('billReceiptPreviewWrapper')?.innerText || '') + JSON.stringify(window.boreBillApp.history.find((b) => b.custName === 'Ravi').snapshot));
     check('W5x not on the customer bill', !/Raju|KB-10|ft\/hr|hour meter/i.test(t));
 });
-await step('W6 re-bore with no new drilling: hours only, 0 ft/hr', async () => {
+await step('W6 re-bore with no new drilling: hours only', async () => {
     await app((T) => {
         const a = window.boreBillApp;
         a.history.unshift({ id: 'rb1', billNo: 'SM-102', billDate: T, createdAt: `${T}T23:58:00Z`, custName: 'Rebore', snapshot: { docType: 'INVOICE', drillingType: 'repair', totalDepth: 300, oldBoreDepth: 300, grandTotal: 8000 }, payments: [] });
@@ -194,7 +196,7 @@ await step('W6 re-bore with no new drilling: hours only, 0 ft/hr', async () => {
     check('W6a It was 1,254.5 (Ravi close); "No new drilling"', /It was 1,254\.5 before/.test(s.txt) && /No new drilling/.test(s.txt), s.txt.slice(0, 300));
     await meter('1257');
     const r = await res();
-    check('W6b 2.5 hrs · 0 ft/hr (no new drilling)', /2\.5 hrs · 0 ft\/hr \(no new drilling\)/.test(r?.t), r);
+    check('W6b 2.5 hours, no new drilling', /^2\.5 hours, no new drilling/.test(r?.t), r);
     const yes = await save();
     await btnText(/^Close$/); await wait(300);
     const row = await app(() => document.querySelector('#bdmWorkRow small')?.textContent);
@@ -214,8 +216,8 @@ await step('W7 Bills → Reminders: bills without work details', async () => {
     check('W7a "1 bill need(s) work details" (not quotations, not before 15 Dec), in Reminders', c.shown && /^🛠️\s*1 bill needs work details/.test(c.txt) && c.inBox, c);
     await app(() => document.getElementById('workDueCard').click()); await wait(400);
     const log = await top();
-    check('W7b tap → Work log (owner 7-A): SM-103 under Needs details', log.title === 'Work log' && /Needs details \(1\)/.test(log.txt) && /SM-103/.test(log.txt) && !/SM-80/.test(log.txt), log.txt.slice(0, 200));
-    await app(() => [...document.querySelectorAll('.tt-sheet .wl-row .tt-row')].find((b) => /SM-103/.test(b.innerText)).click()); await wait(400);
+    check('W7b tap → Work log (owner 7-A): 1 bore waits, SM-103 is there', log.title === 'Work log' && /1 bore waits for details\s+Need/.test(log.txt), log.txt.slice(0, 200));
+    await app(() => [...document.querySelectorAll('.tt-sheet .wl-row')].find((b) => b.dataset.bill === 'SM-103').click()); await wait(400);
     const s = await top();
     check('W7b2 tap the bill → its work page on top', s.title === 'Work details' && /SM-103/.test(s.txt), s.txt.slice(0, 120));
     await meter('1261');
@@ -224,7 +226,7 @@ await step('W7 Bills → Reminders: bills without work details', async () => {
     const hidden = await app(() => document.getElementById('workDueCard').hidden);
     check('W7c filled → card gone', hidden === true);
     const lg = await top();
-    check('W7d Work log behind it now shows SM-103 Done', lg?.title === 'Work log' && /SM-103/.test(lg.txt) && /Done/.test(lg.txt), lg?.txt.slice(0, 200));
+    check('W7d Work log behind it: nothing waits, SM-103 with its feet an hour', lg?.title === 'Work log' && /Need/.test(lg.txt) && /100 ft\/hr/.test(lg.txt) && !/waits? for details/.test(lg.txt), lg?.txt.slice(0, 200));
     await closeAll();
     await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(500);
     const tile = await app(() => [...document.querySelectorAll('.menu-tile')].find((t) => /Work log/.test(t.innerText))?.innerText.replace(/\s+/g, ' '));
@@ -268,8 +270,9 @@ await step('W10 compressor warnings on the page → Compressor page; diesel 62 L
     await p.screenshot({ path: `${OUT}/w10-compressor.png` });
     await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); s.querySelector('.is-close').click(); }); await wait(300);
     await meter('1266.5'); await save();
+    await app(() => { for (const d of document.querySelectorAll('.tt-sheet details.wk-more')) d.open = true; }); await wait(80);
     const t = await app(() => ({ tiles: [...document.querySelectorAll('.tt-sheet .wk-tile')].map((x) => x.innerText.replace(/\s+/g, ' ')), facts: document.querySelector('.tt-sheet .wk-facts')?.innerText.replace(/\s+/g, ' ') || '' }));
-    check('W10d saved: 91 ft per hour, 5.5 hrs, 303 L at 55 L/hr, ₹27,573; faster than the usual 70', t.tiles.join('|') === '91 ft per hour|5.5 hrs compressor|303 L diesel, about (55 L/hr)|₹27,573 diesel cost, about' && /Faster than usual Your usual is 70 ft per hour/.test(t.facts), t);
+    check('W10d saved: 91 ft per hour, 5.5 hrs, 303 L at 55 L/hr, ₹27,573; faster than the usual 70', t.tiles.join('|') === '5.5 hrs compressor|91 ft an hour|303 L diesel, about' && /Faster than usual Your usual is 70 ft per hour/.test(t.facts), t);
     await p.screenshot({ path: `${OUT}/w10-saved.png` });
     await closeAll();
     await app(() => window.boreBillApp.closeBillDetailModal?.()); await wait(200);
@@ -331,7 +334,7 @@ await step('W11 gate: work details before the next bill (owner picks 3 + 4)', as
     await meter('1270'); await save();
     await app(() => document.querySelector('.tt-sheet .wk-newbill').click()); await wait(500);
     const nb = await app(() => ({ sheet: !!document.querySelector('.tt-sheet'), work: !!window.boreBillApp.history.find((b) => b.id === 'nw6')?.work }));
-    check('W11g saved → "Make the new bill" goes on to the new bill, no gate', nb.work && !nb.sheet, nb);
+    check('W11g saved → "New bill" goes on to the new bill, no gate', nb.work && !nb.sheet, nb);
     // Owner turns it off
     await app((T) => { const a = window.boreBillApp; a.brand.workGate = false; a.history.unshift({ id: 'nw7', billNo: 'SM-107', billDate: T, createdAt: `${T}T23:59:58Z`, custName: 'Seven', snapshot: { docType: 'INVOICE', totalDepth: 300 }, payments: [] }); a.switchTab('tab-history'); }, T); await wait(300);
     await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(400);
@@ -407,7 +410,7 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     await app(() => [...document.querySelectorAll('.menu-tile')].find((t) => /Work log/.test(t.innerText))?.click()); await wait(500);
     await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); [...s.querySelectorAll('.tt-seg label')].find((l) => /This month/.test(l.innerText))?.click(); }); await wait(300);
     const wl = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { month: !!s.querySelector('.wl-month'), reps: s.querySelectorAll('.wl-rep').length }; });
-    check('W12f Work log: "Month report" on top, "Report" on done bores', wl.month && wl.reps >= 1, wl);
+    check('W12f Work log: "Month report"; the report of one bore is inside the bore (W12a)', wl.month && wl.reps === 0, wl);
     await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.wl-month').click()); await wait(700);
     const m = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); const pp = s.querySelector('.wr-paper'); return { title: s.querySelector('h2')?.textContent, month: s.querySelector('.wr-mname')?.textContent, paper: pp?.innerText || '', w: pp?.offsetWidth }; });
     const mon = new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' });

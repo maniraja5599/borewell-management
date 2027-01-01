@@ -61,6 +61,7 @@ await step('T3 saved with both; the turn goes on', async () => {
     await type('#wkClose', '1012'); await tap(/^\s*Save/); await wait(400);
     const w = await work('s3');
     check('T3a both saved, 162.5', w?.operator2Id && [w.operatorId, w.operator2Id].sort().join() === 'w1,w2' && w.bits[0].mm === 162.5 && w.compEnd === 1012, w);
+    await app(() => document.querySelector('.tt-sheet details.wk-more').setAttribute('open', '')); await wait(80);
     check('T3b the saved page names both', /Kumar/.test(await top()) && /Selvam/.test(await top()), await top());
     await p.screenshot({ path: `${OUT}/t-saved.png` });
     await open('s4');

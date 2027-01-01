@@ -41,7 +41,7 @@ const A = 'window.boreBillApp';
 const POPUPS = {
     'Reports list': `${A}.openReports()`,
     'One report': `${A}.openReport('bills', {})`,
-    'Purchase form (Save in the head)': `${A}.openPurchase({})`,
+    'Purchase form': `${A}.openPurchase({ tab: 'pipes' })`,
     'Drilling depth keypad': `${A}.switchTab('tab-bill'), ${A}.openDrillPad ? ${A}.openDrillPad('totalDepth') : document.getElementById('totalDepth').click()`,
     'Help': `${A}.openHelp()`,
     'Customer': `${A}.openCustomerDetailModal('c1')`,

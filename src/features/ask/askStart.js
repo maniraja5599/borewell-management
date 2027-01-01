@@ -19,5 +19,5 @@ export function initAsk(app) {
     app.openAsk = (o) => load().then((m) => m.openAsk(app, o)).catch((e) => { noteError(e, 'ask open'); app.showToast?.('Could not open. Check the internet and try again.', 'warning'); });
     paintButton();
     document.getElementById('headerDashboardBtn')?.addEventListener('click', (e) => { e.preventDefault(); app.openAsk(); });
-    setTimeout(() => load().then((m) => m.startVisits(app)).catch(() => {}), 6000);
+    setTimeout(() => load().then((m) => { m.startVisits(app); m.startTricks(); }).catch(() => {}), 6000);
 }

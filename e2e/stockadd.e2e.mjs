@@ -26,30 +26,28 @@ const closeAll = () => app(() => document.querySelectorAll('.tt-overlay').forEac
 /** Empty the stock list (a new rig with nothing counted). */
 const clearStock = () => app(() => { window.boreBillApp.saveToStorage('borebill_stock', []); window.dispatchEvent(new CustomEvent('drillrig:stock-changed')); });
 
+const buy = async (k) => { await app((k) => document.querySelector(`[data-buy="${k}"]`).click(), k); await wait(350); };
 await freshCompany();
 await app(() => { const a = window.boreBillApp; a.saveExtraItemPreset('End cap', 'nos', 300); a.saveExtraItemPreset('MS pipe', 'nos', 900); });
 
 await step('A1 Add purchase on a new rig: type 40 pipes (no 40 taps), then the purchase', async () => {
     await app(() => window.boreBillApp.openStock()); await wait(400);
-    await clickIn(/^Add purchase$/); await wait(400);
+    await clickIn(/^Add purchase$/); await wait(400); await buy('pipes');
     check('A1a opening count is a box you can type in', await typeBox('#shOpen_casing1', 40), 'no #shOpen_casing1');
     const t = await top();
-    check('A1b typed 40 → "pipes · 800 ft" at once', /pipes · 800 ft/.test(t), t.slice(0, 300));
-    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One more 7\\" pipe"]').click()); await wait(150);
+    check('A1b typed 40 → "After this: 41 pipes" at once (1 bought)', /After this: 41 pipes, 820 ft/.test(t), t.slice(0, 300));
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One 7\\" pipe more"]').click()); await wait(150);
     check('A1c + still works: 41', await val('#shOpen_casing1') === '41', await val('#shOpen_casing1'));
-    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One less 7\\" pipe"]').click()); await wait(150);
+    await app(() => [...document.querySelectorAll('.tt-sheet')].pop().querySelector('.sh-step-b[aria-label="One 7\\" pipe less"]').click()); await wait(150);
     const probs = await popupProblems('Add purchase · opening');
     check('A1d nothing overlapping', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/opening-typed.png` });
-    await clickIn(/^Save and add the purchase/); await wait(400);
-    const t2 = await top();
-    check('A1e saved 40 = 800 ft; purchase form open', /Opening stock saved/.test(t2) && /800 ft now/.test(t2), t2.slice(0, 300));
     await typeBox('#shCount', 20);
     await typeBox('#shCost', 1850);
     const t3 = await top();
-    check('A1f typed 20 pipes × ₹1,850 → total ₹37,000, stock after 1,200 ft', /Total\s+₹37,000/.test(t3) && /Stock after: 1,200 ft/.test(t3), t3.slice(0, 500));
+    check('A1f typed 20 pipes × ₹1,850 → ₹37,000, 60 pipes after this', /20 pipes, cash\s+₹37,000/.test(t3) && /After this: 60 pipes, 1,200 ft/.test(t3), t3.slice(0, 500));
     await p.screenshot({ path: `${OUT}/purchase-typed.png` });
-    await clickIn(/^Save purchase$/); await wait(500);
+    await clickIn(/^Save$/); await wait(500);
     const c = await cardText(/Casing pipes 7/);
     check('A1g Stock: 60 pipes', /60 pipes/.test(c) && /1,200 ft/.test(c), c);
 });
@@ -88,29 +86,26 @@ await step('B2 Adjust saves the difference (not a second opening)', async () => 
     check('B2d 560 ft now; the row says Adjusted: -2 pipes · -40 ft · Lost', /560 ft/.test(t) && /Adjusted · /.test(t) && /-2 pipes · -40 ft/.test(t) && /Lost/.test(t), t.slice(0, 500));
 });
 
-await step('C1 Add purchase › Other items tab', async () => {
+await step('C1 Add purchase › Other item', async () => {
     await closeAll();
     await app(() => window.boreBillApp.openStock()); await wait(300);
     await clickIn(/^Add purchase$/); await wait(300);
-    const tabs = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].map((x) => x.textContent));
-    check('C1a tabs with pictures: Pipes · Bit · Hammer · Diesel · Other', JSON.stringify(tabs) === JSON.stringify(['Pipes', 'Bit', 'Hammer', 'OB hammer', 'Diesel', 'Other']), tabs);
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Other').click()); await wait(300);
+    const tabs = await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.by-tile b')].map((x) => x.textContent));
+    check('C1a six pictures', JSON.stringify(tabs) === JSON.stringify(['Casing pipes', 'Diesel', 'Bit', 'Hammer', 'OB hammer', 'Other item']), tabs);
+    await buy('items');
     await clickIn(/^End cap$/); await wait(200);
     const t = await top();
-    check('C1b first time: "HOW MANY END CAPS ARE ON THE RIG NOW?", no Cancel', /HOW MANY END CAPS ARE ON THE RIG NOW\?/.test(t) && !/Cancel/.test(t), t.slice(0, 300));
-    await typeBox('#oiQty', 10);
-    await clickIn(/^Save$/); await wait(400);
-    const t2 = await top();
-    check('C1c saved, still on Add purchase', /End cap: 10 on the rig now/.test(t2) && /Add purchase|Other items/.test(t2), t2.slice(0, 200));
-    await clickIn(/^End cap$/); await wait(200);
+    check('C1b first time: asked once whether some were there already, no Cancel', /Were End caps on the rig already\?/.test(t) && !/Cancel/.test(t), t.slice(0, 300));
+    await typeBox('#oiHad', 10);
     await typeBox('#oiQty', 5);
     await typeBox('#oiCost', 300);
     const t3 = await top();
-    check('C1d bought 5 × ₹300 = ₹1,500 shown', /HOW MANY END CAPS BOUGHT\?/.test(t3) && /5 × ₹300 = ₹1,500/.test(t3), t3.slice(0, 400));
+    check('C1d the bar: 5 End cap, cash ₹1,500; 15 after this', /5 End cap, cash\s+₹1,500/.test(t3) && /After this: 15 on the rig/.test(t3), t3.slice(0, 400));
     const probs = await popupProblems('Add purchase · Other items');
-    check('C1e nothing overlapping (5 tabs)', probs.length === 0, probs);
+    check('C1e nothing overlapping ', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/items-tab.png` });
-    await clickIn(/^Save stock$/); await wait(400);
+    await clickIn(/^Save$/); await wait(400);
+    check('C1e2 saved, still open for the next item', /End cap: 5 added/.test(await top()) && /Buy other items/.test(await top()), (await top()).slice(0, 200));
     await closeAll();
     await app(() => window.boreBillApp.openStock()); await wait(300);
     const c = await cardText(/Other items/);
@@ -153,9 +148,9 @@ await step('D1 Bit purchase: one Save at the bottom, ✕ in the head', async () 
     await closeAll();
     await app(() => window.boreBillApp.openStock()); await wait(300);
     await clickIn(/^Add purchase$/); await wait(300);
-    await app(() => [...[...document.querySelectorAll('.tt-sheet')].pop().querySelectorAll('.sh-tab')].find((x) => x.textContent === 'Bit').click()); await wait(400);
+    await buy('bit');
     const r = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { head: !!s.querySelector('.tt-head-save'), close: !!s.querySelector('.tt-head .is-close'), bottom: [...s.querySelectorAll('button')].filter((b) => /^\s*Save/.test(b.innerText)).length === 1, title: s.querySelector('h2')?.textContent }; });
-    check('D1a "New purchase": no Save in the head, ✕ there, one Save at the bottom', r.title === 'New purchase' && !r.head && r.close && r.bottom, r);
+    check('D1a "Buy a bit": no Save in the head, ✕ there, one Save at the bottom', r.title === 'Buy a bit' && !r.head && r.close && r.bottom, r);
     await p.screenshot({ path: `${OUT}/buybill.png` });
 });
 
@@ -164,7 +159,7 @@ await step('E1 360 px phone: the count box fits', async () => {
     await p.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await clearStock();
     await app(() => window.boreBillApp.openStock()); await wait(300);
-    await clickIn(/^Add purchase$/); await wait(300);
+    await clickIn(/^Add purchase$/); await wait(300); await buy('pipes');
     await typeBox('#shOpen_casing1', 120);
     const fit = await app(() => { const b = [...document.querySelectorAll('.sh-step')].pop(); const r = b.getBoundingClientRect(); const kids = [...b.children].map((k) => k.getBoundingClientRect()); return kids.every((k) => k.left >= r.left - 1 && k.right <= r.right + 1) && r.right <= window.innerWidth; });
     check('E1a box, number and − / + inside the row at 360 px', fit);

@@ -22,7 +22,7 @@ export const SAYINGS = {
     dieselrate: [['diesel rate', 'diesel rate evlo', 'டீசல் ரேட் எவ்வளவு']],
     pipes: [['pipes left', 'pipe evlo iruku', 'பைப் எவ்வளவு இருக்கு'], ['7 inch pipe stock', '7 inch pipe evlo iruku', '7 இன்ச் பைப் எவ்வளவு இருக்கு']],
     pipesused: [['pipes used this month', 'intha maasam pipe evlo pochu', 'இந்த மாசம் பைப் எவ்வளவு போச்சு']],
-    bits: [['bit size', 'bit size evlo', 'பிட் சைஸ் எவ்வளவு']],
+    bits: [['which bit for the next bore', 'adutha bore ku endha bit', 'அடுத்த போருக்கு எந்த பிட்'], ['bit size', 'bit size evlo', 'பிட் சைஸ் எவ்வளவு']],
     hammers: [['hammer life', 'hammer evlo adi pottuchu', 'ஹேமர் எவ்வளவு அடி போட்டுச்சு']],
     stock: [['stock now', 'stock enna iruku', 'ஸ்டாக் என்ன இருக்கு']],
     cash: [['cash in hand', 'kaila evlo cash iruku', 'கையில எவ்வளவு காசு இருக்கு']],

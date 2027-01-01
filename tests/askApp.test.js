@@ -22,6 +22,7 @@ people: how many staff do i have ; who is the driver of rig 1
 hours: hours worked this month
 rates: my rates ; rate card list ; rate of 7 inch casing ; re-bore rate ; rate for 0 to 300 feet ; 4.75 inch rate
 bought: hammer bought this month ; pipes bought this month
+bits: which bit for the next bore ; next bore ku entha bit ; adutha bore ku endha bit podalam ; அடுத்த போருக்கு எந்த பிட் ; अगले बोर के लिए कौन सा बिट ; ಮುಂದಿನ ಬೋರ್‌ಗೆ ಯಾವ ಬಿಟ್ ; తర్వాతి బోర్‌కు ఏ బిట్ ; അടുത്ത ബോറിന് ഏത് ബിറ്റ് ; tomorrow which bit
 toolinfo: how many bits do i have ; bit bought date ; bit sharpened how many times
 billno: bill number 5 ; bill 112
 billcount: total bills

@@ -136,7 +136,7 @@ await step('G6 Download for GST filing: Excel and PDF', async () => {
         check(`G6 ${w}px: download sheet clean`, probs.length === 0, probs.slice(0, 5));
     }
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }); await wait(200);
-    await p.evaluate(() => { window.__blobs = []; const o = URL.createObjectURL; URL.createObjectURL = (b) => { window.__blobs.push(b); return o.call(URL, b); }; });
+    await p.evaluate(() => { window.__blobs = []; const o = URL.createObjectURL; URL.createObjectURL = (b) => { if (b.type !== "image/webp") window.__blobs.push(b); return o.call(URL, b); }; });
     await app(() => document.querySelector('.gd-go').click()); await wait(800);
     const x = await p.evaluate(async () => {
         const b = window.__blobs.pop();

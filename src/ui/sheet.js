@@ -151,7 +151,7 @@ export function openSheet({ title, sub = '', ic = 'list', onClose, save = null, 
         msg.replaceChildren(...(text ? [icon(ok ? 'circle-check' : 'circle-alert'), el('span', { text })] : []));
         if (text) { scroller.scrollTo({ top: 0, behavior: 'smooth' }); paintIcons(); }
     };
-    return { body, say, close, requestClose, setSub: (t) => { subEl.textContent = t; }, scroller, isDirty: dirty };
+    return { body, say, close, requestClose, setSub: (t) => { subEl.textContent = t; }, setHead: (t, pic) => { sheetEl.querySelector('.tt-head h2').textContent = t; sheetEl.querySelector('.tt-tile.is-head')?.replaceWith(headTile(pic)); }, scroller, isDirty: dirty };
 }
 
 /**

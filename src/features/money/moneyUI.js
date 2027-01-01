@@ -13,6 +13,9 @@ import { agentMonth } from '../hire/hireMath.js';
 import { advanceMoney } from '../bookings/bookingStore.js';
 import { thisMonth, monthShort, inr } from './moneyMath.js';
 import { about } from './pnlMath.js';
+import { boreSpeed, hoursDoubt } from '../work/workMath.js';
+import { takesWork } from '../work/workPage.js';
+import { FEATURES } from '../../config/features.js';
 import { bookOf, bookReady } from './pnlStore.js';
 import { canSeePnl, monthPnl, openBore, openPnl } from './pnlUI.js';
 
@@ -37,23 +40,32 @@ export function moneyTileSub(app) {
 }
 
 /** About how much a bore earned, as one line; the button opens the whole of it. */
-function boreLine(app, bill, { saved = false, id } = {}) {
+function boreLine(app, bill, { saved = false, id, sub = 'See how. Only you see this', big = false } = {}) {
     if (!canSeePnl() || isAgent(app) || !bill) return null;
     let l = null;
     try { l = bookOf(app).lines.get(bill.id); } catch (e) { console.warn('[pnl]', e); }
     if (!l) return null;
+    // Work details, Saved (owner's pick A, 1 Jan 2027): the first thing seen, in big
+    if (big) return el('button', { type: 'button', class: `pl-big${l.profit < 0 ? ' is-loss' : ''}`, id, onclick: () => openBore(app, bill.id, { saved }) }, [
+        el('span', { text: l.profit < 0 ? 'This bore may have lost about' : 'You may have earned about' }), el('b', { text: inr(Math.abs(about(l.profit))) }), el('small', { text: `${sub}. Tap to see how` })]);
     const ic = el('span', { class: 'pl-ic', 'aria-hidden': 'true' }); ic.innerHTML = svg3d('trending-up', 32);
     return el('button', { type: 'button', class: `pl-after${l.profit < 0 ? ' is-loss' : ''}`, id, onclick: () => openBore(app, bill.id, { saved }) }, [ic,
-        el('span', { class: 'pl-t' }, [el('b', { text: `${l.profit < 0 ? 'This bore may have lost' : 'You may have earned'} about ${inr(Math.abs(about(l.profit)))}` }), el('small', { text: 'See how. Only you see this' })]),
+        el('span', { class: 'pl-t' }, [el('b', { text: `${l.profit < 0 ? 'This bore may have lost' : 'You may have earned'} about ${inr(Math.abs(about(l.profit)))}` }), el('small', { text: sub })]),
         el('span', { class: 'pl-go', 'aria-hidden': 'true', text: '›' })]);
 }
 
+/** On "Work details saved": now the hours are known, and with them the diesel, so this is nearer than the line under the bill (owner, 31 Dec 2026). */
+export const workProfitRow = (app, bill, { big = false } = {}) => {
+    const no = canSeePnl() && !isAgent(app) && bill ? hoursDoubt(app.history, bill, { rigOf: billRigId, counts: takesWork }) : null; // hours that cannot be right give a profit that cannot be right
+    if (no) return el('p', { class: 'pl-doubt', id: 'profitWaits', text: no.bores ? `${no.bores} bore${no.bores === 1 ? '' : 's'} before this one ${no.bores === 1 ? 'has' : 'have'} no work details, so ${no.bores === 1 ? 'its' : 'their'} hours are counted here. Fill ${no.bores === 1 ? 'it' : 'them'} in to see what this bore earned.` : `${no.hours.toLocaleString('en-IN')} hours for one bore: check the hour meter. Then you see what it earned.` });
+    const hours = boreSpeed(bill?.work || {}, bill?.snapshot || {}).hours; return boreLine(app, bill, { big, id: 'profitAfterWork', sub: hours > 0 ? `Counted with ${hours.toLocaleString('en-IN')} compressor hour${hours === 1 ? '' : 's'}. Only you see this` : undefined }); };
 /** Profit in the popup of a saved bill (BillDetailMixin), under Work details. */
 export const billProfitRow = (app, bill) => boreLine(app, bill, { id: 'bdmProfitRow' });
 
 const monthName = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1).toLocaleDateString('en-IN', { month: 'long' });
 export function initMoneyLine(app) {
     if (typeof document === 'undefined' || !app) return;
+    app.workProfitRow = (bill, o) => workProfitRow(app, bill, o);
     app.openMoney = (o) => openPnl(app, o && o.tab ? o : {});
 
     // ---- under a bill just saved
@@ -61,7 +73,7 @@ export function initMoneyLine(app) {
     let after = null;
     const paintAfter = () => {
         const bill = app.loadedHistoryBillId && app.isBillSavedAndReadyToShare !== false ? (app.history || []).find((b) => b.id === app.loadedHistoryBillId) : null;
-        const row = box && bill ? boreLine(app, bill, { saved: true, id: 'profitAfterSave' }) : null;
+        const row = box && bill ? boreLine(app, bill, { saved: true, id: 'profitAfterSave', sub: FEATURES.workDetails && takesWork(bill) && !bill.work ? 'Closer after Work details. Only you see this' : undefined }) : null;
         after?.remove();
         after = row;
         if (row) box.appendChild(row);

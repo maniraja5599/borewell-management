@@ -1,5 +1,47 @@
 [
     {
+        "version": "2.161.0",
+        "date": "2027-01-01",
+        "headline": "Payments, purchases and work details: fewer taps",
+        "items": [
+            {
+                "icon": "hand-coins",
+                "title": "Record payment",
+                "text": "One balance, one big amount. Save stands above the numbers and says what it saves: Save ₹25,000, Cash. Date, remark and discount come when you tap them."
+            },
+            {
+                "icon": "clipboard-list",
+                "title": "Work details, faster",
+                "text": "Type only the last 2 digits of the hour meter. Several bores wait? Fill them one by one, or type one reading and it is shared between them by their feet."
+            },
+            {
+                "icon": "drill",
+                "title": "Which bit for the next bore?",
+                "text": "Home names it before you drill, beside the bore of today: the one with the least feet left that is still enough. Tap Start when you begin: the time and the bit go into Work details by themselves."
+            },
+            {
+                "icon": "package",
+                "title": "Add purchase",
+                "text": "Tap what you bought, then count, price and shop on one page. \"Buy the same again\" fills it in for you."
+            },
+            {
+                "icon": "zap",
+                "title": "Weak internet",
+                "text": "DrillRig waits less for the internet: with a weak signal it opens from your phone about 2 seconds sooner."
+            },
+            {
+                "icon": "trending-up",
+                "title": "Profit after Work details",
+                "text": "Save the hour meter of a bore and see about what it earned, counted with its own hours and diesel. Only the owner sees it."
+            },
+            {
+                "icon": "sparkles",
+                "title": "Chittu plays",
+                "text": "In Ask DrillRig, Chittu hides behind the card, dances, stands on its head and more. Tap it up there and see. The small Chittu on the top button plays too."
+            }
+        ]
+    },
+    {
         "version": "2.160.0",
         "date": "2026-12-31",
         "headline": "Depth in rods",

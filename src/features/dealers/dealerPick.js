@@ -66,6 +66,24 @@ export function openDealerForm(app, { book = null, name = '', kind = '', onSaved
     return sheet;
 }
 
+/** Every shop with a search box, and Add dealer: also behind "All shops" on the Buy pages. onPick(name). */
+export function openDealerList(app, { value = '', kind = '', onPick } = {}) {
+    const name = cleanName(value);
+    // Last used first; when buying pipes, the ones who sell pipes come before the others.
+    const fits = (b) => (kind && b.sells.includes(kind) ? 0 : 1);
+    const books = booksNow(app).filter((b) => !b.hidden || cleanName(b.name) === name).sort((a, b) => fits(a) - fits(b));
+    return pickFrom({
+        title: 'Bought from', sub: books.length ? `${books.length} dealer${books.length === 1 ? '' : 's'}` : 'Add your first dealer', ic: 'store', value: name ? findBook(books, name)?.key : null, find: 'Search dealer or mobile',
+        options: books.map((b) => ({
+            key: b.key, label: b.name, pic: dealerPic(b), find: `${b.phone} ${b.place} ${(b.rec?.names || []).join(' ')}`, group: fits(b) ? 'Others' : 'Last used',
+            sub: dealerSub(b),
+            end: dealerMoney() && b.due ? el('span', { class: 'lg-end' }, [el('strong', { class: 'is-owe', text: inr(b.due) }), el('small', { text: 'To pay' })]) : null
+        })),
+        onPick: (k) => onPick?.(books.find((b) => b.key === k)?.name || ''),
+        extra: (sheet) => btn('Add dealer', { kind: 'soft', ic: 'plus', cls: 'lg-wide', onclick: () => openDealerForm(app, { kind, onSaved: (d) => { sheet.close(); onPick?.(d.name); } }) })
+    });
+}
+
 /** The line. value() = the shop's name now ('' = not chosen). onChange(name) after a new choice. */
 export function dealerLine(app, { value = '', kind = '', onChange } = {}) {
     let name = cleanName(value);
@@ -79,23 +97,7 @@ export function dealerLine(app, { value = '', kind = '', onChange } = {}) {
         paintIcons();
     }
     const set = (n) => { name = cleanName(n); paint(); onChange?.(name); };
-    function open() {
-        // Last used first; when buying pipes, the ones who sell pipes come before the others.
-        const fits = (b) => (kind && b.sells.includes(kind) ? 0 : 1);
-        const all = booksNow(app);
-        const books = all.filter((b) => !b.hidden || cleanName(b.name) === name).sort((a, b) => fits(a) - fits(b));
-        const now = name ? findBook(books, name)?.key : null;
-        pickFrom({
-            title: 'Bought from', sub: books.length ? `${books.length} dealer${books.length === 1 ? '' : 's'}` : 'Add your first dealer', ic: 'store', value: now, find: 'Search dealer or mobile',
-            options: books.map((b) => ({
-                key: b.key, label: b.name, pic: dealerPic(b), find: `${b.phone} ${b.place} ${(b.rec?.names || []).join(' ')}`, group: fits(b) ? 'Others' : 'Last used',
-                sub: dealerSub(b),
-                end: dealerMoney() && b.due ? el('span', { class: 'lg-end' }, [el('strong', { class: 'is-owe', text: inr(b.due) }), el('small', { text: 'To pay' })]) : null
-            })),
-            onPick: (k) => set(books.find((b) => b.key === k)?.name || ''),
-            extra: (sheet) => btn('Add dealer', { kind: 'soft', ic: 'plus', cls: 'lg-wide', onclick: () => openDealerForm(app, { kind, onSaved: (d) => { sheet.close(); set(d.name); } }) })
-        });
-    }
+    const open = () => openDealerList(app, { value: name, kind, onPick: set });
     paint();
     return { el: box, value: () => name, set, refresh: paint, open };
 }

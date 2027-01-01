@@ -82,12 +82,6 @@
 /* Off-screen copy for the picture / PDF / print */
 .wr-shot-host { position: fixed; left: -10000px; top: 0; z-index: -1; background: #fff; }
 
-/* Work log: owner's Month report button and each bore's Report */
-.wl-top { display: flex; gap: 8px; }
-.wl-rep { flex: none; align-self: center; margin-right: 6px; display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #d1fae5; background: #f0fdf4; color: #15803d; font: 700 12.5px/1 Inter, sans-serif; cursor: pointer; }
-.wl-rep svg, .wl-rep i { width: 15px; height: 15px; }
-.tt-item.wl-row.has-rep { display: flex; align-items: stretch; }
-.tt-item.wl-row.has-rep > .tt-row { flex: 1; min-width: 0; }
 
 @media print {
     html.wr-printing body > *:not(#wrPrintHost) { display: none !important; }

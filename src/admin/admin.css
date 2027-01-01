@@ -412,6 +412,8 @@ button.td-row + button.td-row { border-top: 1px solid #eef2f0; }
 .er-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; } .er-steps li { counter-increment: st; display: flex; align-items: center; gap: 12px; min-height: 40px; } .er-steps li::before { content: counter(st); flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e2ebe6; font: 700 .8rem/24px Inter, sans-serif; text-align: center; }
 .er-steps span { flex: 1 1 0; min-width: 0; font-size: .94rem; font-weight: 600; } .er-steps small { flex: none; font-size: .82rem; color: #475569; } .er-steps li.is-last { font-weight: 800; } .er-steps li.is-last::before { background: #be123c; color: #fff; }
 .er-sec { margin-top: 14px; }
+.er-when { list-style: none; margin: 0; padding: 0; } .er-when li { padding: 10px 0; } .er-when li + li { border-top: 1px solid #eef2f0; } .er-when strong, .er-when span, .er-when small { display: block; line-height: 1.4; }
+.er-when strong { font-size: .98rem; } .er-when span { font-size: .94rem; } .er-when small { font-size: .82rem; color: #475569; }
 @media (max-width: 999px) { .mn-groups .mt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tab-g { display: none; } }
 @media (min-width: 1000px) {
     /* the side menu: dark green, in groups */

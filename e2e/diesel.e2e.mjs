@@ -88,9 +88,9 @@ await step('D4 Add purchase → Diesel: rig lorry, 500 L is more than the tank �
     check('D4c Make it 400 L → litres 400, warning gone, Save on', f.lit === '400' && !f.warn && !f.off, f);
 });
 await step('D5 discount ₹1.50 per litre → You pay ₹37,200, only that goes to Expenses', async () => {
-    await type('[id^="dfDisc"]', '1.50'); await wait(200);
-    const t = await app(() => document.querySelector('.df-total').innerText.replace(/\s+/g, ' '));
-    check('D5a 400 L × ₹94.50 ₹37,800 · Discount − ₹600 · You pay ₹37,200 · ₹93.00 per litre', /₹37,800/.test(t) && /− ₹600/.test(t) && /You pay ₹37,200/.test(t) && /Works out to ₹93\.00 per litre/.test(t), t);
+    await clickIn(/^Discount$/); await wait(200); await type('[id^="dfDisc"]', '1.50'); await wait(200);
+    const t = await app(() => (document.querySelector('.df-total').innerText + ' ' + document.querySelector('.by-foot').innerText).replace(/\s+/g, ' '));
+    check('D5a 400 L × ₹94.50 ₹37,800 · Discount − ₹600 · You pay ₹37,200 · ₹93.00 per litre', /₹37,800/.test(t) && /− ₹600/.test(t) && /400 L, cash ₹37,200/.test(t) && /Works out to ₹93\.00 per litre/.test(t), t);
     const probs = await popupProblems('Add purchase');
     check('D5b nothing overlapping in the diesel form', probs.length === 0, probs);
     await p.screenshot({ path: `${OUT}/form.png` });
@@ -120,7 +120,7 @@ await step('D7 Expenses: diesel shows the discount, amount is the net; same form
     // From a vehicle: no rate, no discount, no paid by; saved with no cost (the rate of the last fill is not used)
     await clickIn(/^From a vehicle$/); await wait(300);
     const fv = await app(() => document.querySelector('.tt-sheet .df').innerText);
-    check('D7c From a vehicle: no RATE / DISCOUNT / PAID BY, "No cost", vehicle chips under FROM WHICH VEHICLE', !/RATE ₹/i.test(fv) && !/DISCOUNT/i.test(fv) && !/PAID BY/i.test(fv) && /No cost/.test(fv) && /FROM WHICH VEHICLE/i.test(fv), fv.slice(0, 600));
+    check('D7c From a vehicle: no RATE / DISCOUNT / PAID BY, "No cost", vehicle chips under FROM WHICH VEHICLE', !/RATE FOR/i.test(fv) && !/DISCOUNT/i.test(fv) && !/PAID\?/i.test(fv) && /No cost/.test(fv) && /FROM WHICH VEHICLE/i.test(fv), fv.slice(0, 600));
     await type('[id^="dfLit"]', '20'); await wait(200);
     await app(() => document.querySelector('.tt-sheet .df-save').click()); await wait(600);
     const after = await top();

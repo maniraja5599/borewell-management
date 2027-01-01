@@ -18,7 +18,7 @@ import { readCash, me } from '../cash/expenseStore.js';
 import { openCash } from '../cash/cashUI.js';
 import { cashMonth, entryTitle, holders, LOCAL_HOLDER } from '../cash/cashMath.js';
 import { advanceMoney, billsAndAdvances, openList, seesBookings } from '../bookings/bookingStore.js';
-import { dayText, lineOf, titleOf, advanceOf } from '../bookings/bookingMath.js';
+import { dayText, lineOf, startWords, titleOf, advanceOf } from '../bookings/bookingMath.js';
 import { openBooking } from '../bookings/bookingUI.js';
 import { dayFacts } from '../bookings/panchang.js';
 import { rigList, stockFor } from '../stock/stockHub.js';
@@ -51,7 +51,8 @@ import { sound, tokens } from './askMath.js';
 import { allTime, datesText, dayPeriod, daysBetween, monthPeriod, plusDays } from './askTime.js';
 import { WORDS } from './askWords.js';
 import { THINK } from './askThink.js';
-import { APP_ANSWERS, APP_IDS } from './askApp.js';
+import { nextBit } from '../work/nextBit.js';
+import { APP_ANSWERS, APP_IDS, isNextBit } from './askApp.js';
 import { APP_ASKABLE } from './askAppList.js';
 import { en, sayIn, speaks, whenIn } from './askSay.js';
 
@@ -279,16 +280,17 @@ function depth(c) {
     if (!canSeeBills()) return notGiven(c);
     const place = c.u.places[0]?.name || '';
     const list = finals(c.bills, null).filter((b) => Number(b.snapshot?.totalDepth) > 0 && b.custLocation && (!place || samePlace(b, place)));
-    const avg = (l) => Math.round(l.reduce((t, b) => t + Number(b.snapshot.totalDepth), 0) / l.reduce((t, b) => t + boreCount(b.snapshot), 0));
+    const count = (l) => l.reduce((t, b) => t + boreCount(b.snapshot), 0); // a bill can have several bores
+    const avg = (l) => Math.round(l.reduce((t, b) => t + Number(b.snapshot.totalDepth), 0) / count(l));
     if (!list.length) return { head: c.say('No bore of yours there yet.', 'Anga unga bore innum illa.', 'அங்க உங்க போர் இன்னும் இல்ல.'), mood: 'calm' };
     if (!place) {
         const by = new Map();
         for (const b of list) { const k = sound(b.custLocation.replace(/\s+/g, '')); by.set(k, [...(by.get(k) || []), b]); }
         const top = [...by.values()].sort((a, b) => b.length - a.length).slice(0, 6);
-        return { head: c.say(en`Your bores are ${nf(avg(list))} ft deep on average`, `Unga bore sarasari ${nf(avg(list))} adi`, `உங்க போர் சராசரி ${nf(avg(list))} அடி`), rows: top.map((l) => ({ art: 'map-pin', t: l[0].custLocation, s: bores(c, l.length), e: `${nf(avg(l))} ft`, ask: `${l[0].custLocation} ${c.say('depth', 'aazham', 'ஆழம்')}` })), mood: 'talk' };
+        return { head: c.say(en`Your bores are ${nf(avg(list))} ft deep on average`, `Unga bore sarasari ${nf(avg(list))} adi`, `உங்க போர் சராசரி ${nf(avg(list))} அடி`), rows: top.map((l) => ({ art: 'map-pin', t: l[0].custLocation, s: bores(c, count(l)), e: `${nf(avg(l))} ft`, ask: `${l[0].custLocation} ${c.say('depth', 'aazham', 'ஆழம்')}` })), mood: 'talk' };
     }
     const one = list.map((b) => Number(b.snapshot.totalDepth) / boreCount(b.snapshot));
-    return { head: c.say(en`In ${list[0].custLocation} your bores went ${nf(avg(list))} ft`, `${list[0].custLocation}-la unga bore sarasari ${nf(avg(list))} adi`, `${list[0].custLocation}-ல உங்க போர் சராசரி ${nf(avg(list))} அடி`), s: c.say(en`${bores(c, list.length)}, from ${nf(Math.min(...one))} to ${nf(Math.max(...one))} ft`, `${bores(c, list.length)}, ${nf(Math.min(...one))} mudhal ${nf(Math.max(...one))} adi varai`, `${bores(c, list.length)}, ${nf(Math.min(...one))} முதல் ${nf(Math.max(...one))} அடி வரை`), rows: list.sort((a, b) => billDay(b).localeCompare(billDay(a))).slice(0, TOP).map((b) => billRow(c, b, `${nf(b.snapshot.totalDepth)} ft`)), mood: 'talk', acts: [{ text: `Price for ${nf(avg(list))} ft`, ask: `${nf(avg(list))} ${c.say('feet price', 'adi evlo aagum', 'அடி எவ்வளவு ஆகும்')}` }] };
+    return { head: c.say(en`In ${list[0].custLocation} your bores went ${nf(avg(list))} ft`, `${list[0].custLocation}-la unga bore sarasari ${nf(avg(list))} adi`, `${list[0].custLocation}-ல உங்க போர் சராசரி ${nf(avg(list))} அடி`), s: c.say(en`${bores(c, count(list))}, from ${nf(Math.min(...one))} to ${nf(Math.max(...one))} ft`, `${bores(c, count(list))}, ${nf(Math.min(...one))} mudhal ${nf(Math.max(...one))} adi varai`, `${bores(c, count(list))}, ${nf(Math.min(...one))} முதல் ${nf(Math.max(...one))} அடி வரை`), rows: list.sort((a, b) => billDay(b).localeCompare(billDay(a))).slice(0, TOP).map((b) => billRow(c, b, `${nf(b.snapshot.totalDepth)} ft`)), mood: 'talk', acts: [{ text: `Price for ${nf(avg(list))} ft`, ask: `${nf(avg(list))} ${c.say('feet price', 'adi evlo aagum', 'அடி எவ்வளவு ஆகும்')}` }] };
 }
 /** Your own rates, the way New Bill counts them, without GST. */
 export function priceOf(rates, feet, casing = 0) {
@@ -321,7 +323,7 @@ function booking(c) {
     const list = open.filter((b) => (p ? b.date && inside(p)(b.date) : true)).sort((a, b) => String(a.date || '9').localeCompare(String(b.date || '9')));
     const acts = c.app.openBookings ? [{ text: 'Bookings', go: () => c.app.openBookings() }] : [];
     if (!list.length) return { head: p ? c.say(en`No bore booked ${c.when(p)}.`, `${cap(c.when(p))} booking illa.`, `${c.when(p)} புக்கிங் இல்ல.`) : c.say('No bore is booked now.', 'Ippo booking edhuvum illa.', 'இப்போ புக்கிங் எதுவும் இல்ல.'), s: c.rig?.name, note: p && open.length ? c.say(en`${open.length} booked for other days.`, `Vera naalukku ${open.length} irukku.`, `வேற நாளுக்கு ${open.length} இருக்கு.`) : '', mood: 'calm', acts };
-    return { head: p ? c.say(en`${bores(c, list.length)} booked ${c.when(p)}`, `${cap(c.when(p))} ${bores(c, list.length)}`, `${c.when(p)} ${bores(c, list.length)}`) : c.say(en`${bores(c, list.length)} booked`, `${bores(c, list.length)} booking irukku`, `${bores(c, list.length)} புக்கிங் இருக்கு`), s: join(c.rig?.name, c.place), rows: list.slice(0, 6).map((b) => ({ art: 'booking', t: titleOf(b), s: join(b.date ? dayText(b.date) : 'No date yet', lineOf(b, rigById(b.rigId)?.name)), e: advanceOf(b) > 0 ? inr(advanceOf(b)) : '', tone: b.date && b.date < c.today ? 'bad' : '', go: () => openBooking(c.app, b.id) })), mood: 'happy', acts };
+    return { head: p ? c.say(en`${bores(c, list.length)} booked ${c.when(p)}`, `${cap(c.when(p))} ${bores(c, list.length)}`, `${c.when(p)} ${bores(c, list.length)}`) : c.say(en`${bores(c, list.length)} booked`, `${bores(c, list.length)} booking irukku`, `${bores(c, list.length)} புக்கிங் இருக்கு`), s: join(c.rig?.name, c.place), rows: list.slice(0, 6).map((b) => ({ art: 'booking', t: titleOf(b), s: join(b.startedAt ? startWords(b, c.today) : b.date ? dayText(b.date) : 'No date yet', lineOf(b, rigById(b.rigId)?.name)), e: advanceOf(b) > 0 ? inr(advanceOf(b)) : '', tone: b.date && b.date < c.today ? 'bad' : '', go: () => openBooking(c.app, b.id) })), mood: 'happy', acts };
 }
 function customers(c) {
     if (!canSeeBills()) return notGiven(c);
@@ -386,13 +388,25 @@ function pipes(c) {
     }
     const open = { text: 'Pipe stock', go: () => openPipeStock(c.app, { rigId: c.rig?.id ?? rigList()[0]?.id }) };
     if (!rows.length) return { head: c.say('Your pipes are not counted yet.', 'Pipe innum count podala.', 'பைப் இன்னும் கணக்கு போடல.'), note: c.say('Put the count once. Each bill then takes its pipes from it.', 'Oru murai count podunga. Apram ovvoru bill-um adhula irundhu kazhikkum.', 'ஒரு முறை கணக்கு போடுங்க. அப்புறம் ஒவ்வொரு பில்லும் அதுல இருந்து கழிக்கும்.'), mood: 'calm', acts: [open] };
-    const size = c.u.pipe && !c.u.pipe.includes('casing1') ? c.u.pipe.split(' ')[0] : 'casing1'; const main = rows.filter((x) => x.k === size); const total = main.reduce((t, x) => t + Math.max(0, x.n), 0); // a rig that is short takes nothing from the pipes of another
+    const size = c.u.pipe && !c.u.pipe.includes('casing1') ? c.u.pipe.split(' ')[0] : rows.some((x) => x.k === 'casing1') ? 'casing1' : rows[0].k; const main = rows.filter((x) => x.k === size); const total = main.reduce((t, x) => t + Math.max(0, x.n), 0); // a rig that is short takes nothing from the pipes of another
     const lows = rows.filter((x) => x.low);
     return { head: c.say(en`${nf(total)} pipes of ${name[size]} left`, `${name[size]} pipe ${nf(total)} irukku`, `${name[size]} பைப் ${nf(total)} இருக்கு`), rows: rows.sort((a, b) => Number(b.low) - Number(a.low)).slice(0, 8), note: rows.some((x) => x.ft < 0) ? c.say('Short: add the pipes you bought, or tap Adjust in Pipe stock.', 'Kammi: vaangina pipe-a podunga, illa Pipe stock-la Adjust thattunga.', 'கம்மி: வாங்கின பைப்பை போடுங்க, இல்ல Pipe stock-ல Adjust தட்டுங்க.') : lows.length ? c.say('Buy soon.', 'Seekiram vaangunga.', 'சீக்கிரம் வாங்குங்க.') : '', mood: lows.length ? 'alert' : 'happy', acts: [open] };
 }
 const activeTools = (c, kind) => { const ids = new Set(visibleRigs().map((r) => r.id)); return readTools().filter((t) => t && !t.deleted && t.tool === kind && (t.status || 'active') === 'active' && (!multiRig() || t.rigId === 'local' || ids.has(t.rigId)) && (!c.rig || t.rigId === c.rig.id)); };
+/** "Which bit for the next bore?": the same choice as after Save in Work details (work/nextBit.js), for each rig when there are several. */
+function bitNext(c, open) {
+    const rigs = !multiRig() ? [null] : c.rig ? [c.rig] : visibleRigs();
+    const all = rigs.map((r) => ({ r, x: nextBit(c.app, r?.id ?? null) })).filter((y) => y.x); if (!all.length) return null;
+    const ft = (n) => `${nf(n)} ft`; const { r, x } = all[0]; const best = x.rows[0]; const name = chipName(best.tool);
+    const row = (b, rig) => ({ art: 'drill', t: chipName(b.tool), s: join(rig?.name, `${b.mm} mm`), e: ft(b.left), tone: b.enough ? '' : 'bad', go: () => openTools(c.app, { kind: 'bit', rigId: b.tool.rigId, show: b.id }) });
+    if (all.length > 1) return { head: c.say('The bit for the next bore of each rig', 'Ovvoru rig-ukum adutha bore bit', 'ஒவ்வொரு ரிக்குக்கும் அடுத்த போர் பிட்'), rows: all.slice(0, 8).map((y) => row(y.x.rows[0], y.r)), note: c.say('Feet = about how much is left in the bit.', 'Adi = bit-la innum evlo irukku-nu oru kanakku.', 'அடி = பிட்ல இன்னும் எவ்வளவு இருக்குன்னு ஒரு கணக்கு.'), mood: all.some((y) => !y.x.rows[0].enough) ? 'alert' : 'happy', acts: [open] };
+    return best.enough
+        ? { head: c.say(en`Take bit ${name} for the next bore`, `Adutha bore-ku ${name} bit edunga`, `அடுத்த போருக்கு ${name} பிட் எடுங்க`), s: c.say(en`About ${ft(best.left)} left, the bore needs about ${ft(x.need)}`, `Bit-la sumaar ${ft(best.left)} irukku, bore-ku sumaar ${ft(x.need)} venum`, `பிட்ல சுமார் ${ft(best.left)} இருக்கு, போருக்கு சுமார் ${ft(x.need)} வேணும்`), rows: x.rows.slice(0, 6).map((b) => row(b, r)), mood: 'happy', acts: [open] }
+        : { head: c.say('Keep one more bit ready for the next bore', 'Adutha bore-ku innoru bit ready-a vechukonga', 'அடுத்த போருக்கு இன்னொரு பிட் ரெடியா வெச்சுக்கோங்க'), s: c.say(en`${name} has about ${ft(best.left)} left, the bore needs about ${ft(x.need)}`, `${name}-la sumaar ${ft(best.left)} irukku, bore-ku sumaar ${ft(x.need)} venum`, `${name}-ல சுமார் ${ft(best.left)} இருக்கு, போருக்கு சுமார் ${ft(x.need)} வேணும்`), rows: x.rows.slice(0, 6).map((b) => row(b, r)), mood: 'alert', acts: [open] };
+}
 function bits(c) {
     const stop = NO_STOCK(c); if (stop) return stop;
+    if (isNextBit(c.q)) { const a = bitNext(c, { text: 'Bits', go: () => openTools(c.app, { rigId: c.rig?.id, kind: 'bit' }) }); if (a) return a; }
     const lim = toolLimits(c.app.brand); const usage = toolUsage(c.app.history || []);
     const list = activeTools(c, 'bit').map((t) => ({ t, mm: lastMm(t, usage) })).sort((a, b) => (a.mm ?? 999) - (b.mm ?? 999));
     const open = { text: 'Bits', go: () => openTools(c.app, { rigId: c.rig?.id, kind: 'bit' }) };

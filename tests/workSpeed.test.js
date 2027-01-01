@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newDrillFeet, boreSpeed, closingBefore, lastWorkBefore } from '../src/features/work/workMath.js';
+import { newDrillFeet, boreSpeed, closingBefore, hoursDoubt, lastWorkBefore } from '../src/features/work/workMath.js';
 
 describe('feet per hour of new drilling (owner, 15 Dec 2026)', () => {
     it('new bore: total depth ÷ hours', () => {
@@ -22,6 +22,21 @@ describe('feet per hour of new drilling (owner, 15 Dec 2026)', () => {
     it('decimals: 6.5 hrs for 600 ft = 92 ft/hr', () => {
         expect(boreSpeed({ compStart: 1248.5, compEnd: 1255 }, { totalDepth: 600 })).toEqual({ hours: 6.5, newFt: 600, perHr: 92 });
     });
+});
+
+describe('hours that cannot be right give no profit line (31 Dec 2026)', () => {
+    const bore = (id, day, work, more = {}) => ({ id, billDate: day, createdAt: `${day}T10:00:00Z`, rigId: 'r1', snapshot: { totalDepth: 600 }, work, ...more });
+    const last = bore('a', '2026-12-20', { compStart: 90, compEnd: 100 });
+    const me = (a, b) => bore('z', '2026-12-28', { compStart: a, compEnd: b });
+    it('the bore before has details: fine', () => { expect(hoursDoubt([last], me(100, 107))).toBe(null); expect(hoursDoubt([], me(100, 107))).toBe(null); });
+    it('two bores between without details: their hours are in it', () => {
+        const l = [last, bore('b', '2026-12-22', null), bore('c', '2026-12-24', {}), bore('d', '2026-12-25', null, { rigId: 'r2' }), bore('e', '2026-12-26', null, { deleted: true })];
+        expect(hoursDoubt(l, me(100, 120))).toEqual({ bores: 2 });
+        expect(hoursDoubt(l, me(112, 119))).toBe(null); // its own start was typed
+        expect(hoursDoubt(l, me(100, 120), { counts: (b) => b.id !== 'b' })).toEqual({ bores: 1 });
+    });
+    it('more than a day, or faster than any rig: a wrong reading', () => { expect(hoursDoubt([last], me(100, 136))).toEqual({ hours: 36 }); expect(hoursDoubt([last], me(100, 101))).toEqual({ hours: 1 }); });
+    it('no hours typed: nothing to doubt', () => { expect(hoursDoubt([last], bore('z', '2026-12-28', { compStart: null, compEnd: null }))).toBe(null); });
 });
 
 describe('start reading = the close of the bore before, same rig', () => {

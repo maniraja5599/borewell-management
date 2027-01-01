@@ -1,8 +1,8 @@
 // "App errors" works things out by itself (owner, 31 Dec 2026): src/admin/errorLearn.js, and the steps the phone sends.
 import { describe, it, expect } from 'vitest';
-import { behind, buttonWords, byImportance, causesOf, healthOf, kindOf, partsOf, repeatWords, stepWords, trendOf, whyWords } from '../src/admin/errorLearn.js';
+import { doingWords, momentsOf, openTimes, behind, buttonWords, byImportance, causesOf, healthOf, kindOf, partsOf, repeatWords, stepWords, trendOf, whyWords } from '../src/admin/errorLearn.js';
 import { errorText, phoneRows } from '../src/admin/errorsPage.js';
-import { addStep, nameOf, stepsAt, threeTaps } from '../src/cloud/steps.js';
+import { lastTap, addStep, nameOf, stepsAt, threeTaps } from '../src/cloud/steps.js';
 import { addError, badServer, envOf } from '../src/cloud/errorLog.js';
 import { roomIsLow, slowOpenText } from '../src/cloud/appHealth.js';
 import { differs, waitsLong } from '../src/cloud/syncHealth.js';
@@ -72,6 +72,26 @@ describe('what the phones share', () => {
         expect(whyWords(err({ times: 1 }), null)).toMatch(/came only once/); expect(whyWords(err(), null)).toMatch(/nothing special in common/);
         expect(phoneRows(err(), null)[0]).toEqual(['Phones', '2, all Android']);
         expect(errorText(err({ who: [w('ios', { mem: 2 }, [{ p: 'bill', b: 'saveBtn', s: 2 }])] }), H)).toMatch(/Last 14 days: [\d ]+\(New and growing\)[\s\S]*before: bill\/saveBtn 2s/);
+    });
+});
+
+describe('when, and what they were doing', () => {
+    it('all phones together, the newest first', () => {
+        const x = { who: [{ os: 'ios', name: 'A', seen: [{ at: at(2), p: 'bill' }] }, { os: 'android', name: 'B', seen: [{ at: at(1), p: 'home', b: 'saveBillBtn', s: 3 }, { at: 'x' }] }, { os: 'ios' }] };
+        expect(momentsOf(x).map((q) => q.name)).toEqual(['B', 'A']); expect(momentsOf({})).toEqual([]);
+        expect([doingWords(momentsOf(x)[0]), doingWords({ p: 'bill' }), doingWords({}), doingWords({ p: 'bill', b: 'pdfBtn', s: 0 })]).toEqual(['On Home, 3 seconds after a tap on Save bill', 'On New Bill', 'While opening the app', 'On New Bill, right after a tap on PDF']);
+    });
+    it('the last tap counts for a minute', () => {
+        const l = [{ t: 1000, p: 'home', b: 'a' }, { t: 5000, p: 'bill', b: 'saveBtn' }, { t: 6000, p: 'bill', b: '' }];
+        expect(lastTap(l, 9000)).toEqual({ p: 'bill', b: 'saveBtn', s: 4 }); expect([lastTap(l, 99000), lastTap([], 5), lastTap(null, 5)]).toEqual([null, null, null]);
+    });
+    it('a slow opening: the internet or the phone', () => {
+        const x = err({ message: 'Opening took 5 to 10 seconds', times: 1, who: [{ os: 'android', place: 'open:internet 6.2 s, phone 1.3 s, first time' }] });
+        expect(openTimes(x.who[0].place)).toEqual({ net: 6.2, phone: 1.3, first: true }); expect(openTimes('open:start')).toBe(null);
+        expect(causesOf(x, H)[0]).toBe('Mostly the internet: 6.2 seconds for the internet, 1.3 for starting. It was the first opening.');
+        expect(kindOf('Opening took 5 to 10 seconds, slow internet')).toMatchObject({ level: 'hint' }); expect(kindOf('Opening took 5 to 10 seconds').level).toBe('slow');
+        expect(kindOf('caught pnl: TypeError: x')).toMatchObject({ words: 'A small part did not work (pnl). The app went on', level: 'small' });
+        expect(kindOf('A tap was answered after 1 to 3 seconds: saveBillBtn').words).toBe('"Save bill" answered after 1 to 3 seconds');
     });
 });
 
