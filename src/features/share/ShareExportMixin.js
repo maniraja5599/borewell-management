@@ -8,6 +8,7 @@ import { checkGstin } from '../customers/place.js';
 import { canShoot, shootPaper } from '../../ui/paperShot.js';
 import { noteError } from '../../cloud/errorLog.js';
 import { canSendPdf, openPdfSend } from './pdfSend.js';
+let shooting = false; // one paper at a time: three taps made three at once and a small phone stood still (1 Jan 2027)
 export class ShareExportMixin {
     formatWhatsAppBubbleHtml(rawText) {
         const safe = String(rawText || '')
@@ -447,7 +448,12 @@ export class ShareExportMixin {
      * Bill as a picture. share: true = phone's share sheet (falls back to saving when the phone
      * can't share files); share: false = just save it; left out = share if possible, else save.
      */
-    async exportBillAsImage({ share } = {}) {
+    async exportBillAsImage(opts = {}) {
+        if (shooting) return;
+        shooting = true;
+        try { await this.makeBillImage(opts); } finally { shooting = false; }
+    }
+    async makeBillImage({ share } = {}) {
         this.tidyBrand(true);
         this.applyBrandToUI();
         this.calculateAndRender();
@@ -547,6 +553,11 @@ export class ShareExportMixin {
 
     /** opts (saved-bill popup): { card, billNo, custName, docType } — export that paper instead of the New Bill one. */
     async exportBillAsPDF(opts = {}) {
+        if (shooting) return;
+        shooting = true;
+        try { await this.makeBillPdf(opts); } finally { shooting = false; }
+    }
+    async makeBillPdf(opts) {
         // 1. Force 100% live sync of all Company Settings & Receipt UI before generating PDF
         this.tidyBrand(true);
         this.applyBrandToUI();
@@ -561,6 +572,7 @@ export class ShareExportMixin {
         this.showToast(wait);
         let cloneHost = null;
         try {
+            await new Promise((r) => setTimeout(r, 60)); // the line above is on the screen before the work starts
             // 2. Render an A4-proportioned (600px width) clone so mobile screens never stretch or squish the PDF
             cloneHost = document.createElement('div');
             cloneHost.className = 'pdf-a4-export-sheet';
@@ -573,7 +585,7 @@ export class ShareExportMixin {
             document.body.appendChild(cloneHost);
 
             const canvas = await shootPaper(cloneHost, { scale: 2.6, useCORS: true, windowWidth: 600 });
-            const imgData = canvas.toDataURL('image/png');
+            const imgData = canvas.toDataURL('image/jpeg', 0.95); // a PNG was taken apart dot by dot by the PDF maker: seconds on a small phone
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({
                 orientation: 'p',
@@ -611,7 +623,7 @@ export class ShareExportMixin {
             const xOffset = (pageWidth - drawW) / 2;
             const yOffset = 10;
 
-            pdf.addImage(imgData, 'PNG', xOffset, yOffset, drawW, drawH, undefined, 'FAST');
+            pdf.addImage(imgData, 'JPEG', xOffset, yOffset, drawW, drawH, undefined, 'FAST');
             this.addPdfFooterLink(pdf, cloneHost, { xOffset, yOffset, drawW });
 
             const safeComp = compName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '');

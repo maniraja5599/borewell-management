@@ -1,7 +1,8 @@
 // The place Chittu talks from: a small card at the bottom, the bird on its edge, the talk in it, the box below (30 Dec 2026). Used by Ask DrillRig
 // (askPage.js) and by a staff person's own page (mywork/myAskPage.js), so both look and move the same.
 //   • The box writes a question by itself, letter by letter; Enter on the empty box asks the one it shows.
-//   • One round button: the arrow. On an empty box it asks the question the box shows. Typing only: speaking and reading aloud were taken out (owner, 31 Dec 2026).
+//   • One round button: the microphone while the box is empty, the arrow when there are words (owner, 1 Jan 2027; voiceUi.js). A phone that cannot
+//     listen has the arrow always: on an empty box it asks the question the box shows. Chittu never speaks aloud (owner, 31 Dec 2026).
 //   • Small, the page behind stays in sight (owner, 30 Dec 2026). Before the first question many questions stand on the card as tiles.
 //   • While it looks: the real thing beside Chittu, on the edge of the card (askActs.js, askProps.js), and its three steps below. Then the answer is written word by word.
 import { el, input } from '../../ui/sheet.js';
@@ -12,6 +13,7 @@ import { noteError } from '../../cloud/errorLog.js';
 import { feelAct } from './acts.js';
 import { wordsOf } from './askActs.js';
 import { drawAct, runUp } from './askProps.js';
+import { addVoice } from './voiceUi.js';
 
 const SHOW_MS = 3600; // how long a feeling is shown after an answer
 const BIRD = 112;
@@ -22,8 +24,8 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, still() ? 0 : ms));
 /** A 3D picture at the left of a line. */
 export const pic = (art, px = 30) => { const x = el('span', { class: 'ask-pic', 'aria-hidden': 'true' }); x.innerHTML = svg3d(art, px); return x; };
 
-/** idea(n) = the n-th question the box writes. label = the name of the box for a screen reader. onAsk(text). */
-export function makeStage(sheet, { hour, label, idea, onAsk }) {
+/** idea(n) = the n-th question the box writes. label = the name of the box for a screen reader. onAsk(text, spoken). rigs(), speaks(): for the microphone. */
+export function makeStage(sheet, { hour, label, idea, onAsk, rigs = () => [], speaks = () => '' }) {
     const root = sheet.body.closest('.tt-sheet');
     root.classList.add('ask-sheet'); root.parentElement.classList.add('ask-over');
     const night = hour >= 19 || hour < 5; const eve = !night && hour >= 16;
@@ -39,11 +41,13 @@ export function makeStage(sheet, { hour, label, idea, onAsk }) {
     const log = el('div', { class: 'ask-log', 'aria-live': 'polite' });
     const box = input('askText', { type: 'text', 'aria-label': label, enterkeyhint: 'send', autocapitalize: 'off', spellcheck: 'false', maxlength: '160' });
     let shown = ''; let which = 0; let at = 0; let rest = 0;
-    const go = () => onAsk(box.value.trim() || shown);
+    const go = () => { const spoken = voice.spoken(); voice.off(); onAsk(box.value.trim() || shown, spoken); };
     const send = el('button', { type: 'submit', class: 'ask-send', id: 'askSend', 'aria-label': 'Ask' }, [icon('arrow-up')]);
     const chips = el('div', { class: 'ask-chips', role: 'group', 'aria-label': 'Questions' });
     const hints = el('div', { class: 'ask-hints', hidden: true });
-    const foot = el('div', { class: 'ask-foot' }, [hints, chips, el('form', { class: 'ask-box', onsubmit: (e) => { e.preventDefault(); go(); } }, [box, send])]);
+    const form = el('form', { class: 'ask-box', onsubmit: (e) => { e.preventDefault(); go(); } }, [box, send]);
+    const foot = el('div', { class: 'ask-foot' }, [hints, chips, form]);
+    const voice = addVoice({ form, box, send, foot, mood: (m) => b.mood(m), rigs, first: speaks });
     root.append(scene, foot);
     sheet.body.replaceChildren(log);
 
@@ -86,7 +90,7 @@ export function makeStage(sheet, { hour, label, idea, onAsk }) {
         talk() { root.classList.remove('is-home'); foot.querySelector('.ask-box').before(chips); root.classList.add('is-talk'); },
         /** A new question: the box is free, the question stands in the talk, Chittu listens. → the "One moment" line */
         take(q) {
-            turn++; box.value = ''; box.blur(); at = 0; rest = 0; hints.hidden = true; chips.hidden = false;
+            turn++; box.value = ''; voice.off(); box.blur(); at = 0; rest = 0; hints.hidden = true; chips.hidden = false;
             clean(); heard([]); this.talk();
             log.querySelectorAll('.ask-offer').forEach((x) => x.remove());
             const dots = el('div', { class: 'ask-busy' }, [el('span', { text: 'One moment' }), el('i'), el('i'), el('i')]);
@@ -115,6 +119,6 @@ export function makeStage(sheet, { hour, label, idea, onAsk }) {
             head.textContent = text; card.classList.remove('ask-busy', 'is-writing'); card.querySelectorAll('.is-line').forEach((x) => { x.classList.remove('is-line'); x.style.animationDelay = ''; });
         },
         feel(mood, id = '') { b.mood(feelAct(mood, id, turn), SHOW_MS); b.rest('calm'); },
-        stop() { turn++; clearInterval(typing); scene.remove(); foot.remove(); }
+        stop() { turn++; voice.end(); clearInterval(typing); scene.remove(); foot.remove(); }
     };
 }

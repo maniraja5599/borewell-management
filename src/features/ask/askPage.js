@@ -1,5 +1,5 @@
 // Ask DrillRig (owner, 29 Dec 2026, "Chittu ok than all ok"): Chittu at the top right of every page. Ask in English, Tamil, Hindi, Kannada,
-// Telugu or Malayalam (their own letters or English letters), typed; the answer comes from the numbers on this phone, without signal too.
+// Telugu or Malayalam (their own letters or English letters), typed or spoken; the answer comes from the numbers on this phone, without signal too.
 //   • Opening it: Chittu says hello and what it noticed (askAnswers.noticed). "This is normal" keeps that quiet for 30 days.
 //   • The box writes questions by itself; the arrow asks the one that stands there. While typing, whole questions come up in the language
 //     that is typed (askSuggest.js), and bills and people that fit (Find). After an answer, what people ask next is below.
@@ -38,6 +38,7 @@ import { freshWords, oneWord, sharedWords, shareWord } from './askShare.js';
 import { paintButton } from './askStart.js';
 import { countAsk, sendCounts } from './askCount.js';
 import { makeStage, pic, wait } from './askStage.js';
+import { voiceLine } from './voiceUi.js';
 import { busyAct } from './acts.js';
 import { actOf, subjectOf } from './askActs.js';
 import { LOOKS, face, liveFace, lookNow } from './chittu.js';
@@ -67,7 +68,7 @@ export function openAsk(app, { q = '' } = {}) {
 
     const sheet = openSheet({ title: 'Ask DrillRig', sub: 'Ask, or give me work', ic: 'search', onClose: () => { open = null; run++; stage.stop(); const go = after; after = null; go?.(); } });
     const ideas = offers(app, hour, readAsk().asked, MANY); const tells = tellable(app);
-    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (!ideas.length ? '' : n % 2 && tells.length ? tells[(n >> 1) % tells.length] : ASKABLE[ideas[(n >> (tells.length ? 1 : 0)) % ideas.length]]?.[0]), onAsk: (q) => ask(q) });
+    const stage = makeStage(sheet, { hour, label: 'Ask DrillRig', idea: (n) => (!ideas.length ? '' : n % 2 && tells.length ? tells[(n >> 1) % tells.length] : ASKABLE[ideas[(n >> (tells.length ? 1 : 0)) % ideas.length]]?.[0]), onAsk: (q, spoken) => ask(q, '', null, spoken), rigs: () => visibleRigs(), speaks: () => used() || phoneLangs()[0] || '' });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     const headFace = el('button', { type: 'button', class: 'ask-headface', 'aria-label': 'Chittu: colour, what I have learned', onclick: () => openChittu() }); // Chittu itself stands there (askStage.js)
     root.querySelector('.tt-tile.is-head')?.replaceWith(headFace);
@@ -143,7 +144,7 @@ export function openAsk(app, { q = '' } = {}) {
 
     // ---- one question
     const read = (q) => understandAny(q, { ...facts(), subject: (t) => appSubject(t, { app, places: understand(t, facts()).places }), used: used(), learned: [...readAsk().learned, ...sharedWords()].filter((x) => mayAsk(app, x.id)), last: talk.last });
-    async function ask(q, id = '', made = null) { // made = already understood (a button under an answer)
+    async function ask(q, id = '', made = null, voice = false) { // made = already understood (a button under an answer); voice = it was spoken
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
@@ -163,13 +164,13 @@ export function openAsk(app, { q = '' } = {}) {
         b.mood('listen'); await wait(420); if (mine !== run && !u.did) return;
         dots.remove();
         if (u.did) { // done already: the card, no looking around
-            noteAsked(q, '', u.lang); countAsk({ topic: u.id, lang: u.lang, miss: Boolean(a.none) });
+            noteAsked(q, '', u.lang); countAsk({ topic: u.id, lang: u.lang, voice, miss: Boolean(a.none) });
             const c = card(turns[0]); log.append(c); paintIcons(); down(c); drawChips(); if (mine === run) { await stage.write(c); down(c); stage.feel(a.mood, ''); } return;
         }
         const id1 = u.sure ? u.id : ''; const act = id1 && a.shut ? { kind: '' } : actOf(id1, a, { today, bills: canSeeBills() && id1 !== 'quotes' ? finals((app.history || []).filter(live), null).length : 0, art: ASKABLE[id1]?.[1], hit: u.people?.length === 1 ? u.people[0].name : '', names: facts().people.map((x) => x.name) });
         await stage.look(act, [...new Set(tags)].slice(0, 3), busyAct(id1), () => mine === run); if (mine !== run) return;
         noteAsked(q, u.sure ? u.id : '', u.lang);
-        for (const t of turns) countAsk({ topic: t.u.id || t.u.maybe?.[0], lang: t.u.lang, miss: Boolean(t.a.choose || t.a.failed) });
+        for (const t of turns) countAsk({ topic: t.u.id || t.u.maybe?.[0], lang: t.u.lang, voice, miss: Boolean(t.a.choose || t.a.failed) });
         for (const t of turns) if (t.u.sure && !t.a.none) talk.last = t.u;
         talk.turns = [...talk.turns, ...turns].slice(-12); talk.at = Date.now(); drawChips();
         for (const t of turns) { const c = card(t); log.append(c); paintIcons(); down(); await stage.write(c); if (mine !== run) { if (t === turns[0] && turns[1]) c.after(card(turns[1])); return; } }
@@ -255,6 +256,7 @@ export function openAsk(app, { q = '' } = {}) {
                 el('p', { class: 'ask-lbl', text: 'Colour' }),
                 el('div', { class: 'ask-looks', role: 'radiogroup', 'aria-label': 'Colour' }, LOOKS.map(([k, t]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(k === now), 'data-look': k, class: `ask-look${k === now ? ' is-on' : ''}`, onclick: () => { setLook(k); b.look(k); b.mood('happy', 1800); headFace.replaceChildren(liveFace()); top.replaceChildren(liveFace()); paintButton(); draw(); } }, [face(k), el('span', { text: t })]))),
                 el('button', { type: 'button', class: 'ask-switch', id: 'askVisits', role: 'switch', 'aria-checked': String(!d.visit.off), onclick: () => { setVisits(d.visit.off); draw(); } }, [el('span', { class: 'ask-r-t' }, [el('span', { text: 'Come to the Home page' }), el('small', { text: 'With one small tip, a few times a day' })]), el('i', { 'aria-hidden': 'true' })]),
+                ...voiceLine(draw),
                 el('p', { class: 'ask-lbl', text: 'What I have learned' }),
                 d.learned.length ? lineBox([...d.learned].reverse().map((x) => lineRow({ art: ASKABLE[x.id]?.[1] || 'sparkles', title: x.q, sub: ASKABLE[x.id]?.[0] || '', end: el('button', { type: 'button', class: 'tt-icon-btn', 'aria-label': `Forget "${x.q}"`, onclick: () => { forget(x.key); draw(); } }, [icon('trash-2')]) }))) : el('p', { class: 'ask-note', text: 'Nothing yet. When I am not sure, I ask you, and I remember what you picked.' }),
                 d.asked.length ? el('p', { class: 'ask-lbl', text: 'Asked in the last 30 days' }) : null,

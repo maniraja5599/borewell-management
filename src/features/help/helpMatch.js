@@ -113,7 +113,7 @@ export const ASKS = {
     payment: 'payment add|payment entry|customer payment|payment edit|payment delete|balance received|payment type|record payment',
     'staff-app': 'staff app|staff see salary|staff own page|labour app|my work|family salary|staff link|came today',
     aadhaar: 'aadhaar|aadhar|adhar|staff aadhaar|aadhaar number|police hospital|police page|for police',
-    ask: 'ask drillrig|chittu|bird|ask a question to the app|ai assistant',
+    ask: 'ask drillrig|chittu|bird|speak to chittu|voice|microphone|talk instead of typing|ask a question to the app|ai assistant',
     find: 'find bill|search bill|find customer|search customer|search button|bill thedu',
     'quick-menu': 'quick menu|shortcut|most used',
     home: 'home numbers|dashboard|total sales|cash with manager',

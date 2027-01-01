@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.164.0",
+        "date": "2027-01-01",
+        "headline": "Speak to Chittu",
+        "items": [
+            {
+                "icon": "sparkles",
+                "title": "Speak instead of typing",
+                "text": "Tap Chittu, then the microphone in the box, and ask in Tamil, English, Hindi, Telugu, Kannada or Malayalam. One download the first time. Your voice stays on your phone, and it works without internet."
+            }
+        ]
+    },
+    {
         "version": "2.163.0",
         "date": "2027-01-01",
         "headline": "DrillRig opens faster",

@@ -134,7 +134,11 @@ export function openSampleBill(app) {
         el('div', { class: 'sw-links ob-links' }, [pdfBtn, later])
     ]);
     const close = overlay('sampleBillSheet', card);
-    pdfBtn.addEventListener('click', () => downloadSamplePdf(app, s));
+    pdfBtn.addEventListener('click', async () => {
+        if (pdfBtn.disabled) return;
+        const was = pdfBtn.textContent; pdfBtn.disabled = true; pdfBtn.textContent = 'Making the PDF…';
+        try { await downloadSamplePdf(app, s); } finally { pdfBtn.disabled = false; pdfBtn.textContent = was; }
+    });
     closeBtn.addEventListener('click', close);
     later.addEventListener('click', close);
     mine.addEventListener('click', () => { close(); startFirstBill(app); });
@@ -169,7 +173,7 @@ function downloadSamplePdf(app, s) {
     const sa = sampleApp(app);
     try { paper = namePaper(buildSavedBillPaper(sa, item), app); } catch (e) { console.error('[sample pdf]', e); }
     if (!paper) { app.showToast?.('❌ Could not make the sample PDF.'); return; }
-    sa.exportBillAsPDF({ card: paper, billNo: item.billNo, custName: 'Sample', docType: 'INVOICE' });
+    return sa.exportBillAsPDF({ card: paper, billNo: item.billNo, custName: 'Sample', docType: 'INVOICE' });
 }
 
 function startFirstBill(app) {

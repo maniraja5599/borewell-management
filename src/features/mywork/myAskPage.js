@@ -23,7 +23,7 @@ export function openMyAsk({ get, go }) {
     const hour = new Date().getHours();
     const sheet = openSheet({ title: 'Chittu', sub: first.family ? `The days and salary of ${first.name}` : 'Your days, salary and advance', ic: 'search', onClose: () => { run++; stage.stop(); const f = after; after = null; f?.(); } });
     const ideas = offersMine(first.data); phoneLangs().forEach(needMine);
-    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q) => ask(q) });
+    const stage = makeStage(sheet, { hour, label: 'Ask Chittu', idea: (n) => (ideas.length ? MINE[ideas[n % ideas.length]][0] : ''), onAsk: (q, spoken) => ask(q, '', spoken), speaks: () => phoneLangs()[0] || '' });
     const { root, b, log, box, chips, hints, down, night, eve } = stage;
     root.querySelector('.tt-tile.is-head')?.replaceWith(el('span', { class: 'ask-headface', 'aria-hidden': 'true' }));
     let hearT = 0;
@@ -52,7 +52,7 @@ export function openMyAsk({ get, go }) {
         ].filter(Boolean));
     }
 
-    async function ask(q, id = '') {
+    async function ask(q, id = '', voice = false) {
         q = String(q || '').trim();
         if (!q) { box.focus(); return; }
         const mine = ++run;
@@ -64,7 +64,7 @@ export function openMyAsk({ get, go }) {
         try { r = askMine(data, q, today, { last, id, family, staleDay }); } catch (e) { noteError(e, 'my work ask'); r = { u: { id: '' }, a: { id: '', head: 'Sorry, I could not add this up. We have been told.', sub: '', rows: [], note: '', mood: 'sorry', failed: true } }; }
         dots.remove();
         await stage.look(r.a.failed || (r.u.id && (!ACTS[`my${r.u.id}`] || r.a.mood === 'sorry')) ? { kind: '' } : actOf(`my${r.u.id || 'lost'}`, r.a, { today }), [], busyAct(r.u.id), () => mine === run); if (mine !== run) return;
-        countAsk({ topic: r.u.id && `my${r.u.id}`, lang: r.u.lang || langOf(q, last?.lang), miss: Boolean(!r.u.id || r.a.failed) });
+        countAsk({ topic: r.u.id && `my${r.u.id}`, lang: r.u.lang || langOf(q, last?.lang), voice, miss: Boolean(!r.u.id || r.a.failed) });
         if (MINE[r.u.id] || ['holiday', 'day'].includes(r.u.id)) last = r.u;
         drawChips(MINE[r.u.id] || r.u.id === 'day' ? r.u.id : '');
         const c = card(r.a); log.append(c); paintIcons(); down(); await stage.write(c); if (mine !== run) return;

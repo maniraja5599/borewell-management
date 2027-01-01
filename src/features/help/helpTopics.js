@@ -524,7 +524,7 @@ export const HELP_TOPICS = [
         short: 'Ask in your language, or tell it what to write or change.',
         steps: [
             'Tap Chittu, the bird at the top right.',
-            'Tap a question, or type your own and tap the arrow.',
+            'Tap a question, or type your own and tap the arrow. Or tap the microphone and speak.',
             'Tap a line of the answer to open that bill, person or page.',
             'Or give it work: "800 lunch for Rig 1". It writes it and shows Undo.',
             'Not sure what you mean? Chittu asks. Tap the right one: it is remembered.',
@@ -532,6 +532,8 @@ export const HELP_TOPICS = [
         ],
         more: [
             'Six languages: English, Tamil, Hindi, Kannada, Telugu and Malayalam. Type in your own letters or in English letters ("kitna diesel bacha hai"). The answer comes in the same language.',
+            'Speaking: the first time, choose your language and download its file once (35 to 42 MB, Wi-Fi is best). Then tap the microphone and speak. It stops by itself, and the words stand in the box: read them, then tap the arrow. The small microphone says it again.',
+            'Your voice never leaves the phone, and it works without internet. Tap the face to change the language or remove the file. On an old phone, and in Lite browsers, there is no microphone.',
             'Ask again in short: "rig 2?" or "last month?" after an answer.',
             'It thinks too: "why is the profit less", "this month against last month", "expense for a foot", "is the diesel enough", "what should I do today". Two questions in one line are fine.',
             'It knows the app too: "my plan", "my vehicle numbers", "rate card", "bill number 25", "recycle bin", "open stock", "how to add a bit".',

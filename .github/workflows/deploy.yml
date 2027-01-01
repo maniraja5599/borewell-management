@@ -39,6 +39,12 @@ jobs:
       - run: npm test
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
       - run: npm run build
+      # The language files of Chittu's microphone (too big for git): fetched once, checked, kept between builds.
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/drillrig-voice
+          key: voice-${{ hashFiles('src/features/ask/voicePacks.js') }}
+      - run: node scripts/voiceFiles.mjs dist
 
       # ---- test copy (beta branch) into dist/beta ----
       # Beta copy paused by the owner (2 Dec 2026): drillrig.in/beta/ is not built or published.

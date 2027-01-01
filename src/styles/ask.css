@@ -112,6 +112,21 @@ html.kb-fit .tt-sheet.ask-sheet { border-bottom-color: #fff !important; } /* no 
 .ask-box .tt-input::placeholder { color: #5b6b63; opacity: 1; font-weight: 500; }
 .ask-send { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: #15803d; color: #fff; cursor: pointer; }
 .ask-send svg { width: 22px; height: 22px; }
+/* the microphone (voiceUi.js): while it listens the box itself is the sign */
+.ask-box [hidden] { display: none; }
+.ask-mic.is-again { background: #e6f2ea; color: #14653a; }
+.ask-box.is-listen { border-color: #17503f; background: #17503f; }
+.vo-live { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: #fff; } .vo-live b { flex: none; font: 700 16px/1.2 Inter, sans-serif; }
+.vo-waves { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; } .vo-waves i { flex: none; width: 4px; height: 6px; border-radius: 2px; background: #8ee6b0; }
+.is-read .vo-waves i { animation: askdot 1s infinite ease-in-out; } .is-read .vo-stop { visibility: hidden; }
+.vo-time { flex: none; min-width: 34px; text-align: right; font: 600 15px/1 Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.vo-stop { background: #fff; } .vo-stop i { width: 15px; height: 15px; border-radius: 3px; background: #b91c1c; }
+.ask-box:has(.vo-said:not([hidden])) { height: auto; min-height: 54px; }
+.vo-said { flex: 1; min-width: 0; max-height: 92px; margin: 0; padding: 8px 0; overflow-y: auto; border: 0; background: none; color: #12281f; text-align: left; font: 600 16px/1.35 Inter, sans-serif; overflow-wrap: anywhere; cursor: text; }
+.vo-tell { margin: 0 16px 9px; font: 600 14px/1.4 Inter, sans-serif; color: #7a3e00; } .vo-tell[hidden] { display: none; }
+.vo-langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .vo-langs .ask-chip { min-height: 48px; justify-content: center; padding: 0 6px; }
+.vo-size { margin: 4px 2px 0; font: 700 15px/1.4 Inter, sans-serif; color: #12281f; } .vo-bar { width: 100%; height: 12px; accent-color: #15803d; }
+.vo-line { min-height: 60px; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border: 1px solid #dbe7df; border-radius: 16px; background: #fff; color: #12281f; font: 700 16px/1.3 Inter, sans-serif; }
 
 /* Chittu's own page and "Tell DrillRig" */
 .ask-lbl { margin: 4px 2px -4px; font: 700 15px/1.35 Inter, sans-serif; color: #334155; }

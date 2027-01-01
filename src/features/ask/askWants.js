@@ -52,6 +52,8 @@ const INCH = /^(inch|inches|"|''|”|இன்ச்|इंच|ಇಂಚು|ಇ�
 const TIMES = /^(am|pm|a\.m|p\.m|oclock|o'clock|mani|manikku|manikki|baje|gante|gantege|gantala|gantalaku|gantaku|manikk|மணி|மணிக்கு|बजे|ಗಂಟೆ|ಗಂಟೆಗೆ|గంటలకు|గంటకు|മണി|മണിക്ക്)$/i;
 const MONEY = /^(rs|rupees|rupee|rooba|roobai|rubai|ரூபாய்|ரூபா|रुपये|रुपए|रुपया|ರೂಪಾಯಿ|రూపాయలు|രൂപ|inr)$/i;
 const DAYS = /^(st|nd|rd|th|days?|naal|நாள்|दिन|jan\S*|feb\S*|mar|march|apr\S*|may|june?|july?|aug\S*|sep\S*|oct\S*|nov\S*|dec\S*)$/i;
+// 15 दिसंबर is a day, not 15 rupees (1 Jan 2027)
+const MONTH = /^(जनव|फ़?रव|मार्च|अप्रै|मई$|जून|जुला|अगस्त|सित|अक्ट|अक्तू|नवं|नवम्|दिसं|दिसम्|ஜனவ|பிப்|மார்ச்|ஏப்|மே$|ஜூன்|ஜூலை|ஆகஸ்|செப்|அக்ட|நவம்|டிசம்|జనవ|ఫిబ్ర|మార్చి|ఏప్రి|మే$|జూన్|జులై|జూలై|ఆగస్|సెప్ట|అక్టో|నవం|డిసెం|ಜನವ|ಫೆಬ್ರ|ಮಾರ್ಚ|ಏಪ್ರಿ|ಮೇ$|ಜೂನ್|ಜುಲೈ|ಆಗಸ್|ಸೆಪ್ಟೆ|ಅಕ್ಟೋ|ನವೆಂ|ಡಿಸೆಂ|ജനുവ|ഫെബ്ര|മാർച്|ഏപ്രി|മേയ്|മെയ്|ജൂൺ|ജൂലൈ|ഓഗസ്|സെപ്റ്റ|ഒക്ടോ|നവം|ഡിസം)/;
 const PIPES = /^(pipes?|casings?|பைப்|பைப்பு|पाइप|ಪೈಪ್|పైపులు|పైపు|പൈപ്പ്|nos)$/i;
 
 const POLITE = /^\s*(hey|hi|hello|ok|okay|chittu|சிட்டு|please|pls|sir|anna|can you|could you|will you|would you|i want to|i want you to|i need to|kindly)[\s,]+/i;
@@ -65,7 +67,7 @@ export function numbersIn(text) {
         const m = /^[+]?(\d+(?:\.\d+)?)(?::(\d{2}))?[.!?]*$/.exec(x); if (!m) return;
         const next = (w[i + 1] || '').replace(/[.!?]+$/, ''); const prev = w[i - 1] || ''; const n = Number(m[1]);
         const k = m[2] || TIMES.test(next) ? 'time' : m[1].length >= 10 ? 'phone' : FEET.test(next) ? 'feet' : INCH.test(next) ? 'inch' : LITRE.test(next) ? 'litre' : prev === '₹' || MONEY.test(next) || /^rs\.?$/i.test(prev) ? 'money'
-            : /^(rig|ரிக்|रिग|ರಿಗ್|రిగ్|റിഗ്|lorry|no|number)$/i.test(prev) && n < 100 ? 'rig' : PIPES.test(next) ? 'pipe' : DAYS.test(next) || /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(prev) ? 'day' : '';
+            : /^(rig|ரிக்|रिग|ರಿಗ್|రిగ్|റിഗ്|lorry|no|number)$/i.test(prev) && n < 100 ? 'rig' : PIPES.test(next) ? 'pipe' : DAYS.test(next) || MONTH.test(next) || (MONTH.test(prev) && n < 32) || /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(prev) ? 'day' : '';
         out.push({ n, k, i, min: m[2] ? Number(m[2]) : 0, prev, next });
     });
     return out;
