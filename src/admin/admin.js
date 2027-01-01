@@ -1,6 +1,7 @@
 // DrillRig developer admin console (admin.html). Every call is checked on the server
 // (supabase/drillrig/0007_admin_console.sql); this page only shows what the server returns.
 // All text from the database goes in with textContent.
+import '../platform/oldPhones.js'; // first: commands an old Chrome does not know
 import { getSupabase, getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../cloud/auth.js';
 import { osOf } from '../cloud/seen.js';
 import { isInstalledApp } from '../platform/appFeel.js';

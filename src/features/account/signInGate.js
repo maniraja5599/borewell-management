@@ -17,6 +17,7 @@ import { buildFrontPage, markSignedInHere, signedInHere, wantsFrontPage } from '
 import { isInstalledApp } from '../../platform/appFeel.js';
 import { inPlayApp } from '../../platform/playApp.js';
 import { noteError } from '../../cloud/errorLog.js';
+import { openSample, sampleOn, showSampleLine } from './sampleShop.js';
 
 // Automated browser tests only (they cannot sign in to Google). Not a security boundary:
 // what the gate protects is the product rule "data lives in the user's account", not secrets.
@@ -448,6 +449,7 @@ export function initSignInGate(app) {
     try {
         if (isLocalTestHost(location.hostname) && new URLSearchParams(location.search).get('test') === '1') localStorage.setItem(SIGNIN_GATE_SKIP_KEY, '1');
     } catch { /* ignore */ }
+    if (sampleOn()) { showSampleLine(); return; }
     if (signInSkipped()) return;
 
     let gate = null;
@@ -589,6 +591,17 @@ export function initSignInGate(app) {
         return host;
     }
 
+    /** The whole app with an invented business, before signing in (iPhone app; sampleShop.js). */
+    function sampleButton() {
+        const b = el('button', { type: 'button', class: 'sg-find sg-sample', id: 'sgSample', text: 'Look first with a sample business' });
+        b.addEventListener('click', async () => {
+            b.disabled = true;
+            const ok = await openSample().catch((e) => { noteError('Sample business did not open', e?.message || '', { page: 'signin' }); return false; });
+            if (!ok) { b.disabled = false; setMsg('The sample did not open. Please sign in to start.', 'warn'); }
+        });
+        return b;
+    }
+
     function showSignIn() {
         const bills = billsHere();
         newSlot();
@@ -611,19 +624,20 @@ export function initSignInGate(app) {
                     ]),
                     hero,
                     el('h1', { id: 'signInGateTitle', class: 'sg-title', text: 'Sign in to start' }),
-                    buildComingSoonTicker() // what DrillRig adds next, scrolling sideways
+                    inIosApp() ? null : buildComingSoonTicker() // what DrillRig adds next, scrolling sideways (Apple wants only what is there)
                 ]),
                 el('div', { class: 'sg-body' }, [
                     el('ul', { class: 'sg-points' }, points.map(([icon, title, text]) => el('li', {}, [
                         art3d(icon),
                         el('span', { class: 'sg-pt' }, [el('strong', { text: title }), el('span', { text })])
                     ]))),
-                    pendingJoinCode() ? el('p', { class: 'sg-local sg-invite' }, [icon3('check'), el('span', { text: 'You have been invited to a DrillRig team. Sign in with Google to see the invitation and accept it.' })]) : null,
+                    pendingJoinCode() ? el('p', { class: 'sg-local sg-invite' }, [icon3('check'), el('span', { text: 'You have been invited to a DrillRig team. Sign in with Google' + (inIosApp() ? ' or Apple' : '') + ' to see the invitation and accept it.' })]) : null,
                     bills > 0 ? el('p', { class: 'sg-local' }, [icon3('check'), el('span', { text: bills === 1 ? 'The 1 bill on this phone stays here and is backed up to your account after you sign in.' : `The ${bills} bills on this phone stay here and are backed up to your account after you sign in.` })]) : null,
                     mailHint() ? el('p', { class: 'sg-local sg-usemail' }, [icon3('check'), el('span', {}, ['Choose this mail: ', el('strong', { text: mailHint() })])]) : null,
                     slot,
                     inIosApp() ? appleSlot() : null,
                     newMsg(),
+                    inIosApp() && !bills && !pendingJoinCode() ? sampleButton() : null,
                     findBtn,
                     myPages().length ? el('button', { type: 'button', class: 'tt-btn tt-wide sg-mywork', text: `Open My work (${myPages()[0].name})`, onclick: () => { location.href = location.pathname; } }) : null,
                     el('p', { class: 'sg-offline-note' }, [icon3('wifi'), el('span', { text: 'After the first sign-in, DrillRig works without internet.' })]),

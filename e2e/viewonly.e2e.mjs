@@ -25,7 +25,7 @@ async function as(perms, list = rigs) {
     await wait(900);
 }
 const go = async (t) => { await closeSheets(); await app((t) => window.boreBillApp.switchTab(t, false, false), t); await wait(350); };
-const tiles = () => app(() => [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent));
+const tiles = async () => { await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(300); return app(() => [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent)); }; // the tiles are drawn when the Menu opens
 // Phone to computer and back loads the page again.
 const ready = async () => { await wait(500); await p.waitForFunction(() => window.boreBillApp?.history?.length > 0 && document.querySelector('.tab-panel.active')); await wait(500); };
 const nav = () => app(() => [...document.querySelectorAll('.b-nav-item')].filter((e) => e.getClientRects().length).map((e) => e.dataset.tab));

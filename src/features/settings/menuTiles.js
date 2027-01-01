@@ -1,6 +1,7 @@
 // Menu: every page of the app as a small picture with its name, in six groups (owner pick A, 31 Dec 2026; menuGroups.js).
 // A red number only where something waits. The live line of a page ("6 coming · 2 today") is read out by a screen reader.
 // Computer: the work groups are rows in the side menu too.
+import { sampleOn } from '../account/sampleShop.js';
 import { isOwnerOrLocal, getAccess, getRole, can, canSeeBills, isViewer, onAccessChange, hasRigs } from '../../cloud/access.js';
 import { paintIcons } from '../../ui/icon.js';
 import { el } from '../../ui/sheet.js';
@@ -84,11 +85,15 @@ export function initMenuTiles(app) {
     // The same pages for the quick menu bar: what this person may open now.
     let pages = [];
     app.menuPages = () => pages;
+    // Drawn only where somebody sees it: the tiles when the Menu opens, the side menu on a computer (1 Jan 2027: both were drawn
+    // again and again while the app was opening, 0.3 seconds on a small phone).
+    const wide = matchMedia('(min-width: 1100px)');
+    wide.addEventListener?.('change', () => app.renderMenuTiles());
     const renderSide = (groups) => {
         const was = pages.map((p) => p.title).join('|');
         pages = groups.flatMap((g) => g.pages).map((p) => ({ title: p.title, ic: p.ic, open: () => openPage(p) }));
         if (pages.map((p) => p.title).join('|') !== was) window.dispatchEvent(new CustomEvent('drillrig:menu-pages'));
-        side.replaceChildren(...groups.filter((g) => SIDE_GROUPS.includes(g.name)).flatMap((g) => [el('span', { class: 'side-h', text: g.name }),
+        if (wide.matches) side.replaceChildren(...groups.filter((g) => SIDE_GROUPS.includes(g.name)).flatMap((g) => [el('span', { class: 'side-h', text: g.name }),
             ...g.pages.map((p) => el('button', { type: 'button', class: 'side-item', 'data-side': p.title, onclick: () => openPage(p) }, [pic(p.ic, 26), el('span', { text: p.title }), ...badge(p.waits)]))]));
         markSide(openTab());
     };
@@ -168,9 +173,10 @@ export function initMenuTiles(app) {
         list.push(page('book-open', 'Help guide', 'Simple steps · search', () => app.openHelp?.()));
         if (app.openAppLock) list.push(page('shield', 'App lock', lockLine(), () => app.openAppLock()));
         const groups = inGroups(list);
-        box.replaceChildren(...groups.map((g) => el('section', { class: 'menu-group', 'aria-label': g.name }, [el('h2', { text: g.name }), el('div', { class: 'menu-grid' }, g.pages.map(tile))])));
+        const open = openTab() === 'tab-brand';
+        if (open) box.replaceChildren(...groups.map((g) => el('section', { class: 'menu-group', 'aria-label': g.name }, [el('h2', { text: g.name }), el('div', { class: 'menu-grid' }, g.pages.map(tile))])));
         // last and quiet: the App Store and Play Store want it inside the app
-        if (getAccess()?.userId) box.append(el('button', { type: 'button', class: 'menu-delete', id: 'menuDeleteAccount', text: 'Delete my account', onclick: () => openDeleteAccount(app) }));
+        if (open && getAccess()?.userId && !sampleOn()) box.append(el('button', { type: 'button', class: 'menu-delete', id: 'menuDeleteAccount', text: 'Delete my account', onclick: () => openDeleteAccount(app) }));
         renderSide(groups);
         paintIcons();
     };
@@ -179,7 +185,7 @@ export function initMenuTiles(app) {
     const onTab = () => { if (document.getElementById('tab-brand')?.classList.contains('active') && box.isConnected) { try { render(); } catch { /* ignore */ } } };
     // The side menu of a computer shows the red numbers on every page: once, a moment after the last change.
     let soon = 0;
-    const numbers = () => { onTab(); if (matchMedia('(min-width: 1100px)').matches) { clearTimeout(soon); soon = setTimeout(() => app.renderMenuTiles(), 300); } };
+    const numbers = () => { onTab(); if (wide.matches) { clearTimeout(soon); soon = setTimeout(() => app.renderMenuTiles(), 300); } };
     for (const ev of ['attendance', 'workers', 'cash', 'rewards']) window.addEventListener(`drillrig:${ev}-changed`, onTab);
     window.addEventListener('drillrig:ticket-news', () => app.renderMenuTiles()); // seldom
     window.addEventListener('drillrig:saved', (e) => { if (STAFF_KEYS.includes(e.detail?.key) || e.detail?.key === STORAGE_KEYS.history) numbers(); });

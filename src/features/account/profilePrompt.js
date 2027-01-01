@@ -13,6 +13,7 @@ import { openSampleBill, WELCOME_KEY } from '../onboarding/sampleBill.js';
 import { focusSoon } from '../../ui/focusSoon.js';
 import { askOldMail, keepMailHint, otherMails } from './findMail.js';
 import { clearPhoneAndReload } from '../../cloud/sync.js';
+import { inIosApp } from '../../platform/iosApp.js';
 import { callName } from '../ask/welcomeChittu.js';
 
 /** Google photo, bigger than the 96 px Google sends ("…=s96-c" → "…=s256-c"). */
@@ -119,7 +120,7 @@ function show(app, acc, { needName, needPhone }) {
         el('p', { class: 'sw-sub', text: needName ? 'A few quick details for your bills and your account.' : 'One quick detail for your account.' }),
         needName ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppName', text: 'Business name *' }), nameIn,
             el('small', { class: 'sw-hint', text: 'Printed at the top of every bill.' })]) : null,
-        needPhone ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPhone', text: 'Your mobile number *' }), mobile.el,
+        needPhone ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPhone', text: `Your mobile number ${inIosApp() ? '(optional)' : '*'}` }), mobile.el,
             el('small', { class: 'sw-hint', text: 'For bills and customer WhatsApp receipts.' })]) : null,
         placeIn ? el('div', { class: 'sw-field' }, [el('label', { for: 'ppPlace', text: 'Place / Address (optional)' }), placeIn,
             el('small', { class: 'sw-hint', text: 'Printed on your bills.' })]) : null,
@@ -152,7 +153,9 @@ function show(app, acc, { needName, needPhone }) {
         let digits = '';
         if (needPhone) {
             digits = dialMobile(mobile.value);
-            if (!digits) return fail(mobileHelp(mobile.value), phoneIn);
+            // The App Store allows no must for a mobile number (rule 5.1.1): in the iPhone app it may stay empty.
+            if (!digits && inIosApp() && !String(phoneIn.value).trim()) needPhone = false;
+            else if (!digits) return fail(mobileHelp(mobile.value), phoneIn);
         }
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving…';

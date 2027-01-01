@@ -32,8 +32,9 @@ export function upiQrText(brand) {
 export function drawUpiQr(canvas, brand) {
     const text = upiQrText(brand);
     if (!canvas || !text) return false;
+    if (canvas.dataset?.qr === text && canvas.width > 40) return true; // the same QR is there already
     try {
-        QRCode.toCanvas(canvas, text, { scale: 6, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }, (err) => { if (err) console.warn('UPI QR not drawn:', err); });
+        QRCode.toCanvas(canvas, text, { scale: 6, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }, (err) => { if (err) console.warn('UPI QR not drawn:', err); else if (canvas.dataset) canvas.dataset.qr = text; });
         return true;
     } catch { return false; }
 }

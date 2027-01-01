@@ -1,5 +1,17 @@
 [
     {
+        "version": "2.163.0",
+        "date": "2027-01-01",
+        "headline": "DrillRig opens faster",
+        "items": [
+            {
+                "icon": "smartphone",
+                "title": "Faster, also on small phones",
+                "text": "The app opens sooner, a long list of bills shows at once, and the numbers follow while you type the depth. Nothing to switch on."
+            }
+        ]
+    },
+    {
         "version": "2.162.0",
         "date": "2027-01-01",
         "headline": "Your account is in your hands",

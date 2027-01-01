@@ -1,13 +1,14 @@
 // Auto-split from the original single-file app.js. Methods are mixed into BoreBillSaaSApp (see app/App.js).
 import { boreCount, newFeet } from '../core/bores.js';
+import { opening } from './splash.js';
 export class HeaderMixin {
     // Header rotator text is sized by CSS for the screen width. A title that still does not fit
     // (a long company name on a small phone) is shrunk step by step, down to 12px; past that it
     // ends with "…". Re-runs when the phone rotates or the window is resized.
     fitHeaderTitles() {
         if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function' || typeof getComputedStyle !== 'function') return;
-        const titles = document.querySelectorAll('.header-dynamic-marquee .slide-main-title');
-        if (!titles || !titles.length) return;
+        const titles = opening() ? [] : document.querySelectorAll('.header-dynamic-marquee .slide-main-title'); // measured once, at the end of the opening
+        if (!opening() && !titles?.length) return;
         const setSize = (t, px) => t.style.setProperty('font-size', `${px}px`, 'important');
         titles.forEach((t) => {
             t.style.removeProperty('font-size');
@@ -37,6 +38,7 @@ export class HeaderMixin {
                 raf = requestAnimationFrame(() => this.fitHeaderTitles());
             };
             window.addEventListener('resize', refit);
+            window.addEventListener('drillrig:opened', refit);
             window.addEventListener('orientationchange', refit);
             // Web fonts load after first paint and change text widths.
             document.fonts?.ready?.then(refit).catch(() => {});

@@ -1,4 +1,5 @@
 // App entry point (bundled by Vite).
+import './platform/oldPhones.js'; // first: commands an old Chrome does not know
 import { initIosApp, inIosApp } from './platform/iosApp.js';
 import './styles/app.css';
 import './styles/ui-v3.css';
@@ -65,6 +66,7 @@ import { versionLabel, APP_BUILD_DATE } from './config/version.js';
 import { BoreBillSaaSApp } from './app/App.js';
 import { step } from './app/safeStep.js';
 import { iconsWhenReady } from './ui/icon.js';
+import { endSplash } from './ui/splash.js';
 import { initPWAAndZoomLock } from './pwa/initPwa.js';
 import { initUpdateNotice } from './pwa/updateNotice.js';
 import { initAccountUI } from './features/account/accountUI.js';
@@ -159,6 +161,7 @@ import { initTypeLimit } from './ui/typeLimit.js';
 import { initPhonePaste } from './ui/phonePaste.js';
 import { initDateGuard } from './ui/dateGuard.js';
 import { initSignInGate, hasStoredSession, signInSkipped } from './features/account/signInGate.js';
+import { sampleOn } from './features/account/sampleShop.js';
 import { captureStaffCode, initMyWork, onlyMyWork, startMyWork } from './features/mywork/myWork.js';
 import { initAttendRemind } from './features/workers/attendRemindUI.js';
 import { initStaffAppStore } from './features/workers/staffAppStore.js';
@@ -184,18 +187,19 @@ if (import.meta.env.VITE_CHANNEL === 'beta') {
 watchErrors(); initAppHealth(); // before anything else starts: errors go to the super admin's "App errors" (23 Dec 2026)
 
 // A slow phone needs seconds for everything below. In one go that is a frozen screen ("Screen was stuck for 8 seconds", 30 Dec
-// 2026: opening the app did it). After 60 ms of work it takes a breath: the phone draws and answers, then it goes on.
-// The splash screen stays on top until the end, so nothing can be tapped half ready. Fast phones never stop.
+// 2026: opening the app did it). After 300 ms of work it takes a breath: the phone draws and answers, then it goes on.
+// The splash screen stays on top until the end, so nothing can be tapped half ready. Fast phones never stop. (60 ms until
+// 1 Jan 2027: a slow phone then drew twelve half-made pages nobody could see, a second in all.)
 let breath = performance.now();
 async function breathe() {
-    if (performance.now() - breath > 60) await new Promise((go) => { setTimeout(go, 0); });
+    if (performance.now() - breath > 300) await new Promise((go) => { setTimeout(go, 0); });
     breath = performance.now();
 }
 
 async function boot() {
     try {
         captureStaffCode(); // ?staff=CODE: a link to one staff person's own days and salary (25 Dec 2026)
-        if (onlyMyWork(hasStoredSession() || signInSkipped())) {
+        if (onlyMyWork(hasStoredSession() || signInSkipped() || sampleOn())) {
             initPWAAndZoomLock();
             step('initScrollLock', () => { initScrollLock(placeToasts); });
             step('initAppFeel', () => { initAppFeel(); });
@@ -209,13 +213,13 @@ async function boot() {
             return;
         }
         // Bills, customers and stock come from IndexedDB; load them before the app draws anything.
-        await initStorage();
+        performance.mark?.('dr-boot'); await initStorage(); performance.mark?.('dr-data');
         // Read-only status for support and tests: where data lives and how many changes are not on disk yet.
         window.drillrigStorageStatus = () => ({ mode: storageMode(), pending: storage.pending() });
         initPWAAndZoomLock();
         applyRoleClass(); // staff role from the last sync, so the app looks right offline too
         window.boreBillApp = new BoreBillSaaSApp();
-        iconsWhenReady();
+        iconsWhenReady(); performance.mark?.('dr-app');
         let toldAt = 0;
         setStorageErrorHandler((e, what) => {
             console.error('Save failed:', e);
@@ -370,13 +374,7 @@ async function boot() {
     } finally {
         loadPaperTools(); // picture and PDF maker: after the app, not before it
         openedIn(); // slower than 5 seconds: a line in "App errors"
-        const splash = document.getElementById('appSplashScreen');
-        if (splash) {
-            setTimeout(() => {
-                splash.classList.add('fade-out');
-                setTimeout(() => { try { splash.remove(); } catch (_) {} }, 400);
-            }, 850);
-        }
+        performance.mark?.('dr-ready'); endSplash();
     }
 }
 

@@ -7,6 +7,7 @@
 //   <small data-words-for="id"> is. In the narrow rows only our number pad says them (numPad.js).
 import { numberToIndianWords } from '../core/amountWords.js';
 import { digitLimit, tooLong } from './typeLimit.js';
+import { watchFor } from './domWatch.js';
 
 const WORDS_FROM = 1000; // "Ninety rupees" helps nobody and makes the page jump
 
@@ -99,8 +100,5 @@ export function initMoneyBoxes() {
     if (initMoneyBoxes.done || typeof document === 'undefined') return;
     initMoneyBoxes.done = true;
     const SEL = 'input[data-money]:not([data-money-on])';
-    let queued = false;
-    const mark = () => { queued = false; for (const b of document.querySelectorAll(SEL)) makeMoney(b); };
-    new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(mark); } }).observe(document.body, { childList: true, subtree: true });
-    mark();
+    watchFor(SEL, makeMoney);
 }

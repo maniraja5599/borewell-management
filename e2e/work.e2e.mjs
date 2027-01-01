@@ -407,6 +407,7 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     await closeAll();
     await app(() => window.boreBillApp.closeBillDetailModal?.()); await wait(200);
     // Work log: Month report + each bore's Report
+    await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(300); // the tiles are drawn when the Menu opens
     await app(() => [...document.querySelectorAll('.menu-tile')].find((t) => /Work log/.test(t.innerText))?.click()); await wait(500);
     await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); [...s.querySelectorAll('.tt-seg label')].find((l) => /This month/.test(l.innerText))?.click(); }); await wait(300);
     const wl = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { month: !!s.querySelector('.wl-month'), reps: s.querySelectorAll('.wl-rep').length }; });
@@ -422,7 +423,7 @@ await step('W12 work report like a bill (owner only): one bore + month', async (
     await closeAll();
     // Manager: no report buttons
     await app(() => localStorage.setItem('drillrig_access_v1', JSON.stringify({ userId: 'u2', userName: 'Mani', companyId: 'c1', companyName: 'Co', role: 'manager', perms: {}, rigs: [], companies: [], invites: [], currentRigId: null, updatedAt: Date.now() })));
-    await p.reload({ waitUntil: 'networkidle0' }); await wait(900);
+    await p.reload({ waitUntil: 'networkidle0' }); await wait(900); await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(300);
     await app(() => [...document.querySelectorAll('.menu-tile')].find((t) => /Work log/.test(t.innerText))?.click()); await wait(500);
     await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); [...(s?.querySelectorAll('.tt-seg label') || [])].find((l) => /This month/.test(l.innerText))?.click(); }); await wait(300);
     const mg = await app(() => { const s = [...document.querySelectorAll('.tt-sheet')].pop(); return { open: !!s, month: !!s?.querySelector('.wl-month'), reps: s?.querySelectorAll('.wl-rep').length ?? 0 }; });

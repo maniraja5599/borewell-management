@@ -97,7 +97,7 @@ await step('help while typing', async () => {
 await step('our answer', async () => {
     Object.assign(T[0], { answered: true, news: true, state: 'looking', last_at: at(0) }); T[0].says.push({ us: true, text: 'Thank you for telling us. It is fixed now.\nPlease close the app and open it again.', at: at(0) });
     T.push({ id: 9, kind: 'idea', state: 'done', made_at: at(9000), last_at: at(8000), mine: true, says: [{ us: false, text: 'Add a place to write the diesel shop name. '.repeat(8), at: at(9000) }] }, { id: 8, kind: 'question', state: 'new', made_at: at(5), last_at: at(5), mine: false, by: 'Kumar', says: [{ us: false, text: 'How do I add a pipe?', at: at(5) }] });
-    await open('owner'); await wait(6200);
+    await open('owner'); await menu(); await wait(6200); // the tiles are drawn when the Menu opens
     check('A1 Menu says so by itself', /We answered you/.test(await app(() => [...document.querySelectorAll('.menu-tile')].find((x) => x.querySelector('strong').textContent === 'Support').querySelector('small').textContent)));
     for (let i = 0; i < 20 && !/answered you/.test(await topSheet().catch(() => '')); i += 1) await wait(500);
     check('A1a our answer pops up by itself: what was asked, the answer, Later, Open and reply', /DrillRig\s+answered you[\s\S]*You wrote[\s\S]*casing amount[\s\S]*It is fixed now\.[\s\S]*Later[\s\S]*Open and reply/.test(await topSheet()), await topSheet());

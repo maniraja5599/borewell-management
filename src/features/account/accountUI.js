@@ -1,6 +1,6 @@
 // The "Sign in with Google" card at the top of Settings.
 // Sign-in itself is required before the app opens (signInGate.js); this card shows the account and sync.
-import { ASK_KEY, getCurrentAccount, onAccountChange, renderGoogleButton, signOut } from '../../cloud/auth.js';
+import { ASK_KEY, getCurrentAccount, iosButton, onAccountChange, renderGoogleButton, signOut } from '../../cloud/auth.js';
 import { startSync, stopSync, syncNow, checkPhoneOwner, clearPhoneAndReload, setPreferredCompany, getSyncInfo } from '../../cloud/sync.js';
 import { checkInvitations, showSwitchCard } from '../team/invitations.js';
 import { maybeAskProfile } from './profilePrompt.js';
@@ -16,6 +16,20 @@ import { inIosApp } from '../../platform/iosApp.js';
 import { isEarlyAccess, earlyAccessEndLabel, earlyAccessDaysLeft } from '../../config/plans.js';
 import { icon, paintIcons } from '../../ui/icon.js';
 import { syncChipView } from './syncChip.js';
+import { leaveSample, sampleOn } from './sampleShop.js';
+
+/** iPhone app: Google's and Apple's sign-in, each with its name on it (on the website Google draws its own button). */
+function iosButtons(slot, onResult) {
+    slot.replaceChildren(...['Google', 'Apple'].map((name) => {
+        const box = document.createElement('div');
+        iosButton(box, name.toLowerCase(), onResult);
+        box.className = `ios-face is-${name.toLowerCase()}`;
+        box.firstChild.textContent = `Continue with ${name}`;
+        return box;
+    }));
+    const say = slot.parentElement?.querySelector('.acc-text span');
+    if (say) say.textContent = 'Sign in with Google or Apple. Bills stay on this phone too.';
+}
 
 export function initAccountUI(app) {
     // Free Early Access note (dates and discount come from config/plans.js).
@@ -293,6 +307,7 @@ export function initAccountUI(app) {
 
     let currentId = null;
     const showAccount = (acc) => {
+        if (acc && sampleOn()) { leaveSample(); return; } // never an invented bill in a real account
         signedOut.hidden = !!acc;
         signedIn.hidden = !acc;
         app.showMyNumber?.(acc);
@@ -359,20 +374,21 @@ export function initAccountUI(app) {
     };
 
     async function tryRenderButton() {
-        if (buttonRendered || busy) return;
+        if (buttonRendered || busy || sampleOn()) return;
         if (!navigator.onLine) { setMsg('You are offline. Connect to the internet to sign in.'); return; }
         busy = true;
+        const onResult = ({ account, error }) => {
+            if (error) {
+                setMsg(/not.*(allowed|authorized)|access/i.test(error)
+                    ? 'This Google account is not allowed yet. Ask the admin to add it.'
+                    : `Sign-in failed: ${error}`);
+                return;
+            }
+            showAccount(account);
+            toast(`✅ Signed in as ${account.email}`);
+        };
         try {
-            await renderGoogleButton(slot, ({ account, error }) => {
-                if (error) {
-                    setMsg(/not.*(allowed|authorized)|access/i.test(error)
-                        ? 'This Google account is not allowed yet. Ask the admin to add it.'
-                        : `Sign-in failed: ${error}`);
-                    return;
-                }
-                showAccount(account);
-                toast(`✅ Signed in as ${account.email}`);
-            });
+            if (inIosApp()) iosButtons(slot, onResult); else await renderGoogleButton(slot, onResult);
             buttonRendered = true;
             setMsg('');
         } catch (err) {

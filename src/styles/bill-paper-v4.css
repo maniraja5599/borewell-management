@@ -239,5 +239,6 @@ html.ui-v3 #preSavePreviewActions > button:not(#saveBillHistoryBtn) {
 /* App header: flat dark green like the approved design (brand themes keep their own dark) */
 html.ui-v3 .app-header {
     background-image: none !important;
+    background-color: #0b2e19 !important; /* an old Chrome without color-mix */
     background-color: color-mix(in srgb, var(--brand-primary-dark, #14532d) 55%, #000) !important;
 }

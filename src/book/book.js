@@ -1,5 +1,6 @@
 // The customers' page of one business: drillrig.in/b/?murugan-borewells (owner's pick A, 26 Dec 2026; server: SQL 0073).
 // No app, no sign-in, no price. It must open fast on any phone: nothing of the app is loaded here.
+import '../platform/oldPhones.js'; // first: commands an old Chrome does not know
 import { CLOUD } from '../config/cloud.js';
 import { indianMobile, MOBILE_HELP } from '../core/phone.js';
 

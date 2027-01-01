@@ -230,6 +230,7 @@ await step('6 agent account', async () => {
 
 // ---------- 7. menu tile, reload, money flow sanity ----------
 await step('7 menu tile + reload', async () => {
+    await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400); // the tiles are drawn when the Menu opens
     const tile = await app(() => [...document.querySelectorAll('.menu-tile, [class*="menu-tile"]')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).find((x) => /Agents/.test(x)));
     check('7a Menu has an Agents tile', !!tile, tile);
     await p.reload({ waitUntil: 'networkidle0' }); await wait(1200);

@@ -87,9 +87,12 @@ await step('D3 side menu: DrillRig logo, the work groups of the Menu as rows, ea
         rigs: [{ id: RIG, name: 'Rig 1', bill_prefix: 'SM', is_default: true, active: true, archived: false }], companies: [], invites: [], currentRigId: RIG, updatedAt: Date.now() })), RIG);
     const home = async () => { await p.reload({ waitUntil: 'load' }); await wait(1100); await app(() => window.boreBillApp.switchTab('tab-home')); await wait(200); };
     await home();
-    const s = await app(() => ({ logo: document.querySelector('.side-logo').naturalWidth, rows: [...document.querySelectorAll('.side-item')].map((x) => x.dataset.side), tiles: [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent.trim()),
+    await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(300); // the tiles are drawn when the Menu opens
+    const tiles = await app(() => [...document.querySelectorAll('#menuTiles .menu-tile strong')].map((x) => x.textContent.trim()));
+    await app(() => window.boreBillApp.switchTab('tab-home')); await wait(200);
+    const s = await app(() => ({ logo: document.querySelector('.side-logo').naturalWidth, rows: [...document.querySelectorAll('.side-item')].map((x) => x.dataset.side),
         wide: document.querySelector('.bottom-nav').scrollWidth - document.querySelector('.bottom-nav').clientWidth, cut: [...document.querySelectorAll('.side-item')].filter((x) => x.scrollWidth > x.clientWidth + 1).length }));
-    const work = s.tiles.slice(0, s.tiles.indexOf('Rates & slabs'));
+    const work = tiles.slice(0, tiles.indexOf('Rates & slabs'));
     check('D3 logo is there; rows = the pages of Daily work, Money, Rigs and stock; nothing cut', s.logo > 0 && s.rows.length >= 6 && s.rows.includes('Expenses') && s.rows.join() === work.join() && s.wide <= 0 && !s.cut, s);
     check('D3 Expenses once, Menu last under Settings and help', await app(() => { const at = (q) => document.querySelector(q).getBoundingClientRect(); return !document.querySelector('.b-nav-item[data-tab="tab-expenses"]').getClientRects().length && at('.side-h.is-menu').top > at('.side-item:last-child').bottom - 1 && at('.b-nav-item[data-tab="tab-brand"]').top > at('.side-h.is-menu').top; }));
     await p.screenshot({ path: `${OUT}/d3_home_1440.png` });

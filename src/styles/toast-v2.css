@@ -118,6 +118,7 @@
 .toast-msg.is-leaving { animation: toastLiftOut 0.3s ease-in both !important; }
 .toast-text, .toast-msg.toast-undo-bar .toast-undo-text { color: #101814 !important; }
 .toast-icon.is-3d {
+    background: #ffffff !important; /* an old Chrome without color-mix */
     background: color-mix(in srgb, var(--tone) 12%, #ffffff) !important;
     animation: toastIconPop 0.5s 0.12s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }

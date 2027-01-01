@@ -37,8 +37,9 @@ export function initPreviewTag(app) {
         tag.classList.toggle('has-preview', ready);
         if (ready && pulsedFor !== billKey()) {
             pulsedFor = billKey();
+            const again = tag.classList.contains('is-pulsing');
             tag.classList.remove('is-pulsing');
-            void tag.offsetWidth; // restart the animation
+            if (again) void tag.offsetWidth; // restart the animation
             tag.classList.add('is-pulsing');
         }
         if (!ready) pulsedFor = null;

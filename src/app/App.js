@@ -296,17 +296,6 @@ export class BoreBillSaaSApp {
         step('saved notes', () => this.renderSavedNotesUI());
         this.refreshIcons();
 
-        // Launch splash: stays ~0.85s after the app is ready, then fades
-        const splashEl = document.getElementById('appSplashScreen');
-        if (splashEl) {
-            setTimeout(() => {
-                splashEl.classList.add('fade-out');
-                setTimeout(() => {
-                    try { splashEl.remove(); } catch (_) {}
-                }, 400);
-            }, 850);
-        }
-
         // Restore exact scroll position where user left off
         const savedScrollY = parseInt(sessionStorage.getItem(STORAGE_KEYS.scrollY) || '0', 10);
         if (savedScrollY > 0) {

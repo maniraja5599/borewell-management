@@ -1,3 +1,5 @@
+import { Features } from 'lightningcss';
+import { oldPhoneCss } from './scripts/oldPhoneCss.mjs';
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
@@ -101,10 +103,14 @@ export default defineConfig({
         __APP_BUILD_ID__: JSON.stringify(BUILD_ID)
     },
     plugins: [versionJson(), laterFiles(), cspMeta(), guidePage()],
+    css: { postcss: { plugins: [oldPhoneCss()] }, lightningcss: { exclude: Features.IsSelector } }, // its own copy of :is() would be stronger than the rule
     build: {
         outDir: 'dist',
         // No public source maps: they would publish the full readable source on drillrig.in
         sourcemap: false,
+        // Keep the style rules an old phone needs (Chrome 87 is still in use, 1 Jan 2027): the default drops 100vh beside
+        // 100dvh and joins rules with :is(), so the bottom bar and the popups lost their look there.
+        cssTarget: ['chrome87', 'safari14.1', 'firefox91', 'edge88'],
         rollupOptions: {
             input: {
                 main: resolve(import.meta.dirname, 'index.html'),

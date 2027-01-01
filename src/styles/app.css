@@ -12615,8 +12615,9 @@ html.role-driver .stock-card { display: none !important; }
 .cl-row .cl-side .cmr-badge.neutral { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
 .cl-row .cmr-chevron { color: #cbd5e1; font-size: 1.3rem; line-height: 1; }
 
-/* Bill cards */
+/* Bill cards. Only the cards on the screen are drawn: 40 at once took a small phone more than a second (1 Jan 2027). */
 .khata-card.bl-card {
+    content-visibility: auto; contain-intrinsic-size: auto 160px;
     padding: 12px 14px 10px;
     border-radius: 14px;
     border: 1px solid #e2e8f0;

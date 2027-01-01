@@ -90,7 +90,9 @@ await app((demo) => {
 await wait(2000); // let the phone database finish writing seven lists before the reload
 await p.reload({ waitUntil: 'networkidle0' });
 await wait(800);
+await app(() => window.boreBillApp.switchTab('tab-brand')); await wait(400); // the tiles are drawn when the Menu opens
 const seeded = await app(() => ({ bills: window.boreBillApp.history.length, customers: window.boreBillApp.customers.length, rows: document.getElementById('menuTiles')?.innerText.replace(/\s+/g, ' ') }));
+await app(() => window.boreBillApp.switchTab('tab-bill')); await wait(200);
 console.log('SEEDED', JSON.stringify(seeded));
 check('sample business is loaded (bills, workers)', seeded.bills > 10 && /Staff\s*1\/2 today/.test(seeded.rows || ''), seeded);
 

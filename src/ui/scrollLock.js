@@ -1,3 +1,6 @@
+import { within } from './domWatch.js';
+import { opening } from './splash.js';
+
 // While a popup is open, the page behind it must not move (owner 16 Dec 2026: "popup open la irukum
 // pothu background than swipe up/down aguthu"). Popups come in several kinds (sheets, cards, old
 // index.html modals shown with display:flex), so one watcher looks for any of them on screen and puts
@@ -17,6 +20,22 @@ export function shown(node) {
 
 export function anyPopupOpen(root = document) {
     return [...root.querySelectorAll(POPUP_SEL)].some(shown);
+}
+
+/** The popups of the page, without searching the whole page after every change: `seen` takes what has just changed. */
+export function popupList(root = document) {
+    const known = new Set(root.querySelectorAll(POPUP_SEL));
+    return {
+        seen(list) {
+            for (const m of list) {
+                if (m.type === 'attributes') { if (m.attributeName === 'class' && m.target.matches(POPUP_SEL)) known.add(m.target); } else for (const n of m.addedNodes) for (const e of within(n, POPUP_SEL)) known.add(e);
+            }
+        },
+        open() {
+            for (const e of known) if (!e.isConnected || !e.matches(POPUP_SEL)) known.delete(e);
+            return [...known].some(shown);
+        }
+    };
 }
 
 /** The nearest box around `node`, inside the popup, that can still scroll by itself this way (dy > 0 = finger goes down). */
@@ -54,14 +73,16 @@ function holdPage() {
 export function initScrollLock(onChange) {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
     const html = document.documentElement;
+    const popups = popupList();
     let queued = false;
     const check = () => {
         queued = false;
-        html.classList.toggle('popup-open', anyPopupOpen());
+        if (opening()) return; // behind the opening picture there is no popup; its going away asks again
+        html.classList.toggle('popup-open', popups.open());
         onChange?.();
     };
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
-    new MutationObserver(later).observe(document.body, {
+    new MutationObserver((list) => { popups.seen(list); later(); }).observe(document.body, {
         childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden']
     });
     check();

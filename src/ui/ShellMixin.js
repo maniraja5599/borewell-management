@@ -61,7 +61,7 @@ export class ShellMixin {
             this.persistCurrentSession();
         }
         if (scroll) {
-            pageScrollTo({ top: 0, behavior: 'smooth' });
+            pageScrollTo({ top: 0, behavior: 'instant' }); // another page starts at its top; only the same page glides
         }
         // Rates opens on its menu (Slab rates · Casing pipes · Other items).
         if (tabId === 'tab-rates') this.showRatesView?.('menu');

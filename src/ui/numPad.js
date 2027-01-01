@@ -11,6 +11,7 @@ import { el } from './sheet.js';
 import { digitLimit } from './typeLimit.js';
 import { moneyWords } from './moneyBox.js';
 import { fastBtn } from './fastBtn.js';
+import { watchFor } from './domWatch.js';
 import { pushBack } from './backGuard.js';
 import { POPUP_SEL } from './scrollLock.js';
 import { pageScrollBy } from './pageScroll.js';
@@ -252,13 +253,7 @@ export function initNumPad() {
     const boxFor = (t) => (t?.closest?.('.np-pad') ? null : t?.matches?.('input') ? t : t?.closest?.('label')?.control);
     // Every number box is marked as soon as it is on the page. At the tap it is too late: a real phone then
     // opens its own keyboard as well (seen on the owner's phone, 23 Dec 2026).
-    let queued = false;
-    const mark = () => {
-        queued = false;
-        for (const b of document.querySelectorAll(FRESH)) if (isPadBox(b)) take(b);
-    };
-    new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(mark); } }).observe(document.body, { childList: true, subtree: true });
-    mark();
+    watchFor(FRESH, (b) => { if (isPadBox(b)) take(b); });
     document.addEventListener('focusin', (e) => { if (isPadBox(e.target)) open(e.target); });
     // focusout: the number is final now; the pad goes a moment later, so a tap on Save still lands on Save.
     document.addEventListener('focusout', (e) => {
